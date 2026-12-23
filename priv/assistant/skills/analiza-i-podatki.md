@@ -104,63 +104,66 @@ sources:
 ## Czego aplikacja nie robi
 
 - Ekran „Analiza” nie ma eksportu podsumowania ani trendów do pliku.
-- Analiza nie wlicza nieopłaconych faktur do wyniku. Niedomknięty miesiąc pokazuje kwoty tylko po otwarciu osobnym odnośnikiem do jego Podsumowania, z dopiskiem, że miesiąc jeszcze się nie domknął.
+- Analiza nie wlicza nieopłaconych faktur do wyniku. Kwoty niedomkniętego miesiąca pokazuje tylko jego Podsumowanie, otwierane osobnym odnośnikiem.
 - Po zawężeniu kwoty nieopłaconych faktur nie pokazują udziałów spoza zawężenia ani wpisów bez przypisania.
 - Trendy jednego projektu nie doliczają kosztów firmy ani podatków według godzin pracy.
 - Funkcje firmy nie mają osobnego wyniku projektu w Trendach.
-- Prognoza podatków nie jest deklaracją podatkową ani księgowym wyliczeniem zobowiązania.
+- Prognoza podatków nie jest deklaracją ani księgowym wyliczeniem zobowiązania.
 - Prognoza nie przelicza scenariusza ze zmienionymi ustawieniami, dopóki admin nie zapisze roku podatkowego, i nie liczy CIT z dokumentów przy zaliczkach uproszczonych.
 - Prognoza CIT i PIT nie uwzględnia amortyzacji, ulg ani strat lat ubiegłych.
 - Prognoza nie wyłącza kosztów niestanowiących kosztów uzyskania przychodu.
 - W VAT prognoza nie uwzględnia sprzedaży bez faktur, zakupów z odwrotnym obciążeniem ani ulgi na złe długi.
 - Faktura kosztowa bez kwoty VAT nie daje naliczonego VAT i w CIT liczy się brutto.
-- Przychód z przychodzącego przelewu bez faktury prognoza liczy brutto tylko wtedy, gdy przelew jest pominięty, a analiza przypisała go do kategorii przychodów innej niż „Pozostałe przychody”, więc zawyża przychód podatnika VAT.
-- Asystent nie potwierdza ani nie cofa kategorii branżowej kontrahenta.
-- Asystent nie tworzy nowych tagów projektów, nie oznacza funkcji firmy i nie uruchamia klasyfikatora.
+- Przychód z przelewu bez faktury prognoza liczy brutto tylko wtedy, gdy przelew jest pominięty, a jego kategoria przychodów jest inna niż „Pozostałe przychody”, więc zawyża przychód podatnika VAT.
+- Własnej kategorii nie usuniesz ani nie zmienisz jej koloru.
+- Asystent nie uruchamia klasyfikatora.
 
 ## Jak odpowiadać
 
-- Pytanie o sumę za okres: w skrypcie albo bezpośrednio użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy. Sumę miesiąca niedomkniętego podaj osobno i zaznacz, że kwoty mogą się zmienić.
-- Pytanie o okres dłuższy niż 12 miesięcy: `list_analysis_entries` przyjmuje co najwyżej 12 całych miesięcy naraz, więc dziel okres na kolejne wywołania.
-- Pytanie o miesiąc wpisu: rozstrzyga pole `month`. Dla faktury jest to miesiąc sprzedaży, dla samodzielnego przelewu miesiąc księgowania, a dla przelewu wynagrodzenia miesiąc wynagrodzenia.
-- Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, bo narzędzia nie podają takich sum.
+- Pytanie o sumę za okres: użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy. Sumę miesiąca niedomkniętego podaj osobno i zaznacz, że może się zmienić.
+- Pytanie o dłuższy okres: `list_analysis_entries` przyjmuje najwyżej 12 całych miesięcy, więc dziel go na kolejne wywołania.
+- Pytanie o miesiąc wpisu: rozstrzyga pole `month`. Dla faktury to miesiąc sprzedaży, dla samodzielnego przelewu miesiąc księgowania, a dla przelewu wynagrodzenia miesiąc wynagrodzenia.
+- Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, narzędzia tego nie robią.
 - Pytanie o wpis pominięty: `internal` równe prawdzie oznacza `amount_pln` puste i zero udziału w sumach.
 - Pytanie o niesklasyfikowane: puste `category` to brak kategorii branżowej, co innego niż `allocation` rodzaju `unassigned`.
 - Pytanie o kategorię i źródło: rozstrzygają `category` i `category_source` (właściciel, reguła albo klasyfikator).
-- Pytanie o alternatywy klasyfikatora: wyłącznie w skrypcie `run_script` użyj `list_entry_categories` i pola `probabilities` dla `entity_type` i `resource_id`.
+- Pytanie o alternatywy klasyfikatora: tylko w `run_script` użyj `list_entry_categories` i pola `probabilities` dla `entity_type` i `resource_id`.
 - Pytanie o powód klasyfikatora: narzędzia wpisów nie podają powodu z dokumentu; nie wymyślaj go.
-- Pytanie o regułę kontrahenta: wyłącznie w skrypcie `run_script` użyj `list_counterparty_categories`, a `category` działa też dla przyszłych wpisów.
+- Pytanie o regułę kontrahenta: tylko w `run_script` użyj `list_counterparty_categories`, a `category` działa też dla przyszłych wpisów.
 - Pytanie o podział wpisu: `allocation` podaje udziały `amount_pln` rodzajów `project`, `shared_cost`, `company`, `taxes` albo `unassigned`. `shared_cost` to tag z `overhead` równym prawdzie.
-- Pytanie o tagi wpisu: wyłącznie w skrypcie `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
+- Pytanie o tagi wpisu: tylko w `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
 - Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu.
 - Faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
 - Pytanie o pensję w projekcie: `allocation` wynika z sekund czasu pracy w miesiącu wpisu (`month`), a przelewów wynagrodzeń nie tagujesz ręcznie.
 - Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
-- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; kwoty „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy.
-- Pytanie o zmianę wpisu na firmę, podatki albo pominięcie: użyj bezpośrednio `set_analysis_entry_category` z `entity_type`, `id` jako `resource_id` i `kind` (`company`, `taxes`, `internal`); wymaga roli „księgowość” albo „admin”.
-- Pytanie o przypisanie wpisu do projektów: użyj narzędzia bezpośredniego `set_analysis_entry_project_tags` z tagami z `list_analysis_tags`; wymaga roli „księgowość” albo „admin”.
+- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy.
+- Pytanie o zmianę wpisu na firmę, podatki albo pominięcie: użyj `set_analysis_entry_category` z `entity_type`, `id` jako `resource_id` i `kind` (`company`, `taxes`, `internal`).
+- Pytanie o przypisanie wpisu do projektów: użyj `set_analysis_entry_project_tags` z tagami z `list_analysis_tags`.
 - Pytanie o wiele projektów wpisu: `set_analysis_entry_project_tags` zastępuje wszystkie kategorie wpisu i dzieli kwotę po równo.
+- Prośba o kategorię branżową kontrahentów: użyj raz `confirm_counterparty_categories` dla wszystkich; cofa ją `forget_counterparty_categories`. Działa dla kontrahentów z bieżącego i poprzedniego roku.
+- Prośba o własną kategorię: `create_analysis_tag` ją dodaje, `rename_analysis_tag` zmienia nazwę, a `set_analysis_tag_overhead` robi z niej funkcję firmy albo zwykłą kategorię. Nazwę kategorii projektu zmienia tylko zmiana nazwy projektu.
+- Zapisy wpisów analizy i jej kategorii wymagają roli „księgowość” albo „admin”.
 - Pytanie o wyczyszczenie wpisu: pusta lista `tag_definition_ids` w `set_analysis_entry_project_tags` zostawia wpis jako `unassigned`.
-- Pytanie o ustawienia podatkowe: w skrypcie `run_script` albo bezpośrednio użyj `list_tax_years`.
+- Pytanie o ustawienia podatkowe: użyj `list_tax_years`.
 - Narzędzia `list_tax_years`, `suggest_tax_settings` i `forecast_taxes` wymagają roli „admin”.
 - Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
 - Prośba admina o zapis ustawień roku: użyj `create_tax_year` dla nowego roku albo `update_tax_year` dla zapisanego, a o brakujące wartości zapytaj.
 - Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue`, `typical_payment` i `cost_invoices_without_vat`.
 - Pytanie o typową wpłatę: `documents_amount` i `typical_payment` oznaczają zastąpienie kwoty medianą wpłat.
-- Pytanie o kurs waluty: tylko w skrypcie `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
+- Pytanie o kurs waluty: tylko w `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
 
 ## Jak to zrobić
 
 - Otwierasz analizę adresem /analiza; wymaga roli „fakturowanie”, „księgowość” albo „admin”.
-- Rola „pracownik” i rola „wystawianie faktur” są przekierowywane z /analiza do strony głównej.
+- Role „pracownik” i „wystawianie faktur” są przekierowywane z /analiza do strony głównej.
 - Okres zmieniasz wybierakiem „Okres”; „Ten rok” wraca do bieżącego roku.
 - Zawężenie do projektu, własnej kategorii, firmy albo podatków wybierasz przełącznikiem przy widokach „Podsumowanie” i „Trendy”; „Cała firma” usuwa zawężenie.
-- Szczegóły miesiąca otwierasz kliknięciem domkniętego miesiąca w Trendach całej firmy; „Pokaż cały okres” przywraca cały okres.
-- Potwierdzenie kategorii kontrahenta wykonujesz wyborem kategorii przy kontrahencie w Podsumowaniu; wymaga roli „księgowość” albo „admin”.
-- Cofnięcie potwierdzenia wykonujesz przyciskiem „Cofnij” w powiadomieniu w ciągu 10 sekund.
+- Szczegóły domkniętego miesiąca otwierasz kliknięciem w Trendach całej firmy; „Pokaż cały okres” przywraca cały okres.
+- Kategorię kontrahenta potwierdzasz, wybierając ją przy nim w Podsumowaniu; wymaga roli „księgowość” albo „admin”.
+- Cofasz ją przyciskiem „Cofnij” w powiadomieniu w ciągu 10 sekund, a później przez asystenta.
 - Przypisanie wpisu zmieniasz selektorem kategorii przy fakturze albo przelewie, na liście albo w szczegółach; wymaga roli „księgowość” albo „admin”.
 - Selektor nie zmienia przelewu wynagrodzenia ani faktury bez przelewu i bez oznaczenia pomijającego fakturowanie.
-- Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nazwy niepasującej do istniejącej; przypisuje się do tego wpisu.
+- Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nowej nazwy; przypisuje się do tego wpisu. Jej nazwę i to, czy jest funkcją firmy, zmienisz tylko przez asystenta.
 - Przypisanie czyścisz opcją „Wyczyść kategorie” w tym selektorze.
 - Ustawienia podatkowe roku zapisuje wyłącznie rola „admin”: przez asystenta, po zatwierdzeniu karty, albo w karcie „Podatki i ZUS” w ustawieniach firmy.
 - Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach i pod kolumnami w Podsumowaniu, także po zawężeniu.

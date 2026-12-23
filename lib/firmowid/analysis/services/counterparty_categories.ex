@@ -1,0 +1,178 @@
+defmodule Firmowid.Analysis.Services.CounterpartyCategories do
+  @moduledoc """
+  Confirms and withdraws the owner's category for a counterparty under every name the analysis
+  joins into it, so one decision covers all its entries.
+  """
+
+  alias Ash.Error.Action.InvalidArgument
+  alias Firmowid.Analysis
+  alias Firmowid.Analysis.CategoryReview
+  alias Firmowid.Analysis.CounterpartyCategory
+  alias Firmowid.Analysis.IndustryTemplate
+  alias Firmowid.LocalDate
+  alias Firmowid.Scope
+
+  @type item :: %{
+          required(:side) => IndustryTemplate.side(),
+          required(:counterparty_name) => String.t(),
+          optional(:category) => IndustryTemplate.category()
+        }
+  @type counterparty :: %{
+          item: item(),
+          names: [String.t()],
+          groups: [map()],
+          rules: [CounterpartyCategory.t()]
+        }
+
+  @doc """
+  Finds the counterparties of the current and the previous year's entries by any of their names,
+  each with its review groups, the largest first, and the rules that decide them. One known only
+  from its rules has no groups. A counterparty named twice is refused, since the two may disagree.
+  """
+  @spec find_all([item()], Scope.t()) ::
+          {:ok, [counterparty()]} | {:error, {:not_found | :repeated, String.t()}}
+  def find_all(items, scope) do
+    [first, last] = years()
+
+    %{groups: groups} =
+      first
+      |> Date.new!(1, 1)
+      |> Date.range(Date.new!(last, 12, 31))
+      |> Analysis.get_category_review(scope)
+
+    rules = CounterpartyCategory.list!(scope: scope)
+    counterparties = Enum.map(items, &find(&1, groups, rules))
+    missing = Enum.find(counterparties, &(&1.groups == [] and &1.rules == []))
+    repeated = counterparties -- Enum.uniq_by(counterparties, &{&1.item.side, key(hd(&1.names))})
+
+    cond do
+      missing -> {:error, {:not_found, missing.item.counterparty_name}}
+      repeated != [] -> {:error, {:repeated, hd(repeated).item.counterparty_name}}
+      true -> {:ok, counterparties}
+    end
+  end
+
+  defp find(%{side: side, counterparty_name: name} = item, groups, rules) do
+    key = key(name)
+
+    groups =
+      Enum.filter(groups, fn group ->
+        group.side == side and Enum.any?(group.names || [], &(key(&1) == key))
+      end)
+
+    names = if groups == [], do: [name], else: hd(groups).names
+    %{item: item, names: names, groups: groups, rules: for_names(rules, side, names)}
+  end
+
+  @doc """
+  What the analysis suggests for the counterparty's entries without its rules; `nil` stands for
+  entries it has no suggestion for.
+  """
+  @spec suggestions(counterparty()) :: [IndustryTemplate.category() | nil]
+  def suggestions(%{groups: groups}) do
+    groups
+    |> Enum.flat_map(& &1.entries)
+    |> CategoryReview.resolve([])
+    |> Enum.map(fn {_entry, _key, {category, _source}} -> category end)
+    |> Enum.uniq()
+  end
+
+  @doc "The owner's rules for the names, whichever key format they were stored under."
+  @spec rules(IndustryTemplate.side(), [String.t()], Scope.t()) :: [CounterpartyCategory.t()]
+  def rules(side, names, scope), do: [scope: scope] |> CounterpartyCategory.list!() |> for_names(side, names)
+
+  defp for_names(rules, side, names) do
+    keys = MapSet.new(names, &key/1)
+    Enum.filter(rules, &(&1.side == side and key(&1.counterparty_name) in keys))
+  end
+
+  @doc "Confirms the category each item names, for all of its counterparty's names."
+  @spec confirm_all([item()], Scope.t()) :: :ok | {:error, term()}
+  def confirm_all(items, scope) do
+    with {:ok, counterparties} <- found(items, scope) do
+      each(counterparties, fn %{item: item, names: names, groups: groups} ->
+        # The suggestion the owner decides on is the one of the most money, as on the dashboard.
+        group =
+          List.first(groups) || %{side: item.side, names: names, suggestion: nil, source: nil}
+
+        confirm(group, item.category, scope)
+      end)
+    end
+  end
+
+  @doc "Withdraws the confirmed category of each counterparty; one without a category stays as it is."
+  @spec forget_all([item()], Scope.t()) :: :ok | {:error, term()}
+  def forget_all(items, scope) do
+    with {:ok, counterparties} <- found(items, scope),
+         do: each(counterparties, &forget(&1.rules, scope))
+  end
+
+  @doc """
+  Writes the category for each of the group's names, so a period showing only one applies it too.
+  A corrected suggestion teaches the classifier, so its other suggestions for `years` are refreshed.
+  """
+  @spec confirm(map(), IndustryTemplate.category(), [integer()], Scope.t()) ::
+          :ok | {:error, term()}
+  def confirm(group, category, years \\ years(), scope) do
+    result =
+      each(group.names, fn name ->
+        CounterpartyCategory.confirm(
+          %{
+            side: group.side,
+            counterparty_key: key(name),
+            counterparty_name: name,
+            category: category,
+            suggested_category: group.suggestion,
+            suggestion_source: group.source
+          },
+          scope: scope
+        )
+      end)
+
+    if category != group.suggestion, do: refresh_suggestions(years, scope)
+    result
+  end
+
+  # The classifier learned from a corrected suggestion, so it relearns without it.
+  defp forget(rules, scope) do
+    result = each(rules, &CounterpartyCategory.forget(&1, scope: scope))
+
+    if Enum.any?(rules, &(&1.category != &1.suggested_category)),
+      do: refresh_suggestions(years(), scope)
+
+    result
+  end
+
+  @doc "Queues the classifier for the years after the owner's rules changed."
+  @spec refresh_suggestions([integer()], Scope.t()) :: :ok
+  def refresh_suggestions(years, scope), do: Enum.each(years, &Analysis.classify_categories_later(&1, true, scope))
+
+  defp found(items, scope) do
+    with {:error, {reason, name}} <- find_all(items, scope) do
+      message =
+        case reason do
+          :not_found -> "has no entries in the analysis this year or last: %{name}"
+          :repeated -> "is listed more than once: %{name}"
+        end
+
+      {:error, InvalidArgument.exception(field: :counterparty_name, message: message, vars: [name: name])}
+    end
+  end
+
+  # The years the hourly classifier keeps up to date.
+  defp years do
+    year = LocalDate.today().year
+    [year - 1, year]
+  end
+
+  defp key(name), do: CategoryReview.key(name)
+
+  defp each(items, fun) do
+    Enum.reduce_while(items, :ok, fn item, :ok ->
+      case fun.(item) do
+        {:error, _reason} = error -> {:halt, error}
+        _done -> {:cont, :ok}
+      end
+    end)
+  end
+end

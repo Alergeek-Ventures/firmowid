@@ -116,7 +116,12 @@ defmodule Firmowid.AiTools do
     :archive_project,
     :unarchive_project,
     :create_tax_year,
-    :update_tax_year
+    :update_tax_year,
+    :confirm_counterparty_categories,
+    :forget_counterparty_categories,
+    :create_analysis_tag,
+    :rename_analysis_tag,
+    :set_analysis_tag_overhead
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

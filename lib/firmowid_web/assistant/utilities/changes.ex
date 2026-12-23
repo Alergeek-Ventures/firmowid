@@ -15,6 +15,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Ash.Resource.Info
+  alias Firmowid.Analysis.CategoryReview
+  alias Firmowid.Analysis.CounterpartyCategory
+  alias Firmowid.Analysis.IndustryTemplate
+  alias Firmowid.Analysis.Services.CounterpartyCategories
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant
   alias Firmowid.Core
@@ -40,6 +44,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
   alias FirmowidUI.Components.Inputs
+  alias FirmowidWeb.Analysis.Components.PeriodDetails
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Settings.Utilities.TaxSettings
@@ -70,6 +75,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     :social_insurance,
     :voluntary_sickness
   ]
+  @sides %{"income" => :income, "expenses" => :expenses}
   @leave_reasons %{"indisposition" => :indisposition, "rest" => :rest, "other" => :other}
 
   # The tools that skip a record in payment matching or return it there, and what each acts on.
@@ -96,7 +102,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_organization_invite delete_organization_invite change_member_role archive_member
               restore_member accept_leave_request decline_leave_request request_stripe_invoice
               create_project edit_project add_project_members remove_project_members archive_project unarchive_project
-              create_tax_year update_tax_year)
+              create_tax_year update_tax_year
+              confirm_counterparty_categories forget_counterparty_categories
+              create_analysis_tag rename_analysis_tag set_analysis_tag_overhead)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -456,6 +464,77 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp preview("unarchive_project", %{"id" => id}, scope) do
     with {:ok, project} <- result(Project.get(id, scope: scope)),
          do: restored(project, {:project, id}, &Project.changeset_to_unarchive(&1, scope: scope))
+  end
+
+  defp preview("confirm_counterparty_categories", %{"input" => %{"categories" => [_ | _] = categories}}, scope) do
+    with {:ok, items} <- all(categories, &confirmed_category/1),
+         {:ok, counterparties} <- counterparties(items, :confirm_counterparties, scope) do
+      counterparties
+      |> Enum.map(&without_decided_names/1)
+      |> Enum.reject(&(&1.names == []))
+      |> Enum.map(
+        &change(
+          analyzed_counterparty(&1),
+          confirmed_label(&1) || suggested_label(&1),
+          PeriodDetails.category_label(&1.item.category)
+        )
+      )
+      |> decided()
+    end
+  end
+
+  defp preview("forget_counterparty_categories", %{"input" => %{"counterparties" => [_ | _] = names}}, scope) do
+    with {:ok, items} <- all(names, &counterparty_item/1),
+         {:ok, counterparties} <- counterparties(items, :forget_counterparties, scope) do
+      counterparties
+      |> Enum.reject(&(&1.rules == []))
+      |> Enum.map(&change(analyzed_counterparty(&1), confirmed_label(&1), suggested_label(&1)))
+      |> decided()
+    end
+  end
+
+  defp preview("create_analysis_tag", %{"input" => input}, scope) when is_map(input) do
+    changeset = TagDefinition.changeset_to_create_category(input, scope: scope)
+    overhead? = Ash.Changeset.get_attribute(changeset, :overhead)
+
+    changes = [
+      change(gettext("Name"), nil, Ash.Changeset.get_attribute(changeset, :name)),
+      change(gettext("Type"), nil, tag_type(overhead?))
+    ]
+
+    changeset
+    |> planned([], changes, %{name: gettext("Name")})
+    |> refuse_taken_tag(changeset, scope)
+  end
+
+  defp preview("rename_analysis_tag", %{"id" => id, "input" => %{"name" => name}}, scope) do
+    with {:ok, tag} <- result(TagDefinition.get_tag_definition(id, scope: scope)) do
+      changeset = TagDefinition.changeset_to_rename(tag, name, scope: scope)
+      later = Ash.Changeset.get_attribute(changeset, :name)
+
+      if later == tag.name do
+        :unchanged
+      else
+        changeset
+        |> planned([], [change(gettext("Name"), tag.name, later)], %{name: gettext("Name")})
+        |> refuse_taken_tag(changeset, scope)
+      end
+    end
+  end
+
+  defp preview("set_analysis_tag_overhead", %{"id" => id, "input" => %{"overhead" => overhead}}, scope) do
+    with {:ok, overhead?} when is_boolean(overhead?) <- boolean(overhead),
+         {:ok, tag} <- result(TagDefinition.get_tag_definition(id, scope: scope)) do
+      if tag.overhead == overhead? do
+        :unchanged
+      else
+        tag
+        |> TagDefinition.changeset_to_set_overhead(overhead?, scope: scope)
+        |> planned([], [change(tag.name, tag_type(tag.overhead), tag_type(overhead?))])
+      end
+    else
+      _invalid -> :error
+    end
   end
 
   defp preview("connect_transaction_salary", %{"id" => id, "input" => input}, scope) do
@@ -1140,6 +1219,112 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp refuse_taken_name(failure, _changeset, _project, _scope), do: failure
 
+  defp counterparty_item(%{"side" => side, "counterparty_name" => name}) when is_binary(name) do
+    with {:ok, side} <- Map.fetch(@sides, side), do: {:ok, %{side: side, counterparty_name: name}}
+  end
+
+  defp counterparty_item(_malformed), do: :error
+
+  defp confirmed_category(%{"category" => category} = input) do
+    with {:ok, item} <- counterparty_item(input) do
+      case Enum.find(
+             IndustryTemplate.all_categories(item.side),
+             &(Atom.to_string(&1) == category)
+           ) do
+        nil ->
+          {:refused, [],
+           gettext("The chosen category does not fit the side of %{counterparty}: %{side}.",
+             counterparty: item.counterparty_name,
+             side: side_label(item.side)
+           )}
+
+        category ->
+          {:ok, Map.put(item, :category, category)}
+      end
+    end
+  end
+
+  defp confirmed_category(_malformed), do: :error
+
+  # Checked first: reading the analysis raises for a role that may no longer see it.
+  defp counterparties(items, action, scope) do
+    if Ash.can?({CounterpartyCategory, action}, scope.actor, tenant: scope.tenant) do
+      case CounterpartyCategories.find_all(items, scope) do
+        {:ok, counterparties} ->
+          {:ok, counterparties}
+
+        {:error, {:not_found, name}} ->
+          {:refused, [],
+           gettext(
+             "The analysis has no entries of %{counterparty} on this side this year or last.",
+             counterparty: name
+           )}
+
+        {:error, {:repeated, name}} ->
+          {:refused, [], gettext("%{counterparty} is on the list more than once.", counterparty: name)}
+      end
+    else
+      :error
+    end
+  end
+
+  # The names show how far the decision reaches: the analysis joins them into one counterparty.
+  defp analyzed_counterparty(%{item: item, names: names}), do: "#{Enum.join(names, ", ")} · #{side_label(item.side)}"
+
+  defp side_label(:income), do: gettext("Income")
+  defp side_label(:expenses), do: gettext("Costs")
+
+  defp confirmed_label(%{rules: []}), do: nil
+
+  defp confirmed_label(%{rules: rules}),
+    do: rules |> Enum.max_by(& &1.updated_at, DateTime) |> then(&PeriodDetails.category_label(&1.category))
+
+  # A counterparty that got another name after the decision has the category under the old one only.
+  defp without_decided_names(%{item: item, names: names, rules: rules} = counterparty) do
+    if rules != [] and Enum.all?(rules, &(&1.category == item.category)) do
+      decided = MapSet.new(rules, &CategoryReview.key(&1.counterparty_name))
+      %{counterparty | names: Enum.reject(names, &(CategoryReview.key(&1) in decided)), rules: []}
+    else
+      counterparty
+    end
+  end
+
+  # Without entries this year or last there is no telling what older ones go back to.
+  defp suggested_label(%{groups: []}), do: nil
+
+  defp suggested_label(counterparty) do
+    case counterparty
+         |> CounterpartyCategories.suggestions()
+         |> Enum.reject(&is_nil/1) do
+      [] ->
+        gettext("Uncategorized")
+
+      suggestions ->
+        gettext("%{category} (suggestion)",
+          category: Enum.map_join(suggestions, ", ", &PeriodDetails.category_label/1)
+        )
+    end
+  end
+
+  defp decided([]), do: :unchanged
+  defp decided(changes), do: {:ok, [], changes}
+
+  defp tag_type(true), do: gettext("Company function")
+  defp tag_type(_overhead), do: gettext("Ordinary category")
+
+  # Only saving checks that the name is free.
+  defp refuse_taken_tag({:ok, references, _changes} = plan, changeset, scope) do
+    name = Ash.Changeset.get_attribute(changeset, :name)
+
+    with {:ok, tags} <- result(TagDefinition.list_tag_definitions(scope: scope)) do
+      if Enum.any?(tags, &(&1.name == name)),
+        do: {:refused, references, gettext("An analysis category already has this name. Choose another one.")},
+        else: plan
+    end
+  end
+
+  defp refuse_taken_tag(failure, _changeset, _scope), do: failure
+
   # A strict tool schema makes the model send null for a field it leaves out.
   defp given(input), do: Map.reject(input, fn {_field, value} -> is_nil(value) end)
 
@@ -1374,7 +1559,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     Enum.reduce_while(values, {:ok, []}, fn value, {:ok, acc} ->
       case fun.(value) do
         {:ok, result} -> {:cont, {:ok, acc ++ [result]}}
-        :error -> {:halt, :error}
+        failure -> {:halt, failure}
       end
     end)
   end

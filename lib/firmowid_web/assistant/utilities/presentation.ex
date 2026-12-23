@@ -977,6 +977,16 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("archive_project"), do: gettext("Archive the project")
   defp tool_label("unarchive_project"), do: gettext("Restore the project from the archive")
 
+  defp tool_label("confirm_counterparty_categories"),
+    do: gettext("Set the category of all the counterparty's entries, also future ones")
+
+  defp tool_label("forget_counterparty_categories"), do: gettext("Withdraw the counterparty's confirmed category")
+
+  defp tool_label("create_analysis_tag"), do: gettext("Add an analysis category")
+  defp tool_label("rename_analysis_tag"), do: gettext("Rename the analysis category")
+
+  defp tool_label("set_analysis_tag_overhead"), do: gettext("Change the type of the analysis category")
+
   defp tool_label("list_expected_transactions"), do: gettext("Search expected transactions")
 
   defp tool_label("connect_expected_transaction_transactions"), do: gettext("Link payments to an expected transaction")

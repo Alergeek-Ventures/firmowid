@@ -95,6 +95,11 @@ msgstr ""
 msgid "%{buyer} · NIP %{tax_id}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "%{category} (suggestion)"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "%{category} against a usual month"
@@ -155,6 +160,11 @@ msgstr ""
 #: lib/firmowid/payroll/employment_contract_emails.ex
 #, elixir-autogen, elixir-format
 msgid "%{contract_type}, from %{starts_at}"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "%{counterparty} is on the list more than once."
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -1659,6 +1669,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Add a third party to the buyer's invoices"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Add an analysis category"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -3995,6 +4010,11 @@ msgstr ""
 msgid "Change the transaction note"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Change the type of the analysis category"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Changes are saved automatically."
@@ -4802,6 +4822,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Company details differ from the registers"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Company function"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -5734,6 +5759,7 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/monthly_results.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -10110,6 +10136,7 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #: lib/firmowid_web/analysis/components/monthly_results.ex
 #: lib/firmowid_web/analysis/components/period_details.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
@@ -14004,6 +14031,11 @@ msgstr ""
 msgid "Order issue date"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Ordinary category"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Organization activity"
@@ -15790,6 +15822,11 @@ msgstr ""
 msgid "Remuneration"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Rename the analysis category"
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
@@ -16954,6 +16991,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Set the analysis category"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Set the category of all the counterparty's entries, also future ones"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
@@ -18833,6 +18875,11 @@ msgstr ""
 msgid "The address does not say its country. If it is outside Poland, say so below."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The analysis has no entries of %{counterparty} on this side this year or last."
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "The annual request not to withhold advances is recorded but not calculated."
@@ -19052,6 +19099,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "The check digit does not match, probably because of a typo. We will check the number in VIES once it is corrected."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The chosen category does not fit the side of %{counterparty}: %{side}."
 msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
@@ -20502,6 +20554,11 @@ msgstr ""
 msgid "This cannot be undone."
 msgstr ""
 
+#: lib/firmowid/analysis/validations/not_project_tag.ex
+#, elixir-autogen, elixir-format
+msgid "This category belongs to a project and takes its name. Rename the project instead."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
@@ -21628,6 +21685,7 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/components/analysis_context.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Uncategorized"
@@ -23145,6 +23203,11 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "Withdraw and upload another file"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Withdraw the counterparty's confirmed category"
 msgstr ""
 
 #: lib/firmowid_web/hours_record/components/change_request.ex
