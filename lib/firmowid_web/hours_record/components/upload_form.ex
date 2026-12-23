@@ -194,7 +194,7 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
           </p>
         </:header>
         <div class="flex flex-col gap-6">
-          <div class="flex flex-wrap justify-end gap-3">
+          <div class="flex flex-wrap-reverse justify-end gap-3">
             <.button
               type="button"
               variant="outline"
