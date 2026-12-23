@@ -974,7 +974,7 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
       kind="unstyled"
       navigate={@path}
       phx-mounted={@focus? && JS.focus()}
-      class="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-1.5 text-start text-grey-900 hover:bg-grey-200 active:bg-grey-300"
+      class="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm px-3 py-1 text-start text-grey-900 hover:bg-grey-200 active:bg-grey-300"
     >
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="flex items-baseline justify-between gap-3 text-sm">
