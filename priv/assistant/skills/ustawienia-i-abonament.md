@@ -14,6 +14,7 @@ sources:
   - lib/firmowid_web/settings/components/company_tab.ex
   - lib/firmowid/core/user.ex
   - lib/firmowid/core/api_key.ex
+  - lib/firmowid_web/settings/components/api_keys_section.ex
   - lib/firmowid/core/oauth_consent.ex
   - lib/firmowid/invoicing/stripe_connection.ex
   - lib/firmowid/invoicing/stripe_payment.ex
@@ -108,7 +109,8 @@ sources:
 
 ## Czego aplikacja nie robi
 
-- Aplikacja nie pokazuje daty ostatniego użycia klucza API ani samego faktu jego użycia w ustawieniach.
+- Aplikacja nie pokazuje listy żądań wysłanych kluczem API ani adresu, z którego przyszły.
+- Aplikacja nie usuwa sama nieużywanych kluczy API.
 - Aplikacja nie pokazuje sekretu klucza API ponownie po jego utworzeniu.
 - Aplikacja nie rozłącza połączonej aplikacji AI przez czat asystenta.
 - Aplikacja nie zmienia danych firmy przez czat asystenta.
@@ -149,6 +151,8 @@ sources:
 - Pytanie o dzień decyzji w sprawie limitu planu: decyduje pole `plan_limit_decision_on` operacji `get_organization`.
 - Pytanie o własny profil: narzędzie bezpośrednie `update_profile` zmienia tylko profil zalogowanej osoby i aplikacja pokazuje je na karcie do zatwierdzenia.
 - Pytanie o klucze API: w skrypcie `run_script` użyj operacji `list_api_keys` i oprzyj odpowiedź na polach `name`, `expires_at` oraz `valid`.
+- Pytanie, czy klucz API jest jeszcze używany: decyduje pole `last_used_at` operacji `list_api_keys`, zapisywane najwyżej raz na godzinę.
+- Pułapka: puste `last_used_at` przy wypełnionym `usage_recorded_since` znaczy tylko, że klucza nie użyto od tej daty. Wcześniej aplikacja nie zapisywała użyć.
 - Pytanie o połączone aplikacje AI: w skrypcie `run_script` użyj operacji `list_oauth_consents` i oprzyj odpowiedź na polach `client_id`, `scope`, `organization_id` oraz `granted_at`.
 - Pułapka: operacja `list_oauth_consents` nie zwraca nazwy aplikacji.
 - Pytanie o połączenie Stripe firmy: w skrypcie `run_script` użyj operacji `get_stripe_connection`.
@@ -171,6 +175,7 @@ sources:
 - Bez świeżego zalogowania okno zamykania konta każe najpierw zalogować się ponownie przyciskiem „Zaloguj się ponownie”.
 - Rozłącz aplikację AI przyciskiem „Rozłącz” przy aplikacji na liście „Połączone aplikacje” i potwierdź rozłączenie w oknie.
 - Utwórz klucz firmowy przyciskiem „Nowy klucz” z wyborem „Do firmy” jako rola „admin” na stronie `/ustawienia/integracje/api`.
+- Sprawdź datę ostatniego użycia klucza API przy kluczu na liście na stronie `/ustawienia/integracje/api`, zanim go unieważnisz.
 - Podłącz Stripe przyciskiem „Połącz ze Stripe” jako rola „admin” przy połączonym KSeF na stronie `/ustawienia/integracje/stripe`.
 - Zobacz płatności Stripe bez faktury na stronie `/ustawienia/integracje/stripe` pod wyborem „Do sprawdzenia”, aby zobaczyć płatności „Do wystawienia ręcznie” i „Nie udało się wystawić faktury”.
 - Zobacz płatności Stripe pominięte celowo na tej samej stronie pod wyborem „Wszystkie”, gdzie mają status „Bez faktury”.

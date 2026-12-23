@@ -2,7 +2,7 @@
 title: "Klucze API w Firmowidzie: utworzenie i pierwsze żądanie"
 description: "Klucz API tworzysz w Ustawieniach → Integracje → REST API. Wybierasz właściciela, uprawnienia i ważność, a potem sprawdzasz klucz jednym poleceniem curl."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-23
 category: claude-i-chatgpt
 ---
 
@@ -84,6 +84,6 @@ Na liście kluczy kliknij **Unieważnij** przy wybranym kluczu i potwierdź. Pro
 | „Twoje klucze” | każdy członek firmy, tylko swoje klucze         |
 | „Klucze firmy” | administrator; może też unieważnić każdy z nich |
 
-Przy każdym kluczu jest data utworzenia i ważności, a przy kluczu firmy także rola. Klucza własnego innej osoby administrator nie widzi. Gdy ta osoba odejdzie z firmy, jej klucze przestaną działać same.
+Przy każdym kluczu jest data utworzenia, ważności i ostatniego użycia, a przy kluczu firmy także rola. Zanim unieważnisz klucz, sprawdź datę ostatniego użycia: zobaczysz, czy jakiś program jeszcze z niego korzysta. Przy kluczu, który nie wysłał żadnego żądania, jest napis „Jeszcze nieużyty”. Przy starszych kluczach zamiast niego może być data, od której Firmowid zapisuje użycia. Klucza własnego innej osoby administrator nie widzi. Gdy ta osoba odejdzie z firmy, jej klucze przestaną działać same.
 
 Co możesz zbudować na API, na przykład fakturę wystawianą przez sklep po każdym zamówieniu, opisuje strona [Program do faktur z publicznym API](/funkcje/api). Jeśli zamiast programu chcesz rozmawiać z Firmowidem w ChatGPT albo Claude, klucz nie jest potrzebny: zobacz [podłączenie Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).

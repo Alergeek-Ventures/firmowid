@@ -482,7 +482,7 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
           <span class="text-xs text-grey-600">
             {gettext("Created on %{date}", date: TimeFormatter.format_date(key.inserted_at))} · {expiry(
               key
-            )}
+            )} · {last_use(key)}
           </span>
         </div>
         <.button
@@ -511,4 +511,13 @@ defmodule FirmowidWeb.Settings.Components.ApiKeysSection do
       gettext("Valid through %{date}",
         date: TimeFormatter.format_date(LocalDate.of(DateTime.shift(expires_at, second: -1)))
       )
+
+  defp last_use(%{last_used_at: nil, usage_recorded_since: nil}), do: gettext("Never used")
+
+  # An older key may have been used before its uses were recorded.
+  defp last_use(%{last_used_at: nil, usage_recorded_since: since}),
+    do: gettext("No use recorded since %{date}", date: TimeFormatter.format_date(LocalDate.of(since)))
+
+  defp last_use(%{last_used_at: last_used_at}),
+    do: gettext("Last used on %{date}", date: TimeFormatter.format_date(LocalDate.of(last_used_at)))
 end

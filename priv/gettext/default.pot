@@ -11232,6 +11232,11 @@ msgstr ""
 msgid "Last updated: December 7, 2026"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/api_keys_section.ex
+#, elixir-autogen, elixir-format
+msgid "Last used on %{date}"
+msgstr ""
+
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "Latest sign-ins first"
@@ -12162,6 +12167,11 @@ msgstr ""
 msgid "Never gets your KSeF or bank login details"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/api_keys_section.ex
+#, elixir-autogen, elixir-format
+msgid "Never used"
+msgstr ""
+
 #: lib/firmowid/timetracker/leave_request_emails.ex
 #, elixir-autogen, elixir-format
 msgid "New absence request"
@@ -12859,6 +12869,11 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "No transfer"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/api_keys_section.ex
+#, elixir-autogen, elixir-format
+msgid "No use recorded since %{date}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
