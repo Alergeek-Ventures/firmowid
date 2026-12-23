@@ -156,7 +156,7 @@ defmodule Firmowid.Mailer.Letter do
                         <td
                           class="head-text"
                           valign="middle"
-                          style={"padding:20px 0 20px 32px; font-family:#{logo_font()}; font-size:24px; line-height:30px; font-weight:800; color:#000000;"}
+                          style={"padding:20px 0 20px 32px; font-family:#{title_font(@lang)}; font-size:24px; line-height:30px; font-weight:800; color:#000000;"}
                         >
                           {@title}
                         </td>
@@ -200,6 +200,11 @@ defmodule Firmowid.Mailer.Letter do
     </html>
     """
   end
+
+  # Lexend has no Cyrillic, so a Ukrainian title would mix it with a fallback font.
+  # TODO(design-review): now Geist for Ukrainian titles; alternative: a Cyrillic display font.
+  defp title_font("uk"), do: font()
+  defp title_font(_lang), do: logo_font()
 
   attr :margin, :string, default: "0", doc: "CSS margin of the heading."
   slot :inner_block, required: true
