@@ -183,7 +183,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp page_header(assigns) do
     ~H"""
     <div class={["flex min-h-12 flex-wrap items-center justify-between gap-4", @class]}>
-      <p class="flex items-center gap-4 text-2xl/tight font-medium">
+      <p class="flex items-center gap-4 text-2xl font-medium">
         {@counterparty.display_label}
         <span
           :if={@counterparty.archived_at}
@@ -386,7 +386,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       data-result={@vat_id.result}
       class="space-y-4 rounded-lg bg-white p-6 shadow-card"
     >
-      <h3 class="text-base/tight font-medium text-grey-900">{gettext("Verification")}</h3>
+      <h3 class="role-tile-title">{gettext("Verification")}</h3>
       <.badge tone={@vat_id.tone}>{@vat_id.badge}</.badge>
 
       <.alert :if={@vat_id.problem} id="counterparty-vat-id-alert" tone="danger">
@@ -406,7 +406,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       <dl
         :if={@vat_id.registers != []}
         id="counterparty-nip-registers"
-        class="divide-y divide-grey-200 text-sm/snug"
+        class="divide-y divide-grey-200 text-sm"
       >
         <div
           :for={{register, answer} <- @vat_id.registers}
@@ -416,7 +416,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
           <dd class="text-right text-black">{answer}</dd>
         </div>
       </dl>
-      <p :if={@vat_id.meta} class="text-xs/snug text-grey-600">{@vat_id.meta}</p>
+      <p :if={@vat_id.meta} class="text-xs role-secondary">{@vat_id.meta}</p>
     </section>
     """
   end
@@ -427,16 +427,16 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     ~H"""
     <section class="rounded-lg bg-white p-6 shadow-card">
       <div class="space-y-6">
-        <h3 class="text-base/tight font-medium text-grey-900">{gettext("Statistics")}</h3>
+        <h3 class="role-tile-title">{gettext("Statistics")}</h3>
 
         <div :for={kind <- @stats.kinds} class="space-y-4">
-          <p class="flex items-center gap-2 text-sm/snug font-medium text-grey-900">
+          <p class="flex items-center gap-2 role-card-title">
             <span class={kind_dot_styles(kind.kind)} aria-hidden="true"></span>
             {kind_heading(kind.kind)}
           </p>
 
           <div class="space-y-1">
-            <p class="text-sm/snug text-grey-700">{pgettext("invoice amount", "Paid")}</p>
+            <p class="role-label">{pgettext("invoice amount", "Paid")}</p>
             <p class={kind_total_styles(kind.kind)}>
               {money_to_string(kind.paid)}
             </p>
@@ -444,13 +444,13 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
           <div class="grid grid-cols-2 gap-5">
             <div class="space-y-1">
-              <p class="text-sm/snug text-grey-700">{gettext("Number of invoices")}</p>
-              <p class="text-base/snug text-black">{kind.count}</p>
+              <p class="role-label">{gettext("Number of invoices")}</p>
+              <p class="role-body text-black">{kind.count}</p>
             </div>
 
             <div class="space-y-1">
-              <p class="text-sm/snug text-grey-700">{gettext("Average invoice amount")}</p>
-              <p class="text-base/snug text-black">{money_to_string(kind.average)}</p>
+              <p class="role-label">{gettext("Average invoice amount")}</p>
+              <p class="role-amount text-black">{money_to_string(kind.average)}</p>
             </div>
           </div>
         </div>
@@ -459,8 +459,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       <div class="mt-6 border-t border-grey-200 pt-4">
         <div class="flex items-center justify-between rounded-lg bg-grey-50 px-3 py-2">
           <div class="space-y-1">
-            <p class="text-sm/snug text-grey-700">{gettext("Last invoice")}</p>
-            <p class="text-base/snug text-black">{format_date(@stats.last_invoice_date)}</p>
+            <p class="role-label">{gettext("Last invoice")}</p>
+            <p class="role-body text-black">{format_date(@stats.last_invoice_date)}</p>
           </div>
 
           <.icon name="hero-document-text-solid" class="size-6 text-grey-700" />

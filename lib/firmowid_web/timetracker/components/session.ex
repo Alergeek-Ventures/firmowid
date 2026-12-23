@@ -210,7 +210,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
           class={
             [
               # Figma "Czas (aktywny)": the time sits on grey-200 while its form is open.
-              "block text-sm/7 font-semibold text-grey-900 tabular-nums group-has-[[data-edit-popover][data-popover-open]]/row:bg-grey-200",
+              "block py-1 text-sm font-semibold text-grey-900 tabular-nums group-has-[[data-edit-popover][data-popover-open]]/row:bg-grey-200",
               row_control_styles()
             ]
           }

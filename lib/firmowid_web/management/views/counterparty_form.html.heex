@@ -59,7 +59,7 @@
           </h2>
           <div class="grid grid-cols-[min-content_1fr] items-start gap-x-5">
             <%= if @kind == "unit" do %>
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:unit_of_id].id}>
+              <label class="pt-1.5 role-label font-normal text-nowrap" for={@form[:unit_of_id].id}>
                 {gettext("Belongs to")}*
               </label>
               <%!-- Keeps room for the error, as `reserve_error` does. --%>
@@ -73,7 +73,7 @@
             <% end %>
             <%= if to_string(@form[:type].value) == "company" do %>
               <%!-- A unit without a NIP of its own may give its internal ID instead, or neither. --%>
-              <label class="pt-1.5 text-sm text-nowrap text-grey-700" for={@form[:tax_id].id}>
+              <label class="pt-1.5 role-label font-normal text-nowrap" for={@form[:tax_id].id}>
                 NIP/ID{if number_required?(@kind, @form[:country].value, @counterparty) and
                             @form[:internal_id].value in [nil, ""],
                           do: "*"}
@@ -143,7 +143,7 @@
               />
               <div class="col-span-full">
                 <.error_slot field={@form[:internal_id]} class="min-h-14 pbs-1 max-md:min-h-16">
-                  <p class="text-xs/snug text-grey-600">
+                  <p class="text-xs role-secondary">
                     {gettext(
                       "For a unit without a NIP of its own, such as a school or a branch, to see its invoices in KSeF: the NIP of its owner, a dash and five digits."
                     )}

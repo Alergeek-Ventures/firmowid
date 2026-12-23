@@ -78,7 +78,7 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
         <h1 class="page-title">
           {pgettext("registration", "Join the team.")}
         </h1>
-        <p class="text-base/[22px] text-grey-700">
+        <p class="role-lead text-grey-700">
           {pgettext("registration", "Enter the invitation code. You'll get it from your employer.")}
         </p>
       </div>

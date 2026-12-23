@@ -216,7 +216,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
               <% end %>
             </h1>
             <%!-- Editing a company already has its details, so there is nothing to promise about the register. --%>
-            <p :if={is_nil(@organization)} class="text-base/[22px] text-grey-700">
+            <p :if={is_nil(@organization)} class="role-lead text-grey-700">
               {pgettext(
                 "registration",
                 "We'll fetch the name and address from the register. On the card you'll see right away what we found."
@@ -462,7 +462,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
           <h1 class="page-title">
             {gettext("Join your team.")}
           </h1>
-          <p class="text-base/[22px] text-grey-700">
+          <p class="role-lead text-grey-700">
             {pgettext("registration", "Enter the invitation code. You'll get it from your employer.")}
           </p>
         </div>

@@ -152,10 +152,10 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
   def render(assigns) do
     ~H"""
     <section id={@id} class="rounded-lg bg-white p-6 shadow-card">
-      <h3 class="text-base/tight font-medium text-grey-900">
+      <h3 class="role-tile-title">
         {gettext("Third parties on invoices")}
       </h3>
-      <p class="mt-1 max-w-prose text-sm/snug text-grey-700">
+      <p class="mt-1 max-w-prose text-sm role-secondary">
         {gettext(
           "Recipients, payers and units that take part in this buyer's invoices. The invoice wizard suggests them; nothing is added on its own."
         )}

@@ -638,7 +638,7 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
             animate={@animate?}
           >
             <div class="flex flex-col gap-1.5">
-              <label for="vat-exemption-type" class="text-sm/[1.35] text-grey-700">
+              <label for="vat-exemption-type" class="text-sm text-grey-700">
                 {gettext("VAT exemption")}
               </label>
               <.input

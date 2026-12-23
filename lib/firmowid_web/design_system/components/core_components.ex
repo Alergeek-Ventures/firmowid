@@ -423,7 +423,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   attr :field, FormField, required: true
 
   variant :size, ~w(medium big), default: "medium"
-  styles :size, [medium: "text-lg/tight", big: "text-2xl/tight"], part: "option"
+  styles :size, [medium: "text-lg", big: "text-2xl"], part: "option"
   styles :size, [medium: "size-5", big: "size-6"], part: "icon"
 
   attr :class, :any, default: nil
