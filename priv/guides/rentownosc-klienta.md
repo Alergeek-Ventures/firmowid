@@ -102,13 +102,13 @@ Zanim zapadnie decyzja, przyda się porządek kroków:
 
 W Firmowidzie jednostką wyniku jest projekt. Klient dostaje więc własny projekt albo kilka projektów, a jego marża to suma ich wyników.
 
-| Część rachunku              | Skąd bierze się w Firmowidzie                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| przychód od klienta         | opłacone faktury sprzedaży przypisane do projektu klienta                                       |
-| koszty bezpośrednie         | zakupy przypisane do projektu klienta, a przy kilku projektach równe części kwoty               |
-| koszt pracy                 | przelewy wynagrodzeń rozkładane proporcjonalnie do zapisanych godzin, bez godzin w wyniku firmy |
-| koszty stałe i podatki      | liczone tylko dla całej firmy                                                                   |
-| faktury jeszcze nieopłacone | poza wynikiem, do czasu wpłaty                                                                  |
+| Część rachunku              | Skąd bierze się w Firmowidzie                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| przychód od klienta         | opłacone faktury sprzedaży przypisane do projektu klienta                                                          |
+| koszty bezpośrednie         | zakupy przypisane do projektu klienta, a przy kilku projektach część kwoty, równa albo według ustalonych procentów |
+| koszt pracy                 | przelewy wynagrodzeń rozkładane proporcjonalnie do zapisanych godzin, bez godzin w wyniku firmy                    |
+| koszty stałe i podatki      | liczone tylko dla całej firmy                                                                                      |
+| faktury jeszcze nieopłacone | poza wynikiem, do czasu wpłaty                                                                                     |
 
 Faktur sprzedaży nie trzeba przypisywać w nieskończoność. Gdy co najmniej dwie faktury klienta zostały ręcznie przypisane do tego samego, jednego projektu, a żadna inna ręcznie do innego, Firmowid sam daje ten projekt pozostałym wystawionym fakturom tego klienta, które projektu jeszcze nie mają. Korekty i szkice w tym nie biorą udziału.
 
@@ -120,7 +120,7 @@ Jedna różnica wymaga uwagi przy koszcie pracy. Do projektu trafia przelew wyna
 
 ## Jak dołożyć koszty stałe w ChatGPT albo Claude?
 
-Wynik po kosztach stałych liczy asystent AI podłączony do Firmowida, w ChatGPT przez [oficjalny plugin](/funkcje/chatgpt), a w Claude przez MCP. Dostaje te same wpisy co Analiza, z kontrahentem, kategorią i podziałem na projekty, więc może rozłożyć koszty firmy na klientów wybranym kluczem. Program niczego przy tym nie zmienia, bo podział istnieje tylko w odpowiedzi asystenta. W ten sam sposób asystent AI podzieli jedną fakturę między projekty w innej proporcji niż po równo.
+Wynik po kosztach stałych liczy asystent AI podłączony do Firmowida, w ChatGPT przez [oficjalny plugin](/funkcje/chatgpt), a w Claude przez MCP. Dostaje te same wpisy co Analiza, z kontrahentem, kategorią i podziałem na projekty, więc może rozłożyć koszty firmy na klientów wybranym kluczem. Program niczego przy tym nie zmienia, bo podział istnieje tylko w odpowiedzi asystenta. Inaczej jest z pojedynczą fakturą: jej podział między projekty w procentach asystent AI zapisuje w programie.
 
 Polecenia, które odtwarzają przykład z tego tekstu:
 

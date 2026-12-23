@@ -2,7 +2,7 @@
 title: "Rentowność firmy w ChatGPT i Claude: jak zapytać AI o wynik"
 description: "Jak Firmowid przekazuje ChatGPT i Claude przychody, koszty, kategorie i projekty firmy przez MCP: jak to działa, co asystent AI policzy i czego nie zrobi."
 published: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-23
 category: ai-api-i-open-source
 ---
 
@@ -77,7 +77,7 @@ Pytanie „ile zostało w firmie z każdych 100 zł przychodu w III kwartale?”
 
 ### Porządkowanie kategorii
 
-Wpisy bez kategorii albo z błędną poprawia się w rozmowie. Narzędzie `set_analysis_entry_category` przypisuje wpis do firmy, do podatków albo pomija go w wyniku, a `set_analysis_entry_project_tags` wiąże go z jednym projektem lub kilkoma, dzieląc kwotę po równo. Listę projektów i własnych kategorii zwraca `list_analysis_tags`. Przykładowe polecenia:
+Wpisy bez kategorii albo z błędną poprawia się w rozmowie. Narzędzie `set_analysis_entry_category` przypisuje wpis do firmy, do podatków albo pomija go w wyniku, a `set_analysis_entry_project_tags` wiąże go z jednym projektem lub kilkoma, dzieląc kwotę po równo albo według podanych proporcji. Listę projektów i własnych kategorii zwraca `list_analysis_tags`. Przykładowe polecenia:
 
 - „Przypisz faktury od dostawcy serwerów z listopada do projektu Platforma.”
 - „Pokaż wpisy z października bez kategorii i zaproponuj, gdzie je dać.”

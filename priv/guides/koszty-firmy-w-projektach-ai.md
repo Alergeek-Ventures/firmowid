@@ -9,7 +9,7 @@ category: ai-api-i-open-source
 > **Najważniejsze wnioski**
 >
 > - W Firmowidzie każdy koszt dostaje kategorię automatycznie: nadaje ją reguła, wcześniejsza decyzja właściciela dla danego kontrahenta albo klasyfikator AI, który podaje w procentach, na ile jest pewien wyboru.
-> - Do projektu koszt przypisuje się poleceniem w ChatGPT albo Claude. Jedną fakturę można przypisać do kilku projektów. Kwota dzieli się wtedy po równo.
+> - Do projektu koszt przypisuje się poleceniem w ChatGPT albo Claude. Jedną fakturę można przypisać do kilku projektów. Kwota dzieli się wtedy po równo albo według podanych procentów.
 > - Pensje rozkładają się na projekty same, według godzin z czasu pracy.
 > - Każdą decyzję AI widać i można cofnąć, a zmiany zapisuje tylko osoba z rolą księgowość albo admin.
 
@@ -19,14 +19,14 @@ Czy AI może przypisać koszty firmy do projektów i kategorii? Może, jeśli dz
 
 Każdy wydatek firmy jest w Firmowidzie wpisem: fakturą kosztową, przelewem bez faktury albo przelewem wynagrodzenia. Wpis ma dwie niezależne cechy. Kategoria mówi, czym koszt jest, na przykład oprogramowaniem albo lokalem. Przypisanie mówi, czego koszt dotyczy: projektu, całej firmy czy podatków. Koszt idzie jedną z dróg z tabeli, a do projektu prowadzą dwie pierwsze.
 
-| Droga                | Jak działa                                                                 | Kto decyduje                        |
-| -------------------- | -------------------------------------------------------------------------- | ----------------------------------- |
-| pensja według godzin | przelew wynagrodzenia dzieli się na projekty w proporcji zapisanych godzin | program, na podstawie czasu pracy   |
-| projekt              | wpis dostaje jeden projekt albo kilka, kwota dzieli się po równo           | człowiek, w aplikacji albo przez AI |
-| funkcja firmy        | koszt działu wspólnego, na przykład marketingu albo kadr                   | człowiek                            |
-| firma                | koszt ogólny, który nie należy do żadnego projektu                         | człowiek                            |
-| podatki              | ZUS, VAT, PIT albo CIT                                                     | reguła albo człowiek                |
-| czeka na przypisanie | wpis, którego nikt jeszcze nie przypisał                                   | nikt                                |
+| Droga                | Jak działa                                                                       | Kto decyduje                        |
+| -------------------- | -------------------------------------------------------------------------------- | ----------------------------------- |
+| pensja według godzin | przelew wynagrodzenia dzieli się na projekty w proporcji zapisanych godzin       | program, na podstawie czasu pracy   |
+| projekt              | wpis dostaje jeden projekt albo kilka, kwota dzieli się po równo albo procentowo | człowiek, w aplikacji albo przez AI |
+| funkcja firmy        | koszt działu wspólnego, na przykład marketingu albo kadr                         | człowiek                            |
+| firma                | koszt ogólny, który nie należy do żadnego projektu                               | człowiek                            |
+| podatki              | ZUS, VAT, PIT albo CIT                                                           | reguła albo człowiek                |
+| czeka na przypisanie | wpis, którego nikt jeszcze nie przypisał                                         | nikt                                |
 
 Pierwsza droga jest możliwa tylko w programie, który mierzy czas pracy. Jeśli pracownik z pensją 9 000 zł zapisał w miesiącu 120 godzin w projekcie A i 40 godzin w projekcie B, projekt A dostaje 6 750 zł kosztu, a projekt B 2 250 zł. Gdy pracownik nie zapisał godzin, program dzieli jego pensję na równe części. Takich przelewów nie przypisuje się ręcznie, bo podział wynika z [ewidencji czasu pracy](/funkcje/czas-pracy).
 
@@ -68,14 +68,14 @@ Potrzebne jest połączenie z Firmowidem: [plugin w ChatGPT](/funkcje/chatgpt) a
 
 Za tymi zdaniami stoją cztery narzędzia.
 
-| Narzędzie                         | Co robi                                                                                      | Najniższa rola |
-| --------------------------------- | -------------------------------------------------------------------------------------------- | -------------- |
-| `list_analysis_entries`           | zwraca wpisy z pełnych miesięcy, najwyżej z 12, z kategorią i podziałem kwoty                | fakturowanie   |
-| `list_analysis_tags`              | podaje listę projektów i funkcji firmy, do których można przypisywać                         | pracownik      |
-| `set_analysis_entry_project_tags` | przypisuje wpis do wybranych projektów i dzieli kwotę po równo; pusta lista cofa przypisanie | księgowość     |
-| `set_analysis_entry_category`     | oznacza wpis jako koszt firmy, podatki albo pomija go w sumach                               | księgowość     |
+| Narzędzie                         | Co robi                                                                                                                     | Najniższa rola |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `list_analysis_entries`           | zwraca wpisy z pełnych miesięcy, najwyżej z 12, z kategorią i podziałem kwoty                                               | fakturowanie   |
+| `list_analysis_tags`              | podaje listę projektów i funkcji firmy, do których można przypisywać                                                        | pracownik      |
+| `set_analysis_entry_project_tags` | przypisuje wpis do wybranych projektów i dzieli kwotę po równo albo według podanych proporcji; pusta lista cofa przypisanie | księgowość     |
+| `set_analysis_entry_category`     | oznacza wpis jako koszt firmy, podatki albo pomija go w sumach                                                              | księgowość     |
 
-Podział po równo działa tak: faktura za licencje na 1 200 zł przypisana do trzech projektów obciąża każdy kwotą 400 zł. Nowe przypisanie zastępuje poprzednie, więc pomyłkę naprawia się kolejnym poleceniem, bez szukania wpisu w aplikacji.
+Podział po równo działa tak: faktura za licencje na 1 200 zł przypisana do trzech projektów obciąża każdy kwotą 400 zł. Gdy projekty korzystają z licencji w różnym stopniu, wystarczy podać procenty: przy podziale 50%, 30% i 20% dostają 600 zł, 360 zł i 240 zł. Nowe przypisanie zastępuje poprzednie, więc pomyłkę naprawia się kolejnym poleceniem, bez szukania wpisu w aplikacji.
 
 Kto może zapisywać? Osoba z rolą księgowość albo admin. Rola fakturowanie widzi wpisy, ale ich nie zmieni, a pracownik zobaczy tylko listę projektów. Uprawnienia sprawdza serwer Firmowida przy każdym wywołaniu, więc model nie obejdzie ich sprytnym poleceniem.
 
@@ -124,7 +124,7 @@ Kategorię, czyli rodzaj kosztu, klasyfikator proponuje sam i oznacza ją jako w
 
 ### Czy da się podzielić koszt inaczej niż po równo?
 
-Przypisanie do kilku projektów dzieli kwotę zawsze na równe części. Inne proporcje, na przykład według godzin albo przychodu, asystent AI policzy jako zestawienie w rozmowie, bez zapisu w programie.
+Tak. Asystent AI zapisze podział jednej faktury albo przelewu w procentach lub według wartości pozycji na fakturze, a na stronie dokumentu mały wykres kołowy pokazuje potem udział każdego projektu. W aplikacji procentów nie wpisuje się ręcznie: wybór kilku projektów dzieli kwotę po równo, a inne proporcje ustala się w rozmowie.
 
 ### Co z fakturą kosztową bez projektu?
 
