@@ -50,6 +50,15 @@
       <:radio value="company" icon="company">{gettext("Company or organization")}</:radio>
       <:radio value="individual" icon="user">{gettext("Private individual")}</:radio>
     </.radio_group>
+    <p
+      :if={to_string(@counterparty_form[:buyer_type].value) == "individual"}
+      id="private-buyer-hint"
+      class="text-center text-sm text-grey-600"
+    >
+      {gettext(
+        "A private individual buys for their own use. If they buy for their business, choose a company."
+      )}
+    </p>
 
     <div class="grid gap-6 sm:grid-cols-2">
       <div>

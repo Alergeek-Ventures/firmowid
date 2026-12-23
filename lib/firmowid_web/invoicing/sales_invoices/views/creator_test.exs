@@ -1112,6 +1112,69 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert Invoicing.list_wizard_states!(scope: scope) == []
   end
 
+  test "a private person's invoice is issued and corrected outside KSeF", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    buyer = %{
+      invoice_type: :poland,
+      currency: "PLN",
+      seller_account_number: "61109010140000071219812874",
+      buyer_type: :individual,
+      buyer_id: nil,
+      buyer_full_name: nil,
+      buyer_given_name: "Anna",
+      buyer_surname: "Nowak",
+      buyer_country: "PL"
+    }
+
+    source_invoice = sales_invoice_fixture!(admin, buyer)
+    conn = log_in_user(conn, admin)
+    {:ok, _view, _html} = live(conn, "/sprzedazowe?skopiuj=#{source_invoice.id}")
+
+    wizard_state =
+      WizardState.update_payment!(
+        copied_draft!(admin),
+        %{sale_date: Date.utc_today(), due_date: Date.utc_today(), payment_method: :cash},
+        scope: scope
+      )
+
+    # KSeF is not connected: only the way through it is closed.
+    {:ok, view, _html} = live(conn, "/sprzedazowe?krok=4&szkic_kreatora=#{wizard_state.id}")
+    assert has_element?(view, "#confirm-invoice-button[disabled]", "Wystaw w KSeF")
+    refute has_element?(view, "#ksef-required-notice")
+    assert has_element?(view, "#outside-ksef-confirmation", "Anna Nowak kupuje na własny użytek")
+
+    # Enter in the number issues nothing.
+    view |> form("#invoice-number-form", invoice_number: "B2C/1") |> render_submit()
+    view |> element("#confirm-outside-ksef-button") |> render_click()
+    {summary_path, _flash} = assert_redirect(view)
+
+    {:ok, summary, _html} = live(conn, summary_path)
+    assert has_element?(summary, "#outside-ksef-badge", "Wystawiona poza KSeF")
+    refute has_element?(summary, "a", "Edytuj")
+
+    [invoice] = Enum.filter(Invoicing.list_sales_invoices!(scope: scope), & &1.ksef_exemption)
+    {:ok, page, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    assert has_element?(page, "#outside-ksef-badge")
+    refute has_element?(page, "#delete-invoice-modal")
+
+    {:ok, edit, _html} =
+      page
+      |> element("#edit-invoice-link", "Wystaw korektę")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    edit
+    |> form("#invoice-form", form: %{sales_invoice_items: %{"0" => %{unit_price: "50"}}})
+    |> render_submit(%{"outside_ksef" => "true"})
+
+    assert_redirect(edit)
+
+    assert %{latest_correction: %{ksef_exemption: :consumer}} =
+             Ash.load!(invoice, :latest_correction, scope: scope)
+  end
+
   test "items step chooses cash accounting whatever the payment method", %{conn: conn} do
     admin = admin_fixture()
     scope = scope_for(admin)

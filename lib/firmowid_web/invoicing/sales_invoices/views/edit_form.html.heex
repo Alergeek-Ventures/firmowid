@@ -12,6 +12,9 @@
       )
     ]}
   >
+    <%!-- Enter in a field presses the form's first submit button. Disabled, it presses none, so a
+    correction that may stay outside KSeF is not sent there by accident. --%>
+    <button :if={@outside_ksef?} type="submit" disabled hidden></button>
     <.input type="hidden" field={@form[:invoice_number]} />
     <.input type="hidden" field={@form[:issue_date]} />
     <.input type="hidden" field={@form[:ksef_invoice_kind]} />
@@ -250,7 +253,11 @@
           field={@form[:invoice_note]}
           type="textarea"
           label={gettext("Invoice note")}
-          placeholder={gettext("Visible on the invoice and in KSeF (invoice footer)")}
+          placeholder={
+            if @outside_ksef?,
+              do: gettext("Visible on the invoice (invoice footer)"),
+              else: gettext("Visible on the invoice and in KSeF (invoice footer)")
+          }
           class="min-h-24!"
         />
         <.input
@@ -323,7 +330,12 @@
             disabled={!@counterparty_check.valid}
             class="size-4 rounded border-grey-300 text-teal-600 focus:ring-teal-500 disabled:cursor-not-allowed disabled:opacity-60"
           />
-          <span>{gettext("Email the invoice to the counterparty after receiving the KSeF number")}</span>
+          <span>
+            {if @outside_ksef?,
+              do: gettext("Email the invoice to the counterparty once it is issued"),
+              else:
+                gettext("Email the invoice to the counterparty after receiving the KSeF number")}
+          </span>
         </label>
       </div>
 
@@ -401,15 +413,50 @@
       </.button>
 
       <.button
+        id="submit-invoice-button"
         type="submit"
-        variant="primary"
+        variant={if @outside_ksef?, do: "tertiary", else: "primary"}
         accent="teal"
       >
-        {if @invoice.invoice_number,
-          do: gettext("Issue correction invoice"),
-          else: gettext("Save and send to KSeF")}
+        {cond do
+          is_nil(@invoice.invoice_number) -> gettext("Go to the preview")
+          @outside_ksef? -> gettext("Issue correction in KSeF")
+          true -> gettext("Issue correction invoice")
+        end}
+      </.button>
+
+      <.button
+        :if={@outside_ksef?}
+        id="issue-outside-ksef-button"
+        type="button"
+        variant="primary"
+        accent="teal"
+        phx-click={show_modal("outside-ksef-confirmation")}
+      >
+        {gettext("Issue correction outside KSeF")}
       </.button>
     </div>
+    <OutsideKsefConfirmation.confirmation
+      :if={@outside_ksef?}
+      number={@form[:invoice_number].value || ""}
+      buyer={@preview_invoice.buyer_display_name_label}
+      correction?
+    >
+      <:confirm>
+        <%!-- It submits the form, so the correction has what the fields show. --%>
+        <.button
+          id="confirm-outside-ksef-button"
+          type="submit"
+          name="outside_ksef"
+          value="true"
+          variant="special"
+          size="small"
+          phx-click={JS.exec("data-cancel", to: "#outside-ksef-confirmation")}
+        >
+          {gettext("Issue outside KSeF")}
+        </.button>
+      </:confirm>
+    </OutsideKsefConfirmation.confirmation>
     <.modal id="buyer-edit-modal">
       <:header>
         <h2 class="text-xl font-semibold text-grey-900">

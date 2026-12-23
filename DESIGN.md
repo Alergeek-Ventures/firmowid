@@ -812,6 +812,7 @@ and changed modals use `size="large"`.
   action (cancelling or deleting an invoice, turning off a link) the main button
   is `destructive`; Figma has no such variant, so this is our own addition. A
   modal that only shows something and closes with its cross has no footer.
+- **Parts:** `modal_heading` fills the `:header` slot and `modal_footer` lays out the buttons.
 - **Mobile:** Figma does not design it. The panel keeps the full width and the
   same margins; the footer buttons stay in one row while they fit and otherwise
   stack in a column, the main one on top.

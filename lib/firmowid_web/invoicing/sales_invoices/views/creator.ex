@@ -1128,28 +1128,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   end
 
   def handle_event("send_to_ksef", params, socket) do
-    scope = socket.assigns.ash_scope
-    draft = socket.assigns.draft
-    invoice_number = Map.get(params, "invoice_number", socket.assigns.invoice_number)
-    should_send_emails = socket.assigns.should_send_emails
-
-    with :ok <- validate_invoice_number(invoice_number),
-         {:ok, invoice} <-
-           WizardState.issue(
-             draft.id,
-             %{invoice_number: invoice_number, should_send_emails: should_send_emails},
-             scope: scope
-           ) do
-      {:noreply, push_navigate(socket, to: Navigation.sales_invoice_summary_path(invoice))}
-    else
-      {:error, :missing_invoice_number} ->
-        {:noreply, put_flash(socket, :error, get_error_message(:missing_invoice_number))}
-
-      {:error, error} ->
-        FailureReporter.report_unexpected(error, :issue, scope.tenant)
-        {:noreply, put_flash(socket, :error, get_error_message(error))}
-    end
+    issue(socket, Map.get(params, "invoice_number", socket.assigns.invoice_number), false)
   end
+
+  def handle_event("issue_outside_ksef", _params, socket), do: issue(socket, socket.assigns.invoice_number, true)
 
   def handle_event("issue_pro_forma", _params, socket) do
     %{
@@ -1247,6 +1229,31 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
        socket.assigns.buyer_lookup.nip,
        RegisterLookup.error_message(reason)
      )}
+  end
+
+  defp issue(socket, invoice_number, outside_ksef?) do
+    scope = socket.assigns.ash_scope
+
+    with :ok <- validate_invoice_number(invoice_number),
+         {:ok, invoice} <-
+           WizardState.issue(
+             socket.assigns.draft.id,
+             %{
+               invoice_number: invoice_number,
+               should_send_emails: socket.assigns.should_send_emails,
+               outside_ksef: outside_ksef?
+             },
+             scope: scope
+           ) do
+      {:noreply, push_navigate(socket, to: Navigation.sales_invoice_summary_path(invoice))}
+    else
+      {:error, :missing_invoice_number} ->
+        {:noreply, put_flash(socket, :error, get_error_message(:missing_invoice_number))}
+
+      {:error, error} ->
+        FailureReporter.report_unexpected(error, :issue, scope.tenant)
+        {:noreply, put_flash(socket, :error, get_error_message(error))}
+    end
   end
 
   defp start_buyer_lookup(socket, nip) do

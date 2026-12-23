@@ -1,10 +1,11 @@
 defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   @moduledoc """
-  The chain of a sales invoice and its corrections, in the order KSeF holds them.
+  The chain of a sales invoice and its corrections, in the order they became final.
 
   Corrections are stored as sibling rows that all point to the original document
   through `corrected_invoice_id`, as FA(3) points every correction at the original.
-  They follow each other in the order KSeF stored them (`locked_at`), and a correction
+  They follow each other in the order KSeF stored them, or in which they were issued outside KSeF
+  (`locked_at` holds both), and a correction
   that is not locked yet, on its way to KSeF, comes last. The `corrections` relationship
   loads them in this order and `precedes?/2` compares two of them by it.
 
@@ -46,15 +47,22 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   end
 
   defp inserted_before?(_a, %{inserted_at: nil}), do: true
-  defp inserted_before?(a, b), do: DateTime.before?(a.inserted_at, b.inserted_at)
+
+  defp inserted_before?(a, b) do
+    case DateTime.compare(a.inserted_at, b.inserted_at) do
+      :eq -> a.id < b.id
+      order -> order == :lt
+    end
+  end
 
   @doc """
-  Returns the first of `invoice`'s loaded corrections that KSeF has not numbered yet, or `nil`.
-  The next correction of the invoice waits for it, since it would correct a state KSeF does not hold.
+  Returns the first of `invoice`'s loaded corrections that KSeF has not numbered, or `nil`. The next
+  correction of the invoice waits for it, since it would correct a state KSeF does not hold. One
+  issued outside KSeF is final at once, so nothing waits for it.
   """
   @spec correction_awaiting_ksef(SalesInvoice.t()) :: SalesInvoice.t() | nil
   def correction_awaiting_ksef(%SalesInvoice{corrections: corrections}) when is_list(corrections),
-    do: Enum.find(corrections, &is_nil(&1.ksef_number))
+    do: Enum.find(corrections, &(is_nil(&1.ksef_number) and is_nil(&1.ksef_exemption)))
 
   @doc """
   Returns the state `correction` corrects: the latest of `invoice`'s loaded corrections

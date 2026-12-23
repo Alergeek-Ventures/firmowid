@@ -143,7 +143,7 @@ defmodule Firmowid.Invoicing do
 
       description "Validate invoice data and open the mandatory user confirmation widget. " <>
                     "Creates nothing. The user selects a number and confirms issuance inside the widget; " <>
-                    "an active KSeF connection is required to issue. Pass invoice_id to resume a saved draft, retaining its ID. " <>
+                    "an active KSeF connection is required to issue, except outside KSeF to a private person. Pass invoice_id to resume a saved draft, retaining its ID. " <>
                     "Put the invoice fields in invoice. Required: buyer_type, buyer_full_name (or given name and surname), " <>
                     "buyer_id (tax ID) for companies, buyer_address, sale_date, due_date and sales_invoice_items with name, " <>
                     "quantity, unit, net unit_price and vat_rate such as \"23\". Seller details, issue date, PLN, " <>
@@ -734,7 +734,7 @@ defmodule Firmowid.Invoicing do
                     "amount is the total the document states and effective_amount the total after its corrections, including collective correction shares, and effective_amount_due is that total plus settlement charges minus deductions, negative when deductions exceed it. " <>
                     "The effective_ fields show the latest correction's values where it has them, so effective_due_date and effective_counterparty_id name the current due date and buyer. " <>
                     "is_draft means no invoice_number was assigned yet, is_cancelled means the latest correction or collective shares bring the total to zero, and invoice_source is ksef, draft or document. " <>
-                    "ksef_submission_status is not_submitted, submitting, submitted when KSeF confirmed it and gave ksef_number, or failed after an attempt; list_sales_invoice_ksef_submissions tells why. " <>
+                    "ksef_submission_status is not_submitted, submitting, submitted when KSeF confirmed it and gave ksef_number, or failed after an attempt; list_sales_invoice_ksef_submissions tells why. ksef_exemption set means the invoice was lawfully issued outside KSeF, is final and will never be sent there. " <>
                     "reconciliation_status is matched when a bank transaction or an expected transaction is linked, or for a paid advance correction, skipped when skip_invoicing excludes it from matching, else pending, and the linked bank and expected transactions are found by joining list_transaction_records and list_expected_transaction_records on their sales invoice links. " <>
                     "corrected_invoice_id links a correction to the invoice it corrects, latest_correction names the newest one, and kind kor lists corrections as documents of their own when the documents argument is set. " <>
                     "Line items, third parties, settlement entries and e-mail deliveries are separate operations by invoice id."
@@ -791,6 +791,7 @@ defmodule Firmowid.Invoicing do
         :awaiting_history_reconciliation,
         :should_send_emails,
         :item_names,
+        :ksef_exemption,
         :ksef_number,
         :ksef_session_reference_number,
         :locked_at,

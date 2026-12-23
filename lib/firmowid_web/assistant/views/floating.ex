@@ -535,10 +535,10 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
      )}
   end
 
-  def handle_event("confirm_issuance", %{"call" => id}, socket) do
-    socket = update_invoice(socket, id, &Issuance.confirm(&1, socket.assigns.ash_scope))
-    {:noreply, renumber_after(socket, socket.assigns.invoices[id])}
-  end
+  def handle_event("confirm_issuance", %{"call" => id}, socket), do: confirm_issuance(socket, id, [])
+
+  def handle_event("confirm_issuance_outside_ksef", %{"call" => id}, socket),
+    do: confirm_issuance(socket, id, outside_ksef?: true)
 
   def handle_event("update_invoice_number", %{"invoice_number" => number}, socket) do
     {:noreply, update_open_invoice(socket, &Issuance.select_number(&1, number, socket.assigns.ash_scope))}
@@ -847,6 +847,11 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       open_invoice: if(Map.has_key?(invoices, open) or Map.has_key?(documents, open), do: open),
       ksef_subscribed?: socket.assigns.ksef_subscribed? or subscribe?
     )
+  end
+
+  defp confirm_issuance(socket, id, opts) do
+    socket = update_invoice(socket, id, &Issuance.confirm(&1, socket.assigns.ash_scope, opts))
+    {:noreply, renumber_after(socket, socket.assigns.invoices[id])}
   end
 
   # A series is prepared as several cards proposing the same next number: once one is issued,

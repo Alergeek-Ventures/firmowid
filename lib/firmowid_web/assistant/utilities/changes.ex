@@ -1870,7 +1870,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {gettext("Invoice note"), & &1.invoice_note},
       {gettext("Third parties"), &third_parties(&1.third_parties)},
       {gettext("Internal note"), & &1.internal_note},
-      {gettext("Email the invoice to the counterparty after receiving the KSeF number"), &flag(&1.should_send_emails)}
+      {gettext("Email the invoice to the counterparty once it is issued"), &flag(&1.should_send_emails)}
     ]
     |> Enum.filter(& &1)
     |> Enum.map(fn {label, value} ->

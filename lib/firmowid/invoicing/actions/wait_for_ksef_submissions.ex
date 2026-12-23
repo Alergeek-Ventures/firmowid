@@ -55,7 +55,13 @@ defmodule Firmowid.Invoicing.Actions.WaitForKsefSubmissions do
     with {:ok, invoices} <-
            resource
            |> Ash.Query.filter(id in ^invoice_ids)
-           |> Ash.Query.select([:id, :ksef_number, :ksef_session_reference_number, :locked_at])
+           |> Ash.Query.select([
+             :id,
+             :ksef_number,
+             :ksef_exemption,
+             :ksef_session_reference_number,
+             :locked_at
+           ])
            |> Ash.read(opts) do
       statuses =
         invoices

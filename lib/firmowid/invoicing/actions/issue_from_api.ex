@@ -121,7 +121,7 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
       })
 
     Invoicing.issue_sales_invoice(
-      %{input: invoice_input},
+      %{input: invoice_input, outside_ksef: arguments.outside_ksef || false},
       opts
       |> Keyword.update(
         :context,

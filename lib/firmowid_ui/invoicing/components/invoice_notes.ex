@@ -9,6 +9,10 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
     default: false,
     doc: "Whether the notes are of a pro forma, which never goes to KSeF."
 
+  attr :ksef?, :boolean,
+    default: true,
+    doc: "Whether the invoice goes to KSeF, which shows the note too."
+
   attr :class, :any,
     default: nil,
     doc: "Layout and text size of the fields, such as a compact two-column grid."
@@ -25,9 +29,11 @@ defmodule FirmowidUI.Invoicing.Components.InvoiceNotes do
           name="invoice_note"
           rows="3"
           placeholder={
-            if @pro_forma?,
-              do: gettext("Visible on the pro forma"),
-              else: gettext("Visible on the invoice and in KSeF (invoice footer)")
+            cond do
+              @pro_forma? -> gettext("Visible on the pro forma")
+              @ksef? -> gettext("Visible on the invoice and in KSeF (invoice footer)")
+              true -> gettext("Visible on the invoice (invoice footer)")
+            end
           }
           class="resize-none rounded-lg border border-grey-200 px-3 py-2 text-sm text-grey-700 inline-full placeholder:text-grey-400 focus:border-transparent focus:ring-2 focus:ring-teal-500"
         >{@invoice_note || ""}</textarea>

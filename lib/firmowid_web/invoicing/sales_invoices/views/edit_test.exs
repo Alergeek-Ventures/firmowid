@@ -822,9 +822,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
     assert has_element?(view, vat_select <> " option[value='zw'][selected]")
   end
 
-  test "a draft opens the edit form, but an invoice issued outside KSeF cannot be edited", %{
-    conn: conn
-  } do
+  test "a company's invoice from before KSeF is corrected in KSeF, unless it already was corrected",
+       %{
+         conn: conn
+       } do
     admin = admin_fixture()
     invoice = foreign_draft_fixture!(admin)
     conn = log_in_user(conn, admin)
@@ -833,15 +834,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
     assert html =~ "Edycja faktury"
 
     Ash.Seed.update!(invoice, %{invoice_number: "FV/TEST/3"})
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+    assert has_element?(view, "#submit-invoice-button", "Wystaw korektę")
+    refute has_element?(view, "#issue-outside-ksef-button")
+
+    Ash.Seed.update!(invoice, %{
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: foreign_draft_fixture!(admin).id
+    })
+
     show_path = "/sprzedazowe/#{invoice.id}"
 
-    assert {:error,
-            {:live_redirect,
-             %{
-               to: ^show_path,
-               flash: %{
-                 "error" => "Faktura wystawiona poza KSeF — nie można jej edytować ani korygować."
-               }
-             }}} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+    assert {:error, {:live_redirect, %{to: ^show_path, flash: %{"error" => message}}}} =
+             live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+
+    assert message =~ "była już korygowana"
   end
 end

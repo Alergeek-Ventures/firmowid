@@ -80,21 +80,25 @@ defmodule Firmowid.Ksef.SubmissionInfo do
   def submitting?(%__MODULE__{status: :submitting}), do: true
   def submitting?(%__MODULE__{}), do: false
 
-  @doc "Returns whether normal invoice editing must be blocked."
+  @doc """
+  Returns whether normal invoice editing must be blocked: the invoice is on its way to KSeF. One
+  issued outside KSeF is locked for good, but waits for nothing.
+  """
   @spec editing_blocked?(map(), t()) :: boolean()
-  def editing_blocked?(%{ksef_number: nil, locked_at: locked_at}, _submission_info) when not is_nil(locked_at), do: true
+  def editing_blocked?(%{ksef_number: nil, ksef_exemption: nil, locked_at: locked_at}, _submission_info)
+      when not is_nil(locked_at), do: true
 
   def editing_blocked?(_invoice, submission_info), do: submitting?(submission_info)
 
-  @doc """
-  Returns whether a numbered invoice was issued outside KSeF, before KSeF was mandatory.
-  Such invoices are kept for reference only and are neither edited nor corrected.
-  """
-  @spec outside_ksef?(map(), t()) :: boolean()
-  def outside_ksef?(%{invoice_number: number, ksef_number: nil} = invoice, submission_info) when not is_nil(number),
-    do: not offline?(invoice) and not editing_blocked?(invoice, submission_info)
+  # A correction from before KSeF was mandatory. It has no lock, which orders the corrections of an
+  # invoice (see `SalesInvoiceChain`), so another one could not follow it.
+  defp correction_before_ksef?(
+         %{ksef_number: nil, ksef_exemption: nil, corrected_invoice_id: corrected_id} = invoice,
+         submission_info
+       )
+       when not is_nil(corrected_id), do: not offline?(invoice) and not editing_blocked?(invoice, submission_info)
 
-  def outside_ksef?(_invoice, _submission_info), do: false
+  defp correction_before_ksef?(_invoice, _submission_info), do: false
 
   @doc """
   Returns whether the invoice was issued in offline24 mode and KSeF has not numbered it yet.
@@ -108,20 +112,24 @@ defmodule Firmowid.Ksef.SubmissionInfo do
   @doc "Returns whether the edit control is unavailable; `edit_unavailable_reason/2` explains why."
   @spec edit_unavailable?(map(), t()) :: boolean()
   def edit_unavailable?(invoice, submission_info) do
-    editing_blocked?(invoice, submission_info) or outside_ksef?(invoice, submission_info) or
-      awaiting_ksef?(invoice)
+    editing_blocked?(invoice, submission_info) or awaiting_ksef?(invoice) or
+      correction_before_ksef?(invoice, submission_info)
   end
 
-  @doc "Explains why an invoice issued outside KSeF cannot be edited."
-  @spec outside_ksef_message() :: String.t()
-  def outside_ksef_message, do: gettext("The invoice was issued outside KSeF — it cannot be edited or corrected.")
+  @doc "Explains why an invoice corrected before KSeF was mandatory cannot be corrected again."
+  @spec correction_before_ksef_message() :: String.t()
+  def correction_before_ksef_message,
+    do:
+      gettext(
+        "This invoice was already corrected before KSeF was mandatory. Issue its next correction in the taxpayer's application (Aplikacja Podatnika KSeF)."
+      )
 
-  @doc "Explains why the edit control is unavailable, for an invoice that is locked, outside KSeF or issued offline."
+  @doc "Explains why the edit control is unavailable, for an invoice that is locked, corrected before KSeF or issued offline."
   @spec edit_unavailable_reason(map(), t()) :: String.t()
   def edit_unavailable_reason(invoice, submission_info) do
     cond do
-      outside_ksef?(invoice, submission_info) ->
-        outside_ksef_message()
+      correction_before_ksef?(invoice, submission_info) ->
+        correction_before_ksef_message()
 
       awaiting_ksef?(invoice) ->
         awaiting_ksef_message()
@@ -147,7 +155,7 @@ defmodule Firmowid.Ksef.SubmissionInfo do
 
   @doc """
   Returns the submission information of a sales invoice. Takes any map with the
-  invoice's `id`, `ksef_number`, `ksef_session_reference_number` and `locked_at`.
+  invoice's `id`, `ksef_number`, `ksef_exemption`, `ksef_session_reference_number` and `locked_at`.
   """
   @spec for_invoice(map()) :: t()
   def for_invoice(invoice) do
@@ -171,9 +179,12 @@ defmodule Firmowid.Ksef.SubmissionInfo do
       job = Map.get(jobs, to_string(invoice.id))
       outcome = Map.get(outcomes, invoice.id)
 
-      if outcome && not sent_since?(job, outcome),
-        do: recorded_info(invoice, outcome, job),
-        else: submission_info(invoice, job)
+      cond do
+        # Issued outside KSeF after KSeF rejected its draft: the attempt no longer concerns it.
+        Map.get(invoice, :ksef_exemption) -> %__MODULE__{status: :not_submitted}
+        outcome && not sent_since?(job, outcome) -> recorded_info(invoice, outcome, job)
+        true -> submission_info(invoice, job)
+      end
     end)
   end
 

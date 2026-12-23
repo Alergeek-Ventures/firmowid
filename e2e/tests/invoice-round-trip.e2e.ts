@@ -37,7 +37,7 @@ test('Biuro Cyfrowe invoices a new company that signs up and receives it from KS
   // invoices sent by earlier runs; drop the custom number and let the agent issue the next invoice.
   const invoiceNumber = `E2E/${Date.now()}`;
   await screen.getByRole('textbox', 'Numer faktury').fill(invoiceNumber);
-  await screen.getByRole('button', 'Zapisz i wyślij do KSeF').tap();
+  await screen.getByRole('button', 'Wystaw w KSeF').tap();
   // The heading switches once KSeF assigns its number.
   await expect(screen.getByRole('heading', 'Faktura wysłana do KSeF')).toBeVisible({ timeout: 90_000 });
 

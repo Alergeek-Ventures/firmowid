@@ -1,9 +1,10 @@
 defmodule FirmowidUI.Invoicing.Issuance do
   @moduledoc """
   User-confirmed issuance of a previewed invoice or correction, with the asynchronous KSeF
-  lifecycle. The MCP confirmation widget and the assistant's invoice card hold one of these and
-  render it with `FirmowidUI.Invoicing.Components.Issuance`; each interface supplies its own
-  scope, action context and shell.
+  lifecycle, or outside KSeF when the law allows it (`Firmowid.Ksef.Obligation`). The MCP
+  confirmation widget and the assistant's invoice card hold one of these and render it with
+  `FirmowidUI.Invoicing.Components.Issuance`; each interface supplies its own scope, action
+  context and shell.
 
   `confirmation_id` becomes the issued document's ID, so confirming the same preview twice, or
   reopening it after issuance, finds the issued document instead of issuing another one.
@@ -17,6 +18,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
   alias Firmowid.Ksef
+  alias Firmowid.Ksef.Obligation
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.Scope
   alias FirmowidUI.Components.Inputs
@@ -58,6 +60,8 @@ defmodule FirmowidUI.Invoicing.Issuance do
     next_numbers_by_series: %{},
     errors: [],
     submission_info: nil,
+    # Whether the user may choose to issue the document outside KSeF.
+    outside_ksef_allowed?: false,
     show_vat: true,
     # Whether the preview carries Firmowid's logo and link, as the issued invoice will.
     firmowid_branding: true,
@@ -141,10 +145,17 @@ defmodule FirmowidUI.Invoicing.Issuance do
 
   def update_notes(issuance, _note, _comment), do: issuance
 
-  @doc "Issues the reviewed document when its data still matches the preview the user saw."
-  @spec confirm(t(), Scope.t()) :: t()
-  def confirm(%{phase: :review, invoice: invoice} = issuance, scope) when not is_nil(invoice) do
-    with {:ok, %{status: :connected} = connection} <- Ksef.connection_status(scope: scope),
+  @doc """
+  Issues the reviewed document when its data still matches the preview the user saw: in KSeF, or
+  outside it with `outside_ksef?: true`.
+  """
+  @spec confirm(t(), Scope.t(), keyword()) :: t()
+  def confirm(issuance, scope, opts \\ [])
+
+  def confirm(%{phase: :review, invoice: invoice} = issuance, scope, opts) when not is_nil(invoice) do
+    outside_ksef? = Keyword.get(opts, :outside_ksef?, false)
+
+    with {:ok, connection} <- issuing_connection(scope, outside_ksef?),
          {:ok, _result, current} <- preview(issuance, scope) do
       issuance = %{issuance | connection: connection}
       # The number and notes are edited in the widget, independently of the saved draft.
@@ -152,7 +163,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
         Map.merge(current, Map.take(invoice, [:invoice_number, :invoice_note, :internal_note]))
 
       if Preview.review_snapshot(current) == Preview.review_snapshot(invoice) do
-        issue(issuance, scope)
+        issue(issuance, outside_ksef?, scope)
       else
         issuance
         |> load_preview(scope)
@@ -161,7 +172,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
         ])
       end
     else
-      {:ok, connection} ->
+      {:not_connected, connection} ->
         %{
           issuance
           | connection: connection,
@@ -173,7 +184,15 @@ defmodule FirmowidUI.Invoicing.Issuance do
     end
   end
 
-  def confirm(issuance, _scope), do: issuance
+  def confirm(issuance, _scope, _opts), do: issuance
+
+  defp issuing_connection(scope, outside_ksef?) do
+    with {:ok, connection} <- Ksef.connection_status(scope: scope) do
+      if outside_ksef? or connection.status == :connected,
+        do: {:ok, connection},
+        else: {:not_connected, connection}
+    end
+  end
 
   @doc "Reloads the review, or the KSeF status of the issued document."
   @spec refresh(t(), Scope.t()) :: t()
@@ -202,11 +221,35 @@ defmodule FirmowidUI.Invoicing.Issuance do
   @spec clear(t()) :: t()
   def clear(issuance), do: %{issuance | invoice: nil, connection: nil, errors: [], submission_info: nil}
 
-  @doc "Whether the user can confirm now: under review, connected to KSeF and numbered."
+  @doc "Whether the user can issue the document in KSeF now: under review, connected to KSeF and numbered."
   @spec confirmable?(t()) :: boolean()
-  def confirmable?(issuance) do
+  def confirmable?(issuance), do: reviewed?(issuance) and issuance.connection.status == :connected
+
+  @doc "Whether the user can issue the document outside KSeF now, which needs no KSeF connection."
+  @spec confirmable_outside_ksef?(t()) :: boolean()
+  def confirmable_outside_ksef?(issuance), do: reviewed?(issuance) and issuance.outside_ksef_allowed?
+
+  @doc "The fact about the buyer that lets the document be issued outside KSeF, which the user confirms."
+  @spec private_purpose(String.t()) :: String.t()
+  def private_purpose(buyer), do: gettext("%{buyer} buys for their own use, not for a business.", buyer: buyer)
+
+  @doc "What the user agrees to by issuing the document outside KSeF."
+  @spec outside_ksef_notice(:invoice | :correction) :: String.t()
+  def outside_ksef_notice(:correction),
+    do:
+      gettext(
+        "The correction will be issued without being sent to KSeF. Its data cannot be edited afterwards. Changes will require another correction."
+      )
+
+  def outside_ksef_notice(:invoice),
+    do:
+      gettext(
+        "The invoice will be issued without being sent to KSeF. Its data cannot be edited afterwards. Changes will require a correction invoice."
+      )
+
+  defp reviewed?(issuance) do
     issuance.phase == :review and not is_nil(issuance.invoice) and not is_nil(issuance.connection) and
-      issuance.connection.status == :connected and issuance.invoice_number != ""
+      issuance.invoice_number != ""
   end
 
   @doc "Names the document's state in the widget heading."
@@ -215,12 +258,14 @@ defmodule FirmowidUI.Invoicing.Issuance do
   def heading(%{phase: :review}), do: gettext("Confirm invoice")
   def heading(%{phase: :submitting}), do: gettext("The invoice is being sent")
   def heading(%{phase: :submitted}), do: gettext("Invoice sent to KSeF")
+  def heading(%{phase: :outside_ksef}), do: gettext("Invoice issued")
   def heading(_issuance), do: gettext("KSeF submission failed")
 
   @doc "Explains the submission state after confirmation."
   @spec status_message(atom()) :: String.t()
   def status_message(:submitting), do: gettext("The invoice is saved. Sending to KSeF…")
   def status_message(:submitted), do: gettext("KSeF accepted the invoice.")
+  def status_message(:outside_ksef), do: gettext("Issued outside KSeF")
   def status_message(:failed), do: gettext("The invoice is saved, but KSeF submission failed.")
 
   def status_message(:not_submitted), do: gettext("The invoice is saved, but KSeF submission has not started.")
@@ -263,13 +308,15 @@ defmodule FirmowidUI.Invoicing.Issuance do
              series(issuance),
              action_arguments(issuance)["invoice_id"],
              scope: scope
-           ) do
+           ),
+         {:ok, obligation} <- obligation(issuance, invoice, scope) do
       number = invoice.invoice_number || next_number
 
       select_number(
         %{
           issuance
           | invoice: Map.merge(invoice, issuance.edited_notes || %{}),
+            outside_ksef_allowed?: Obligation.outside_ksef_allowed?(obligation),
             invoice_number: number,
             next_numbers_by_series:
               Invoicing.get_next_numbers_for_series(invoice.issue_date, [scope: scope],
@@ -284,6 +331,18 @@ defmodule FirmowidUI.Invoicing.Issuance do
     else
       {:error, error} ->
         %{issuance | invoice: nil, errors: error_messages(error)}
+    end
+  end
+
+  defp obligation(%{kind: :invoice}, invoice, _scope), do: {:ok, Obligation.of_invoice(invoice)}
+
+  defp obligation(issuance, correction, scope) do
+    with {:ok, original} <-
+           Invoicing.get_sales_invoice(action_arguments(issuance)["original_invoice_id"],
+             scope: scope,
+             load: [:third_parties, :corrections]
+           ) do
+      {:ok, Obligation.of_correction(original, correction)}
     end
   end
 
@@ -326,27 +385,33 @@ defmodule FirmowidUI.Invoicing.Issuance do
     )
   end
 
-  defp issue(issuance, scope) do
-    case issue_document(issuance, scope) do
+  defp issue(issuance, outside_ksef?, scope) do
+    case issue_document(issuance, outside_ksef?, scope) do
       {:ok, invoice} -> refresh_issued(%{issuance | issued_id: invoice.id}, scope)
       {:error, error} -> recover_confirmation(issuance, error, scope)
     end
   end
 
-  defp issue_document(%{kind: :invoice} = issuance, scope) do
+  defp issue_document(%{kind: :invoice} = issuance, outside_ksef?, scope) do
     context = Map.put_new(issuance.context, :analytics_source, :assistant)
 
     case action_arguments(issuance)["invoice_id"] do
       nil ->
         Invoicing.issue_sales_invoice(
-          %{input: confirmed_input(issuance), confirmation_id: issuance.confirmation_id},
+          %{
+            input: confirmed_input(issuance),
+            confirmation_id: issuance.confirmation_id,
+            outside_ksef: outside_ksef?
+          },
           scope: scope,
           context: context
         )
 
       draft_id ->
         with {:ok, draft} <- Invoicing.get_sales_invoice(draft_id, scope: scope) do
-          Invoicing.finalize_sales_invoice_draft(draft, %{input: confirmed_input(issuance)},
+          Invoicing.finalize_sales_invoice_draft(
+            draft,
+            %{input: confirmed_input(issuance), outside_ksef: outside_ksef?},
             scope: scope,
             private_arguments: %{expected_review: Preview.review_snapshot(issuance.invoice)},
             context: context
@@ -355,12 +420,13 @@ defmodule FirmowidUI.Invoicing.Issuance do
     end
   end
 
-  defp issue_document(%{kind: :correction} = issuance, scope) do
+  defp issue_document(%{kind: :correction} = issuance, outside_ksef?, scope) do
     Invoicing.correct_sales_invoice(
       %{
         input: confirmed_input(issuance),
         original_invoice_id: action_arguments(issuance)["original_invoice_id"],
-        confirmation_id: issuance.confirmation_id
+        confirmation_id: issuance.confirmation_id,
+        outside_ksef: outside_ksef?
       },
       scope: scope,
       context: issuance.context
@@ -418,7 +484,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
       issuance
       | invoice: invoice,
         issued_id: invoice.id,
-        phase: info.status,
+        phase: if(invoice.ksef_exemption, do: :outside_ksef, else: info.status),
         submission_info: info,
         errors: []
     }

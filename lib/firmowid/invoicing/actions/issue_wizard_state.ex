@@ -107,7 +107,7 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
       Invoicing.draft_sales_invoice(%{input: attrs}, opts)
     else
       Invoicing.issue_sales_invoice(
-        %{input: attrs},
+        %{input: attrs, outside_ksef: arguments.outside_ksef},
         Keyword.update(opts, :context, %{analytics_source: :wizard}, fn context ->
           Map.put(context, :analytics_source, :wizard)
         end)

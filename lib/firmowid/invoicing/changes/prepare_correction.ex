@@ -123,10 +123,13 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
              Keyword.put(opts, :load, [
                :effective_snapshot,
                :is_correctable,
+               :third_parties,
                corrections: [
                  :ksef_number,
+                 :ksef_exemption,
                  :ksef_offline_xml,
                  :ksef_session_reference_number,
+                 :corrected_invoice_id,
                  :locked_at
                ]
              ])

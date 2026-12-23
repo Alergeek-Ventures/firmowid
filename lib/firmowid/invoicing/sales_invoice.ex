@@ -42,14 +42,18 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:record_ksef_submission` — record the KSeF session, invoice reference, checksum and storage date
     * `:confirm_in_ksef` — record the KSeF number of an accepted invoice
     * `:withdraw_ksef_submission` — unlock an invoice KSeF did not accept
+    * `:lock_outside_ksef` — record why an invoice was issued outside KSeF and lock it
     * `:freeze_offline_xml` — keep the FA(3) document of an invoice issued in offline24 mode
     * `:record_offline_rejection` — remember the offline24 document KSeF rejected
     * `:resend_to_ksef` — send an offline24 invoice KSeF did not accept again
 
+  `:issue`, `:finalize` and `:correct` take `outside_ksef`, which issues the document outside KSeF
+  when the law allows it (see `Firmowid.Ksef.Obligation`): it is locked at once and never sent.
+
   ## Generic Actions
 
     * `:preview_invoice` / `:preview_correction` — read-only validated document previews
-    * `:cancel` — cancel a KSeF-submitted invoice via zero-quantity correction
+    * `:cancel` — cancel an issued invoice via zero-quantity correction
     * `:copy_to_draft` — save a copy of an invoice as a new draft
     * `:create_client_link` / `:revoke_client_link` — the public link of an invoice and its corrections
     * `:send_email` — e-mail an issued invoice to its buyer on request
@@ -152,6 +156,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :locked_at
                         ]
 
+  @outside_ksef_description "Issue the invoice outside KSeF. Allowed only for a sale to a private person who does not " <>
+                              "buy for a business; refused otherwise."
+
   # A correction corrects one document: an invoice (KOR), an advance invoice (KOR_ZAL) or a
   # settlement invoice (KOR_ROZ).
   @correction_kinds [:kor, :kor_advance, :kor_settlement]
@@ -211,6 +218,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        )
                        """,
                        message: "may name a corrected invoice only on a correction of one issued outside KSeF"
+
+      # An invoice issued outside KSeF is final at once, and KSeF never gets it.
+      check_constraint :ksef_exemption,
+                       "sales_invoices_outside_ksef_is_final",
+                       check: """
+                       ksef_exemption IS NULL OR (
+                         invoice_number IS NOT NULL AND locked_at IS NOT NULL
+                         AND ksef_number IS NULL AND ksef_offline_xml IS NULL
+                       )
+                       """,
+                       message: "may be set only on an issued, locked invoice KSeF does not have"
 
       # Mirrors `Validations.ValidateBuyerOtherTaxId`, so no write path can mark another buyer.
       check_constraint :buyer_other_tax_id,
@@ -283,6 +301,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     define :record_ksef_submission, action: :record_ksef_submission
     define :confirm_in_ksef, action: :confirm_in_ksef
     define :withdraw_ksef_submission, action: :withdraw_ksef_submission
+    define :lock_outside_ksef, action: :lock_outside_ksef
     define :freeze_offline_xml, action: :freeze_offline_xml
     define :record_offline_rejection, action: :record_offline_rejection
     define :resend_to_ksef, action: :resend_to_ksef
@@ -568,13 +587,20 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     create :issue do
-      description "Issue a new invoice dated today and queue its KSeF submission in the same transaction."
+      description "Issue a new invoice dated today and, unless it is issued outside KSeF, queue its KSeF submission in the same transaction."
       accept [:invoice_number | @draft_fields]
       argument :input, InvoiceInput
       argument :sales_invoice_items, {:array, :map}
       argument :settlement_entries, {:array, :map}
       argument :third_parties, {:array, :map}
       argument :confirmation_id, :uuid_v7
+
+      argument :outside_ksef, :boolean do
+        allow_nil? false
+        default false
+        description @outside_ksef_description
+      end
+
       # Set only by :issue_from_api, which first checks that no invoice has it.
       argument :external_id, :string, public?: false
 
@@ -597,10 +623,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       pipe_through [:prepare_invoice_body, :apply_invoice_body]
       change Changes.RememberCashAccounting
       change Changes.ExpectPayment
-      change Changes.FreezeOfflineDocument
-      change Changes.SendOfflineInvoice
+      change Changes.FreezeOfflineDocument, where: argument_equals(:outside_ksef, false)
+      change Changes.SendOfflineInvoice, where: argument_equals(:outside_ksef, false)
       # Last, so the submission job is queued only after every other write of this transaction.
-      change Changes.SubmitIssuedInvoice
+      change Changes.SubmitIssuedInvoice, where: argument_equals(:outside_ksef, false)
+      change Changes.IssueOutsideKsef, where: argument_equals(:outside_ksef, true)
       # Captures the analytics event for the path that issued the invoice, once it is committed.
       change Changes.CaptureInvoiceCreated
 
@@ -619,7 +646,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     create :correct do
-      description "Issue a correction of an issued invoice and queue its KSeF submission in the same transaction."
+      description "Issue a correction of an issued invoice and, unless it is issued outside KSeF, queue its KSeF submission in the same transaction."
 
       accept [
         :invoice_number,
@@ -666,6 +693,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :confirmation_id, :uuid_v7
       argument :preview?, :boolean, default: false, public?: false
 
+      argument :outside_ksef, :boolean do
+        allow_nil? false
+        default false
+        description @outside_ksef_description
+      end
+
       argument :confirm_corrected_buyer_vat_id, :boolean,
         default: false,
         description: "Repeat a corrected invoice's buyer VAT number that breaks its country's format."
@@ -704,16 +737,20 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       # A correction is issued offline too, once KSeF numbered the invoice it corrects.
       change Changes.FreezeOfflineDocument do
-        where argument_equals(:preview?, false)
+        where [argument_equals(:preview?, false), argument_equals(:outside_ksef, false)]
       end
 
       change Changes.SendOfflineInvoice do
-        where argument_equals(:preview?, false)
+        where [argument_equals(:preview?, false), argument_equals(:outside_ksef, false)]
       end
 
       # Last, so the submission job is queued only after every other write of this transaction.
       change Changes.SubmitIssuedInvoice do
-        where argument_equals(:preview?, false)
+        where [argument_equals(:preview?, false), argument_equals(:outside_ksef, false)]
+      end
+
+      change Changes.IssueOutsideKsef do
+        where [argument_equals(:preview?, false), argument_equals(:outside_ksef, true)]
       end
 
       validate present(:invoice_number) do
@@ -849,7 +886,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     update :finalize do
-      description "Number a draft, date it today and queue its KSeF submission in the same transaction."
+      description "Number a draft, date it today and, unless it is issued outside KSeF, queue its KSeF submission in the same transaction."
       require_atomic? false
       accept [:invoice_number | @draft_fields -- [:skip_invoicing]]
       argument :input, InvoiceInput
@@ -857,6 +894,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :settlement_entries, {:array, :map}
       argument :third_parties, {:array, :map}
       argument :expected_review, :map, public?: false
+
+      argument :outside_ksef, :boolean do
+        allow_nil? false
+        default false
+        description @outside_ksef_description
+      end
 
       change get_and_lock_for_update()
 
@@ -869,10 +912,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       pipe_through [:prepare_invoice_body, :apply_invoice_body]
       change Changes.RememberCashAccounting
       change Changes.ExpectPayment
-      change Changes.FreezeOfflineDocument
-      change Changes.SendOfflineInvoice
+      change Changes.FreezeOfflineDocument, where: argument_equals(:outside_ksef, false)
+      change Changes.SendOfflineInvoice, where: argument_equals(:outside_ksef, false)
       # Last, so the submission job is queued only after every other write of this transaction.
-      change Changes.SubmitIssuedInvoice
+      change Changes.SubmitIssuedInvoice, where: argument_equals(:outside_ksef, false)
+      change Changes.IssueOutsideKsef, where: argument_equals(:outside_ksef, true)
       # Captures the analytics event for the path that issued the invoice, once it is committed.
       change Changes.CaptureInvoiceCreated
 
@@ -899,7 +943,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       require_atomic? false
       accept []
 
-      change filter(expr(is_nil(ksef_number) and not is_correction))
+      change filter(expr(is_nil(ksef_number) and is_nil(ksef_exemption) and not is_correction))
       change set_attribute(:invoice_number, nil)
       change set_attribute(:locked_at, nil)
       change set_attribute(:ksef_invoice_checksum, nil)
@@ -1057,6 +1101,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         where: [changing(:ksef_number)]
     end
 
+    update :lock_outside_ksef do
+      description "Record the exemption an invoice was issued outside KSeF on, and lock the document."
+      public? false
+      require_atomic? false
+      accept [:ksef_exemption]
+      validate present(:ksef_exemption)
+      change set_attribute(:locked_at, &DateTime.utc_now/0)
+      # Left by an attempt KSeF rejected, after which the invoice was a draft again.
+      change set_attribute(:ksef_session_reference_number, nil)
+    end
+
     update :freeze_offline_xml do
       description "Keep the FA(3) document of an invoice issued in offline24 mode, as KSeF will receive it."
       public? false
@@ -1183,7 +1238,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :should_send_emails, :boolean,
         default: false,
         description:
-          "E-mail the invoice once KSeF accepts it: to the address of the counterparty matched by `buyer_id`, or else to `buyer_email`."
+          "E-mail the invoice once KSeF accepts it, or at once when it is issued outside KSeF: to the address of the counterparty matched by `buyer_id`, or else to `buyer_email`."
+
+      argument :outside_ksef, :boolean do
+        default false
+
+        description "Issue the invoice outside KSeF, which needs no KSeF connection. Allowed only when the buyer is a " <>
+                      "private person buying for their own use, not for a business; any other invoice is refused."
+      end
 
       argument :numbering_format, :atom do
         default :monthly
@@ -1198,7 +1260,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     action :cancel, :struct do
-      description "Cancel a KSeF-submitted VAT invoice by creating a zero-value correction."
+      description "Cancel a VAT invoice KSeF accepted, or one issued outside KSeF, by creating a zero-value correction."
       constraints instance_of: __MODULE__
       argument :invoice_id, :uuid_v7, allow_nil?: false
 
@@ -1605,6 +1667,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :discard_draft,
                        :denormalize_item_names,
                        :freeze_offline_xml,
+                       :lock_outside_ksef,
                        :start_ksef_submission,
                        :resend_to_ksef,
                        :update_internal_note,
@@ -1645,6 +1708,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     publish_all :update, ["updated", :_tenant],
       except: [
         :denormalize_item_names,
+        :lock_outside_ksef,
         :start_ksef_submission,
         :record_ksef_submission,
         :confirm_in_ksef,
@@ -1807,6 +1871,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # The secret of the public link: private, so AI tools never return or filter on it.
     attribute :share_token, :string, sensitive?: true
 
+    # Set only on an invoice issued outside KSeF; `Firmowid.Ksef.Obligation` decides it. An invoice
+    # from before KSeF was mandatory has neither an exemption nor a KSeF number.
+    attribute :ksef_exemption, :atom,
+      constraints: [one_of: [:consumer]],
+      public?: true,
+      description:
+        "Why the invoice was issued outside KSeF: `consumer` for a sale to a private person who does not " <>
+          "buy for a business. Null for every other invoice."
+
     # KSeF submission tracking
     attribute :ksef_number, :string, public?: true
     attribute :ksef_session_reference_number, :string, public?: true
@@ -1882,12 +1955,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     has_many :corrections, __MODULE__ do
       source_attribute :id
       destination_attribute :corrected_invoice_id
-      sort locked_at: :asc_nils_last, inserted_at: :asc
+      # The times are whole seconds; the id, a UUIDv7, orders two corrections of the same second.
+      sort locked_at: :asc_nils_last, inserted_at: :asc, id: :asc
     end
 
     # The correction that sets the invoice's current state: the last issued one. A correction is
-    # issued once KSeF numbers it or it is issued offline24, or when it corrects an invoice issued
-    # outside KSeF. One on its way to KSeF, possibly to be rejected, does not count until then.
+    # issued once KSeF numbers it, or when it is issued offline24 or outside KSeF. One from before
+    # KSeF was mandatory has no lock and corrects an invoice without a KSeF number. One on its way
+    # to KSeF, possibly to be rejected, does not count until then.
     has_one :latest_correction, __MODULE__ do
       destination_attribute :corrected_invoice_id
       # The first of the corrections in this sort, also where a filter joins it.
@@ -1895,10 +1970,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       filter expr(
                not is_nil(ksef_number) or not is_nil(ksef_offline_xml) or
-                 is_nil(parent(ksef_number))
+                 not is_nil(ksef_exemption) or
+                 (is_nil(parent(ksef_number)) and is_nil(parent(ksef_exemption)) and
+                    is_nil(locked_at) and is_nil(ksef_session_reference_number))
              )
 
-      sort locked_at: :desc_nils_first, inserted_at: :desc
+      sort locked_at: :desc_nils_first, inserted_at: :desc, id: :desc
     end
 
     # The parts of collective corrections that apply to this invoice. A collective correction has
@@ -2272,9 +2349,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     calculate :is_cancellable,
               :boolean,
-              expr(is_correctable and not is_nil(ksef_number) and not is_cancelled) do
+              expr(
+                is_correctable and (not is_nil(ksef_number) or not is_nil(ksef_exemption)) and
+                  not is_cancelled
+              ) do
       description "Can be cancelled with a zero-value correction: a correctable invoice KSeF accepted, " <>
-                    "not cancelled yet."
+                    "or one issued outside KSeF, not cancelled yet."
     end
 
     calculate :reconciliation_status,
