@@ -183,7 +183,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp page_header(assigns) do
     ~H"""
     <div class={["flex min-h-12 flex-wrap items-center justify-between gap-4", @class]}>
-      <p class="flex items-center gap-4 text-2xl font-medium">
+      <h1 class="flex min-w-0 flex-wrap items-center gap-4 role-subpage-title wrap-anywhere">
         {@counterparty.display_label}
         <span
           :if={@counterparty.archived_at}
@@ -191,7 +191,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         >
           <Lucideicons.archive class="size-4" /> {gettext("archived")}
         </span>
-      </p>
+      </h1>
 
       <div class="flex gap-4">
         <%= if @can_archive? and !@counterparty.archived_at do %>
