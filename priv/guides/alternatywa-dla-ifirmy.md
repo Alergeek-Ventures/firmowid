@@ -30,7 +30,7 @@ Na górze strony producent pisze: „Pełna integracja z KSeF w każdym pakiecie
 | KsefInvoice, na komputer      | bez limitu      | 11.11.2026 |
 | Fakturownia Micro             | 3 miesięcznie   | 11.11.2026 |
 
-wFirmy w tej tabeli nie ma, bo planu za 0 zł nie sprzedaje: pakiet Fakturowanie i CRM kosztuje 25 zł netto miesięcznie, a nowe konto ma 30 dni próbnych. Plany na 5 i 10 dokumentów: [alternatywa dla Fakturowni](/poradnik/alternatywa-dla-fakturowni).
+wFirmy w tej tabeli nie ma, bo planu za 0 zł nie sprzedaje: pakiet Fakturowanie i CRM kosztuje 25 zł netto miesięcznie, a nowe konto ma 30 dni próbnych. Plany na 5 i 10 dokumentów: [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Czym różni się Firmowid?
 
