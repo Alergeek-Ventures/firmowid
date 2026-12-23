@@ -221,7 +221,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     ~H"""
     <span
       class={[
-        "flex size-6 shrink-0 items-center justify-center rounded-sm text-caps-sm/none font-semibold",
+        "flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] leading-none font-semibold",
         @class
       ]}
       aria-hidden="true"
