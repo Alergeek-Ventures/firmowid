@@ -265,6 +265,34 @@ defmodule Firmowid.Timetracker do
       load [:days_count]
     end
 
+    tool :accept_leave_request, LeaveRequest, :accept do
+      annotations title: "Accept a leave request",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: false
+
+      description "Accept a pending leave or absence request of any person in the company. Pass the id from " <>
+                    "list_team_leave_requests with status pending. The decision is final: an accepted request " <>
+                    "cannot be declined later. The person gets no message about it. The approval card shows the " <>
+                    "user the reason and the note, which you do not see. Only an admin can decide."
+
+      select [:id, :member_id, :starts_on, :ends_on, :category, :status]
+    end
+
+    tool :decline_leave_request, LeaveRequest, :decline do
+      annotations title: "Decline a leave request",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: false
+
+      description "Decline a pending request whose category is leave; a request with category absence can only be " <>
+                    "accepted. Pass the id from list_team_leave_requests with status pending. The decision is " <>
+                    "final: a declined request cannot be accepted later. The person gets no message about it. " <>
+                    "Only an admin can decide."
+
+      select [:id, :member_id, :starts_on, :ends_on, :category, :status]
+    end
+
     tool :list_hours_records, HoursRecord, :list do
       annotations title: "List hours records",
                   read_only_hint: true,

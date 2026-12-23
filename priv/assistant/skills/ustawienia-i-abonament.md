@@ -159,7 +159,7 @@ sources:
 - Pytanie o płatności Stripe: w skrypcie `run_script` użyj operacji `list_stripe_payments` i dopasuj płatność po polu `payment_intent_id`.
 - Pytanie, które płatności Stripe nie mają faktury: operacja `list_stripe_payments` zwraca statusy `pending`, `skipped`, `untaxed` oraz `failed` bez faktury i status `invoiced` z fakturą w polu `sales_invoice`.
 - Pytanie o zwroty Stripe: w skrypcie `run_script` użyj operacji `list_stripe_refunds`.
-- Pytanie o ponowne wystawienie faktury Stripe: aplikacja robi to przyciskiem „Wystaw fakturę” na stronie `/ustawienia/integracje/stripe`, a nie narzędziem czatu.
+- Prośba administratora o wystawienie faktury płatności Stripe o statusie `skipped` albo `failed`: użyj narzędzia bezpośredniego `request_stripe_invoice` z `id` z `list_stripe_payments`. Faktura trafia do KSeF i nie da się tego cofnąć. Przy `failed` najpierw podaj przyczynę z pola `error`, bo bez jej usunięcia próba znów się nie uda.
 - Pytanie o powód ręcznej korekty zwrotu: decyduje pole `manual_reason` operacji `list_stripe_refunds`.
 - Pytanie o lata podatkowe: pola roku podatkowego pokazuje plik `analiza-i-podatki`.
 - Pytanie o zespół i role członków: szczegóły pokazuje plik `zespol-i-czas-pracy`.

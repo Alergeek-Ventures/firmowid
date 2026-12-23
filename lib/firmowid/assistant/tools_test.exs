@@ -19,7 +19,11 @@ defmodule Firmowid.Assistant.ToolsTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
+  alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.Invoicing.StripePayment.Worker.IssueInvoice
   alias Firmowid.Scope
+  alias Firmowid.Timetracker
+  alias Firmowid.Timetracker.LeaveRequest
 
   @writes ~w(skip_transaction_for_matching create_expected_transaction update_expected_transaction
              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
@@ -28,7 +32,8 @@ defmodule Firmowid.Assistant.ToolsTest do
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
-                  archive_member restore_member)a
+                  archive_member restore_member accept_leave_request decline_leave_request
+                  request_stripe_invoice)a
 
   setup do
     owner = admin_fixture(%{plan: :przedsiebiorca})
@@ -420,6 +425,65 @@ defmodule Firmowid.Assistant.ToolsTest do
     end
   end
 
+  test "an admin decides on a leave request once, and its reason and note never reach the model",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    admin = Scope.new!(owner, scope.tenant)
+    leave = seed_leave(scope, %{category: :leave, reason: :sick})
+
+    absence =
+      seed_leave(scope, %{category: :absence, reason: :indisposition, starts_on: ~D[2030-02-01]})
+
+    assert {:error, refusal} = run(admin, :decline_leave_request, %{"id" => absence.id})
+    assert {:ok, accepted} = run(admin, :accept_leave_request, %{"id" => absence.id})
+    assert {:ok, declined} = run(admin, :decline_leave_request, %{"id" => leave.id})
+    assert {:error, late} = run(admin, :accept_leave_request, %{"id" => leave.id})
+
+    assert Timetracker.get_leave_request!(absence.id, scope: admin).status == :accepted
+    assert Timetracker.get_leave_request!(leave.id, scope: admin).status == :declined
+
+    for answer <- [refusal, accepted, declined, late] do
+      refute inspect(answer) =~ "gorączka"
+      refute inspect(answer) =~ ~r/sick|indisposition/
+    end
+  end
+
+  test "an admin asks again for the invoice of a skipped or failed Stripe payment only", %{
+    owner: owner,
+    scope: scope
+  } do
+    admin = Scope.new!(owner, scope.tenant)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      for status <- [:skipped, :failed] do
+        payment = seed_payment(scope, status)
+
+        assert {:ok, result} = run(admin, :request_stripe_invoice, %{"id" => payment.id})
+        assert %{"status" => "pending"} = Jason.decode!(result)
+        assert_enqueued(worker: IssueInvoice, args: %{primary_key: %{id: payment.id}})
+      end
+
+      for status <- [:pending, :invoiced, :untaxed] do
+        payment = seed_payment(scope, status)
+        assert {:error, _reason} = run(admin, :request_stripe_invoice, %{"id" => payment.id})
+        assert Invoicing.get_stripe_payment!(payment.id, scope: admin).status == status
+      end
+    end)
+  end
+
+  test "another company's leave requests and Stripe payments are out of reach", %{scope: scope} do
+    outsider = admin_fixture(%{plan: :przedsiebiorca})
+    admin = Scope.new!(outsider, outsider.member.organization_id)
+    leave = seed_leave(scope, %{category: :leave, reason: :vacation})
+    payment = seed_payment(scope, :skipped)
+
+    assert {:error, _reason} = run(admin, :accept_leave_request, %{"id" => leave.id})
+    assert {:error, _reason} = run(admin, :decline_leave_request, %{"id" => leave.id})
+    assert {:error, _reason} = run(admin, :request_stripe_invoice, %{"id" => payment.id})
+  end
+
   # Runs the tool as the assistant does once its card is approved.
   defp run(scope, name, arguments) do
     tool = Enum.find(ToolPolicy.tools(scope), &(&1.name == name))
@@ -473,6 +537,35 @@ defmodule Firmowid.Assistant.ToolsTest do
         },
         attributes
       )
+    )
+  end
+
+  defp seed_leave(scope, attributes) do
+    starts_on = Map.get(attributes, :starts_on, ~D[2030-01-07])
+
+    Ash.Seed.seed!(
+      LeaveRequest,
+      Map.merge(attributes, %{
+        member_id: scope.actor.member.id,
+        starts_on: starts_on,
+        ends_on: Date.add(starts_on, 2),
+        note: "gorączka"
+      }),
+      tenant: scope.tenant
+    )
+  end
+
+  defp seed_payment(scope, status) do
+    Ash.Seed.seed!(
+      StripePayment,
+      %{
+        payment_intent_id: "pi_test_#{status}",
+        paid_at: ~U[2026-12-01 10:00:00Z],
+        amount: Decimal.new("123.00"),
+        currency: "PLN",
+        status: status
+      },
+      tenant: scope.tenant
     )
   end
 

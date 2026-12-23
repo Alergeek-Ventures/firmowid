@@ -26,9 +26,12 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Scope
+  alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
+  alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
 
   @moduletag capture_log: true
 
@@ -1154,6 +1157,99 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     restore = open_plan(conn, owner, "restore_member", arguments)
     assert has_element?(restore.view, "#{restore.id} ins", UserRole.label(:employee))
     assert has_element?(restore.view, "#{restore.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "a leave card shows the admin the reason and the note, and refuses what cannot be decided",
+       %{
+         conn: conn
+       } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    employee = user_in_org_fixture(owner.member.organization_id, %{name: "Jan Kowalski"})
+
+    seed = fn category, status, starts_on ->
+      Ash.Seed.seed!(
+        LeaveRequest,
+        %{
+          member_id: employee.member.id,
+          starts_on: starts_on,
+          ends_on: starts_on,
+          category: category,
+          reason: :rest,
+          status: status,
+          note: "Wyjazd w góry"
+        },
+        tenant: owner.member.organization_id
+      )
+    end
+
+    pending = seed.(:leave, :pending, ~D[2030-01-07])
+    absence = seed.(:absence, :pending, ~D[2030-01-08])
+    decided = seed.(:leave, :accepted, ~D[2030-01-09])
+
+    for tool <- ["accept_leave_request", "decline_leave_request"] do
+      plan = open_plan(conn, owner, tool, %{id: pending.id})
+      assert has_element?(plan.view, plan.id, "Jan Kowalski")
+      assert has_element?(plan.view, "#{plan.id} ins", "07.01.2030")
+      assert has_element?(plan.view, "#{plan.id} ins", LeavePresentation.reason_label(:rest))
+      assert has_element?(plan.view, "#{plan.id} ins", "Wyjazd w góry")
+      assert has_element?(plan.view, "#{plan.id} [data-warning]")
+      assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+    end
+
+    for {tool, request} <- [
+          {"decline_leave_request", absence},
+          {"decline_leave_request", decided},
+          {"accept_leave_request", decided}
+        ] do
+      refused = open_plan(conn, owner, tool, %{id: request.id})
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]")
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
+  end
+
+  test "a Stripe invoice card shows the payment and warns about KSeF and the e-mail", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+
+    seed = fn status, error ->
+      Ash.Seed.seed!(
+        StripePayment,
+        %{
+          payment_intent_id: "pi_test_#{status}",
+          paid_at: ~U[2026-12-01 10:00:00Z],
+          amount: Decimal.new("123.00"),
+          currency: "PLN",
+          status: status,
+          error: error
+        },
+        tenant: owner.member.organization_id
+      )
+    end
+
+    failed =
+      open_plan(conn, owner, "request_stripe_invoice", %{
+        id: seed.(:failed, "No such customer").id
+      })
+
+    assert has_element?(failed.view, "#{failed.id} ins", "123")
+    assert has_element?(failed.view, "#{failed.id} del", "No such customer")
+    assert has_element?(failed.view, "#{failed.id} [data-warning]", "KSeF")
+    assert has_element?(failed.view, "#{failed.id} button[phx-click='approve']:not([disabled])")
+
+    for status <- [:pending, :invoiced, :untaxed] do
+      refused = open_plan(conn, owner, "request_stripe_invoice", %{id: seed.(status, nil).id})
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]")
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
   end
 
   test "an invitation's code is on the page for the admin, never in the conversation", %{

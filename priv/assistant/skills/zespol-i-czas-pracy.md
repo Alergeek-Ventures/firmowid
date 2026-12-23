@@ -85,7 +85,7 @@ sources:
 - Asystent nie widzi kodu ani linku zaproszenia i nie wysyła go e-mailem. Zaproszenie przekazuje zapraszający.
 - Asystent nie tworzy ani nie zmienia umów, stawek, deklaracji podatkowych i faktów płacowych. Ma on do nich wyłącznie odczyt.
 - Asystent nie składa ewidencji, nie zgłasza jej zmiany i nie rozpatruje prośby. Czat nie przyjmuje podpisanego dokumentu.
-- Asystent nie przyjmuje ani nie odrzuca wniosków zespołu. Decyzję podejmuje administrator w aplikacji.
+- Asystent nie widzi powodu ani notatki wniosku. Administrator widzi je na karcie zatwierdzenia.
 - Asystent nie tworzy delegacji, nie zatwierdza poleceń i nie przyjmuje rozliczeń. Kroki te wykonuje się na stronach delegacji.
 - Asystent nie usuwa ani nie dzieli sesji. Ekran „Czasośledź” ma usuwanie i podział sesji w aplikacji.
 - Oznaczenie miejsca pracy na dzień nie tworzy sesji. Nie liczy ono godzin i nie zastępuje sesji w ewidencji.
@@ -121,7 +121,7 @@ sources:
 - Pytanie o wnioski własne: użyj `list_leave_requests`. Skryptowe `list_team_leave_requests` celowo pomija powód i notatkę.
 - Pytanie o dni wniosku: `days_count` liczy dni powszednie od poniedziałku do piątku między `starts_on` a `ends_on` włącznie.
 - Pytanie o złożenie wniosku: użyj bezpośrednio `create_leave_request` wyłącznie z `reason` równym `indisposition`, `rest` albo `other`.
-- Pytanie o odrzucenie wniosku: odrzucenie wymaga `category` równej `leave`. Wniosku z `category` równą `absence` nie da się odrzucić. Taki wniosek można wyłącznie zaakceptować.
+- Prośba administratora o decyzję o wniosku: użyj `accept_leave_request` albo `decline_leave_request` z `id` z `list_team_leave_requests`. Odrzucić można tylko `category` równą `leave`. Decyzji nie da się zmienić.
 - Pytanie o stawki: w skrypcie użyj `list_salaries`. Stawki widzi wyłącznie administrator. Pozostałe role nie widzą nawet własnej stawki. `ends_at` oznacza początek kolejnej stawki.
 - Pytanie o wynagrodzenie miesiąca: użyj `list_monthly_salaries` wyłącznie jako administrator. `expected_amount` to stawka z końca miesiąca razy godziny zaokrąglone w górę.
 - Pytanie o ewidencję w wynagrodzeniu: `hours_submission_status` przyjmuje `submitted`, `withdrawn` oraz `missing`. `connected_transaction_id` łączy miesiąc z przelewem albo jest puste.
