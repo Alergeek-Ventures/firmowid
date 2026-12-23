@@ -208,30 +208,56 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
         ]
       ],
       scope: scope,
-      load: [member: [:display_name]]
+      load: [member: [:display_name, :user_id]]
     )
     |> Enum.map(fn contract ->
-      %{
-        id: "contract-unsigned-#{contract.id}",
-        section: Item.section_by_due(contract.starts_at, today),
-        category: :team,
-        due_on: contract.starts_at,
-        icon: "file-signature",
-        title: gettext("Contract without the employee's signature"),
-        context: nil,
-        person: contract.member.display_name,
-        facts: [
-          %{
-            label: gettext("Work starts"),
-            value: Calendar.strftime(contract.starts_at, "%d.%m.%Y")
-          },
-          %{label: gettext("Waits for"), value: gettext("the employee's signature in Firmowid")}
-        ],
-        action: gettext("Check"),
-        href: ManagementNavigation.employee_action_path(:documents, contract.member_id)
-      }
+      Map.merge(
+        %{
+          id: "contract-unsigned-#{contract.id}",
+          section: Item.section_by_due(contract.starts_at, today),
+          category: :team,
+          due_on: contract.starts_at,
+          icon: "file-signature",
+          title: gettext("Contract without the employee's signature"),
+          context: nil,
+          person: contract.member.display_name,
+          facts: [
+            %{
+              label: gettext("Work starts"),
+              value: Calendar.strftime(contract.starts_at, "%d.%m.%Y")
+            },
+            %{label: gettext("Waits for"), value: gettext("the employee's signature in Firmowid")}
+          ]
+        },
+        contract_actions(
+          contract,
+          ManagementNavigation.employee_action_path(:documents, contract.member_id),
+          scope
+        )
+      )
     end)
   end
+
+  defp contract_actions(%{member: member} = contract, href, scope) do
+    if remindable?(member, scope),
+      do: %{
+        decisions: [reminder(:remind_about_contract, contract.id, true)],
+        page: %{label: gettext("Details"), href: href}
+      },
+      else: %{action: gettext("Check"), href: href}
+  end
+
+  defp reminder(action, record_id, primary?) do
+    %{
+      action: action,
+      record_id: record_id,
+      label: pgettext("inbox decision", "Remind"),
+      primary?: primary?
+    }
+  end
+
+  # Someone without an account has no address, and nobody has to email themselves.
+  defp remindable?(member, %{actor: %{member: %{id: own_id}}}), do: member.user_id != nil and member.id != own_id
 
   # People with a salary but without the account to pay it to.
   defp payout_data_items(scope, today) do
@@ -241,7 +267,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
         filter: [member: [bank_account_number: [is_nil: true], archived_at: [is_nil: true]]]
       ],
       scope: scope,
-      load: [member: [:display_name]]
+      load: [member: [:display_name, :user_id]]
     )
     |> Enum.uniq_by(& &1.member_id)
     |> Enum.map(fn salary ->
@@ -254,6 +280,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
         context: nil,
         person: salary.member.display_name,
         facts: [%{label: gettext("Missing"), value: gettext("bank account number")}],
+        decisions:
+          if(remindable?(salary.member, scope),
+            do: [reminder(:remind_about_payout_details, salary.member_id, false)],
+            else: []
+          ),
         action: pgettext("inbox action", "Complete"),
         href: ManagementNavigation.employee_action_path(:profile, salary.member_id)
       }

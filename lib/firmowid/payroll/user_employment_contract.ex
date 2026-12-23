@@ -14,6 +14,7 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.Member
   alias Firmowid.Payroll.Actions.NotifyAdminsAboutSignedContract
+  alias Firmowid.Payroll.Actions.RemindEmployee
   alias Firmowid.Payroll.Changes.MaybeActivateContract
   alias Firmowid.Payroll.Changes.SyncUserBankAccount
   alias Firmowid.Payroll.Signals
@@ -239,6 +240,21 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       argument :signal, Signals.EmploymentContractSigned, allow_nil?: false
       run NotifyAdminsAboutSignedContract
     end
+
+    action :remind_employee, :atom do
+      description "Emails an employee about a contract to sign or a missing bank account number, unless they got it lately."
+      constraints one_of: [:sent, :sent_recently]
+
+      argument :about, :atom,
+        allow_nil?: false,
+        constraints: [one_of: [:contract, :payout_details]]
+
+      argument :record_id, :uuid,
+        allow_nil?: false,
+        description: "The contract, or the member whose number is missing."
+
+      run RemindEmployee
+    end
   end
 
   policies do
@@ -266,6 +282,10 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
     end
 
     policy action(:update) do
+      authorize_if {ActorRole, role: :admin}
+    end
+
+    policy action(:remind_employee) do
       authorize_if {ActorRole, role: :admin}
     end
 

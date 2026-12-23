@@ -8129,6 +8129,11 @@ msgstr ""
 msgid "Enter the NIP. We will find the rest."
 msgstr ""
 
+#: lib/firmowid/payroll/payout_details_email.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the account number for your pay"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/account.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -14425,6 +14430,7 @@ msgid "Open the view"
 msgstr ""
 
 #: lib/firmowid/payroll/employment_contract_emails.ex
+#: lib/firmowid/payroll/payout_details_email.ex
 #, elixir-autogen, elixir-format
 msgid "Open your profile in Firmowid"
 msgstr ""
@@ -16146,9 +16152,21 @@ msgstr ""
 msgid "Remembers your choice in the banner. Validity: 1 year."
 msgstr ""
 
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox decision"
+msgid "Remind"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Reminder sending error"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "Reminder sent. This comes back in a few days if nothing changes."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -21513,6 +21531,11 @@ msgstr ""
 msgid "This record is no longer available."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "This reminder already went out in the last few days."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "This request has already been decided."
@@ -24553,6 +24576,11 @@ msgstr ""
 msgid "You receive this email because you use business trips in Firmowid."
 msgstr ""
 
+#: lib/firmowid/payroll/payout_details_email.ex
+#, elixir-autogen, elixir-format
+msgid "You receive this email because your employer sent you a reminder from Firmowid."
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "You rejected this correction."
@@ -24710,6 +24738,11 @@ msgstr ""
 #: lib/firmowid/delegations/delegation_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Your employer cancelled your business trip."
+msgstr ""
+
+#: lib/firmowid/payroll/payout_details_email.ex
+#, elixir-autogen, elixir-format
+msgid "Your employer does not have the bank account number to pay you to. Enter it in your profile, under Finances."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex

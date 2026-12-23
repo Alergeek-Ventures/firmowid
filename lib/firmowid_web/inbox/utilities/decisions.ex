@@ -8,15 +8,19 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias Ash.Error.Invalid
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Payroll
+  alias Firmowid.Payroll.Workers.EmployeeReminderWorker
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   @doc """
   Takes the decision and tells what came of it, also when someone else settled the matter since the
-  page showed it.
+  page showed it. After `:put_aside` the matter is still open and the item waits aside for that many
+  days.
   """
-  @spec take(Item.decision(), Ash.Scope.t()) :: {:settled, String.t()} | {:error, term()}
+  @spec take(Item.decision(), Ash.Scope.t()) ::
+          {:settled, String.t()} | {:put_aside, pos_integer(), String.t()} | {:error, term()}
   def take(%{action: action, record_id: id}, scope) when action in [:accept_leave_request, :decline_leave_request] do
     case Timetracker.get_leave_request(id, scope: scope, not_found_error?: false) do
       {:ok, %LeaveRequest{status: :pending}} ->
@@ -130,6 +134,24 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
       {:ok, nil} -> {:settled, gettext("Already settled.")}
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
       {:error, error} -> {:error, error}
+    end
+  end
+
+  def take(%{action: :remind_about_contract, record_id: id}, scope), do: remind(:contract, id, scope)
+
+  def take(%{action: :remind_about_payout_details, record_id: id}, scope), do: remind(:payout_details, id, scope)
+
+  defp remind(about, record_id, scope) do
+    case Payroll.remind_employee(about, record_id, scope: scope) do
+      {:ok, :sent} ->
+        {:put_aside, EmployeeReminderWorker.interval_days(),
+         gettext("Reminder sent. This comes back in a few days if nothing changes.")}
+
+      {:ok, :sent_recently} ->
+        {:settled, gettext("This reminder already went out in the last few days.")}
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 

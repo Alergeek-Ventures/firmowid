@@ -389,6 +389,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
       %{} ->
         case Decisions.take(decision, socket.assigns.ash_scope) do
+          {:put_aside, days, message} ->
+            Core.snooze_inbox_item!(id, days, scope: socket.assigns.ash_scope)
+            LiveToast.send_toast(:info, message)
+            refresh_queue(socket)
+
           {:settled, message} ->
             LiveToast.send_toast(:info, message)
             refresh_queue(socket)

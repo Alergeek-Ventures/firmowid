@@ -211,6 +211,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         "confirm_expected_payment" -> "Płatność dopasowana (podgląd, nic nie zapisano)."
         "skip_transaction" -> "Transakcja pominięta (podgląd, nic nie zapisano)."
         "delete_pro_forma" -> "Pro forma usunięta (podgląd, nic nie zapisano)."
+        "remind_about_" <> _matter -> "Przypomnienie wysłane (podgląd, nic nie wysłano)."
         "drop_expected_payment" -> "Płatność usunięta z prognozy (podgląd, nic nie zapisano)."
       end
     )
@@ -967,10 +968,13 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         %{label: gettext("Work starts"), value: Calendar.strftime(starts_at, "%d.%m.%Y")},
         %{label: gettext("Waits for"), value: gettext("the employee's signature in Firmowid")}
       ],
-      action: gettext("Check"),
-      href: "#"
+      decisions: [reminder(:remind_about_contract, id, true)],
+      page: %{label: gettext("Details"), href: "#"}
     }
   end
+
+  defp reminder(action, record_id, primary?),
+    do: %{action: action, record_id: record_id, label: pgettext("inbox decision", "Remind"), primary?: primary?}
 
   defp payout_data(id, person) do
     %{
@@ -982,6 +986,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
       context: nil,
       person: person,
       facts: [%{label: gettext("Missing"), value: gettext("bank account number")}],
+      decisions: [reminder(:remind_about_payout_details, id, false)],
       action: pgettext("inbox action", "Complete"),
       href: "#"
     }

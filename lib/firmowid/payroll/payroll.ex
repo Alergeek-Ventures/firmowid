@@ -185,6 +185,7 @@ defmodule Firmowid.Payroll do
       define :update_employment_contract, action: :update
       define :submit_signed, action: :submit_signed, args: [:upload_path, :upload_filename]
       define :activate, action: :activate
+      define :remind_employee, action: :remind_employee, args: [:about, :record_id]
     end
   end
 
