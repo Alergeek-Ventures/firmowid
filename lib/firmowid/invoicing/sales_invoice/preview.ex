@@ -241,37 +241,20 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
         |> Ash.Changeset.force_change_attribute(:organization_id, opts[:tenant])
         |> Ash.Changeset.force_change_attribute(:sales_invoice_id, invoice.id)
 
-      with {:ok, item} <- apply_attributes(changeset),
-           {:ok, item} <- item_totals(item, opts) do
-        {:cont, {:ok, [item | items]}}
-      else
+      case apply_attributes(changeset) do
+        {:ok, item} -> {:cont, {:ok, [item | items]}}
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
     |> case do
-      {:ok, items} -> {:ok, Enum.reverse(items)}
-      {:error, error} -> {:error, error}
+      # One load for all items: `Ash.calculate/3` for each amount of each item took about 10 ms an
+      # item, so an invoice of a few hundred items did not open for editing.
+      {:ok, items} ->
+        items |> Enum.reverse() |> Ash.load(@totals, Keyword.put(opts, :reuse_values?, true))
+
+      {:error, error} ->
+        {:error, error}
     end
-  end
-
-  defp item_totals(item, opts) do
-    refs =
-      Map.take(item, [
-        :quantity,
-        :unit_price,
-        :discount,
-        :vat_rate,
-        :stated_net_value,
-        :stated_vat_value,
-        :stated_gross_value
-      ])
-
-    Enum.reduce_while(@totals, {:ok, item}, fn field, {:ok, item} ->
-      case Ash.calculate(SalesInvoiceItem, field, Keyword.put(opts, :refs, refs)) do
-        {:ok, value} -> {:cont, {:ok, Map.put(item, field, value)}}
-        {:error, error} -> {:halt, {:error, error}}
-      end
-    end)
   end
 
   defp reference(changeset, %{ksef_invoice_kind: kind} = invoice, opts) when is_correction_kind(kind) do
