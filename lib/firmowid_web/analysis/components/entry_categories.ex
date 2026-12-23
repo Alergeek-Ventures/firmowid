@@ -1,5 +1,8 @@
 defmodule FirmowidWeb.Analysis.Components.EntryCategories do
-  @moduledoc "Category editing above matching controls, including invoices linked to a transaction."
+  @moduledoc """
+  Category editing above matching controls, including invoices linked to a transaction. Dividing the
+  entry between projects in other than equal parts is agreed with the assistant, which a link starts.
+  """
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Link
@@ -12,6 +15,11 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   alias FirmowidWeb.Analysis.Utilities.CategoryColors
   alias FirmowidWeb.Analysis.Utilities.EntryCategoryChanges
   alias FirmowidWeb.Analysis.Utilities.Navigation
+  alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
+
+  @doc "Reloads the categories shown under `id` after `:entity_tags_changed`, which only the page receives."
+  @spec reload(String.t()) :: :ok
+  def reload(id), do: send_update(__MODULE__, id: id)
 
   @impl true
   def mount(socket), do: {:ok, attach_access_hook(socket, :scope)}
@@ -20,8 +28,8 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
   def update(assigns, socket) do
     {:ok,
      socket
-     |> assign(:mode, :compact)
      |> assign(assigns)
+     |> assign_new(:mode, fn -> :compact end)
      |> load_categories()
      |> load_entry()}
   end
@@ -34,19 +42,23 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
       assigns
       |> assign(:category_entries, entries)
       |> assign(:row_entries, if(length(entries) > 1, do: [assigns.entry], else: entries))
+      |> assign(:split_entry, split_entry(entries, assigns.scope))
 
     ~H"""
-    <div id={@id} class={[@mode == :compact && "-ml-2 flex min-h-6 items-center"]}>
-      <CategorySelector.cell
-        :for={entry <- @category_entries}
-        :if={@mode == :compact}
-        entry={entry}
-        categories={@categories}
-        colors={@colors}
-        limit={2}
-        can_write={@scope.actor.member.role in [:admin, :accountant]}
-        target={@myself}
-      />
+    <div id={@id} class="min-w-0">
+      <div :if={@mode == :compact} class="-ml-2 flex min-h-6 items-center">
+        <CategorySelector.cell
+          :for={entry <- @category_entries}
+          entry={entry}
+          categories={@categories}
+          colors={@colors}
+          limit={4}
+          wrap
+          can_write={@scope.actor.member.role in [:admin, :accountant]}
+          target={@myself}
+        />
+      </div>
+      <.split_link :if={@mode == :compact and @split_entry} entry={@split_entry} />
       <div :if={@mode == :row} class="flex flex-col gap-0.5">
         <%!-- Several matched invoices: their categories read as one text, each is edited on its invoice. --%>
         <CategorySelector.cell
@@ -60,11 +72,51 @@ defmodule FirmowidWeb.Analysis.Components.EntryCategories do
           }
           target={@myself}
         />
+        <.split_link :if={@split_entry} entry={@split_entry} />
         <.analysis_link entry={@entry} />
       </div>
     </div>
     """
   end
+
+  attr :entry, :any, required: true
+
+  # Starts a conversation about the entry with the request already sent.
+  defp split_link(assigns) do
+    %{entity_type: type, resource_id: id} = EntryCategoryChanges.entity_arguments(assigns.entry)
+
+    assigns =
+      assign(assigns, :value, %{
+        subject_type: type,
+        subject_id: id,
+        question: split_question(assigns.entry)
+      })
+
+    ~H"""
+    <FirmowidUI.Components.Button.button
+      id="split-with-assistant"
+      type="button"
+      variant="unstyled"
+      phx-click={JS.push("ask", target: "#firmowid-assistant", value: @value)}
+      class="cursor-pointer self-start text-left text-xs font-medium text-grey-600 underline hover:text-grey-700 in-data-invoice-screen:leading-[1.4]"
+    >
+      {gettext("Set percentages with the assistant")}
+    </FirmowidUI.Components.Button.button>
+    """
+  end
+
+  defp split_question(%Transaction{}), do: gettext("Help me divide this transaction between projects by percentages.")
+
+  defp split_question(_invoice), do: gettext("Help me divide this invoice between projects by percentages.")
+
+  # The one entry whose projects this person may set, when the plan has the assistant.
+  defp split_entry([entry], %{actor: %{member: member}}) do
+    if member.role in [:admin, :accountant] and CategorySelector.editable?(entry) and
+         AssistantNavigation.available?(member.organization),
+       do: entry
+  end
+
+  defp split_entry(_entries, _scope), do: nil
 
   attr :entry, :any, required: true
 

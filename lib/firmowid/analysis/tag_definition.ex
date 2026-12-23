@@ -96,7 +96,11 @@ defmodule Firmowid.Analysis.TagDefinition do
       argument :resource_id, :uuid, allow_nil?: false
 
       change fn changeset, context ->
-        Ash.Changeset.after_action(changeset, fn changeset, category ->
+        changeset
+        |> Ash.Changeset.after_transaction(fn _changeset, result ->
+          EntityTag.broadcast_change(result, context)
+        end)
+        |> Ash.Changeset.after_action(fn changeset, category ->
           scope = %Scope{actor: context.actor, tenant: context.tenant}
           type = Ash.Changeset.get_argument(changeset, :entity_type)
           id = Ash.Changeset.get_argument(changeset, :resource_id)

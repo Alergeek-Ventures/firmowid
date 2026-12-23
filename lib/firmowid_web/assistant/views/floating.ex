@@ -367,29 +367,21 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     end
   end
 
-  def handle_event("ask", %{"subject_type" => type, "subject_id" => id}, socket) do
-    start_subject_conversation(socket, %{subject_type: type, subject_id: id})
+  def handle_event("ask", %{"subject_type" => type, "subject_id" => id} = params, socket) do
+    %{subject_type: type, subject_id: id}
+    |> Assistant.start_subject_conversation(scope: socket.assigns.ash_scope)
+    |> ask(params, socket)
   end
 
-  # A suggested question from the view is sent right away in the new conversation.
   def handle_event("ask_analysis", params, socket) do
-    result =
-      params
-      |> Map.take(~w(view from to month title))
-      |> Map.put(
-        "tag_filters",
-        Enum.map(params["filters"] || [], &AnalysisNavigation.parse_tag_filter/1)
-      )
-      |> Assistant.start_analysis_conversation(scope: socket.assigns.ash_scope)
-
-    case {subject_conversation_started(result, socket), result, params} do
-      {{:noreply, socket}, {:ok, _conversation}, %{"question" => question}}
-      when is_binary(question) ->
-        send_message(String.trim(question), socket)
-
-      {reply, _result, _params} ->
-        reply
-    end
+    params
+    |> Map.take(~w(view from to month title))
+    |> Map.put(
+      "tag_filters",
+      Enum.map(params["filters"] || [], &AnalysisNavigation.parse_tag_filter/1)
+    )
+    |> Assistant.start_analysis_conversation(scope: socket.assigns.ash_scope)
+    |> ask(params, socket)
   end
 
   def handle_event("history", _params, socket) do
@@ -677,6 +669,18 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     subject
     |> Assistant.start_subject_conversation(scope: socket.assigns.ash_scope)
     |> subject_conversation_started(socket)
+  end
+
+  # A question the page asks is sent right away in the new conversation.
+  defp ask(result, params, socket) do
+    case {subject_conversation_started(result, socket), result, params} do
+      {{:noreply, socket}, {:ok, _conversation}, %{"question" => question}}
+      when is_binary(question) ->
+        send_message(String.trim(question), socket)
+
+      {reply, _result, _params} ->
+        reply
+    end
   end
 
   defp subject_conversation_started(result, socket) do

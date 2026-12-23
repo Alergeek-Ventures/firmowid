@@ -23,11 +23,11 @@ sources:
 ## Gdzie to jest
 
 - Ekran „Analiza” jest pod adresem /analiza i bez parametru trybu trendów otwiera widok „Podsumowanie”.
-- Wybierak „Okres” ustawia pierwszy i ostatni miesiąc; zakres dłuższy niż 36 miesięcy jest obcinany od najstarszych.
+- Wybierak „Okres” ustawia pierwszy i ostatni miesiąc; zakres dłuższy niż 36 miesięcy jest obcinany od najstarszych. „Ten rok” wraca do bieżącego roku.
 - Podsumowanie pokazuje zdanie i pasek ze 100 zł oraz kolumny „Koszty” i „Przychody” według kategorii i kontrahentów.
 - Przycisk „Sprawdź kategorie” otwiera przegląd kategorii kontrahentów w Podsumowaniu.
 - Trendy pokazują wykres wyniku miesięcznego i tabelę „Miesiąc po miesiącu”, której wiersz „Razem” sumuje wyłącznie miesiące domknięte okresu.
-- Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”.
+- Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”. „Cała firma” usuwa zawężenie.
 - Kliknięcie domkniętego miesiąca w Trendach całej firmy otwiera Podsumowanie zawężone do tego miesiąca.
 - W Trendach po zawężeniu kliknięcie miesiąca nie otwiera Podsumowania.
 - Przy przelewie z przypisaniem do projektu, firmy albo podatków odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania zawężone do tych przypisań jego faktur albo przelewu; bez takiego przypisania odnośnika nie ma.
@@ -67,7 +67,7 @@ sources:
 - Samodzielny przelew między własnymi kontami nie wchodzi do przychodów ani kosztów, także gdy własne konto jest rozpoznane tylko po nazwie firmy.
 - Faktura liczy się w miesiącu sprzedaży, samotny przelew w miesiącu księgowania, a wynagrodzenie w miesiącu wynagrodzenia.
 - Kwoty obce są przeliczane kursem z dnia wpisu, nie późniejszym niż dzisiaj, a brak kursu przerywa liczenie.
-- Kwotę dzieli się po zaokrągleniu do grosza domyślnie po równo; resztowe grosze trafiają do największych reszt.
+- Kilka projektów wpisu dzieli jego kwotę po równo albo według ustalonych procentów; resztowe grosze trafiają do największych reszt.
 - Pensja dzieli się według sekund czasu pracy z miesiąca wynagrodzenia, a bez takiego czasu trafia w całości do firmy.
 - Wynagrodzenie, przelew na konto ZUS płatnika i przelew na mikrorachunek podatkowy dostają kategorię pewną bez klasyfikatora.
 - Kategorię kontrahenta ustala kolejno reguła właściciela, sygnał pewny, klasyfikator albo brak kategorii.
@@ -122,9 +122,9 @@ sources:
 
 - Pytanie o sumę za okres: użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy. Sumę miesiąca niedomkniętego podaj osobno i zaznacz, że może się zmienić.
 - Pytanie o dłuższy okres: `list_analysis_entries` przyjmuje najwyżej 12 całych miesięcy, więc dziel go na kolejne wywołania.
-- Pytanie o miesiąc wpisu: rozstrzyga pole `month`. Dla faktury to miesiąc sprzedaży, dla samodzielnego przelewu miesiąc księgowania, a dla przelewu wynagrodzenia miesiąc wynagrodzenia.
+- Pytanie o miesiąc wpisu: rozstrzyga pole `month`.
 - Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, narzędzia tego nie robią.
-- Pytanie o wpis pominięty: `internal` równe prawdzie oznacza `amount_pln` puste i zero udziału w sumach.
+- Pytanie o wpis pominięty: `internal` równe prawdzie oznacza puste `amount_pln`.
 - Pytanie o niesklasyfikowane: puste `category` to brak kategorii branżowej, co innego niż `allocation` rodzaju `unassigned`.
 - Pytanie o kategorię i źródło: rozstrzygają `category` i `category_source` (właściciel, reguła albo klasyfikator).
 - Pytanie o alternatywy klasyfikatora: tylko w `run_script` użyj `list_entry_categories` i pola `probabilities` dla `entity_type` i `resource_id`.
@@ -134,18 +134,17 @@ sources:
 - Pytanie o tagi wpisu: tylko w `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
 - Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu.
 - Faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
-- Pytanie o pensję w projekcie: `allocation` wynika z sekund czasu pracy w miesiącu wpisu (`month`), a przelewów wynagrodzeń nie tagujesz ręcznie.
+- Pytanie o pensję w projekcie: `allocation` wynika z czasu pracy, a przelewów wynagrodzeń nie tagujesz ręcznie.
 - Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
 - Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy.
 - Pytanie o zmianę wpisu na firmę, podatki albo pominięcie: użyj `set_analysis_entry_category` z `entity_type`, `id` jako `resource_id` i `kind` (`company`, `taxes`, `internal`).
-- Pytanie o przypisanie wpisu do projektów: użyj `set_analysis_entry_project_tags` z tagami z `list_analysis_tags`.
-- Pytanie o wiele projektów wpisu: `set_analysis_entry_project_tags` zastępuje wszystkie kategorie wpisu i dzieli kwotę po równo.
+- Przypisanie wpisu do projektów: `set_analysis_entry_project_tags` z tagami z `list_analysis_tags` zastępuje wszystkie kategorie wpisu. Kwotę dzieli po równo albo w proporcji `weights`: procentów lub sum brutto pozycji.
+- Prośba o podział według pozycji: przeczytaj je z `list_sales_invoice_items` albo z `items_list` w `list_cost_invoice_records`, zaproponuj ich projekty i procenty, a o pozycje wspólne i niejasne zapytaj.
 - Prośba o kategorię branżową kontrahentów: użyj raz `confirm_counterparty_categories` dla wszystkich; cofa ją `forget_counterparty_categories`. Działa dla kontrahentów z bieżącego i poprzedniego roku.
 - Prośba o własną kategorię: `create_analysis_tag` ją dodaje, `rename_analysis_tag` zmienia nazwę, a `set_analysis_tag_overhead` robi z niej funkcję firmy albo zwykłą kategorię. Nazwę kategorii projektu zmienia tylko zmiana nazwy projektu.
 - Zapisy wpisów analizy i jej kategorii wymagają roli „księgowość” albo „admin”.
 - Pytanie o wyczyszczenie wpisu: pusta lista `tag_definition_ids` w `set_analysis_entry_project_tags` zostawia wpis jako `unassigned`.
-- Pytanie o ustawienia podatkowe: użyj `list_tax_years`.
-- Narzędzia `list_tax_years`, `suggest_tax_settings` i `forecast_taxes` wymagają roli „admin”.
+- Ustawienia podatkowe czyta `list_tax_years`. Narzędzia `list_tax_years`, `suggest_tax_settings` i `forecast_taxes` wymagają roli „admin”.
 - Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
 - Prośba admina o zapis ustawień roku: użyj `create_tax_year` dla nowego roku albo `update_tax_year` dla zapisanego, a o brakujące wartości zapytaj.
 - Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue`, `typical_payment` i `cost_invoices_without_vat`.
@@ -154,16 +153,15 @@ sources:
 
 ## Jak to zrobić
 
-- Otwierasz analizę adresem /analiza; wymaga roli „fakturowanie”, „księgowość” albo „admin”.
+- Analiza wymaga roli „fakturowanie”, „księgowość” albo „admin”.
 - Role „pracownik” i „wystawianie faktur” są przekierowywane z /analiza do strony głównej.
-- Okres zmieniasz wybierakiem „Okres”; „Ten rok” wraca do bieżącego roku.
-- Zawężenie do projektu, własnej kategorii, firmy albo podatków wybierasz przełącznikiem przy widokach „Podsumowanie” i „Trendy”; „Cała firma” usuwa zawężenie.
 - Szczegóły domkniętego miesiąca otwierasz kliknięciem w Trendach całej firmy; „Pokaż cały okres” przywraca cały okres.
 - Kategorię kontrahenta potwierdzasz, wybierając ją przy nim w Podsumowaniu; wymaga roli „księgowość” albo „admin”.
 - Cofasz ją przyciskiem „Cofnij” w powiadomieniu w ciągu 10 sekund, a później przez asystenta.
 - Przypisanie wpisu zmieniasz selektorem kategorii przy fakturze albo przelewie, na liście albo w szczegółach; wymaga roli „księgowość” albo „admin”.
 - Selektor nie zmienia przelewu wynagrodzenia ani faktury bez przelewu i bez oznaczenia pomijającego fakturowanie.
 - Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nowej nazwy; przypisuje się do tego wpisu. Jej nazwę i to, czy jest funkcją firmy, zmienisz tylko przez asystenta.
-- Przypisanie czyścisz opcją „Wyczyść kategorie” w tym selektorze.
+- Przypisanie czyścisz opcją „Wyczyść kategorie”.
+- Selektor pokazuje procenty projektów, ale ustala je tylko asystent: odnośnik „Ustal procenty z asystentem” jest na stronie faktury i przelewu. Dodanie projektu w selektorze przywraca równy podział.
 - Ustawienia podatkowe roku zapisuje wyłącznie rola „admin”: przez asystenta, po zatwierdzeniu karty, albo w karcie „Podatki i ZUS” w ustawieniach firmy.
 - Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach i pod kolumnami w Podsumowaniu, także po zawężeniu.

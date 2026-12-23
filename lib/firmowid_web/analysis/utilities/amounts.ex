@@ -15,6 +15,10 @@ defmodule FirmowidWeb.Analysis.Utilities.Amounts do
       else: ""
   end
 
+  @doc "A percentage as a label, to at most two decimals."
+  @spec percent_label(Decimal.t()) :: String.t()
+  def percent_label(percentage), do: percentage |> Decimal.div(100) |> Number.to_string!(format: "0.##%")
+
   @doc "The share of a positive `total` in percent to one decimal, for a bar width; 0.0 otherwise."
   @spec share_percent(Decimal.t(), Decimal.t()) :: float()
   def share_percent(amount, total) do

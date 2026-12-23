@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   use FirmowidWeb, :live_view
 
   alias Ash.Notifier.Notification
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.InvoiceMatching
@@ -12,6 +13,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Ksef
   alias FirmowidUI.Components.Inputs
+  alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
@@ -84,6 +86,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
       if connected?(socket),
         do: Endpoint.subscribe("sales_invoice:updated:#{current_user.member.organization_id}")
+
+      if connected?(socket), do: EntityTag.subscribe(scope.tenant)
 
       socket =
         socket
@@ -316,6 +320,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       )
       when action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions] do
     {:noreply, assign_refreshed_invoice(socket)}
+  end
+
+  def handle_info(:entity_tags_changed, socket) do
+    EntryCategories.reload("invoice-categories")
+    {:noreply, socket}
   end
 
   # The invoice's state and the corrections it allows follow KSeF numbering its corrections too.

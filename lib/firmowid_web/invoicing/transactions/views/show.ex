@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
 
   alias Ash.Notifier.Notification
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Blobs.Blob
   alias Firmowid.Finances
   alias Firmowid.Finances.ExpectedTransaction
@@ -17,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Payroll
+  alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Core.Toast
@@ -64,6 +66,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       Endpoint.subscribe("sales_invoice:updated:#{organization_id}")
       Endpoint.subscribe("cost_invoice:updated:#{organization_id}")
       Endpoint.subscribe("expected_transaction:updated:#{organization_id}")
+      EntityTag.subscribe(organization_id)
 
       if can_upload? do
         Endpoint.subscribe("cost_invoice:created:#{organization_id}")
@@ -376,6 +379,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   def handle_info(%Broadcast{payload: %Notification{resource: Blob} = notification}, socket) do
     CostInvoiceUpload.toast_failure(notification)
     {:noreply, assign_upload_counts(socket)}
+  end
+
+  def handle_info(:entity_tags_changed, socket) do
+    EntryCategories.reload("transaction-categories")
+    {:noreply, socket}
   end
 
   def handle_info(%Broadcast{}, socket), do: {:noreply, socket}

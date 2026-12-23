@@ -3,9 +3,11 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   use FirmowidWeb, :live_view
 
   alias Ash.Notifier.Notification
+  alias Firmowid.Analysis.EntityTag
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
@@ -41,8 +43,10 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     cost_invoice = CostInvoice.by_id!(id, load: @detail_loads, scope: scope)
 
     if is_nil(cost_invoice.original_invoice) do
-      if connected?(socket),
-        do: Endpoint.subscribe("cost_invoice:updated:#{current_user.member.organization_id}")
+      if connected?(socket) do
+        Endpoint.subscribe("cost_invoice:updated:#{current_user.member.organization_id}")
+        EntityTag.subscribe(scope.tenant)
+      end
 
       cost_invoice = Invoicing.hydrate_invoice_with_fa3_blob(cost_invoice)
 
@@ -180,6 +184,11 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
       InvoiceMatching.get_potential_transactions_for_invoice(invoice, socket.assigns.ash_scope)
 
     {:noreply, assign(socket, invoice: invoice, potential_transactions: potential_transactions)}
+  end
+
+  def handle_info(:entity_tags_changed, socket) do
+    EntryCategories.reload("invoice-categories")
+    {:noreply, socket}
   end
 
   def handle_info(event, socket) do

@@ -85,7 +85,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         which changes the amount, the status and the due-date note, never moves the page. --%>
       <div
         id="invoice-summary"
-        class="relative grid grid-cols-1 gap-y-6 rounded-sm bg-white px-6 py-5 sm:max-lg:grid-cols-[repeat(2,minmax(max-content,1fr))] lg:max-xl:grid-cols-[repeat(3,minmax(max-content,1fr))] xl:flex xl:h-25.75 xl:flex-nowrap xl:gap-y-0"
+        class="relative grid grid-cols-1 gap-y-6 rounded-sm bg-white px-6 py-5 sm:max-lg:grid-cols-[repeat(2,minmax(max-content,1fr))] lg:max-xl:grid-cols-[repeat(3,minmax(max-content,1fr))] xl:flex xl:min-h-25.75 xl:flex-nowrap xl:gap-y-0"
         phx-hook={@summary_key && "MotionCard"}
         data-motion-key={@summary_key}
       >

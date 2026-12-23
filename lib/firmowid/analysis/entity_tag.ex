@@ -9,7 +9,8 @@ defmodule Firmowid.Analysis.EntityTag do
   A tag's `kind` is `:project` (requires a `TagDefinition`), `:company` (the built-in
   "firma" category), `:taxes`, or `:internal` (excluded from calculations). Per-table database
   triggers enforce mutually exclusive categories: one or more project tags,
-  company, taxes, or internal. `assignment_source` separates human tags from automatic ones
+  company, taxes, or internal. Several projects share the entity's amount in proportion to their
+  `weight`, equally without weights. `assignment_source` separates human tags from automatic ones
   (`:jev`, a historical name of the classifier's source).
   """
   use Ash.Resource,
@@ -125,7 +126,7 @@ defmodule Firmowid.Analysis.EntityTag do
     create :tag do
       description "Create an entity tag in the tag table of its entity type."
       primary? true
-      accept [:kind, :resource_id, :tag_definition_id]
+      accept [:kind, :resource_id, :tag_definition_id, :weight]
 
       argument :entity_type, :atom,
         allow_nil?: false,
@@ -156,11 +157,13 @@ defmodule Firmowid.Analysis.EntityTag do
         constraints: [one_of: [:company, :taxes, :internal]]
 
       run fn input, context ->
-        with_locked_entity(input.arguments, context, fn scope ->
+        input.arguments
+        |> with_locked_entity(context, fn scope ->
           clear_tags(input.arguments, scope)
 
           {:ok, [tag!(Map.take(input.arguments, [:entity_type, :resource_id, :kind]), scope: scope)]}
         end)
+        |> broadcast_change(context)
       end
     end
 
@@ -170,6 +173,8 @@ defmodule Firmowid.Analysis.EntityTag do
       description """
       Sets project tags on an entity, replacing any existing tags.
       Pass an empty list of tag_definition_ids to remove all tags.
+      The projects share the entity's amount equally, or in proportion to `weights`, one per
+      tag_definition_id in the same order.
       """
 
       primary? true
@@ -180,19 +185,35 @@ defmodule Firmowid.Analysis.EntityTag do
 
       argument :resource_id, :uuid, allow_nil?: false
       argument :tag_definition_ids, {:array, :uuid}, allow_nil?: false
+      argument :weights, {:array, :decimal}, constraints: [items: [greater_than: 0]]
+
+      validate fn input, _context ->
+        ids = Ash.ActionInput.get_argument(input, :tag_definition_ids)
+        weights = Ash.ActionInput.get_argument(input, :weights)
+
+        # Missing ids are reported as required on their own.
+        if ids == nil or weights == nil or length(ids) == length(weights),
+          do: :ok,
+          else: {:error, field: :weights, message: "must have one weight per tag_definition_id"}
+      end
 
       run fn input, context ->
-        with_locked_entity(input.arguments, context, fn scope ->
+        ids = input.arguments.tag_definition_ids
+        weights = input.arguments[:weights] || Enum.map(ids, fn _id -> nil end)
+
+        input.arguments
+        |> with_locked_entity(context, fn scope ->
           clear_tags(input.arguments, scope)
 
           tags =
-            Enum.map(input.arguments.tag_definition_ids, fn tag_def_id ->
+            Enum.zip_with(ids, weights, fn tag_def_id, weight ->
               tag!(
                 %{
                   entity_type: input.arguments.entity_type,
                   kind: :project,
                   resource_id: input.arguments.resource_id,
-                  tag_definition_id: tag_def_id
+                  tag_definition_id: tag_def_id,
+                  weight: weight
                 },
                 scope: scope
               )
@@ -200,6 +221,7 @@ defmodule Firmowid.Analysis.EntityTag do
 
           {:ok, tags}
         end)
+        |> broadcast_change(context)
       end
     end
 
@@ -213,7 +235,9 @@ defmodule Firmowid.Analysis.EntityTag do
       argument :resource_id, :uuid, allow_nil?: false
 
       run fn input, context ->
-        with_locked_entity(input.arguments, context, &{:ok, clear_tags(input.arguments, &1)})
+        input.arguments
+        |> with_locked_entity(context, &{:ok, clear_tags(input.arguments, &1)})
+        |> broadcast_change(context)
       end
     end
   end
@@ -227,6 +251,28 @@ defmodule Firmowid.Analysis.EntityTag do
   @doc "Returns the tag table backing an entity type."
   @spec table_for_entity_type(atom()) :: String.t()
   def table_for_entity_type(entity_type), do: Map.fetch!(@entity_type_tables, entity_type)
+
+  @doc """
+  Subscribes the calling process to changes a person or the assistant makes to entries' tags in one
+  organization. Subscribers get `:entity_tags_changed` and reload the tags they show.
+  """
+  @spec subscribe(Ash.UUID.t()) :: :ok | {:error, term()}
+  def subscribe(organization_id), do: Phoenix.PubSub.subscribe(Firmowid.PubSub, topic(organization_id))
+
+  @doc """
+  Tells subscribers that tags changed, unless the change failed. An action that sets tags inside its
+  own transaction calls it again after the commit, when the new tags can be read.
+  """
+  @spec broadcast_change(result, %{tenant: Ash.UUID.t()}) :: result
+        when result: {:ok, term()} | {:error, term()}
+  def broadcast_change({:ok, _result} = success, context) do
+    Phoenix.PubSub.broadcast(Firmowid.PubSub, topic(context.tenant), :entity_tags_changed)
+    success
+  end
+
+  def broadcast_change(failure, _context), do: failure
+
+  defp topic(organization_id), do: "entity_tags:#{organization_id}"
 
   # Locks the tagged entity, so concurrent changes of its tags apply one after another.
   defp with_locked_entity(%{entity_type: type, resource_id: id}, context, fun) do

@@ -161,7 +161,7 @@ sources:
 - Notatka wewnętrzna: w panelu „Opis wewnętrzny” zapisz tekst, a pusty zapis przywraca opis wygenerowany przez Firmowid.
 - Przywrócenie opisu Firmowida: kliknij „Przywróć opis Firmowida”, widoczny tylko przy własnym tekście i wygenerowanym opisie.
 - Kategoria: w podsumowaniu strony faktury wybierz kategorię jako rola „księgowość” albo „admin”.
-- Projekt: w podsumowaniu strony faktury wybierz projekt jako rola „księgowość” albo „admin”. Dokonany wybór rozdziela kwotę po równo między projekty.
+- Projekt: wybierz go w podsumowaniu strony jako „księgowość” albo „admin”. Kilka projektów dzieli kwotę równo; procenty ustalisz z asystentem.
 - Usunięcie faktury z pliku: poproś asystenta albo w menu „Więcej akcji” wybierz „Usuń” jako rola „admin”. Dokument znika wraz z fakturą bez możliwości cofnięcia. Faktury z KSeF pozycji „Usuń” nie mają.
 - Paczka miesięczna: na stronie /fakturowanie kliknij ikonę pobierania i zaznacz rodzaje dokumentów oraz komentarze wewnętrzne.
 - Paczka obejmuje dokumenty miesiąca według daty wystawienia albo sprzedaży i kosztowe tylko z załączonym plikiem źródłowym.
