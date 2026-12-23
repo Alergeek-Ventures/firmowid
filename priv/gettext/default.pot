@@ -1600,6 +1600,11 @@ msgstr ""
 msgid "Active users"
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "Activity"
+msgstr ""
+
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Add Firmowid to ChatGPT"
@@ -2078,6 +2083,11 @@ msgstr ""
 msgid "All of them already have a matching transfer."
 msgstr ""
 
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "All organizations"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "All sessions"
@@ -2086,11 +2096,6 @@ msgstr ""
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "All set. Time for the company inbox"
-msgstr ""
-
-#: lib/firmowid_web/admin/views/organizations.ex
-#, elixir-autogen, elixir-format
-msgid "All stages"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -3102,6 +3107,7 @@ msgstr ""
 msgid "Backups"
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/onboarding/components/step_page.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/organization/views/index.ex
@@ -3178,6 +3184,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Bank accounts with transfer matching"
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "Bank connected"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -9477,11 +9488,6 @@ msgstr ""
 msgid "Goes to %{email} once KSeF accepts it"
 msgstr ""
 
-#: lib/firmowid_web/admin/components/settlement_components.ex
-#, elixir-autogen, elixir-format
-msgid "Going through first steps"
-msgstr ""
-
 #: lib/firmowid_web/assistant/components/start.ex
 #, elixir-autogen, elixir-format
 msgid "Good morning"
@@ -10962,11 +10968,6 @@ msgstr ""
 msgid "Issued offline, to send by %{date}"
 msgstr ""
 
-#: lib/firmowid_web/admin/components/settlement_components.ex
-#, elixir-autogen, elixir-format
-msgid "Issues invoices"
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Issuing an invoice or a correction through an AI App always requires the User's click in the preview. Without additional confirmation, at the User's instruction given in that app, the AI App may:"
@@ -11462,11 +11463,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF number assigned:"
-msgstr ""
-
-#: lib/firmowid_web/admin/components/settlement_components.ex
-#, elixir-autogen, elixir-format
-msgid "KSeF or bank connected"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -12289,6 +12285,11 @@ msgstr ""
 msgid "Missing salary data"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "Missing step"
+msgstr ""
+
 #: lib/firmowid_web/management/components/work_distribution.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday abbreviation"
@@ -12845,6 +12846,11 @@ msgstr ""
 msgid "No account for this address yet? The code creates one, and then you set up your company."
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "No activity in the last 30 days"
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "No advance"
@@ -12868,6 +12874,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No bank accounts have been added yet."
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "No bank connected"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegations_list.ex
@@ -13522,11 +13533,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "Notes on the last column:"
-msgstr ""
-
-#: lib/firmowid_web/admin/components/settlement_components.ex
-#, elixir-autogen, elixir-format
-msgid "Nothing connected"
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -17770,11 +17776,6 @@ msgstr ""
 msgid "Split off into a separate task"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/organizations.ex
-#, elixir-autogen, elixir-format
-msgid "Stage"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Stamp it"
@@ -17927,6 +17928,11 @@ msgstr ""
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Step-by-step guide"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/organizations.ex
+#, elixir-autogen, elixir-format
+msgid "Steps"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -19111,6 +19117,11 @@ msgstr ""
 msgid "The bank consent expires after the time set by the bank. After that time the Customer must renew it."
 msgstr ""
 
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "The bank consent has expired"
+msgstr ""
+
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "The bank did not confirm the connection. Try again."
@@ -19126,6 +19137,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "The bank is connected."
+msgstr ""
+
+#: lib/firmowid_web/admin/components/settlement_components.ex
+#, elixir-autogen, elixir-format
+msgid "The bank is disconnected"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ready.ex

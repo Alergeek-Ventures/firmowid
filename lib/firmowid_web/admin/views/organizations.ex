@@ -49,7 +49,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
     filters = %{
       only_over_limit?: Navigation.parse_only_over_limit?(parsed),
-      stage: Navigation.parse_stage(parsed),
+      missing_step: Navigation.parse_missing_step(parsed),
       billing_stage: Navigation.parse_billing_stage(parsed),
       sign_in: Navigation.parse_sign_in(parsed)
     }
@@ -72,7 +72,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
       |> assign(:now, now)
       |> assign(:current_month, current_month)
       |> assign(:form, to_form(%{"tylko_nadwyzki" => filters.only_over_limit?}))
-      |> assign(:filter_form, to_form(Map.take(parsed, ~w(etap rozliczenie logowanie sortuj))))
+      |> assign(:filter_form, to_form(Map.take(parsed, ~w(brakuje rozliczenie logowanie sortuj))))
       |> assign(:total_count, length(organizations))
       |> assign(:rows, rows)
 
@@ -88,7 +88,10 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   def handle_event("filter", filters, socket) do
     params =
-      Map.merge(socket.assigns.params, Map.take(filters, ~w(etap rozliczenie logowanie sortuj)))
+      Map.merge(
+        socket.assigns.params,
+        Map.take(filters, ~w(brakuje rozliczenie logowanie sortuj))
+      )
 
     {:noreply, push_patch(socket, to: Navigation.settlements_path(params))}
   end
@@ -152,13 +155,13 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
           class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         >
           <.input
-            field={@filter_form[:etap]}
+            field={@filter_form[:brakuje]}
             type="select"
-            label={gettext("Stage")}
+            label={gettext("Missing step")}
             options={[
-              {gettext("All stages"), ""}
-              | Enum.map(Navigation.stage_values(), fn {value, stage} ->
-                  {SettlementComponents.stage_label(stage), value}
+              {gettext("All organizations"), ""}
+              | Enum.map(Navigation.step_values(), fn {value, step} ->
+                  {SettlementComponents.step_label(step), value}
                 end)
             ]}
           />
@@ -232,7 +235,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
           columns_styles()
         ]}>
           <p>{gettext("Organization and owner")}</p>
-          <p>{gettext("Stage")}</p>
+          <p>{gettext("Steps")}</p>
           <p>{gettext("Billing")}</p>
           <p>{gettext("Last sign-in")}</p>
         </div>
@@ -269,8 +272,8 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
             </div>
 
             <div class="col-span-2 flex min-w-0 flex-col gap-1 lg:col-span-1">
-              <.column_label>{gettext("Stage")}</.column_label>
-              <SettlementComponents.stage_badge stage={row.stage} />
+              <.column_label>{gettext("Steps")}</.column_label>
+              <SettlementComponents.steps_icons id={"steps-#{row.org.id}"} steps={row.steps} />
             </div>
 
             <div class="flex min-w-0 flex-col gap-1">
@@ -337,7 +340,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
     """
   end
 
-  # Every organization, not a page: the stage, billing and sign-in filters need all
+  # Every organization, not a page: the step, billing and sign-in filters need all
   # rows, and there are few enough customers to read them on each visit.
   defp list_organizations(current_user, search, plan_filter) do
     Core.list_organizations!(%{search: search, billing_plan: plan_filter},
@@ -352,13 +355,12 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
     worksheet = Worksheet.build(usage_source)
     overview = OrganizationOverview.load!(org, actor)
     ksef_status = Map.get(ksef_statuses, org.id, :not_connected)
-    bank_accounts_count = usage_source.synced_bank_accounts_count
 
     row = %{
       org: org,
       worksheet: worksheet,
       overview: overview,
-      stage: OrganizationOverview.stage(org, ksef_status, bank_accounts_count, overview, now),
+      steps: OrganizationOverview.steps(ksef_status, overview, now),
       billing_source: OrganizationOverview.billing_source(org),
       over_limit?: worksheet.over_limit?,
       last_sign_in_at: OrganizationOverview.last_sign_in_at(overview)
@@ -369,7 +371,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   defp matches_filters?(row, filters, now) do
     (not filters.only_over_limit? or row.over_limit?) and
-      (is_nil(filters.stage) or row.stage == filters.stage) and
+      (is_nil(filters.missing_step) or row.steps[filters.missing_step] != :done) and
       matches_billing_stage?(row, filters.billing_stage) and
       matches_sign_in?(row.last_sign_in_at, filters.sign_in, now)
   end
@@ -394,7 +396,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   end
 
   defp columns_styles do
-    "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]"
+    "lg:grid-cols-[minmax(0,1.5fr)_9rem_minmax(0,1.1fr)_minmax(0,0.9fr)]"
   end
 
   defp billing_stage_filter_label(:welcome_period), do: gettext("Welcome period")

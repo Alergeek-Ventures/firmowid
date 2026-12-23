@@ -8,7 +8,6 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
   alias Firmowid.Billing
   alias Firmowid.Billing.Month
   alias Firmowid.Billing.PlanCatalog
-  alias Firmowid.Billing.SnapshotCalculator
   alias Firmowid.Core
   alias Firmowid.Core.Organization
   alias Firmowid.Core.SupportAccess
@@ -209,7 +208,7 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
       <%= if @selected_org do %>
         <SettlementComponents.page_header
           selected_org={@selected_org}
-          stage={@progress.stage}
+          steps={@progress.steps}
           logo={@progress.overview.logo}
         />
 
@@ -270,7 +269,7 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
        )
        |> assign(
          :progress,
-         load_progress(selected_org, billing_context, current_month, socket.assigns.current_user)
+         load_progress(selected_org, socket.assigns.current_user)
        )
        |> assign(
          :support_accesses,
@@ -287,36 +286,18 @@ defmodule FirmowidWeb.Admin.Views.Settlement do
   end
 
   # The progress describes today, whichever month the worksheet shows.
-  defp load_progress(organization, billing_context, current_month, actor) do
+  defp load_progress(organization, actor) do
     overview = OrganizationOverview.load!(organization, actor)
 
     ksef_status =
       Map.get(Ksef.connection_statuses([organization.id]), organization.id, :not_connected)
 
-    bank_accounts_count =
-      current_bank_accounts_count(organization, billing_context, current_month)
-
     %{
       overview: overview,
       ksef_status: ksef_status,
-      bank_accounts_count: bank_accounts_count,
-      stage:
-        OrganizationOverview.stage(
-          organization,
-          ksef_status,
-          bank_accounts_count,
-          overview,
-          DateTime.utc_now()
-        )
+      steps: OrganizationOverview.steps(ksef_status, overview, DateTime.utc_now())
     }
   end
-
-  # The live preview already counted the current month; a historical snapshot did not.
-  defp current_bank_accounts_count(_organization, %{status: %{kind: :live_preview}} = context, _current_month),
-    do: context.usage_source.synced_bank_accounts_count
-
-  defp current_bank_accounts_count(organization, _context, current_month),
-    do: SnapshotCalculator.build_snapshot_attrs!(organization, current_month).synced_bank_accounts_count
 
   defp available_months(snapshots, current_month) do
     snapshots

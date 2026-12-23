@@ -8,10 +8,10 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   alias Firmowid.Billing.PlanCatalog
   alias FirmowidWeb.Infrastructure.Utilities.QueryParams
 
-  @list_param_keys ~w(szukaj plan tylko_nadwyzki etap rozliczenie logowanie sortuj)
+  @list_param_keys ~w(szukaj plan tylko_nadwyzki brakuje rozliczenie logowanie sortuj)
   @detail_param_keys ~w(miesiac)
   @param_atom_keys %{
-    "etap" => :etap,
+    "brakuje" => :brakuje,
     "logowanie" => :logowanie,
     "miesiac" => :miesiac,
     "rozliczenie" => :rozliczenie,
@@ -62,12 +62,10 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
     Map.get(params, "tylko_nadwyzki") in ["1", "true", "tak"]
   end
 
-  @stages [
-    {"pierwsze-kroki", :first_steps},
-    {"bez-polaczen", :not_connected},
-    {"polaczona", :connected},
-    {"wystawia-faktury", :invoicing},
-    {"aktywna", :active}
+  @steps [
+    {"bank", :bank},
+    {"ksef", :ksef},
+    {"aktywnosc", :activity}
   ]
 
   @billing_stages [
@@ -86,9 +84,9 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
 
   @sorts [{"rejestracja", :registration}, {"logowanie", :last_sign_in}]
 
-  @doc "Returns the URL values of the stage filter, in the order of the stages."
-  @spec stage_values() :: [{String.t(), atom()}]
-  def stage_values, do: @stages
+  @doc "Returns the URL values of the missing step filter, in the order of the steps."
+  @spec step_values() :: [{String.t(), atom()}]
+  def step_values, do: @steps
 
   @doc "Returns the URL values of the billing stage filter."
   @spec billing_stage_values() :: [{String.t(), atom()}]
@@ -102,9 +100,9 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   @spec sort_values() :: [{String.t(), atom()}]
   def sort_values, do: @sorts
 
-  @doc "Parses the stage filter from list query params."
-  @spec parse_stage(map()) :: atom() | nil
-  def parse_stage(params) when is_map(params), do: find_value(@stages, params["etap"])
+  @doc "Parses the missing step filter from list query params."
+  @spec parse_missing_step(map()) :: atom() | nil
+  def parse_missing_step(params) when is_map(params), do: find_value(@steps, params["brakuje"])
 
   @doc "Parses the billing stage filter from list query params."
   @spec parse_billing_stage(map()) :: atom() | nil
