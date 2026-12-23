@@ -194,10 +194,11 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
           </p>
         </:header>
         <div class="flex flex-col gap-6">
-          <div class="flex flex-wrap-reverse justify-end gap-3">
+          <div class="flex flex-wrap-reverse justify-end gap-2">
             <.button
               type="button"
               variant="outline"
+              size="small"
               phx-click={hide_modal("hours-record-sign-warning")}
             >
               {gettext("Go back and check")}
@@ -205,6 +206,8 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
             <.link
               id="hours-record-confirm-sign"
               kind="button"
+              variant="special"
+              size="small"
               external={ElectronicSignature.trusted_profile_url()}
               target="_blank"
               rel="noopener noreferrer"

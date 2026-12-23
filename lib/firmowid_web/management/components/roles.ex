@@ -145,10 +145,10 @@ defmodule FirmowidWeb.Management.Components.Roles do
             checked={role == :employee}
           />
 
-          <div class="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
+          <div class="-mt-2 flex flex-wrap-reverse justify-end gap-2">
             <.button
               type="button"
-              variant="tertiary"
+              variant="outline"
               size="small"
               phx-click={hide_modal("organization_invite_modal")}
             >
@@ -157,8 +157,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
 
             <.button
               type="submit"
-              variant="primary"
-              accent="teal"
+              variant="special"
               size="small"
               phx-click={hide_modal("organization_invite_modal")}
             >
@@ -170,7 +169,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
         <div :if={@impersonated?} class="flex justify-end">
           <.button
             type="button"
-            variant="tertiary"
+            variant="outline"
             size="small"
             phx-click={hide_modal("organization_invite_modal")}
           >
@@ -221,10 +220,10 @@ defmodule FirmowidWeb.Management.Components.Roles do
           <.role_row_input role={@current_role} checked />
           <.role_row_input :for={role <- @other_roles} role={role} />
 
-          <div class="flex flex-col-reverse gap-4 sm:flex-row sm:justify-end">
+          <div class="-mt-2 flex flex-wrap-reverse justify-end gap-2">
             <.button
               type="button"
-              variant="tertiary"
+              variant="outline"
               size="small"
               phx-click={JS.push("clear_selected_user") |> hide_modal("update_role_modal")}
             >
@@ -233,8 +232,7 @@ defmodule FirmowidWeb.Management.Components.Roles do
 
             <.button
               type="submit"
-              variant="primary"
-              accent="teal"
+              variant="special"
               size="small"
             >
               {gettext("Change role")}
