@@ -661,7 +661,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
           </div>
         <% end %>
 
-        <div class="col-span-full grid grid-cols-subgrid items-baseline gap-y-3">
+        <%!-- Not `items-baseline` like the outer grid: with it, Chrome before 153 places this
+        whole section millions of pixels above the page. --%>
+        <div class="col-span-full grid grid-cols-subgrid items-start gap-y-3">
           <.rubric_label number={@number.items} class="col-span-full">
             {gettext("Invoice items")}
           </.rubric_label>
