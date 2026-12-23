@@ -13,6 +13,12 @@ export const AirDatepicker = {
     this.picker.setViewDate(this.el.dataset.initialDate);
     // Safari does not focus buttons on tap or click, and the picker opens on focus.
     this.el.addEventListener("click", () => this.el.focus());
+    // A list that scrolls through months tells which one is on screen.
+    this.el.addEventListener("month-on-screen", ({ detail: { month, label } }) => {
+      this.monthOnScreen = month;
+      this.selectMonthOnScreen();
+      this.el.value = label;
+    });
     // A range trigger shows its label in the placeholder, worded like the server's
     // (Periods.label/1), instead of the picker's own text.
     this.el.addEventListener("change", () => this.isRange() && (this.el.value = ""));
@@ -45,6 +51,15 @@ export const AirDatepicker = {
         this.picker.selectDate(this.el.dataset.initialDate, { silent: true });
       }
     }
+  },
+
+  // Opens the picker on the month the list shows. An open one is left alone: selecting closes it
+  // on phones, and the list passes other months on its way to the one just picked.
+  selectMonthOnScreen() {
+    if (!this.monthOnScreen || this.picker.visible) return;
+    this.picker.setViewDate(this.monthOnScreen);
+    if (this.picker.selectedDates[0]?.toLocaleDateString("sv") === this.monthOnScreen) return;
+    this.picker.selectDate(this.monthOnScreen, { silent: true });
   },
 
   // Shows the chosen months on the trigger at once, before the server answers. Without months,
@@ -162,7 +177,12 @@ export const AirDatepicker = {
       ...(this.isRange()
         ? {}
         : {
-            toggleSelected: ({ datepicker }) => {
+            toggleSelected: ({ datepicker, date }) => {
+              // The list may have scrolled away from the selected month, so go back to it.
+              const month = date.toLocaleDateString("sv");
+              if (this.monthOnScreen && this.monthOnScreen !== month) {
+                this.pushEvent("change-month", { month });
+              }
               if (isMobile) datepicker.hide();
               return false;
             },
@@ -174,6 +194,7 @@ export const AirDatepicker = {
       dateFormat: mode === "months" ? "MMMM yyyy" : "yyyy",
       // Closing on a half-chosen range goes back to the period in use.
       onHide: (isFinished) => {
+        if (isFinished && !this.isRange()) this.selectMonthOnScreen();
         if (isFinished || !this.isRange() || this.picker.selectedDates.length !== 1) return;
         this.picker.clear({ silent: true });
         this.picker.selectDate(this.committed, { silent: true });
