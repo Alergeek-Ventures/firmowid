@@ -116,6 +116,63 @@ defmodule Firmowid.Timetracker.SessionTest do
     end
   end
 
+  describe "overlaps named to the member" do
+    setup %{user: user, project: project} do
+      for {title, start_datetime, end_datetime} <- [
+            {"Morning", ~U[2026-03-10 08:00:00Z], ~U[2026-03-10 10:00:00Z]},
+            {"Midday", ~U[2026-03-10 10:00:00Z], ~U[2026-03-10 12:00:00Z]}
+          ],
+          into: %{} do
+        {title,
+         session_fixture(%{
+           user_id: user.id,
+           project_id: project.id,
+           organization_id: user.member.organization_id,
+           title: title,
+           start_datetime: start_datetime,
+           end_datetime: end_datetime
+         })}
+      end
+    end
+
+    test "start/2 rejects a start inside a finished session", %{project: project, scope: scope} do
+      attrs = %{title: "Afternoon", project_id: project.id}
+
+      assert {:error, %Invalid{} = error} =
+               Session.start(Map.put(attrs, :start_datetime, ~U[2026-03-10 11:00:00Z]),
+                 scope: scope
+               )
+
+      assert Exception.message(error) =~ ~r/overlaps existing sessions: .*Midday/
+
+      assert {:ok, %{end_datetime: nil}} =
+               Session.start(Map.put(attrs, :start_datetime, ~U[2026-03-10 12:00:00Z]),
+                 scope: scope
+               )
+    end
+
+    test "edit_current_user_session/2 rejects a boundary inside another session", %{
+      "Morning" => morning,
+      scope: scope
+    } do
+      assert {:error, %Invalid{} = error} =
+               Session.edit_current_user_session(
+                 %{id: morning.id, end_datetime: ~U[2026-03-10 10:30:00Z]},
+                 scope: scope
+               )
+
+      message = Exception.message(error)
+      assert message =~ ~r/overlaps existing sessions: .*Midday/
+      refute message =~ morning.id
+
+      assert {:ok, %{end_datetime: ~U[2026-03-10 09:30:00Z]}} =
+               Session.edit_current_user_session(
+                 %{id: morning.id, end_datetime: ~U[2026-03-10 09:30:00Z]},
+                 scope: scope
+               )
+    end
+  end
+
   describe "stop/2" do
     test "stops a running session by setting end_datetime", %{
       project: project,

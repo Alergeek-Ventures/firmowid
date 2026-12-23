@@ -26,6 +26,7 @@ defmodule Firmowid.Timetracker.Session do
   alias Firmowid.Resource
   alias Firmowid.Timetracker.Changes.ClampSessionBoundaries
   alias Firmowid.Timetracker.Changes.NormalizeSessionBoundaries
+  alias Firmowid.Timetracker.Changes.RefuteOverlap
   alias Firmowid.Timetracker.Changes.SynchronizeSubmittedMonth
   alias Firmowid.Timetracker.Checks.HoursRecordNotSubmitted
   alias Firmowid.Timetracker.HoursRecord
@@ -263,6 +264,8 @@ defmodule Firmowid.Timetracker.Session do
           SynchronizeSubmittedMonth.check_month(changeset, context)
         end)
       end
+
+      change RefuteOverlap
     end
 
     create :create do

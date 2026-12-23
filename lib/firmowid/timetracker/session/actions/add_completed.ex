@@ -9,6 +9,7 @@ defmodule Firmowid.Timetracker.Session.Actions.AddCompleted do
   """
 
   alias Ash.Error.Changes.InvalidAttribute
+  alias Firmowid.Timetracker.Changes.RefuteOverlap
   alias Firmowid.Timetracker.Checks.HoursRecordNotSubmitted
   alias Firmowid.Timetracker.Session
 
@@ -47,7 +48,7 @@ defmodule Firmowid.Timetracker.Session.Actions.AddCompleted do
       attrs
       |> Map.put(:member_id, member_id)
       |> Session.changeset_to_create(opts)
-      |> Ash.Changeset.before_action(&refute_overlap(&1, opts))
+      |> RefuteOverlap.before_action(opts)
 
     with :ok <- refute_submitted_month(changeset, actor) do
       # The action's own transaction rolls back every session; returning the
@@ -72,41 +73,5 @@ defmodule Firmowid.Timetracker.Session.Actions.AddCompleted do
            message: "falls in a month with a submitted hours record"
          )}
     end
-  end
-
-  # Runs after validation and the member lock taken by SynchronizeSubmittedMonth,
-  # on the minute-precision boundaries that will be stored. The database trigger
-  # stays authoritative; this check turns the common conflict into a readable
-  # error instead of an unexpected database failure.
-  defp refute_overlap(changeset, opts) do
-    case Session.list_overlapping(
-           Ash.Changeset.get_attribute(changeset, :member_id),
-           Ash.Changeset.get_attribute(changeset, :start_datetime),
-           %{end_datetime: Ash.Changeset.get_attribute(changeset, :end_datetime)},
-           opts
-         ) do
-      {:ok, []} ->
-        changeset
-
-      {:ok, overlapping} ->
-        Ash.Changeset.add_error(
-          changeset,
-          InvalidAttribute.exception(
-            field: :start_datetime,
-            message: "overlaps existing sessions: %{sessions}",
-            vars: [sessions: Enum.map_join(overlapping, "; ", &describe/1)]
-          )
-        )
-
-      {:error, error} ->
-        Ash.Changeset.add_error(changeset, error)
-    end
-  end
-
-  defp describe(session) do
-    ending =
-      if session.end_datetime, do: DateTime.to_iso8601(session.end_datetime), else: "running"
-
-    ~s("#{session.title}" #{session.id} #{DateTime.to_iso8601(session.start_datetime)} – #{ending})
   end
 end
