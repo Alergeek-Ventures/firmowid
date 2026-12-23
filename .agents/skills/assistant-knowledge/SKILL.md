@@ -21,29 +21,44 @@ The git ref `refs/assistant-knowledge/checked` on `origin` is the last commit of
 `main` the files were checked against. It moves only at the end, so a check that
 failed is repeated by the next one.
 
-1. Look for an open PR of this check: `gh pr list --head docs/assistant-knowledge`.
-   If there is one, continue on its branch, rebased onto `origin/main`, and add
-   to its table; if it is in the merge queue, stop here, because a push would
-   throw it out, and leave the rest to the next check. Otherwise start anew; if a merged PR left its worktree and local
-   branch behind, remove them first (`wt remove -D docs/assistant-knowledge`). The check only reads code and edits text, so skip the
-   hooks, which would build and start the whole application:
+1. Fetch, then look for an open PR of this check
+   (`gh pr list --head docs/assistant-knowledge`):
 
    ```bash
    git fetch origin main +refs/assistant-knowledge/checked:refs/assistant-knowledge/checked
-   wt switch --yes --no-hooks --create docs/assistant-knowledge --base origin/main
    ```
 
-2. In the worktree fetch the Polish translations, which are not in git, and see
+   - **Open and in the merge queue:** stop here, because a push would throw it
+     out, and leave the rest to the next check.
+   - **Open:** continue on its branch, rebased onto `origin/main`, and add to its
+     table.
+   - **None:** start the branch anew. In a sandbox with one checkout, as on the
+     coordinator, run `git switch -C docs/assistant-knowledge origin/main`. It
+     drops what a broken check left there: first stash uncommitted changes, and
+     put unpushed commits on a branch of their own to take over what still holds.
+     Elsewhere create a worktree and work in the directory it prints. Skip the
+     hooks, which would build and start the whole application: the check only
+     reads code and edits text. If a merged PR left its worktree and local branch
+     behind, remove them first (`wt remove -D docs/assistant-knowledge`).
+
+     ```bash
+     wt switch --yes --no-hooks --create docs/assistant-knowledge --base origin/main
+     ```
+
+2. In that checkout fetch the Polish translations, which are not in git, and see
    what changed. CI publishes the translations a few minutes after a merge; until
    then the export takes those of the previous commit.
 
    ```bash
    head=$(git rev-parse origin/main)
-   devenv shell -- elixir scripts/accent.exs export --version "$head" --fallback-version "$(git rev-parse origin/main~1)" > /dev/null 2>&1 || echo failed
-   .agents/skills/assistant-knowledge/changed.sh refs/assistant-knowledge/checked "$head"
+   devenv shell -- elixir scripts/accent.exs export --version "$head" --fallback-version "$(git rev-parse origin/main~1)" > /dev/null 2>&1 &&
+     .agents/skills/assistant-knowledge/changed.sh refs/assistant-knowledge/checked "$head"
    ```
 
-   A file with nothing under it needs no action in step 3.
+   No output means that the export failed. Run both again, and stop the check if
+   it fails again: a checkout used before still has the old translations. Note
+   the commit in `head`, which step 8 needs. A file with nothing under it needs
+   no action in step 3.
 
 3. For every file with changed sources read the diff of its sources and correct each sentence
    the change made wrong. Start from what a customer sees differently (a
@@ -66,7 +81,15 @@ failed is repeated by the next one.
    the GraphQL mutation `enqueuePullRequest` adds them. A feature PR may correct
    the same file meanwhile: on a conflict keep its text and add only what it
    lacks. When nothing was wrong, open no PR.
-8. Move the ref: `git push --force origin "$head:refs/assistant-knowledge/checked"`.
+8. Move the ref to the commit from step 2, not to a newer one:
+
+   ```bash
+   git push origin "${head:?}:refs/assistant-knowledge/checked"
+   ```
+
+   Never force it, and never push with an empty `head`, which would delete the
+   ref. A rejected push means that another check has moved the ref further: leave
+   it there.
 
 If the code looks wrong rather than the text, describe what the code does and
 create a Kaneo task for the defect.
@@ -83,6 +106,9 @@ create a Kaneo task for the defect.
 - Write what a customer would ask about, not every state of the screen.
 - Keep the section headings. About 2000 words in a file, 2200 at most by `wc -w`, because
   the assistant reads it whole: for a longer addition cut what matters least.
+  When you edit a file that already has more than 2200, leave it shorter than on
+  `origin/main`, even if still over the limit: merge repeated facts first, then
+  drop what customers are least likely to ask about.
 - „Jak odpowiadać” names only operations the assistant has. In
   `lib/firmowid/ai_tools.ex`, scripts call `(@shared -- @not_in_scripts) ++
   @script_only`; the direct tools are `@shared ++ @assistant_only`. A write is
