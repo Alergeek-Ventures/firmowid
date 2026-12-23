@@ -238,8 +238,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               const current = rows.filter((row, index) =>
                 index === 0 || row.getBoundingClientRect().top <= edge
               ).pop();
-              const picker = document.getElementById("month");
-              if (current && picker) picker.value = current.dataset.label;
+              if (current) {
+                const {month, label} = current.dataset;
+                document.getElementById("month")
+                  ?.dispatchEvent(new CustomEvent("month-on-screen", {detail: {month, label}}));
+              }
               // The server downloads the month on screen, so it hears of each new one.
               if (current && current.dataset.month !== this.month) {
                 this.month = current.dataset.month;
