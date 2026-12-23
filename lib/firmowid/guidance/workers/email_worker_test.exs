@@ -8,12 +8,16 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
   alias Firmowid.Core
   alias Firmowid.Core.OauthClient
   alias Firmowid.Core.OauthConsent
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Guidance
   alias Firmowid.Guidance.Workers.EmailWorker
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Test.Support.AuthEmailHelpers
+  alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   setup do
     admin = admin_fixture()
@@ -105,6 +109,72 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert [email] = sent()
     assert email.html_body =~ "gdy zamknie się pierwszy miesiąc"
     assert [%{variant: :first_month}] = deliveries(organization_id)
+  end
+
+  test "the email about closing the month shows each member the items they see in the inbox, in their language",
+       %{admin: admin, organization_id: organization_id} do
+    accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+    user_in_org_fixture(organization_id, %{role: :invoicing})
+
+    Core.set_user_locale!(accountant, :uk, scope: %Scope{actor: accountant, tenant: organization_id})
+
+    connect_ksef(organization_id)
+
+    account =
+      bank_account_fixture_for_organization!(organization_id, %{
+        gocardless_id: Ash.UUID.generate(),
+        institution_id: "BANK",
+        institution_name: "Bank"
+      })
+
+    # Paid by card to a company abroad, whose invoice does not come from KSeF on its own.
+    month = Item.closing_month(LocalDate.today())
+
+    Ash.Seed.seed!(Transaction, %{
+      transaction_id: "TX-MONTH-CLOSE",
+      internal_transaction_id: "INT-MONTH-CLOSE",
+      amount: Money.new!("EUR", "-49.00"),
+      creditor_name: "Acme Cloud",
+      booking_date: month,
+      value_date: month,
+      bank_account_id: account.id,
+      organization_id: organization_id
+    })
+
+    # Only admins see Stripe payments.
+    Ash.Seed.seed!(StripePayment, %{
+      payment_intent_id: "pi_month_close",
+      status: :untaxed,
+      amount: Decimal.new("123.00"),
+      currency: "PLN",
+      paid_at: DateTime.utc_now(),
+      organization_id: organization_id
+    })
+
+    AuthEmailHelpers.drain_sent_emails()
+
+    assert :ok =
+             perform_job(EmailWorker, %{
+               organization_id: organization_id,
+               emails: ["month_close_introduction", "month_close_reminder"]
+             })
+
+    emails = Map.new(sent(), &{&1.to |> hd() |> elem(1), &1})
+
+    assert Enum.sort(Map.keys(emails)) ==
+             Enum.sort([to_string(admin.email), to_string(accountant.email)])
+
+    assert emails[to_string(admin.email)].html_body =~ "Zapłacono"
+    assert emails[to_string(accountant.email)].html_body =~ "Сплачено"
+    assert emails[to_string(admin.email)].text_body =~ "Stripe"
+    refute emails[to_string(accountant.email)].text_body =~ "Stripe"
+
+    for {_address, email} <- emails do
+      assert email.html_body =~ "Acme Cloud"
+      refute email.subject =~ "Acme Cloud"
+    end
+
+    assert [%{email: :month_close_introduction, variant: :items}] = deliveries(organization_id)
   end
 
   test "ChatGPT goes without KSeF, only to the members who have not connected ChatGPT yet",

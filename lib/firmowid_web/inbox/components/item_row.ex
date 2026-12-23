@@ -130,7 +130,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   def group_row(assigns) do
     assigns =
       assign(assigns,
-        title: group_title(assigns.id, length(assigns.items)),
+        title: Queue.group_title(assigns.id, length(assigns.items)),
         names: assigns.items |> Enum.map(& &1.person) |> Enum.uniq() |> Enum.join(", ")
       )
 
@@ -150,12 +150,6 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
     </article>
     """
   end
-
-  defp group_title("matches", count),
-    do: ngettext("%{count} transfer matches an invoice", "%{count} transfers match invoices", count)
-
-  defp group_title("missing-invoices", count),
-    do: ngettext("%{count} transfer without an invoice", "%{count} transfers without invoices", count)
 
   attr :id, :string, required: true
   attr :open?, :boolean, required: true

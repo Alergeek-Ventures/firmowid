@@ -344,12 +344,26 @@ msgid_plural "%{count} invoices so far, the number grows live"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} invoice without a transfer"
+msgid_plural "%{count} invoices without a transfer"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/inbox/views/index.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} item"
 msgid_plural "%{count} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} item to settle"
+msgid_plural "%{count} items to settle"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -498,14 +512,14 @@ msgid_plural "%{count} transactions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/item_row.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} transfer matches an invoice"
 msgid_plural "%{count} transfers match invoices"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/firmowid_web/inbox/components/item_row.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} transfer without an invoice"
 msgid_plural "%{count} transfers without invoices"
@@ -643,6 +657,11 @@ msgctxt "relative time"
 msgid "%{minutes} min ago"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{month} closed? This is the last reminder"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "%{month}, the best month"
@@ -657,6 +676,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "%{month}, usually %{amount}"
 msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{month}: the Inbox shows nothing missing"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{month}: what is missing to close it?"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{names} and %{count} other"
+msgid_plural "%{names} and %{count} others"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
@@ -798,6 +834,11 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement/documents.ex
 #, elixir-autogen, elixir-format
 msgid "%{title} - which documents should I attach?"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{transfers} and %{invoices}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -1215,6 +1256,11 @@ msgstr ""
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
 #, elixir-autogen, elixir-format
 msgid "A sole proprietorship has exactly one owner."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "A transfer matches an invoice"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -1851,6 +1897,11 @@ msgstr ""
 msgid "Add the downloaded .crt and .key files, then enter the private key password."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Add the invoice, or mark that there will be none."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Add the missing dates. These details will apply from the date you choose."
@@ -2360,6 +2411,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "An employee submits a leave request or settles a business trip in Firmowid, and you approve it in the Inbox. Employee contracts and documents are in the same program."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "An empty Inbox on %{date} means that %{month} is closed."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/shared_page/error.html.heex
@@ -4216,6 +4272,7 @@ msgstr ""
 msgid "ChatGPT, Claude, Cursor and other programs that support MCP work on your company's data"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/inbox/utilities/queue/connections.ex
@@ -4309,6 +4366,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Check whether it has a typo, or enter the company's details below."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Check whether it is this payment and click “%{confirm}”."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -4695,6 +4757,11 @@ msgstr ""
 msgid "Clear the identifier"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Clear “%{section}”."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Click a category to choose it."
@@ -4703,6 +4770,11 @@ msgstr ""
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Click a category to see which counterparties make it up."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Click an item in the Inbox to see its details. Put one that can wait aside for later."
 msgstr ""
 
 #: lib/firmowid_web/bank_sync/views/create.ex
@@ -4771,6 +4843,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "inbox section"
 msgid "Closing %{month}"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Closing %{month}? See which invoices are missing"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -4992,6 +5069,11 @@ msgstr ""
 msgid "Compare the Free, Mini, Entrepreneur and Company plans. Monthly or annual billing, no hidden charges."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Compare the transfer with the invoice and click “%{confirm}”."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
@@ -5046,6 +5128,7 @@ msgstr ""
 msgid "Completed task"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
@@ -5193,6 +5276,7 @@ msgid "Connect %{client} to Firmowid?"
 msgstr ""
 
 #: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/core/month_close_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Connect KSeF"
@@ -5224,6 +5308,11 @@ msgstr ""
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "Connect KSeF with a trusted profile or certificate."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Connect KSeF, and the Inbox will compare transfers with invoices."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ksef.ex
@@ -5269,9 +5358,15 @@ msgid "Connect the MCP server to prepare invoices, match transfers and track tim
 msgstr ""
 
 #: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/core/month_close_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Connect the account"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Connect the account, and the Inbox will compare transfers with invoices."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/bank.ex
@@ -8379,6 +8474,11 @@ msgstr ""
 msgid "Every company from your invoices is already in your counterparties"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Every few days"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Every successful payment since the connection becomes an invoice issued as paid and sent to KSeF: paid Stripe invoices, Checkout payments and other payments. One payment gives one invoice."
@@ -10848,6 +10948,11 @@ msgstr[1] ""
 msgid "Invoice uploaded"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice without a transfer"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
@@ -11050,6 +11155,7 @@ msgstr ""
 msgid "Issue an invoice for Studio Pixel for December, just like in November."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #, elixir-autogen, elixir-format
@@ -11305,6 +11411,11 @@ msgstr ""
 msgid "It helps the Customer respond to requests from data subjects. A request that reaches the Service Provider is passed on to the Customer and not answered by the Service Provider itself."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "It is due on %{date}, and there is no transfer in the account."
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
@@ -11334,6 +11445,21 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "It notifies the Customer of a breach of the entrusted data without undue delay and no later than 48 hours after discovering it, at the Owner's e-mail address. The notification contains the information under Article 33(3) GDPR known at that time."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "It was due on %{date}, and the payment is not in the account."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "It was due on %{date}, and there is no transfer in the account."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "It was paid, and Firmowid has no invoice for it."
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/item_actions.ex
@@ -11422,6 +11548,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/eu_vat_check.ex
 #, elixir-autogen, elixir-format
 msgid "Items use a Polish rate although the buyer has an EU VAT number. Check whether the buyer should account for VAT instead."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Its payment date has passed, and the payment is not in the account."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Its payment date has passed. If the client gave up, delete it."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -12245,6 +12381,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Logging in..."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Look into it once more by %{date}. The Inbox waits 7 days after a transfer for an invoice from KSeF, so the last missing ones may still show up."
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
@@ -13857,6 +13998,11 @@ msgstr ""
 msgid "Nothing to check: every payment and refund got its invoice or correction."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing waits for you in the Inbox"
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing will be switched off."
@@ -14350,6 +14496,11 @@ msgstr ""
 #: lib/firmowid/billing/assistant_email.ex
 #, elixir-autogen, elixir-format
 msgid "Open the Assistant"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Open the Inbox"
 msgstr ""
 
 #: lib/firmowid/invoicing/stripe_emails.ex
@@ -14855,6 +15006,11 @@ msgstr ""
 msgid "Paid in cash or from an account outside Firmowid? Skip searching for the transfer and the invoice will be settled outside the system."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Paid on %{date}, and Firmowid has no invoice for it."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Paid plans are free for the first 60 days."
@@ -15280,6 +15436,7 @@ msgstr ""
 #: lib/firmowid/analysis/introduction_email.ex
 #: lib/firmowid/billing/assistant_email.ex
 #: lib/firmowid/core/chatgpt_plugin_email.ex
+#: lib/firmowid/core/month_close_email.ex
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Pick a time"
@@ -17545,6 +17702,11 @@ msgstr ""
 msgid "Settle by"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Settle “%{today}” and “%{soon}”."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -18222,6 +18384,16 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Start and stop timer that stops by itself after 12 hours"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Start by connecting KSeF. Without it, the Inbox does not see your cost invoices."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Start by connecting your bank. Without it, the Inbox does not know which invoices are paid and which transfers miss an invoice."
 msgstr ""
 
 #: lib/firmowid/payroll/employment_contract_emails.ex
@@ -19020,6 +19192,36 @@ msgstr ""
 msgid "The Google account is not connected."
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Inbox compared your transfers with your invoices."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Inbox compares transfers with invoices and shows which transfer has no invoice and which invoice has no transfer."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Inbox compares transfers with invoices and shows which transfer has no invoice and which invoice has no transfer. Go through this list to close %{month}."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Inbox keeps watching invoices and transfers. A steady rhythm is enough."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Inbox will also hold items like these"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The Inbox will show you items like these"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Integration provider is the Customer's provider. The Customer uses its service under its own agreement with that provider and complies with its terms."
@@ -19671,6 +19873,16 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
 #, elixir-autogen, elixir-format
 msgid "The client has not paid %{number}"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The client paid the pro forma, and there is no invoice yet."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The client paid the pro forma, so an invoice has to be issued."
 msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
@@ -20472,6 +20684,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/invoice_numbering.ex
 #, elixir-autogen, elixir-format
 msgid "The next numbers are a simulation with two invoices a month."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "The number and the amount agree. Click “%{confirm}”."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/eu_vat_check.ex
@@ -21426,6 +21643,16 @@ msgctxt "registration"
 msgid "This is my company"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "This is my last email about closing the month. The Inbox can catch transfers without invoices and invoices without transfers for you."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "This is my last email about closing the month. The Inbox will keep catching transfers without invoices and invoices without transfers, and you look into it in a steady rhythm."
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "This is the last of these emails"
@@ -21647,6 +21874,16 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement_pdf.ex
 #, elixir-autogen, elixir-format
 msgid "Time abroad"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Time to close %{month}. The Inbox shows which transfer has no invoice and which invoice has no transfer."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Time to close %{month}. This is what waits in your Inbox and why:"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -22075,6 +22312,11 @@ msgstr ""
 msgid "Transfer to confirm: %{description}"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfer without an invoice"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
@@ -22089,6 +22331,11 @@ msgstr ""
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfers match invoices on their own."
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfers of %{month} without invoices stay in the Inbox until %{date}."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/bank.ex
@@ -22110,6 +22357,11 @@ msgstr ""
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfers without invoices"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfers without invoices, invoices without transfers and pro formas."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -22513,6 +22765,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Unspecified"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Until the 10th day of the month"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -24073,6 +24330,11 @@ msgstr ""
 msgid "Would you rather go through it together?"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Would you rather go through it together? Book 15 minutes, and I will show you closing the month on a demo account."
+msgstr ""
+
 #: lib/firmowid/billing/assistant_email.ex
 #, elixir-autogen, elixir-format
 msgid "Would you rather see it live?"
@@ -24701,6 +24963,7 @@ msgid "Your company uses more than the %{plan} plan includes."
 msgstr ""
 
 #: lib/firmowid/analysis/introduction_email.ex
+#: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "Your company · %{period}"
 msgstr ""
@@ -25062,6 +25325,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "analytics, session recordings, help form"
 msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "and %{count} more item"
+msgid_plural "and %{count} more items"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex
 #, elixir-autogen, elixir-format

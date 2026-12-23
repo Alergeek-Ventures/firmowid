@@ -156,6 +156,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
       amount: money(transaction.amount),
       context: nil,
       person: transaction.creditor_name,
+      paid_on: transaction.booking_date,
       facts: transfer_facts(transaction, :cost),
       decisions: [
         %{
