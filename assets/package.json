@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
-    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
     "@sentry/browser": "11.27.0",
     "@tailwindcss/forms": "0.5.11",
     "@tailwindcss/typography": "0.5.20",
@@ -14,7 +14,7 @@
     "phoenix": "file:../deps/phoenix",
     "phoenix_html": "file:../deps/phoenix_html",
     "phoenix_live_view": "file:../deps/phoenix_live_view",
-    "posthog-js": "1.462.0",
+    "posthog-js": "1.464.2",
     "sortablejs": "1.15.7",
     "tailwindcss": "4.3.5",
     "tippy.js": "6.3.7",
@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
-    "audit-ci": "7.1.1",
+    "audit-ci": "8.0.1",
     "esbuild": "0.28.2",
     "impeccable": "4.13.2",
     "license-checker": "25.0.1"
