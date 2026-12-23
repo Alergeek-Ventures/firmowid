@@ -64,6 +64,16 @@ defmodule FirmowidWeb.Infrastructure.Controllers.LegacyIndex do
   end
 
   @doc """
+  Permanently redirects `/poradnik/alternatywa-dla-infaktu` to the comparison of Firmowid and
+  inFakt, which replaced it.
+  """
+  def infakt_alternative(conn, _params) do
+    conn
+    |> put_status(301)
+    |> redirect(to: ~p"/poradnik/firmowid-a-infakt")
+  end
+
+  @doc """
   Permanently redirects the guides on buying a KSeF program and on the mobile
   app to the guide comparing the ministry tools, banks and programs.
   """

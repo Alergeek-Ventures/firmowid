@@ -1,8 +1,8 @@
 ---
 title: "Firmowid a inFakt: ceny, KSeF, księgowość i AI"
 description: "inFakt czy Firmowid? Porównanie cen ze stanu na 9.12.2026, KSeF, banku, zespołu, księgowości z biurem i AI w ChatGPT. Kiedy lepszy jest każdy z nich."
-published: 2026-12-24
-updated: 2026-12-24
+published: 2026-12-23
+updated: 2026-12-23
 category: wybor-programu
 ---
 
@@ -46,7 +46,7 @@ Ceny netto, stan na 9.12.2026. inFakt podaje kwoty miesięczne przy rozliczeniu 
 
 Źródła: [cennik inFaktu](https://www.infakt.pl/cennik/) i [cennik Firmowida](/cennik). Plany inFaktu w tabeli są dla jednoosobowej działalności. Spółka płaci za inFakt Faktury 19,90 zł, za Samodzielną księgowość 49,90 zł, a z księgowym od 620 zł netto miesięcznie. Za darmo inFakt tylko zakłada działalność, potem księgowość kosztuje od 220 zł.
 
-Test płatnych funkcji trwa w inFakcie 30 dni, w Firmowidzie 60.
+Test płatnych funkcji trwa w inFakcie 30 dni, w Firmowidzie 60. Plany za 0 zł innych programów z KSeF zestawiamy w poradniku [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef).
 
 ## Jak wygląda wystawianie faktur i KSeF?
 
