@@ -147,7 +147,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
           {gettext("Welcome to Firmowid.")}
         <% end %>
       </h1>
-      <p class="mt-4 text-base text-grey-700">
+      <p class="mt-4 role-lead text-grey-700">
         <%= if @connecting_client do %>
           {gettext(
             "Set up your company to use Firmowid in %{client}. Every step stamps the company card, and after five steps you will approve the connection and return to %{client}.",
@@ -353,7 +353,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
             <h1 class="page-title">
               {gettext("What does your company do?")}
             </h1>
-            <p class="text-base text-grey-700">
+            <p class="role-lead text-grey-700">
               {gettext(
                 "Firmowid will adapt to your industry. You can change it later in the company settings."
               )}

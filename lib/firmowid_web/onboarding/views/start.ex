@@ -58,7 +58,7 @@ defmodule FirmowidWeb.Onboarding.Views.Start do
         <h1 class="page-title">
           {pgettext("registration", "Welcome to Firmowid.")}
         </h1>
-        <p class="text-base text-grey-700">
+        <p class="role-lead text-grey-700">
           {pgettext(
             "registration",
             "This is your company's card - the data you enter will appear on it. Every step is another stamp. This way you prepare the company for issuing invoices."

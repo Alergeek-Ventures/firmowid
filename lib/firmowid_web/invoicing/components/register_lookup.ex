@@ -40,7 +40,10 @@ defmodule FirmowidWeb.Invoicing.Components.RegisterLookup do
     ~H"""
     <div id={@id} role="status">
       <.error_slot field={@field} class={@class}>
-        <p :if={is_nil(@lookup) and @hint} class="text-xs role-secondary">
+        <p
+          :if={is_nil(@lookup) and @hint}
+          class="text-xs role-secondary in-data-invoice-screen:leading-5"
+        >
           {gettext("Fetch the data from KRS, CEIDG and GUS by NIP.")} {@note}
         </p>
         <p :if={loading?(@lookup)} class="text-xs text-grey-700 in-data-invoice-screen:leading-5">

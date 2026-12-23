@@ -642,7 +642,7 @@ each session it changes, its old times struck through before the new ones. --%>
     <h2 id="overlap-confirmation-title" class="text-xl/[30px] font-medium text-black">
       {gettext("Sessions overlap")}
     </h2>
-    <p id="overlap-confirmation-description" class="mt-2 role-body text-black">
+    <p id="overlap-confirmation-description" class="mt-2 text-base/[1.35] text-black">
       {if Map.has_key?(@trim_plan, :edited_session),
         do:
           ngettext(

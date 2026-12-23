@@ -564,7 +564,7 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
         <h1 class="page-title">
           {pgettext("registration", "Connect KSeF.")}
         </h1>
-        <p class="text-base text-grey-700">
+        <p class="role-lead text-grey-700">
           {pgettext(
             "registration",
             "Invoices will arrive by themselves: cost invoices from the last 30 days will appear in Firmowid, and you'll send sales invoices with one click."
