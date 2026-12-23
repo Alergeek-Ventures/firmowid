@@ -15,7 +15,7 @@ defmodule FirmowidWeb.Onboarding.Views.TeamTest do
     tenant = admin.member.organization_id
 
     invite =
-      Core.create_invite!(%{issued_by_id: admin.id, role: :admin}, actor: admin, tenant: tenant)
+      Core.create_invite!(%{role: :admin}, actor: admin, tenant: tenant)
 
     %{admin: admin, tenant: tenant, invite: invite}
   end

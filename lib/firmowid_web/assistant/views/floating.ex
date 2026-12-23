@@ -126,6 +126,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           upload={assigns[:uploads][:file]}
           invoices={@invoices}
           documents={@documents}
+          invites={@invites}
           open_invoice={@open_invoice}
           dismissed_invoices={@dismissed_invoices}
         />
@@ -212,6 +213,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
           upload={assigns[:uploads][:file]}
           invoices={@invoices}
           documents={@documents}
+          invites={@invites}
           open_invoice={@open_invoice}
           dismissed_invoices={@dismissed_invoices}
         />
@@ -262,6 +264,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   attr :upload, :map, default: nil
   attr :invoices, :map, required: true
   attr :documents, :map, required: true
+  attr :invites, :map, required: true
   attr :open_invoice, :string, default: nil
   attr :dismissed_invoices, :any, required: true
 
@@ -297,6 +300,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       history_open?={@history_open?}
       invoices={@invoices}
       documents={@documents}
+      invites={@invites}
       open_invoice={@open_invoice}
       dismissed_invoices={@dismissed_invoices}
     >
@@ -734,6 +738,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       plan: %{available?: true, readable?: true, calls: []},
       invoices: %{},
       documents: %{},
+      invites: %{},
       open_invoice: nil,
       dismissed_invoices: MapSet.new()
     )
@@ -755,6 +760,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       conversation: conversation,
       subject: Presentation.subject(conversation, socket.assigns.ash_scope),
       turns: turns,
+      invites: Presentation.invites(turns, socket.assigns.ash_scope),
       plan: Presentation.plan(conversation, socket.assigns.ash_scope),
       history: put_history_entry(socket.assigns.history, conversation)
     )

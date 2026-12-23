@@ -12,7 +12,7 @@ defmodule Firmowid.Core.OrganizationInviteTest do
   test "an expired invite cannot be consumed" do
     admin = admin_fixture()
     tenant = admin.member.organization_id
-    invite = Core.create_invite!(%{issued_by_id: admin.id}, actor: admin, tenant: tenant)
+    invite = Core.create_invite!(%{}, actor: admin, tenant: tenant)
 
     expired =
       Ash.Seed.update!(invite, %{expires_at: DateTime.shift(DateTime.utc_now(), second: -1)})
@@ -31,9 +31,9 @@ defmodule Firmowid.Core.OrganizationInviteTest do
     admin = user_in_org_fixture(tenant, %{role: :admin})
 
     own_invite =
-      Core.create_invite!(%{issued_by_id: admin.id, role: :admin}, actor: admin, tenant: tenant)
+      Core.create_invite!(%{role: :admin}, actor: admin, tenant: tenant)
 
-    owner_invite = Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: tenant)
+    owner_invite = Core.create_invite!(%{}, actor: owner, tenant: tenant)
 
     Core.archive_member!(admin.member, actor: owner, tenant: tenant)
     archived = Core.load_member(admin)
@@ -51,7 +51,7 @@ defmodule Firmowid.Core.OrganizationInviteTest do
 
     assert [] = active_members(archived, tenant)
 
-    new_invite = Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: tenant)
+    new_invite = Core.create_invite!(%{}, actor: owner, tenant: tenant)
 
     assert {:ok, _} =
              Core.consume_invite(new_invite, %{name: "Jan Kowalski"},
@@ -66,10 +66,14 @@ defmodule Firmowid.Core.OrganizationInviteTest do
     owner = admin_fixture()
     tenant = owner.member.organization_id
     employee = user_in_org_fixture(tenant)
-    invite = Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: tenant)
+    invite = Core.create_invite!(%{}, actor: owner, tenant: tenant)
     plan_limits = %SystemActor{org_id: tenant, role: :plan_limits}
 
-    Core.archive_member!(employee.member, %{by_plan?: true}, actor: plan_limits, tenant: tenant)
+    Core.archive_member!(employee.member,
+      private_arguments: %{by_plan?: true},
+      actor: plan_limits,
+      tenant: tenant
+    )
 
     assert {:ok, []} =
              Core.read_invite_by_code(%{invite_code: invite.invite_code}, actor: employee)
@@ -81,12 +85,13 @@ defmodule Firmowid.Core.OrganizationInviteTest do
     employee = user_in_org_fixture(tenant)
     scope = Scope.new!(owner, tenant)
 
-    plan_archived = Core.archive_member!(employee.member, %{by_plan?: true}, scope: scope)
+    plan_archived =
+      Core.archive_member!(employee.member, private_arguments: %{by_plan?: true}, scope: scope)
 
     assert %{archived_at: %Date{}, suspended_by_plan_at: %DateTime{}} =
              Repo.reload!(employee.member)
 
-    invite = Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: tenant)
+    invite = Core.create_invite!(%{}, actor: owner, tenant: tenant)
 
     assert {:ok, _} =
              Core.consume_invite(invite, %{name: "Jan Kowalski"}, actor: employee, tenant: tenant)
@@ -95,7 +100,11 @@ defmodule Firmowid.Core.OrganizationInviteTest do
 
     Core.archive_member!(Repo.reload!(employee.member), scope: scope)
 
-    assert {:error, _} = Core.unarchive_member(plan_archived, %{by_plan?: true}, scope: scope)
+    assert {:error, _} =
+             Core.unarchive_member(plan_archived,
+               private_arguments: %{by_plan?: true},
+               scope: scope
+             )
 
     organization = Core.get_organization!(tenant, authorize?: false)
 
@@ -115,10 +124,10 @@ defmodule Firmowid.Core.OrganizationInviteTest do
     entered = impersonated(admin)
 
     assert {:error, %Forbidden{}} =
-             Core.create_invite(%{issued_by_id: admin.id}, actor: entered, tenant: tenant)
+             Core.create_invite(%{}, actor: entered, tenant: tenant)
 
     assert {:ok, invite} =
-             Core.create_invite(%{issued_by_id: admin.id}, actor: admin, tenant: tenant)
+             Core.create_invite(%{}, actor: admin, tenant: tenant)
 
     assert invite.organization_id == tenant
 

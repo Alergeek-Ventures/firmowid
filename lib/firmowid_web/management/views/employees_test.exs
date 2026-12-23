@@ -25,7 +25,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
   test "deleting an invite already deleted in another tab refreshes the list", %{conn: conn} do
     admin = admin_fixture()
     scope = %Scope{actor: admin, tenant: admin.member.organization_id}
-    invite = Core.create_invite!(%{issued_by_id: admin.id}, scope: scope)
+    invite = Core.create_invite!(%{}, scope: scope)
 
     conn = log_in_user(conn, admin)
     {:ok, lv, _html} = live(conn, ~p"/zarzadzanie/pracownicy")
@@ -63,7 +63,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     email = unique_user_email()
 
     invite =
-      Core.create_invite!(%{issued_by_id: admin.id},
+      Core.create_invite!(%{},
         tenant: admin.member.organization_id,
         actor: admin
       )
@@ -91,7 +91,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     email = unique_user_email()
 
     invite =
-      Core.create_invite!(%{issued_by_id: admin.id},
+      Core.create_invite!(%{},
         tenant: admin.member.organization_id,
         actor: admin
       )
@@ -715,7 +715,7 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     Core.archive_member!(employee.member, scope: current_scope(admin))
 
     invite =
-      Core.create_invite!(%{issued_by_id: admin.id, role: :invoicing},
+      Core.create_invite!(%{role: :invoicing},
         tenant: admin.member.organization_id,
         actor: admin
       )

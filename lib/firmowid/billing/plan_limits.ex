@@ -288,7 +288,7 @@ defmodule Firmowid.Billing.PlanLimits do
   defp split(_limited, items, kept_ids, _owner_id), do: Enum.split_with(items, &(&1.id in kept_ids))
 
   defp switch_off(organization, leaving, scope) do
-    archive = &Core.archive_member(&1, %{by_plan?: true}, scope: scope)
+    archive = &Core.archive_member(&1, private_arguments: %{by_plan?: true}, scope: scope)
     archive_project = &Project.archive(&1, %{by_plan?: true}, scope: scope)
     suspend = &Finances.suspend_bank_account_by_plan(&1, scope: scope)
 
@@ -352,7 +352,7 @@ defmodule Firmowid.Billing.PlanLimits do
   end
 
   defp restore_member(member, scope) do
-    case Core.unarchive_member(member, %{by_plan?: true}, scope: scope) do
+    case Core.unarchive_member(member, private_arguments: %{by_plan?: true}, scope: scope) do
       {:error, %Invalid{errors: [%Ash.Error.Query.NotFound{}]}} -> {:ok, :skipped}
       {:error, %Invalid{errors: [%Ash.Error.Changes.StaleRecord{}]}} -> {:ok, :skipped}
       result -> result

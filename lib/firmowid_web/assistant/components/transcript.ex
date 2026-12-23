@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
 
   alias FirmowidUI.Components.Button
   alias FirmowidWeb.Assistant.Components.Document
+  alias FirmowidWeb.Assistant.Components.Invite
   alias FirmowidWeb.Assistant.Components.Invoice
   alias FirmowidWeb.Assistant.Components.Records
   alias FirmowidWeb.Assistant.Utilities.Presentation
@@ -25,6 +26,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
     required: true,
     doc: "Existing invoices by the tool call that showed them."
 
+  attr :invites, :map, required: true, doc: "Invitations by the tool call that created them."
   attr :open_invoice, :string, default: nil
   attr :dismissed_invoices, :any, required: true
   slot :inner_block
@@ -140,6 +142,12 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
                 id={id}
                 document={@documents[id]}
                 open?={@open_invoice == id}
+              />
+              <Invite.card
+                :for={id <- turn.invites}
+                :if={is_map_key(@invites, id)}
+                id={id}
+                invite={@invites[id]}
               />
             </div>
           </article>

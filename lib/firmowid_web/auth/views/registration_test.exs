@@ -220,7 +220,7 @@ defmodule FirmowidWeb.Auth.Views.RegistrationTest do
       admin = admin_fixture()
 
       %{invite_code: invite_code} =
-        Core.create_invite!(%{issued_by_id: admin.id},
+        Core.create_invite!(%{},
           scope: %Scope{actor: admin, tenant: admin.member.organization_id}
         )
 

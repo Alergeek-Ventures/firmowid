@@ -137,7 +137,7 @@ defmodule Firmowid.Core.OrganizationInvite.RedemptionTest do
         Core.archive_member!(user.member, actor: owner, tenant: organization_id)
 
         invite =
-          Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: organization_id)
+          Core.create_invite!(%{}, actor: owner, tenant: organization_id)
 
         %{owner: owner, user: user, organization_id: organization_id, invite: invite}
       end)
@@ -159,7 +159,7 @@ defmodule Firmowid.Core.OrganizationInvite.RedemptionTest do
         Core.archive_member!(user.member, actor: owner, tenant: organization_id)
 
         invite =
-          Core.create_invite!(%{issued_by_id: owner.id}, actor: owner, tenant: organization_id)
+          Core.create_invite!(%{}, actor: owner, tenant: organization_id)
 
         earlier = user_in_org_fixture(organization_id)
         excess = user_in_org_fixture(organization_id)

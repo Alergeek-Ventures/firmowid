@@ -41,8 +41,7 @@ defmodule Firmowid.Core.OrganizationInvite do
       description "Create a new invitation for joining an organization."
       accept [:role]
 
-      argument :issued_by_id, :uuid, allow_nil?: false
-      change manage_relationship(:issued_by_id, :issued_by, type: :append)
+      change relate_actor(:issued_by)
 
       change fn changeset, _context ->
         invite_code =
@@ -63,7 +62,7 @@ defmodule Firmowid.Core.OrganizationInvite do
 
     read :read_by_code do
       description "Fetch an active, unconsumed invite by its public code."
-      argument :invite_code, :string, allow_nil?: false
+      argument :invite_code, :string, allow_nil?: false, sensitive?: true
       multitenancy :allow_global
 
       filter expr(
@@ -154,7 +153,10 @@ defmodule Firmowid.Core.OrganizationInvite do
 
     attribute :expires_at, :utc_datetime, public?: true, allow_nil?: false
     attribute :consumed_at, :utc_datetime, public?: true
-    attribute :invite_code, :string, public?: true, allow_nil?: false
+
+    # Whoever holds the code can join, so only the app's own screens show it: not public keeps
+    # it out of every tool's results and filters, sensitive out of inspected records and logs.
+    attribute :invite_code, :string, public?: false, sensitive?: true, allow_nil?: false
 
     attribute :role, :atom,
       public?: true,

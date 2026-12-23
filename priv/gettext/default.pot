@@ -854,6 +854,11 @@ msgstr ""
 msgid "5 years from the end of the year in which the tax obligation arose"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "7 days"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "7 years"
@@ -1490,6 +1495,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparties.ex
 #, elixir-autogen, elixir-format
 msgctxt "counterparties summary"
+msgid "Active"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgctxt "member"
 msgid "Active"
 msgstr ""
 
@@ -2464,6 +2475,11 @@ msgstr ""
 msgid "Anyone may report content they consider illegal. The notice should contain: an indication of the content and where it is located, a justification, the notifier's details and a statement that the notice is submitted in good faith."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Anyone who has the code can join with this role. After you confirm, the code and the link appear in this conversation for you to pass on. The assistant does not see them."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Anyone with this link can see the invoice and download the PDF without logging in. The same link goes into the email with the invoice."
@@ -2554,6 +2570,11 @@ msgstr ""
 msgid "Archive the counterparty"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Archive the person"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #: lib/firmowid_web/management/views/employees.html.heex
@@ -2565,6 +2586,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/projects.html.heex
 #, elixir-autogen, elixir-format
 msgctxt "projects list tab"
+msgid "Archived"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgctxt "member"
 msgid "Archived"
 msgstr ""
 
@@ -3858,6 +3885,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Change the person's role"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Change the sales invoice note"
 msgstr ""
 
@@ -4536,6 +4568,7 @@ msgstr ""
 msgid "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/invite.ex
 #: lib/firmowid_web/auth/views/sign_in_code.ex
 #, elixir-autogen, elixir-format
 msgid "Code"
@@ -5324,6 +5357,7 @@ msgstr ""
 msgid "Cookie settings"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/invite.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
@@ -5335,6 +5369,7 @@ msgstr ""
 msgid "Copied from invoice %{number}."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/invite.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/landing/views/guides.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -6233,6 +6268,11 @@ msgstr ""
 msgid "Create your first invoice"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Created"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Created on %{date}"
@@ -6585,6 +6625,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Delete the expected transaction"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the invitation"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -10120,6 +10165,11 @@ msgstr ""
 msgid "Invalid role."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "Invitation"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invitation code"
@@ -10140,12 +10190,22 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Invitation to %{company}"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "Invitation: %{role}"
 msgstr ""
 
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/management/components/roles.ex
 #, elixir-autogen, elixir-format
 msgid "Invite a new employee"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Invite a person to the company"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/shortcuts.ex
@@ -11399,6 +11459,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Limited company"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgctxt "invitation"
+msgid "Link"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -15586,6 +15652,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Restore the person"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Restore the skipped cost invoice"
 msgstr ""
 
@@ -15718,6 +15789,7 @@ msgstr ""
 msgid "Right after a company counterparty is saved or its details change, and daily for those not yet looked up."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/organization/views/index.ex
@@ -16348,6 +16420,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Send the code"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code or the link to the invited person only. Anyone who has it can join."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -17114,6 +17191,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/utilities/third_party_roles.ex
 #, elixir-autogen, elixir-format
 msgid "Someone else"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "Someone has already joined with this invitation."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Someone has already joined with this invitation. To take away their access, archive the person."
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex
@@ -19098,6 +19185,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
+msgid "The invitation will be deleted for good and its code will stop working. This cannot be undone."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
 msgid "The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone."
 msgstr ""
 
@@ -19475,6 +19567,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The payment's own value wins over its products'. Products with different values stop the payment with an error."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The person loses access to the company at once, and all its unused invitations are deleted. You can restore the person later, but not the invitations."
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
@@ -20145,6 +20242,16 @@ msgstr ""
 msgid "This insurance title requires an individual contribution assessment."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "This invitation has expired. Ask for a new one."
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "This invitation was deleted."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice cannot be edited — it has corrections. Edit the latest correction."
@@ -20288,6 +20395,16 @@ msgstr ""
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "This payout needs an individual review"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This person owns the company, so their role cannot be changed and they cannot be archived."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This person's account was deleted, so their access cannot be changed."
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
@@ -21588,6 +21705,11 @@ msgstr ""
 msgid "VIES does not confirm this number. Check it with the buyer before you rely on it."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Valid for"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Valid from"
@@ -21598,9 +21720,15 @@ msgstr ""
 msgid "Valid through %{date}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Valid until"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/invite.ex
+#, elixir-autogen, elixir-format
+msgid "Valid until %{date}. It works once."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
@@ -22236,6 +22364,11 @@ msgstr ""
 msgid "What takes the most of my money?"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "What this role can do"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "What worked then?"
@@ -22839,6 +22972,11 @@ msgstr ""
 msgid "You are using the app as %{email}. Analytics are not recorded."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "You are working as another person, so you cannot invite anyone to their company."
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
@@ -22941,6 +23079,11 @@ msgstr ""
 #: lib/firmowid/core/validations/not_self_archive.ex
 #, elixir-autogen, elixir-format
 msgid "You cannot archive your own account."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "You cannot change your own role or archive yourself. Another admin can do it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex

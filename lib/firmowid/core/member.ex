@@ -195,7 +195,8 @@ defmodule Firmowid.Core.Member do
       description "Archive the member, cut their account's sessions and revoke the organization's pending invites."
       accept []
       require_atomic? false
-      argument :by_plan?, :boolean, default: false
+      # Not public: only the plan limit sets it, never a tool call.
+      argument :by_plan?, :boolean, default: false, public?: false
       validate Firmowid.Core.Validations.NotSelfArchive
 
       # Only an active member is archived: the stored row must still be active, so
@@ -224,7 +225,7 @@ defmodule Firmowid.Core.Member do
       description "Restore an archived member, making it one of their account's active members."
       accept []
       require_atomic? false
-      argument :by_plan?, :boolean, default: false
+      argument :by_plan?, :boolean, default: false, public?: false
 
       # A detached membership has no account to restore.
       change filter(expr(not is_nil(user_id)))

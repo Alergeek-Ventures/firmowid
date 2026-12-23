@@ -11,6 +11,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
   alias Firmowid.Assistant.Telemetry
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Assistant.Transcript
+  alias Firmowid.Core
   alias Firmowid.LLM
   alias ReqLLM.Message.ContentPart
 
@@ -24,6 +25,11 @@ defmodule Firmowid.Assistant.Actions.Respond do
 
     case ToolPolicy.fresh_scope(conversation) do
       {:ok, scope} ->
+        scope =
+          if impersonated?(changeset),
+            do: %{scope | actor: Core.mark_impersonated(scope.actor)},
+            else: scope
+
         stream(conversation, scope, opts, tool_context(changeset))
 
       {:error, :actor_tenant_mismatch} ->
@@ -86,8 +92,8 @@ defmodule Firmowid.Assistant.Actions.Respond do
     [ContentPart.text(Prompt.system(actor), %{cache_control: %{type: "ephemeral"}})]
   end
 
-  # A superuser's session as the user reports nothing for that user, and the worker's actor
-  # carries no token claims, so the queued job says whether it was started under impersonation.
+  # A superuser's session as the user reports nothing for that user, and the actor is loaded
+  # without token claims, so the queued job says whether it was started under impersonation.
   defp tool_context(changeset) do
     if impersonated?(changeset), do: %{}, else: %{analytics_source: :assistant}
   end

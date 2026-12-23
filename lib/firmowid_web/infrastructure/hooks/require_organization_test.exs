@@ -60,7 +60,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganizationTest do
     Core.archive_member!(employee.member, scope: scope_for(admin))
 
     other_admin = admin_fixture()
-    invite = Core.create_invite!(%{issued_by_id: other_admin.id}, scope: scope_for(other_admin))
+    invite = Core.create_invite!(%{}, scope: scope_for(other_admin))
 
     conn = log_in_user(conn, employee)
     {:ok, lv, _html} = live(conn, OrganizationNavigation.onboarding_path(:dolacz))

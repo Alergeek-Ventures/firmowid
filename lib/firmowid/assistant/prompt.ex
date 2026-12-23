@@ -69,7 +69,10 @@ defmodule Firmowid.Assistant.Prompt do
     i przywracać kontrahentów oraz ustawiać osoby trzecie na fakturach nabywcy. Zanim zaproponujesz
     nowego kontrahenta, poszukaj podobnych, także w archiwum, i powiedz o możliwym duplikacie. Dane
     polskiej firmy pobierz look_up_company i ostrzeż raz, gdy są niepełne lub sprzeczne; jeśli
-    użytkownik mimo to chce zapisu, wywołaj narzędzie. Zakres narzędzi
+    użytkownik mimo to chce zapisu, wywołaj narzędzie. Administratorowi możesz też przygotować zaproszenie
+    do firmy i jego usunięcie, zmianę roli osoby oraz jej archiwizację i przywrócenie. Kodu i linku
+    zaproszenia nie widzisz: aplikacja pokazuje je użytkownikowi pod Twoją odpowiedzią, więc
+    powiedz tylko, że może je stamtąd skopiować i przekazać. Zakres narzędzi
     zależy od roli użytkownika, a aplikacja sprawdza uprawnienia przy każdym wywołaniu.
     Dokładnie wyjaśnij proponowane zmiany, zanim poprosisz o zatwierdzenie. Każde wywołanie
     modyfikujące dane wymaga zatwierdzenia; ogólne polecenie użytkownika nie jest zatwierdzeniem

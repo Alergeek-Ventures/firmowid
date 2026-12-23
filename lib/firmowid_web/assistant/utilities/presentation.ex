@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias AshAi.ChatUI.Tools
   alias Firmowid.Assistant
   alias Firmowid.Assistant.InvoiceCard
+  alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Assistant.Transcript
   alias Firmowid.Core
   alias Firmowid.Core.UserRole
@@ -26,6 +27,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   @sales_tools ~w(connect_sales_invoice_transactions disconnect_sales_invoice_transactions)
   @invoice_previews ~w(preview_sales_invoice preview_sales_invoice_correction)
   @cost_tools ~w(connect_cost_invoice_transactions disconnect_cost_invoice_transactions)
+  @invite_tool "create_organization_invite"
   @expected_tools ~w(connect_expected_transaction_transactions disconnect_expected_transaction_transactions)
 
   @doc """
@@ -188,7 +190,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           label: script_title(call) || tool_label(call.name),
           status: result_status(result, payload),
           summary: result_summary(payload),
-          count: result_count(payload)
+          count: result_count(payload),
+          record_id: if(is_map(payload), do: payload["id"])
         }
       end)
 
@@ -200,7 +203,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       tools: tools,
       steps: steps(tools),
       invoices: for(%{name: name, status: :done} = tool <- tools, name in @invoice_previews, do: tool.id),
-      documents: for(%{status: :done} = tool <- tools, tool.name == InvoiceCard.name(), do: tool.id)
+      documents: for(%{status: :done} = tool <- tools, tool.name == InvoiceCard.name(), do: tool.id),
+      invites: for(%{name: @invite_tool, status: :done} = tool <- tools, do: tool.id)
     }
   end
 
@@ -274,6 +278,31 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           preview_url: Navigation.pdf_download_path(Navigation.cost_invoice_pdf_preview_path(invoice), false),
           download_url: Navigation.cost_invoice_pdf_download_path(invoice, false)
         }
+    end
+  end
+
+  @doc """
+  Returns the invitations created in the conversation, keyed by tool call. The tool's result, which
+  the model reads and the conversation keeps, has no code; it is read here for the page alone, with
+  the permissions the user has now: the page's scope is as old as the open page. `nil` marks an
+  invitation that no longer exists; a user who may not read invitations gets none.
+  """
+  @spec invites([map()], Scope.t()) :: %{String.t() => map() | nil}
+  def invites(turns, scope) do
+    calls =
+      for %{role: :assistant, tools: tools} <- turns,
+          %{name: @invite_tool, status: :done, record_id: id} = tool when is_binary(id) <- tools,
+          do: {tool.id, id}
+
+    with [_call | _rest] <- calls,
+         {:ok, scope} <-
+           ToolPolicy.fresh_scope(%{user_id: scope.actor.id, organization_id: scope.tenant}) do
+      for {call_id, id} <- calls,
+          {:ok, invite} <- [Core.get_invite(id, scope: scope, not_found_error?: false)],
+          into: %{},
+          do: {call_id, invite}
+    else
+      _none -> %{}
     end
   end
 
@@ -691,12 +720,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     found(Finances.list_expected_transactions(%{}, scope: scope, query: query))
   end
 
-  defp read_records(:employee, [id], scope) do
-    case Core.get_member(id, scope: scope, load: [:display_name]) do
-      {:ok, member} -> [member]
-      {:error, %Forbidden{}} -> []
-      {:error, _not_found} -> member_from_account(id, scope)
-    end
+  defp read_records(:employee, ids, scope) do
+    Enum.flat_map(ids, fn id ->
+      case Core.get_member(id, scope: scope, load: [:display_name]) do
+        {:ok, member} -> [member]
+        {:error, %Forbidden{}} -> []
+        {:error, _not_found} -> member_from_account(id, scope)
+      end
+    end)
   end
 
   defp read_records(:project, ids, scope) do
@@ -991,5 +1022,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("update_profile"), do: gettext("Update your profile")
   defp tool_label("create_sales_invoice_draft"), do: gettext("Save an invoice draft")
   defp tool_label("update_sales_invoice_draft"), do: gettext("Update the invoice draft")
+  defp tool_label("create_organization_invite"), do: gettext("Invite a person to the company")
+  defp tool_label("delete_organization_invite"), do: gettext("Delete the invitation")
+  defp tool_label("change_member_role"), do: gettext("Change the person's role")
+  defp tool_label("archive_member"), do: gettext("Archive the person")
+  defp tool_label("restore_member"), do: gettext("Restore the person")
   defp tool_label(_name), do: gettext("Unknown operation")
 end
