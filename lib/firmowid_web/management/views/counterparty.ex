@@ -725,13 +725,13 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         </div>
       <% else %>
         <div class={[
-          "grid gap-x-6 gap-y-2",
+          "grid gap-x-6 gap-y-2 max-md:grid-cols-1",
           if(@payments_visible?,
             do: "grid-cols-[220px_min-content_1fr_140px_123px_min-content]",
             else: "grid-cols-[220px_min-content_1fr_140px_min-content]"
           )
         ]}>
-          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 role-table-header">
+          <div class="col-span-full grid grid-cols-subgrid px-2 py-1 role-table-header max-md:hidden">
             <p>{gettext("Invoice number")}</p>
             <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>
@@ -743,23 +743,28 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             <div
               :for={invoice <- Enum.take(@invoices, @limit)}
               :key={invoice.id}
-              class="col-span-full grid grid-cols-subgrid items-center rounded-sm bg-grey-50 px-2 py-3"
+              class="col-span-full grid grid-cols-subgrid items-center rounded-sm bg-grey-50 px-2 py-3 max-md:flex max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-1"
             >
               <.link
                 kind="unstyled"
                 navigate={
                   invoice_path(invoice, Navigation.counterparty_path(@counterparty.id, @params))
                 }
-                class="hover:underline"
+                class="hover:underline max-md:min-w-0 max-md:flex-1 max-md:wrap-anywhere"
               >
                 {invoice.number}
               </.link>
-              <span class={kind_chip_styles(invoice.kind)}>
+              <span class={["max-md:order-2", kind_chip_styles(invoice.kind)]}>
                 {kind_label(invoice.kind)}
               </span>
-              <p class="text-left">{format_date(invoice.issue_date)}</p>
-              <p class="text-right">{money_to_string(invoice.amount)}</p>
-              <div :if={@payments_visible?} class="flex justify-center">
+              <p class="text-left max-md:order-2">{format_date(invoice.issue_date)}</p>
+              <p class="text-right max-md:ml-auto">{money_to_string(invoice.amount)}</p>
+              <%!-- On phones the number and amount make the first line; this starts the second. --%>
+              <span class="order-1 basis-full md:hidden" aria-hidden="true"></span>
+              <div
+                :if={@payments_visible?}
+                class="flex justify-center max-md:order-2 max-md:ml-auto max-md:*:min-w-0 max-md:*:px-3"
+              >
                 <.invoice_status_badge invoice={invoice} />
               </div>
               <.link
@@ -767,7 +772,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
                 navigate={
                   invoice_path(invoice, Navigation.counterparty_path(@counterparty.id, @params))
                 }
-                class="text-grey-500 hover:text-grey-700"
+                class="text-grey-500 hover:text-grey-700 max-md:hidden"
                 aria-label={gettext("Open invoice %{number}", number: invoice.number)}
               >
                 <Lucideicons.chevron_right class="size-4" />
