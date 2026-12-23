@@ -734,7 +734,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             <p><span class="sr-only">{gettext("Type")}</span></p>
             <p class="text-left">{gettext("Issue date")}</p>
             <p class="text-right">{gettext("Amount")}</p>
-            <p :if={@payments_visible?} class="text-center">{gettext("Status")}</p>
+            <p :if={@payments_visible?}>{gettext("Status")}</p>
           </div>
 
           <div class="col-span-full grid grid-cols-subgrid gap-y-2">
@@ -752,7 +752,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               >
                 {invoice.number}
               </.link>
-              <.badge class={["justify-center max-md:order-2", kind_chip_styles(invoice.kind)]}>
+              <.badge class={["justify-self-start max-md:order-2", kind_chip_styles(invoice.kind)]}>
                 {kind_label(invoice.kind)}
               </.badge>
               <p class="text-left max-md:order-2">{format_date(invoice.issue_date)}</p>
@@ -761,7 +761,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               <span class="order-1 basis-full md:hidden" aria-hidden="true"></span>
               <div
                 :if={@payments_visible?}
-                class="flex justify-center max-md:order-2 max-md:ml-auto max-md:*:min-w-0"
+                class="flex max-md:order-2 max-md:ml-auto"
               >
                 <.invoice_status_badge invoice={invoice} />
               </div>
@@ -1009,7 +1009,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     assigns = assign(assigns, :class_name, class_name)
 
     ~H"""
-    <.badge class={["min-w-[123px] justify-center", @class_name]}>
+    <.badge class={@class_name}>
       {@label}
     </.badge>
     """

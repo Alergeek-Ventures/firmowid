@@ -844,12 +844,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
   # The same header style as the list of business trips.
   defp leave_header_styles, do: "role-table-header pbe-3 pe-4 text-start"
 
-  defp leave_status_badge_styles(status) do
-    [
-      "w-31 justify-center",
-      LeavePresentation.status_badge_styles(status)
-    ]
-  end
+  defp leave_status_badge_styles(status), do: LeavePresentation.status_badge_styles(status)
 
   defp present_date(nil), do: "—"
   defp present_date(value), do: TimeFormatter.format_date(value)
