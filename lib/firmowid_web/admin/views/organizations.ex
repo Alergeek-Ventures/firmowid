@@ -13,7 +13,6 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
 
   alias Firmowid.Billing.Month
   alias Firmowid.Billing.PlanCatalog
-  alias Firmowid.Billing.SnapshotCalculator
   alias Firmowid.Core
   alias Firmowid.Ksef
   alias FirmowidWeb.Admin.Components.AdminTabs
@@ -55,11 +54,12 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
     }
 
     organizations = list_organizations(socket.assigns.current_user, search, plan_filter)
+    overviews = OrganizationOverview.load_all!(organizations, socket.assigns.current_user)
     ksef_statuses = Ksef.connection_statuses(Enum.map(organizations, & &1.id))
 
     rows =
       organizations
-      |> Enum.map(&build_row(&1, socket.assigns.current_user, current_month, ksef_statuses, now))
+      |> Enum.map(&build_row(&1, overviews[&1.id], ksef_statuses, now))
       |> Enum.filter(&matches_filters?(&1, filters, now))
       |> sort_rows(Navigation.parse_sort(parsed))
 
@@ -355,15 +355,20 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   defp list_organizations(current_user, search, plan_filter) do
     Core.list_organizations!(%{search: search, billing_plan: plan_filter},
       actor: current_user,
-      load: [:in_welcome_period?, :welcome_period_ends_at, :plan_granted?],
+      load: [
+        :in_welcome_period?,
+        :welcome_period_ends_at,
+        :plan_granted?,
+        :synced_bank_institutions_count,
+        :active_non_owner_users_count,
+        :active_projects_count
+      ],
       query: [sort: [inserted_at: :desc, id: :desc]]
     )
   end
 
-  defp build_row(org, actor, current_month, ksef_statuses, now) do
-    usage_source = SnapshotCalculator.build_snapshot_attrs!(org, current_month)
-    worksheet = Worksheet.build(usage_source)
-    overview = OrganizationOverview.load!(org, actor)
+  defp build_row(org, overview, ksef_statuses, now) do
+    worksheet = Worksheet.build(org)
     ksef_status = Map.get(ksef_statuses, org.id, :not_connected)
 
     row = %{

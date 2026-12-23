@@ -12,7 +12,6 @@ defmodule Firmowid.Billing.SnapshotCalculator do
   alias Firmowid.Invoicing
   alias Firmowid.Scope
   alias Firmowid.SystemActor
-  alias Firmowid.Timetracker
 
   require Ash.Query
 
@@ -29,6 +28,13 @@ defmodule Firmowid.Billing.SnapshotCalculator do
     scope = org_scope(organization.id)
     {inserted_from, inserted_to} = Month.utc_bounds(month)
 
+    usage =
+      Ash.load!(
+        organization,
+        [:synced_bank_institutions_count, :active_non_owner_users_count, :active_projects_count],
+        scope: scope
+      )
+
     %{
       month: month,
       # Intentionally capture the plan that is active when the monthly snapshot
@@ -38,12 +44,9 @@ defmodule Firmowid.Billing.SnapshotCalculator do
       billing_plan: organization.billing_plan,
       manual_external_invoices_count: manual_external_invoices_count(scope, inserted_from, inserted_to),
       synced_bank_accounts_count: scope |> synced_bank_accounts_query() |> Ash.count!(scope: scope),
-      synced_bank_institutions_count:
-        scope
-        |> synced_bank_institution_accounts_query()
-        |> Ash.count!(field: :institution_id, uniq?: true, scope: scope),
-      active_non_owner_users_count: active_non_owner_users_count(scope, organization.owner_id),
-      active_projects_count: active_projects_count(scope),
+      synced_bank_institutions_count: usage.synced_bank_institutions_count,
+      active_non_owner_users_count: usage.active_non_owner_users_count,
+      active_projects_count: usage.active_projects_count,
       frozen_at: DateTime.utc_now()
     }
   end
@@ -103,11 +106,10 @@ defmodule Firmowid.Billing.SnapshotCalculator do
     |> Ash.count!(scope: scope)
   end
 
-  # Accounts the plan limit paused do not count; manually added ones never do.
   defp synced_bank_accounts_query(scope) do
     %{}
     |> Finances.query_to_list_bank_accounts(scope: scope)
-    |> Ash.Query.filter(not is_nil(gocardless_id) and is_nil(suspended_by_plan_at))
+    |> Ash.Query.filter(counted_by_plan?)
   end
 
   @doc """
@@ -120,19 +122,6 @@ defmodule Firmowid.Billing.SnapshotCalculator do
     scope
     |> synced_bank_accounts_query()
     |> Ash.Query.filter(not is_nil(institution_id))
-  end
-
-  defp active_non_owner_users_count(scope, owner_id) do
-    %{status: :active}
-    |> Core.query_to_list_users(scope: scope)
-    |> Ash.Query.filter(id != ^owner_id)
-    |> Ash.count!(scope: scope)
-  end
-
-  defp active_projects_count(scope) do
-    %{status: :active}
-    |> Timetracker.query_to_list_projects(scope: scope)
-    |> Ash.count!(scope: scope)
   end
 
   defp normalize_month(month), do: Month.normalize(month)
