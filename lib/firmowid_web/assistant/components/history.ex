@@ -72,7 +72,7 @@ defmodule FirmowidWeb.Assistant.Components.History do
           "After a conversation the assistant notes what you decided, how you like to work and what tasks it did for you, and uses it in the next ones."
         )}
       </.empty_state>
-      <p :if={@notes.entries != []} class="px-3 pbe-2 text-xs/snug text-grey-600">
+      <p :if={@notes.entries != []} class="px-3 pbe-2 text-xs role-secondary">
         {gettext(
           "The assistant writes these after a conversation and reads them in the next ones. Only you can see them."
         )}
@@ -82,7 +82,7 @@ defmodule FirmowidWeb.Assistant.Components.History do
         id={"assistant-note-#{note.id}"}
         class="grid flex-none grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 rounded-lg py-2 ps-3 pe-1"
       >
-        <p class="pbs-1 text-sm/snug wrap-anywhere text-grey-900">{note.text}</p>
+        <p class="pbs-1 role-body wrap-anywhere text-grey-900">{note.text}</p>
         <.icon_button
           label={gettext("Forget this note")}
           class="row-span-2 min-block-9 min-inline-9 pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
@@ -90,13 +90,13 @@ defmodule FirmowidWeb.Assistant.Components.History do
           phx-value-id={note.id}
           data-confirm={gettext("Forget this note for good?")}
         ><Lucideicons.trash_2 aria-hidden="true" /></.icon_button>
-        <p class="flex flex-wrap items-center gap-x-3 text-xs/[1.35] text-grey-600">
+        <p class="flex flex-wrap items-center gap-x-3 text-xs role-secondary">
           <span>{Calendar.strftime(LocalDate.of(note.last_at), "%d.%m.%Y")}</span>
           <span>{kind_label(note.kind)}</span>
           <Button.button
             type="button"
             variant="unstyled"
-            class="cursor-pointer py-1 text-xs/[1.35] font-normal underline underline-offset-4 hover:text-grey-900 pointer-coarse:py-3"
+            class="cursor-pointer py-1 text-xs font-normal underline underline-offset-4 hover:text-grey-900 pointer-coarse:py-3"
             phx-click="select_conversation"
             phx-value-id={note.conversation_id}
           >{gettext("Open the conversation")}</Button.button>
