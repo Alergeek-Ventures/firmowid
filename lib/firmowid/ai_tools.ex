@@ -103,7 +103,11 @@ defmodule Firmowid.AiTools do
     :delete_organization_invite,
     :change_member_role,
     :archive_member,
-    :restore_member
+    :restore_member,
+    # Their ids come from list_team_leave_requests and list_stripe_payments, script-only as well.
+    :accept_leave_request,
+    :decline_leave_request,
+    :request_stripe_invoice
   ]
 
   # Only the assistant's scripts read these (`Firmowid.Assistant.Operations`). They describe the

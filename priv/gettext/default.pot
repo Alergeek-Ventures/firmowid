@@ -2173,6 +2173,11 @@ msgstr ""
 msgid "An Organization's first purchase of a paid Plan begins with a Trial Period lasting 60 days. An Organization is entitled to the Trial Period only once."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "An absence can only be approved, not rejected."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "An action approved by the User is an action of the User."
@@ -2510,6 +2515,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Approve the connection and return to %{client}"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Approve the leave request"
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -8678,6 +8688,11 @@ msgstr ""
 msgid "Firmowid will adapt to your industry. You can change it later in the company settings."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid will issue a numbered invoice and send it to KSeF. This cannot be undone. If an earlier attempt failed and its cause is still there, no invoice will be issued. A Polish company receives the invoice from KSeF; any other buyer gets it by email once KSeF accepts it, if Stripe has their address. If the payment was refunded, a correction may follow, also sent to KSeF."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid will match the payment to the invoice on its own."
@@ -10213,6 +10228,7 @@ msgstr ""
 msgid "Invite an employee"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
@@ -10638,6 +10654,11 @@ msgstr ""
 msgid "Issue the invoice"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Issue the invoice of a Stripe payment"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Issue the invoice of this payment? It goes to KSeF and cannot be taken back."
@@ -10662,6 +10683,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "entries table column"
 msgid "Issued"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Issued and sent to KSeF"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -12800,11 +12826,13 @@ msgstr ""
 msgid "No information yet"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "No invoice"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "No invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand"
@@ -14306,6 +14334,7 @@ msgstr ""
 msgid "Payer"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/landing/components/sections.ex
@@ -15334,6 +15363,11 @@ msgstr ""
 #: lib/firmowid_web/hours_record/components/change_request.ex
 #, elixir-autogen, elixir-format
 msgid "Reject request"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Reject the leave request"
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -19193,6 +19227,7 @@ msgstr ""
 msgid "The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice could not be issued"
@@ -19324,6 +19359,11 @@ msgstr ""
 #: lib/firmowid/invoicing/sales_invoice/email_recipient_eligibility.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice no longer has this third party."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice of this payment is already being issued."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
@@ -20159,6 +20199,16 @@ msgstr ""
 msgid "This correction cannot be edited — a newer correction exists."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This decision is final: a rejected request cannot be approved later."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This decision is final: an approved request cannot be rejected later."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "This document has just been added!"
@@ -20375,6 +20425,11 @@ msgstr ""
 msgid "This operation is irreversible. All data related to this project will be permanently deleted."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This payment already has an invoice."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "This payment meets the expected payment below."
@@ -20425,6 +20480,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/records.ex
 #, elixir-autogen, elixir-format
 msgid "This record is no longer available."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This request has already been decided."
 msgstr ""
 
 #: lib/firmowid_web/inbox/views/index.ex

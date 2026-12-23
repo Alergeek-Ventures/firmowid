@@ -1027,5 +1027,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("change_member_role"), do: gettext("Change the person's role")
   defp tool_label("archive_member"), do: gettext("Archive the person")
   defp tool_label("restore_member"), do: gettext("Restore the person")
+  defp tool_label("accept_leave_request"), do: gettext("Approve the leave request")
+  defp tool_label("decline_leave_request"), do: gettext("Reject the leave request")
+  defp tool_label("request_stripe_invoice"), do: gettext("Issue the invoice of a Stripe payment")
   defp tool_label(_name), do: gettext("Unknown operation")
 end

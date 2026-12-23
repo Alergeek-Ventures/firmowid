@@ -1214,6 +1214,30 @@ defmodule Firmowid.Invoicing do
       load_strict? true
     end
 
+    tool :request_stripe_invoice, StripePayment, :request_invoice do
+      annotations title: "Issue the invoice of a Stripe payment",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  open_world_hint: true
+
+      description "Issue the invoice of a Stripe payment that is skipped or failed. Pass the id from " <>
+                    "list_stripe_payments. Firmowid then issues a numbered sales invoice in the background and " <>
+                    "sends it to KSeF, which cannot be taken back; status pending in the result means it has not " <>
+                    "been issued yet. A Polish company receives it from KSeF, any other buyer by email once KSeF " <>
+                    "accepts it, when Stripe has their address. A failed payment fails again unless its cause, " <>
+                    "given in error, was fixed first. Only an admin can request it."
+
+      select [
+        :id,
+        :payment_intent_id,
+        :paid_at,
+        :amount,
+        :currency,
+        :status,
+        :invoice_requested_at
+      ]
+    end
+
     tool :list_stripe_refunds, StripeRefund, :list do
       annotations title: "List Stripe refunds and their corrections",
                   read_only_hint: true,

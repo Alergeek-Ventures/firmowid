@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
+  alias Firmowid.Timetracker
   alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
@@ -78,7 +79,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
               create_organization_invite delete_organization_invite change_member_role archive_member
-              restore_member)
+              restore_member accept_leave_request decline_leave_request request_stripe_invoice)
 
   @type record_ref :: {atom(), String.t()}
   @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
@@ -136,6 +137,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   def warning(%{name: "archive_member"}, _scope) do
     gettext(
       "The person loses access to the company at once, and all its unused invitations are deleted. You can restore the person later, but not the invitations."
+    )
+  end
+
+  def warning(%{name: "accept_leave_request"}, _scope),
+    do: gettext("This decision is final: an approved request cannot be rejected later.")
+
+  def warning(%{name: "decline_leave_request"}, _scope),
+    do: gettext("This decision is final: a rejected request cannot be approved later.")
+
+  def warning(%{name: "request_stripe_invoice"}, _scope) do
+    gettext(
+      "Firmowid will issue a numbered invoice and send it to KSeF. This cannot be undone. If an earlier attempt failed and its cause is still there, no invoice will be issued. A Polish company receives the invoice from KSeF; any other buyer gets it by email once KSeF accepts it, if Stripe has their address. If the payment was refunded, a correction may follow, also sent to KSeF."
     )
   end
 
@@ -666,6 +679,41 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
+  defp preview("accept_leave_request", %{"id" => id}, scope), do: leave_decision(id, :accepted, scope)
+
+  defp preview("decline_leave_request", %{"id" => id}, scope), do: leave_decision(id, :declined, scope)
+
+  defp preview("request_stripe_invoice", %{"id" => id}, scope) do
+    with {:ok, payment} <- result(Invoicing.get_stripe_payment(id, scope: scope)) do
+      case payment.status do
+        status when status in [:skipped, :failed] ->
+          {:ok, [],
+           [
+             change(
+               gettext("Payment"),
+               nil,
+               to_string(Money.new(payment.currency, payment.amount))
+             ),
+             change(gettext("Payment date"), nil, time(payment.paid_at)),
+             change(
+               gettext("Invoice"),
+               missing_invoice(payment),
+               gettext("Issued and sent to KSeF")
+             )
+           ]}
+
+        :invoiced ->
+          {:refused, [], gettext("This payment already has an invoice.")}
+
+        :pending ->
+          {:refused, [], gettext("The invoice of this payment is already being issued.")}
+
+        :untaxed ->
+          {:refused, [], gettext("No invoice: Stripe charged no VAT, set the tax in Stripe and issue it by hand")}
+      end
+    end
+  end
+
   defp preview(_name, _arguments, _scope), do: :error
 
   defp skip_changeset("skip_transaction_for_matching", transaction, scope),
@@ -688,6 +736,47 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     root = SalesInvoiceChain.root_invoice(invoice, scope: scope)
     {Enum.uniq([{:sales, invoice.id}, {:sales, root.id}]), not is_nil(root.share_token)}
   end
+
+  # The reason and the note are for the admin's decision: the tool's result leaves them out, as they
+  # may tell about someone's health.
+  defp leave_decision(id, decision, scope) do
+    with {:ok, request} <- result(Timetracker.get_leave_request(id, scope: scope)) do
+      references = [{:employee, request.member_id}]
+
+      cond do
+        request.status == decision ->
+          unchanged(references)
+
+        request.status != :pending ->
+          {:refused, references, gettext("This request has already been decided.")}
+
+        decision == :declined and request.category != :leave ->
+          {:refused, references, gettext("An absence can only be approved, not rejected.")}
+
+        true ->
+          {:ok, references,
+           [
+             change(
+               gettext("Period"),
+               nil,
+               "#{date(request.starts_on)}–#{date(request.ends_on)}"
+             ),
+             change(gettext("Leave type"), nil, LeavePresentation.reason_label(request.reason)),
+             blank(request.note) && change(gettext("Note"), nil, request.note),
+             change(
+               gettext("Status"),
+               LeavePresentation.status_label(:pending),
+               LeavePresentation.status_label(decision)
+             )
+           ]}
+      end
+    end
+  end
+
+  defp missing_invoice(%{status: :skipped}), do: gettext("No invoice")
+
+  defp missing_invoice(%{status: :failed, error: error}),
+    do: [gettext("The invoice could not be issued"), blank(error)] |> Enum.filter(& &1) |> Enum.join(": ")
 
   defp skip_change(record, skip?) do
     current =
