@@ -121,7 +121,7 @@ defmodule FirmowidWeb.Support.Components.Form do
         :if={@recording == "running"}
         data-support-bar
         role="status"
-        class="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-max max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-full bg-grey-900 py-2 pr-2 pl-4 text-sm text-white shadow-floating"
+        class="fixed inset-x-0 bottom-6 z-70 mx-auto flex w-max max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-full bg-grey-900 py-2 pr-2 pl-4 text-sm text-white shadow-floating"
       >
         <span
           class="size-2.5 shrink-0 rounded-full bg-brick-500 motion-safe:animate-pulse"
