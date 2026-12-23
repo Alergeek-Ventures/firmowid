@@ -12,7 +12,8 @@ defmodule Firmowid.Taxes.TaxYear do
     domain: Firmowid.Taxes,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshOban]
+    extensions: [AshOban],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias AshOban.Checks.AshObanInteraction
   alias Firmowid.Checks.ActorRole

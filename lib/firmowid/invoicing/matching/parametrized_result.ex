@@ -247,7 +247,8 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp calculate_transaction_side_similarity(transaction_side_name, seller_display_name)
        when is_binary(transaction_side_name) and is_binary(seller_display_name) do
     transaction_side_name
-    |> Akin.compare(seller_display_name, algorithms: ["jaro_winkler"])
+    |> corpus()
+    |> Akin.compare(corpus(seller_display_name), algorithms: ["jaro_winkler"])
     |> Map.get(:jaro_winkler, 0.0)
   end
 
@@ -263,8 +264,24 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
     account_number = normalize_iban(account_number)
 
     creditor_account
-    |> Akin.compare(account_number, algorithms: ["overlap"])
+    |> corpus()
+    |> Akin.compare(corpus(account_number), algorithms: ["overlap"])
     |> Map.get(:overlap, 0.0)
+  end
+
+  # What `Akin.Util.compose/1` makes of a text, without the word stems: neither algorithm reads
+  # them, and stemming takes nearly all the time of scoring a company's invoices.
+  defp corpus(text) do
+    string =
+      text
+      |> String.downcase()
+      |> :unicode.characters_to_nfkc_binary()
+      |> String.replace("'", "")
+      |> String.replace(~r/[\p{P}\p{S}]/u, " ")
+      |> :unicode.characters_to_nfd_binary()
+      |> String.replace(~r/\W/u, "")
+
+    %Akin.Corpus{string: string}
   end
 
   @spec normalize_iban(String.t() | nil) :: String.t()

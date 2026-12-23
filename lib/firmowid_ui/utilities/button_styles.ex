@@ -64,8 +64,8 @@ defmodule FirmowidUI.Utilities.ButtonStyles do
   control's own size. Add it to the control's classes. The padding is Figma's
   12px less the 1px border, which Figma draws inside it.
   """
-  @spec phone_size_classes() :: String.t()
-  def phone_size_classes do
+  @spec phone_size_styles() :: String.t()
+  def phone_size_styles do
     "max-md:h-12 max-md:gap-2 max-md:p-2.75 max-md:text-base/[normal] max-md:[&>svg]:size-5"
   end
 end

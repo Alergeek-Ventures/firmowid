@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorkerTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.Workers.VatIdCheckWorker
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias FirmowidWeb.Inbox.Utilities.Queue
 
@@ -62,7 +63,10 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorkerTest do
            }
 
     organization = Core.get_organization!(org_id, scope: scope)
-    inbox_ids = scope |> Queue.attention_items(organization) |> Enum.map(& &1.id)
+
+    inbox_ids =
+      :company |> Queue.items(scope, organization, LocalDate.today()) |> Enum.map(& &1.id)
+
     assert "vat-id-#{org_number_only.id}-invalid" in inbox_ids
     assert "vat-id-#{inactive.id}-inactive" in inbox_ids
     refute Enum.any?(inbox_ids, &String.starts_with?(&1, "vat-id-#{active.id}-"))
@@ -161,7 +165,7 @@ defmodule Firmowid.Invoicing.Workers.VatIdCheckWorkerTest do
              Invoicing.get_counterparty!(mistyped_krs.id, scope: scope)
 
     organization = Core.get_organization!(org_id, scope: scope)
-    inbox = Queue.attention_items(scope, organization)
+    inbox = Queue.items(:company, scope, organization, LocalDate.today())
     inbox_ids = Enum.map(inbox, & &1.id)
 
     # The inbox names KRS, not CEIDG, as the register that struck the company off.

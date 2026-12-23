@@ -74,6 +74,24 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
     |> from_preview()
   end
 
+  @doc """
+  Only what matching a payment compares (`Firmowid.Invoicing.InvoiceMatching`), as the pro forma
+  was saved with it: many of them at once need no document calculated for each.
+  """
+  @spec for_matching(ProFormaInvoice.t()) :: SalesInvoice.t()
+  def for_matching(%ProFormaInvoice{} = pro_forma) do
+    %SalesInvoice{
+      id: pro_forma.id,
+      invoice_number: pro_forma.number,
+      issue_date: pro_forma.issue_date,
+      due_date: pro_forma.due_date,
+      seller_account_number: pro_forma.seller_account_number,
+      effective_due_date: pro_forma.due_date,
+      effective_amount_due: pro_forma.amount,
+      effective_buyer_display_name_label: pro_forma.buyer_display_name_label
+    }
+  end
+
   @doc "A previewed invoice shown as a pro forma, which states no sale date and is never paid on issue."
   @spec from_preview(SalesInvoice.t()) :: SalesInvoice.t()
   def from_preview(%SalesInvoice{} = invoice) do

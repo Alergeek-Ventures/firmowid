@@ -7,6 +7,34 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
   alias Firmowid.Invoicing.Matching.ParametrizedResult
 
   describe "generate_parametrized_result/2" do
+    test "compares names and accounts as Akin does with the texts themselves" do
+      for {name, creditor} <- [
+            {"Żabka Polska sp. z o.o.", "ZABKA POLSKA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ"},
+            {"L'Oréal & Synowie", "LOREAL  SYNOWIE"},
+            {"ACME—Usługi №5", "Acme Usługi 5"}
+          ] do
+        invoice = %CostInvoice{
+          seller_display_name: name,
+          account_number: "PL 61 1090 1014 0000 0712 1981 2874",
+          due_date: ~D[2025-01-15],
+          issue_date: ~D[2025-01-01],
+          effective_amount: Money.new!("PLN", "1000.00")
+        }
+
+        transaction = %Transaction{
+          creditor_name: creditor,
+          creditor_account: "PL61109010140000071219812874",
+          booking_date: ~D[2025-01-20],
+          amount: Money.new!("PLN", "-1000.00")
+        }
+
+        result = ParametrizedResult.generate_parametrized_result(invoice, transaction)
+
+        assert result.transaction_side_similarity ==
+                 Akin.compare(creditor, name, algorithms: ["jaro_winkler"]).jaro_winkler
+      end
+    end
+
     test "generates parametrized result with all similarity metrics" do
       cost_invoice = %CostInvoice{
         seller_display_name: "Test Company Ltd",

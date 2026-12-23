@@ -108,6 +108,10 @@ defmodule Firmowid.SystemActor do
     marked workplaces and accepted leave requests to tell every member who works
     now and where.
 
+  - `:payout_recognizer` — reads the bank account numbers of `org_id`'s members to tell
+    transfers to the team from those that need an invoice, also for an accountant, who does
+    not see the numbers.
+
   - `:anonymous` — unauthenticated share-token access. Can only read the specific
     invoice identified by the share token.
 
@@ -218,6 +222,7 @@ defmodule Firmowid.SystemActor do
           | :employment_contract_notifier
           | :session_auto_stopper
           | :presence_reader
+          | :payout_recognizer
           | :anonymous
           | :avatar_cleanup
           | :actor_member_loader

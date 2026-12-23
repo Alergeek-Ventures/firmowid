@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -19,6 +20,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     assert {:error, {:live_redirect, %{to: "/skrzynka"}}} = live(conn, ~p"/fakturowanie")
 
     {:ok, view, _html} = live(conn, ~p"/skrzynka")
+    open_item(view, "ksef-disconnected")
     assert has_element?(view, "#item-ksef-disconnected", "nie wystawisz faktur dla firm")
     assert has_element?(view, ~s(#item-ksef-disconnected a[href="/ustawienia/ksef"]))
   end
@@ -68,6 +70,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
       )
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    open_item(view, "leave-#{request.id}")
 
     assert {:ok, leaves_view, _html} =
              view
@@ -101,12 +104,12 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
 
-    assert overdue_item(view, plain) =~ ~r/FV\/A.*#{date(days_ago.(20))}.*100,00/s
+    assert overdue_item(view, plain) =~ ~r/FV\/A.*100,00.*#{date(days_ago.(20))}/s
     refute overdue_item(view, plain) =~ "KOR"
 
-    assert overdue_item(view, one) =~ ~r/FV\/B.*KOR\/B1.*#{date(days_ago.(30))}.*1\s500,00/su
+    assert overdue_item(view, one) =~ ~r/FV\/B.*KOR\/B1.*1\s500,00.*#{date(days_ago.(30))}/su
 
-    assert overdue_item(view, two) =~ ~r/FV\/C.*KOR\/C2.*#{date(days_ago.(25))}.*850,00/s
+    assert overdue_item(view, two) =~ ~r/FV\/C.*KOR\/C2.*850,00.*#{date(days_ago.(25))}/s
     refute overdue_item(view, two) =~ "KOR/C1"
 
     refute has_element?(view, "#item-overdue-cost-#{moved.id}")
@@ -151,6 +154,47 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute has_element?(view, "#item-#{item_id}")
   end
 
+  test "a tax's transfer is confirmed from its row", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    today = "Europe/Warsaw" |> DateTime.now!() |> DateTime.to_date()
+    period = Date.shift(today, month: -1)
+
+    expected =
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        organization_id: organization_id,
+        forecast_key: Calendar.strftime(period, "vat:%Y-%m"),
+        date: today,
+        amount: Money.new!(:PLN, "-1200.00"),
+        description: "VAT",
+        counterparty_name: "Urząd Skarbowy"
+      })
+
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-1230.00"),
+        creditor_name: "Urząd Skarbowy",
+        creditor_account: "PL05101000712221234567890000",
+        remittance_information_unstructured: Calendar.strftime(period, "/OKR/%yM%m/SFP/VAT/"),
+        booking_date: today,
+        value_date: today
+      })
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    item_id = "expected-match-#{expected.id}-#{transaction.id}"
+    assert has_element?(view, "#item-#{item_id} button", "Zatwierdź")
+
+    render_click(view, "decide_item", %{"id" => item_id, "decision" => "confirm_expected_payment"})
+
+    refute has_element?(view, "#item-#{item_id}")
+    refute has_element?(view, "#item-due-tax-#{expected.id}")
+
+    assert %{is_fulfilled: true} =
+             Ash.load!(expected, :is_fulfilled, scope: %Scope{actor: admin, tenant: organization_id})
+  end
+
   defp transactions_of(invoice, scope) do
     invoice
     |> Ash.load!(:transactions, scope: scope)
@@ -158,7 +202,14 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     |> Enum.map(& &1.id)
   end
 
-  defp overdue_item(view, invoice), do: view |> element("#item-overdue-cost-#{invoice.id}") |> render()
+  defp overdue_item(view, invoice) do
+    if !has_element?(view, "#item-overdue-cost-#{invoice.id}-panel"),
+      do: open_item(view, "overdue-cost-#{invoice.id}")
+
+    view |> element("#item-overdue-cost-#{invoice.id}") |> render()
+  end
+
+  defp open_item(view, id), do: view |> element("#item-#{id}-toggle") |> render_click()
 
   defp date(date), do: Regex.escape(Calendar.strftime(date, "%d.%m.%Y"))
 

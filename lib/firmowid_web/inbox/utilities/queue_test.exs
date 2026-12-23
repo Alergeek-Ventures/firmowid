@@ -3,11 +3,17 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
   import Firmowid.InvoicingFixtures
 
   alias Firmowid.Core.Member
+  alias Firmowid.Finances.ExpectedTransaction
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
+  alias FirmowidWeb.Inbox.Utilities.CompanyQueue
   alias FirmowidWeb.Inbox.Utilities.Queue
 
   test "the month shows the income of the whole month, like the analysis" do
@@ -70,12 +76,239 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
         status: :pending
       })
 
-    item =
-      scope
-      |> Queue.attention_items(organization)
-      |> Enum.find(&(&1.id == "leave-#{leave_request.id}"))
+    item = item(scope, organization, ~D[2026-03-01], "leave-#{leave_request.id}")
 
     assert item.person == "Jan Kowalski"
-    assert item.href == "/zarzadzanie/pracownicy/#{member.id}/urlopy"
+    assert item.page.href == "/zarzadzanie/pracownicy/#{member.id}/urlopy"
+  end
+
+  test "a transfer misses its invoice only once KSeF had a week to bring it, and never a tax or an own transfer" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = Scope.new!(admin, organization_id)
+    organization = Firmowid.Core.get_organization!(organization_id, scope: scope)
+    account = bank_account_fixture_for_organization!(organization_id)
+    own_account = bank_account_fixture_for_organization!(organization_id)
+    seed_ksef_cost_invoice!(organization_id, "Piekarnia Kłos sp. z o.o.", ~D[2026-10-05])
+
+    transfer = fn name, creditor_account, date ->
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: account.id,
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-123.00"),
+        creditor_name: name,
+        creditor_account: creditor_account,
+        booking_date: date,
+        value_date: date
+      }).id
+    end
+
+    polish = "PL61114020040000310212345678"
+    late = transfer.("Acme Sp. z o.o.", polish, ~D[2026-11-13])
+    transfer.("Acme Sp. z o.o.", polish, ~D[2026-11-14])
+    foreign = transfer.("Example Ltd", nil, ~D[2026-11-19])
+    transfer.("PIEKARNIA KLOS SP Z O O", nil, ~D[2026-10-31])
+    transfer.("Piekarnia Kłos", nil, ~D[2026-11-19])
+    transfer.("Urząd Skarbowy", "PL05101000712221234567890000", ~D[2026-11-02])
+    transfer.("Test Owner", own_account.iban, ~D[2026-11-02])
+
+    missing =
+      for %{id: "missing-invoice-" <> id} <-
+            Queue.items(:company, scope, organization, ~D[2026-11-20]),
+          do: id
+
+    assert Enum.sort(missing) == Enum.sort([late, foreign])
+  end
+
+  test "a tax waits for its payment until the transfer naming its period arrives, which then waits to be confirmed" do
+    {scope, organization, account} = company!()
+
+    vat =
+      seed_expected!(scope, %{
+        forecast_key: "vat:2026-10",
+        date: ~D[2026-11-25],
+        description: "VAT za październik"
+      })
+
+    cit =
+      seed_expected!(scope, %{
+        forecast_key: "cit:2026-10",
+        date: ~D[2026-11-18],
+        description: "CIT za październik"
+      })
+
+    today = ~D[2026-11-20]
+
+    assert %{section: :soon, action: _pay} = item(scope, organization, today, "due-tax-#{vat.id}")
+    assert %{section: :today} = item(scope, organization, today, "expected-#{cit.id}")
+
+    tax_account = "PL05101000712221234567890000"
+    # Skipped in the list of transactions, as a tax has no invoice, it pays the tax all the same.
+    paid =
+      transfer!(account, %{
+        creditor_account: tax_account,
+        title: "/OKR/26M10/SFP/VAT/",
+        skip_invoicing: true
+      })
+
+    transfer!(account, %{creditor_account: tax_account, title: "/OKR/26M09/SFP/CIT/"})
+
+    refute item(scope, organization, today, "due-tax-#{vat.id}")
+
+    assert %{decisions: [%{primary?: true}]} =
+             item(scope, organization, today, "expected-match-#{vat.id}-#{paid.id}")
+
+    assert item(scope, organization, today, "expected-#{cit.id}")
+
+    # Told that this is not the payment, the inbox waits for it again.
+    Firmowid.Core.snooze_inbox_item!("expected-match-#{vat.id}-#{paid.id}", nil, scope: scope)
+    assert item(scope, organization, today, "due-tax-#{vat.id}")
+  end
+
+  test "a pro forma past its date without a payment shows, one paid asks for its invoice" do
+    {scope, organization, account} = company!()
+    unpaid = seed_pro_forma!(scope, "PF/1/2026", "500.00")
+    paid = seed_pro_forma!(scope, "PF/2/2026", "1230.00")
+
+    payment =
+      transfer!(account, %{
+        amount: "1230.00",
+        debtor_name: "Acme Sp. z o.o.",
+        title: "Zapłata PF/2/2026",
+        booking_date: ~D[2026-11-06]
+      })
+
+    ids = ids(scope, organization, ~D[2026-11-20])
+    assert "pro-forma-unpaid-#{unpaid.id}" in ids
+    assert "pro-forma-paid-#{paid.id}-#{payment.id}" in ids
+    refute "pro-forma-unpaid-#{paid.id}" in ids
+  end
+
+  test "an accountant sees no payout among the missing invoices, and no transfer of the next month" do
+    {_scope, organization, account} = company!()
+    payout_account = "PL27114020040000300201355387"
+
+    Ash.Seed.seed!(Member, %{
+      organization_id: organization.id,
+      name: "Jan Kowalski",
+      bank_account_number: payout_account
+    })
+
+    transfer!(account, %{
+      creditor_name: "Jan Kowalski",
+      creditor_account: payout_account,
+      booking_date: ~D[2026-11-05]
+    })
+
+    late = transfer!(account, %{creditor_name: "Example Ltd", booking_date: ~D[2026-11-30]})
+    transfer!(account, %{creditor_name: "Example Ltd", booking_date: ~D[2026-12-01]})
+
+    accountant = user_fixture(%{role: :accountant, organization_id: organization.id})
+    scope = Scope.new!(accountant, organization.id)
+
+    assert Enum.filter(
+             ids(scope, organization, ~D[2026-12-09]),
+             &String.starts_with?(&1, "missing-invoice-")
+           ) ==
+             ["missing-invoice-#{late.id}"]
+  end
+
+  defp company! do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = Scope.new!(admin, organization_id)
+
+    {scope, Firmowid.Core.get_organization!(organization_id, scope: scope),
+     bank_account_fixture_for_organization!(organization_id)}
+  end
+
+  defp item(scope, organization, today, id),
+    do: :company |> Queue.items(scope, organization, today) |> Enum.find(&(&1.id == id))
+
+  defp ids(scope, organization, today), do: :company |> Queue.items(scope, organization, today) |> Enum.map(& &1.id)
+
+  defp transfer!(account, attributes) do
+    {title, attributes} = Map.pop(attributes, :title)
+    {amount, attributes} = Map.pop(attributes, :amount, "-1230.00")
+    date = Map.get(attributes, :booking_date, ~D[2026-11-19])
+
+    Ash.Seed.seed!(
+      Transaction,
+      Map.merge(
+        %{
+          bank_account_id: account.id,
+          organization_id: account.organization_id,
+          amount: Money.new!(:PLN, amount),
+          remittance_information_unstructured: title,
+          booking_date: date,
+          value_date: date
+        },
+        attributes
+      )
+    )
+  end
+
+  defp seed_expected!(scope, attributes) do
+    Ash.Seed.seed!(
+      ExpectedTransaction,
+      Map.merge(
+        %{
+          organization_id: scope.tenant,
+          amount: Money.new!(:PLN, "-1200.00"),
+          counterparty_name: "Urząd Skarbowy"
+        },
+        attributes
+      )
+    )
+  end
+
+  defp seed_pro_forma!(scope, number, amount) do
+    Ash.Seed.seed!(ProFormaInvoice, %{
+      organization_id: scope.tenant,
+      number: number,
+      invoice_type: :poland,
+      issue_date: ~D[2026-11-02],
+      due_date: ~D[2026-11-09],
+      payment_method: :transfer,
+      currency: "PLN",
+      amount: Money.new!(:PLN, amount),
+      buyer_type: :company,
+      buyer_full_name: "Acme Sp. z o.o.",
+      buyer_display_name: "Acme Sp. z o.o.",
+      items: []
+    })
+  end
+
+  defp seed_ksef_cost_invoice!(organization_id, seller, issue_date) do
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: seller,
+      seller_display_name: seller,
+      issue_date: issue_date,
+      sale_date: issue_date,
+      due_date: issue_date,
+      amount: Money.new!("PLN", "-50.00"),
+      payment_method: :cash,
+      invoice_type: :vat,
+      invoice_identifier: "FV/1",
+      skip_invoicing: true,
+      organization_id: organization_id,
+      ksef_number: "KSEF-1-#{System.unique_integer([:positive])}",
+      ksef_permanent_storage_date: NaiveDateTime.new!(issue_date, ~T[12:00:00])
+    })
+  end
+
+  test "the count follows a change of the company's own settings, also on a page open since before it" do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    opened_with = Firmowid.Core.get_organization!(scope.tenant, scope: scope)
+    today = Firmowid.LocalDate.today()
+    count = CompanyQueue.count(scope, opened_with, today)
+
+    opened_with
+    |> Ash.Changeset.for_update(:update, %{is_vat_payer: true}, scope: scope)
+    |> Ash.Changeset.force_change_attribute(:nip_status, :closed)
+    |> Ash.update!()
+
+    assert CompanyQueue.count(scope, opened_with, today) == count + 1
   end
 end

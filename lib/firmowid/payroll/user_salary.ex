@@ -7,7 +7,8 @@ defmodule Firmowid.Payroll.UserSalary do
   use Ash.Resource,
     domain: Firmowid.Payroll,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole

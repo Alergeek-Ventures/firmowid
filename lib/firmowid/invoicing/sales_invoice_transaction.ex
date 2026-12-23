@@ -22,6 +22,11 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
   postgres do
     table "sales_invoices_transactions"
     repo Firmowid.Repo
+
+    # Whether an invoice is paid is looked up from its side.
+    custom_indexes do
+      index [:sales_invoice_id]
+    end
   end
 
   code_interface do

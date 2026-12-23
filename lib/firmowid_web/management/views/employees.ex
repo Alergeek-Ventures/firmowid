@@ -8,7 +8,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
   import FirmowidWeb.DesignSystem.Components.EmptyState
   import FirmowidWeb.DesignSystem.Components.Tooltip
   import FirmowidWeb.HoursRecord.Components.Status, only: [hours_record_status: 1]
-  import FirmowidWeb.Inbox.Components.Queue, only: [office_panel: 1]
+  import FirmowidWeb.Inbox.Components.TeamPresence, only: [office_panel: 1]
   import FirmowidWeb.Management.Components.ListToolbar
   import FirmowidWeb.Management.Components.Roles
   import Phoenix.Component, except: [link: 1]

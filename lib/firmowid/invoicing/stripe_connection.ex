@@ -29,6 +29,7 @@ defmodule Firmowid.Invoicing.StripeConnection do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     extensions: [AshOban]
 
   alias AshOban.Checks.AshObanInteraction

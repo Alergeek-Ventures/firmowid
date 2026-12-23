@@ -9,7 +9,10 @@ defmodule Firmowid.Core.Organization do
   use Ash.Resource,
     domain: Firmowid.Core,
     authorizers: [Ash.Policy.Authorizer],
-    simple_notifiers: [Firmowid.Core.Notifiers.OnboardingStarted],
+    simple_notifiers: [
+      Firmowid.Core.Notifiers.InboxChanged,
+      Firmowid.Core.Notifiers.OnboardingStarted
+    ],
     fragments: [
       Firmowid.Core.Organization.Persistence,
       Firmowid.Core.Organization.NipCheck,

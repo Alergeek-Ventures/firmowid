@@ -26,6 +26,8 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   @path "/development/skrzynka"
 
   @scenarios [
+    {"zamykanie-miesiaca", "Zamykanie miesiąca, 20.11"},
+    {"do-naprawy", "Do naprawy, 23.11"},
     {"zwykly-dzien", "Zwykły dzień"},
     {"wszystko-zrobione", "Wszystko zrobione"},
     {"wszystko-zrobione-duzy-zespol", "Wszystko zrobione, duży zespół"},
@@ -80,7 +82,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     key =
       if List.keymember?(@scenarios, params["scenariusz"], 0),
         do: params["scenariusz"],
-        else: "zwykly-dzien"
+        else: "zamykanie-miesiaca"
 
     today = socket.assigns.timezone |> DateTime.now!() |> DateTime.to_date()
     scenario = scenario(key, today)
@@ -89,7 +91,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
      assign(socket,
        scenario: key,
        layer: Map.get(scenario, :layer, :company),
-       today: today,
+       today: Map.get(scenario, :today, today),
        items: scenario.items,
        put_aside: Map.get(scenario, :put_aside, []),
        hidden: [],
@@ -98,6 +100,8 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
        month_duration: Map.get(scenario, :month_duration),
        fresh: MapSet.new(),
        query: "",
+       open: nil,
+       chosen: MapSet.new(),
        expanded: MapSet.new(),
        showing_put_aside: false,
        swapped: false,
@@ -107,6 +111,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
            else: []
          ),
        session: Map.get(scenario, :session),
+       workplace: nil,
        last_session: Map.get(scenario, :last_session)
      )}
   end
@@ -151,12 +156,16 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   # Files chosen on the upload shortcut go nowhere in the preview.
   def handle_event("upload", _params, socket), do: {:noreply, socket}
 
-  def handle_event(event, params, socket) when event in ["toggle_group", "search", "show_put_aside", "show_queue"],
-    do: Index.handle_event(event, params, socket)
+  def handle_event(event, params, socket)
+      when event in ["toggle_section", "toggle_category", "toggle_item", "search", "show_put_aside", "show_queue"],
+      do: Index.handle_event(event, params, socket)
 
   def handle_event("set_workplace", %{"remote" => remote}, %{assigns: %{session: %Session{}}} = socket) do
     {:noreply, update(socket, :session, &%{&1 | is_remote: remote == "true"})}
   end
+
+  def handle_event("mark_workplace", %{"remote" => remote}, socket),
+    do: {:noreply, assign(socket, :workplace, %{is_remote: remote == "true"})}
 
   def handle_event("stop_session", _params, %{assigns: %{session: %Session{} = session}} = socket) do
     {:noreply, assign(socket, session: nil, last_session: session)}
@@ -195,10 +204,15 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   def handle_event("decide_item", %{"id" => id, "decision" => decision}, socket) do
     LiveToast.send_toast(
       :info,
-      if(decision == "accept_leave_request",
-        do: "Wniosek zaakceptowany (podgląd, nic nie zapisano).",
-        else: "Wniosek odrzucony (podgląd, nic nie zapisano)."
-      )
+      case decision do
+        "accept_leave_request" -> "Wniosek zaakceptowany (podgląd, nic nie zapisano)."
+        "decline_leave_request" -> "Wniosek odrzucony (podgląd, nic nie zapisano)."
+        "confirm_match" -> "Płatność dopasowana (podgląd, nic nie zapisano)."
+        "confirm_expected_payment" -> "Płatność dopasowana (podgląd, nic nie zapisano)."
+        "skip_transaction" -> "Transakcja pominięta (podgląd, nic nie zapisano)."
+        "delete_pro_forma" -> "Pro forma usunięta (podgląd, nic nie zapisano)."
+        "drop_expected_payment" -> "Płatność usunięta z prognozy (podgląd, nic nie zapisano)."
+      end
     )
 
     {:noreply, update(socket, :items, &Enum.reject(&1, fn item -> item.id == id end))}
@@ -414,6 +428,77 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     }
   end
 
+  # Most kinds of items at once, on the day the month's CIT and PIT-4 are due.
+  defp scenario("zamykanie-miesiaca", _today) do
+    today = ~D[2026-11-20]
+
+    %{
+      today: today,
+      items: [
+        match("1", :sales, "FV/7/10/2026", "Kowalski i Wspólnicy", "1 230,00 zł", today, -7),
+        leave("1", "Ola Lewandowska", :vacation, today, 17, 2),
+        expected("1", "leasing", "Leasing Plus S.A.", "2 152,50 zł", today, -5),
+        tax("cit", "CIT za październik", "6 310,00 zł", today, 0),
+        tax("pit", "PIT-4 za październik", "4 128,00 zł", today, 0),
+        payable("311", "Biuro Rachunkowe Cyfrowe", "984,00 zł", today, 0),
+        payable("5120448713", "Google Ireland Ltd.", "318,20 zł", today, 2),
+        payable(
+          "4471",
+          "Hotel Pod Wawelem i Restauracja Smakosz sp. z o.o. sp. k.",
+          "740,00 zł",
+          today,
+          3
+        ),
+        tax("vat", "VAT za październik", "14 987,00 zł", today, 5),
+        ksef_expiring(today, 2),
+        unsettled_delegation("1", "Tomasz Wiśniewski", "Konferencja Infoshare", today, 4),
+        unsigned_contract("1", "Ewa Wójcik", today, 6),
+        paid_pro_forma("1", "PF/2/11/2026", "Fundacja Zielone Miasto", "1 230,00 zł", today),
+        unpaid_pro_forma("2", "PF/1/11/2026", "Fundacja Otwarte Dane", "2 460,00 zł", today),
+        payout_data("1", "Jan Kowalczyk"),
+        match("2", :sales, "FV/2/11/2026", "Agencja Pixel", "3 690,00 zł", today, nil),
+        match("3", :cost, "KL/118/2026", "Kancelaria Lipowa", "1 476,00 zł", today, nil),
+        match("4", :cost, "F/88120", "Media Dom sp. z o.o.", "2 899,00 zł", today, nil),
+        match("5", :sales, "FV/4/11/2026", "Studio Lumen sp. z o.o.", "4 920,00 zł", today, nil),
+        missing_invoice("1", "Adobe Ireland", "289,99 zł", today),
+        missing_invoice("2", "Amazon Web Services", "1 104,20 zł", today),
+        missing_invoice("3", "Castorama", "356,40 zł", today),
+        missing_invoice("4", "PKP Intercity", "169,00 zł", today),
+        missing_invoice("5", "Shell", "310,15 zł", today),
+        missing_invoice("6", "Media Expert", "1 899,00 zł", today),
+        hours_change("1", "Marta Zielińska", today, "Zapomniałam dodać sobotniego dyżuru."),
+        delegation("1", :submitted, "Piotr Kamiński", "Targi w Poznaniu")
+      ],
+      put_aside: [
+        {payable("77", "OVHcloud", "86,10 zł", today, 6), %{until: ~U[2026-11-23 08:00:00Z]}},
+        {match("6", :cost, "FV/12/2026", "Drukarnia Punkt", "369,00 zł", today, nil), %{until: ~U[2026-11-27 08:00:00Z]}}
+      ],
+      presence: presence(5, 1, 1),
+      month: month("31 980 zł", "104 260 zł")
+    }
+  end
+
+  defp scenario("do-naprawy", _today) do
+    today = ~D[2026-11-23]
+
+    %{
+      today: today,
+      items: [
+        ksef(:expired),
+        bank("1", "Santander", ~D[2026-11-20]),
+        overdue("1", :sales, "Studio Lumen sp. z o.o.", "4 920,00 zł", today, -3),
+        payable("4471", "Hotel Pod Wawelem", "740,00 zł", today, 0),
+        tax("vat", "VAT za październik", "14 987,00 zł", today, 2),
+        payable("9001", "PGE Obrót S.A.", "612,40 zł", today, 4),
+        match("2", :sales, "FV/2/11/2026", "Agencja Pixel", "3 690,00 zł", today, nil),
+        match("3", :cost, "KL/118/2026", "Kancelaria Lipowa", "1 476,00 zł", today, nil),
+        hours_change("1", "Marta Zielińska", today, "Zapomniałam dodać sobotniego dyżuru.")
+      ],
+      presence: presence(5, 1, 1),
+      month: month("31 980 zł", "104 260 zł")
+    }
+  end
+
   defp scenario("zwykly-dzien", today) do
     %{
       items: [
@@ -602,7 +687,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     base = scenario("wszystko-naraz", today)
 
     {urgent, others} =
-      base.items |> Enum.reject(&(&1.tier == :info)) |> Enum.split_with(&(&1.tier == :urgent))
+      Enum.split_with(base.items, &(&1.section == :fix))
 
     {waiting, aside} =
       others
@@ -622,24 +707,27 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     Map.merge(base, %{items: urgent ++ waiting, put_aside: put_aside})
   end
 
-  # Items, shaped like `FirmowidWeb.Inbox.Utilities.Queue.items/3`
+  # Items, shaped like `t:FirmowidWeb.Inbox.Utilities.Queue.Item.t/0`
 
   defp ksef(status) do
     %{
       id: "ksef",
-      tier: :urgent,
+      section: :fix,
+      category: :settings,
+      permanent?: true,
       icon: "unplug",
-      title:
-        if(status == :expired,
-          do: gettext("The KSeF connection has expired"),
-          else: gettext("KSeF is not connected")
-        ),
+      title: gettext("KSeF is not fetching invoices"),
       context:
-        gettext(
-          "Until it is connected, you cannot issue invoices to companies, and cost invoices do not arrive on their own."
+        if(status == :expired,
+          do: gettext("The access has expired"),
+          else: gettext("It is not connected")
         ),
+      facts: [
+        %{label: gettext("Sales"), value: gettext("you cannot issue invoices to companies")},
+        %{label: gettext("Costs"), value: gettext("new invoices do not arrive on their own")}
+      ],
       person: nil,
-      action: gettext("Connect"),
+      action: if(status == :expired, do: gettext("Renew"), else: gettext("Connect")),
       href: "#"
     }
   end
@@ -647,19 +735,29 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   defp bank(id, name, last_sync) do
     %{
       id: "bank-#{id}",
-      tier: :urgent,
+      section: :fix,
+      category: :settings,
+      permanent?: true,
       icon: "landmark",
-      title: gettext("%{account}: synchronization stopped", account: name),
+      bank: %{institution_name: name},
+      title: gettext("%{account} is not fetching transactions", account: name),
       context:
         if(last_sync,
-          do:
-            gettext("Transactions were last fetched on %{date}.",
-              date: Calendar.strftime(last_sync, "%d.%m")
-            ),
-          else: gettext("No transactions have been fetched from this account yet.")
+          do: gettext("The last ones are from %{date}", date: Calendar.strftime(last_sync, "%d.%m")),
+          else: gettext("None fetched yet")
         ),
+      facts: [
+        %{
+          label: gettext("Effect"),
+          value: gettext("new transfers from this account do not show")
+        },
+        %{
+          label: gettext("What to do"),
+          value: gettext("log in to the bank and confirm the access")
+        }
+      ],
       person: nil,
-      action: gettext("Renew consent"),
+      action: gettext("Renew"),
       href: "#"
     }
   end
@@ -667,46 +765,42 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   defp leave(id, person, reason, today, starts_in, days) do
     starts_on = Date.add(today, starts_in)
     ends_on = Date.add(starts_on, days - 1)
-    reject? = reason in [:vacation, :sick, :unpaid]
+    dates = "#{Calendar.strftime(starts_on, "%d.%m")}–#{Calendar.strftime(ends_on, "%d.%m")}"
+
+    accept = %{
+      action: :accept_leave_request,
+      record_id: id,
+      label: pgettext("inbox decision", "Accept"),
+      primary?: true
+    }
+
+    reject = %{
+      action: :decline_leave_request,
+      record_id: id,
+      label: gettext("Reject"),
+      primary?: false
+    }
 
     %{
       id: "leave-#{id}",
-      tier: :people,
+      section: :today,
+      category: :team,
       icon: "calendar-days",
       title: gettext("Leave request"),
-      date_range: "#{Calendar.strftime(starts_on, "%d.%m")}–#{Calendar.strftime(ends_on, "%d.%m")}",
-      context:
-        Enum.join(
-          [
-            LeavePresentation.reason_label(reason),
-            ngettext("%{count} calendar day", "%{count} calendar days", days)
-          ],
-          " · "
-        ),
+      date_range: dates,
+      context: nil,
       person: person,
-      action: gettext("Review"),
-      href: "#",
-      decisions:
-        Enum.filter(
-          [
-            %{
-              action: :accept_leave_request,
-              record_id: id,
-              label: pgettext("inbox decision", "Accept"),
-              icon: "check",
-              show_label?: true
-            },
-            reject? &&
-              %{
-                action: :decline_leave_request,
-                record_id: id,
-                label: gettext("Reject"),
-                icon: "x",
-                show_label?: false
-              }
-          ],
-          & &1
-        )
+      facts: [
+        %{label: gettext("Kind"), value: LeavePresentation.reason_label(reason)},
+        %{
+          label: gettext("When"),
+          value: dates <> ", " <> ngettext("%{count} calendar day", "%{count} calendar days", days)
+        },
+        %{label: gettext("Sent"), value: Calendar.strftime(Date.add(today, -1), "%d.%m.%Y")},
+        %{label: gettext("Also away then"), value: "Bartek Wójcik"}
+      ],
+      decisions: if(reason in [:vacation, :sick, :unpaid], do: [accept, reject], else: [accept]),
+      page: %{label: gettext("Details"), href: "#"}
     }
   end
 
@@ -715,12 +809,13 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
 
     %{
       id: "hours-change-#{id}",
-      tier: :people,
+      section: :month,
+      category: :team,
       icon: "clipboard-list",
       title: gettext("Timesheet change request, %{month}", month: Calendar.strftime(month, "%m.%Y")),
       context: reason,
       person: person,
-      action: gettext("Review"),
+      action: gettext("Check"),
       href: "#"
     }
   end
@@ -728,33 +823,36 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   defp delegation(id, status, person, title) do
     %{
       id: "delegation-#{id}",
-      tier: :people,
+      section: if(status == :pending, do: :today, else: :month),
+      category: :team,
       icon: "plane",
       title:
         if(status == :pending,
-          do: gettext("Business trip order awaiting approval"),
-          else: gettext("Business trip settlement awaiting review")
+          do: gettext("Business trip: %{title}", title: title),
+          else: gettext("Business trip settlement: %{title}", title: title)
         ),
-      context: title,
+      context: nil,
       person: person,
-      action: gettext("Review"),
+      facts: [%{label: gettext("Trip"), value: title}],
+      action: gettext("Check"),
       href: "#"
     }
   end
 
   defp personal_delegation(id, title, starts_on, ends_on, status \\ :in_progress) do
+    settle_by = Date.add(ends_on, 14)
+
     %{
       id: "delegation-#{id}",
-      tier: :personal,
+      section: if(Date.after?(settle_by, Date.utc_today()), do: :soon, else: :today),
+      category: :team,
+      due_on: settle_by,
       icon: "plane",
       title: gettext("Business trip settlement: %{title}", title: title),
       context:
         if(status == :awaiting_signature,
           do: gettext("waiting for your signature"),
-          else:
-            gettext("settle by %{date}",
-              date: ends_on |> Date.add(14) |> Calendar.strftime("%d.%m")
-            )
+          else: gettext("settle by %{date}", date: Calendar.strftime(settle_by, "%d.%m"))
         ),
       person: DelegationPresentation.format_range(starts_on, ends_on),
       action: if(status == :awaiting_signature, do: gettext("Sign"), else: gettext("Settle")),
@@ -765,13 +863,318 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   defp contract do
     %{
       id: "contract-1",
-      tier: :personal,
+      section: :today,
+      category: :team,
       icon: "file-signature",
       title: gettext("Your employment contract is waiting for your signature"),
       context: gettext("Download the contract, sign it and upload the signed document."),
       person: nil,
       action: gettext("Sign"),
       href: "#"
+    }
+  end
+
+  defp match(id, side, number, counterparty, amount, today, due_in) do
+    due = Date.add(today, due_in || 10)
+    account = %{institution_name: "mBank"}
+
+    then(
+      %{
+        id: if(due_in, do: "overdue-#{side}-#{id}-1", else: "match-#{id}"),
+        section: if(due_in, do: :today, else: :month),
+        category: if(due_in, do: :sales, else: :transactions),
+        side: side,
+        icon: "arrow-left-right",
+        bank: account,
+        title:
+          if(side == :sales,
+            do: gettext("Payment matches %{number}", number: number),
+            else: gettext("Transfer matches %{number}", number: number)
+          ),
+        amount: amount,
+        income?: side == :sales,
+        context: nil,
+        person: counterparty,
+        facts: [
+          %{label: gettext("Transfer"), value: amount},
+          %{
+            label: if(side == :sales, do: gettext("From"), else: gettext("To")),
+            value: String.upcase(counterparty)
+          },
+          %{label: gettext("Title"), value: number},
+          %{label: gettext("Date"), value: Calendar.strftime(Date.add(today, -1), "%d.%m.%Y")},
+          %{label: gettext("Account"), value: "mBank firmowy", bank: account}
+        ],
+        invoice: invoice(number, side, counterparty, amount, due, [:number, :party, :total]),
+        not_this: gettext("Not this invoice"),
+        decisions: [
+          %{action: :confirm_match, record_id: id, label: gettext("Confirm"), primary?: true}
+        ]
+      },
+      &if(due_in, do: Map.put(&1, :due_on, due), else: &1)
+    )
+  end
+
+  defp ksef_expiring(today, due_in) do
+    expires_on = Date.add(today, due_in)
+
+    %{
+      id: "ksef-expires",
+      section: :soon,
+      category: :settings,
+      due_on: expires_on,
+      icon: "unplug",
+      title:
+        gettext("The KSeF certificate expires on %{date}",
+          date: Calendar.strftime(expires_on, "%d.%m")
+        ),
+      context: gettext("Without it you cannot issue invoices"),
+      person: nil,
+      action: gettext("Renew"),
+      href: "#"
+    }
+  end
+
+  defp unsettled_delegation(id, person, title, today, due_in) do
+    %{
+      id: "delegation-unsettled-#{id}",
+      section: :soon,
+      category: :team,
+      due_on: Date.add(today, due_in),
+      icon: "plane",
+      title: gettext("Unsettled business trip"),
+      context: nil,
+      person: person,
+      facts: [%{label: gettext("Trip"), value: title}],
+      action: gettext("Check"),
+      href: "#"
+    }
+  end
+
+  defp unsigned_contract(id, person, today, starts_in) do
+    starts_at = Date.add(today, starts_in)
+
+    %{
+      id: "contract-unsigned-#{id}",
+      section: :soon,
+      category: :team,
+      due_on: starts_at,
+      icon: "file-signature",
+      title: gettext("Contract without the employee's signature"),
+      context: nil,
+      person: person,
+      facts: [
+        %{label: gettext("Work starts"), value: Calendar.strftime(starts_at, "%d.%m.%Y")},
+        %{label: gettext("Waits for"), value: gettext("the employee's signature in Firmowid")}
+      ],
+      action: gettext("Check"),
+      href: "#"
+    }
+  end
+
+  defp payout_data(id, person) do
+    %{
+      id: "payout-data-#{id}",
+      section: :month,
+      category: :team,
+      icon: "user-pen",
+      title: gettext("Complete the payout details"),
+      context: nil,
+      person: person,
+      facts: [%{label: gettext("Missing"), value: gettext("bank account number")}],
+      action: pgettext("inbox action", "Complete"),
+      href: "#"
+    }
+  end
+
+  defp missing_invoice(id, seller, amount, today) do
+    account = %{institution_name: "mBank"}
+
+    %{
+      id: "missing-invoice-#{id}",
+      section: :month,
+      category: :transactions,
+      side: :cost,
+      icon: "arrow-left-right",
+      bank: account,
+      title: gettext("Missing invoice"),
+      amount: amount,
+      context: nil,
+      person: seller,
+      facts: [
+        %{label: gettext("Transfer"), value: amount},
+        %{label: gettext("To"), value: String.upcase(seller)},
+        %{label: gettext("Date"), value: Calendar.strftime(Date.add(today, -9), "%d.%m.%Y")},
+        %{label: gettext("Account"), value: "mBank firmowy", bank: account}
+      ],
+      page: %{label: gettext("Open the transaction"), href: "#"},
+      decisions: [
+        %{
+          action: :skip_transaction,
+          record_id: id,
+          label: gettext("There will be no invoice"),
+          primary?: false
+        }
+      ],
+      action: gettext("Add"),
+      href: "#"
+    }
+  end
+
+  defp paid_pro_forma(id, number, buyer, amount, today) do
+    %{
+      id: "pro-forma-paid-#{id}",
+      section: :month,
+      category: :sales,
+      side: :sales,
+      icon: "file-chart-column",
+      title: gettext("Issue an invoice for the payment"),
+      amount: amount,
+      income?: true,
+      context: nil,
+      person: buyer,
+      facts: [
+        %{label: gettext("Pro forma"), value: number},
+        %{label: gettext("Issue by"), value: "15.12.2026"},
+        %{label: gettext("Transfer"), value: amount},
+        %{label: gettext("Date"), value: Calendar.strftime(Date.add(today, -2), "%d.%m.%Y")}
+      ],
+      action: gettext("Issue"),
+      href: "#"
+    }
+  end
+
+  defp unpaid_pro_forma(id, number, buyer, amount, today) do
+    %{
+      id: "pro-forma-unpaid-#{id}",
+      section: :month,
+      category: :sales,
+      side: :sales,
+      icon: "file-chart-column",
+      title: gettext("Pro forma %{number} without a payment", number: number),
+      amount: amount,
+      context: nil,
+      person: buyer,
+      facts: [
+        %{label: gettext("Issued"), value: Calendar.strftime(Date.add(today, -17), "%d.%m.%Y")},
+        %{
+          label: gettext("Payment date"),
+          value: Calendar.strftime(Date.add(today, -3), "%d.%m.%Y")
+        }
+      ],
+      note: gettext("If the client gave up, delete it. It counts neither towards sales nor taxes."),
+      page: %{label: gettext("Open the pro forma"), href: "#"},
+      decisions: [
+        %{
+          action: :delete_pro_forma,
+          record_id: id,
+          label: gettext("Delete"),
+          confirm: gettext("Delete pro forma %{number}?", number: number),
+          primary?: true
+        }
+      ]
+    }
+  end
+
+  defp invoice(number, side, party, total, due, matching \\ []) do
+    %{
+      number: number,
+      issued_on: Date.add(due, -14),
+      side: side,
+      party: party,
+      total: total,
+      due_on: due,
+      href: "#",
+      lines: ["Usługi, listopad"],
+      matching: matching
+    }
+  end
+
+  defp payable(number, seller, amount, today, due_in) do
+    due = Date.add(today, due_in)
+    number = "FV/#{number}/2026"
+
+    %{
+      id: "due-cost-#{String.replace(number, "/", "-")}",
+      section: if(due_in > 0, do: :soon, else: :today),
+      category: :payments,
+      side: :cost,
+      due_on: due,
+      icon: "file-chart-column",
+      title: gettext("Invoice %{number}", number: number),
+      amount: amount,
+      context: nil,
+      person: seller,
+      facts: [
+        %{label: gettext("Recipient"), value: seller, copy: seller},
+        %{
+          label: gettext("Account"),
+          value: "61 1140 2004 0000 3102 1234 5678",
+          copy: "61114020040000310212345678"
+        },
+        %{label: gettext("Amount"), value: amount, copy: amount},
+        %{label: gettext("Title"), value: number, copy: number}
+      ],
+      note: gettext("Once you pay, Firmowid matches the transfer on its own."),
+      invoice: invoice(number, :cost, seller, amount, due),
+      action: gettext("Pay")
+    }
+  end
+
+  defp tax(id, title, amount, today, due_in) do
+    due = Date.add(today, due_in)
+
+    %{
+      id: "due-tax-#{id}",
+      section: if(due_in > 0, do: :soon, else: :today),
+      category: :payments,
+      side: :cost,
+      due_on: due,
+      icon: "landmark",
+      title: title,
+      amount: amount,
+      context: nil,
+      person: gettext("Tax office"),
+      facts: [
+        %{label: gettext("Amount"), value: amount, copy: amount},
+        %{label: gettext("Payment date"), value: Calendar.strftime(due, "%d.%m.%Y")}
+      ],
+      note: gettext("Firmowid calculated the amount. Once the transfer arrives from the bank, you confirm it here."),
+      action: gettext("Pay")
+    }
+  end
+
+  defp expected(id, description, counterparty, amount, today, due_in) do
+    due = Date.add(today, due_in)
+
+    %{
+      id: "expected-#{id}",
+      section: :today,
+      category: :payments,
+      side: :cost,
+      due_on: due,
+      icon: "repeat",
+      title: gettext("No transfer: %{description}", description: description),
+      amount: amount,
+      context: nil,
+      person: counterparty,
+      facts: [
+        %{label: gettext("Expected"), value: Calendar.strftime(due, "%d.%m.%Y")},
+        %{
+          label: gettext("On the accounts"),
+          value: gettext("no transfer matched to this payment")
+        }
+      ],
+      decisions: [
+        %{
+          action: :drop_expected_payment,
+          record_id: id,
+          label: gettext("I no longer expect it"),
+          primary?: false
+        }
+      ],
+      page: %{label: gettext("Find the transfer"), href: "#"},
+      action: gettext("Check")
     }
   end
 
@@ -784,30 +1187,26 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     }
   end
 
-  defp overdue(id, side, counterparty, amount, today, due_in) do
-    due = Date.add(today, due_in)
+  defp overdue(id, :cost, counterparty, amount, today, due_in),
+    do: payable("#{1000 + String.to_integer(id)}", counterparty, amount, today, due_in)
 
-    number =
-      if side == :sales,
-        do: "FV/#{id}/#{Calendar.strftime(due, "%m/%Y")}",
-        else: "F/#{1000 + String.to_integer(id)}"
+  defp overdue(id, :sales, counterparty, amount, today, due_in) do
+    due = Date.add(today, due_in)
+    number = "FV/#{id}/#{Calendar.strftime(due, "%m/%Y")}"
 
     %{
-      id: "overdue-#{side}-#{id}",
-      tier: :books,
-      side: side,
-      due_date: due,
-      days_late: -due_in,
+      id: "overdue-sales-#{id}",
+      section: :today,
+      category: :sales,
+      side: :sales,
+      due_on: due,
       icon: "file-chart-column",
-      title:
-        if(side == :sales,
-          do: gettext("Overdue sales invoice %{number}", number: number),
-          else: gettext("Overdue cost invoice %{number}", number: number)
-        ),
+      title: gettext("The client has not paid %{number}", number: number),
       amount: amount,
-      context: gettext("due %{date}", date: Calendar.strftime(due, "%d.%m.%Y")),
+      context: nil,
       person: counterparty,
-      action: gettext("Review"),
+      invoice: invoice(number, :sales, counterparty, amount, due),
+      action: gettext("Check"),
       href: "#"
     }
   end
