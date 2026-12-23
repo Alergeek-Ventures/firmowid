@@ -457,10 +457,12 @@ Inset lines that mark a focused field or a selected row are borders, not elevati
 their own review, so they stay as they are everywhere: the searchable select's list
 (`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble
 (`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
-badges (2.286px and 2px corners). Invoice screens keep their own shadows.
+badges (2.286px and 2px corners). Invoice screens keep their own shadows. Also for that review: the
+"Edytuj dane nabywcy" dialog (`buyer-edit-modal`) is wider than a 390px screen.
 
-**Waiting for the components stage.** Status and tag pills outside invoices are still mixed, some
-with 4px corners and some full; which it is gets decided there.
+**Status and tag labels** are the `badge` primitive: 24px high, 4px corners. Full pills of this kind
+on pages that wait for a redesign keep their shape until then. The shared badges on invoice screens
+(invoice source, bank, project tags) wait for the invoice review.
 
 **Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
 black strip under the cookie banner on the sign-in pages is painted with a shadow
@@ -649,7 +651,7 @@ bubbles, and full pills. 2px is the one exception, for very small elements and r
 container.
 
 - **4px** everywhere: buttons, inputs, checkboxes, selects, cards, tiles, menus, modals, tooltips,
-  status badges. Every `rounded` token (`sm` to `2xl`) is 4px, so write
+  status and tag labels (`badge`). Every `rounded` token (`sm` to `2xl`) is 4px, so write
   `rounded-sm`.
 - **2px** (`rounded-xs`) only for very small elements (chart bars, legend marks, small badges) and
   for rows and segments inside a 4px container (switches). The rows of the sidebar and of the
@@ -657,7 +659,8 @@ container.
 - **8px** (`rounded-[8px]`) for the panel of the account menu only.
 - **16px** (`rounded-[1rem]`) for the Assistant's message bubbles.
 - **Full pills** (`rounded-full`) for toggle switches, avatars, round counters, filter chips and
-  floating buttons and bars (the floating "+", the recording bar, "back to top").
+  floating buttons and bars (the floating "+", the recording bar, "back to top"). Never for status
+  or tag labels.
 
 Do not add other radii. The marketing landing page keeps its own scaled radii.
 
@@ -734,7 +737,7 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
-| Status | `badge` | 24px pill; tones `neutral`, `success`, `danger`, `cost`, `sales`. |
+| Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `danger`, `cost`, `sales`. |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
