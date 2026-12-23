@@ -10,6 +10,7 @@ defmodule Firmowid.Analysis.TagDefinition do
 
   alias Firmowid.Analysis.Changes.PickTagColor
   alias Firmowid.Analysis.EntityTag
+  alias Firmowid.Analysis.Validations.NotProjectTag
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Resource
@@ -35,6 +36,8 @@ defmodule Firmowid.Analysis.TagDefinition do
     define :destroy, action: :destroy
     define :create_tag_definition
     define :update_tag_definition
+    define :create_category
+    define :rename, args: [:name]
     define :set_overhead, args: [:overhead]
     define :list_tag_definitions
     define :get_tag_definition, action: :read, get_by: [:id]
@@ -70,6 +73,14 @@ defmodule Firmowid.Analysis.TagDefinition do
     create :create_for_project do
       description "Creates a tag definition for a project with an auto-assigned color."
       accept [:name]
+      change PickTagColor
+    end
+
+    create :create_category do
+      description "Creates a custom category, or a company function with `overhead`, with an auto-assigned color."
+      accept [:name]
+      argument :overhead, :boolean, allow_nil?: false
+      change set_attribute(:overhead, arg(:overhead))
       change PickTagColor
     end
 
@@ -116,6 +127,14 @@ defmodule Firmowid.Analysis.TagDefinition do
       primary? true
       accept [:name, :color]
       require_atomic? false
+    end
+
+    update :rename do
+      description "Renames a custom category. A project's tag takes its name from the project."
+      accept [:name]
+      require_atomic? false
+
+      validate NotProjectTag, where: [changing(:name)]
     end
 
     update :set_overhead do

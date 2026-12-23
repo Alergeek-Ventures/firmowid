@@ -21,6 +21,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   alias Firmowid.Analysis.CounterpartyCategory
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Analysis.ProjectProfitability
+  alias Firmowid.Analysis.Services.CounterpartyCategories
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Core.UserRole
   alias FirmowidWeb.Analysis.Components.AskAssistant
@@ -225,33 +226,15 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   defp review_groups(_assigns), do: []
 
   defp confirm_category(socket, group, category) do
-    previous = counterparty_rules(group, socket.assigns.ash_scope)
-
-    # Each of the counterparty's names gets the rule, so a period showing only one applies it too.
-    result =
-      Enum.reduce_while(group.names, nil, fn name, _result ->
-        %{
-          side: group.side,
-          counterparty_key: CategoryReview.key(name),
-          counterparty_name: name,
-          category: category,
-          suggested_category: group.suggestion,
-          suggestion_source: group.source
-        }
-        |> CounterpartyCategory.confirm(scope: socket.assigns.ash_scope)
-        |> case do
-          {:ok, rule} -> {:cont, {:ok, rule}}
-          error -> {:halt, error}
-        end
-      end)
-
-    # A corrected suggestion teaches the classifier, so its other suggestions are refreshed.
-    if category != group.suggestion, do: refresh_suggestions(socket)
+    scope = socket.assigns.ash_scope
+    previous = CounterpartyCategories.rules(group.side, group.names, scope)
+    years = years(socket.assigns.params.period)
+    result = CounterpartyCategories.confirm(group, category, years, scope)
 
     socket = load_review(socket)
 
     case result do
-      {:ok, _rule} ->
+      :ok ->
         token = Ecto.UUID.generate()
         # The undo needs the counterparty, not the entries the review kept with it.
         undo = %{group: Map.delete(group, :entries), category: category, previous: previous}
@@ -271,8 +254,8 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     previous = Map.new(previous, &{&1.counterparty_key, &1})
 
     result =
-      group
-      |> counterparty_rules(scope)
+      group.side
+      |> CounterpartyCategories.rules(group.names, scope)
       |> Enum.reduce_while(:ok, fn rule, :ok ->
         case restore_rule(rule, Map.get(previous, rule.counterparty_key), scope) do
           {:error, _} = error -> {:halt, error}
@@ -281,7 +264,8 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
       end)
 
     # The classifier learned from the undone correction, so it relearns without it.
-    if category != group.suggestion, do: refresh_suggestions(socket)
+    if category != group.suggestion,
+      do: CounterpartyCategories.refresh_suggestions(years(socket.assigns.params.period), scope)
 
     socket = load_review(socket)
 
@@ -308,18 +292,6 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
       :suggestion_source
     ])
     |> CounterpartyCategory.confirm(scope: scope)
-  end
-
-  # The owner's rules for the group's names, as one confirmation writes them.
-  defp counterparty_rules(group, scope) do
-    keys = MapSet.new(group.names, &CategoryReview.key/1)
-    rules = CounterpartyCategory.list!(scope: scope)
-    Enum.filter(rules, &(&1.side == group.side and &1.counterparty_key in keys))
-  end
-
-  defp refresh_suggestions(socket) do
-    for year <- years(socket.assigns.params.period),
-        do: Analysis.classify_categories_later(year, true, socket.assigns.ash_scope)
   end
 
   # Shown for 10 seconds, like the inbox's removal, so a mistaken click can still be

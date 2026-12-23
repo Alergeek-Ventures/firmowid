@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Analysis.CounterpartyCategory
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant
   alias Firmowid.Assistant.Conversation
@@ -24,10 +25,12 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Taxes
   alias Firmowid.Timetracker.LeaveRequest
@@ -1509,6 +1512,146 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(former.view, "#{former.id} [data-refusal]")
   end
 
+  test "a counterparty's category card shows the decision it replaces, and refuses one that saves nothing",
+       %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    today = LocalDate.today()
+
+    transfer = fn name, skip_invoicing? ->
+      Ash.Seed.seed!(
+        Transaction,
+        %{
+          bank_account_id: bank_account_fixture!(owner).id,
+          amount: Money.new!(:PLN, "-500.00"),
+          booking_date: today,
+          value_date: today,
+          creditor_name: name,
+          skip_invoicing: skip_invoicing?
+        },
+        tenant: owner.member.organization_id
+      )
+    end
+
+    transfer.("Acme Software", true)
+
+    confirm = fn name, category ->
+      open_plan(conn, owner, "confirm_counterparty_categories", %{
+        input: %{
+          categories: [%{side: "expenses", counterparty_name: name, category: category}]
+        }
+      })
+    end
+
+    first = confirm.("Acme Software", "software")
+    assert has_element?(first.view, first.id, "Acme Software · Koszty")
+    assert has_element?(first.view, "#{first.id} ins", "Oprogramowanie i IT")
+    assert has_element?(first.view, "#{first.id} button[phx-click='approve']:not([disabled])")
+
+    CounterpartyCategory.confirm_counterparties!(
+      [%{side: :expenses, counterparty_name: "Acme Software", category: :software}],
+      scope: Scope.new!(owner, owner.member.organization_id)
+    )
+
+    changed = confirm.("Acme Software", "marketing")
+    assert has_element?(changed.view, "#{changed.id} del", "Oprogramowanie i IT")
+    assert has_element?(changed.view, "#{changed.id} ins", "Marketing")
+
+    for {name, category} <- [
+          {"Acme Software", "software"},
+          {"Acme Software", "sales"},
+          {"Nieznana Firma", "software"}
+        ] do
+      refused = confirm.(name, category)
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]")
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
+
+    forgotten =
+      open_plan(conn, owner, "forget_counterparty_categories", %{
+        input: %{counterparties: [%{side: "expenses", counterparty_name: "Acme Software"}]}
+      })
+
+    assert has_element?(forgotten.view, "#{forgotten.id} del", "Oprogramowanie i IT")
+    assert has_element?(forgotten.view, "#{forgotten.id} ins", "Bez kategorii")
+
+    # A paid invoice under another name joins it by the tax number, so the decision lacks that name.
+    for name <- ["Acme Software", "Nowa Nazwa"] do
+      invoice =
+        Ash.Seed.seed!(CostInvoice, %{
+          seller: name,
+          seller_display_name: name,
+          seller_nip: "1234567890",
+          invoice_identifier: "FV/#{name}",
+          sale_date: today,
+          issue_date: today,
+          amount: Money.new!(:PLN, "-100.00"),
+          organization_id: owner.member.organization_id
+        })
+
+      Ash.Seed.seed!(CostInvoiceTransaction, %{
+        cost_invoice_id: invoice.id,
+        transaction_id: transfer.(name, false).id,
+        organization_id: owner.member.organization_id
+      })
+    end
+
+    renamed = confirm.("Acme Software", "software")
+    assert has_element?(renamed.view, renamed.id, "Nowa Nazwa · Koszty")
+    refute has_element?(renamed.view, renamed.id, "Acme Software")
+    assert has_element?(renamed.view, "#{renamed.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "an analysis category's card refuses a taken name and a project's category", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    project = Project.create!(%{name: "Sklep"}, scope: scope)
+    tag = TagDefinition.create_category!(%{name: "Szkolenia", overhead: false}, scope: scope)
+
+    added =
+      open_plan(conn, owner, "create_analysis_tag", %{input: %{name: "Marketing", overhead: true}})
+
+    assert has_element?(added.view, "#{added.id} ins", "Marketing")
+    assert has_element?(added.view, "#{added.id} ins", "Funkcja firmy")
+
+    overhead =
+      open_plan(conn, owner, "set_analysis_tag_overhead", %{id: tag.id, input: %{overhead: true}})
+
+    assert has_element?(overhead.view, overhead.id, "Szkolenia")
+    assert has_element?(overhead.view, "#{overhead.id} ins", "Funkcja firmy")
+
+    for {name, arguments} <- [
+          {"create_analysis_tag", %{input: %{name: "Sklep", overhead: false}}},
+          {"rename_analysis_tag", %{id: tag.id, input: %{name: "Sklep"}}},
+          {"rename_analysis_tag", %{id: tag.id, input: %{name: "Szkolenia"}}},
+          {"rename_analysis_tag", %{id: project.tag_definition_id, input: %{name: "Inny"}}}
+        ] do
+      refused = open_plan(conn, owner, name, arguments)
+      assert has_element?(refused.view, "#{refused.id} [data-refusal]")
+
+      refute has_element?(
+               refused.view,
+               "#{refused.id} button[phx-click='approve']:not([disabled])"
+             )
+    end
+
+    unknown =
+      open_plan(conn, owner, "rename_analysis_tag", %{
+        id: Ash.UUIDv7.generate(),
+        input: %{name: "Inny"}
+      })
+
+    assert has_element?(unknown.view, unknown.id)
+
+    refute has_element?(
+             unknown.view,
+             "#{unknown.id} button[phx-click='approve']:not([disabled])"
+           )
+  end
+
   # Opens the assistant on a conversation that waits for approval of one tool call.
   defp open_plan(conn, owner, name, arguments) do
     scope = Scope.new!(owner, owner.member.organization_id)
@@ -1569,7 +1712,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     |> Ash.Seed.seed!(%{
       organization_id: scope.tenant,
       seller_display_name: organization.name,
-      issue_date: Firmowid.LocalDate.today(),
+      issue_date: LocalDate.today(),
       sale_date: Date.utc_today(),
       due_date: Date.add(Date.utc_today(), 7),
       payment_method: :cash,

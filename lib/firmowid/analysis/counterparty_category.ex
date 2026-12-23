@@ -12,9 +12,11 @@ defmodule Firmowid.Analysis.CounterpartyCategory do
     authorizers: [Ash.Policy.Authorizer]
 
   alias Firmowid.Analysis.IndustryTemplate
+  alias Firmowid.Analysis.Services.CounterpartyCategories
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Resource
+  alias Firmowid.Scope
   alias Firmowid.Taxes.Changes.RecalculateForecasts
 
   require Resource
@@ -32,11 +34,18 @@ defmodule Firmowid.Analysis.CounterpartyCategory do
     define :list, action: :read
     define :confirm
     define :forget, action: :destroy
+    define :confirm_counterparties, args: [:categories]
+    define :forget_counterparties, args: [:counterparties]
   end
 
   actions do
-    # Destroying a rule undoes a confirmation, so the counterparty's suggestion applies again.
-    defaults [:read, :destroy]
+    defaults [:read]
+
+    destroy :destroy do
+      description "Undo a confirmation, so the counterparty's suggestion applies again."
+      primary? true
+      change RecalculateForecasts
+    end
 
     create :confirm do
       description "Confirm or change the category of a counterparty's income or expenses."
@@ -64,6 +73,67 @@ defmodule Firmowid.Analysis.CounterpartyCategory do
           else: {:error, field: :category, message: "is not a category of this side"}
       end
     end
+
+    # The next two take a counterparty as the analysis shows it, by any of its names, and act on all
+    # of them. Repeating either completes it, so neither needs a transaction.
+    action :confirm_counterparties do
+      description "Confirm the category of counterparties' income or expenses under every name they go by."
+
+      argument :categories, {:array, :map} do
+        allow_nil? false
+
+        constraints min_length: 1,
+                    items: [
+                      fields: [
+                        side: [
+                          type: :atom,
+                          constraints: [one_of: [:income, :expenses]],
+                          allow_nil?: false
+                        ],
+                        counterparty_name: [type: :string, allow_nil?: false],
+                        category: [
+                          type: :atom,
+                          constraints: [
+                            one_of:
+                              Enum.uniq(
+                                IndustryTemplate.all_categories(:expenses) ++
+                                  IndustryTemplate.all_categories(:income)
+                              )
+                          ],
+                          allow_nil?: false
+                        ]
+                      ]
+                    ]
+      end
+
+      run fn input, context ->
+        CounterpartyCategories.confirm_all(input.arguments.categories, scope(context))
+      end
+    end
+
+    action :forget_counterparties do
+      description "Withdraw the confirmed category of counterparties, so the analysis suggests one again."
+
+      argument :counterparties, {:array, :map} do
+        allow_nil? false
+
+        constraints min_length: 1,
+                    items: [
+                      fields: [
+                        side: [
+                          type: :atom,
+                          constraints: [one_of: [:income, :expenses]],
+                          allow_nil?: false
+                        ],
+                        counterparty_name: [type: :string, allow_nil?: false]
+                      ]
+                    ]
+      end
+
+      run fn input, context ->
+        CounterpartyCategories.forget_all(input.arguments.counterparties, scope(context))
+      end
+    end
   end
 
   policies do
@@ -85,6 +155,10 @@ defmodule Firmowid.Analysis.CounterpartyCategory do
     end
 
     policy action_type([:create, :destroy]) do
+      authorize_if {AtLeastRole, role: :accountant}
+    end
+
+    policy action([:confirm_counterparties, :forget_counterparties]) do
       authorize_if {AtLeastRole, role: :accountant}
     end
   end
@@ -124,4 +198,6 @@ defmodule Firmowid.Analysis.CounterpartyCategory do
   identities do
     identity :unique_counterparty, [:organization_id, :side, :counterparty_key]
   end
+
+  defp scope(context), do: %Scope{actor: context.actor, tenant: context.tenant}
 end

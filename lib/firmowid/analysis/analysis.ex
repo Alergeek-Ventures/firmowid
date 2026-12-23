@@ -88,6 +88,77 @@ defmodule Firmowid.Analysis do
       ]
     end
 
+    tool :confirm_counterparty_categories, CounterpartyCategory, :confirm_counterparties do
+      annotations title: "Confirm counterparty categories",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Confirm or change the industry category of counterparties when the user asks for it; pass all of them " <>
+                    "in one call. It decides every entry of the counterparty on that side, past and future, ahead of the " <>
+                    "classifier. Take side (section) and counterparty_name (counterparty) from list_analysis_entries of " <>
+                    "this or the last year. A category belongs to one side: sales, on_site, delivery, catering, store, " <>
+                    "online and other_income to income, the rest to expenses. To move one entry to a project, the " <>
+                    "company or taxes use set_analysis_entry_project_tags or set_analysis_entry_category. " <>
+                    "Requires at least the accountant role."
+    end
+
+    tool :forget_counterparty_categories, CounterpartyCategory, :forget_counterparties do
+      annotations title: "Withdraw confirmed counterparty categories",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Withdraw the category the user confirmed for counterparties, so the suggestion applies to their entries " <>
+                    "again. Take side and counterparty_name as for confirm_counterparty_categories; entries with a " <>
+                    "confirmed category have category_source owner. Requires at least the accountant role."
+    end
+
+    tool :create_analysis_tag, TagDefinition, :create_category do
+      annotations title: "Add an analysis category",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Add the organization's own analysis category, to assign to entries with " <>
+                    "set_analysis_entry_project_tags. overhead true makes it a company function (e.g. marketing, HR), " <>
+                    "whose shares count as company overhead. A project gets its category by itself: use create_project " <>
+                    "for one. Check list_analysis_tags first, since names are unique. Requires at least the accountant role."
+
+      select [:id, :name, :overhead]
+    end
+
+    tool :rename_analysis_tag, TagDefinition, :rename do
+      annotations title: "Rename an analysis category",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Rename the organization's own analysis category from list_analysis_tags; its entries keep it. A " <>
+                    "project's category is refused: rename the project with edit_project. Requires at least the " <>
+                    "accountant role."
+
+      select [:id, :name, :overhead]
+    end
+
+    tool :set_analysis_tag_overhead, TagDefinition, :set_overhead do
+      annotations title: "Set whether an analysis category is a company function",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Set overhead of a category from list_analysis_tags: true makes it a company function, whose shares " <>
+                    "count as company overhead in the whole analysis, also for past months; false makes it an " <>
+                    "ordinary category or project again. Requires at least the accountant role."
+
+      select [:id, :name, :overhead]
+    end
+
     tool :list_entity_tags, EntityTag, :list do
       annotations title: "List project and company tags of entries",
                   read_only_hint: true,

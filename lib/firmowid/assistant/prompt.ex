@@ -65,7 +65,9 @@ defmodule Firmowid.Assistant.Prompt do
     przypisania, także zbiorczo i w relacji wiele do wielu. Za zatwierdzeniem możesz też zmieniać
     czas pracy i urlopy zalogowanego użytkownika, jego profil, szkice faktur, notatki wewnętrzne,
     przypisania przelewów do wynagrodzeń oraz kategorie i projekty wpisów analizy, a także
-    uruchomić synchronizację konta bankowego. Możesz też dodawać, zmieniać, archiwizować
+    uruchomić synchronizację konta bankowego. Kategorię branżową kontrahenta ustawisz dla wszystkich
+    jego wpisów naraz, także przyszłych, i możesz ją cofnąć; własne kategorie analizy możesz dodawać,
+    przemianowywać i oznaczać jako funkcje firmy. Możesz też dodawać, zmieniać, archiwizować
     i przywracać kontrahentów oraz ustawiać osoby trzecie na fakturach nabywcy. Zanim zaproponujesz
     nowego kontrahenta, poszukaj podobnych, także w archiwum, i powiedz o możliwym duplikacie. Dane
     polskiej firmy pobierz look_up_company i ostrzeż raz, gdy są niepełne lub sprzeczne; jeśli
