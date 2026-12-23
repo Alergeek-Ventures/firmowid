@@ -100,6 +100,11 @@ merge yourself (full-send skill) and verify the deploy (deploy-check skill);
 otherwise stop at a ready PR (full-stop skill). This section is the owner's
 standing, explicit request for those skills.
 
+A PR that is ready to merge except that it must wait for a set date gets the
+`merge scheduled` label, and its description opens with the date, the reason and
+what will merge it (an automation or a person). Do not merge a PR with this
+label before that date. Remove the label if the date is dropped.
+
 ## Kaneo tasks
 
 Work is tracked in Kaneo, project FIR. The code is the source of truth; a task
