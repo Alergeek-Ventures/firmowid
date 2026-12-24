@@ -283,7 +283,9 @@ deploy.
   `priv/static/images/landing/` or `priv/static/llms.txt` takes the short CI
   path: the Markdown formatting check, the landing tests and the deploy, without
   Credo, Dialyzer, the Docker check and the full test suite. Any other file runs
-  every check, so keep code changes in a separate PR.
+  every check, so keep code changes in a separate PR. In the merge queue such a
+  pull request runs every check while a code change is queued ahead of it: its
+  green run merges that change too.
 - Format the Markdown with `oxfmt priv/guides`; CI and `mix check` reject
   unformatted guides.
 
