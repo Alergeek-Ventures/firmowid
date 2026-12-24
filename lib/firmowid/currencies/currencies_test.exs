@@ -91,7 +91,7 @@ defmodule Firmowid.Currencies.CurrenciesTest do
       eur_money = Money.new("EUR", Decimal.new("100"))
       {:ok, usd_money} = Money.to_currency(eur_money, "USD", rates)
 
-      assert Money.to_decimal(usd_money) == Decimal.new("50.0")
+      assert Decimal.equal?(Money.to_decimal(usd_money), "50.0")
     end
 
     test "Converter.normalize_amount_to_pln uses cached rates" do
