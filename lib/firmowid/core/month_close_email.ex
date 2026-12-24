@@ -58,7 +58,7 @@ defmodule Firmowid.Core.MonthCloseEmail do
   }
   @media only screen and (max-width: 640px) {
     .section-gap { padding-left: 12px !important; }
-    .person { display: block !important; margin-left: 0 !important; }
+    .person { display: block !important; margin-left: 0 !important; overflow: hidden; text-overflow: ellipsis; }
     .row-button { display: none !important; }
     .panel { padding: 12px !important; }
   }
@@ -660,9 +660,9 @@ defmodule Firmowid.Core.MonthCloseEmail do
           >
             <tr>
               <td
-                width="42"
+                width="30"
                 valign="middle"
-                style={"width:42px; padding:12px 0 12px #{if @inner, do: 12, else: 16}px; font-size:0; line-height:0;"}
+                style={"width:30px; padding:12px 12px 12px #{if @inner, do: 12, else: 16}px; font-size:0; line-height:0;"}
               >
                 <img
                   src={static_url("images/email/inbox/#{row.tile}.png")}
@@ -672,12 +672,16 @@ defmodule Firmowid.Core.MonthCloseEmail do
                   style="display:block; width:30px; height:20px; border:0;"
                 />
               </td>
-              <td valign="middle" style="padding:12px 12px 12px 0;">
-                <p class="ink" style={"margin:0; #{row_text()} font-weight:500; color:#{ink()};"}>
-                  {row.title}<span
+              <%!-- Takes the width the other cells leave, so that a long title is cut, not wrapped. --%>
+              <td valign="middle" style="width:100%; max-width:0; padding:12px 12px 12px 0;">
+                <p
+                  class="secondary"
+                  style={"margin:0; #{row_text()} color:#{secondary()}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"}
+                >
+                  <span class="ink" style={"font-weight:500; color:#{ink()};"}>{row.title}</span><span
                     :if={row.person}
-                    class="person secondary"
-                    style={"margin-left:12px; font-weight:400; color:#{secondary()};"}
+                    class="person"
+                    style="margin-left:12px;"
                   >{row.person}</span>
                 </p>
                 <p
