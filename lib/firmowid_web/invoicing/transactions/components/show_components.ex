@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
+  alias FirmowidWeb.Invoicing.Transactions.Components.DelegationComponents
   alias FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -193,6 +194,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :can_skip?, :boolean, default: false, doc: "whether the user may skip or restore matching"
   attr :invoice_suggestions, :list, default: []
   attr :salary_suggestions, :list, default: []
+  attr :delegation_suggestions, :list, default: []
   attr :salary_admin?, :boolean, default: false
   attr :gross_salary_amount, :any, default: nil
   attr :expected_salary_amount, :any, default: nil
@@ -215,6 +217,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       payout_variant={@payout_variant}
       admin?={@salary_admin?}
     />
+    """
+  end
+
+  defp matching_state(%{state: :delegation} = assigns) do
+    ~H"""
+    <DelegationComponents.matched transaction={@transaction} admin?={@salary_admin?} />
     """
   end
 
@@ -283,11 +291,19 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   end
 
   defp matching_state(assigns) do
-    assigns = assign(assigns, :salary_first?, assigns.salary_suggestions != [])
+    # The last panel carries the other options.
+    last_panel =
+      cond do
+        assigns.salary_suggestions != [] -> :salary
+        assigns.delegation_suggestions != [] -> :delegation
+        true -> :invoice
+      end
+
+    assigns = assign(assigns, :last_panel, last_panel)
 
     ~H"""
     <InvoicePage.panel
-      :if={@invoice_suggestions != [] or @salary_suggestions == []}
+      :if={@invoice_suggestions != [] or @last_panel == :invoice}
       id="transaction-matching"
       data-state="open"
       align="start"
@@ -302,9 +318,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         transaction={@transaction}
         suggestions={@invoice_suggestions}
       />
-      <.no_proposals :if={@invoice_suggestions == [] and @salary_suggestions == []} />
+      <.no_proposals :if={@invoice_suggestions == []} />
       <.options
-        :if={!@salary_first?}
+        :if={@last_panel == :invoice}
         transaction={@transaction}
         assistant?={@assistant?}
         can_skip?={@can_skip?}
@@ -312,6 +328,20 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
       </.options>
     </InvoicePage.panel>
+    <DelegationComponents.proposals
+      :if={@delegation_suggestions != []}
+      suggestions={@delegation_suggestions}
+      accent={accent(@transaction)}
+    >
+      <.options
+        :if={@last_panel == :delegation}
+        transaction={@transaction}
+        assistant?={@assistant?}
+        can_skip?={@can_skip?}
+      >
+        <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
+      </.options>
+    </DelegationComponents.proposals>
     <SalaryComponents.proposals :if={@salary_suggestions != []} suggestions={@salary_suggestions}>
       <.options
         transaction={@transaction}
@@ -532,9 +562,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   @doc "Whether the matching panel offers the `invoice_upload` slot in the transaction's state."
   @spec offers_invoice_upload?(Transaction.t()) :: boolean()
-  def offers_invoice_upload?(transaction), do: state(transaction) not in [:salary, :skipped]
+  def offers_invoice_upload?(transaction), do: state(transaction) not in [:salary, :delegation, :skipped]
 
   defp state(%Transaction{has_salary?: true}), do: :salary
+  defp state(%Transaction{has_delegation?: true}), do: :delegation
   defp state(%Transaction{reconciliation_status: :skipped}), do: :skipped
 
   defp state(%Transaction{reconciliation_status: :matched} = transaction) do

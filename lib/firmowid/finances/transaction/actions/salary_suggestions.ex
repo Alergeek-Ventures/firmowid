@@ -14,6 +14,7 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
   alias Firmowid.Core.Member
   alias Firmowid.Finances
   alias Firmowid.Finances.AccountNumber
+  alias Firmowid.Finances.PersonName
   alias Firmowid.Payroll
   alias Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates
   alias Firmowid.Scope
@@ -22,7 +23,6 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
   @minimum_tolerance Decimal.new(1000)
   @relative_tolerance Decimal.new("0.20")
   @lookback_months 6
-  @partial_name_similarity 0.9
   # Ranks above a full name match, which is 2.
   @same_account_rank 3
 
@@ -53,7 +53,7 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
     amount = transaction.amount |> Money.to_decimal() |> Decimal.abs()
 
     recipient = %{
-      name_parts: name_parts(transaction.creditor_name),
+      name_parts: PersonName.parts(transaction.creditor_name),
       account: AccountNumber.key(transaction.creditor_account),
       # Assigning a chosen salary re-checks it here, and a different account must not block that.
       chosen?: not is_nil(arguments[:salary_member_id] || arguments[:salary_user_id])
@@ -247,7 +247,7 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
   defp rank(member, recipient, within_tolerance?) do
     cond do
       account_match(member, recipient) == :same -> @same_account_rank
-      within_tolerance? -> name_match_rank(member.name, recipient.name_parts)
+      within_tolerance? -> PersonName.match_rank(member.name, recipient.name_parts)
       true -> nil
     end
   end
@@ -260,43 +260,5 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
       {_employee_account, %{chosen?: true}} -> :unknown
       {_employee_account, _recipient} -> :different
     end
-  end
-
-  defp name_match_rank(name, recipient_parts) do
-    employee_parts = name_parts(name)
-
-    cond do
-      employee_parts == [] or recipient_parts == [] ->
-        0
-
-      length(employee_parts) >= 2 and
-          MapSet.subset?(MapSet.new(employee_parts), MapSet.new(recipient_parts)) ->
-        2
-
-      Enum.any?(employee_parts, &(&1 in recipient_parts)) ->
-        1
-
-      true ->
-        similarity =
-          employee_parts
-          |> Enum.join(" ")
-          |> Akin.compare(Enum.join(recipient_parts, " "), algorithms: ["jaro_winkler"])
-          |> Map.fetch!(:jaro_winkler)
-
-        if similarity >= @partial_name_similarity, do: 1, else: 0
-    end
-  end
-
-  defp name_parts(nil), do: []
-
-  defp name_parts(name) do
-    name
-    |> AnyAscii.transliterate()
-    |> IO.iodata_to_binary()
-    |> String.downcase()
-    |> String.split(~r/[^a-z]+/, trim: true)
-    |> Enum.reject(&(String.length(&1) == 1))
-    |> Enum.uniq()
-    |> Enum.sort()
   end
 end

@@ -1,8 +1,10 @@
 defmodule Firmowid.Seeds.Delegations do
-  @moduledoc "Seeds example business-trip delegations for Kinga Nowak."
+  @moduledoc "Seeds example business-trip delegations for Kinga Nowak, with unmatched transfers that pay one."
 
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Delegations.DelegationExpense
+  alias Firmowid.Delegations.Settlement
+  alias Firmowid.Scope
   alias Firmowid.Seeds.Helpers
 
   @seed_actor %Firmowid.Core.User{
@@ -11,7 +13,7 @@ defmodule Firmowid.Seeds.Delegations do
   }
   @timezone "Europe/Warsaw"
 
-  def seed!(%{users: %{kira: kira}, bytecraft: bytecraft}) do
+  def seed!(%{users: %{kira: kira}, bytecraft: bytecraft, bank_accounts: %{pln: bank}}) do
     monday = next_monday()
     thursday = Date.add(monday, 3)
     friday = Date.add(monday, 4)
@@ -135,6 +137,45 @@ defmodule Firmowid.Seeds.Delegations do
         )
       ]
     })
+
+    seed_transfers!(submitted, kira, bytecraft, bank)
+  end
+
+  # One transfer per part of the trip: the advance and the settlement, here a return by the employee.
+  defp seed_transfers!(delegation, user, organization, bank) do
+    delegation = Ash.load!(delegation, :expenses, scope: Scope.new!(user, organization.id))
+    company = %{name: organization.name, account: bank.iban}
+    employee = %{name: user.member.name, account: nil}
+
+    for payment <- Settlement.payments(delegation) do
+      {debtor, creditor, amount} =
+        case payment.direction do
+          :expense -> {company, employee, Money.negate!(payment.amount)}
+          :income -> {employee, company, payment.amount}
+        end
+
+      {title, date} =
+        case payment.kind do
+          :advance -> {"zaliczka", Date.add(delegation.start_date, -3)}
+          :settlement -> {"rozliczenie", Helpers.today()}
+        end
+
+      Helpers.seed_transaction!(
+        %{
+          internal_transaction_id: "delegacja_#{payment.kind}",
+          debtor_name: debtor.name,
+          debtor_account: debtor.account,
+          creditor_name: creditor.name,
+          creditor_account: creditor.account,
+          amount: amount,
+          booking_date: date,
+          value_date: date,
+          remittance_information_unstructured: "#{delegation.title}, #{title}",
+          bank_account_id: bank.id
+        },
+        organization.id
+      )
+    end
   end
 
   defp seed_delegation!(

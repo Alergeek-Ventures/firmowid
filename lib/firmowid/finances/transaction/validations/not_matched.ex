@@ -1,5 +1,5 @@
 defmodule Firmowid.Finances.Transaction.Validations.NotMatched do
-  @moduledoc "Rejects changes to a transaction already linked to an invoice, a salary or an expected transaction."
+  @moduledoc "Rejects changes to a transaction already linked to an invoice, a salary, a business trip or an expected transaction."
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
 

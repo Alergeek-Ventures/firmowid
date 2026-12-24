@@ -54,11 +54,11 @@ defmodule Firmowid.Analysis do
                   open_world_hint: false
 
       description "List the entries behind the income and expense analysis for whole months, at most 12: " <>
-                    "sales invoices, cost invoices, standalone bank transactions and salary transfers. " <>
+                    "sales invoices, cost invoices, standalone bank transactions, salary and business trip transfers. " <>
                     "Each entry has its document amount and currency, the month it is counted in, and amount_pln " <>
                     "as counted in the totals (negative for expenses; nil when internal or zero, i.e. not counted). " <>
                     "category is the industry template category (e.g. payroll, software, premises, sales), nil while " <>
-                    "unclassified; category_source says who chose it: owner (confirmed), rule (salary, ZUS or tax " <>
+                    "unclassified; category_source says who chose it: owner (confirmed), rule (salary, business trip, ZUS or tax " <>
                     "payment) or classifier, with category_probability for the classifier's choice. " <>
                     "counterparty_nip and registered_activity (PKD from public registers) describe the counterparty. " <>
                     "allocation splits amount_pln exactly as the dashboard does between projects, shared_cost " <>
@@ -280,8 +280,8 @@ defmodule Firmowid.Analysis do
   Computes income, expenses, and net profit for a date range.
 
   Invoices are assigned to the month of sale (not issue). Only truly standalone
-  transactions (skipped AND not matched) and transfers pinned to a salary are
-  included to prevent double-counting. Transfers between the organization's own
+  transactions (skipped AND not matched) and transfers pinned to a salary or a
+  business trip are included to prevent double-counting. Transfers between the organization's own
   bank accounts are excluded.
 
   Transfers pinned to a salary are assigned to the salary month, not the
@@ -771,6 +771,7 @@ defmodule Firmowid.Analysis do
     cond do
       not Decimal.negative?(amount) -> nil
       Enum.any?(tags, &(&1.kind == :taxes)) -> :taxes
+      match?(%Transaction{delegation_id: id} when id != nil, entity) -> :transport
       true -> public_levy(entity)
     end
   end
@@ -922,6 +923,12 @@ defmodule Firmowid.Analysis do
       |> Finances.list_transactions!(scope: analysis_scope)
       |> Enum.reject(&OwnAccounts.transfer?(&1, own_accounts))
 
+    delegation_transactions =
+      Finances.list_transactions!(
+        %{date_from: date_from, date_to: date_to, delegation_assigned: true},
+        scope: analysis_scope
+      )
+
     salary_transactions =
       %{salary_assigned: true}
       |> Finances.list_transactions!(scope: analysis_scope)
@@ -932,7 +939,7 @@ defmodule Firmowid.Analysis do
     # Stored tags are read as the caller.
     %{
       transactions:
-        Ash.load!(skipped_transactions, [entity_tags: :tag_definition], scope: scope) ++
+        Ash.load!(skipped_transactions ++ delegation_transactions, [entity_tags: :tag_definition], scope: scope) ++
           Enum.map(salary_transactions, &%{&1 | entity_tags: Map.fetch!(salary_tags, &1.id)}),
       sales_invoices: Ash.load!(sales_invoices, [entity_tags: :tag_definition], scope: scope),
       cost_invoices: Ash.load!(cost_invoices, [entity_tags: :tag_definition], scope: scope)

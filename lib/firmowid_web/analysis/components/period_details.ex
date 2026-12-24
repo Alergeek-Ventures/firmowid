@@ -1276,6 +1276,9 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   end
 
   defp reason(%{status: :confirmed}), do: gettext("Your choice")
+
+  defp reason(%{source: :certain, suggestion: :transport}), do: gettext("Transfer for a business trip")
+
   defp reason(%{source: :certain}), do: gettext("Salary, ZUS or tax payment")
 
   defp reason(%{source: :jev, reason: [line | _]}), do: gettext("From the document: %{text}", text: line)

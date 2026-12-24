@@ -22,6 +22,7 @@ defmodule Firmowid.Taxes.Forecast.Documents do
           required(:sales_invoices) => [struct()],
           required(:cost_invoices) => [struct()],
           required(:salaries) => [struct()],
+          required(:delegations) => [struct()],
           required(:skipped_transactions) => [struct()],
           optional(atom()) => any()
         }
@@ -85,6 +86,10 @@ defmodule Firmowid.Taxes.Forecast.Documents do
         %{salary_assigned: true}
         |> Finances.list_transactions!(opts)
         |> Enum.filter(&(&1.salary_month in Date.range(two_years.date_from, two_years.date_to))),
+      delegations:
+        two_years
+        |> Map.put(:delegation_assigned, true)
+        |> Finances.list_transactions!(Keyword.put(opts, :load, [:signed_amount, :entity_tags])),
       skipped_transactions:
         two_years
         |> Map.merge(%{reconciliation: :skipped, salary_assigned: false})

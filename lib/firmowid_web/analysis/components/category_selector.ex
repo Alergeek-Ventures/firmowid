@@ -487,11 +487,11 @@ defmodule FirmowidWeb.Analysis.Components.CategorySelector do
   defp tag_color(_tag, colors), do: Map.fetch!(colors, :unassigned)
 
   @doc """
-  Whether the entry's categories may change: a skipped transaction other than a
-  salary (split by tracked time instead), or a skipped or paid invoice.
+  Whether the entry's categories may change: a transaction that is skipped or pays a
+  business trip, but no salary (split by tracked time instead), or a skipped or paid invoice.
   """
   @spec editable?(SalesInvoice.t() | CostInvoice.t() | Transaction.t()) :: boolean()
-  def editable?(%Transaction{} = row), do: row.skip_invoicing and is_nil(row.salary_month)
+  def editable?(%Transaction{} = row), do: (row.skip_invoicing or row.delegation_id != nil) and is_nil(row.salary_month)
 
   def editable?(row), do: row.skip_invoicing or row.transactions != []
 

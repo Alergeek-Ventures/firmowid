@@ -50,6 +50,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     :direction,
     :signed_amount,
     :has_salary?,
+    :has_delegation?,
     :reconciliation_status,
     :counterparty_display_name,
     # An expected payment, such as a tax forecast or an invoice paid on issue, fulfilled by this transaction.
@@ -152,6 +153,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             can_skip?={Ash.can?({Transaction, :set_skip_invoicing}, @current_user)}
             invoice_suggestions={@invoice_suggestions}
             salary_suggestions={@salary_suggestions}
+            delegation_suggestions={@delegation_suggestions}
             salary_admin?={@salary_admin?}
             gross_salary_amount={@gross_salary_amount}
             expected_salary_amount={@expected_salary_amount}
@@ -324,6 +326,38 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     end
   end
 
+  def handle_event("connect_delegation", %{"delegation_id" => delegation_id, "payment" => payment}, socket) do
+    result =
+      Finances.connect_transaction_delegation(
+        socket.assigns.transaction,
+        %{delegation_id: delegation_id, delegation_payment: payment},
+        scope: socket.assigns.ash_scope
+      )
+
+    case result do
+      {:ok, transaction} ->
+        {:noreply, assign_transaction(socket, reload_transaction(transaction.id, socket.assigns.ash_scope))}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to a business trip."))}
+    end
+  end
+
+  def handle_event("disconnect_delegation", _params, socket) do
+    case Finances.disconnect_transaction_delegation(socket.assigns.transaction, %{}, scope: socket.assigns.ash_scope) do
+      {:ok, transaction} ->
+        {:noreply, assign_transaction(socket, reload_transaction(transaction.id, socket.assigns.ash_scope))}
+
+      {:error, _error} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not unlink this transaction from the business trip.")
+         )}
+    end
+  end
+
   @impl true
   def handle_info(
         %Broadcast{payload: %Notification{resource: Transaction, data: %{id: id}}},
@@ -476,7 +510,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
   defp reload_transaction(id, scope) do
     Finances.get_transaction!(id,
-      load: [{:salary_member, [:user, :display_name]} | transaction_loads(id)],
+      load: [
+        {:salary_member, [:user, :display_name]},
+        {:delegation, [:expenses, member: [:user, :display_name]]}
+        | transaction_loads(id)
+      ],
       scope: scope
     )
   end
@@ -516,6 +554,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
     socket
     |> assign(:transaction, transaction)
+    |> assign(:delegation_suggestions, delegation_suggestions(socket, transaction))
     |> assign(:gross_salary_amount, if(salary, do: salary.monthly_amount))
     |> assign(:expected_salary_amount, if(estimate, do: estimate.amount))
     |> assign(:salary_payout_variant, if(estimate, do: estimate.variant))
@@ -526,4 +565,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     |> assign(:salary_suggestions, salary_suggestions)
     |> then(&if(&1.assigns.can_upload?, do: assign_upload_counts(&1), else: &1))
   end
+
+  defp delegation_suggestions(%{assigns: %{salary_admin?: true, ash_scope: scope}}, transaction),
+    do: Finances.suggest_transaction_delegations!(transaction.id, scope: scope)
+
+  defp delegation_suggestions(_socket, _transaction), do: []
 end

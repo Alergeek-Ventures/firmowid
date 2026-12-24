@@ -108,13 +108,15 @@ defmodule Firmowid.Finances do
                     "prefers ownership of the connected bank account over the imported sign, and an unmatched " <>
                     "zero or negative amount is an expense. creditor_name and creditor_account are the receiver, " <>
                     "debtor_name and debtor_account the sender; counterparty_name picks the name by direction. " <>
-                    "reconciliation_status matched means linked to a cost or sales invoice, a salary or an " <>
-                    "expected transaction; pending means unresolved; skipped means skip_invoicing excludes it " <>
+                    "reconciliation_status matched means linked to a cost or sales invoice, a salary, a business " <>
+                    "trip or an expected transaction; pending means unresolved; skipped means skip_invoicing excludes it " <>
                     "from matching. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
                     "expected_transactions_join_assoc hold one short join row per link, naming the linked record " <>
                     "in cost_invoice_id, sales_invoice_id and expected_transaction_id respectively, empty when " <>
                     "there is none. salary_month is the first day of the salary " <>
-                    "month this transfer pays, with has_salary? true when set. bank_account_id is the account " <>
+                    "month this transfer pays, with has_salary? true when set. delegation_id joins to " <>
+                    "list_delegations and delegation_payment says whether the transfer is that trip's advance or " <>
+                    "its settlement. bank_account_id is the account " <>
                     "the transfer appeared on and joins to list_bank_accounts. booking_date is the bank booking " <>
                     "date and inserted_at when Firmowid first saw it after a sync."
 
@@ -136,6 +138,8 @@ defmodule Firmowid.Finances do
         :salary_user_id,
         :salary_member_id,
         :salary_month,
+        :delegation_id,
+        :delegation_payment,
         :inserted_at,
         :updated_at
       ]
@@ -165,7 +169,7 @@ defmodule Firmowid.Finances do
       description "List the organization's synced bank transactions to find payments, answer questions and match " <>
                     "them with invoices or salaries. Amounts are signed: income positive, expenses negative; " <>
                     "direction tells which. reconciliation_status pending means unresolved, matched means linked to " <>
-                    "an invoice, a salary or an expected transaction, skipped means excluded from matching. " <>
+                    "an invoice, a salary, a business trip or an expected transaction, skipped means excluded from matching. " <>
                     "Use after/before keyset cursors with the same filters to navigate pages."
 
       action_parameters [:sort, :limit]
@@ -509,6 +513,13 @@ defmodule Firmowid.Finances do
       define :connect_transaction_salary, action: :connect_salary
       define :disconnect_transaction_salary, action: :disconnect_salary
       define :suggest_transaction_salaries, action: :salary_suggestions, args: [:transaction_id]
+      define :connect_transaction_delegation, action: :connect_delegation
+      define :disconnect_transaction_delegation, action: :disconnect_delegation
+
+      define :suggest_transaction_delegations,
+        action: :delegation_suggestions,
+        args: [:transaction_id]
+
       define :suggest_transaction_invoices, action: :invoice_suggestions, args: [:transaction_id]
     end
   end

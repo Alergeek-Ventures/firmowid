@@ -27,6 +27,9 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
       how many such invoices there are (corrections are separate documents with
       their own signed amounts);
     * transfers pinned to a salary, on the salary month;
+    * transfers pinned to a business trip, on their booking date; what an
+      employee returns from the advance lowers the cost, and one the user omitted
+      from the analysis or marked as a tax does not count;
     * skipped outgoing transfers on their booking date that the analysis put
       into a cost category other than taxes or `:other` (`categories`, by
       transaction id); `:other` is a catch-all for costs fitting no category,
@@ -59,6 +62,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
           sales_invoices: [struct()],
           cost_invoices: [struct()],
           salaries: [struct()],
+          delegations: [struct()],
           skipped_transactions: [struct()],
           categories: %{Ash.UUID.t() => atom()}
         }
@@ -73,6 +77,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
     Enum.flat_map(documents.sales_invoices, &revenue/1) ++
       Enum.flat_map(documents.cost_invoices, &invoice_cost(&1, organization.is_vat_payer)) ++
       Enum.flat_map(documents.salaries, &salary_cost/1) ++
+      (documents.delegations |> Enum.reject(&omitted?/1) |> Enum.flat_map(&delegation_cost/1)) ++
       for(
         transaction <- documents.skipped_transactions,
         revenue?(transaction, own_accounts, documents.categories),
@@ -139,6 +144,12 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
 
   defp salary_cost(transaction), do: transfer_cost(transaction, transaction.salary_month)
 
+  # An advance or a payout is negative, a returned advance positive.
+  defp delegation_cost(%{signed_amount: amount, booking_date: date}) do
+    cost = amount |> Money.to_decimal() |> Decimal.negate() |> to_pln(currency(amount), date)
+    entry(:cost, cost, date)
+  end
+
   defp transfer_cost(transaction, date), do: entry(:cost, transfer_pln(transaction), date)
 
   defp transfer_revenue(transaction) do
@@ -156,7 +167,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   defp revenue?(transaction, own_accounts, categories) do
     Money.positive?(transaction.amount) and
       not OwnAccounts.transfer?(transaction, own_accounts) and
-      not Enum.any?(transaction.entity_tags, &(&1.kind in [:internal, :taxes])) and
+      not omitted?(transaction) and
       not PublicOffices.tax_office?(transaction.debtor_name) and
       not PublicOffices.zus?(transaction.debtor_name) and
       Map.get(categories, transaction.id) in @revenue_categories
@@ -165,13 +176,15 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   defp cost?(transaction, legal_form, own_accounts, categories) do
     Money.negative?(transaction.amount) and
       not OwnAccounts.transfer?(transaction, own_accounts) and
-      not Enum.any?(transaction.entity_tags, &(&1.kind in [:internal, :taxes])) and
+      not omitted?(transaction) and
       case Analysis.public_levy(transaction) do
         nil -> cost_category?(Map.get(categories, transaction.id))
         :payroll -> legal_form == :limited_company
         :taxes -> false
       end
   end
+
+  defp omitted?(transaction), do: Enum.any?(transaction.entity_tags, &(&1.kind in [:internal, :taxes]))
 
   defp cost_category?(nil), do: false
   defp cost_category?(:taxes), do: false
