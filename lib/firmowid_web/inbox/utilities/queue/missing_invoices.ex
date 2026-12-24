@@ -165,7 +165,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
           primary?: false
         }
       ],
-      action: gettext("Add"),
+      action: pgettext("inbox action", "See"),
       href: InvoicingNavigation.transaction_show_path(transaction)
     }
   end

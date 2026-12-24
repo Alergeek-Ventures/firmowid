@@ -1646,12 +1646,6 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: lib/firmowid_web/development/views/inbox_scenarios.ex
-#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
-#, elixir-autogen, elixir-format
-msgid "Add"
-msgstr ""
-
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Add Firmowid to ChatGPT"
@@ -17079,6 +17073,13 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Security testing of the version operated by the Service Provider requires its prior consent. Vulnerabilities found should be reported to kontakt@firmowid.pl."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox action"
+msgid "See"
 msgstr ""
 
 #: lib/firmowid_web/assistant/views/index.ex
