@@ -73,6 +73,96 @@ jobs:
           force: "false"
           print-logs: false
 
+  # Coolify reports a finished deployment once its new container is up; until now nothing asked
+  # which commit production serves afterwards. This job asks production itself, from outside the
+  # tailnet (a GitHub-hosted runner, no secret). A sample is good when the sign-in page carries
+  # this commit, or a commit that contains it, as its release and /health answers healthy. The
+  # job passes on three good samples in a row, ten seconds apart. A bad sample starts the row
+  # again, and a bad sample later than five minutes into the job fails it. Waiting covers a short
+  # gap during the container switch, a Gotenberg deploy or the deploy of the next push. The job
+  # cannot tell a new container from an old one that already served this commit (a rerun, a
+  # manual run on an unchanged main), and the page and /health are separate requests.
+  verify:
+    name: Verify the live version
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      SITE: https://firmowid.pl
+      EXPECTED: ${{ github.sha }}
+    steps:
+      - name: Sample the release and /health of production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          declare -A relations=()
+          deadline=$((SECONDS + 300))
+          good=0
+          while :; do
+            problem=
+            relation=
+            live=
+            rm -f "$work/page" "$work/health"
+            # The root layout puts the running release on every page.
+            got=$(curl -sS --max-time 15 -o "$work/page" -w 'HTTP %{http_code}' "$SITE/zaloguj") || got="no answer"
+            if [ "$got" = "HTTP 200" ] && [[ $(< "$work/page") =~ data-sentry-release=\"([A-Za-z0-9._@+/-]{1,80})\" ]]; then
+              live=${BASH_REMATCH[1]}
+            fi
+            if [ -z "$live" ]; then
+              problem="the sign-in page carried no readable release ($got)"
+            elif [ "$live" = "$EXPECTED" ]; then
+              relation=identical
+            elif [[ ! $live =~ ^[0-9a-f]{40}$ ]]; then
+              problem="production serves release '$live', which is not a commit"
+            else
+              # "ahead" when the served commit contains this one; asked once per served commit.
+              # gh prints the body of a failed call too, so a failure must not be kept.
+              if [ -z "${relations[$live]:-}" ]; then
+                relations[$live]=$(timeout 30 gh api "repos/$GITHUB_REPOSITORY/compare/$EXPECTED...$live" --jq .status) || relations[$live]=
+              fi
+              relation=${relations[$live]//[^a-z]/}
+              case "$relation" in
+                identical | ahead) ;;
+                "") problem="production serves $live, and GitHub did not say how it stands to this commit" ;;
+                *) problem="production serves $live, which does not contain this commit (GitHub: $relation)" ;;
+              esac
+            fi
+            if [ -z "$problem" ]; then
+              # /health answers 502 with the same JSON when a check fails, so read the body either way.
+              got=$(curl -sS --max-time 15 -o "$work/health" -w 'HTTP %{http_code}' "$SITE/health") || got="no answer"
+              status=$(jq -r '.status // empty' "$work/health" 2> /dev/null) || status=
+              # Only plain words reach the log: a line break in a value could start a workflow command.
+              status=${status//[^A-Za-z0-9 _-]/}
+              status=${status:0:40}
+              if [ "$got" != "HTTP 200" ] || [ "$status" != healthy ]; then
+                failing=$(jq -r '[.checks | to_entries[] | select(.value.status != "ok") | .key] | join(", ")' "$work/health" 2> /dev/null) || failing=
+                failing=${failing//[^A-Za-z0-9 ,_-]/}
+                problem="/health: $got, status '${status:-unreadable}'${failing:+, failing checks: ${failing:0:100}}"
+              fi
+            fi
+            if [ -z "$problem" ]; then
+              good=$((good + 1))
+              echo "Good sample $good of 3: production serves $live ($relation) and /health is healthy."
+              [ "$good" -lt 3 ] || break
+            else
+              good=0
+              echo "After ${SECONDS}s: $problem."
+              [ "$SECONDS" -lt "$deadline" ] || break
+            fi
+            sleep 10
+          done
+          if [ "$good" -lt 3 ]; then
+            echo "This deploy is of $EXPECTED. Production gave no three good samples in a row: $problem." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Production gave no three good samples in a row. Last sample: $problem."
+            exit 1
+          fi
+          echo "This deploy is of $EXPECTED. Production serves $live ($relation) and /health was healthy in three samples in a row." | tee -a "$GITHUB_STEP_SUMMARY"
+
   # Announces the public pages this push changed once the application is deployed. It is a job of
   # this workflow so that it follows the deploy job alone: the Sentry release and the Gotenberg
   # deploy do not decide whether the pages are live, and can end much later. A manual deploy
