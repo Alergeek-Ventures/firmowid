@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-ARG BUILDER_IMAGE="hexpm/elixir:1.20.5-erlang-29.2-alpine-3.25.0@sha256:79f1f3a6f7230206772be0d15acae43b0492a0a3f2d3cdec054238616a267a34"
+ARG BUILDER_IMAGE="hexpm/elixir:1.20.5-erlang-29.2-alpine-3.25.1@sha256:61460c1b941dda3ccaeff97b7e0475d4ab612c6db8d3a36fa62209071605c721"
 ARG RUST_IMAGE="rust:1.99.1-alpine@sha256:44819b27be4c97b0e4d7203bd2e02c4820f97700211b6a37fb4c246a2de59383"
-ARG RUNNER_IMAGE="alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
+ARG RUNNER_IMAGE="alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
 
 # Builds the program that runs the assistant's scripts (Mix.Tasks.Compile.Script). Its Rust version
 # is the rust-version of native/script/Cargo.toml.
