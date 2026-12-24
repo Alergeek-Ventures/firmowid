@@ -6,7 +6,7 @@
 # Build: docker build -f deployment/Containerfile.gotenberg -t firmowid-gotenberg:latest .
 # Run:   docker run -p 3000:3000 firmowid-gotenberg:latest
 
-FROM docker.io/gotenberg/gotenberg:9.14.0-chromium@sha256:4d87a96aa26346e9b767239bff1827e01819fb34765e1c5c8ece1ede0d00bdd6
+FROM docker.io/gotenberg/gotenberg:9.15.0-chromium@sha256:348690131e32af789890be63937c78136a3769a95e5524e027df943223890e23
 
 # Keep Chromium warm from boot instead of starting on first conversion.
 ENV CHROMIUM_AUTO_START=true
