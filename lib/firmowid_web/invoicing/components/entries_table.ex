@@ -246,7 +246,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               // The server downloads the month on screen, so it hears of each new one.
               if (current && current.dataset.month !== this.month) {
                 this.month = current.dataset.month;
-                this.pushEvent("visible-month", {month: this.month});
+                // Without a callback, a push while disconnected is an unhandled rejection;
+                // `reconnected` sends the month again.
+                this.pushEvent("visible-month", {month: this.month}, () => {});
               }
             };
             this.onScroll = () => {
@@ -388,9 +390,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             this.restoreTo = window.scrollY;
             this.returning = true;
           },
-          // A reply lost with the connection would leave loading stuck.
+          // A reply lost with the connection would leave loading stuck, and the server, mounted
+          // anew, no longer knows the month on screen.
           reconnected() {
             this.loading = false;
+            this.month = null;
+            this.sync();
             this.observe();
           },
           destroyed() {
