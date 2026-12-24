@@ -41,6 +41,11 @@ gh run view <id> --json jobs -q '.jobs[] | select(.name | test("Deploy")) | .nam
 - **It was cancelled:** usually a newer push's deploy replaced it while it
   waited for the one before. That deploy builds the head of `main`, which
   contains your commit: check that run, then step 3.
+- **"Deploy production / Verify the live version" failed:** the deploy job
+  succeeded, but for five minutes production gave no three samples in a row in
+  which the sign-in page carried this commit, or one that contains it, and
+  `/health` was healthy. `gh run view <id> --log-failed` shows what every
+  failed sample saw. Do step 3 by hand to see whether the change is live.
 - **A Sentry release job under "Deploy production" still runs, failed or was
   cancelled:** the deploy does not wait for it. Until the release is finalized,
   frontend errors of that version reach Sentry without source maps. Rerun a
