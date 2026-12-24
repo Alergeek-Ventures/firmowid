@@ -12,9 +12,15 @@ on:
 permissions:
   contents: read
 
+# One release at a time, whichever workflow called this one: github.workflow is the caller's
+# name here, so it is not part of the group. A release in progress finishes even when a newer
+# push arrives, because its commit is being deployed beside it (deploy-production.yml). A
+# release still waiting is replaced by the one that arrives after it, normally a newer push's,
+# which is built sooner that way; if the replaced commit was deployed meanwhile, the frontend
+# errors of that version stay without source maps.
 concurrency:
-  group: sentry-release-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: sentry-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   translations:

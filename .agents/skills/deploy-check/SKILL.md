@@ -32,12 +32,21 @@ gh run view <id> --json jobs -q '.jobs[] | select(.name | test("Deploy")) | .nam
 ```
 
 - **"Deploy production / deploy" succeeded:** the app was deployed; go on.
-- **It failed, was skipped or cancelled:** the app was not deployed. Find the
-  cause with `gh run view <id> --log-failed`. If you cannot rerun the job, the
-  change goes out with the next merge to `main`; do not push empty commits
-  without the user's consent. The merge queue can merge several PRs at once,
-  so your commit may have no run of its own: then check the run of the newest
-  commit on `main`.
+- **It failed or was skipped:** the app was not deployed. Find the cause with
+  `gh run view <id> --log-failed`. If you cannot rerun the job, the change
+  goes out with the next merge to `main`; do not push empty commits without
+  the user's consent. The merge queue can merge several PRs at once, so your
+  commit may have no run of its own: then check the run of the newest commit
+  on `main`.
+- **It was cancelled:** usually a newer push's deploy replaced it while it
+  waited for the one before. That deploy builds the head of `main`, which
+  contains your commit: check that run, then step 3.
+- **A Sentry release job under "Deploy production" still runs, failed or was
+  cancelled:** the deploy does not wait for it. Until the release is finalized,
+  frontend errors of that version reach Sentry without source maps. Rerun a
+  failed or cancelled release only while its commit is still the head of
+  `main`; otherwise the next code deploy brings its own release. Say in the
+  report which of these happened.
 - **"Publish translation snapshot" failed** (an outage of the external
   signing service): "Deploy production" is skipped. The change goes out with
   the next merge; say so in the report.
@@ -91,9 +100,11 @@ deploy time:
 - `search_issues`: `environment:production firstSeen:>T` and
   `is:unresolved environment:production lastSeen:>T`;
 - when both are empty, also `search_errors` with `timestamp:>T`, and check
-  that the release is recorded as a deploy. A content-only deploy (see
-  "Guides, feature and help pages" in AGENTS.md) creates no Sentry release, so
-  skip that last check there.
+  that the release is recorded as a deploy. Skip that last check when no
+  release was created: after a content-only deploy (see "Guides, feature and
+  help pages" in AGENTS.md), and when the release job failed or was cancelled
+  in the run of the commit production runs (step 3). When that job has not
+  finished yet, check again once it has.
 
 Open every event and decide whether it relates to the modules the change
 touches; never judge by the title alone (`Ash.Error.Unknown` covers many

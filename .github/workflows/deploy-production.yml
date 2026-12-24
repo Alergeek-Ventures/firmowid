@@ -18,24 +18,29 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
 jobs:
+  # The release is built beside the deploy, not before it: its asset build takes about four
+  # minutes and waits for a big runner, and the deploy does not use its result (Coolify builds
+  # the image itself). Until the release is finalized, frontend errors of the new version reach
+  # Sentry without source maps; a failed release leaves them so until the next code deploy.
   # Content-only changes build the same assets as the previous deploy, so they skip the release
   # with its asset build. Frontend errors from such a deploy have no source maps in Sentry until
   # the next code deploy.
   sentry-release:
-    if: github.ref == 'refs/heads/main' && !inputs.content-only
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.content-only }}
     uses: ./.github/workflows/sentry-release.yml
     with:
       catalog-version: ${{ inputs.catalog-version }}
     secrets: inherit
 
   deploy:
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.sentry-release.result == 'success' || inputs.content-only) }}
-    needs: sentry-release
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    # One deploy of the application at a time. The group is on this job, not on the workflow,
+    # so that a release build waiting for its runner holds no deploy back. A deploy that waits
+    # is replaced by a newer one; Coolify builds the head of main either way.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     # Coolify's API is reachable only over the tailnet, and only from selenge's runners, so
     # the production deploy credentials run on a runner that shares a kernel with pull
     # request jobs. The job only calls Infisical and Coolify: a small runner is enough.
@@ -68,6 +73,16 @@ jobs:
           force: "false"
           print-logs: false
 
+  # Announces the public pages this push changed once the application is deployed. It is a job of
+  # this workflow so that it follows the deploy job alone: the Sentry release and the Gotenberg
+  # deploy do not decide whether the pages are live, and can end much later. A manual deploy
+  # announces nothing; IndexNow's own manual run submits every URL.
+  indexnow:
+    name: IndexNow
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.deploy.result == 'success' }}
+    needs: deploy
+    uses: ./.github/workflows/indexnow.yml
+
   # Gotenberg runs as its own Coolify application of the Docker Image type, pinned to the digest
   # of the image CI publishes from deployment/Containerfile.gotenberg. It must not receive the
   # application's secrets, so this job calls Coolify's API itself instead of the coolify-deploy
@@ -79,7 +94,12 @@ jobs:
     # Like the deploy above: only selenge's runners reach Coolify's API.
     runs-on: linux-secure-small-x64
     environment: production
-    # A stuck deployment would hold the deploy-production concurrency group, and later deploys.
+    # Its own group: in the application's group this job and the deploy above, which start
+    # together, would wait for each other, and the next run's deploy would replace whichever waits.
+    concurrency:
+      group: deploy-production-gotenberg
+      cancel-in-progress: false
+    # A stuck deployment would hold that group, and later Gotenberg deploys.
     timeout-minutes: 15
     permissions:
       contents: read
