@@ -391,11 +391,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             this.returning = true;
           },
           // A reply lost with the connection would leave loading stuck, and the server, mounted
-          // anew, no longer knows the month on screen.
+          // anew, no longer knows the month on screen. The rows are still to come, so it hears
+          // of the last one seen.
           reconnected() {
             this.loading = false;
-            this.month = null;
-            this.sync();
+            if (this.month) this.pushEvent("visible-month", {month: this.month}, () => {});
             this.observe();
           },
           destroyed() {
