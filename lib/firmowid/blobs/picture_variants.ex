@@ -11,6 +11,7 @@ defmodule Firmowid.Blobs.PictureVariants do
   """
 
   alias Firmowid.Blobs.Blob
+  alias Image.ICCProfile
 
   @widths [96, 256]
   @placeholder_width 8
@@ -70,8 +71,9 @@ defmodule Firmowid.Blobs.PictureVariants do
     # In sRGB a copy needs no color profile, which `strip_metadata` keeps and which can
     # outweigh the copy and the inline placeholder made from it.
     with {:ok, resized} <- Image.thumbnail(image, length, resize: :down),
-         {:ok, srgb} <- Image.to_colorspace(resized, :srgb) do
-      Image.write(srgb, :memory, @write_options)
+         {:ok, srgb} <- Image.to_colorspace(resized, :srgb),
+         {:ok, copy} <- ICCProfile.remove(srgb) do
+      Image.write(copy, :memory, @write_options)
     end
   end
 
