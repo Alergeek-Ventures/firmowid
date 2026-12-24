@@ -2,7 +2,9 @@ LiveToast 0.11.0: let LiveView own server-event listeners and keep flash-leave
 on its element, so destroyed hooks leave no global listeners behind. Pause a
 toast's dismiss timer while the tab is hidden, and on hover only for a mouse:
 on a touch screen :hover sticks where the last tap was, which kept a toast
-that appeared under the finger from ever leaving.
+that appeared under the finger from ever leaving. Call off a lost-connection
+notice still waiting for its delay once the page reconnects, or it would show
+afterwards and stay.
 Patch source and all shipped JS entrypoints. Drop stale upstream source-map
 references so asset builds map the patched JS rather than the original source.
 Remove this patch when an upstream release includes these fixes.
@@ -62,7 +64,34 @@ diff --git a/deps/live_toast/assets/js/live_toast/live_toast.ts b/deps/live_toas
    this.el.addEventListener('focusin', pause)
    this.el.addEventListener('mouseleave', resume)
    this.el.addEventListener('focusout', resume)
-@@ -446,13 +459,13 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
+@@ -418,9 +431,16 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
+         return
+       }
+ 
++      // Reconnecting before the delay runs out calls the notice off; while one waits, a
++      // further failed attempt does not start the delay again.
++      let errorTimer: number | undefined
+       this.el.addEventListener('show-error', async _event => {
++        if (errorTimer) return
+         const delayTime = Number.parseInt(this.el.dataset.delay || '0')
+-        await new Promise(resolve => setTimeout(resolve, delayTime))
++        await new Promise(resolve => {
++          errorTimer = window.setTimeout(resolve, delayTime)
++        })
++        errorTimer = undefined
+ 
+         // todo: in the future use this to execute the data-disconnected command
+         // https://elixirforum.com/t/can-we-use-liveview-js-commands-inside-a-hook/67324/8
+@@ -436,6 +456,8 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
+       })
+ 
+       this.el.addEventListener('hide-error', async _event => {
++        window.clearTimeout(errorTimer)
++        errorTimer = undefined
+         this.el.style.display = 'none'
+       })
+ 
+@@ -446,13 +468,13 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
          }
        }
  
@@ -79,7 +108,7 @@ diff --git a/deps/live_toast/assets/js/live_toast/live_toast.ts b/deps/live_toas
          if (event.target === this.el) {
            // animate this flash sliding out
            doAnimations.bind(this, duration, maxItems, this.el)()
-@@ -466,9 +479,7 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
+@@ -466,9 +488,7 @@ export function createLiveToastHook(duration = 6000, maxItems = 3) {
          await dismissToast.bind(this)(duration, maxItems)
        })
  
@@ -141,7 +170,31 @@ diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/pri
    this.el.addEventListener("focusin", pause);
    this.el.addEventListener("mouseleave", resume);
    this.el.addEventListener("focusout", resume);
-@@ -1008,12 +1021,12 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+@@ -994,13 +1007,22 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+         this.el.addEventListener(clientToastEvent, clientToastListener);
+         return;
+       }
++      // Reconnecting before the delay runs out calls the notice off; while one waits, a
++      // further failed attempt does not start the delay again.
++      let errorTimer;
+       this.el.addEventListener("show-error", async (_event) => {
++        if (errorTimer) return;
+         const delayTime = Number.parseInt(this.el.dataset.delay || "0");
+-        await new Promise((resolve) => setTimeout(resolve, delayTime));
++        await new Promise((resolve) => {
++          errorTimer = window.setTimeout(resolve, delayTime);
++        });
++        errorTimer = undefined;
+         this.el.removeAttribute("hidden");
+         this.el.style.display = "flex";
+       });
+       this.el.addEventListener("hide-error", async (_event) => {
++        window.clearTimeout(errorTimer);
++        errorTimer = undefined;
+         this.el.style.display = "none";
+       });
+       if (["server-error", "client-error"].includes(this.el.id)) {
+@@ -1008,12 +1030,12 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
            return;
          }
        }
@@ -157,7 +210,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/pri
          if (event.target === this.el) {
            doAnimations.bind(this, duration, maxItems, this.el)();
            await animateOut.bind(this)();
-@@ -1023,8 +1036,7 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+@@ -1023,8 +1045,7 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
          event.stopPropagation();
          await dismissToast.bind(this)(duration, maxItems);
        });
@@ -167,7 +220,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.esm.js b/deps/live_toast/pri
          const id = detail.id || `toast-${detail.uuid}`;
          if (id === this.el.id) {
            await dismissToast.bind(this)(duration, maxItems);
-@@ -1059,4 +1071,3 @@ export {
+@@ -1059,4 +1080,3 @@ export {
    addToast,
    createLiveToastHook
  };
@@ -223,7 +276,31 @@ diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/pri
    this.el.addEventListener("focusin", pause);
    this.el.addEventListener("mouseleave", resume);
    this.el.addEventListener("focusout", resume);
-@@ -1022,12 +1035,12 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+@@ -1008,13 +1021,22 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+         this.el.addEventListener(clientToastEvent, clientToastListener);
+         return;
+       }
++      // Reconnecting before the delay runs out calls the notice off; while one waits, a
++      // further failed attempt does not start the delay again.
++      let errorTimer;
+       this.el.addEventListener("show-error", async (_event) => {
++        if (errorTimer) return;
+         const delayTime = Number.parseInt(this.el.dataset.delay || "0");
+-        await new Promise((resolve) => setTimeout(resolve, delayTime));
++        await new Promise((resolve) => {
++          errorTimer = window.setTimeout(resolve, delayTime);
++        });
++        errorTimer = undefined;
+         this.el.removeAttribute("hidden");
+         this.el.style.display = "flex";
+       });
+       this.el.addEventListener("hide-error", async (_event) => {
++        window.clearTimeout(errorTimer);
++        errorTimer = undefined;
+         this.el.style.display = "none";
+       });
+       if (["server-error", "client-error"].includes(this.el.id)) {
+@@ -1022,12 +1044,12 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
            return;
          }
        }
@@ -239,7 +316,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/pri
          if (event.target === this.el) {
            doAnimations.bind(this, duration, maxItems, this.el)();
            await animateOut.bind(this)();
-@@ -1037,8 +1050,7 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+@@ -1037,8 +1059,7 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
          event.stopPropagation();
          await dismissToast.bind(this)(duration, maxItems);
        });
@@ -249,7 +326,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.cjs.js b/deps/live_toast/pri
          const id = detail.id || `toast-${detail.uuid}`;
          if (id === this.el.id) {
            await dismissToast.bind(this)(duration, maxItems);
-@@ -1069,4 +1081,3 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
+@@ -1069,4 +1090,3 @@ function createLiveToastHook(duration = 6e3, maxItems = 3) {
      }
    };
  }
@@ -305,7 +382,31 @@ diff --git a/deps/live_toast/priv/static/live_toast.js b/deps/live_toast/priv/st
      this.el.addEventListener("focusin", pause);
      this.el.addEventListener("mouseleave", resume);
      this.el.addEventListener("focusout", resume);
-@@ -1051,12 +1064,12 @@ var LiveMotion = (() => {
+@@ -1037,13 +1050,22 @@ var LiveMotion = (() => {
+           this.el.addEventListener(clientToastEvent, clientToastListener);
+           return;
+         }
++        // Reconnecting before the delay runs out calls the notice off; while one waits, a
++        // further failed attempt does not start the delay again.
++        let errorTimer;
+         this.el.addEventListener("show-error", (_event) => __async(this, null, function* () {
++          if (errorTimer) return;
+           const delayTime = Number.parseInt(this.el.dataset.delay || "0");
+-          yield new Promise((resolve) => setTimeout(resolve, delayTime));
++          yield new Promise((resolve) => {
++            errorTimer = window.setTimeout(resolve, delayTime);
++          });
++          errorTimer = undefined;
+           this.el.removeAttribute("hidden");
+           this.el.style.display = "flex";
+         }));
+         this.el.addEventListener("hide-error", (_event) => __async(this, null, function* () {
++          window.clearTimeout(errorTimer);
++          errorTimer = undefined;
+           this.el.style.display = "none";
+         }));
+         if (["server-error", "client-error"].includes(this.el.id)) {
+@@ -1051,12 +1073,12 @@ var LiveMotion = (() => {
              return;
            }
          }
@@ -321,7 +422,7 @@ diff --git a/deps/live_toast/priv/static/live_toast.js b/deps/live_toast/priv/st
            if (event.target === this.el) {
              doAnimations.bind(this, duration, maxItems, this.el)();
              yield animateOut.bind(this)();
-@@ -1066,8 +1079,7 @@ var LiveMotion = (() => {
+@@ -1066,8 +1088,7 @@ var LiveMotion = (() => {
            event.stopPropagation();
            yield dismissToast.bind(this)(duration, maxItems);
          }));
