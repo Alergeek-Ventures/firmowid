@@ -123,7 +123,7 @@ defmodule Firmowid.MixProject do
       {:ex_cldr_dates_times, "~> 2.5"},
       {:ex_cldr_territories, "~> 2.11"},
       {:ash_money, "~> 0.2.6"},
-      {:ex_money, "~> 6.4.0"},
+      {:ex_money, "~> 6.5.0"},
       {:ex_money_sql, "~> 2.2.0"},
       {:req, "~> 0.7.3", override: true},
       {:req_s3, "~> 0.2.3"},
@@ -158,7 +158,7 @@ defmodule Firmowid.MixProject do
       # Ash already requires it in every environment, so `only: :test` would diverge.
       {:stream_data, "~> 1.4"},
       {:openai_ex, "~> 0.10.0"},
-      {:req_llm, "~> 1.32.0"},
+      {:req_llm, "~> 1.33.0"},
       {:live_debugger, "~> 1.0", only: [:dev], runtime: Mix.env() == :dev},
       {:oban_web, "~> 2.11"},
       {:igniter, "~> 0.5", only: [:dev]},
