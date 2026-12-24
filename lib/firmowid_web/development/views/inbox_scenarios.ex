@@ -1021,7 +1021,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
           primary?: false
         }
       ],
-      action: gettext("Add"),
+      action: pgettext("inbox action", "See"),
       href: "#"
     }
   end
