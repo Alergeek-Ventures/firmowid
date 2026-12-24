@@ -978,9 +978,9 @@ jobs:
   # changes job's docker-cache output); a source-only push leaves those layers untouched
   # and cached. Content-only changes skip it: content cannot break the image build, and
   # Coolify builds the deployed image itself.
-  # Pull requests skip it too, and the merge queue checks the image before merging: on
-  # 2026-12-14 the pull request builds took 6.4 of the 50 busy-hours (13-18 UTC) on the
-  # selenge runners, whose CPU is the bottleneck then. The skipped required check passes.
+  # Pull requests skip it too, and the merge queue checks the image before merging. The skip
+  # was introduced while this build ran on the selenge runners: on 2026-12-14 the pull request
+  # builds took 6.4 of the 50 busy-hours (13-18 UTC) there. The skipped required check passes.
   docker:
     name: Docker image build
     if: >-
@@ -988,7 +988,10 @@ jobs:
           github.event_name != 'pull_request' &&
           (github.event_name != 'push' || needs.changes.outputs.docker-cache == 'true') }}
     needs: [changes, translations]
-    runs-on: linux-secure-big-x64
+    # A GitHub-hosted runner: the build needs no devenv, no runner build cache and no secret,
+    # and reads its layers from GitHub's cache (type=gha). On selenge it held a big runner that
+    # the test and Dialyzer jobs wait for on busy days.
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1004,7 +1007,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver: docker-container
-          # The runner container is deleted after the job; do not wait to remove the builder.
+          # GitHub-hosted runners are ephemeral; do not wait to remove the builder.
           cleanup: false
 
       - name: Build image

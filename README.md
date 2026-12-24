@@ -679,8 +679,8 @@ Cache eksportuje tylko `main`, a merge queue go tylko odczytuje. Na `main` job d
 tylko, gdy push zmienił wejścia warstw zależności (Containerfile.app, `.dockerignore`,
 `mix.exs`/`mix.lock`, `config/config.exs`/`config/prod.exs`, `native/script/**` oraz
 manifesty npm z `assets/`); pozostałe pushe zostawiają te warstwy w cache bez przebudowy.
-PR-y pomijają ten job,
-więc obraz sprawdza dopiero merge queue: odciąża to współdzielone runnery `selenge`. Kosztowne `mix deps.compile` jest wykonywane przed
+Job działa na runnerze GitHuba (`ubuntu-latest`), nie na współdzielonych runnerach `selenge`.
+PR-y go pomijają, więc obraz sprawdza dopiero merge queue. Kosztowne `mix deps.compile` jest wykonywane przed
 kopiowaniem źródeł npm i assetów; `npm ci` zależy tylko od manifestów. Pełne
 źródła assetów są kopiowane po `mix compile`, przed budowaniem assetów.
 
