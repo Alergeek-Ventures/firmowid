@@ -923,8 +923,10 @@ jobs:
       # the host makes the clone the cache every later job restores,
       # but only after checking the OIDC token: GitHub signs it for a push to main of this
       # repository, which pull requests and the merge queue cannot obtain.
+      # A clone the setup step could not write to is left as it is, so that this job does not
+      # fail while removing it.
       - name: Commit main's build to the runner's build cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.setup.outputs.build-cache-unwritable != 'true'
         env:
           IDENTITY: ${{ steps.setup.outputs.build-cache-identity }}
           GH_TOKEN: ${{ github.token }}

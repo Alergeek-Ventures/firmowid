@@ -29,6 +29,9 @@ outputs:
   build-cache-hit:
     description: "Whether the runner's build cache matched that identity and was used"
     value: ${{ steps.runner-cache.outputs.hit }}
+  build-cache-unwritable:
+    description: "Whether the runner's build cache matched that identity but the job cannot create files in it"
+    value: ${{ steps.runner-cache.outputs.unwritable }}
   otp-version:
     description: "Exact OTP version devenv provides"
     value: ${{ steps.beam.outputs.otp-version }}
@@ -118,6 +121,18 @@ runs:
         echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
         dir=/cache/firmowid
         if [ "$CACHE_KEY" = v2 ] && [ -f "$dir/IDENTITY" ] && [ "$(cat "$dir/IDENTITY")" = "$IDENTITY" ]; then
+          # The job creates files in deps, _build and hex of the clone. On 2026-12-24 three arm64
+          # jobs could read theirs, but Hex could not create a file in hex (eacces): `mix deps.get`
+          # failed and the merge queue removed two pull requests. This setup does not use such a
+          # clone, and the job that commits main's build leaves it as it is.
+          for part in deps _build hex; do
+            probe=$dir/$part/.write-probe
+            if ! error=$({ : > "$probe" && rm -f "$probe"; } 2>&1); then
+              echo "unwritable=true" >> "$GITHUB_OUTPUT"
+              echo "::warning title=Runner build cache not writable::${error##*: } in $part (job uid $(id -u); $(stat -c 'owner %u:%g, mode %A' "$dir/$part" 2>&1); cache of main $(cat "$dir/COMMIT" 2>&1)). Falling back to the GitHub cache, which may hold nothing for this architecture."
+              exit 0
+            fi
+          done
           mkdir deps && sudo mount --bind "$dir/deps" deps
           printf '%s\n' "MIX_BUILD_ROOT=$dir/_build" "HEX_HOME=$dir/hex" >> "$GITHUB_ENV"
           echo "hit=true" >> "$GITHUB_OUTPUT"
