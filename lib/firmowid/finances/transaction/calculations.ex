@@ -11,7 +11,7 @@ defmodule Firmowid.Finances.Transaction.Calculations do
               expr(
                 cond do
                   exists(cost_invoices, true) or exists(sales_invoices, true) or has_salary? or
-                      exists(expected_transactions, true) ->
+                    has_delegation? or exists(expected_transactions, true) ->
                     :matched
 
                   skip_invoicing == true ->
@@ -24,8 +24,8 @@ defmodule Firmowid.Finances.Transaction.Calculations do
       public? true
       constraints one_of: [:pending, :matched, :skipped]
 
-      description "Transaction reconciliation state derived from invoice, salary or expected transaction links " <>
-                    "and the skip flag."
+      description "Transaction reconciliation state derived from invoice, salary, business trip or expected " <>
+                    "transaction links and the skip flag."
     end
 
     calculate :invoice_matchable?,
@@ -49,6 +49,11 @@ defmodule Firmowid.Finances.Transaction.Calculations do
 
       description "Whether the transaction is settled by a monthly salary assignment. " <>
                     "It stays so when the employee's account is deleted."
+    end
+
+    calculate :has_delegation?, :boolean, expr(not is_nil(delegation_id)) do
+      public? true
+      description "Whether the transaction pays a business trip's advance or settlement."
     end
 
     calculate :date, :date, expr(booking_date)

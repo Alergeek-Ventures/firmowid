@@ -21,12 +21,16 @@ defmodule FirmowidWeb.Management.Views.Delegation do
   alias Firmowid.Core
   alias Firmowid.Delegations
   alias Firmowid.Delegations.CommandUpload
+  alias Firmowid.Delegations.Settlement
+  alias Firmowid.Finances
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Payroll
+  alias Firmowid.TimeFormatter
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
   alias FirmowidWeb.Delegations.Utilities.SettlementDocument
   alias FirmowidWeb.Infrastructure.Components.SignatureCheck
   alias FirmowidWeb.Infrastructure.Utilities.ElectronicSignature
+  alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Management.Components.DelegationOrderPdf
   alias FirmowidWeb.Management.Utilities.Navigation
 
@@ -96,6 +100,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
            |> assign(:current_advance_amount, delegation.advance_amount)
            |> assign(:billing_month, delegation.billing_month)
            |> assign(:document, document)
+           |> assign(:transfers, transfers(document, scope))
            |> assign(:return_form, to_form(%{"reason" => ""}, as: :settlement_return))
            |> assign(:page_title, page_title(document))}
         else
@@ -388,6 +393,33 @@ defmodule FirmowidWeb.Management.Views.Delegation do
                   url={blob.url}
                 />
               </div>
+            </div>
+            <%!-- TODO(design-review): now the transfers close the summary card; alternative: their own card. --%>
+            <div
+              :if={@transfers != []}
+              id="delegation-transfers"
+              class="mt-5 border-t border-grey-100 pt-5"
+            >
+              <h3 class="role-subsection">{pgettext("business trip transfer", "Transfers")}</h3>
+              <dl class="mt-3 space-y-3 text-sm">
+                <div :for={{kind, transaction} <- @transfers} class="flex justify-between gap-4">
+                  <dt>{transfer_label(kind)}</dt>
+                  <dd :if={transaction}>
+                    <.link
+                      kind="text"
+                      size="small"
+                      navigate={InvoicingNavigation.transaction_show_path(transaction, nil)}
+                    >
+                      {TimeFormatter.format_date(transaction.booking_date)} · {Money.abs(
+                        transaction.amount
+                      )}
+                    </.link>
+                  </dd>
+                  <dd :if={!transaction} class="role-secondary">
+                    {pgettext("business trip transfer", "Not matched yet")}
+                  </dd>
+                </div>
+              </dl>
             </div>
           </.settlement_summary>
 
@@ -751,6 +783,26 @@ defmodule FirmowidWeb.Management.Views.Delegation do
   end
 
   defp settlement_document(_delegation, _scope), do: nil
+
+  # The transfers the trip calls for, each with the bank transaction matched to it. One matched before
+  # a returned settlement changed the amounts stays listed.
+  defp transfers(nil, _scope), do: []
+
+  defp transfers(%{delegation: delegation}, scope) do
+    matched =
+      %{delegation_id: delegation.id}
+      |> Finances.list_transactions!(scope: scope)
+      |> Map.new(&{&1.delegation_payment, &1})
+
+    expected = Enum.map(Settlement.payments(delegation), & &1.kind)
+
+    for kind <- [:advance, :settlement],
+        kind in expected or is_map_key(matched, kind),
+        do: {kind, matched[kind]}
+  end
+
+  defp transfer_label(:advance), do: gettext("Advance")
+  defp transfer_label(:settlement), do: pgettext("business trip transfer", "Settlement")
 
   defp page_title(nil), do: gettext("Business trip order")
   defp page_title(_document), do: gettext("Business trip settlement")

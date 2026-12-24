@@ -3,7 +3,7 @@ defmodule FirmowidWeb.Delegations.Utilities.SettlementPresentation do
 
   use Gettext, backend: Firmowid.Gettext
 
-  alias Firmowid.Delegations.PerDiem
+  alias Firmowid.Delegations.Settlement
   alias Firmowid.TimeFormatter
 
   @type expense_kind :: :transport | :accommodation | :other
@@ -11,29 +11,9 @@ defmodule FirmowidWeb.Delegations.Utilities.SettlementPresentation do
   @spec expenses_for([map()], expense_kind()) :: [map()]
   def expenses_for(expenses, kind), do: Enum.filter(expenses, &(&1.kind == kind))
 
-  @spec sum([map()]) :: Money.t() | nil
-  def sum(expenses) do
-    amounts = Enum.map(expenses, &settlement_amount/1)
-
-    if Enum.all?(amounts, &(Money.to_currency_code(&1) == :PLN)) do
-      Enum.reduce(amounts, Money.new(:PLN, 0), &Money.add!/2)
-    end
-  end
-
-  @doc "Adds the per diem and lump sums to the expenses, while both totals are known."
-  @spec total([map()], PerDiem.t() | nil) :: Money.t() | nil
-  def total(expenses, per_diem) do
-    case {sum(expenses), per_diem} do
-      {nil, _per_diem} -> nil
-      {expenses_total, nil} -> expenses_total
-      {expenses_total, per_diem} -> Money.add!(expenses_total, per_diem.total)
-    end
-  end
-
-  @doc "Returns the amount used in the delegation settlement summary."
-  @spec settlement_amount(map()) :: Money.t()
-  def settlement_amount(%{settlement_amount: %Money{} = amount}), do: amount
-  def settlement_amount(expense), do: expense.expense_amount
+  defdelegate sum(expenses), to: Settlement
+  defdelegate total(expenses, per_diem), to: Settlement
+  defdelegate settlement_amount(expense), to: Settlement
 
   @spec settlement_balance(Money.t() | nil, Money.t()) :: {String.t(), Money.t() | nil}
   def settlement_balance(nil, _advance), do: {gettext("Amount due"), nil}

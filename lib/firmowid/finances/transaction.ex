@@ -6,6 +6,7 @@ defmodule Firmowid.Finances.Transaction do
     notifiers: [Ash.Notifier.PubSub],
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     fragments: [
+      Firmowid.Finances.Transaction.Assignments,
       Firmowid.Finances.Transaction.Policies,
       Firmowid.Finances.Transaction.Calculations
     ]
@@ -31,6 +32,8 @@ defmodule Firmowid.Finances.Transaction do
       reference :salary_user, on_delete: :nilify
       # The person is the membership, which outlives the account.
       reference :salary_member, on_delete: :nilify
+      # Only a cancelled trip can be deleted; its transfer then waits for matching again.
+      reference :delegation, on_delete: :nilify
     end
 
     custom_statements do
@@ -95,10 +98,15 @@ defmodule Firmowid.Finances.Transaction do
 
       argument :salary_assigned, :boolean, description: "Whether the transfer is assigned to a monthly salary."
 
+      argument :delegation_id, :uuid, description: "Only transfers assigned to this business trip."
+
+      argument :delegation_assigned, :boolean,
+        description: "Whether the transfer pays a business trip's advance or settlement."
+
       argument :reconciliation, :atom do
         constraints one_of: [:matched, :skipped, :pending]
 
-        description "matched is linked to an invoice or a monthly salary, pending is unresolved, " <>
+        description "matched is linked to an invoice, a monthly salary or a business trip, pending is unresolved, " <>
                       "skipped is excluded from matching."
       end
 
@@ -124,6 +132,14 @@ defmodule Firmowid.Finances.Transaction do
 
       prepare build(filter: expr(not has_salary?)) do
         where argument_equals(:salary_assigned, false)
+      end
+
+      prepare build(filter: expr(delegation_id == ^arg(:delegation_id))) do
+        where present(:delegation_id)
+      end
+
+      prepare build(filter: expr(has_delegation? == ^arg(:delegation_assigned))) do
+        where present(:delegation_assigned)
       end
 
       prepare build(filter: expr(booking_date >= ^arg(:date_from))) do
@@ -212,26 +228,6 @@ defmodule Firmowid.Finances.Transaction do
       validate NotMatched
       change set_attribute(:skip_invoicing, false)
       change filter(expr(reconciliation_status != :matched))
-      change RecalculateForecasts
-    end
-
-    update :connect_salary do
-      description "Manually assign an outgoing transaction to one employee's salary month."
-      accept [:salary_user_id, :salary_member_id, :salary_month]
-      require_attributes [:salary_month]
-      require_atomic? false
-
-      change get_and_lock_for_update()
-      change Firmowid.Finances.Changes.ConnectSalary
-      change RecalculateForecasts
-    end
-
-    update :disconnect_salary do
-      description "Remove a monthly salary assignment without changing the bank transaction."
-      accept []
-      change set_attribute(:salary_user_id, nil)
-      change set_attribute(:salary_member_id, nil)
-      change set_attribute(:salary_month, nil)
       change RecalculateForecasts
     end
 

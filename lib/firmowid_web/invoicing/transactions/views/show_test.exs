@@ -8,8 +8,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Analysis
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Core
   alias Firmowid.Core.Member
+  alias Firmowid.Delegations.Delegation
+  alias Firmowid.Delegations.DelegationExpense
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -20,6 +24,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
+  alias Firmowid.Taxes.Forecast.Documents
   alias Firmowid.Timetracker.HoursRecord
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
@@ -76,6 +81,107 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
     assert gross == Money.new!(:PLN, 10_000)
     assert Enum.map(estimates, & &1.variant) == [:uz_health, :uz_social]
+  end
+
+  test "matches the advance and the returned rest of a business trip, which stay costs", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    employee = user_in_org_fixture(scope.tenant, %{role: :employee})
+    member = Ash.Seed.update!(employee.member, %{name: "Jan Kowalski"})
+
+    trip = delegation_fixture!(member, %{status: :complete, advance_amount: Money.new(:PLN, 500)})
+    # A trip of the same person whose settlement is still being prepared expects only its advance.
+    open =
+      delegation_fixture!(member, %{status: :in_progress, advance_amount: Money.new(:PLN, 600)})
+
+    advance =
+      transaction_fixture!(admin, %{creditor_name: "KOWALSKI JAN", amount: Money.new(:PLN, -500)})
+
+    returned =
+      transaction_fixture!(admin, %{
+        creditor_name: "Firmowid Sp. z o.o.",
+        debtor_name: "Jan Kowalski",
+        amount: Money.new(:PLN, 80),
+        booking_date: ~D[2026-01-20]
+      })
+
+    salary =
+      transaction_fixture!(admin, %{creditor_name: "Jan Kowalski", amount: Money.new(:PLN, -8000)})
+
+    namesake =
+      transaction_fixture!(admin, %{creditor_name: "Jan Nowak", amount: Money.new(:PLN, -100)})
+
+    # The exact amount comes first. A salary-sized transfer or a namesake's is no trip's payment.
+    assert [
+             %{delegation_id: first, payment: :advance},
+             %{delegation_id: second, payment: :advance}
+           ] =
+             Finances.suggest_transaction_delegations!(advance.id, scope: scope)
+
+    assert {first, second} == {trip.id, open.id}
+    assert Finances.suggest_transaction_delegations!(salary.id, scope: scope) == []
+    assert Finances.suggest_transaction_delegations!(namesake.id, scope: scope) == []
+
+    admin_conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(admin_conn, ~p"/transakcje/#{advance.id}")
+    view |> element("#delegation-suggestion-#{trip.id}-advance button") |> render_click()
+    assert has_element?(view, "#delegation-confirmation", "Jan Kowalski")
+
+    {:ok, view, _html} = live(admin_conn, ~p"/transakcje/#{returned.id}")
+    view |> element("#delegation-suggestion-#{trip.id}-settlement button") |> render_click()
+    assert has_element?(view, "#delegation-confirmation", "Wyjazd do klienta")
+
+    # Each part has one transfer, in the direction the trip expects.
+    for {transaction, payment} <- [{salary, :advance}, {salary, :settlement}] do
+      assert {:error, _taken_or_wrong_direction} =
+               Finances.connect_transaction_delegation(
+                 transaction,
+                 %{delegation_id: trip.id, delegation_payment: payment},
+                 scope: scope
+               )
+    end
+
+    # The trip costs 420: the advance less what came back.
+    organization = Core.get_organization!(scope.tenant, scope: scope)
+    documents = Documents.read(2026, scope: scope)
+
+    costs =
+      for %{side: :cost, amount: amount} <-
+            Documents.income_entries(documents, organization, scope),
+          do: amount
+
+    assert Decimal.eq?(Enum.reduce(costs, 0, &Decimal.add/2), 420)
+
+    entries = Analysis.get_organization_entries(~D[2026-01-01], ~D[2026-01-31], scope)
+
+    assert Enum.sort(Enum.map(entries.transactions, & &1.id)) ==
+             Enum.sort([advance.id, returned.id])
+
+    assert {_entry, {:transport, :certain}} =
+             entries
+             |> Analysis.categorize_entries(scope)
+             |> Map.fetch!({:transaction, advance.id})
+
+    # Only administrators see whose trip it was and may change it.
+    accountant = user_in_org_fixture(scope.tenant, %{role: :accountant})
+
+    {:ok, accountant_view, _html} =
+      conn |> log_in_user(accountant) |> live(~p"/transakcje/#{advance.id}")
+
+    assert has_element?(accountant_view, "#delegation-confirmation")
+    refute has_element?(accountant_view, "#delegation-confirmation", "Wyjazd do klienta")
+    refute has_element?(accountant_view, "#disconnect-delegation")
+
+    assert {:error, %Ash.Error.Forbidden{}} =
+             Finances.disconnect_transaction_delegation(advance, %{}, scope: Scope.new!(accountant, scope.tenant))
+
+    view |> element("#disconnect-delegation") |> render_click()
+    assert has_element?(view, "#delegation-suggestion-#{trip.id}-settlement")
+
+    assert Finances.get_transaction!(returned.id, load: [:reconciliation_status], scope: scope).reconciliation_status ==
+             :pending
   end
 
   test "only proposes submitted unassigned salary months while preserving manual assignment", %{
@@ -245,7 +351,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
     capture_log(fn ->
       assert :ok =
-               Firmowid.Core.destroy_user(employee,
+               Core.destroy_user(employee,
                  actor: with_session_claims(employee)
                )
     end)
@@ -319,7 +425,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
     capture_log(fn ->
       assert :ok =
-               Firmowid.Core.destroy_user(employee, actor: with_session_claims(employee))
+               Core.destroy_user(employee, actor: with_session_claims(employee))
     end)
 
     member =
@@ -388,7 +494,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert february.() == [{employee.member.id, Money.new!(:PLN, 1000)}]
 
     capture_log(fn ->
-      assert :ok = Firmowid.Core.destroy_user(employee, actor: with_session_claims(employee))
+      assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
     end)
 
     assert february.() == [{employee.member.id, Money.new!(:PLN, 1000)}]
@@ -936,6 +1042,42 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       number_of_hours: hours,
       submission_status: status
     })
+  end
+
+  defp delegation_fixture!(member, attrs) do
+    delegation =
+      Ash.Seed.seed!(
+        Delegation,
+        Map.merge(
+          %{
+            organization_id: member.organization_id,
+            member_id: member.id,
+            title: "Wyjazd do klienta",
+            billing_month: ~D[2026-01-01],
+            command_date: ~D[2026-01-05],
+            destination: "Kraków",
+            transport_types: [:railway],
+            purpose: "Spotkanie z klientem",
+            expected_cost: Money.new(:PLN, 500),
+            start_date: ~D[2026-01-12],
+            end_date: ~D[2026-01-13],
+            reference: "TRIP-#{System.unique_integer([:positive])}"
+          },
+          attrs
+        )
+      )
+
+    Ash.Seed.seed!(DelegationExpense, %{
+      delegation_id: delegation.id,
+      organization_id: member.organization_id,
+      kind: :other,
+      original_filename: "bilet.pdf",
+      document_number: "BILET/1",
+      expense_amount: Money.new(:PLN, 420),
+      details: %{type: "other", description: "Bilety"}
+    })
+
+    delegation
   end
 
   defp transaction_fixture!(admin, attrs) do

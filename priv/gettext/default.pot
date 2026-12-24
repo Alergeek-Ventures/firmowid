@@ -2024,6 +2024,7 @@ msgstr ""
 msgid "Adds cost invoices from files you share in the conversation"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Advance"
@@ -2294,6 +2295,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
 msgid "Amount due"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "business trip transfer"
+msgid "Amount from the business trip"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
@@ -2641,6 +2648,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Another role"
+msgstr ""
+
+#: lib/firmowid/finances/changes/connect_delegation.ex
+#, elixir-autogen, elixir-format
+msgid "Another transaction already pays this part of the business trip."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
@@ -3586,6 +3598,11 @@ msgctxt "business trips table"
 msgid "Business trip"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgid "Business trip"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Business trip actions: %{title}"
@@ -3677,6 +3694,12 @@ msgstr ""
 #: lib/firmowid_web/management/components/delegations_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Business trips in progress"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "Business trips this transaction may settle"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -6234,6 +6257,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/views/show.ex
 #, elixir-autogen, elixir-format
+msgid "Could not link this transaction to a business trip."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/views/show.ex
+#, elixir-autogen, elixir-format
 msgid "Could not link this transaction to a salary."
 msgstr ""
 
@@ -6441,6 +6469,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Could not unlink the transaction."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Could not unlink this transaction from the business trip."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/views/show.ex
@@ -7192,6 +7225,7 @@ msgctxt "registration"
 msgid "Didn't get the code?"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #, elixir-autogen, elixir-format
 msgid "Difference from transfer: %{amount}"
@@ -7992,6 +8026,7 @@ msgstr ""
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid/timetracker/leave_request_emails.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #: lib/firmowid_web/invoicing/utilities/third_party_roles.ex
 #: lib/firmowid_web/management/views/employee.ex
@@ -12521,9 +12556,15 @@ msgid "Marketing."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Match"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgid "Match business trip"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -13886,6 +13927,12 @@ msgctxt "register"
 msgid "Not listed"
 msgstr ""
 
+#: lib/firmowid_web/management/views/delegation.ex
+#, elixir-autogen, elixir-format
+msgctxt "business trip transfer"
+msgid "Not matched yet"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Not participating"
@@ -14271,6 +14318,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Only PDF, DOC and DOCX files are allowed."
+msgstr ""
+
+#: lib/firmowid/finances/changes/connect_delegation.ex
+#, elixir-autogen, elixir-format
+msgid "Only a PLN transfer can settle a business trip."
 msgstr ""
 
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
@@ -15328,6 +15380,12 @@ msgid "Payroll · %{count} person"
 msgid_plural "Payroll · %{count} people"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "business trip transfer"
+msgid "Pays for"
+msgstr ""
 
 #: lib/firmowid_web/delegations/utilities/delegation_presentation.ex
 #: lib/firmowid_web/documents/components/documents_section.ex
@@ -17720,6 +17778,13 @@ msgstr ""
 msgid "Settlement"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#: lib/firmowid_web/management/views/delegation.ex
+#, elixir-autogen, elixir-format
+msgctxt "business trip transfer"
+msgid "Settlement"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Settlement no. %{number} has been approved."
@@ -19785,6 +19850,11 @@ msgstr ""
 msgid "The best month was %{month}, with a result of %{amount}. What worked then, and can I repeat it?"
 msgstr ""
 
+#: lib/firmowid/finances/changes/connect_delegation.ex
+#, elixir-autogen, elixir-format
+msgid "The business trip does not expect such a transfer."
+msgstr ""
+
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "The business trip has been approved successfully!"
@@ -19810,6 +19880,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "The business trip order has changed since it was generated. Generate and sign it again."
+msgstr ""
+
+#: lib/firmowid/finances/changes/connect_delegation.ex
+#, elixir-autogen, elixir-format
+msgid "The business trip was not found in the organization."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -21148,16 +21223,14 @@ msgstr ""
 msgid "The transaction has been skipped. Invoices will not be assigned to it"
 msgstr ""
 
+#: lib/firmowid/finances/changes/connect_delegation.ex
 #: lib/firmowid/finances/changes/connect_salary.ex
-#, elixir-autogen, elixir-format
-msgid "The transaction is already linked to an invoice or a salary. Unlink it first."
-msgstr ""
-
 #: lib/firmowid/finances/transaction/validations/not_matched.ex
 #, elixir-autogen, elixir-format
 msgid "The transaction is already matched. Unlink it first."
 msgstr ""
 
+#: lib/firmowid/finances/changes/connect_delegation.ex
 #: lib/firmowid/finances/changes/connect_salary.ex
 #, elixir-autogen, elixir-format
 msgid "The transaction is skipped. Restore it for matching first."
@@ -21787,6 +21860,16 @@ msgstr[1] ""
 msgid "This transaction paid several invoices from the previous month"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgid "This transaction was linked to a business trip."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgid "This transaction was linked to the business trip below. Not the right one? Unlink it."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "This transfer meets the expected payment below."
@@ -22292,6 +22375,11 @@ msgstr ""
 msgid "Transfer details"
 msgstr ""
 
+#: lib/firmowid_web/analysis/components/period_details.ex
+#, elixir-autogen, elixir-format
+msgid "Transfer for a business trip"
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfer matched"
@@ -22318,6 +22406,7 @@ msgstr ""
 msgid "Transfer without an invoice"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
@@ -22326,6 +22415,12 @@ msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
 #, elixir-autogen, elixir-format
+msgid "Transfers"
+msgstr ""
+
+#: lib/firmowid_web/management/views/delegation.ex
+#, elixir-autogen, elixir-format
+msgctxt "business trip transfer"
 msgid "Transfers"
 msgstr ""
 
@@ -22678,6 +22773,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Unlimited sending to KSeF, including in the Free plan"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgid "Unlink business trip"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -23166,6 +23266,12 @@ msgstr ""
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
 msgid "View"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
+#, elixir-autogen, elixir-format
+msgctxt "transaction page"
+msgid "View business trip"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
