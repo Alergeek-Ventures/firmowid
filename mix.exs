@@ -134,7 +134,7 @@ defmodule Firmowid.MixProject do
       {:akin, "~> 0.2.0"},
       {:live_toast, "~> 0.11.0"},
       {:packmatic, "~> 2.1.0"},
-      {:image, "~> 0.37"},
+      {:image, "~> 1.3"},
       {:briefly, "~> 0.5.0"},
       {:sentry, "~> 14.0"},
       {:stripity_stripe, "~> 3.3.3"},
@@ -145,7 +145,7 @@ defmodule Firmowid.MixProject do
       {:multipart, "~> 0.6.0"},
       {:posthog, "~> 2.28.0"},
       {:ecto_dev_logger, "~> 0.14"},
-      {:nx, "~> 0.13.1"},
+      {:nx, "~> 1.1"},
       {:mdex, "~> 0.7"},
       # Fork for socket-scoped `# sobelow_skip ["Config.CSWH"]` comments, not in an upstream release yet.
       {:sobelow,
