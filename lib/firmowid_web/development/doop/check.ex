@@ -381,7 +381,7 @@ if Code.ensure_loaded?(PhoenixStorybook) do
     defp opaque(image) do
       image =
         if Image.has_alpha?(image),
-          do: Image.flatten!(image, background_color: :white),
+          do: Image.flatten!(image, background: :white),
           else: image
 
       Operation.cast!(image, :VIPS_FORMAT_UCHAR)
