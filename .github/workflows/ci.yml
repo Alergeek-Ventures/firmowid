@@ -1022,9 +1022,10 @@ jobs:
           build-args: |
             SOURCE_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}
 
-  # Keep the existing deployment gate (Sentry), independent of test completion. The deploy
-  # waits for the Gotenberg image so its Gotenberg job finds it, but not for its result:
-  # without the image only the Gotenberg job fails.
+  # The deploy does not wait for the tests. deploy-production.yml builds the Sentry release
+  # beside it and announces changed public pages to IndexNow after it. The deploy waits for the
+  # Gotenberg image so its Gotenberg job finds it, but not for its result: without the image
+  # only the Gotenberg job fails.
   deploy:
     name: Deploy production
     if: >-
@@ -1040,11 +1041,3 @@ jobs:
       id-token: write
       packages: read
     secrets: inherit
-
-  # The deploy needs publish-gotenberg, which usually skips; an implicit success() would skip
-  # IndexNow with it, so the condition reads the deploy's own result.
-  indexnow:
-    name: IndexNow
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.deploy.result == 'success' }}
-    needs: deploy
-    uses: ./.github/workflows/indexnow.yml
