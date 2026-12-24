@@ -67,8 +67,11 @@ defmodule Firmowid.Blobs.PictureVariants do
     # A thumbnail's length is its longer side.
     length = ceil(Enum.max(sides) * width / Enum.min(sides))
 
-    with {:ok, resized} <- Image.thumbnail(image, length, resize: :down) do
-      Image.write(resized, :memory, @write_options)
+    # In sRGB a copy needs no color profile, which `strip_metadata` keeps and which can
+    # outweigh the copy and the inline placeholder made from it.
+    with {:ok, resized} <- Image.thumbnail(image, length, resize: :down),
+         {:ok, srgb} <- Image.to_colorspace(resized, :srgb) do
+      Image.write(srgb, :memory, @write_options)
     end
   end
 
