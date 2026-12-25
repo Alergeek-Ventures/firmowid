@@ -69,6 +69,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
 
   attr :payment_form, Phoenix.HTML.Form, required: true
 
+  attr :last_payment_term, :string,
+    default: nil,
+    doc: "the due date suggestion matching the client's last invoice, offered first"
+
   attr :optional_payment_method?, :boolean,
     default: false,
     doc: "Offers stating no payment method, which FA(3) allows an imported document and its corrections."
@@ -116,7 +120,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment do
         />
         <div class="flex flex-wrap items-center gap-2">
           <.button
-            :for={{suggestion, label} <- PaymentDateSuggestions.due_date_suggestions()}
+            :for={
+              {suggestion, label} <- PaymentDateSuggestions.due_date_suggestions(@last_payment_term)
+            }
             type="button"
             size="small"
             variant="tertiary"

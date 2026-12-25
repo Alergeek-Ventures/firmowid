@@ -52,8 +52,9 @@ A nota korygująca od nabywcy? Na fakturach z KSeF jej już nie ma. Interpretacj
 
 W kreatorze faktury jest krok „Termin i forma płatności”. Pole „Termin płatności” na nowej fakturze VAT startuje puste i trzeba je wypełnić, więc żadna faktura nie wyjdzie z przypadkowym terminem. Obok pola stoją przyciski:
 
-- „3 dni”, „7 dni”, „21 dni” i „30 dni”, liczone od daty wystawienia,
-- „koniec obecnego miesiąca”, czyli ostatni dzień bieżącego miesiąca.
+- „3 dni”, „7 dni”, „14 dni”, „21 dni” i „30 dni”, liczone od daty wystawienia,
+- „koniec obecnego miesiąca”, czyli ostatni dzień bieżącego miesiąca,
+- na początku, gdy ten kontrahent miał już fakturę z odroczoną płatnością, „jak ostatnio” z jej terminem, na przykład „jak ostatnio: 14 dni”.
 
 Do pliku FA(3) Firmowid wpisuje wynik jako konkretną datę w polu Termin. Nabywca nie musi więc niczego liczyć, a późne nadanie numeru KSeF nie przesuwa dnia zapłaty. Faktura zaliczkowa terminu nie ma, bo dokumentuje pieniądze, które już wpłynęły.
 

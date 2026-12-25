@@ -3,6 +3,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+
+  import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers,
+    only: [valid_counterparty_fixture!: 1]
+
   import Phoenix.LiveViewTest
 
   alias Firmowid.Core
@@ -165,6 +169,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
 
     refute has_element?(view, "input[name='form[sale_date]'][value]")
     refute has_element?(view, "input[name='form[due_date]'][value]")
+    refute has_element?(view, "button", "jak ostatnio")
 
     view
     |> element("button[phx-click='suggest_payment_date'][phx-value-field='due_date'][phx-value-suggestion='days_7']")
@@ -172,6 +177,50 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
 
     assert render(view) =~
              ~s(value="#{Date.to_iso8601(Date.add(Firmowid.LocalDate.today(), 7))}")
+  end
+
+  test "payment step offers the client's last payment term without filling it in", %{conn: conn} do
+    admin = admin_fixture()
+    counterparty = valid_counterparty_fixture!(admin)
+
+    # The newest invoice was paid on issue, so the term comes from the one before.
+    for {issue_date, due_date} <- [
+          {~D[2026-01-10], ~D[2026-02-24]},
+          {~D[2026-02-10], ~D[2026-02-24]},
+          {~D[2026-03-10], nil}
+        ] do
+      InvoicingFixtures.seed_sales_invoice!(
+        %{
+          counterparty_id: counterparty.id,
+          invoice_number: "FV/#{issue_date}",
+          sale_date: issue_date,
+          issue_date: issue_date,
+          due_date: due_date,
+          currency: "PLN",
+          buyer_type: :company,
+          sales_invoice_items: [base_item_attrs(%{})]
+        },
+        scope: scope_for(admin)
+      )
+    end
+
+    draft =
+      admin |> payment_step_draft!() |> Ash.Seed.update!(%{counterparty_id: counterparty.id})
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=3")
+    refute has_element?(view, "input[name='form[due_date]'][value]")
+
+    # The selector alone matches one button: the term is not offered a second time.
+    last_term =
+      element(view, "button[phx-value-field='due_date'][phx-value-suggestion='days_14']")
+
+    assert render(last_term) =~ "jak ostatnio: 14 dni"
+    render_click(last_term)
+
+    due_date = Date.add(Firmowid.LocalDate.today(), 14)
+    assert has_element?(view, "input[name='form[due_date]'][value='#{due_date}']")
   end
 
   test "items step shows one empty row by default", %{conn: conn} do
