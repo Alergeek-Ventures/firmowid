@@ -53,9 +53,11 @@ RUN fetch() { mkdir -p "$1" && curl -fsSL --retry 3 -o "$1/$3" "$2/$3"; } && \
       "https://github.com/dashbitco/lazy_html/releases/download/v$(basename "${lazy_html##*-}" .tar.gz)" "$lazy_html"
 
 # Keep expensive dependency compilation independent of npm and asset changes.
+# One compiler OS process: with several, which process compiles which dependency decides what is
+# loaded when a dependency defines a module under `if Code.loaded?(...)`, and two builds of one
+# mix.lock then hold different modules.
 RUN export HALF_CORES=$(($(nproc) / 2)) && \
     export MAKEFLAGS="-j${HALF_CORES}" && \
-    export MIX_OS_DEPS_COMPILE_PARTITION_COUNT="${HALF_CORES}" && \
     mix deps.compile
 
 COPY assets/package.json assets/package-lock.json assets/
