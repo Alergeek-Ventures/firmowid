@@ -50,6 +50,8 @@ Sesje widzisz po prawej stronie: najpierw „Twoje dzisiejsze sesje” z sumą d
 
 Kilka sesji z rzędu z tym samym tytułem i projektem lista zwija w jeden wiersz z łącznym czasem. Po kliknięciu czasu zobaczysz je osobno jako „Sesja 1”, „Sesja 2” i kolejne.
 
+Żeby wrócić do wcześniejszego zadania, zatrzymaj licznik, wskaż wiersz tego zadania i kliknij ikonę „Wznów”. Na telefonie „Wznów” jest w oknie edycji, które otwiera się po kliknięciu czasu.
+
 ## Gdy wpisy na siebie nachodzą
 
 Jedna osoba nie może mieć dwóch sesji w tym samym czasie. Jeżeli nowy wpis pokrywa się z wcześniejszymi, pojawia się okno „Nakładające się sesje” z listą zmian w układzie „Przed:” i „Po:”.

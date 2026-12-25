@@ -16766,6 +16766,12 @@ msgstr ""
 msgid "Result %{amount}"
 msgstr ""
 
+#: lib/firmowid_web/timetracker/components/session.ex
+#, elixir-autogen, elixir-format
+msgctxt "session"
+msgid "Resume"
+msgstr ""
+
 #: lib/firmowid_web/analysis/utilities/industry.ex
 #, elixir-autogen, elixir-format
 msgid "Retail"
