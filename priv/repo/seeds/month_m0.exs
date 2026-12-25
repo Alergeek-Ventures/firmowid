@@ -8,6 +8,8 @@ defmodule Firmowid.Seeds.MonthM0 do
 
   Unmatched cost invoice: OVH Cloud (current month).
 
+  Regular supplier without an invoice this month: Acme, six monthly invoices before it.
+
   KSeF showcase invoices for Północny Kod (2 states):
     01/ — plain invoice, no KSeF
     02/ — confirmed draft (locked), not submitted to KSeF
@@ -30,6 +32,7 @@ defmodule Firmowid.Seeds.MonthM0 do
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Seeds.Helpers
+  alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   require Ash.Query
 
@@ -47,6 +50,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_thb_fee(bytecraft, banks)
     seed_matched_ghostpet(bytecraft, banks, projects, cps, prefix)
     seed_unmatched_cost_invoice(bytecraft, prefix)
+    seed_late_supplier(bytecraft)
     seed_ksef_scenarios(bytecraft, cps, prefix)
     seed_s08_current_month_invoice(bytecraft, prefix)
     seed_counterparty_suggestion_invoices(bytecraft, cps)
@@ -251,6 +255,36 @@ defmodule Firmowid.Seeds.MonthM0 do
       description: "Serwery dedykowane — środowisko produkcyjne + staging",
       skip_invoicing: false
     })
+  end
+
+  # — Regular supplier whose invoice is late —
+  # Invoices on the 1st of each of the six months before the one being closed, so the inbox asks
+  # about the next one on any day.
+  defp seed_late_supplier(bytecraft) do
+    closed = Item.closing_month(Helpers.today())
+
+    for months_back <- 1..6 do
+      date = Date.shift(closed, month: -months_back)
+
+      Helpers.get_or_create_cost_invoice(
+        "ACME/#{Calendar.strftime(date, "%m/%Y")}",
+        bytecraft.id,
+        %{
+          seller: "Acme Sp. z o.o.",
+          seller_display_name: "Acme",
+          seller_nip: "1234567890",
+          seller_address: "ul. Przykładowa 1, 00-001 Warszawa",
+          sale_date: date,
+          issue_date: date,
+          due_date: date,
+          amount: Helpers.money!("PLN", -369.00),
+          vat_amount: Helpers.vat_from_gross(369.00),
+          description: "Obsługa informatyczna — abonament miesięczny",
+          payment_method: :card,
+          skip_invoicing: true
+        }
+      )
+    end
   end
 
   # — KSeF test scenarios —

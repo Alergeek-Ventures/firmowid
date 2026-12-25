@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
   alias FirmowidWeb.Inbox.Utilities.Decisions
   alias FirmowidWeb.Inbox.Utilities.Queue
+  alias FirmowidWeb.Inbox.Utilities.Queue.Books
 
   test "the month shows the income of the whole month, like the analysis" do
     admin = admin_fixture()
@@ -312,6 +313,50 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     refute item(scope, organization, Date.add(expires_on, -30), id)
   end
 
+  test "a regular supplier's late invoice is asked about once, by the rhythm of the invoices alone" do
+    {scope, organization, _account} = company!()
+
+    Ash.Seed.seed!(Credential, %{
+      organization_id: organization.id,
+      status: :working,
+      auth_type: :token,
+      credentials: "token"
+    })
+
+    invoice = fn date, nip ->
+      seed_cost_invoice!(organization.id, "Acme Sp. z o.o.", date, nil, nip)
+    end
+
+    # July is missing, and the number is written in two ways.
+    for month <- [5, 6, 8, 9], do: invoice.(Date.new!(2026, month, 12), "1234567890")
+    last = invoice.(~D[2026-10-12], "PL 123-456-78-90")
+
+    late = fn scope, organization, today ->
+      Enum.filter(ids(scope, organization, today), &String.starts_with?(&1, "late-supplier-"))
+    end
+
+    assert late.(scope, organization, ~D[2026-11-15]) == []
+    assert late.(scope, organization, ~D[2026-11-16]) == ["late-supplier-#{last.id}"]
+    assert late.(scope, organization, ~D[2026-12-05]) == ["late-supplier-#{last.id}"]
+    # A second silent month ends the cooperation.
+    assert late.(scope, organization, ~D[2026-12-20]) == []
+
+    # Customer e-mails are built from the books.
+    refute Enum.any?(
+             Books.items(scope, ~D[2026-11-16]),
+             &String.starts_with?(&1.id, "late-supplier-")
+           )
+
+    accountant = user_fixture(%{role: :accountant, organization_id: organization.id})
+    assert late.(Scope.new!(accountant, organization.id), organization, ~D[2026-11-16]) == []
+
+    {other_scope, other_organization, _account} = company!()
+    assert late.(other_scope, other_organization, ~D[2026-11-16]) == []
+
+    invoice.(~D[2026-11-17], "1234567890")
+    assert late.(scope, organization, ~D[2026-11-18]) == []
+  end
+
   defp company! do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -378,9 +423,10 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     })
   end
 
-  defp seed_cost_invoice!(organization_id, seller, issue_date, ksef_number) do
+  defp seed_cost_invoice!(organization_id, seller, issue_date, ksef_number, seller_nip \\ nil) do
     Ash.Seed.seed!(CostInvoice, %{
       seller: seller,
+      seller_nip: seller_nip,
       seller_display_name: seller,
       issue_date: issue_date,
       sale_date: issue_date,

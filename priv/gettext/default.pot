@@ -12164,6 +12164,7 @@ msgstr ""
 msgid "Last cost invoice fetch"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Last invoice"
@@ -13713,6 +13714,11 @@ msgstr ""
 msgid "No invoice"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "No invoice for %{month} yet"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
@@ -14715,6 +14721,7 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoice"
 msgstr ""
@@ -23404,6 +23411,11 @@ msgstr ""
 msgid "Using the solution of our partner, GoCardless, we will connect your account to Firmowid."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "Usually issued"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Usually on this buyer's invoices: %{name} (%{role})."
@@ -25909,6 +25921,11 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement_pdf.ex
 #, elixir-autogen, elixir-format
 msgid "breakfasts: %{breakfasts}, lunches: %{lunches}, dinners: %{dinners}"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "by day %{day} of the month"
 msgstr ""
 
 #: lib/firmowid_ui/components/inputs.ex
