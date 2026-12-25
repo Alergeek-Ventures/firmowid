@@ -155,7 +155,9 @@ defmodule Firmowid.Taxes do
                     "salary and business trip transfers and skipped outgoing transfers that the analysis put into a cost " <>
                     "category (not taxes or other, ZUS of owners or transfers between own accounts; " <>
                     "unclassified transfers are not costs); no depreciation, reliefs or losses of earlier years; " <>
-                    "contributions use the rates_year figures and count in the month they are for; VAT " <>
+                    "contributions use the rates_year figures and count in the month they are for; the health " <>
+                    "contribution of a lump-sum partner for 2027 still uses the 2026 amounts, as those of 2027 " <>
+                    "are not announced yet; VAT " <>
                     "surplus is carried forward and lowered by refunds, not refunded itself. Changes nothing."
     end
   end

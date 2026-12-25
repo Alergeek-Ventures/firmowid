@@ -8,7 +8,7 @@ defmodule Firmowid.Taxes.Forecast.ZusTest do
   defp revenue(date, amount), do: %{side: :revenue, amount: Decimal.new(amount), date: date}
   defp cost(date, amount), do: %{side: :cost, amount: Decimal.new(amount), date: date}
 
-  defp forecasts(entries \\ [], overrides \\ %{}) do
+  defp forecasts(entries \\ [], overrides \\ %{}, year \\ 2026) do
     partner =
       Map.merge(
         %{
@@ -21,7 +21,7 @@ defmodule Firmowid.Taxes.Forecast.ZusTest do
       )
 
     entries
-    |> Zus.contributions(partner, Decimal.new("1.67"), 2026)
+    |> Zus.contributions(partner, Decimal.new("1.67"), year)
     |> Zus.forecast(@member_id)
   end
 
@@ -64,6 +64,23 @@ defmodule Firmowid.Taxes.Forecast.ZusTest do
 
     assert_amount(january.amount, "2241.72")
     assert_amount(february.amount, "2359.30")
+  end
+
+  test "2027 uses its own bases, with the health minimum of 2026 until the contribution year ends in January" do
+    [january, february | _] = forecasts([], %{voluntary_sickness: true}, 2027)
+    assert_amount(january.amount, "2484.69")
+    assert_amount(february.amount, "2497.65")
+    assert january.details.rates_year == 2027
+
+    [january, february | _] = forecasts([], %{}, 2027)
+    assert_amount(january.amount, "2337.20")
+    assert_amount(february.amount, "2350.16")
+
+    [preferential | _] =
+      forecasts([], %{social_insurance: :preferential, voluntary_sickness: true}, 2027)
+
+    assert_amount(social(preferential), "469.85")
+    assert_amount(social(hd(forecasts([], %{social_insurance: :preferential}, 2027))), "433.47")
   end
 
   test "start relief and no insurance pay the health contribution only" do

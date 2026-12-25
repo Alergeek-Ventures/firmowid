@@ -5,8 +5,9 @@ defmodule Firmowid.Taxes.Forecast.Rates do
 
   A year without figures uses the latest known year's: next year's amounts are
   announced late and a forecast must not vanish in January. Every forecast
-  carries the year its figures come from as `rates_year`. Percent rates that do
-  not change yearly live in the modules that use them.
+  carries the year its figures come from as `rates_year`; only the lump sum health
+  contribution of 2027 is still that of 2026. Percent rates that do not change yearly
+  live in the modules that use them.
   """
 
   @type t :: %{
@@ -24,6 +25,10 @@ defmodule Firmowid.Taxes.Forecast.Rates do
   # 2026: https://www.zus.pl/firmy/rozliczenia-z-zus/skladki-na-ubezpieczenia and
   # https://www.zus.pl/-/informacja-w-sprawie-podstawy-wymiaru-sk%C5%82adki-oraz-kwoty-sk%C5%82adki-na-ubezpieczenie-zdrowotne-w-2026-r.;
   # the flat tax limit: obwieszczenie Ministra Finansów, M.P. 2025 poz. 1274.
+  #
+  # 2027: the forecast average wage https://api.sejm.gov.pl/eli/acts/MP/2026/1098,
+  # the minimum wage https://api.sejm.gov.pl/eli/acts/DU/2026/1213,
+  # the flat tax limit https://api.sejm.gov.pl/eli/acts/MP/2026/1163.
   @rates %{
     2026 => %{
       # 60% of the forecast average wage of 9 420 zł.
@@ -39,6 +44,20 @@ defmodule Firmowid.Taxes.Forecast.Rates do
       lump_sum_health: [{"60000", "498.35"}, {"300000", "830.58"}],
       lump_sum_health_top: "1495.04",
       flat_tax_health_limit: "14100"
+    },
+    2027 => %{
+      # 60% of the forecast average wage of 10 033 zł.
+      full_base: "6019.80",
+      preferential_base: "1485.00",
+      minimum_wage: "4950.00",
+      # The contribution year runs from February to January, so January keeps the 2026 minimum.
+      minimum_health_january: "432.54",
+      minimum_health: "445.50",
+      # TODO: the amounts of 2026. Replace them once GUS announces the average wage of the
+      # fourth quarter of 2026, and remove the note on them from the forecast_taxes tool.
+      lump_sum_health: [{"60000", "498.35"}, {"300000", "830.58"}],
+      lump_sum_health_top: "1495.04",
+      flat_tax_health_limit: "15100"
     }
   }
 
