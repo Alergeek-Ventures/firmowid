@@ -3,11 +3,15 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
 
   alias Firmowid.Taxes.VatExemptionLimit
 
-  test "exactly the limit keeps the exemption, one grosz more ends it" do
-    issued = [invoice("200000")]
-
-    refute issued |> VatExemptionLimit.total(invoice("40000")) |> VatExemptionLimit.exceeded?()
-    assert issued |> VatExemptionLimit.total(invoice("40000.01")) |> VatExemptionLimit.exceeded?()
+  test "the status follows the total: 90% is near the limit, exactly the limit is not over it" do
+    for {net, status} <- [
+          {"15999.99", :below},
+          {"16000", :near},
+          {"40000", :near},
+          {"40000.01", :exceeded}
+        ] do
+      assert %{status: ^status} = VatExemptionLimit.check([invoice("200000")], invoice(net))
+    end
   end
 
   test "a corrected invoice counts as its latest correction leaves it" do
@@ -47,18 +51,54 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
     ])
   end
 
-  test "a deduction without its advance invoice makes the total uncertain" do
-    deduction = %{kind: :deduction, advance_invoice_id: nil}
+  test "deductions without their advance invoice add up, in PLN" do
+    deduction = deduction("100")
 
-    assert VatExemptionLimit.unlinked_deduction?([
-             invoice("100", settlement_entries: [deduction])
-           ])
+    result =
+      VatExemptionLimit.check(
+        [
+          invoice("500", settlement_entries: [deduction, %{deduction | kind: :charge}]),
+          invoice("500", settlement_entries: [deduction], currency_rate: Decimal.new("4.25")),
+          invoice("500", settlement_entries: [%{deduction | advance_invoice_id: "advance"}]),
+          invoice("500", settlement_entries: [deduction], invoice_type: :foreign),
+          invoice("500", settlement_entries: [deduction], latest_correction: invoice("0")),
+          invoice("-500")
+        ],
+        invoice("500", settlement_entries: [deduction])
+      )
 
-    refute VatExemptionLimit.unlinked_deduction?([
-             invoice("100", settlement_entries: [%{deduction | advance_invoice_id: "advance"}]),
-             invoice("100", settlement_entries: [%{deduction | kind: :charge}]),
-             invoice("100", invoice_type: :foreign, settlement_entries: [deduction])
-           ])
+    assert Decimal.equal?(result.unlinked_deductions, "625")
+  end
+
+  test "the excess is uncertain only when the unlinked deductions decide it" do
+    issued = [invoice("200000", settlement_entries: [deduction("5000")])]
+
+    assert %{status: :near} = VatExemptionLimit.check(issued, invoice("40000"))
+    assert %{status: :uncertain} = VatExemptionLimit.check(issued, invoice("45000"))
+    assert %{status: :exceeded} = VatExemptionLimit.check(issued, invoice("45000.01"))
+  end
+
+  test "a draft dated before the sale that exceeds the limit is told apart" do
+    june = ~D[2026-06-02]
+    later = invoice("30000", sale_date: june)
+    moved = invoice("30000", latest_correction: later)
+
+    for later <- [later, moved],
+        {net, before_excess?} <- [{"10000", false}, {"10000.01", true}, {"40000.01", false}] do
+      assert %{before_excess?: ^before_excess?} =
+               VatExemptionLimit.check([invoice("200000"), later], invoice(net))
+    end
+
+    same_day = invoice("10000.01", sale_date: june)
+
+    assert %{before_excess?: false} =
+             VatExemptionLimit.check([invoice("200000"), later], same_day)
+
+    # The year exceeds the limit for sure, the sales up to the draft only without the deduction.
+    with_deduction = invoice("200000", settlement_entries: [deduction("5000")])
+
+    assert %{status: :exceeded, before_excess?: true} =
+             VatExemptionLimit.check([with_deduction, later], invoice("41000"))
   end
 
   test "no answer for a VAT payer, another exemption or a draft without its rate" do
@@ -85,7 +125,16 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
 
   # With a draft of 100.
   defp assert_total(expected, invoices) do
-    assert Decimal.equal?(VatExemptionLimit.total(invoices, invoice("100")), expected)
+    assert Decimal.equal?(VatExemptionLimit.check(invoices, invoice("100")).total, expected)
+  end
+
+  defp deduction(amount) do
+    %{
+      kind: :deduction,
+      amount: Decimal.new(amount),
+      advance_invoice_id: nil,
+      advance_invoice: nil
+    }
   end
 
   defp entry(advance), do: %{advance_invoice: advance}
@@ -96,6 +145,7 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
 
     Enum.into(invoice, %{
       invoice_type: :poland,
+      sale_date: ~D[2026-06-01],
       vat_exemption_type: :art_113,
       sales_invoice_items: [item],
       latest_correction: nil,

@@ -74,6 +74,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       logo_url={@logo_url}
       counterparty_check={@counterparty_check}
       exemption_limit={@exemption_limit}
+      company_settings?={@current_user.member.role == :admin}
       should_send_emails={@preview_invoice.should_send_emails}
       ksef_connected?={@ksef_connected?}
       third_parties={@preview_invoice.third_parties}

@@ -1513,6 +1513,16 @@ msgstr ""
 msgid "Accommodation"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "According to the invoices in Firmowid, domestic sales in %{year} will be %{total} after this invoice. That leaves %{difference} to the %{limit} limit."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "According to the invoices in Firmowid, domestic sales in %{year} will be %{total} with this invoice, %{difference} over the %{limit} limit."
+msgstr ""
+
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
 msgid "According to the transfers –"
@@ -2137,11 +2147,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "After the transition period, the Customer has at least 30 days to download the data. After that the Agreement expires, and the data is deleted in accordance with §23."
-msgstr ""
-
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
-#, elixir-autogen, elixir-format
-msgid "After this invoice, domestic sales in %{year} will be %{total} of the %{limit} VAT exemption limit, according to the invoices in Firmowid. If the company started this year, the limit is lower."
 msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
@@ -4400,6 +4405,11 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Check the trip times suggested from your tickets. Enter local times in Poland."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "Check this before you issue the invoice: once the limit is exceeded, it should include VAT."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/nip.ex
@@ -14516,6 +14526,11 @@ msgstr ""
 msgid "Open Banking: reading account numbers, balances and transfers so they can be matched to invoices."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "Open Company details"
+msgstr ""
+
 #: lib/firmowid_ui/invoicing/components/issuance.ex
 #, elixir-autogen, elixir-format
 msgid "Open KSeF settings in Firmowid"
@@ -17036,6 +17051,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Sales invoices · %{count}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "Sales without an invoice count towards the limit too, and if the company started in %{year}, the limit is proportionally lower."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -19725,6 +19745,11 @@ msgstr ""
 msgid "The User takes care of the security of their device, password and e-mail inbox."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "The VAT exemption limit may be exceeded"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "The VAT taxpayer register lists this NIP as %{name}. Check the data before you add the counterparty."
@@ -20386,6 +20411,16 @@ msgstr ""
 #: lib/firmowid_web/infrastructure/components/error_html.ex
 #, elixir-autogen, elixir-format
 msgid "The error has been reported automatically — our team will look into it as soon as possible."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "The exemption already ends from the sale that exceeded the limit, so this invoice should include VAT. Before you issue it, file the VAT-R form and mark the company as a VAT payer in Company details."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "The exemption ends from the sale that exceeds the limit, and by the sale dates that may be a later sale than the one on this invoice."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -21208,6 +21243,11 @@ msgstr ""
 msgid "The salary month must fall within six months before the transfer."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "The sale that exceeds it will already be subject to VAT, and the VAT-R form must be filed before it. Sales without an invoice count towards the limit too."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "The same as yours in this company (%{role}). When your role changes, so does the key's."
@@ -21496,6 +21536,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "They maintain the sign-in session, protect against CSRF attacks and remember the language. They also include the “remember me” cookie, valid for 30 days, which lets you avoid signing in on every visit. They do not require consent."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "They may be lower by up to %{deductions}, though: that is the sum of the deductions on %{year} invoices, and if they settle advances that were invoiced too, those advances are counted twice."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -23266,6 +23311,16 @@ msgstr ""
 msgid "VAT exemption"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "VAT exemption limit"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "VAT exemption limit exceeded"
+msgstr ""
+
 #: lib/firmowid/taxes/forecast/vat.ex
 #, elixir-autogen, elixir-format
 msgid "VAT for %{period}"
@@ -24412,16 +24467,6 @@ msgctxt "projects month"
 msgid "With hours this month"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
-#, elixir-autogen, elixir-format
-msgid "With this invoice, domestic sales in %{year} may be %{total}, above the %{limit} VAT exemption limit. If a deduction on an invoice settles an earlier advance invoice, the sales are lower. Check this before issuing."
-msgstr ""
-
-#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
-#, elixir-autogen, elixir-format
-msgid "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit."
-msgstr ""
-
 #: lib/firmowid_web/invoicing/sales_invoices/components/eu_vat_check.ex
 #, elixir-autogen, elixir-format
 msgid "With this rate the buyer accounts for VAT, which assumes a VAT-registered business. VIES does not confirm that. Keep other proof or reconsider the rate."
@@ -24716,6 +24761,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/roles.ex
 #, elixir-autogen, elixir-format
 msgid "You are changing the role of user %{user}. Their current role is:"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "You are close to the VAT exemption limit"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
