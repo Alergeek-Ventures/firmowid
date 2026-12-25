@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
+  <cbc:ID><%= @invoice.invoice_number %></cbc:ID>
+  <cbc:IssueDate><%= @invoice.issue_date %></cbc:IssueDate>
+  <cbc:DueDate><%= @invoice.due_date %></cbc:DueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><%= if @invoice.ksef_number do %>
+  <cbc:Note>KSeF: <%= @invoice.ksef_number %></cbc:Note><% end %>
+  <cbc:DocumentCurrencyCode><%= @invoice.currency %></cbc:DocumentCurrencyCode>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cac:PostalAddress>
+        <cac:AddressLine>
+          <cbc:Line><%= @seller.address %></cbc:Line>
+        </cac:AddressLine>
+        <cac:Country>
+          <cbc:IdentificationCode><%= @seller.country %></cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID><%= @seller.vat_id %></cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName><%= @seller.name %></cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cac:PostalAddress>
+        <cac:AddressLine>
+          <cbc:Line><%= @buyer.address %></cbc:Line>
+        </cac:AddressLine>
+        <cac:Country>
+          <cbc:IdentificationCode><%= @buyer.country %></cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID><%= @buyer.vat_id %></cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName><%= @buyer.name %></cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty><%= if @invoice.sale_date do %>
+  <cac:Delivery>
+    <cbc:ActualDeliveryDate><%= @invoice.sale_date %></cbc:ActualDeliveryDate>
+  </cac:Delivery><% end %><%= if @account != "" do %>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
+    <cbc:PaymentID><%= @invoice.invoice_number %></cbc:PaymentID>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID><%= @account %></cbc:ID>
+    </cac:PayeeFinancialAccount>
+  </cac:PaymentMeans><% end %>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="<%= @invoice.currency %>">0.00</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="<%= @invoice.currency %>"><%= @total %></cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="<%= @invoice.currency %>">0.00</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>AE</cbc:ID>
+        <cbc:Percent>0</cbc:Percent>
+        <cbc:TaxExemptionReason>Reverse charge</cbc:TaxExemptionReason>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal><%= for element <- ~w[LineExtensionAmount TaxExclusiveAmount TaxInclusiveAmount PayableAmount] do %>
+    <cbc:<%= element %> currencyID="<%= @invoice.currency %>"><%= @total %></cbc:<%= element %>><% end %>
+  </cac:LegalMonetaryTotal><%= for {item, number} <- Enum.with_index(@invoice.sales_invoice_items, 1) do %>
+  <cac:InvoiceLine>
+    <cbc:ID><%= number %></cbc:ID>
+    <cbc:InvoicedQuantity unitCode="<%= unit_code(item.unit) %>"><%= format_quantity(item.quantity) %></cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="<%= @invoice.currency %>"><%= format_decimal(item.net_value) %></cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Name><%= item.name %></cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>AE</cbc:ID>
+        <cbc:Percent>0</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="<%= @invoice.currency %>"><%= format_unit_price(item.unit_price) %></cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine><% end %>
+</Invoice>
