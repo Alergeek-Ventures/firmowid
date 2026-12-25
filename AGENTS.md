@@ -252,6 +252,21 @@ Sentry by hand at each call site.
 - Handle an error only where there is a meaningful reaction, such as a
   validation message for the user.
 
+## Background jobs across a deploy
+
+The previous release runs jobs beside the new one for about a minute and fails
+those whose worker it lacks: three attempts can be used up within 40 s.
+
+- Queue a job for a worker added in the same change at least 5 minutes ahead, as
+  `priv/repo/migrations/20261212235000_import_ksef_history.exs:15` does, or one
+  deploy later. After a failed deploy or a rollback the release without the
+  worker takes it when due: check the deploy before then, or reschedule the job.
+- Delete a worker one deploy after the last code that queues it (callers, cron
+  entry, AshOban trigger: `scheduler_cron false`), once that deploy is live and no
+  unfinished job of it is left (query: deploy-check skill, section 5).
+- A queue no release runs keeps its jobs `available` for ever, without an error:
+  remove a queue only after its jobs are gone.
+
 ## Migrations
 
 Generate schema migrations with Ash (`mix ash.codegen`), not
