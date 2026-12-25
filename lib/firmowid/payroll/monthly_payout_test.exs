@@ -235,6 +235,38 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     assert Decimal.equal?(unchanged.gross, Decimal.new(0))
   end
 
+  test "a document import moving the payout to another year drops the old year's balances", %{
+    employee: employee,
+    scope: scope,
+    processor_scope: processor_scope
+  } do
+    month = ~D[2026-12-01]
+
+    month
+    |> monthly_facts(employee.member.id)
+    |> Map.merge(%{payout_date: ~D[2026-12-31], prior_social_base: Decimal.new("110000")})
+    |> MemberPayrollInput.create!(scope: scope)
+
+    # Extracted dates reach the import as ISO 8601 strings.
+    {:ok, imported} =
+      MemberPayrollInput.import_from_document(
+        %{
+          member_id: employee.member.id,
+          salary_month: month,
+          payout_date: "2027-01-04",
+          prior_taxable_income: Decimal.new("0"),
+          prior_social_base: nil
+        },
+        scope: processor_scope
+      )
+
+    assert imported.payout_date == ~D[2027-01-04]
+    assert Decimal.equal?(imported.gross, Decimal.new("6000"))
+    assert Decimal.equal?(imported.prior_taxable_income, Decimal.new("0"))
+    assert imported.prior_social_base == nil
+    assert imported.prior_exempt_income == nil
+  end
+
   test "uses submitted hours rather than silently treating missing sessions as zero", %{
     employee: employee,
     organization_id: organization_id,
