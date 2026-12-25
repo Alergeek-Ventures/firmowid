@@ -85,6 +85,48 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     assert Money.equal?(planned.result.amount, calculation.result.amount)
   end
 
+  test "applies the contribution limits of the payout year, not the salary month", %{
+    employee: employee,
+    organization_id: organization_id,
+    scope: scope
+  } do
+    month = ~D[2026-12-01]
+
+    contract_fixture!(employee, organization_id, %{})
+    declaration_fixture!(employee, scope, %{})
+
+    # A prior base equal to the whole 2026 limit is artificial for January. It shows
+    # which limit applies: 2026 leaves no pension base, 2027 leaves 18,390 PLN.
+    monthly_input =
+      monthly_input!(employee, scope, %{
+        salary_month: month,
+        payout_date: ~D[2026-12-31],
+        payout_date_basis: :planned,
+        gross: Decimal.new("10000"),
+        prior_taxable_income: Decimal.new("0"),
+        prior_social_base: Decimal.new("282600"),
+        prior_exempt_income: Decimal.new("0"),
+        employer_ppk_income: Decimal.new("0"),
+        single_payment: true,
+        standard_pay: true
+      })
+
+    paid_in_2026 = monthly_payout!(employee, scope, month)
+    assert Money.equal?(paid_in_2026.result.amount, Money.new!(:PLN, "8036.05"))
+
+    monthly_input =
+      MemberPayrollInput.update!(monthly_input, %{payout_date: ~D[2027-01-04]}, scope: scope)
+
+    paid_in_2027 = monthly_payout!(employee, scope, month)
+    assert paid_in_2027.unsupported == []
+    assert Money.equal?(paid_in_2027.result.amount, Money.new!(:PLN, "7147.39"))
+
+    MemberPayrollInput.update!(monthly_input, %{payout_date: ~D[2028-01-03]}, scope: scope)
+    paid_in_2028 = monthly_payout!(employee, scope, month)
+    assert paid_in_2028.result == nil
+    assert paid_in_2028.unsupported == [:tax_year]
+  end
+
   test "does not calculate without a payout date or required opening balances", %{
     employee: employee,
     organization_id: organization_id,

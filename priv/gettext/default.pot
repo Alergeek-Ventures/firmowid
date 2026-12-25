@@ -14450,11 +14450,6 @@ msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
-msgid "Only payouts in 2026 are supported. Rates for other years are not assumed."
-msgstr ""
-
-#: lib/firmowid_web/payroll/components/monthly_payout.ex
-#, elixir-autogen, elixir-format
 msgid "Only payouts in PLN are supported."
 msgstr ""
 
@@ -16139,6 +16134,11 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
 #, elixir-autogen, elixir-format
 msgid "Rate | %{date}"
+msgstr ""
+
+#: lib/firmowid_web/payroll/components/monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Rates for the payout year are not available."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex

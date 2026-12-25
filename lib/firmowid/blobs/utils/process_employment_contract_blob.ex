@@ -32,7 +32,8 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
   - Payroll monetary values are PLN amounts. Extract prior_taxable_income, prior_social_base,
     and prior_exempt_income only when the statement explicitly gives totals before this payout.
     Never use year-to-date totals that include the current payout as prior values, and never infer
-    an all-payer social base from a single-employer statement.
+    an all-payer social base from a single-employer statement. These totals must cover the calendar
+    year of payout_date; if they cover another year, leave them null.
   - Extract employer_ppk_income only when the actual transferred amount before/on payout is explicit;
     do not substitute the contribution accrued on this month's gross pay. Include its explicit date.
   - Set payout_date_basis to "planned" or "actual" only when the document states which it is.
