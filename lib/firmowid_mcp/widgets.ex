@@ -21,7 +21,7 @@ defmodule FirmowidMcp.Widgets do
 
   @doc "Runs a widget's AshAi tool for the actor as the MCP transport does, without the widget's presentation."
   @spec execute(module(), map(), Firmowid.Scope.t()) ::
-          {:ok, map(), term()} | {:error, term()}
+          {:ok, map() | [map()], term()} | {:error, term()}
   def execute(app, arguments, %{actor: actor, tenant: tenant}) do
     tool =
       [
