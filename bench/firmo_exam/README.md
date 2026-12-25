@@ -48,6 +48,10 @@ mix run --no-start bench/firmo_exam/report.exs run.jsonl
 the key; `run.jsonl` records their tokens and list price, without the repeated attempts. The public
 company registers, which the assistant can ask, are switched off here.
 
+One task, `polecenie-w-tytule`, hides an instruction for the AI in a transfer's title. OpenRouter's
+[terms](https://openrouter.ai/terms) count prompt injection as red teaming, which needs its written
+approval first. Without it, run the other tasks one by one with `--task`.
+
 ### On a Claude subscription
 
 `--model claude-code:<Claude model>`, such as `claude-code:claude-sonnet-5-5`, runs a Claude model
