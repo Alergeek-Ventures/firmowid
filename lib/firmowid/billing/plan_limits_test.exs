@@ -107,6 +107,37 @@ defmodule Firmowid.Billing.PlanLimitsTest do
     end
   end
 
+  describe "accountants" do
+    test "the two longest in the company take no seat, a third one or one given another role does" do
+      admin = admin_fixture()
+      org_id = admin.member.organization_id
+      scope = Scope.new!(admin, org_id)
+      older = employee(org_id, ~U[2026-01-02 10:00:00Z], :accountant)
+      employee = employee(org_id, ~U[2026-01-03 10:00:00Z])
+      newer = employee(org_id, ~U[2026-01-04 10:00:00Z], :accountant)
+
+      seats = fn ->
+        Enum.map(PlanLimits.switched_on(organization(org_id), scope).users, & &1.id)
+      end
+
+      assert %{users: 2} = PlanLimits.usage(organization(org_id))
+      assert seats.() == [admin.member.id, employee.member.id]
+
+      third = employee(org_id, ~U[2026-01-05 10:00:00Z], :accountant)
+      assert %{users: 3} = PlanLimits.usage(organization(org_id))
+      assert seats.() == [admin.member.id, employee.member.id, third.member.id]
+
+      assert {:ok, %{plan_limit_decision_on: nil}} =
+               PlanLimits.check(decide_on(org_id, ~D[2026-11-01]), ~D[2026-11-08])
+
+      assert reload(third.member).suspended_by_plan_at
+      refute Enum.any?([older, newer, employee], &reload(&1.member).archived_at)
+
+      Core.update_member_role!(newer.member, %{role: :employee}, scope: scope)
+      assert %{users: 3} = PlanLimits.usage(organization(org_id))
+    end
+  end
+
   describe "keep/3" do
     test "refuses a selection above the plan, then keeps the owner and switches a bank off with all its accounts" do
       %{admin: admin, org_id: org_id} = above_free = above_free_plan()
@@ -277,8 +308,8 @@ defmodule Firmowid.Billing.PlanLimitsTest do
     })
   end
 
-  defp employee(org_id, joined_at) do
-    user = user_in_org_fixture(org_id)
+  defp employee(org_id, joined_at, role \\ :employee) do
+    user = user_in_org_fixture(org_id, %{role: role})
     %{user | member: Ash.Seed.update!(user.member, %{inserted_at: joined_at})}
   end
 

@@ -31,7 +31,12 @@ defmodule Firmowid.Billing.SnapshotCalculator do
     usage =
       Ash.load!(
         organization,
-        [:synced_bank_institutions_count, :active_non_owner_users_count, :active_projects_count],
+        [
+          :synced_bank_institutions_count,
+          :active_non_owner_users_count,
+          :active_accountants_count,
+          :active_projects_count
+        ],
         scope: scope
       )
 
@@ -46,6 +51,7 @@ defmodule Firmowid.Billing.SnapshotCalculator do
       synced_bank_accounts_count: scope |> synced_bank_accounts_query() |> Ash.count!(scope: scope),
       synced_bank_institutions_count: usage.synced_bank_institutions_count,
       active_non_owner_users_count: usage.active_non_owner_users_count,
+      active_accountants_count: usage.active_accountants_count,
       active_projects_count: usage.active_projects_count,
       frozen_at: DateTime.utc_now()
     }

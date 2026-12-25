@@ -73,6 +73,8 @@ defmodule Firmowid.Billing.PlanCatalog do
     :employee_contracts | @mini_features
   ]
 
+  @free_accountants 2
+
   @vat_percent 23
 
   @doc """
@@ -213,18 +215,30 @@ defmodule Firmowid.Billing.PlanCatalog do
   def plan_with(feature), do: Enum.find(@offered_plans, &includes?(&1, feature))
 
   @doc """
+  Returns how many people with the accountant role take no user seat in a company,
+  so inviting an accounting office costs the company none. Any further one takes a
+  seat: the role has full access to invoices, so without this bound it would get
+  regular employees around the limit.
+  """
+  @spec free_accountants() :: pos_integer()
+  def free_accountants, do: @free_accountants
+
+  @doc """
   Maps the usage facts of a billing snapshot to the things the plans limit.
 
-  The owner counts as a user, as on the pricing page. A bank counts once,
-  however many of its accounts are synchronized.
+  The owner counts as a user, as on the pricing page, and the first
+  `free_accountants/0` accountants do not. Months frozen before accountants were
+  counted have `nil` of them and count everyone. A bank counts once, however many
+  of its accounts are synchronized.
   """
   @spec usage(%{
           required(:active_non_owner_users_count) => non_neg_integer(),
+          required(:active_accountants_count) => non_neg_integer() | nil,
           optional(atom()) => term()
         }) :: usage()
-  def usage(%{active_non_owner_users_count: non_owner_users} = facts) do
+  def usage(%{active_non_owner_users_count: non_owner_users, active_accountants_count: accountants} = facts) do
     %{
-      users: non_owner_users + 1,
+      users: non_owner_users - min(accountants || 0, @free_accountants) + 1,
       bank_institutions: Map.get(facts, :synced_bank_institutions_count),
       active_projects: Map.get(facts, :active_projects_count)
     }

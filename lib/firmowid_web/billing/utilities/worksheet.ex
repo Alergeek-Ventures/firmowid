@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Billing.Utilities.Worksheet do
   @type usage_source :: %{
           required(:billing_plan) => PlanCatalog.plan(),
           required(:active_non_owner_users_count) => non_neg_integer(),
+          required(:active_accountants_count) => non_neg_integer() | nil,
           optional(atom()) => term()
         }
 
@@ -128,7 +129,13 @@ defmodule FirmowidWeb.Billing.Utilities.Worksheet do
   def limited_label(:active_projects), do: gettext("Projects")
 
   defp context(:bank_institutions), do: gettext("Banks with at least one synchronized account.")
-  defp context(:users), do: gettext("Active people in the organization, including the owner.")
+
+  defp context(:users) do
+    gettext(
+      "Active people in the organization, including the owner. Up to 2 people with the accounting role do not take a seat."
+    )
+  end
+
   defp context(:active_projects), do: gettext("Projects that are not archived.")
 
   defp over_limit(_count, :unlimited), do: 0

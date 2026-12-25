@@ -2,7 +2,7 @@
 title: "Zespół: role, wnioski urlopowe online i dokumenty pracowników"
 description: "Firmowid dla małego zespołu: pięć ról, w tym dla biura księgowego, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie z innymi programami."
 published: 2026-11-18
-updated: 2026-12-15
+updated: 2026-12-25
 landing:
   kicker: "Funkcje · Zespół"
   note: "każdy widzi swoje"
@@ -81,7 +81,7 @@ Wyjazd służbowy przechodzi w Firmowidzie pięć kroków: wniosek pracownika, p
 | Przedsiębiorca | 5          | wnioski urlopowe, umowy i dokumenty pracowników | 29 zł netto miesięcznie  |
 | Firma          | bez limitu | delegacje                                       | 149 zł netto miesięcznie |
 
-Cena jest za firmę, a nie za osobę. Pierwsze 60 dni płatnego planu jest bez opłat.
+Cena jest za firmę, a nie za osobę. Do 2 osób z rolą „księgowość” nie zajmuje miejsca w planie. Pierwsze 60 dni płatnego planu jest bez opłat.
 
 ## Porównanie z innymi programami
 

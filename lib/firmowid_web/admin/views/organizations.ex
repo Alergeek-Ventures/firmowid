@@ -361,6 +361,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
         :plan_granted?,
         :synced_bank_institutions_count,
         :active_non_owner_users_count,
+        :active_accountants_count,
         :active_projects_count
       ],
       query: [sort: [inserted_at: :desc, id: :desc]]

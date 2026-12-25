@@ -21,8 +21,9 @@ defmodule Firmowid.Billing do
 
       description "Get the company's current plan, what it includes, how much of each limit is used now and what the other plans offer. " <>
                     "plan is free, mini, przedsiebiorca (shown as Przedsiębiorca), firma (shown as Firma) or no_plan, " <>
-                    "which means access is blocked. usage and limits share their keys: users with the owner, " <>
-                    "bank_institutions with a synchronized account, active_projects, and this month's ocr_documents " <>
+                    "which means access is blocked. usage and limits share their keys: users with the owner " <>
+                    "(the 2 people with the accountant role who are in the company the longest take no seat and do " <>
+                    "not count), bank_institutions with a synchronized account, active_projects, and this month's ocr_documents " <>
                     "(uploaded files read automatically; invoices from KSeF, issued ones and typed ones do not " <>
                     "count) and assistant_questions. A limit is a number or unlimited, and over_limit names the " <>
                     "exceeded ones. Prices are net PLN. No plan limits how many invoices are issued or received. " <>
@@ -38,7 +39,9 @@ defmodule Firmowid.Billing do
       description "List this organization's frozen monthly billing snapshots: the plan it had that month and the " <>
                     "usage counted when the month froze. month is the first day of the frozen month and " <>
                     "frozen_at when it was frozen, so the newest snapshot is a past month, never the current " <>
-                    "one. active_non_owner_users_count excludes the owner, synced_bank_accounts_count counts " <>
+                    "one. active_non_owner_users_count excludes the owner, active_accountants_count is how many of " <>
+                    "those have the accountant role (the plan counts only those above 2; nil for months frozen " <>
+                    "before they were counted), synced_bank_accounts_count counts " <>
                     "synchronized bank accounts, synced_bank_institutions_count the distinct banks behind them, " <>
                     "and active_projects_count projects not archived; the last two are nil for months frozen " <>
                     "before they were counted. billing_plan is the plan in force that month. Only admins can " <>
@@ -52,6 +55,7 @@ defmodule Firmowid.Billing do
         :synced_bank_accounts_count,
         :synced_bank_institutions_count,
         :active_non_owner_users_count,
+        :active_accountants_count,
         :active_projects_count,
         :frozen_at,
         :inserted_at,

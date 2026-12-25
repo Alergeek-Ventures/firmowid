@@ -45,7 +45,8 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
     {gettext_noop("OCR: documents per month"),
      gettext_noop("Firmowid reads the data from a PDF or a photo. Invoices from KSeF do not count towards the limit.")},
     {gettext_noop("ChatGPT plugin and MCP server"),
-     gettext_noop("Also works with Claude, Cursor, Grok and other AI assistants.")}
+     gettext_noop("Also works with Claude, Cursor, Grok and other AI assistants.")},
+    {gettext_noop("Users"), gettext_noop("Up to 2 people with the accounting role do not take a seat in the plan.")}
   ]
 
   @sections [
