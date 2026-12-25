@@ -58,7 +58,7 @@ defmodule FirmowidWeb.Management.Controllers.ProjectReportTest do
         do: refute(text =~ hidden, hidden)
   end
 
-  test "the PDF downloads for the company's admin and is refused to a foreign admin and an employee",
+  test "the PDF downloads for the company's admin; other roles and a foreign admin are refused",
        %{
          admin: admin,
          organization_id: organization_id,
@@ -67,7 +67,14 @@ defmodule FirmowidWeb.Management.Controllers.ProjectReportTest do
     employee = employee!(organization_id, "Jan Kowalski")
     session!(project, employee, "Koszyk", ~U[2026-04-02 09:00:00Z], ~U[2026-04-02 10:00:00Z])
 
-    for {label, actor} <- [{"foreign admin", admin_fixture()}, {"employee", employee}],
+    # The invoicing role may read the project, so only the report itself refuses it.
+    invoicing = user_in_org_fixture(organization_id, %{role: :invoicing})
+
+    for {label, actor} <- [
+          {"foreign admin", admin_fixture()},
+          {"employee", employee},
+          {"invoicing", invoicing}
+        ],
         path <- [report_path(project), pdf_path(project)] do
       conn = build_conn() |> log_in_user(actor) |> get(path)
 

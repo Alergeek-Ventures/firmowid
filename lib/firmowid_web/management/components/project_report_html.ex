@@ -24,9 +24,9 @@ defmodule FirmowidWeb.Management.Components.ProjectReportHtml do
       >
         <div class="flex items-start justify-between gap-8 max-sm:flex-col max-sm:gap-4">
           <div class="max-w-prose">
-            <h2 id="project-report-preview" class="role-section">
+            <h1 id="project-report-preview" class="role-section">
               {gettext("Preview of the client report")}
-            </h2>
+            </h1>
             <p class="mt-1 text-sm text-grey-700">
               <%= if @tasks == [] do %>
                 {gettext("No sessions in this project this month")}
@@ -63,7 +63,7 @@ defmodule FirmowidWeb.Management.Components.ProjectReportHtml do
           <.link
             kind="text"
             redirect={~p"/zarzadzanie/projekty/#{@project.id}/edycja"}
-            class="text-sm"
+            size="small"
           >
             {gettext("Assign a client in the project's settings.")}
           </.link>
@@ -122,7 +122,7 @@ defmodule FirmowidWeb.Management.Components.ProjectReportHtml do
   defp document(assigns) do
     ~H"""
     <header>
-      <h1 class="text-2xl font-medium">{gettext("Statement of hours worked")}</h1>
+      <h2 class="text-2xl font-medium">{gettext("Statement of hours worked")}</h2>
       <p class="mt-3 text-sm">
         {gettext("Period: %{from} – %{to}",
           from: TimeFormatter.format_date(@month),
