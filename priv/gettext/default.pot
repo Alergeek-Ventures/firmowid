@@ -1206,6 +1206,11 @@ msgstr ""
 msgid "A private person gets an invoice without a tax ID, sent to their email"
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "A pro forma is a request for payment, not an invoice. Once the client pays, issue an invoice, by the 15th day of the next month."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "A program to which someone has given an API key"
@@ -4652,6 +4657,11 @@ msgstr ""
 msgid "Choose a valid three-letter currency code."
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Choose an XML file from KSeF and see it as a readable invoice in PDF. No account needed."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
 msgid "Choose an account"
@@ -7517,6 +7527,11 @@ msgstr ""
 msgid "Do you work in ChatGPT? The Firmowid plugin is free."
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Document"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -7648,6 +7663,7 @@ msgid "Download CSV"
 msgstr ""
 
 #: lib/firmowid_web/development/views/modals.ex
+#: lib/firmowid_web/guest/components/pages.ex
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
@@ -7888,6 +7904,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "E-invoice (XML)"
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "E-invoice preview"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
@@ -11339,6 +11360,11 @@ msgstr ""
 msgid "Is the right transfer not here? Firmowid will search older transactions."
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Is this your pro forma?"
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #, elixir-autogen, elixir-format
@@ -14734,6 +14760,11 @@ msgstr ""
 msgid "Open invoice preview in a new tab"
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Open its link once more. If that does not help, the link was copied only in part or is older than %{days} days: ask the assistant for a new pro forma."
+msgstr ""
+
 #: lib/firmowid_web/management/views/projects.html.heex
 #, elixir-autogen, elixir-format
 msgid "Open project %{name}"
@@ -16034,6 +16065,7 @@ msgid "Pro forma"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invoice.ex
+#: lib/firmowid_web/guest/components/pages.ex
 #, elixir-autogen, elixir-format
 msgid "Pro forma %{number}"
 msgstr ""
@@ -17378,6 +17410,21 @@ msgstr ""
 msgid "Save email address"
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Save in %{company}"
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Save in Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Save it in your account, and Firmowid compares the bank transfers with it and proposes the invoice when the payment comes. You check it and issue it."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Save password"
@@ -18386,6 +18433,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Show the company card"
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Show the invoice"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -20063,6 +20115,11 @@ msgstr ""
 msgid "The access has expired"
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "The account already has a pro forma with this number."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
@@ -20072,6 +20129,11 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "The account name has been changed."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "The account number %{account} is not among the bank accounts of %{company} in Firmowid. Save the pro forma only if this account is yours."
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_seller_account_for_transfer.ex
@@ -20626,6 +20688,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The decision may be appealed within 14 days by writing to the address in paragraph 1. The Service Provider handles the appeal within 14 days."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "The details come from the person who made this document. Firmowid does not check them. Before you pay, make sure the account number is the seller's."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/entries_table.ex
@@ -21384,6 +21451,11 @@ msgstr ""
 msgid "The policy applies to the firmowid.pl website and the Firmowid application operated by us. It does not apply to copies of Firmowid run by other entities on their own servers."
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "The pro forma cannot be opened"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "The pro forma could not be sent. Check the client's address and send it again."
@@ -21601,6 +21673,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #, elixir-autogen, elixir-format
 msgid "The selected categories have no entries in this period."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "The seller on this pro forma has the NIP %{nip}, and %{company} has another one. Switch to the seller's company and open the link again."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -22173,6 +22250,11 @@ msgstr ""
 msgid "This invoice has no e-invoice file"
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice has too many lines to show it here."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice is already in the system"
@@ -22268,6 +22350,11 @@ msgstr ""
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "This is my last email about closing the month. The Inbox will keep catching transfers without invoices and invoices without transfers, and you look into it in a steady rhythm."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "This is not an FA(3) e-invoice. Choose an XML file downloaded from KSeF, up to 300 KB."
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
@@ -22368,6 +22455,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "This preview is available only to the organization owner."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "This pro forma and the settings of %{company} disagree on whether the company pays VAT. Ask the assistant for a corrected pro forma."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/records.ex
@@ -22631,6 +22723,11 @@ msgstr ""
 msgid "To add an employee to this project, type their first or last name, then click the chosen person in the results list."
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "To be paid by %{date}"
+msgstr ""
+
 #: lib/firmowid/delegations/delegation_emails.ex
 #: lib/firmowid_web/delegations/utilities/settlement_presentation.ex
 #, elixir-autogen, elixir-format
@@ -22764,6 +22861,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Token"
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Too many PDFs were made in the last hour. Try again later."
 msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
@@ -24088,6 +24190,16 @@ msgstr ""
 msgid "We do not store bank sign-in credentials or full payment card data."
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "We do not store the file or the invoice."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "We do not store this document. The link itself holds it, opens for %{days} days and shows it to anyone who has it."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We do not use advertising cookies or advertising network pixels."
@@ -25065,6 +25177,11 @@ msgctxt "EU VAT status"
 msgid "Wrong number"
 msgstr ""
 
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "XML file of the e-invoice"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "YOUR MOVE!"
@@ -25360,6 +25477,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "You do not have permission to edit this session (it may be locked)."
+msgstr ""
+
+#: lib/firmowid_web/guest/components/pages.ex
+#, elixir-autogen, elixir-format
+msgid "You do not have permission to issue a pro forma in %{company}."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex

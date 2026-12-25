@@ -13,10 +13,12 @@ defmodule Firmowid.Invoicing.Services.PdfUtils do
 
   Both arguments are binary strings (the file contents). Returns the
   transformed output (typically HTML) or an error tuple. Documents with a
-  DOCTYPE are rejected.
+  DOCTYPE are rejected. With `max_seconds`, a longer transformation is stopped
+  and returns `{:error, :xslt_timeout}`.
   """
-  @spec xslt_transform(binary(), binary()) :: {:ok, binary()} | {:error, term()}
-  def xslt_transform(xml_content, xsl_content) do
+  @spec xslt_transform(binary(), binary(), pos_integer() | :infinity) ::
+          {:ok, binary()} | {:error, term()}
+  def xslt_transform(xml_content, xsl_content, max_seconds \\ :infinity) do
     case :xmerl_sax_parser.stream(xml_content, [
            :disallow_entities,
            {:external_entities, :none},
@@ -24,7 +26,7 @@ defmodule Firmowid.Invoicing.Services.PdfUtils do
            {:event_state, :ok}
          ]) do
       {:ok, :ok, _rest} ->
-        run_xsltproc(xml_content, xsl_content)
+        run_xsltproc(xml_content, xsl_content, max_seconds)
 
       {:doctype_not_allowed, _location, _reason, _end_tags, :ok} ->
         {:error, :doctype_not_allowed}
@@ -48,15 +50,24 @@ defmodule Firmowid.Invoicing.Services.PdfUtils do
   # sobelow_skip ["Traversal.FileModule"]
   # These files are created in Briefly-managed temporary locations and are
   # never derived from user-controlled filesystem paths.
-  defp run_xsltproc(xml_content, xsl_content) do
+  defp run_xsltproc(xml_content, xsl_content, max_seconds) do
     xml_path = Briefly.create!(extname: ".xml")
     xsl_path = Briefly.create!(extname: ".xsl")
 
     File.write!(xml_path, xml_content)
     File.write!(xsl_path, xsl_content)
 
-    case System.cmd("xsltproc", ["--nonet", xsl_path, xml_path], stderr_to_stdout: true) do
+    args = ["--nonet", xsl_path, xml_path]
+
+    result =
+      if max_seconds == :infinity,
+        do: System.cmd("xsltproc", args, stderr_to_stdout: true),
+        else: System.cmd("timeout", [Integer.to_string(max_seconds), "xsltproc" | args], stderr_to_stdout: true)
+
+    case result do
       {output, 0} -> {:ok, output}
+      # A stopped command: 124 from GNU timeout, 143 from the BusyBox one in the production image.
+      {_output, status} when status in [124, 143] -> {:error, :xslt_timeout}
       {output, status} -> {:error, {:xsltproc_failed, status, output}}
     end
   end

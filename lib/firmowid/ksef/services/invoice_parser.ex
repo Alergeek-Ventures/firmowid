@@ -106,6 +106,46 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
     :exit, reason -> {:error, {:exit, reason}}
   end
 
+  @doc """
+  Reads the number of an FA(3) invoice (P_2), or `:error` when the file is not one.
+
+  For files of anyone on the internet: `parse/1` makes an atom of every tag name, and atoms are never
+  freed, so a file of made-up tags could exhaust them and stop the application. This makes none.
+  """
+  @spec invoice_number(binary()) :: {:ok, String.t()} | :error
+  def invoice_number(xml) when is_binary(xml) do
+    options = [
+      :disallow_entities,
+      external_entities: :none,
+      event_fun: &collect_number/3,
+      event_state: {[], []}
+    ]
+
+    with {:ok, {_path, text}, _rest} <- :xmerl_sax_parser.stream(xml, options),
+         number = text |> List.to_string() |> String.trim(),
+         true <- String.length(number) in 1..256 do
+      {:ok, number}
+    else
+      _not_an_invoice -> :error
+    end
+  end
+
+  @fa3_namespace_chars String.to_charlist(@fa3_namespace)
+
+  defp collect_number({:startElement, @fa3_namespace_chars, name, _qualified, _attributes}, _location, {path, text}),
+    do: {[name | path], text}
+
+  defp collect_number({:startElement, _namespace, _name, _qualified, _attributes}, _location, {path, text}),
+    do: {[:foreign | path], text}
+
+  defp collect_number({:endElement, _namespace, _name, _qualified}, _location, {[_name_or_foreign | path], text}),
+    do: {path, text}
+
+  defp collect_number({:characters, characters}, _location, {[~c"P_2", ~c"Fa", ~c"Faktura"] = path, text}),
+    do: {path, text ++ characters}
+
+  defp collect_number(_event, _location, state), do: state
+
   defp tns_xpath(xpath), do: add_namespace(xpath, "", @fa3_namespace)
 
   defp parse_date(nil), do: nil

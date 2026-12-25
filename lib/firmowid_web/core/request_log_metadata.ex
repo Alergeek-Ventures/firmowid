@@ -10,12 +10,17 @@ defmodule FirmowidWeb.Core.RequestLogMetadata do
 
   @health_path "/health"
 
-  @doc "Disables Phoenix request logs for paths carrying authentication credentials."
+  @doc "Disables Phoenix request logs for paths carrying authentication credentials or a document."
   @spec log_level(Plug.Conn.t()) :: :info | false
   def log_level(%{path_info: [segment | _]}) do
-    if URI.decode(segment) in ["resetuj-haslo", "potwierdz-email", "zaloguj-kodem"],
-      do: false,
-      else: :info
+    if URI.decode(segment) in [
+         "resetuj-haslo",
+         "potwierdz-email",
+         "zaloguj-kodem",
+         "pro-forma-bez-konta"
+       ],
+       do: false,
+       else: :info
   end
 
   def log_level(_conn), do: :info

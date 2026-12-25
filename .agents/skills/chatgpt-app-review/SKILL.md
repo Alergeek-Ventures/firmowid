@@ -52,6 +52,25 @@ consent screen afterwards.
 the request in the session. `pending_authorization_test.exs` covers the setup
 and checks that the connected client gets no KSeF setup tool.
 
+## Tools without an account
+
+`FirmowidMcp.Guest` serves people who have no account, at `/mcp-bez-konta`, and
+`FirmowidWeb.Guest` their pages. The `:guest_tools_enabled` setting keeps both off
+in production; turning it on is a decision of the owner, as is submitting them to
+OpenAI.
+
+- Keep them apart from `/mcp`. A published plugin takes one MCP server, and adding
+  tools without sign-in to it changes its authentication from `oauth` to `mixed`:
+  every connected person then has to sign in again
+  ([OpenAI: update your MCP server](https://developers.openai.com/plugins/deploy/submission)).
+- A second plugin needs its own domain verification. `OpenaiChallenge` answers with
+  the token of the published plugin, which must stay, so the second one needs a host
+  of its own.
+- The privacy policy must first say what happens to the data of people without an
+  account.
+- The assistant may say what an account adds, once and as a fact. No prices, plans or
+  urging: OpenAI forbids selling digital services through a plugin.
+
 ## Before resubmitting
 
 1. Read the server instructions (`FirmowidMcp.instructions/0`), every tool

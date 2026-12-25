@@ -9,6 +9,9 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorization do
   request's path, so the setup returns to the consent screen once it is done. The
   consent screen forgets it.
 
+  A pro forma made without an account waits the same way, without a client
+  (`FirmowidWeb.Guest.Plugs.ReturnAfterSetup`).
+
   A request abandoned halfway is forgotten after `@lifetime_seconds`, so a later
   company switch in the same browser session does not lead to an old consent.
   """

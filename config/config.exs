@@ -211,6 +211,10 @@ config :firmowid, Packmatic.Source.URL, timeout: 30_000
 config :firmowid, :analytics_location_and_recordings, true
 config :firmowid, :environment, config_env()
 config :firmowid, :gotenberg, base_url: "http://localhost:3000"
+
+# The tools for people without an account (FirmowidMcp.Guest) and their pages. Turning them on here
+# publishes them in production.
+config :firmowid, :guest_tools_enabled, config_env() != :prod
 # The public integrations page and the Data Processing Terms, published with the legal
 # texts of FIR-443, which link to both.
 config :firmowid, :integrations_page_published, true

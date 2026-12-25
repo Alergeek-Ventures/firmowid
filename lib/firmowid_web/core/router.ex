@@ -20,6 +20,9 @@ defmodule FirmowidWeb.Core.Router do
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidMcp.Utilities.ReadOnlyConnection
   alias FirmowidWeb.Core.Telemetry
+  alias FirmowidWeb.Guest.Plugs.LimitCalls
+  alias FirmowidWeb.Guest.Plugs.RequireEnabled
+  alias FirmowidWeb.Guest.Plugs.ReturnAfterSetup
   alias FirmowidWeb.Inbox.Hooks.LiveQueue
   alias FirmowidWeb.Infrastructure.Hooks.ConsentSync
   alias FirmowidWeb.Infrastructure.Hooks.CurrentPath
@@ -327,6 +330,42 @@ defmodule FirmowidWeb.Core.Router do
     end
 
     storybook_routes("/development/storybook")
+  end
+
+  # Tools for people without an account, in an AI assistant and on their pages.
+  scope "/" do
+    pipe_through [RequireEnabled, LimitCalls]
+
+    forward "/mcp-bez-konta", AshAi.Mcp.Router, FirmowidMcp.Guest.server_options()
+  end
+
+  scope "/" do
+    pipe_through RequireEnabled
+
+    # Reads no session and saves nothing, so a program may send the file too.
+    post "/e-faktura", FirmowidWeb.Guest.Controllers.EInvoice, :pdf
+  end
+
+  scope "/", FirmowidWeb.Guest.Controllers do
+    pipe_through [
+      RequireEnabled,
+      :browser,
+      ReturnAfterSetup,
+      :require_authenticated_user_with_organization,
+      :require_accepted_terms
+    ]
+
+    get "/pro-forma-bez-konta/zapisz", ProForma, :confirm
+    post "/pro-forma-bez-konta/zapisz", ProForma, :save
+  end
+
+  scope "/", FirmowidWeb.Guest.Controllers do
+    pipe_through [RequireEnabled, :browser]
+
+    get "/e-faktura", EInvoice, :show
+    get "/pro-forma-bez-konta/:token", ProForma, :show
+    get "/pro-forma-bez-konta/:token/pdf", ProForma, :pdf
+    get "/pro-forma-bez-konta/:token/zapisz", ProForma, :keep
   end
 
   scope "/", FirmowidWeb do

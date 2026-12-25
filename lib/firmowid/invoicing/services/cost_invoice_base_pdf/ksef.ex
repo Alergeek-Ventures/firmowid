@@ -25,6 +25,17 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
     end
   end
 
+  @doc """
+  Renders the PDF of an FA(3) XML that belongs to no saved invoice. Gives up with
+  `{:error, :xslt_timeout}` when transforming the file takes over `max_seconds`.
+  """
+  @spec render(binary(), pos_integer()) :: {:ok, binary()} | {:error, term()}
+  def render(xml_content, max_seconds) do
+    with {:ok, xsl_content} <- load_xsl_content(),
+         {:ok, html} <- PdfUtils.xslt_transform(xml_content, xsl_content, max_seconds),
+         do: render_html(%CostInvoice{}, html, nil)
+  end
+
   defp load_xml_content(invoice, ash_scope) do
     invoice =
       invoice
@@ -84,10 +95,14 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
   end
 
   defp render_invoice_pdf(invoice, xml_content, xsl_content, qrcode_data_uri) do
-    with {:ok, transformed_html} <- PdfUtils.xslt_transform(xml_content, xsl_content) do
-      html_content = build_invoice_html(invoice, transformed_html, qrcode_data_uri)
-      PdfUtils.render_html_to_pdf(html_content, scale: 1.0)
-    end
+    with {:ok, transformed_html} <- PdfUtils.xslt_transform(xml_content, xsl_content),
+         do: render_html(invoice, transformed_html, qrcode_data_uri)
+  end
+
+  defp render_html(invoice, transformed_html, qrcode_data_uri) do
+    invoice
+    |> build_invoice_html(transformed_html, qrcode_data_uri)
+    |> PdfUtils.render_html_to_pdf(scale: 1.0)
   end
 
   defp build_invoice_html(invoice, transformed_html, qrcode_data_uri) do

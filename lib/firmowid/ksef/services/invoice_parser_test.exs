@@ -10,6 +10,22 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
 
   alias Firmowid.Ksef.Services.InvoiceParser
 
+  describe "invoice_number/1" do
+    test "reads the number of an FA(3) file and makes no atoms of a stranger's tags" do
+      body = fn tag -> "<Fa><P_2> FV 1/2026 </P_2></Fa><#{tag}/>" end
+      fa3 = "http://crd.gov.pl/wzor/2025/06/25/13775/"
+      tag = "obcy#{System.unique_integer([:positive])}"
+
+      assert {:ok, "FV 1/2026"} =
+               InvoiceParser.invoice_number(~s(<Faktura xmlns="#{fa3}">#{body.(tag)}</Faktura>))
+
+      assert_raise ArgumentError, fn -> String.to_existing_atom(tag) end
+
+      assert :error = InvoiceParser.invoice_number("<Faktura>#{body.("x")}</Faktura>")
+      assert :error = InvoiceParser.invoice_number("not xml")
+    end
+  end
+
   describe "parse/1" do
     test "handles missing optional FormaPlatnosci" do
       xml = """
