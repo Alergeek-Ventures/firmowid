@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
 
   use FirmowidWeb, :live_component
 
+  import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
 
   import FirmowidWeb.Inbox.Components.Sidebar,
@@ -25,6 +26,7 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
   alias FirmowidWeb.Inbox.Utilities.Navigation
+  alias FirmowidWeb.Search.Components.SearchButton
 
   @cache :inbox
   @empty_status %{company: 0, running?: false}
@@ -234,6 +236,25 @@ defmodule FirmowidWeb.Inbox.Components.SidebarNav do
           ]}
         />
       </.link>
+      <%!-- On phones the top bar has the search. --%>
+      <.button
+        :if={@searchable?}
+        id="app-sidebar-search"
+        type="button"
+        variant="unstyled"
+        phx-click={SearchButton.open_search()}
+        aria-haspopup="dialog"
+        class={["cursor-pointer max-md:hidden", link_styles(false)]}
+        phx-hook="TippyWhenTruncated"
+        data-tippy-content={gettext("Search")}
+        data-tippy-placement="right"
+        data-tippy-delay="[300, 0]"
+        data-tippy-truncate-selector="[data-label]"
+      >
+        <.figma_icon name="search" class="size-4.5" />
+        <span data-label class={label_styles()}>{gettext("Search")}</span>
+        <SearchButton.shortcut class="shrink-0 text-grey-400 md:in-data-[sidebar=collapsed]:hidden" />
+      </.button>
       <.link
         :if={@layer == :me}
         id="app-sidebar-link-timetracker"

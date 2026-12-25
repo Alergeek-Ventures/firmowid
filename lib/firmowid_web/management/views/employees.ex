@@ -104,7 +104,6 @@ defmodule FirmowidWeb.Management.Views.Employees do
       socket
       |> assign(:params, params)
       |> assign(:selected_date, selected_date)
-      |> assign(:search, params["szukaj"] || "")
       |> assign_employees()
       |> assign(
         :view,
@@ -120,8 +119,8 @@ defmodule FirmowidWeb.Management.Views.Employees do
     {:noreply, socket}
   end
 
-  defp assign_employees(%{assigns: %{selected_date: date, search: search, ash_scope: scope}} = socket) do
-    # 1. Memberships (with optional search filter). A closed account keeps its
+  defp assign_employees(%{assigns: %{selected_date: date, ash_scope: scope}} = socket) do
+    # 1. Memberships. A closed account keeps its
     # membership, so the archive shows the person even without an account.
     list_filters =
       case socket.assigns.live_action do
@@ -129,11 +128,8 @@ defmodule FirmowidWeb.Management.Views.Employees do
         :archive -> %{status: :archived}
       end
 
-    search_filters = if search in [nil, ""], do: %{}, else: %{search: search}
-    input = Map.merge(list_filters, search_filters)
-
     members =
-      Core.list_management_members!(input,
+      Core.list_management_members!(list_filters,
         scope: scope,
         load: [:display_name, :user, avatar_blob: [:url]]
       )
@@ -264,12 +260,6 @@ defmodule FirmowidWeb.Management.Views.Employees do
            gettext("Could not update the rates: %{error}", error: error_message(error))
          )}
     end
-  end
-
-  def handle_event("search", %{"szukaj" => search}, socket) do
-    params = Map.put(socket.assigns.params, "szukaj", search)
-
-    {:noreply, push_patch(socket, to: Navigation.employees_path(socket.assigns.live_action, params))}
   end
 
   def handle_event("change-month", %{"month" => month}, socket) do

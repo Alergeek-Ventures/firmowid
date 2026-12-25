@@ -16,7 +16,7 @@
     <.month_and_search
       selected_date={@selected_date}
       active_months={@active_months}
-      search={@search}
+      search_kinds={[:projects]}
       search_label={gettext("Search projects")}
     >
       <.scope_switch label={gettext("Project scope")}>
@@ -83,7 +83,6 @@
           size="small"
           title={
             cond do
-              @search != "" -> gettext("We could not find the project you are looking for.")
               @zero_state? -> gettext("You have no projects yet")
               @live_action == :archive -> gettext("You have no archived projects to show.")
               true -> gettext("You have no active projects to show.")
@@ -93,7 +92,7 @@
         >
           <:icon><Lucideicons.folder_kanban class="text-grey-400" /></:icon>
           <%!-- Figma "Pusty stan / Projekty": with no project at all, what a project is for. --%>
-          <p :if={@zero_state? and @search == ""} class="text-sm role-secondary">
+          <p :if={@zero_state?} class="text-sm role-secondary">
             {gettext("Add a project so your team can assign hours to it.")}
           </p>
         </.empty_state>

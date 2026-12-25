@@ -116,6 +116,53 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
     """
   end
 
+  @doc """
+  Renders the bar whose segments are chosen independently: any number at once, a second click lets
+  one go, and none chosen means everything. So nothing slides, and a chosen one carries an X.
+  Segments that do not fit scroll sideways.
+  """
+  @spec toggle_bar(map()) :: Rendered.t()
+  attr :id, :string, required: true
+  attr :label, :string, required: true, doc: "Accessible name of the bar."
+
+  slot :toggle, required: true do
+    attr :chosen, :boolean
+    attr :count, :integer, doc: "how many records it holds; left out when nil"
+    attr :"phx-click", :any
+  end
+
+  def toggle_bar(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      role="group"
+      aria-label={@label}
+      class="flex h-9 shrink-0 scrollbar-none items-stretch gap-0.5 overflow-x-auto rounded-md border border-grey-200 max-md:h-12"
+    >
+      <Button.button
+        :for={toggle <- @toggle}
+        type="button"
+        variant="unstyled"
+        aria-pressed={to_string(toggle[:chosen] == true)}
+        phx-click={toggle[:"phx-click"]}
+        class={[
+          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[2px] px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2",
+          if(toggle[:chosen],
+            do: "bg-grey-200 text-grey-900 hover:bg-grey-300",
+            else: "text-grey-700 hover:bg-grey-200"
+          )
+        ]}
+      >
+        {render_slot(toggle)}
+        <span :if={toggle[:count]} class={["tabular-nums", !toggle[:chosen] && "text-grey-600"]}>
+          {toggle.count}
+        </span>
+        <Lucideicons.x :if={toggle[:chosen]} class="size-4" aria-hidden="true" />
+      </Button.button>
+    </div>
+    """
+  end
+
   # The hook's highlight takes over from the chosen segment's own. The bar clips what leaves it,
   # so the focus outline sits inside the segment.
   defp segment_styles,

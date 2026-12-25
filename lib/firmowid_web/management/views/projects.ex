@@ -44,7 +44,6 @@ defmodule FirmowidWeb.Management.Views.Projects do
       socket
       |> assign(:params, params)
       |> assign(:selected_date, selected_date)
-      |> assign(:search, params["szukaj"] || "")
       |> assign_projects()
 
     {:noreply, socket}
@@ -53,11 +52,6 @@ defmodule FirmowidWeb.Management.Views.Projects do
   @impl true
   def handle_event("change-month", %{"month" => month}, socket) do
     params = Map.put(socket.assigns.params, "miesiac", month)
-    {:noreply, refresh_page(socket, params)}
-  end
-
-  def handle_event("search", %{"szukaj" => search}, socket) do
-    params = Map.put(socket.assigns.params, "szukaj", String.trim(search))
     {:noreply, refresh_page(socket, params)}
   end
 
@@ -76,7 +70,6 @@ defmodule FirmowidWeb.Management.Views.Projects do
   defp assign_projects(socket) do
     scope = socket.assigns.ash_scope
     date = socket.assigns.selected_date
-    search = socket.assigns.search
 
     {filter_args, all_time?} =
       case socket.assigns.live_action do
@@ -84,15 +77,10 @@ defmodule FirmowidWeb.Management.Views.Projects do
         :archive -> {%{status: :archived}, true}
       end
 
-    search_args = if search in [nil, ""], do: %{}, else: %{search: search}
-    args = Map.merge(filter_args, search_args)
-
     session_filters = if all_time?, do: %{}, else: %{month: date.month, year: date.year}
 
-    default_sort = if search in [nil, ""], do: [name: :asc], else: []
-
     projects =
-      args
+      filter_args
       |> Timetracker.query_to_list_projects(scope: scope)
       |> Ash.Query.aggregate(:duration, :sum, :sessions,
         field: :duration,
@@ -100,14 +88,12 @@ defmodule FirmowidWeb.Management.Views.Projects do
         query: Timetracker.query_to_list_sessions(session_filters, scope: scope)
       )
       |> Ash.Query.load(counterparty: [:display_label])
-      |> Ash.Query.sort(default_sort)
+      |> Ash.Query.sort(name: :asc)
       |> Ash.read!(scope: scope)
       |> Enum.map(fn project ->
         seconds = project.aggregates[:duration] || 0
         Map.put(project, :duration, seconds)
       end)
-
-    Firmowid.Repo.drop_paradedb_unnamed()
 
     assign(socket, :projects, projects)
   end

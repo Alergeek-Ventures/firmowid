@@ -9,7 +9,7 @@
     <.month_and_search
       selected_date={@selected_date}
       active_months={@active_months}
-      search={@search}
+      search_kinds={[:team]}
       search_label={gettext("Search employees")}
     >
       <.scope_switch label={gettext("Employee scope")}>
@@ -161,7 +161,6 @@
             size="small"
             title={
               cond do
-                @search != "" -> gettext("No results. Try changing the search criteria.")
                 @live_action == :archive -> gettext("You have no archived employees")
                 true -> gettext("There are no active employees to show.")
               end
@@ -169,7 +168,7 @@
             class="col-span-full gap-4! py-16! [&_p+div]:max-w-none"
           >
             <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
-            <%= if @search == "" and @live_action == :archive do %>
+            <%= if @live_action == :archive do %>
               {gettext(
                 "People you archive, for example when you stop working together, end up here."
               )}

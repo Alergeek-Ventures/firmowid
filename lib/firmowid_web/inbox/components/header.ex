@@ -223,41 +223,24 @@ defmodule FirmowidWeb.Inbox.Components.Header do
   end
 
   @doc """
-  The filter by category above the queue, looking like the `segment_bar` of the lists. Any number
-  of categories can be chosen at once and a second click lets one go, which that bar, with its one
-  sliding highlight, does not do.
+  The filter by category above the queue: any number of categories can be chosen at once and a
+  second click lets one go.
   """
   attr :categories, :list, required: true, doc: "from `Queue.categories/1`"
   attr :chosen, :any, required: true
 
   def category_filter(assigns) do
     ~H"""
-    <div
-      id="inbox-categories"
-      role="group"
-      aria-label={gettext("Show only")}
-      class="flex h-9 scrollbar-none items-stretch gap-0.5 overflow-x-auto rounded-md border border-grey-200 max-md:h-12"
-    >
-      <.button
+    <.toggle_bar id="inbox-categories" label={gettext("Show only")}>
+      <:toggle
         :for={{category, count} <- @categories}
-        type="button"
-        variant="unstyled"
-        aria-pressed={to_string(category in @chosen)}
-        phx-click="toggle_category"
-        phx-value-category={category}
-        class={[
-          "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[2px] px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2",
-          if(category in @chosen,
-            do: "bg-grey-200 text-grey-900 hover:bg-grey-300",
-            else: "text-grey-700 hover:bg-grey-200"
-          )
-        ]}
+        chosen={category in @chosen}
+        count={count}
+        phx-click={JS.push("toggle_category", value: %{category: category})}
       >
         {Queue.category_label(category)}
-        <span class={["tabular-nums", category not in @chosen && "text-grey-600"]}>{count}</span>
-        <Lucideicons.x :if={category in @chosen} class="size-4" aria-hidden="true" />
-      </.button>
-    </div>
+      </:toggle>
+    </.toggle_bar>
     """
   end
 end

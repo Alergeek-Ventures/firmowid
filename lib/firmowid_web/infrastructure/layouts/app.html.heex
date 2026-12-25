@@ -52,6 +52,18 @@
   </div>
 </main>
 
+<%!-- The shared search, opened with ⌘K from every page of the members who have something to search. --%>
+<%= if app_navigation?(assigns) and @current_user.member.role != :employee do %>
+  {Phoenix.Component.live_render(
+    assigns[:socket] || assigns[:conn],
+    FirmowidWeb.Search.Views.Palette,
+    id: "search-#{@current_user.member.organization_id}",
+    sticky: true,
+    container: {:div, []},
+    session: %{"organization_id" => @current_user.member.organization_id}
+  )}
+<% end %>
+
 <%!--
   The full assistant page renders the same chat itself, so the panel stays out
   of it; pages that link to that page instead (the company inbox) set

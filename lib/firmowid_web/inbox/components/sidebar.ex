@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
   alias FirmowidWeb.Inbox.Components.SidebarNav
   alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Infrastructure.Layouts
+  alias FirmowidWeb.Search.Components.SearchButton
 
   # Off-screen and hidden from focus on phones until the top bar slides it in.
   @closed_on_phone "max-md:-translate-x-full max-md:invisible"
@@ -58,7 +59,8 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
         layer: layer,
         inbox: %{inbox | path: Navigation.inbox_path(layer)},
         timetracker: timetracker,
-        closed_on_phone: @closed_on_phone
+        closed_on_phone: @closed_on_phone,
+        searchable?: assigns.current_user.member.role != :employee
       )
 
     ~H"""
@@ -70,9 +72,18 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
       <span class="font-logo text-[22px]/7 font-extrabold text-white">
         Firmowid
       </span>
-      <%!-- Figma "Górny pasek": the sidebar's own panel icon, white, 24 px in a 48 px touch target. --%>
+      <%!-- Figma "Górny pasek": the sidebar's own panel icon, white, 24 px in a 48 px touch target.
+      The search beside it is ours: a phone has no shortcut to open it with. --%>
       <.panel_button
+        :if={@searchable?}
         class="m-0! ml-auto! size-12!"
+        phx-click={SearchButton.open_search()}
+        label={gettext("Search")}
+      >
+        <.figma_icon name="search" class="size-6 text-white" />
+      </.panel_button>
+      <.panel_button
+        class={["m-0! size-12!", if(@searchable?, do: "-ml-3!", else: "ml-auto!")]}
         phx-click={JS.toggle_class(@closed_on_phone, to: "#app-sidebar")}
         label={pgettext("main navigation", "Navigation menu")}
       >
@@ -138,6 +149,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
         organization={@current_org}
         layer={@layer}
         layered?={@layered?}
+        searchable?={@searchable?}
         current_id={@current_id}
         inbox={@inbox}
         timetracker={@timetracker}

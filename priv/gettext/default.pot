@@ -2869,6 +2869,12 @@ msgctxt "member"
 msgid "Archived"
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "search result"
+msgid "Archived"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparties.ex
 #, elixir-autogen, elixir-format
 msgctxt "counterparties archive"
@@ -4908,6 +4914,7 @@ msgstr ""
 #: lib/firmowid_web/onboarding/components/notice.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/organization/views/index.ex
+#: lib/firmowid_web/search/views/palette.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
@@ -6620,6 +6627,7 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparties.ex
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgctxt "management navigation"
 msgid "Counterparties"
@@ -13113,6 +13121,11 @@ msgstr ""
 msgid "Name the key, for example after the program that uses it."
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Name, number or amount"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "Nature:"
@@ -13780,6 +13793,12 @@ msgstr ""
 msgid "No monthly invoice yet"
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "search result"
+msgid "No name"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "No new counterparty is waiting for a decision"
@@ -13871,11 +13890,6 @@ msgstr ""
 #: lib/firmowid_web/management/components/leaves_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No requests awaiting approval."
-msgstr ""
-
-#: lib/firmowid_web/management/views/employees.html.heex
-#, elixir-autogen, elixir-format
-msgid "No results. Try changing the search criteria."
 msgstr ""
 
 #: lib/firmowid_web/hours_record/views/index.html.heex
@@ -14182,6 +14196,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/queue_section.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing is waiting for your decision."
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing matches “%{phrase}”."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -16098,6 +16117,7 @@ msgid "Projects"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/navigation.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgctxt "management navigation"
 msgid "Projects"
@@ -16193,6 +16213,18 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "invoice side filter"
 msgid "Purchase"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "search kind"
+msgid "Purchase invoices"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "search kind"
+msgid "Purchases"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -16924,6 +16956,11 @@ msgstr ""
 msgid "Result %{amount}"
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Results"
+msgstr ""
+
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgctxt "session"
@@ -17132,6 +17169,7 @@ msgstr ""
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #: lib/firmowid_web/management/views/counterparty.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Sales"
 msgstr ""
@@ -17173,6 +17211,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/download_modal.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice download option"
+msgid "Sales invoices"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "search kind"
 msgid "Sales invoices"
 msgstr ""
 
@@ -17389,6 +17433,13 @@ msgstr ""
 msgid "Screenshots and files from the help form"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/sidebar.ex
+#: lib/firmowid_web/inbox/components/sidebar_nav.ex
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Search"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Search analysis entries"
@@ -17458,6 +17509,11 @@ msgstr ""
 msgid "Search for your bank"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Search invoices"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Search leave requests"
@@ -17506,6 +17562,7 @@ msgid "Search the inbox"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
+#: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Search transactions"
 msgstr ""
@@ -18153,6 +18210,13 @@ msgid_plural "Show %{count} more rows"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Show %{count} result elsewhere"
+msgid_plural "Show %{count} results elsewhere"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{month}"
@@ -18161,6 +18225,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{project} sessions in %{month}"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Show all %{count}"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -18202,6 +18271,7 @@ msgstr ""
 msgid "Show invoice"
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
@@ -18219,6 +18289,7 @@ msgid "Show older notes"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/header.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Show only"
 msgstr ""
@@ -19285,6 +19356,7 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/navigation.ex
 #: lib/firmowid_web/management/views/employees.html.heex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgctxt "sidebar"
 msgid "Team"
@@ -21658,11 +21730,21 @@ msgstr ""
 msgid "There is no income with the category %{filter} in this period."
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "There is nothing here yet."
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "There will be no invoice"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "These are the first %{count}. Type more to narrow them down."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -22683,6 +22765,7 @@ msgid "Transaction skipped"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/navigation.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Transactions"
 msgstr ""
@@ -22894,6 +22977,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Trusted Profile signature"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Try a part of the name or the number, or the amount alone."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex
@@ -23807,11 +23895,6 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "We could not find the counterparty you are looking for."
-msgstr ""
-
-#: lib/firmowid_web/management/views/projects.html.heex
-#, elixir-autogen, elixir-format
-msgid "We could not find the project you are looking for."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -26012,6 +26095,12 @@ msgctxt "saved value to indicated value"
 msgid "change to"
 msgstr ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "keyboard hint"
+msgid "choose"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -26031,6 +26120,12 @@ msgstr ""
 
 #: lib/firmowid_web/design_system/components/core_components.ex
 #, elixir-autogen, elixir-format
+msgid "close"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "keyboard hint"
 msgid "close"
 msgstr ""
 
@@ -26925,6 +27020,12 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "only the currency and date"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "keyboard hint"
+msgid "open"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex

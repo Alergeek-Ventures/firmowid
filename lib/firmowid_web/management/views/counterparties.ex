@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   import FirmowidWeb.Invoicing.Components.CounterpartyList
   import FirmowidWeb.Management.Components.ListToolbar
   import FirmowidWeb.Management.Components.SidePanel
+  import FirmowidWeb.Search.Components.SearchButton, only: [search_button: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
@@ -50,7 +51,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     socket =
       socket
       |> assign(:params, params)
-      |> assign(:search, params["szukaj"] || "")
       |> assign(:type_filter, Navigation.parse_counterparty_type(params["typ"]))
       |> assign_counterparties()
       |> assign_form()
@@ -59,10 +59,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   end
 
   @impl true
-  def handle_event("search", %{"szukaj" => search}, socket) do
-    {:noreply, refresh_page(socket, Map.put(socket.assigns.params, "szukaj", String.trim(search)))}
-  end
-
   def handle_event("toggle_type", %{"typ" => type}, socket) do
     next_type =
       case {socket.assigns.type_filter, Navigation.parse_counterparty_type(type)} do
@@ -113,7 +109,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     filters =
       %{
         status: status,
-        search: blank_to_nil(socket.assigns.search),
         type: socket.assigns.type_filter
       }
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
@@ -156,9 +151,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
 
     push_patch(socket, to: Navigation.counterparties_path(socket.assigns.live_action, params))
   end
-
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(value), do: value
 
   defp counterparty_path(counterparty, live_action, params) do
     Navigation.counterparty_path(counterparty.id, %{
