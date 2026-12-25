@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Inbox.Components.Header do
 
   import FirmowidUI.Components.Button
 
+  alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Inbox.Utilities.Queue
 
   @doc """
@@ -219,6 +220,30 @@ defmodule FirmowidWeb.Inbox.Components.Header do
         }
       }
     </script>
+    """
+  end
+
+  @doc """
+  Switches the company's inbox between its items and the calendar of its dates. On phones the
+  views are icons, so that the switch fits beside the title.
+  """
+  attr :calendar?, :boolean, required: true, doc: "whether the calendar is shown"
+
+  def view_switch(assigns) do
+    ~H"""
+    <%!-- Named, so that its highlight keeps sliding while the views cross-fade (see app.css). --%>
+    <div class="flex shrink-0 items-center [view-transition-name:inbox-view-switch] max-md:mr-3 max-md:h-12">
+      <.segment_bar id="inbox-view" label={gettext("Inbox view")}>
+        <:segment patch={Navigation.inbox_path(:company)} active={!@calendar?}>
+          <Lucideicons.inbox class="size-5 md:hidden" aria-hidden="true" />
+          <span class="max-md:sr-only">{pgettext("inbox view", "Items")}</span>
+        </:segment>
+        <:segment patch={Navigation.calendar_path()} active={@calendar?}>
+          <.figma_icon name="calendar" class="size-5 md:hidden" />
+          <span class="max-md:sr-only">{pgettext("inbox view", "Calendar")}</span>
+        </:segment>
+      </.segment_bar>
+    </div>
     """
   end
 

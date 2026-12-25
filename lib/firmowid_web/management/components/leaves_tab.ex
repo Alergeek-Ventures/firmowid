@@ -19,7 +19,8 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
 
   @impl true
   def update(assigns, socket) do
-    year = Map.get(assigns, :year) || socket.assigns[:year] || Date.utc_today().year
+    # A picked year, then the one the page opened with.
+    year = Map.get(assigns, :year) || socket.assigns[:year] || assigns.initial_year
 
     socket =
       socket

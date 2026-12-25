@@ -610,6 +610,12 @@ curve and origin, and look at it again the next day before calling it done.
   text fades in (the `AirDatepicker` hook). The picker stays open; "Ten rok"
   selects January to December the same way, and closing the picker on a
   half-chosen range returns to the period in use.
+- **View switch** (the "cross-fade" event in `assets/js/live_socket.js`, pushed by
+  the inbox): 250ms ease-out, the whole page before the switch dissolving into the
+  page after it as a browser view transition, while the switch's own highlight
+  slides. What both views share must keep its place, so what is only in one view
+  gives its room to its counterpart in the other: the calendar's legend is as tall
+  as the queue's filter. A press during it ends it and still counts.
 - **Revealed fields** (`list_enter/0` in `FirmowidWeb.Timetracker.Views.Index`):
   200ms ease-out, rising 8px from opacity 0, for content that opens in place,
   such as the manual time fields. It leaves no classes behind, as a lingering

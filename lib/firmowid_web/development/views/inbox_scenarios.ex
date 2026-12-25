@@ -107,6 +107,8 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
        group_shown: 50,
        showing_put_aside: false,
        swapped: false,
+       calendar?: false,
+       calendar: nil,
        shortcuts:
          if(Map.get(scenario, :layer, :company) == :company,
            do: socket.assigns.company_shortcuts,

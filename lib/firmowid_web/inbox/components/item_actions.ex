@@ -145,6 +145,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
       class="fixed inset-0 z-50 hidden md:hidden"
       phx-window-keydown={hide_snooze_sheet(@item.id)}
       phx-key="escape"
+      phx-remove={JS.remove_class("overflow-hidden", to: "body")}
     >
       <div
         id={"item-#{@item.id}-sheet-bg"}

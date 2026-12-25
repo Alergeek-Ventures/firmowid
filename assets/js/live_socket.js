@@ -39,6 +39,62 @@ function connectParams(csrfToken) {
   );
 }
 
+// While a view transition runs, the browser gives every click to the document instead of what is
+// under the pointer. A press ends the transition, and its click goes on to where it was aimed.
+function aimClick(event) {
+  if (event.target !== document.documentElement) return;
+  const { clientX, clientY, ctrlKey, metaKey, shiftKey } = event;
+  event.stopPropagation();
+  document
+    .elementFromPoint(clientX, clientY)
+    ?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }),
+    );
+}
+
+function keepClicks(transition) {
+  const press = () => {
+    transition.skipTransition();
+    window.addEventListener("click", aimClick, { capture: true, once: true });
+  };
+
+  window.addEventListener("pointerdown", press, { capture: true, once: true });
+  const over = () => window.removeEventListener("pointerdown", press, { capture: true });
+  transition.finished.then(over, over);
+}
+
+// Lets a view cross-fade into what replaces it: pushed with `dispatch: :before`, the "cross-fade"
+// event makes the patch it came with a view transition (its duration is in app.css). The browser
+// runs that patch a frame later, and LiveView needs patches applied in the order they came, so one
+// that arrives in between waits for it.
+function crossFadingPatches() {
+  let fade = false;
+  let fading = null;
+
+  window.addEventListener("phx:cross-fade", () => (fade = true));
+
+  return (start) => {
+    if (fade && document.startViewTransition) {
+      const transition = document.startViewTransition(start);
+      // Rejects when the transition is skipped, as in a hidden tab; the patch runs all the same.
+      transition.ready.catch(() => {});
+      const patched = transition.updateCallbackDone;
+      const done = () => {
+        if (fading === patched) fading = null;
+      };
+      fading = patched;
+      patched.then(done, done);
+      keepClicks(transition);
+    } else if (fading) {
+      fading.then(start, start);
+    } else {
+      start();
+    }
+
+    fade = false;
+  };
+}
+
 export function startLiveSocket(hooks) {
   const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content");
 
@@ -47,6 +103,7 @@ export function startLiveSocket(hooks) {
     params: () => connectParams(csrfToken),
     hooks,
     dom: {
+      onDocumentPatch: crossFadingPatches(),
       // A loaded avatar stays shown when LiveView patches it (the mark is set in the root layout).
       onBeforeElUpdated(from, to) {
         if (from.hasAttribute("data-loaded") && from.getAttribute("src") === to.getAttribute("src")) {

@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Core.UserRole
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -258,6 +259,62 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     assert %{is_fulfilled: true} =
              Ash.load!(expected, :is_fulfilled, scope: %Scope{actor: admin, tenant: organization_id})
+  end
+
+  test "the calendar shows an admin the team's absences, shared birthdays and taxes, and others nothing",
+       %{conn: conn} do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = admin.member.organization_id
+    today = "Europe/Warsaw" |> DateTime.now!() |> DateTime.to_date()
+    # 1990 had no 29 February.
+    day = Enum.find([today, Date.add(today, 1)], &({&1.month, &1.day} != {2, 29}))
+    born = Date.new!(1990, day.month, day.day)
+
+    absent = user_in_org_fixture(organization_id, %{name: "Jan Kowalski"})
+    shares = user_in_org_fixture(organization_id, %{name: "Anna Nowak"})
+    keeps_private = user_in_org_fixture(organization_id, %{name: "Ewa Lis"})
+
+    Ash.Seed.update!(shares.member, %{birthday: born, birthday_visibility: :full_date})
+    Ash.Seed.update!(keeps_private.member, %{birthday: born, birthday_visibility: :not_shared})
+
+    Timetracker.create_leave_request!(
+      %{starts_on: today, ends_on: Date.add(today, 2), reason: :rest, note: "secret plans"},
+      scope: %Scope{actor: absent, tenant: organization_id}
+    )
+
+    for {month, amount} <- [{-1, "-1200.00"}, {0, "-1500.40"}] do
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        organization_id: organization_id,
+        forecast_key: today |> Date.shift(month: month) |> Calendar.strftime("vat:%Y-%m"),
+        date: day,
+        amount: Money.new!(:PLN, amount),
+        description: "VAT",
+        counterparty_name: "Urząd Skarbowy"
+      })
+    end
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    view |> element("#inbox-view a", "Kalendarz") |> render_click()
+    calendar = view |> element("#inbox-calendar") |> render()
+
+    assert calendar =~ "Jan Kowalski"
+    assert calendar =~ "Anna Nowak"
+    refute calendar =~ "Ewa Lis"
+    refute has_element?(view, ~s(#inbox-calendar a[title*="1990"]))
+    refute calendar =~ "secret plans"
+    # Only the amount of the month that has not ended yet is approximate.
+    assert calendar =~ ~r/>\s*1\s?200\szł/u
+    assert calendar =~ ~r/~1\s?500\szł/u
+
+    for role <- UserRole.roles() -- [:admin] do
+      member = user_in_org_fixture(organization_id, %{name: "Piotr Zając", role: role})
+
+      {:ok, view, _html} =
+        build_conn() |> log_in_user(member) |> live(~p"/skrzynka?widok=kalendarz")
+
+      refute has_element?(view, "#inbox-calendar")
+      refute has_element?(view, "#inbox-view")
+    end
   end
 
   defp transactions_of(invoice, scope) do

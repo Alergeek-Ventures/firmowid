@@ -10,11 +10,13 @@ defmodule Firmowid.Seeds.Timetracker do
   - Sessions for M-0 (current month, open — no hours record)
   - Hours records for M-2 and M-1 (with placeholder blob attachments)
   - No hours records for M-0 (so the upload wizard is testable)
+  - Leave requests from the third week ahead: two overlap, one of them pending, one stands alone
   """
 
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Timetracker.HoursRecord
+  alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Session
   alias Firmowid.Seeds.Helpers
 
@@ -36,6 +38,34 @@ defmodule Firmowid.Seeds.Timetracker do
     seed_sessions_m1(ctx)
     seed_sessions_m0(ctx)
     seed_hours_records(ctx)
+    seed_leave_requests(ctx)
+  end
+
+  # ---------------------------------------------------------------------------
+  # Leave requests: two overlap from Wednesday to Friday, one stands alone
+  # ---------------------------------------------------------------------------
+
+  defp seed_leave_requests(%{users: users, bytecraft: bytecraft}) do
+    monday = Date.beginning_of_week(Date.add(Helpers.today(), 21))
+
+    for {user, starts_on, ends_on, status} <- [
+          {users.tomek, monday, Date.add(monday, 4), :accepted},
+          {users.sable, Date.add(monday, 2), Date.add(monday, 8), :pending},
+          {users.jules, Date.add(monday, 28), Date.add(monday, 32), :accepted}
+        ] do
+      Ash.Seed.seed!(
+        LeaveRequest,
+        %{
+          member_id: user.member.id,
+          starts_on: starts_on,
+          ends_on: ends_on,
+          status: status,
+          reason: :rest,
+          organization_id: bytecraft.id
+        },
+        tenant: bytecraft.id
+      )
+    end
   end
 
   # ---------------------------------------------------------------------------
