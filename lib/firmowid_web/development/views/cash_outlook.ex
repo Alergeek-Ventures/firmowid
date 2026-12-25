@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Development.Views.CashOutlook do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    today = Date.utc_today()
+    today = socket.assigns.timezone |> DateTime.now!() |> DateTime.to_date()
     company? = params["dane"] == "firma"
 
     entries =

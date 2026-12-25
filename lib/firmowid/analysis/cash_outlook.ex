@@ -72,15 +72,15 @@ defmodule Firmowid.Analysis.CashOutlook do
         load: [
           :effective_due_date,
           :effective_amount,
-          :effective_seller_display_name,
-          :effective_seller
+          :effective_seller_display_name
         ]
       )
 
+    # The payment of an invoice paid on issue is dated when it came, so its money is not awaited.
     expected =
-      Finances.list_expected_transactions!(%{fulfilled: false, date_to: Date.add(due_before, -1)},
-        scope: scope
-      )
+      %{fulfilled: false, date_to: Date.add(due_before, -1)}
+      |> Finances.list_expected_transactions!(scope: scope, load: [:is_invoice_payment])
+      |> Enum.reject(&(&1.is_invoice_payment and not Date.after?(&1.date, today)))
 
     Enum.map(
       sales,
@@ -92,7 +92,7 @@ defmodule Firmowid.Analysis.CashOutlook do
       Enum.map(
         costs,
         &entry(&1.effective_due_date, &1.effective_amount, [
-          &1.effective_seller_display_name || &1.effective_seller,
+          &1.effective_seller_display_name,
           &1.invoice_identifier
         ])
       ) ++
