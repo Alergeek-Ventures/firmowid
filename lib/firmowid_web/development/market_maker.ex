@@ -10,7 +10,7 @@ defmodule FirmowidWeb.Development.MarketMaker do
   @max_loss 100
 
   @doc """
-  Bets `tokens` on a side at the current `chance` of "yes". Returns the new chance and the payout,
+  Bets `tokens` on a side at the current `chance` of "yes", between 0 and 1 exclusive. Returns the new chance and the payout,
   which is due only if that side wins and includes the tokens staked.
   """
   @spec bet(float(), :yes | :no, pos_integer()) :: {float(), float()}

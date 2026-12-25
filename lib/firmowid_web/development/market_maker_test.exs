@@ -9,6 +9,10 @@ defmodule FirmowidWeb.Development.MarketMakerTest do
     assert_in_delta first, 0.435, 0.001
     assert_in_delta second, 0.379, 0.001
     assert_in_delta third, 0.421, 0.001
+
+    # At even chances 100 tokens move the chance to 75% and pay 100 + 100 * log2(0.75 / 0.5).
+    assert {0.75, payout} = MarketMaker.bet(0.5, :yes, 100)
+    assert_in_delta payout, 158.496, 0.001
   end
 
   test "the market never pays out over 100 tokens more than it collected" do

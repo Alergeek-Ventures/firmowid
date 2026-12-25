@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Development.Views.PredictionMarket do
 
       <ul id="market-bets" class="flex flex-col">
         <li :for={bet <- @bets} class="border-t border-grey-300 py-3 role-body tabular-nums">
-          {bet_text(bet)}
+          {bet_text(bet, @resolved)}
         </li>
       </ul>
 
@@ -104,18 +104,22 @@ defmodule FirmowidWeb.Development.Views.PredictionMarket do
         <.button type="button" variant="outline" phx-click="resolve">Pokaż wynik</.button>
       </div>
       <.alert :if={@resolved} id="market-result">
-        Nie. Cała kwota wpłynęła 19 marca. Zespół dawał {percent(@chance)} szans.
+        Nie. Cała kwota wpłynęła 19 marca. Zespół dawał {percent(@chance)} szans na zapłatę w terminie.
       </.alert>
     </div>
     """
   end
 
-  # Newest first; each bet starts from the chance the previous one left.
+  # Newest first; each bet starts from the chance the previous one left. The payout is rounded here,
+  # so the payouts on the page add up to the balance.
   defp place(bets, who, side, tokens) do
     before = chance(bets)
     {later, payout} = MarketMaker.bet(before, side, tokens)
 
-    [%{who: who, side: side, tokens: tokens, before: before, after: later, payout: payout} | bets]
+    [
+      %{who: who, side: side, tokens: tokens, before: before, after: later, payout: round(payout)}
+      | bets
+    ]
   end
 
   defp chance([]), do: 0.5
@@ -128,12 +132,13 @@ defmodule FirmowidWeb.Development.Views.PredictionMarket do
     mine = Enum.filter(bets, &(&1.who == :me))
     won = if resolved, do: Enum.filter(mine, &(&1.side == :no)), else: []
 
-    round(@tokens - Enum.sum_by(mine, & &1.tokens) + Enum.sum_by(won, & &1.payout))
+    @tokens - Enum.sum_by(mine, & &1.tokens) + Enum.sum_by(won, & &1.payout)
   end
 
-  defp bet_text(%{who: :team} = bet), do: "Ktoś postawił #{movement(bet)}"
-
-  defp bet_text(%{who: :me} = bet), do: "Twoje #{movement(bet)}, możliwa wypłata #{round(bet.payout)}"
+  defp bet_text(%{who: :team} = bet, _resolved), do: "Ktoś postawił #{movement(bet)}"
+  defp bet_text(bet, false), do: "Twoje #{movement(bet)}, możliwa wypłata #{bet.payout}"
+  defp bet_text(%{side: :no} = bet, true), do: "Twoje #{movement(bet)}, wypłata #{bet.payout}"
+  defp bet_text(bet, true), do: "Twoje #{movement(bet)}, bez wypłaty"
 
   defp movement(bet) do
     "#{bet.tokens} na #{if bet.side == :yes, do: "tak", else: "nie"}: #{percent(bet.before)} → #{percent(bet.after)}"
