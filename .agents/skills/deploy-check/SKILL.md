@@ -33,11 +33,14 @@ gh run view <id> --json jobs -q '.jobs[] | select(.name | test("Deploy")) | .nam
 
 - **"Deploy production / deploy" succeeded:** the app was deployed; go on.
 - **It failed or was skipped:** the app was not deployed. Find the cause with
-  `gh run view <id> --log-failed`. If you cannot rerun the job, the change
-  goes out with the next merge to `main`; do not push empty commits without
-  the user's consent. The merge queue can merge several PRs at once, so your
-  commit may have no run of its own: then check the run of the newest commit
-  on `main`.
+  `gh run view <id> --log-failed`. The job has already tried twice when its
+  first attempt failed within two minutes of its start, whatever the cause;
+  that attempt's error is in the step "Deploy to Coolify"
+  (`gh run view <id> --log --job <job-id>`), not in `--log-failed`. If you
+  cannot rerun the job, the change goes out with the next merge to `main`;
+  do not push empty commits without the user's consent. The merge queue can
+  merge several PRs at once, so your commit may have no run of its own: then
+  check the run of the newest commit on `main`.
 - **It was cancelled:** usually a newer push's deploy replaced it while it
   waited for the one before. That deploy builds the head of `main`, which
   contains your commit: check that run, then step 3.
