@@ -140,7 +140,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
   @impl true
   def handle_event("pdf-download-error", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Could not generate the PDF."))}
+    {:noreply, put_flash(socket, :error, gettext("Could not download the file."))}
   end
 
   @impl true

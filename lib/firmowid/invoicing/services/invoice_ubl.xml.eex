@@ -4,9 +4,18 @@
   <cbc:ID><%= @invoice.invoice_number %></cbc:ID>
   <cbc:IssueDate><%= @invoice.issue_date %></cbc:IssueDate>
   <cbc:DueDate><%= @invoice.due_date %></cbc:DueDate>
-  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><%= if @invoice.ksef_number do %>
-  <cbc:Note>KSeF: <%= @invoice.ksef_number %></cbc:Note><% end %>
-  <cbc:DocumentCurrencyCode><%= @invoice.currency %></cbc:DocumentCurrencyCode>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><%= if @note != "" do %>
+  <cbc:Note><%= @note %></cbc:Note><% end %>
+  <cbc:DocumentCurrencyCode><%= @invoice.currency %></cbc:DocumentCurrencyCode><%= if @ksef_url do %>
+  <cac:AdditionalDocumentReference>
+    <cbc:ID><%= @invoice.ksef_number || @invoice.invoice_number %></cbc:ID>
+    <cbc:DocumentDescription>Verification of the invoice in KSeF, the Polish national e-invoicing system</cbc:DocumentDescription>
+    <cac:Attachment>
+      <cac:ExternalReference>
+        <cbc:URI><%= @ksef_url %></cbc:URI>
+      </cac:ExternalReference>
+    </cac:Attachment>
+  </cac:AdditionalDocumentReference><% end %>
   <cac:AccountingSupplierParty>
     <cac:Party>
       <cac:PostalAddress>
@@ -50,14 +59,25 @@
     </cac:Party>
   </cac:AccountingCustomerParty><%= if @invoice.sale_date do %>
   <cac:Delivery>
-    <cbc:ActualDeliveryDate><%= @invoice.sale_date %></cbc:ActualDeliveryDate>
-  </cac:Delivery><% end %><%= if @account != "" do %>
-  <cac:PaymentMeans>
-    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
-    <cbc:PaymentID><%= @invoice.invoice_number %></cbc:PaymentID>
+    <cbc:ActualDeliveryDate><%= @invoice.sale_date %></cbc:ActualDeliveryDate><%= if @delivery_country do %>
+    <cac:DeliveryLocation>
+      <cac:Address>
+        <cac:Country>
+          <cbc:IdentificationCode><%= @delivery_country %></cbc:IdentificationCode>
+        </cac:Country>
+      </cac:Address>
+    </cac:DeliveryLocation><% end %>
+  </cac:Delivery><% end %><%= if @payment do %>
+  <cac:PaymentMeans><%= if @payment.name do %>
+    <cbc:PaymentMeansCode name="<%= @payment.name %>"><%= @payment.code %></cbc:PaymentMeansCode><% else %>
+    <cbc:PaymentMeansCode><%= @payment.code %></cbc:PaymentMeansCode><% end %>
+    <cbc:PaymentID><%= @invoice.invoice_number %></cbc:PaymentID><%= if @payment.account do %>
     <cac:PayeeFinancialAccount>
-      <cbc:ID><%= @account %></cbc:ID>
-    </cac:PayeeFinancialAccount>
+      <cbc:ID><%= @payment.account %></cbc:ID><%= if @payment.swift not in [nil, ""] do %>
+      <cac:FinancialInstitutionBranch>
+        <cbc:ID><%= @payment.swift %></cbc:ID>
+      </cac:FinancialInstitutionBranch><% end %>
+    </cac:PayeeFinancialAccount><% end %>
   </cac:PaymentMeans><% end %>
   <cac:TaxTotal>
     <cbc:TaxAmount currencyID="<%= @invoice.currency %>">0.00</cbc:TaxAmount>
@@ -65,9 +85,10 @@
       <cbc:TaxableAmount currencyID="<%= @invoice.currency %>"><%= @total %></cbc:TaxableAmount>
       <cbc:TaxAmount currencyID="<%= @invoice.currency %>">0.00</cbc:TaxAmount>
       <cac:TaxCategory>
-        <cbc:ID>AE</cbc:ID>
+        <cbc:ID><%= @vat.code %></cbc:ID>
         <cbc:Percent>0</cbc:Percent>
-        <cbc:TaxExemptionReason>Reverse charge</cbc:TaxExemptionReason>
+        <cbc:TaxExemptionReasonCode><%= @vat.reason_code %></cbc:TaxExemptionReasonCode>
+        <cbc:TaxExemptionReason><%= @vat.reason %></cbc:TaxExemptionReason>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>
@@ -84,7 +105,7 @@
     <cac:Item>
       <cbc:Name><%= item.name %></cbc:Name>
       <cac:ClassifiedTaxCategory>
-        <cbc:ID>AE</cbc:ID>
+        <cbc:ID><%= @vat.code %></cbc:ID>
         <cbc:Percent>0</cbc:Percent>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
