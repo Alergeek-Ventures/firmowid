@@ -20,11 +20,11 @@ defmodule FirmowidWeb.Auth.Views.Registration do
       connecting_client={@connecting_client}
       title={gettext("Create account")}
       lead={
-        (@connecting_client &&
-           gettext(
-             "Create an account and fill in a short form to use Firmowid in %{client}. Then you will return to %{client}.",
-             client: @connecting_client.name
-           )) || gettext("Calculate the profitability of 3 projects for free. No card, no contract.")
+        @connecting_client &&
+          gettext(
+            "Create an account and fill in a short form to use Firmowid in %{client}. Then you will return to %{client}.",
+            client: @connecting_client.name
+          )
       }
     >
       <div id="registration-consent-sync" phx-hook="ConsentSync" class="flex flex-col gap-6">
