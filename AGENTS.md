@@ -56,8 +56,14 @@ available for development and manual testing.
 ## Use git
 
 Commit messages follow **Conventional Commits (Angular variant)**:
-`<type>(<scope>): <subject>`, with an optional scope. Merge commits are
-blocked in CI.
+`<type>(<scope>): <subject>`, with an optional scope. The subject starts with a
+lower-case letter, no line is longer than 100 characters, and merge commits are
+blocked. The `pre-push` hook in `.githooks` refuses a push that breaks these
+rules; CI would reject it after starting a full run.
+
+Do not rebase a green pull request only because it is behind main: the merge
+queue tests it on top of main anyway, and the push starts another full run.
+Rebase to resolve a conflict or to get a fix from main that you need.
 
 ## Decisions and merging
 

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Refuses a push that CI's lint job would reject: a commit message that breaks
+# @commitlint/config-conventional, a merge commit, or a secret. CI stays the gate; this saves the
+# run that a rejected push starts. devenv.nix turns the hook on (core.hooksPath).
+# git push --no-verify skips it, for a branch that will never be a pull request.
+set -uo pipefail
+export LC_ALL=C.UTF-8
+probe=ł
+# Without that locale lengths count bytes, and Polish letters take two.
+[ "${#probe}" -eq 1 ] || export LC_ALL=en_US.UTF-8
+
+failed=0
+bad() {
+  printf 'pre-push: %s: %s\n' "${commit:0:9}" "$1" >&2
+  failed=1
+}
+
+# The rules of config-conventional, without Node, which is not on PATH outside devenv.
+check_message() {
+  local header="" line type subject
+  local conventional='^([A-Za-z]+)(\([^()]*\))?!?: (.+)$'
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line == '#'* ]] && continue
+    if [ -z "$header" ]; then
+      [[ $line =~ ^[[:space:]]*$ ]] && continue
+      header=$line
+      [[ $header =~ ^(Merge\ |Revert\ |fixup!\ |squash!\ |amend!\ ) ]] && return
+      [ "${#header}" -gt 100 ] && bad "the subject line is longer than 100 characters"
+      if [[ $header =~ $conventional ]]; then
+        type=${BASH_REMATCH[1]} subject=${BASH_REMATCH[3]}
+        [[ $type =~ ^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)$ ]] || bad "unknown type \"$type\""
+        [[ $subject =~ ^[[:upper:]] ]] && bad "the subject must start with a lower-case letter"
+        [[ $subject == *. ]] && bad "the subject must not end with a full stop"
+      else
+        bad "the subject line must be <type>(<scope>): <subject>"
+      fi
+    elif [ "${#line}" -gt 100 ] && ! [[ $line =~ https?:// || $line =~ ^[A-Za-z0-9_-]+:\ .*\<[^\ ]+@[^\ ]+\>$ ]]; then
+      bad "a line is longer than 100 characters: ${line:0:60}..."
+    fi
+  done
+  [ -n "$header" ] || bad "the message is empty"
+}
+
+main="refs/remotes/$1/main"
+git rev-parse --verify --quiet "$main" > /dev/null || exit 0
+
+while read -r _ local_sha remote_ref _; do
+  # A deleted branch has no commits; tags and main itself are not pull requests.
+  [[ $local_sha =~ ^0+$ || $remote_ref != refs/heads/* || $remote_ref == refs/heads/main ]] && continue
+
+  while IFS= read -r -d '' entry; do
+    commit=${entry%%$'\n'*} entry=${entry#*$'\n'}
+    parents=${entry%%$'\n'*} message=${entry#*$'\n'}
+    [[ $parents == *' '* ]] && bad "is a merge commit; rebase onto main instead"
+    check_message <<< "$message"
+  done < <(git log -z --format='%H%n%P%n%B' "$local_sha" --not "$main")
+
+  # devenv provides the scanner; without it CI scans after the push.
+  if command -v betterleaks > /dev/null; then
+    betterleaks git . --log-opts="$local_sha --not $main" --config .betterleaks.toml \
+      --ignore-gitleaks-allow --validation=false --redact --verbose --no-banner --no-color --log-level error < /dev/null >&2 || {
+      printf 'pre-push: the secret scan failed for %s\n' "${remote_ref#refs/heads/}" >&2
+      failed=1
+    }
+  fi
+done
+
+[ "$failed" -eq 0 ] || printf 'pre-push: nothing was pushed. Amend or rebase the commits above.\n' >&2
+exit "$failed"
