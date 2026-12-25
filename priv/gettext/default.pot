@@ -13148,6 +13148,11 @@ msgstr ""
 msgid "New account"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "New account number for this seller"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #, elixir-autogen, elixir-format
 msgid "New category"
@@ -21785,6 +21790,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice covers all transactions from the previous month"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice gives account %{account}. The previous one, from %{date}, gave %{previous}. Before you pay, confirm the change with the seller using contact details you already have."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/document.ex

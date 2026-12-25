@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.SellerAccount
   alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -57,6 +58,10 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         socket
         |> assign(:invoice, cost_invoice)
         |> assign(:potential_transactions, potential_transactions)
+        |> assign(
+          :previous_account_invoice,
+          SellerAccount.previous_invoice_if_new(cost_invoice, scope)
+        )
         |> assign(:current_user, current_user)
         |> assign(:return_to, return_to)
         |> assign(:open_document, Navigation.invoice_document_id(params))
@@ -85,6 +90,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
       module={FirmowidWeb.Invoicing.Components.CostInvoiceDetails}
       invoice={@invoice}
       potential_transactions={@potential_transactions}
+      previous_account_invoice={@previous_account_invoice}
       current_user={@current_user}
       return_to={@return_to}
       open_document={@open_document}
