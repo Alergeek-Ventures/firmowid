@@ -64,6 +64,22 @@
     </div>
   </header>
 
+  <.alert :if={@unsigned_month} id="hours-record-unsigned-month">
+    {gettext("The timesheet for %{month} is waiting for your signature.",
+      month: TimetrackerIndex.month_name(@unsigned_month)
+    )}
+    <:actions>
+      <.link
+        kind="button"
+        variant="outline"
+        size="small"
+        patch={Navigation.hours_record_index_path(@unsigned_month)}
+      >
+        {gettext("Go to signature")}
+      </.link>
+    </:actions>
+  </.alert>
+
   <div class="flex flex-col justify-between gap-6 xl:flex-row xl:gap-8">
     <div class="flex min-w-0 flex-1 flex-col overflow-clip rounded-sm bg-white">
       <%!-- Figma "Pusty stan · brak sesji": the month has no sessions yet. --%>

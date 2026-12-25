@@ -8,11 +8,13 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.LocalDate
   alias Firmowid.Payroll
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
   alias FirmowidWeb.HoursRecord.Components.Status, as: HoursRecordStatus
+  alias FirmowidWeb.Timetracker.Utilities.Navigation
 
   setup %{conn: conn} do
     admin = admin_fixture()
@@ -128,6 +130,45 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
     assert has_element?(lv, "#upload-form")
   end
 
+  test "the current month points to last month until its record is sent", %{
+    conn: conn,
+    employee: employee,
+    project: project
+  } do
+    this_month = Date.beginning_of_month(LocalDate.today())
+    last_month = Date.shift(this_month, month: -1)
+
+    session_fixture(%{
+      organization_id: employee.member.organization_id,
+      project_id: project.id,
+      user_id: employee.id,
+      title: "Last month's work",
+      start_datetime: DateTime.new!(last_month, ~T[09:00:00]),
+      end_datetime: DateTime.new!(last_month, ~T[11:00:00])
+    })
+
+    {:ok, lv, _html} = live(conn, Navigation.hours_record_index_path(this_month))
+
+    lv |> element("#hours-record-unsigned-month a") |> render_click()
+
+    assert_patch(lv, Navigation.hours_record_index_path(last_month))
+    refute has_element?(lv, "#hours-record-unsigned-month")
+    assert has_element?(lv, "#hours-record-submission-card")
+
+    Ash.Seed.seed!(HoursRecord, %{
+      member_id: employee.member.id,
+      organization_id: employee.member.organization_id,
+      blob_id: blob_fixture(employee).id,
+      month: last_month.month,
+      year: last_month.year,
+      number_of_hours: 2,
+      submission_status: :submitted
+    })
+
+    {:ok, lv, _html} = live(conn, Navigation.hours_record_index_path(this_month))
+    refute has_element?(lv, "#hours-record-unsigned-month")
+  end
+
   test "downloads the timesheet of a member with no name and no loaded account" do
     admin = admin_fixture()
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
@@ -154,21 +195,22 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
     assert html =~ "Ewidencja_2026_12_"
   end
 
-  defp create_employment_contract(employee) do
-    blob =
-      Ash.Seed.seed!(Blob, %{
-        blob_path: "/test/contracts/#{System.unique_integer([:positive])}.pdf",
-        blob_checksum: "contract-#{System.unique_integer([:positive])}",
-        original_filename: "contract.pdf",
-        organization_id: employee.member.organization_id
-      })
+  defp blob_fixture(employee) do
+    Ash.Seed.seed!(Blob, %{
+      blob_path: "/test/documents/#{System.unique_integer([:positive])}.pdf",
+      blob_checksum: "document-#{System.unique_integer([:positive])}",
+      original_filename: "document.pdf",
+      organization_id: employee.member.organization_id
+    })
+  end
 
+  defp create_employment_contract(employee) do
     Payroll.create_employment_contract!(
       %{
         starts_at: ~D[2023-01-10],
         salary: Money.new(:PLN, "100"),
         member_id: employee.member.id,
-        blob_id: blob.id,
+        blob_id: blob_fixture(employee).id,
         position: "Software Developer"
       },
       scope: %Scope{
