@@ -919,6 +919,9 @@ jobs:
               exit 0
             fi
           fi
+          # A dependency that left mix.exs keeps its directory in deps/ and in _build/ otherwise:
+          # Mix leaves it off the code path but never removes it, and the cache is never rebuilt.
+          mix deps.clean --unused
           if [ "${MIX_BUILD_ROOT:-}" != "$dir/_build" ]; then
             rm -rf "$dir/deps" "$dir/_build" "$dir/hex" "$dir/plts"
             cp -a --reflink=auto deps _build "$dir/"
