@@ -2,7 +2,7 @@
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-18
+updated: 2026-12-25
 category: ai-api-i-open-source
 ---
 
@@ -89,7 +89,7 @@ Inne zmiany, np. zapisanie godzin pracy albo połączenie przelewu z fakturą, C
 
 W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse, faktury i prognozy, dzięki czemu dowiadujemy się rzeczy, których wcześniej nie widzieliśmy. Możemy też robić znacznie bardziej zaawansowane analizy.
 
-Plugin Firmowida ma 52 narzędzia, a faktury to tylko jedna z grup. Przykładowe polecenia:
+Plugin Firmowida ma 56 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
 
 | Obszar          | Przykładowe polecenie                                                |
 | --------------- | -------------------------------------------------------------------- |
@@ -106,20 +106,22 @@ Ostatnie dwa wiersze to dane z Analizy i prognozy podatków. Pokazują, ile zost
 
 ## Jakie narzędzia ma plugin Firmowida w ChatGPT?
 
-Pełna lista według obszarów, stan na 1 grudnia 2026 r.:
+Pełna lista według obszarów, stan na 25 grudnia 2026 r.:
 
 | Obszar                          | Narzędzia | Co możesz zlecić ChatGPT                                                                                                                                                                                                                               |
 | ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Faktury sprzedaży i kontrahenci | 10        | wyszukać faktury, otworzyć fakturę z korektami i statusem KSeF, podać następny wolny numer, zapisać i zmienić szkic, wystawić fakturę albo korektę po kliknięciu w oknie, dopisać notatkę wewnętrzną, wyszukać kontrahenta i przypiąć do niego fakturę |
-| Faktury kosztowe                | 2         | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, dopisać notatkę                                                                                                                                                                                     |
+| Pro formy                       | 4         | wyszukać i otworzyć pro formę, wystawić ją po kliknięciu w oknie, zapisać z niej szkic faktury                                                                                                                                                         |
+| Faktury kosztowe                | 3         | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, dodać fakturę z pliku, dopisać notatkę                                                                                                                                                              |
 | Przelewy i płatności            | 13        | wyszukać przelewy, wskazać faktury, które może opłacać przelew, połączyć przelew z fakturą sprzedaży albo kosztową i cofnąć błędne połączenie, przywrócić pominięty przelew, rozliczyć spodziewane wpływy, np. zbiorczą wypłatę ze Stripe              |
 | Wynagrodzenia                   | 4         | pokazać wynagrodzenia zespołu za miesiąc, wskazać, czyje wynagrodzenie opłaca przelew, i to rozliczyć (tylko administrator)                                                                                                                            |
-| Czas pracy                      | 6         | włączyć i zatrzymać licznik, dopisać przepracowane godziny wstecz, poprawić wpis, pokazać własne godziny                                                                                                                                               |
+| Czas pracy                      | 8         | włączyć i zatrzymać licznik, dopisać przepracowane godziny wstecz, poprawić wpis, pokazać własne godziny, zaznaczyć miejsce pracy i sprawdzić, kto dziś gdzie pracuje                                                                                  |
 | Urlopy                          | 2         | złożyć wniosek o nieobecność i pokazać własne wnioski (od planu Przedsiębiorca)                                                                                                                                                                        |
 | Projekty i Analiza              | 5         | pokazać projekty, wpisy Analizy i kategorie, przypisać koszt albo przychód do projektu lub kategorii                                                                                                                                                   |
 | Podatki i ZUS                   | 3         | pokazać ustawienia podatkowe, zaproponować je na podstawie przelewów na mikrorachunek podatkowy, prognozować VAT, PIT, CIT i ZUS                                                                                                                       |
 | KSeF                            | 1         | sprawdzić, czy firma jest połączona z KSeF                                                                                                                                                                                                             |
 | Profil                          | 2         | zmienić własne dane i numer konta do wypłaty, pokazać udostępnioną datę urodzin                                                                                                                                                                        |
+| Zgłoszenia                      | 1         | wysłać zespołowi Firmowida opis problemu z narzędziami                                                                                                                                                                                                 |
 
 Przez plugin nie założysz nowego kontrahenta ani projektu, nie zaakceptujesz wniosku urlopowego, nie rozliczysz delegacji i nie podłączysz banku. To robi się w aplikacji. Szczegóły każdego narzędzia są na stronie [narzędzia MCP](/pomoc/narzedzia-mcp).
 

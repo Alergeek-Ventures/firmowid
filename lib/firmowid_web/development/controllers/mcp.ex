@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
   alias Firmowid.Oauth2Server
   alias FirmowidMcp.Invoicing.IssueCorrection
   alias FirmowidMcp.Invoicing.IssueInvoice
+  alias FirmowidMcp.Invoicing.IssueProForma
   alias FirmowidMcp.Runtime
   alias FirmowidMcp.Utilities.AccessToken
   alias FirmowidMcp.Widgets
@@ -66,7 +67,12 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
 
   defp scenarios(scope) do
     Enum.reject(
-      [draft_scenario(scope), new_invoice_scenario(), correction_scenario(scope)],
+      [
+        draft_scenario(scope),
+        new_invoice_scenario(),
+        correction_scenario(scope),
+        pro_forma_scenario()
+      ],
       &is_nil/1
     )
   end
@@ -92,37 +98,45 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
   end
 
   defp new_invoice_scenario do
-    today = Date.utc_today()
+    invoice = Map.put(new_document(), "sale_date", Date.to_iso8601(Date.utc_today()))
 
     %{
       id: "new",
       title: "Nowa faktura z danych od ChatGPT",
       app: IssueInvoice,
-      arguments: %{
-        "input" => %{
-          "invoice" => %{
-            "buyer_type" => "company",
-            "buyer_id" => "9876543210",
-            "buyer_full_name" => "Północny Kod spółka z ograniczoną odpowiedzialnością",
-            "buyer_address" => "ul. Warmińska 18/4, 80-857 Gdańsk",
-            "buyer_country" => "PL",
-            "currency" => "PLN",
-            "payment_method" => "transfer",
-            "seller_account_number" => @seller_account_number,
-            "sale_date" => Date.to_iso8601(today),
-            "due_date" => today |> Date.add(14) |> Date.to_iso8601(),
-            "sales_invoice_items" => [
-              %{
-                "name" => "Konsultacje programistyczne",
-                "quantity" => "10",
-                "unit" => "h",
-                "unit_price" => "200",
-                "vat_rate" => "23"
-              }
-            ]
-          }
+      arguments: %{"input" => %{"invoice" => invoice}}
+    }
+  end
+
+  defp pro_forma_scenario do
+    %{
+      id: "pro_forma",
+      title: "Pro forma z danych od ChatGPT",
+      app: IssueProForma,
+      arguments: %{"input" => %{"pro_forma" => new_document()}}
+    }
+  end
+
+  defp new_document do
+    %{
+      "buyer_type" => "company",
+      "buyer_id" => "9876543210",
+      "buyer_full_name" => "Północny Kod spółka z ograniczoną odpowiedzialnością",
+      "buyer_address" => "ul. Warmińska 18/4, 80-857 Gdańsk",
+      "buyer_country" => "PL",
+      "currency" => "PLN",
+      "payment_method" => "transfer",
+      "seller_account_number" => @seller_account_number,
+      "due_date" => Date.utc_today() |> Date.add(14) |> Date.to_iso8601(),
+      "sales_invoice_items" => [
+        %{
+          "name" => "Konsultacje programistyczne",
+          "quantity" => "10",
+          "unit" => "h",
+          "unit_price" => "200",
+          "vat_rate" => "23"
         }
-      }
+      ]
     }
   end
 

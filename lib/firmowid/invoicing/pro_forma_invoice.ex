@@ -11,11 +11,14 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
 
   ## Actions
 
-    * `:issue` — save a pro forma; `Firmowid.Invoicing.WizardState` issues them, with validated data
+    * `:preview` — validate a pro forma's data and calculate its document, saving nothing
+    * `:issue` — save a pro forma whose data was validated by `:preview`
+    * `:issue_from_input` — both at once, for the AI tools and the public API
     * `:send_email` — queue the e-mail with the PDF to the client
     * `:record_email` — record how that e-mail ended
-    * `:link_invoice` — remember the invoice made from the pro forma; one pro forma gets one invoice.
-      `Firmowid.Invoicing.WizardState` makes that invoice, see its `:create_from_pro_forma`
+    * `:link_invoice` — remember the invoice made from the pro forma; one pro forma gets one invoice
+    * `:create_invoice_draft` — save that invoice as a draft and link it. In the browser
+      `Firmowid.Invoicing.WizardState` makes the invoice, see its `:create_from_pro_forma`
     * `:destroy` — delete the pro forma; an invoice made from it stays
   """
   use Ash.Resource,
@@ -32,8 +35,11 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.IsSystemActor
   alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Invoicing.Actions
+  alias Firmowid.Invoicing.Calculations
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Types.ProFormaInput
   alias Firmowid.Invoicing.Types.ProFormaItem
   alias Firmowid.Invoicing.Types.SettlementEntryInput
   alias Firmowid.Invoicing.Types.ThirdPartyInput
@@ -134,6 +140,12 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
       primary? true
       accept [:number, :items, :settlement_entries, :third_parties, :amount] ++ @document_fields
       argument :should_send_email, :boolean, default: false
+      argument :confirmation_id, :uuid_v7
+
+      # Confirming the same preview twice then finds the pro forma instead of issuing another one.
+      change set_attribute(:id, arg(:confirmation_id)) do
+        where present(:confirmation_id)
+      end
 
       change {Changes.EnqueueProFormaEmail, []}, where: argument_equals(:should_send_email, true)
     end
@@ -166,6 +178,38 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
                  else: Ash.Changeset.add_error(changeset, message: already_invoiced_message())
              end)
     end
+
+    action :preview, :struct do
+      description "Validate and calculate a pro forma without saving it."
+      constraints instance_of: SalesInvoice
+      argument :pro_forma, ProFormaInput, allow_nil?: false
+      run {Actions.IssueProForma, preview?: true}
+    end
+
+    action :issue_from_input, :struct do
+      description "Validate a pro forma's data and issue it, with the next free number unless one is given."
+      constraints instance_of: __MODULE__
+      argument :pro_forma, ProFormaInput, allow_nil?: false
+      argument :confirmation_id, :uuid_v7, public?: false
+      run Actions.IssueProForma
+    end
+
+    action :create_invoice_draft, :struct do
+      description "Save a VAT invoice draft with a pro forma's data and link it to the pro forma."
+      constraints instance_of: SalesInvoice
+
+      argument :pro_forma_id, :uuid_v7,
+        allow_nil?: false,
+        description: "ID of the pro forma, from list_pro_formas."
+
+      argument :sale_date, :date,
+        allow_nil?: false,
+        description: "The day of the sale, or the day the payment arrived when the buyer paid before it."
+
+      argument :due_date, :date, description: "Leave null for the pro forma's own payment term, counted from today."
+
+      run Actions.DraftInvoiceFromProForma
+    end
   end
 
   policies do
@@ -185,7 +229,7 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
       authorize_if {ActorRole, role: :sales_invoicing}
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type([:create, :update, :destroy, :action]) do
       authorize_if {AtLeastRole, role: :accountant}
       authorize_if {ActorRole, role: :sales_invoicing}
     end
@@ -334,6 +378,17 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
                     buyer_given_name <> " " <> buyer_surname
                 end
               )
+
+    calculate :totals, :map, Calculations.ProFormaTotals do
+      description "The sums of the lines, before the settlement's charges and deductions."
+      public? true
+
+      constraints fields: [
+                    net_value: [type: :decimal],
+                    vat_value: [type: :decimal],
+                    gross_value: [type: :decimal]
+                  ]
+    end
   end
 
   identities do

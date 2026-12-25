@@ -2,7 +2,7 @@
 title: "Firmowid a Fakturownia: ceny, bank, zespół i AI"
 description: "Fakturownia czy Firmowid? Ceny ze stanu na 9.12.2026, KSeF, bank, czas pracy, urlopy, KPiR i AI. Kiedy lepsza jest Fakturownia, a kiedy Firmowid."
 published: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 category: wybor-programu
 ---
 
@@ -80,7 +80,7 @@ Firmowid pracuje razem z biurem księgowym. Osoba z biura dostaje rolę „księ
 
 Fakturownia MCP działa w każdym planie bez dopłaty. Odpowiada na pytania o faktury, klientów i rozliczenia, ale faktury nie wystawi, nie zmieni ani nie usunie.
 
-Firmowid jest w katalogu ChatGPT jako oficjalny [plugin](/funkcje/chatgpt) od 27.11.2026. W Claude i Cursorze dodaje się konektor z adresem `https://firmowid.pl/mcp`. AI dostaje 52 narzędzia: faktury, przelewy, czas pracy, urlopy, Analizę i prognozę podatków. Fakturę ChatGPT pokazuje w oknie podglądu, a do KSeF trafia ona dopiero po kliknięciu „Potwierdź i wyślij do KSeF”. MCP działa w każdym planie, asystent AI w aplikacji od planu Przedsiębiorca.
+Firmowid jest w katalogu ChatGPT jako oficjalny [plugin](/funkcje/chatgpt) od 27.11.2026. W Claude i Cursorze dodaje się konektor z adresem `https://firmowid.pl/mcp`. AI dostaje 56 narzędzi: faktury, przelewy, czas pracy, urlopy, Analizę i prognozę podatków. Fakturę ChatGPT pokazuje w oknie podglądu, a do KSeF trafia ona dopiero po kliknięciu „Potwierdź i wyślij do KSeF”. MCP działa w każdym planie, asystent AI w aplikacji od planu Przedsiębiorca.
 
 ## Kiedy wybrać Fakturownię, a kiedy Firmowid?
 

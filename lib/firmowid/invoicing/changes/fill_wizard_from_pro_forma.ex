@@ -9,13 +9,9 @@ defmodule Firmowid.Invoicing.Changes.FillWizardFromProForma do
   its length, counted from today.
   """
   use Ash.Resource.Change
-  use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Finances
-  alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.ProFormaInvoice
-  alias Firmowid.Invoicing.Types.ProFormaItem
-  alias Firmowid.Invoicing.Types.ThirdPartyInput
+  alias Firmowid.Invoicing.Services.ProFormaToInvoice
   alias Firmowid.LocalDate
 
   @impl true
@@ -23,16 +19,12 @@ defmodule Firmowid.Invoicing.Changes.FillWizardFromProForma do
     opts = Ash.Context.to_opts(context)
     transaction_id = Ash.Changeset.get_argument(changeset, :transaction_id)
 
-    with {:ok, %{sales_invoice_id: nil} = pro_forma} <-
-           changeset |> Ash.Changeset.get_argument(:pro_forma_id) |> Invoicing.get_pro_forma(opts),
+    with {:ok, pro_forma} <-
+           changeset |> Ash.Changeset.get_argument(:pro_forma_id) |> ProFormaToInvoice.fetch(opts),
          {:ok, sale_date} <- sale_date(transaction_id, opts) do
       fill(changeset, pro_forma, transaction_id, sale_date)
     else
-      {:ok, _invoiced} ->
-        Ash.Changeset.add_error(changeset, message: ProFormaInvoice.already_invoiced_message())
-
-      {:error, error} ->
-        Ash.Changeset.add_error(changeset, error)
+      {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end
 
@@ -48,25 +40,17 @@ defmodule Firmowid.Invoicing.Changes.FillWizardFromProForma do
 
     attributes =
       pro_forma
-      |> Map.take(ProFormaInvoice.document_fields())
+      |> ProFormaToInvoice.fields()
       |> Map.filter(fn {field, _value} -> field in wizard_fields end)
       |> Map.merge(%{
         step: :preview,
-        ksef_invoice_kind: :vat,
         pro_forma_id: pro_forma.id,
         transaction_id: transaction_id,
-        sale_date: sale_date,
-        due_date: Date.add(LocalDate.today(), Date.diff(pro_forma.due_date, pro_forma.issue_date)),
-        settlement_entries: Enum.map(pro_forma.settlement_entries, &Map.take(&1, [:kind, :amount, :reason])),
-        third_parties: Enum.map(pro_forma.third_parties, &Map.take(&1, ThirdPartyInput.fields()))
+        sale_date: sale_date
       })
 
     changeset
     |> Ash.Changeset.force_change_attributes(attributes)
-    |> Ash.Changeset.manage_relationship(
-      :items,
-      Enum.map(pro_forma.items, &Map.take(&1, ProFormaItem.fields())),
-      type: :create
-    )
+    |> Ash.Changeset.manage_relationship(:items, ProFormaToInvoice.items(pro_forma), type: :create)
   end
 end

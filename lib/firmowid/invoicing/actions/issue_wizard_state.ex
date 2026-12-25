@@ -6,8 +6,8 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.ProFormaInvoice.Document
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Types.ProFormaInput
   alias Firmowid.Invoicing.WizardState
-  alias Firmowid.LocalDate
 
   require Logger
 
@@ -133,17 +133,13 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   defp preview(state, arguments, opts),
     do: Invoicing.preview_sales_invoice(%{invoice: invoice_attributes(state, arguments)}, opts)
 
-  # Validated as a VAT invoice sold today, which the pro forma would become. Its number belongs
-  # to another sequence, so it is not checked against the invoices.
   defp preview_pro_forma(state, opts) do
-    attrs =
+    data =
       state
       |> invoice_attributes(%{should_send_emails: false})
-      |> Map.merge(%{ksef_invoice_kind: :vat, sale_date: LocalDate.today()})
+      |> Map.take(ProFormaInput.fields())
 
-    with {:ok, invoice} <- Invoicing.preview_sales_invoice(%{invoice: attrs}, opts) do
-      {:ok, Document.from_preview(invoice)}
-    end
+    Invoicing.preview_pro_forma(%{pro_forma: data}, opts)
   end
 
   # The invoice is already committed. Failing here would invite issuing it a second time.

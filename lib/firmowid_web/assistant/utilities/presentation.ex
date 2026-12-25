@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
+  alias FirmowidUI.Invoicing.Issuance
   alias FirmowidWeb.Assistant.Utilities.Changes
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
@@ -25,7 +26,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   require Ash.Query
 
   @sales_tools ~w(connect_sales_invoice_transactions disconnect_sales_invoice_transactions)
-  @invoice_previews ~w(preview_sales_invoice preview_sales_invoice_correction)
+  # The kind of document each preview prepares.
+  @invoice_previews %{
+    "preview_sales_invoice" => :invoice,
+    "preview_sales_invoice_correction" => :correction,
+    "preview_pro_forma" => :pro_forma
+  }
   @cost_tools ~w(connect_cost_invoice_transactions disconnect_cost_invoice_transactions)
   @invite_tool "create_organization_invite"
   @expected_tools ~w(connect_expected_transaction_transactions disconnect_expected_transaction_transactions)
@@ -202,25 +208,29 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       blocks: blocks(text, id),
       tools: tools,
       steps: steps(tools),
-      invoices: for(%{name: name, status: :done} = tool <- tools, name in @invoice_previews, do: tool.id),
+      invoices:
+        for(
+          %{name: name, status: :done} = tool <- tools,
+          is_map_key(@invoice_previews, name),
+          do: tool.id
+        ),
       documents: for(%{status: :done} = tool <- tools, tool.name == InvoiceCard.name(), do: tool.id),
       invites: for(%{name: @invite_tool, status: :done} = tool <- tools, do: tool.id)
     }
   end
 
   @doc """
-  Returns the invoice and correction previews the transcript shows as invoice cards, keyed by
+  Returns the invoice, correction and pro forma previews the transcript shows as invoice cards, keyed by
   tool call: each previewed call becomes one confirmation.
   """
   @spec invoice_previews([map()]) :: [
-          %{id: String.t(), kind: :invoice | :correction, arguments: map()}
+          %{id: String.t(), kind: Issuance.kind(), arguments: map()}
         ]
   def invoice_previews(turns) do
     for %{role: :assistant, tools: tools} <- turns,
         %{name: name, status: :done} = tool <- tools,
-        name in @invoice_previews do
-      kind = if name == "preview_sales_invoice_correction", do: :correction, else: :invoice
-      %{id: tool.id, kind: kind, arguments: tool.arguments}
+        is_map_key(@invoice_previews, name) do
+      %{id: tool.id, kind: @invoice_previews[name], arguments: tool.arguments}
     end
   end
 
@@ -377,6 +387,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp reviewed("list_sales_invoices", n), do: ngettext("%{count} sales invoice", "%{count} sales invoices", n)
 
   defp reviewed("list_cost_invoices", n), do: ngettext("%{count} cost invoice", "%{count} cost invoices", n)
+
+  defp reviewed("list_pro_formas", n), do: ngettext("%{count} pro forma", "%{count} pro formas", n)
 
   defp reviewed("suggest_transaction_invoices", n),
     do: ngettext("%{count} candidate invoice", "%{count} candidate invoices", n)
@@ -1018,6 +1030,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("show_invoice"), do: gettext("Show an invoice")
   defp tool_label("preview_sales_invoice"), do: gettext("Check invoice details")
   defp tool_label("preview_sales_invoice_correction"), do: gettext("Check correction details")
+  defp tool_label("list_pro_formas"), do: gettext("Search pro formas")
+  defp tool_label("get_pro_forma"), do: gettext("Open the pro forma")
+  defp tool_label("preview_pro_forma"), do: gettext("Check pro forma details")
+
+  defp tool_label("create_invoice_draft_from_pro_forma"), do: gettext("Save an invoice draft from the pro forma")
+
   defp tool_label("list_analysis_entries"), do: gettext("Search analysis entries")
   defp tool_label("list_analysis_tags"), do: gettext("Search analysis tags")
 

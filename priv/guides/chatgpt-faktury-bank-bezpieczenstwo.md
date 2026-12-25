@@ -49,13 +49,13 @@ Przepustka ma krótki termin ważności. Token dostępu wygasa po godzinie i jes
 
 ## Co AI może zobaczyć, a co zmienić?
 
-Serwer MCP Firmowida udostępnia 52 narzędzia, czyli pojedynczych operacji, które AI może wykonać: 26 czyta dane, 26 je zapisuje. Dzielą się na trzy poziomy.
+Serwer MCP Firmowida udostępnia 56 narzędzi, czyli pojedynczych operacji, które AI może wykonać: 29 czyta dane, 27 je zapisuje. Dzielą się na trzy poziomy.
 
 | Poziom              | Przykłady                                                                                                                  | Co chroni przed pomyłką                                         |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | odczyt              | lista faktur, przelewy, zaległości, prognoza podatków, wpisy Analizy                                                       | rola użytkownika; odczyt niczego nie zmienia                    |
 | zapis od razu       | własny czas pracy, wniosek urlopowy, szkic faktury, notatka, połączenie przelewu z fakturą, przypisanie kosztu do projektu | rola użytkownika i potwierdzenia po stronie ChatGPT albo Claude |
-| zapis po kliknięciu | wystawienie faktury i korekty do KSeF                                                                                      | przycisk w podglądzie dokumentu, którego model nie naciśnie     |
+| zapis po kliknięciu | wystawienie faktury i korekty do KSeF oraz pro formy                                                                       | przycisk w podglądzie dokumentu, którego model nie naciśnie     |
 
 Na środkowym poziomie Firmowid nie pokazuje własnego okna potwierdzenia, więc zmiana zapisuje się od razu. Czy wcześniej padnie pytanie o zgodę, zależy od programu AI. ChatGPT domyślnie czyta dane bez pytania, a przed operacjami, które coś zmieniają, pokazuje kartę z opisem. Claude pozwala ustawić dla każdego narzędzia osobno, czy ma pytać przed użyciem. Wszystkie zmiany z tego poziomu da się odwrócić: przelew odłączyć, przypisanie cofnąć, szkic poprawić.
 

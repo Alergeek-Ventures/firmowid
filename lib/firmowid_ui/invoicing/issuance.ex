@@ -1,7 +1,8 @@
 defmodule FirmowidUI.Invoicing.Issuance do
   @moduledoc """
   User-confirmed issuance of a previewed invoice or correction, with the asynchronous KSeF
-  lifecycle, or outside KSeF when the law allows it (`Firmowid.Ksef.Obligation`). The MCP
+  lifecycle, or outside KSeF when the law allows it (`Firmowid.Ksef.Obligation`), and of a pro
+  forma, which has nothing to do with KSeF. The MCP
   confirmation widget and the assistant's invoice card hold one of these and render it with
   `FirmowidUI.Invoicing.Components.Issuance`; each interface supplies its own scope, action
   context and shell.
@@ -15,6 +16,8 @@ defmodule FirmowidUI.Invoicing.Issuance do
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.FailureReporter
+  alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.ProFormaInvoice.Document
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
   alias Firmowid.Ksef
@@ -70,16 +73,16 @@ defmodule FirmowidUI.Invoicing.Issuance do
     edited_notes: nil
   ]
 
-  @type kind :: :invoice | :correction
+  @type kind :: :invoice | :correction | :pro_forma
   @type t :: %__MODULE__{}
 
   @doc """
-  Starts a confirmation for the arguments of a `preview_sales_invoice` (`:invoice`) or
-  `preview_sales_invoice_correction` (`:correction`) call. `context` is the action context
-  both the preview and the issuance run with.
+  Starts a confirmation for the arguments of a `preview_sales_invoice` (`:invoice`),
+  `preview_sales_invoice_correction` (`:correction`) or `preview_pro_forma` (`:pro_forma`)
+  call. `context` is the action context both the preview and the issuance run with.
   """
   @spec new(kind(), map(), String.t() | nil, map()) :: t()
-  def new(kind, arguments, confirmation_id, context) when kind in [:invoice, :correction] do
+  def new(kind, arguments, confirmation_id, context) when kind in [:invoice, :correction, :pro_forma] do
     %__MODULE__{
       kind: kind,
       arguments: arguments,
@@ -91,7 +94,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
   @doc "Loads the review, or the issued document when this confirmation was already used."
   @spec load(t(), Scope.t()) :: t()
   def load(issuance, scope) do
-    with {:ok, connection} <- Ksef.connection_status(scope: scope),
+    with {:ok, connection} <- connection(issuance, scope),
          {:ok, organization} <- Core.get_organization(scope.tenant, scope: scope),
          {:ok, existing} <- existing_confirmation(issuance, scope) do
       issuance = %{
@@ -116,6 +119,9 @@ defmodule FirmowidUI.Invoicing.Issuance do
         }
     end
   end
+
+  defp connection(%{kind: :pro_forma}, _scope), do: {:ok, nil}
+  defp connection(_issuance, scope), do: Ksef.connection_status(scope: scope)
 
   @doc "Selects the number typed or picked during review."
   @spec select_number(t(), String.t(), Scope.t()) :: t()
@@ -155,7 +161,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
   def confirm(%{phase: :review, invoice: invoice} = issuance, scope, opts) when not is_nil(invoice) do
     outside_ksef? = Keyword.get(opts, :outside_ksef?, false)
 
-    with {:ok, connection} <- issuing_connection(scope, outside_ksef?),
+    with {:ok, connection} <- issuing_connection(issuance, scope, outside_ksef?),
          {:ok, _result, current} <- preview(issuance, scope) do
       issuance = %{issuance | connection: connection}
       # The number and notes are edited in the widget, independently of the saved draft.
@@ -168,7 +174,10 @@ defmodule FirmowidUI.Invoicing.Issuance do
         issuance
         |> load_preview(scope)
         |> Map.put(:errors, [
-          gettext("The invoice data changed. Review the updated preview and confirm again.")
+          if(issuance.kind == :pro_forma,
+            do: gettext("The pro forma data changed. Review the updated preview and confirm again."),
+            else: gettext("The invoice data changed. Review the updated preview and confirm again.")
+          )
         ])
       end
     else
@@ -180,13 +189,15 @@ defmodule FirmowidUI.Invoicing.Issuance do
         }
 
       {:error, error} ->
-        %{issuance | errors: error_messages(error)}
+        %{issuance | errors: error_messages(issuance, error)}
     end
   end
 
   def confirm(issuance, _scope, _opts), do: issuance
 
-  defp issuing_connection(scope, outside_ksef?) do
+  defp issuing_connection(%{kind: :pro_forma}, _scope, _outside_ksef?), do: {:ok, nil}
+
+  defp issuing_connection(_issuance, scope, outside_ksef?) do
     with {:ok, connection} <- Ksef.connection_status(scope: scope) do
       if outside_ksef? or connection.status == :connected,
         do: {:ok, connection},
@@ -221,13 +232,19 @@ defmodule FirmowidUI.Invoicing.Issuance do
   @spec clear(t()) :: t()
   def clear(issuance), do: %{issuance | invoice: nil, connection: nil, errors: [], submission_info: nil}
 
-  @doc "Whether the user can issue the document in KSeF now: under review, connected to KSeF and numbered."
+  @doc """
+  Whether the user can issue the document now: under review, numbered and, unless it is a pro forma,
+  connected to KSeF.
+  """
   @spec confirmable?(t()) :: boolean()
-  def confirmable?(issuance), do: reviewed?(issuance) and issuance.connection.status == :connected
+  def confirmable?(%{kind: :pro_forma} = issuance), do: reviewed?(issuance)
+
+  def confirmable?(issuance), do: reviewed?(issuance) and match?(%{status: :connected}, issuance.connection)
 
   @doc "Whether the user can issue the document outside KSeF now, which needs no KSeF connection."
   @spec confirmable_outside_ksef?(t()) :: boolean()
-  def confirmable_outside_ksef?(issuance), do: reviewed?(issuance) and issuance.outside_ksef_allowed?
+  def confirmable_outside_ksef?(issuance),
+    do: reviewed?(issuance) and not is_nil(issuance.connection) and issuance.outside_ksef_allowed?
 
   @doc "The fact about the buyer that lets the document be issued outside KSeF, which the user confirms."
   @spec private_purpose(String.t()) :: String.t()
@@ -248,24 +265,29 @@ defmodule FirmowidUI.Invoicing.Issuance do
       )
 
   defp reviewed?(issuance) do
-    issuance.phase == :review and not is_nil(issuance.invoice) and not is_nil(issuance.connection) and
-      issuance.invoice_number != ""
+    issuance.phase == :review and not is_nil(issuance.invoice) and issuance.invoice_number != ""
   end
 
   @doc "Names the document's state in the widget heading."
   @spec heading(t()) :: String.t()
   def heading(%{phase: :review, kind: :correction}), do: gettext("Confirm invoice correction")
+  def heading(%{phase: :review, kind: :pro_forma}), do: gettext("Confirm pro forma")
   def heading(%{phase: :review}), do: gettext("Confirm invoice")
   def heading(%{phase: :submitting}), do: gettext("The invoice is being sent")
   def heading(%{phase: :submitted}), do: gettext("Invoice sent to KSeF")
   def heading(%{phase: :outside_ksef}), do: gettext("Invoice issued")
+  def heading(%{phase: :pro_forma}), do: gettext("Pro forma issued")
   def heading(_issuance), do: gettext("KSeF submission failed")
 
-  @doc "Explains the submission state after confirmation."
+  @doc "Explains the document's state after confirmation."
   @spec status_message(atom()) :: String.t()
   def status_message(:submitting), do: gettext("The invoice is saved. Sending to KSeF…")
   def status_message(:submitted), do: gettext("KSeF accepted the invoice.")
   def status_message(:outside_ksef), do: gettext("Issued outside KSeF")
+
+  def status_message(:pro_forma),
+    do: gettext("This is a pro forma — it does not go to KSeF and does not count as a sale.")
+
   def status_message(:failed), do: gettext("The invoice is saved, but KSeF submission failed.")
 
   def status_message(:not_submitted), do: gettext("The invoice is saved, but KSeF submission has not started.")
@@ -278,6 +300,15 @@ defmodule FirmowidUI.Invoicing.Issuance do
 
   def status_message(:deleted),
     do: gettext("The correction could not be sent and was removed. Prepare a new correction after fixing its details.")
+
+  defp existing_confirmation(%{kind: :pro_forma} = issuance, scope) do
+    with {:ok, %ProFormaInvoice{} = pro_forma} <-
+           Invoicing.get_pro_forma(issuance.confirmation_id,
+             scope: scope,
+             not_found_error?: false
+           ),
+         do: {:ok, Document.from_pro_forma(pro_forma)}
+  end
 
   defp existing_confirmation(issuance, scope) do
     id = action_arguments(issuance)["invoice_id"] || issuance.confirmation_id
@@ -302,28 +333,17 @@ defmodule FirmowidUI.Invoicing.Issuance do
 
   defp load_preview(issuance, scope) do
     with {:ok, _result, invoice} <- preview(issuance, scope),
-         {:ok, next_number} <-
-           SalesInvoice.get_next_number(
-             invoice.issue_date,
-             series(issuance),
-             action_arguments(issuance)["invoice_id"],
-             %{buyer_type: invoice.buyer_type},
-             scope: scope
-           ),
-         {:ok, obligation} <- obligation(issuance, invoice, scope) do
+         {:ok, next_number, next_numbers} <- next_numbers(issuance, invoice, scope),
+         {:ok, outside_ksef_allowed?} <- outside_ksef_allowed?(issuance, invoice, scope) do
       number = invoice.invoice_number || next_number
 
       select_number(
         %{
           issuance
           | invoice: Map.merge(invoice, issuance.edited_notes || %{}),
-            outside_ksef_allowed?: Obligation.outside_ksef_allowed?(obligation),
+            outside_ksef_allowed?: outside_ksef_allowed?,
             invoice_number: number,
-            next_numbers:
-              Invoicing.get_next_numbers_for_series(invoice.issue_date, [scope: scope],
-                omit_invoice_id: action_arguments(issuance)["invoice_id"],
-                buyer_type: invoice.buyer_type
-              ),
+            next_numbers: next_numbers,
             phase: :review,
             errors: []
         },
@@ -332,8 +352,41 @@ defmodule FirmowidUI.Invoicing.Issuance do
       )
     else
       {:error, error} ->
-        %{issuance | invoice: nil, errors: error_messages(error)}
+        %{issuance | invoice: nil, errors: error_messages(issuance, error)}
     end
+  end
+
+  # The number to propose and the ones to choose from.
+  defp next_numbers(%{kind: :pro_forma}, invoice, scope) do
+    {:ok, Invoicing.next_pro_forma_number(invoice.issue_date, scope: scope),
+     Invoicing.get_next_pro_forma_numbers_for_series(invoice.issue_date, scope: scope)}
+  end
+
+  defp next_numbers(issuance, invoice, scope) do
+    draft_id = action_arguments(issuance)["invoice_id"]
+
+    with {:ok, next_number} <-
+           SalesInvoice.get_next_number(
+             invoice.issue_date,
+             series(issuance),
+             draft_id,
+             %{buyer_type: invoice.buyer_type},
+             scope: scope
+           ) do
+      {:ok, next_number,
+       Invoicing.get_next_numbers_for_series(invoice.issue_date, [scope: scope],
+         omit_invoice_id: draft_id,
+         buyer_type: invoice.buyer_type
+       )}
+    end
+  end
+
+  # A pro forma never goes to KSeF, so there is no choice to offer.
+  defp outside_ksef_allowed?(%{kind: :pro_forma}, _invoice, _scope), do: {:ok, false}
+
+  defp outside_ksef_allowed?(issuance, invoice, scope) do
+    with {:ok, obligation} <- obligation(issuance, invoice, scope),
+         do: {:ok, Obligation.outside_ksef_allowed?(obligation)}
   end
 
   defp obligation(%{kind: :invoice}, invoice, _scope), do: {:ok, Obligation.of_invoice(invoice)}
@@ -352,9 +405,11 @@ defmodule FirmowidUI.Invoicing.Issuance do
   # one the model prepared, including the tool's loads.
   defp preview(issuance, %{actor: actor, tenant: tenant}) do
     name =
-      if issuance.kind == :correction,
-        do: :preview_sales_invoice_correction,
-        else: :preview_sales_invoice
+      case issuance.kind do
+        :invoice -> :preview_sales_invoice
+        :correction -> :preview_sales_invoice_correction
+        :pro_forma -> :preview_pro_forma
+      end
 
     [otp_app: :firmowid, tools: [name], actor: actor, tenant: tenant]
     |> AshAi.exposed_tools()
@@ -377,6 +432,9 @@ defmodule FirmowidUI.Invoicing.Issuance do
   defp series(_issuance), do: nil
 
   defp number_warnings(_issuance, "", _scope), do: []
+
+  defp number_warnings(%{kind: :pro_forma} = issuance, number, scope),
+    do: Invoicing.pro_forma_number_warnings(number, issuance.invoice.issue_date, scope: scope)
 
   defp number_warnings(issuance, number, scope) do
     SalesInvoice.validate_number!(
@@ -436,6 +494,21 @@ defmodule FirmowidUI.Invoicing.Issuance do
     )
   end
 
+  defp issue_document(%{kind: :pro_forma} = issuance, _outside_ksef?, scope) do
+    pro_forma =
+      Map.merge(action_arguments(issuance)["pro_forma"] || %{}, %{
+        "number" => issuance.invoice_number,
+        "invoice_note" => issuance.invoice.invoice_note,
+        "internal_note" => issuance.invoice.internal_note
+      })
+
+    Invoicing.issue_pro_forma_from_input(%{pro_forma: pro_forma},
+      scope: scope,
+      private_arguments: %{confirmation_id: issuance.confirmation_id},
+      context: issuance.context
+    )
+  end
+
   defp confirmed_input(issuance) do
     attrs = action_arguments(issuance)["invoice"] || %{}
 
@@ -457,11 +530,26 @@ defmodule FirmowidUI.Invoicing.Issuance do
       _ ->
         operation = if issuance.kind == :correction, do: :correct, else: :issue
         FailureReporter.report_unexpected(error, operation, scope.tenant)
-        %{issuance | errors: error_messages(error)}
+        %{issuance | errors: error_messages(issuance, error)}
     end
   end
 
   defp action_arguments(issuance), do: issuance.arguments["input"] || %{}
+
+  # A pro forma deleted since then goes back to its review: nothing of it is left, and it may be
+  # issued again.
+  defp refresh_issued(%{kind: :pro_forma} = issuance, scope) do
+    case existing_confirmation(issuance, scope) do
+      {:ok, nil} ->
+        load(%{issuance | issued_id: nil, phase: :review}, scope)
+
+      {:ok, document} ->
+        display_issued(issuance, document)
+
+      {:error, _reason} ->
+        %{issuance | errors: [gettext("Unable to load the invoice preview. Try again.")]}
+    end
+  end
 
   defp refresh_issued(issuance, scope) do
     case Invoicing.get_sales_invoice(issuance.issued_id,
@@ -478,6 +566,10 @@ defmodule FirmowidUI.Invoicing.Issuance do
       {:error, _reason} ->
         %{issuance | errors: [gettext("Unable to refresh the invoice status. Try again.")]}
     end
+  end
+
+  defp display_issued(%{kind: :pro_forma} = issuance, document) do
+    %{issuance | invoice: document, issued_id: document.id, phase: :pro_forma, errors: []}
   end
 
   defp display_issued(issuance, invoice) do
@@ -499,16 +591,22 @@ defmodule FirmowidUI.Invoicing.Issuance do
     %{issuance | invoice: nil, phase: phase, errors: []}
   end
 
-  defp error_messages(%{errors: errors}) do
+  defp error_messages(issuance, %{errors: errors}) do
     errors
     |> Enum.flat_map(&form_errors/1)
     |> case do
-      [] -> [gettext("Unable to issue the invoice. Check its details and try again.")]
-      messages -> messages
+      [] when issuance.kind == :pro_forma ->
+        [gettext("Unable to issue the pro forma. Check its details and try again.")]
+
+      [] ->
+        [gettext("Unable to issue the invoice. Check its details and try again.")]
+
+      messages ->
+        messages
     end
   end
 
-  defp error_messages(error), do: error |> Ash.Error.to_error_class() |> error_messages()
+  defp error_messages(issuance, error), do: error_messages(issuance, Ash.Error.to_error_class(error))
 
   defp form_errors(error) do
     if Error.impl_for(error) do

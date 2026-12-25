@@ -27,6 +27,10 @@ defmodule Firmowid.AiTools do
     :preview_sales_invoice,
     :preview_sales_invoice_correction,
     :get_next_sales_invoice_number,
+    :list_pro_formas,
+    :get_pro_forma,
+    :preview_pro_forma,
+    :create_invoice_draft_from_pro_forma,
     :create_sales_invoice_draft,
     :update_sales_invoice_draft,
     :update_sales_invoice_internal_note,
@@ -186,11 +190,14 @@ defmodule Firmowid.AiTools do
 
   # The previews open a card in the conversation instead of answering. The rest are superseded in
   # scripts by their richer *_records siblings, which name the fields they return: get_sales_invoice
-  # returns every public one, also a private buyer's PESEL.
+  # returns every public one, also a private buyer's PESEL. get_pro_forma takes an id, and scripts call
+  # only lists.
   @not_in_scripts [
     :preview_sales_invoice,
     :preview_sales_invoice_correction,
+    :preview_pro_forma,
     :get_sales_invoice,
+    :get_pro_forma,
     :list_transactions,
     :list_expected_transactions,
     :list_sales_invoices,
@@ -199,10 +206,11 @@ defmodule Firmowid.AiTools do
   ]
 
   # Another system's order is issued over the API without anyone confirming it, so a store can
-  # invoice its orders; MCP issues an invoice only after the user confirms it in its widget.
+  # invoice its orders; MCP issues an invoice only after the user confirms it in its widget. The same
+  # holds for a pro forma.
   # A store with its own Stripe checkout asks what became of its own payment; the people using MCP
   # or the assistant see their Stripe payments in the app instead.
-  @api_only [:issue_sales_invoice_from_api, :get_stripe_payment]
+  @api_only [:issue_sales_invoice_from_api, :issue_pro_forma, :get_stripe_payment]
 
   # These act on the signed-in person's own time, workplace, leave and profile, or read the team
   # of the person's company. A company API key belongs to no person, so it is not given them.
