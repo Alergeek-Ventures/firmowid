@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.Changes.NormalizeSessionBoundaries
+  alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.HoursRecord
   alias Firmowid.Timetracker.OverlapResolver
   alias Firmowid.Timetracker.Session
@@ -74,10 +75,20 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         last_session.project_id
       end
 
+    # As the inbox does: today's mark, else where the last session was worked.
+    today = socket.assigns.timezone |> DateTime.now!() |> DateTime.to_date()
+    workplace = DayWorkplace.get_current!(today, scope: scope) || last_session
+
+    form =
+      SessionForm.changeset(%{
+        "project_id" => default_project_id,
+        "is_remote" => workplace != nil and workplace.is_remote
+      })
+
     {:ok,
      socket
      |> assign(:main_class, "bg-white")
-     |> assign(:form, to_form(SessionForm.changeset(%{"project_id" => default_project_id})))
+     |> assign(:form, to_form(form))
      |> assign(:active_projects, active_projects)
      |> assign(:projects_by_id, Map.new(active_projects, &{&1.id, &1}))
      |> assign(:filter, nil)
@@ -291,7 +302,12 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
           |> to_form()
 
         edited ->
-          to_form(SessionForm.changeset(%{"project_id" => edited.project_id}))
+          to_form(
+            SessionForm.changeset(%{
+              "project_id" => edited.project_id,
+              "is_remote" => edited.is_remote
+            })
+          )
 
         true ->
           form
@@ -763,22 +779,20 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     ash_update_sessions(session_updates, socket)
   end
 
-  def handle_event("toggle_extended_form", _, %{assigns: %{current_session: nil}} = socket) do
+  def handle_event("toggle_extended_form", _, %{assigns: %{current_session: nil, form: form}} = socket) do
     now = DateTime.now!(socket.assigns.timezone)
 
+    params =
+      Map.merge(form.params, %{
+        "date" => DateTime.to_date(now),
+        "start_time" => DateTime.to_time(now)
+      })
+
+    # After a stop the values are in the form's data, not in its params.
     {:noreply,
      socket
      |> update(:is_form_extended, &(!&1))
-     |> assign(
-       :form,
-       socket.assigns.form.params
-       |> Map.merge(%{
-         "date" => DateTime.to_date(now),
-         "start_time" => DateTime.to_time(now)
-       })
-       |> SessionForm.changeset()
-       |> to_form()
-     )}
+     |> assign(:form, to_form(SessionForm.changeset(form.data, params)))}
   end
 
   def handle_event("toggle_extended_form", _, %{assigns: %{is_form_extended: true}} = socket) do

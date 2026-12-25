@@ -2,7 +2,7 @@
 title: "Jak mierzyć czas pracy w Firmowidzie: licznik i wpisy ręczne"
 description: "Start i stop licznika, dopisywanie godzin wstecz, praca zdalna, sesja przez północ i co zrobić, gdy wpisy na siebie nachodzą."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-25
 category: czas-pracy
 ---
 
@@ -18,7 +18,7 @@ Czas mierzysz w Czasośledziu: wpisujesz tytuł, wybierasz projekt i klikasz „
 1. Otwórz Czasośledź.
 2. W polu „Nad czym dzisiaj pracujesz?” wpisz tytuł sesji.
 3. Wybierz projekt. Domyślnie podpowiada się ten z ostatniej sesji.
-4. Jeżeli pracujesz z domu, włącz przełącznik „pracuję z domu”.
+4. Sprawdź przełącznik „pracuję z domu”. Podpowiada się z dzisiejszego oznaczenia w Skrzynce, a gdy go nie ma, z ostatniej sesji.
 5. Kliknij „Start”.
 
 ![Czasośledź: tytuł, projekt, praca z domu i przycisk „Start”](/images/guides/pomoc/czas-formularz.webp)

@@ -5,8 +5,10 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
   import Firmowid.TimetrackerFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.LocalDate
   alias Firmowid.Repo
   alias Firmowid.Scope
+  alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.Session
 
   describe "Timetracker page works" do
@@ -456,6 +458,34 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
                lv,
                "#session_form input[name='session_form[project_id]'][value='#{project.id}']"
              )
+    end
+
+    test "suggests the last session's workplace, and today's mark before it", %{
+      conn: conn,
+      scope: scope,
+      user: user,
+      project: project
+    } do
+      yesterday = DateTime.shift(DateTime.utc_now(), day: -1)
+
+      session_fixture(%{
+        user_id: user.id,
+        project_id: project.id,
+        start_datetime: yesterday,
+        end_datetime: DateTime.shift(yesterday, hour: 1),
+        is_remote: true,
+        organization_id: user.member.organization_id
+      })
+
+      remote = "#session_form input[type=checkbox][name='session_form[is_remote]'][checked]"
+
+      {:ok, lv, _html} = live(conn, ~p"/czasosledz")
+      assert has_element?(lv, remote)
+
+      DayWorkplace.mark!(LocalDate.today(), false, scope: scope)
+
+      {:ok, lv, _html} = live(conn, ~p"/czasosledz")
+      refute has_element?(lv, remote)
     end
   end
 
