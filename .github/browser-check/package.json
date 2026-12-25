@@ -1,0 +1,8 @@
+{
+  "name": "browser-check",
+  "private": true,
+  "description": "Drives the runner's Chrome for .github/browser-check/check.mjs; no browser is downloaded.",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

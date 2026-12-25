@@ -1,0 +1,3 @@
+# Findings of the browser check that are accepted for now. Tab-separated:
+# kind	page (regular expression)	detail (regular expression)	reason
+main-view-not-joined	^/ustawienia/firma$	.*	The page waits about 5 s in each render for a service outside the network (it reads the bank institution list and checks the company in the registers while it mounts), so its view has not joined 2 s after load. Remove this line when those calls no longer block the mount.
