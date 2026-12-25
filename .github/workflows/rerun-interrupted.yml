@@ -20,7 +20,9 @@ jobs:
       contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
       && github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.run_attempt == 1
-    runs-on: linux-secure-small-any
+    # A GitHub-hosted runner, which always has gh. Our arm64 runners have no gh on PATH, so on
+    # linux-secure-small-any this job failed with "gh: command not found" whenever it got one.
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
@@ -40,6 +42,12 @@ jobs:
             -f branch="$BRANCH" -f event=pull_request -F per_page=1 --jq '.workflow_runs[0].id')
           if [[ "$newest" != "$RUN_ID" ]]; then
             echo "Run $newest is newer; nothing to do."
+            exit 0
+          fi
+          # Someone may have run it again by hand while this job waited for a runner.
+          attempt=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .run_attempt)
+          if [[ "$attempt" != 1 ]]; then
+            echo "Run $RUN_ID is already at attempt $attempt; nothing to do."
             exit 0
           fi
           jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" \
