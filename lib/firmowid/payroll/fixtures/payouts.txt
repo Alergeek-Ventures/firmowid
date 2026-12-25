@@ -1,0 +1,464 @@
+=== employment
+amount 7147.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 705.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, gross 6000
+amount 4420.43
+costs 250.00
+gross 6000.00
+health 465.97
+missing nothing
+ppk 0.00
+social 822.60
+status calculated
+tax 291.00
+taxable 4927.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, gross 25000
+amount 17371.97
+costs 250.00
+gross 25000.00
+health 1941.53
+missing nothing
+ppk 0.00
+social 3427.50
+status calculated
+tax 2259.00
+taxable 21323.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, gross 1300
+missing nothing
+status unsupported
+unsupported health_contribution_cap
+
+=== employment, pit2 none
+amount 6847.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 1005.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, pit2 one_twenty_fourth
+amount 6997.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 855.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, pit2 one_thirty_sixth
+amount 6947.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 905.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, employee_costs elevated
+amount 7153.39
+costs 300.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 699.00
+taxable 8329.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, employee_costs none
+amount 7117.39
+costs 0.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 735.00
+taxable 8629.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, tax_mode higher
+amount 5471.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 2381.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, request_year 2026, tax_mode no_advance
+missing nothing
+status unsupported
+unsupported no_advance
+
+=== employment, pit0 family
+missing nothing
+status unsupported
+unsupported pit0
+
+=== employment, applies_from 2026-03-01
+missing applicable_declaration
+status incomplete
+unsupported nothing
+
+=== employment, prior_taxable_income 118000
+amount 5871.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 1981.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, prior_social_base 280000
+amount 7805.64
+costs 250.00
+gross 10000.00
+health 851.60
+missing nothing
+ppk 0.00
+social 537.76
+status calculated
+tax 805.00
+taxable 9212.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, prior_social_base 290000
+amount 8036.05
+costs 250.00
+gross 10000.00
+health 877.95
+missing nothing
+ppk 0.00
+social 245.00
+status calculated
+tax 841.00
+taxable 9505.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, payout_date 2027-01-10
+missing nothing
+status unsupported
+unsupported tax_year
+
+=== employment, ppk participant, ppk_employee_rate 2, employer_ppk_date 2026-02-10, employer_ppk_income 150
+amount 6929.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 200.00
+social 1371.00
+status calculated
+tax 723.00
+taxable 8529.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, ppk participant, ppk_employee_rate 1
+missing nothing
+status unsupported
+unsupported reduced_ppk_rate
+
+=== employment, youth_relief apply, birthday 2003-03-01
+amount 7852.39
+costs 0.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 0.00
+taxable 0.00
+unsupported nothing
+variant uop
+youth_relief? true
+
+=== employment, youth_relief apply, birthday 2003-03-01, prior_exempt_income 80000
+amount 7719.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 133.00
+taxable 3609.00
+unsupported nothing
+variant uop
+youth_relief? true
+
+=== employment, youth_relief apply, birthday 2003-03-01, prior_exempt_income 85528
+amount 7147.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 705.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, youth_relief apply, birthday 2000-02-10
+amount 7852.39
+costs 0.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 0.00
+taxable 0.00
+unsupported nothing
+variant uop
+youth_relief? true
+
+=== employment, youth_relief apply, birthday 2000-02-09
+amount 7147.39
+costs 250.00
+gross 10000.00
+health 776.61
+missing nothing
+ppk 0.00
+social 1371.00
+status calculated
+tax 705.00
+taxable 8379.00
+unsupported nothing
+variant uop
+youth_relief? false
+
+=== employment, youth_relief apply, birthday 2000-02-05, employer_ppk_date 2026-02-04, employer_ppk_income 150
+missing nothing
+status unsupported
+unsupported exempt_social_allocation
+
+=== mandate
+amount 3512.19
+costs 862.90
+gross 5000.00
+health 388.31
+missing nothing
+ppk 0.00
+social 685.50
+status calculated
+tax 414.00
+taxable 3452.00
+unsupported nothing
+variant uz_social
+youth_relief? false
+
+=== mandate, gross 30000
+amount 21200.97
+costs 5209.00
+gross 30000.00
+health 2344.05
+missing nothing
+ppk 0.00
+social 3954.98
+status calculated
+tax 2500.00
+taxable 20836.00
+unsupported nothing
+variant uz_social
+youth_relief? false
+
+=== mandate, gross 200
+missing nothing
+status unsupported
+unsupported small_civil_contract
+
+=== mandate, sickness false
+amount 3611.67
+costs 887.40
+gross 5000.00
+health 399.33
+missing nothing
+ppk 0.00
+social 563.00
+status calculated
+tax 426.00
+taxable 3550.00
+unsupported nothing
+variant uz_social
+youth_relief? false
+
+=== mandate, sickness unknown, prior_social_base unknown
+missing sickness and prior_social_base
+status incomplete
+unsupported nothing
+
+=== mandate, other_employment at_least_minimum
+amount 4070.00
+costs 1000.00
+gross 5000.00
+health 450.00
+missing nothing
+ppk 0.00
+social 0.00
+status calculated
+tax 480.00
+taxable 4000.00
+unsupported nothing
+variant uz_health
+youth_relief? false
+
+=== mandate, other_employment other
+missing nothing
+status unsupported
+unsupported other_employment
+
+=== mandate, student true, student_until 2026-09-30, birthday 2003-03-01
+amount 4520.00
+costs 1000.00
+gross 5000.00
+health 0.00
+missing nothing
+ppk 0.00
+social 0.00
+status calculated
+tax 480.00
+taxable 4000.00
+unsupported nothing
+variant uz_student
+youth_relief? false
+
+=== mandate, student true, student_until 2026-09-30, birthday 1999-03-01
+missing nothing
+status unsupported
+unsupported student_status_change
+
+=== mandate, student true, student_until 2026-01-31, birthday 2003-03-01
+missing nothing
+status unsupported
+unsupported student_status_change
+
+=== mandate, student true, birthday 2003-03-01
+missing student_until
+status incomplete
+unsupported nothing
+
+=== mandate, student false, student_until 2026-09-30, birthday 2003-03-01
+amount 3512.19
+costs 862.90
+gross 5000.00
+health 388.31
+missing nothing
+ppk 0.00
+social 685.50
+status calculated
+tax 414.00
+taxable 3452.00
+unsupported nothing
+variant uz_social
+youth_relief? false
+
+=== mandate, student true, student_until 2026-09-30, youth_relief apply, birthday 2003-03-01
+amount 5000.00
+costs 0.00
+gross 5000.00
+health 0.00
+missing nothing
+ppk 0.00
+social 0.00
+status calculated
+tax 0.00
+taxable 0.00
+unsupported nothing
+variant uz_student
+youth_relief? true
+
+=== mandate, contract_type uod
+amount 4520.00
+costs 1000.00
+gross 5000.00
+health 0.00
+missing nothing
+ppk 0.00
+social 0.00
+status calculated
+tax 480.00
+taxable 4000.00
+unsupported nothing
+variant uod_20
+youth_relief? false
+
+=== mandate, ppk participant, ppk_employee_rate 2, contract_type uod
+missing nothing
+status unsupported
+unsupported ppk_eligibility
+
+=== employment, contract_type b2b
+missing nothing
+status unsupported
+unsupported b2b_taxation
