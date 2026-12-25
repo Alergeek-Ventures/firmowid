@@ -31,7 +31,7 @@ defmodule Firmowid.Assistant.Transcript do
   application shows as its message, or `nil`.
   """
   @spec explanation(map()) :: String.t() | nil
-  def explanation(%{"type" => "tool_call", "name" => "remove_costs_from_inbox", "arguments" => arguments}) do
+  def explanation(%{"type" => "tool_call", "name" => "skip_overdue_costs", "arguments" => arguments}) do
     # A provider may refuse an empty text.
     with {:ok, %{"input" => %{"explanation" => explanation}}} when is_binary(explanation) <-
            Jason.decode(arguments),

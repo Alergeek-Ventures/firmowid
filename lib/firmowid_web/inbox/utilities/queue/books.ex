@@ -138,6 +138,17 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     end)
   end
 
+  @cost_loads [
+    :effective_due_date,
+    :effective_amount,
+    :effective_seller_display_name,
+    :effective_seller,
+    :effective_seller_nip,
+    :effective_account_number,
+    :invoice_source,
+    :latest_correction_invoice
+  ]
+
   # Cost invoices to pay, from a week before their due date until a payment is matched.
   # A payment that already arrived for one not due yet is only to be matched, with the others.
   defp cost_invoice_items(scope, today, recommendations) do
@@ -148,16 +159,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       Invoicing.list_cost_invoices!(
         %{overdue_on: Date.add(today, Item.soon_days() + 1), merge_corrections: true},
         scope: scope,
-        load: [
-          :effective_due_date,
-          :effective_amount,
-          :effective_seller_display_name,
-          :effective_seller,
-          :effective_seller_nip,
-          :effective_account_number,
-          :invoice_source,
-          :latest_correction_invoice
-        ]
+        load: @cost_loads
       )
 
     account_changes = SellerAccount.changes(invoices, scope)
@@ -176,6 +178,22 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
           []
       end
     end)
+  end
+
+  @doc """
+  The skipped costs past their due date, last changed first, in the shape the inbox gives the ones
+  it shows (`Firmowid.Invoicing.InboxCosts`).
+  """
+  @spec skipped_costs(Ash.Scope.t(), Date.t()) :: [Item.t()]
+  def skipped_costs(scope, today) do
+    %{reconciliation: :skipped, merge_corrections: true}
+    |> Invoicing.list_cost_invoices!(
+      scope: scope,
+      query: [sort: [updated_at: :desc]],
+      load: @cost_loads
+    )
+    |> Enum.filter(&(&1.effective_due_date && Date.before?(&1.effective_due_date, today)))
+    |> Enum.map(&payable_item(&1, nil, true, today))
   end
 
   defp overdue_match(invoice, transaction) do
@@ -241,11 +259,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   # A cost already overdue when it reached Firmowid, mostly with a KSeF import, was often paid
   # outside of it. KSeF invoices without a term are due on their issue date, so for two weeks
   # an overdue one counts as fresh.
-  defp overdue_cost(%{id: id, effective_due_date: due_on, inserted_at: inserted_at}, today) do
+  defp overdue_cost(%{effective_due_date: due_on, inserted_at: inserted_at} = invoice, today) do
     arrived_on = LocalDate.of(inserted_at)
     late? = Date.before?(due_on, arrived_on) and Date.diff(today, due_on) > 14
 
-    %{id: id, arrived_late_on: if(late?, do: arrived_on)}
+    %{
+      id: invoice.id,
+      arrived_late_on: if(late?, do: arrived_on),
+      changed_on: LocalDate.of(invoice.updated_at)
+    }
   end
 
   # From how many costs that arrived overdue the inbox offers to go through them together.
@@ -253,8 +275,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
 
   @doc """
   The offer to go through the waiting costs that arrived overdue with the assistant, when there are
-  many: it explains them and removes them from the inbox together
-  (`Firmowid.Core.InboxCosts`). Its id names the day the last of them arrived, so an offer the
+  many: it explains them and skips those settled outside Firmowid together
+  (`Firmowid.Invoicing.InboxCosts`). Its id names the day the last of them arrived, so an offer the
   company put aside comes back early only when another import brings such costs. `put_aside_ids`
   hold it aside also once the last to arrive is settled and older ones remain.
   """
@@ -282,10 +304,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
               "%{count} old overdue costs",
               length(late)
             ),
-          context:
-            gettext(
-              "The assistant will explain where they came from and help you clear them out. They are often already paid."
-            ),
+          context: gettext("The assistant will explain where they came from and help you skip those already paid."),
           person: nil,
           action: pgettext("inbox item, asks the assistant", "Ask"),
           question: gettext("Why does my inbox have old overdue costs, and what should I do with them?")

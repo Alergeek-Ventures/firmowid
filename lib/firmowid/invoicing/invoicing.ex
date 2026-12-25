@@ -495,6 +495,44 @@ defmodule Firmowid.Invoicing do
       select [:id, :invoice_identifier, :skip_invoicing]
     end
 
+    tool :list_inbox_overdue_costs, CostInvoice, :list_in_inbox do
+      annotations title: "List overdue costs in the inbox",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the overdue cost invoices that wait in the company's inbox (/skrzynka) to be paid, or, with " <>
+                    "state skipped, those already skipped. arrived_overdue marks the ones that reached Firmowid " <>
+                    "already overdue, mostly with a KSeF import. Read the skrzynka file before you propose skipping " <>
+                    "any. Requires an accountant or administrator."
+    end
+
+    tool :skip_overdue_costs, CostInvoice, :skip_in_inbox do
+      annotations title: "Skip overdue costs",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Skip overdue costs waiting in the inbox, as skip_cost_invoice does for one invoice, with the refs " <>
+                    "from list_inbox_overdue_costs, all in one call. They count as settled outside Firmowid: they " <>
+                    "leave the inbox and matching no longer looks for their transfers. Undo with " <>
+                    "restore_skipped_costs. Requires an accountant or administrator."
+    end
+
+    tool :restore_skipped_costs, CostInvoice, :restore_skipped do
+      annotations title: "Restore skipped costs",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Restore costs skipped with skip_overdue_costs when the user asks, with the same refs or those " <>
+                    "from list_inbox_overdue_costs with state skipped, all in one call. That list also holds costs " <>
+                    "skipped by hand or by Firmowid itself: restore only the ones the user means. The unpaid ones come back to " <>
+                    "the inbox. Requires an accountant or administrator."
+    end
+
     tool :skip_sales_invoice, SalesInvoice, :skip_for_matching do
       annotations title: "Skip sales invoice",
                   read_only_hint: false,
@@ -1534,6 +1572,9 @@ defmodule Firmowid.Invoicing do
       define :settle_cost_invoice_history, action: :settle_history, args: [:skip]
       define :skip_cost_invoice, action: :skip_for_matching
       define :restore_cost_invoice, action: :restore_for_matching
+      define :list_inbox_costs, action: :list_in_inbox, args: [:state]
+      define :skip_inbox_costs, action: :skip_in_inbox, args: [:refs, :explanation]
+      define :restore_skipped_costs, action: :restore_skipped, args: [:refs]
       define :destroy_cost_invoice, action: :destroy
 
       define :link_cost_invoice_counterparty,
