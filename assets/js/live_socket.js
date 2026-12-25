@@ -39,11 +39,26 @@ function connectParams(csrfToken) {
   );
 }
 
+// Gives up on a connection that has not opened after 5 seconds, so that Phoenix tries again. A
+// reconnect sent to a container that is gone can otherwise hang for 30 seconds, and LiveView
+// reloads a page whose event got no answer for that long. A browser without WebSocket gets no
+// transport from here, so Phoenix uses long polling.
+const TimedWebSocket =
+  window.WebSocket &&
+  class extends WebSocket {
+    constructor(url, protocols) {
+      super(url, protocols);
+      const timer = setTimeout(() => this.close(), 5000);
+      this.addEventListener("open", () => clearTimeout(timer));
+    }
+  };
+
 export function startLiveSocket(hooks) {
   const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content");
 
   const liveSocket = new LiveSocket("/live", Socket, {
     longPollFallbackMs: 2500,
+    transport: TimedWebSocket,
     params: () => connectParams(csrfToken),
     hooks,
     dom: {
@@ -55,6 +70,13 @@ export function startLiveSocket(hooks) {
       },
     },
   });
+
+  // The long-poll fallback is for networks that block WebSockets. During a deploy the first
+  // reconnect can still reach the container that is stopping. With the fallback on, that one
+  // failure moves a page whose WebSocket worked to long polling, where it waits 20 seconds or
+  // reloads and loses typed input. So the fallback goes off once the server answers a ping.
+  const socket = liveSocket.getSocket();
+  socket.onOpen(() => socket.ping(() => (socket.longPollFallbackMs = null)));
 
   // Show progress bar on live navigation and form submits
   topbar.config({ barColors: { 0: "#29d" }, shadowColor: "rgba(0, 0, 0, .3)" });
