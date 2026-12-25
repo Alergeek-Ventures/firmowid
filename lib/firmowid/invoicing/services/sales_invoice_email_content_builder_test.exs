@@ -29,7 +29,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
 
     assert html =~ "<!doctype html>"
     assert html =~ "Faktura od Acme &lt;sp. z o.o.&gt;"
-    assert html =~ "01.09.2026"
+    assert html =~ "1 września 2026"
     assert html =~ "61 1090 1014 0000 0712 1981 2874"
     assert html =~ "SWIFT"
     assert html =~ "WBKPPLPP"

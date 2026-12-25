@@ -387,7 +387,7 @@ Invoices have their own typography: the list, sales and cost details, creator, e
 ### Named Rules
 **The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for the big 40 px figure (`role-big-figure`); page titles are 600, except on invoice pages.
 
-**The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, the landing navigation and footer, and the email header. The header title of a Ukrainian email is Geist, because Lexend has no Cyrillic. Headings, empty states and modals stay in Geist.
+**The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, and the landing navigation and footer. Emails also set the title in their header band in Lexend, except Ukrainian ones, which use Geist, because Lexend has no Cyrillic. Every email, also one to a client, is built with `Firmowid.Mailer.Letter`. Headings, empty states and modals stay in Geist.
 
 ## Layout
 
