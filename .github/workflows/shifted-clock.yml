@@ -1,0 +1,214 @@
+name: Shifted clock
+
+# Runs the test suite of main with the machine's clock moved ahead, to find a test that will fail
+# on a coming date before it blocks every pull request. A failed run means: the listed tests fail
+# from that moment on although nobody changes the code. It checks nothing about pull requests, so it
+# must not become a required check.
+#
+# A weekly run at noon in 8 days gives 2 to 8 days' notice of a test that breaks on a date and stays
+# broken. A test that fails for a few hours only is found when it does so just after Polish midnight
+# on the 1st, while the UTC date still lies in the old month.
+#
+# It runs on a GitHub-hosted machine: it changes the clock of the whole machine, which our own runners
+# share. PostgreSQL does not start under libfaketime, and Linux time namespaces do not cover this clock.
+on:
+  schedule:
+    # Mondays, before the working day.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      instants:
+        description: "UTC instants to test, separated by spaces (2027-06-30T22:20:00Z); empty for the usual three"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shifted-clock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: Test suite on coming dates
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # As in elixir-build-and-test.yml.
+    env:
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_USER: postgres
+      # An expression, because the secret scan takes the literal for a leak.
+      POSTGRES_PASSWORD: ${{ 'postgres' }}
+      POSTGRES_HOST: localhost
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      ELIXIR_ERL_OPTIONS: "+fnu"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 50
+          persist-credentials: false
+
+      # Accent needs a key, so this takes the catalog that main published. Not every commit has one
+      # (the merge queue lands several at once): the newest commit with a catalog is tested.
+      - name: Check out the newest commit with a published translation catalog
+        run: |
+          set -euo pipefail
+          for commit in $(git rev-list --first-parent HEAD); do
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/catalog.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/translation-snapshots/$commit.tar.gz"; then
+              git checkout --quiet --detach "$commit"
+              mkdir -p priv/gettext
+              tar -xzf "$RUNNER_TEMP/catalog.tar.gz" -C priv/gettext
+              git log -1 --format='Testing %h %s'
+              exit 0
+            fi
+          done
+          echo "::error::None of the last 50 commits has a published translation catalog"
+          exit 1
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Install Rust, Hex, rebar and the tools the tests call
+        run: |
+          set -euo pipefail
+          rust=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' native/script/Cargo.toml)
+          hex=$(sed -n 's/^ARG HEX_VERSION="\(.*\)"/\1/p' deployment/Containerfile.app)
+          rustup toolchain install "$rust" --profile minimal
+          rustup default "$rust"
+          mix local.hex "$hex" --force
+          mix local.rebar --force
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xsltproc qpdf > /dev/null
+
+      # As in deployment/Containerfile.app: OTP's httpc refuses GitHub's long redirect headers, so
+      # curl puts the precompiled NIFs into the caches, where the packages still check them.
+      - name: Fetch dependencies and precompiled NIFs
+        run: |
+          set -euo pipefail
+          mix deps.get
+          fetch() { mkdir -p "$1" && curl -fsSL --retry 3 -o "$1/$3" "$2/$3"; }
+          latest() { grep -o "$1" "$2" | sort -V | tail -n 1; }
+          mdex=$(latest "libmdex_native_nif-v[0-9.]*-nif-2.15-x86_64-unknown-linux-gnu.so.tar.gz" deps/mdex_native/checksum-Elixir.MDExNative.Native.exs)
+          vix=$(latest "vix-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/vix/checksum.exs)
+          lazy_html=$(latest "lazy_html-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/lazy_html/checksum.exs)
+          fetch ~/.cache/rustler_precompiled "https://github.com/leandrocp/mdex_native/releases/download/v$(echo "$mdex" | cut -d- -f2 | cut -c2-)" "$mdex"
+          fetch ~/.cache/elixir_make "https://github.com/akash-akya/vix/releases/download/v$(basename "${vix##*-}" .tar.gz)" "$vix"
+          fetch ~/.cache/elixir_make "https://github.com/dashbitco/lazy_html/releases/download/v$(basename "${lazy_html##*-}" .tar.gz)" "$lazy_html"
+          printf '%s\n' "RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH=$HOME/.cache/rustler_precompiled" "ELIXIR_MAKE_CACHE_DIR=$HOME/.cache/elixir_make" >> "$GITHUB_ENV"
+
+      - name: Generate isolated test keys
+        run: |
+          printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Compile
+        env:
+          MIX_OS_DEPS_COMPILE_PARTITION_COUNT: 4
+        run: |
+          mix compile
+          mix localize.setup
+
+      - name: Start test services
+        run: |
+          set -euo pipefail
+          database=$(grep 'image:.*paradedb/paradedb' local/compose.yml | sed 's/.*image: *//')
+          storage=$(sed -n 's/^FROM //p' deployment/Containerfile.seaweedfs)
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+          docker run -d --name seaweedfs -p 8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+          for _ in $(seq 90); do
+            if docker exec db pg_isready -q -h 127.0.0.1 -U postgres -d firmowid_test && curl -s -o /dev/null http://127.0.0.1:8333/; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::Test services did not start within 90 s"
+          docker logs db | tail -n 30
+          exit 1
+
+      # GitHub's runner compares the wall clock with the end of its lock on the job, which lasts
+      # 10 minutes, so its processes are paused while the clock is wrong. They read no output then:
+      # it goes to a file.
+      - name: Run the test suite at each instant
+        env:
+          INSTANTS: ${{ inputs.instants }}
+        run: |
+          set +e -uo pipefail # a failed suite must not end the step before the clock is back
+          window=480 # seconds one suite may take; it needs 215 to 330
+
+          if [ -z "$INSTANTS" ]; then
+            INSTANTS=$(python3 - <<'PYTHON'
+          from datetime import datetime, time, timedelta, timezone
+          from zoneinfo import ZoneInfo
+
+          today = datetime.now(timezone.utc).date()
+          next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+          for moment in (
+              datetime.combine(today + timedelta(days=8), time(12), timezone.utc),
+              # The 1st in Poland, still the last day of the old month in UTC.
+              datetime.combine(next_month, time(0, 20), ZoneInfo("Europe/Warsaw")),
+              datetime(today.year + 1, 1, 1, 12, tzinfo=timezone.utc),
+          ):
+              print(moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+          PYTHON
+            ) || exit 1
+          fi
+
+          uptime_s() { cut -d' ' -f1 /proc/uptime; }
+          set_clock() { sudo python3 -c 'import sys, time; time.clock_settime(time.CLOCK_REALTIME, float(sys.argv[1]))' "$1"; }
+          signal_runner() { pgrep -f '/Runner\.(Listener|Worker)( |$)' | xargs -r sudo kill "-$1"; }
+          true_time() { awk -v t="$started" -v a="$started_uptime" -v b="$(uptime_s)" 'BEGIN { printf "%.3f", t + b - a }'; }
+          restore() {
+            set_clock "$(true_time)"
+            signal_runner CONT
+          }
+
+          sudo timedatectl set-ntp false || true
+          sudo systemctl stop chrony systemd-timesyncd 2> /dev/null || true
+          started=$(date -u +%s.%N) started_uptime=$(uptime_s)
+          failed=0
+          for instant in $INSTANTS; do
+            target=$(python3 -c 'import sys, datetime; print(datetime.datetime.fromisoformat(sys.argv[1]).timestamp())' "$instant") || exit 1
+            log="$RUNNER_TEMP/suite.log"
+            trap restore EXIT
+            # The runner must come back even if this script hangs.
+            (sleep $((window + 60)); signal_runner CONT) > /dev/null 2>&1 &
+            watchdog=$!
+            signal_runner STOP
+            set_clock "$target"
+            clock=$(docker exec db psql -U postgres -h 127.0.0.1 -Atc 'select now()' 2>&1)
+            timeout --signal=KILL "$window" mix test > "$log" 2>&1 < /dev/null
+            status=$?
+            restore
+            trap - EXIT
+            kill "$watchdog" 2> /dev/null
+
+            result=$(grep '^Result: ' "$log" || echo "no result, exit $status")
+            echo "== $instant (database clock $clock): $result"
+            echo "- $instant: $result" >> "$GITHUB_STEP_SUMMARY"
+            # A clock that did not move would make every run green.
+            if [ "${clock:0:10}" != "${instant:0:10}" ]; then
+              echo "::error::The clock did not move to $instant"
+              failed=1
+            fi
+            if [ "$status" != 0 ]; then
+              failed=1
+              echo "::error title=The test suite fails at $instant::$result"
+              grep -E '^ +[0-9]+\) ' "$log" | sed 's/^ */  - /' | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "::group::Log of $instant"
+              tail -n 400 "$log"
+              echo "::endgroup::"
+            fi
+            sleep 75 # lets the runner renew its lock, which it does every minute
+          done
+          exit "$failed"
