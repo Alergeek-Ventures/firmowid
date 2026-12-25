@@ -6,6 +6,12 @@ defmodule FirmowidWeb.Timetracker.Utilities.Navigation do
   use FirmowidWeb, :verified_routes
 
   @doc """
+  Builds the canonical time tracker path.
+  """
+  @spec index_path() :: String.t()
+  def index_path, do: ~p"/czasosledz"
+
+  @doc """
   Builds the canonical salaries CSV export path.
   """
   @spec salaries_csv_path(Date.t()) :: String.t()
