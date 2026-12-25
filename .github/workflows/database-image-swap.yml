@@ -1,0 +1,84 @@
+# CI tests a new database image on an empty database: the extension is created at the new
+# version and every index is built by it. Production's database takes another path: the new
+# image starts on the data directory the old one wrote, and then someone runs
+# ALTER EXTENSION pg_search UPDATE. No other check runs that path. When a pull request changes
+# the database image of local/compose.yml, this workflow runs it on a small made-up database
+# and compares the answers with a database created under the new image.
+#
+# It is a rehearsal on made-up rows, not a proof about production's data. Its schema
+# (.github/scripts/database-image-swap/schema.sql) copies four of the bm25 indexes from the
+# migrations: change it when a migration changes how those indexes are declared.
+# It needs no secret and is not a required check; read its summary before the database of
+# production is moved to the new image.
+name: Database image swap
+
+on:
+  pull_request:
+    paths:
+      - local/compose.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-image-swap-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  swap:
+    name: Database image swap against a fresh database
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # The pull request's merge commit and its first parent, the base branch.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Read the database image before and after
+        id: images
+        run: |
+          set -euo pipefail
+          image() { sed -n 's/^ *image: *\(.*paradedb\/paradedb.*\)$/\1/p'; }
+          old=$(git show HEAD^1:local/compose.yml | image)
+          new=$(image < local/compose.yml)
+          echo "before: $old"
+          echo "after:  $new"
+          if [ -z "$old" ] || [ -z "$new" ]; then
+            echo "::error::local/compose.yml names no ParadeDB image on one side"
+            exit 1
+          fi
+          {
+            echo "old=$old"
+            echo "new=$new"
+            if [ "$old" = "$new" ]; then echo "changed=false"; else echo "changed=true"; fi
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Rehearse the swap
+        if: steps.images.outputs.changed == 'true'
+        env:
+          OLD: ${{ steps.images.outputs.old }}
+          NEW: ${{ steps.images.outputs.new }}
+          OUT: ${{ runner.temp }}/database-image-swap
+        run: bash .github/scripts/database-image-swap/swap.sh
+
+      - name: Summary
+        if: always() && steps.images.outputs.changed == 'true'
+        run: |
+          {
+            echo '### Database image swap'
+            echo '```'
+            cat "$RUNNER_TEMP/database-image-swap/summary.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload results
+        if: always() && steps.images.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: database-image-swap
+          path: ${{ runner.temp }}/database-image-swap
+          if-no-files-found: warn
+          retention-days: 14
