@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Ksef.Credential
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
@@ -322,16 +323,21 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
 
     # Customer e-mails are built from the books.
     refute Enum.any?(
-             Books.items(scope, ~D[2026-11-16]),
+             Books.items(scope, ~D[2026-12-05]),
              &String.starts_with?(&1.id, "late-supplier-")
            )
 
-    accountant = user_fixture(%{role: :accountant, organization_id: organization.id})
-    assert late.(Scope.new!(accountant, organization.id), organization, ~D[2026-11-16]) == []
+    accountant =
+      Scope.new!(
+        user_fixture(%{role: :accountant, organization_id: organization.id}),
+        organization.id
+      )
+
+    assert late.(accountant, organization, ~D[2026-12-05]) == [id]
 
     {other_scope, other_organization, _account} = company!()
     connect_ksef!(other_organization.id)
-    assert late.(other_scope, other_organization, ~D[2026-11-16]) == []
+    assert late.(other_scope, other_organization, ~D[2026-12-05]) == []
 
     invoice.(~D[2026-11-17], "1234567890")
     assert late.(scope, organization, ~D[2026-11-18]) == []

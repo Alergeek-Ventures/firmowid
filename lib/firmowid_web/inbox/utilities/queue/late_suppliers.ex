@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers do
   @rhythm_months 6
   @min_months 5
 
-  # How long after the supplier's latest usual day an invoice is still on its way.
+  # How long after the latest day a supplier has invoiced on the next invoice is still on its way.
   @margin_days 3
 
   @corrections [:kor, :kor_zal, :kor_roz]
@@ -38,8 +38,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers do
 
       for {nip, [last | _] = invoices} <- invoices_by_supplier(scope, closed, today),
           nip != nil,
-          usual_day = late_since_day(Enum.map(invoices, & &1.issue_date), closed, today),
-          do: item("late-supplier-#{nip}-#{closed}", last, usual_day, closed)
+          latest_day = late_since_day(Enum.map(invoices, & &1.issue_date), closed, today),
+          do: item("late-supplier-#{nip}-#{closed}", last, latest_day, closed)
     else
       []
     end
@@ -80,28 +80,39 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers do
        do: day
   end
 
-  defp item(id, last_invoice, usual_day, closed) do
+  defp item(id, last_invoice, latest_day, closed) do
+    supplier = short_legal_forms(last_invoice.seller_display_name || last_invoice.seller)
+
     %{
       id: id,
       section: :month,
       category: :transactions,
       side: :cost,
       icon: "file-clock",
-      title: gettext("No invoice for %{month} yet", month: TimeFormatter.format_date(closed, "LLLL")),
+      # Without the month: an invoice issued in December is often the one for November.
+      title: gettext("No monthly invoice yet"),
       context: nil,
-      person: short_legal_forms(last_invoice.seller_display_name || last_invoice.seller),
+      person: supplier,
       facts: [
+        # The row may cut the name short.
+        %{label: gettext("Supplier"), value: supplier},
         %{
-          label: gettext("Usually issued"),
-          value: gettext("by day %{day} of the month", day: usual_day)
+          label: pgettext("supplier's invoices", "So far"),
+          value: gettext("on day %{day} of the month at the latest", day: latest_day)
         },
         %{
           label: gettext("Last invoice"),
           value: TimeFormatter.format_date(last_invoice.issue_date)
         }
       ],
+      note:
+        gettext(
+          "This supplier invoices nearly every month, and Firmowid has no invoice from them since the start of %{month}. Once one arrives, this item goes away on its own.",
+          month: TimeFormatter.format_date(closed, "MMMM")
+        ),
+      not_this: gettext("There will be no invoice"),
       page: %{
-        label: gettext("Open the invoice"),
+        label: gettext("Open the last invoice"),
         href: InvoicingNavigation.cost_invoice_show_path(last_invoice)
       }
     }
