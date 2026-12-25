@@ -1,14 +1,29 @@
 defmodule Firmowid.Payroll.PayoutCalculation do
   @moduledoc """
-  Pure, deliberately bounded Polish payroll calculation for payments in 2026.
+  Pure, deliberately bounded Polish payroll calculation for payments in the years
+  listed in `@limits`.
 
   Inputs describe one ordinary monthly payment under an active contract. Annual
   social bases include all payers; taxable and PIT-0 exempt income concern this payer.
-  Opening balances exclude every income component included in this calculation.
+  Opening balances cover the calendar year of the payout date and exclude every
+  income component included in this calculation.
   A missing value never means zero. Unsupported cases never return an estimate.
   """
 
   alias Decimal, as: D
+
+  # Contribution base limits by payout year, in PLN: the yearly base of pension and
+  # disability insurance, and the monthly base of voluntary sickness insurance.
+  # A year is added only once both amounts are published and the other rates used
+  # here are confirmed for it.
+  # 2026: https://api.sejm.gov.pl/eli/acts/MP/2025/1206/text.pdf (pension)
+  #       https://api.sejm.gov.pl/eli/acts/MP/2025/1216/text.pdf (sickness)
+  # 2027: https://api.sejm.gov.pl/eli/acts/MP/2026/1098/text.pdf (pension)
+  #       https://api.sejm.gov.pl/eli/acts/MP/2026/1120/text.pdf (sickness)
+  @limits %{
+    2026 => %{pension: 282_600, sickness: 23_550},
+    2027 => %{pension: 300_990, sickness: "25082.50"}
+  }
 
   @type outcome :: %{
           status: :calculated | :incomplete | :unsupported,
@@ -165,7 +180,10 @@ defmodule Firmowid.Payroll.PayoutCalculation do
       not is_nil(inputs.contract_type) and inputs.contract_type not in [:uop, :uz, :uod, :b2b],
       :contract_type
     )
-    |> flag(match?(%Date{year: year} when year != 2026, inputs.payout_date), :tax_year)
+    |> flag(
+      match?(%Date{year: year} when not is_map_key(@limits, year), inputs.payout_date),
+      :tax_year
+    )
     |> flag(inputs.employment_active == false, :inactive_contract)
     |> flag(inputs.single_payment == false, :multiple_payments)
     |> flag(inputs.standard_pay == false, :nonstandard_pay)
@@ -397,8 +415,9 @@ defmodule Firmowid.Payroll.PayoutCalculation do
   end
 
   defp social(declaration, inputs, variant, gross) when variant in [:uop, :uz_social] do
-    pension_base = D.min(gross, 282_600 |> D.sub(inputs.prior_social_base) |> positive())
-    sickness_base = if variant == :uop, do: gross, else: D.min(gross, 23_550)
+    limits = @limits[inputs.payout_date.year]
+    pension_base = D.min(gross, limits.pension |> D.sub(inputs.prior_social_base) |> positive())
+    sickness_base = if variant == :uop, do: gross, else: D.min(gross, limits.sickness)
 
     sickness =
       if variant == :uop or declaration.sickness,
@@ -420,13 +439,14 @@ defmodule Firmowid.Payroll.PayoutCalculation do
   end
 
   defp uncertain_exempt_allocation?(inputs, income, exempt, variant) do
+    limits = @limits[inputs.payout_date.year]
     partial? = D.compare(exempt, 0) == :gt and D.compare(exempt, income) == :lt
 
     partial? and
       (D.compare(inputs.employer_ppk_income, 0) == :gt or
          (variant in [:uop, :uz_social] and
-            D.compare(D.add(inputs.prior_social_base, inputs.gross), 282_600) == :gt) or
-         (variant == :uz_social and D.compare(inputs.gross, 23_550) == :gt))
+            D.compare(D.add(inputs.prior_social_base, inputs.gross), limits.pension) == :gt) or
+         (variant == :uz_social and D.compare(inputs.gross, limits.sickness) == :gt))
   end
 
   defp deductible_social(declaration, inputs, variant, social, income, exempt) do

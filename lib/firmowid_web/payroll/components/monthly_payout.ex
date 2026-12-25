@@ -124,8 +124,7 @@ defmodule FirmowidWeb.Payroll.Components.MonthlyPayout do
 
   defp unsupported_label(:contract_type), do: gettext("This contract type is not supported.")
 
-  defp unsupported_label(:tax_year),
-    do: gettext("Only payouts in 2026 are supported. Rates for other years are not assumed.")
+  defp unsupported_label(:tax_year), do: gettext("Rates for the payout year are not available.")
 
   defp unsupported_label(:inactive_contract), do: gettext("The contract is not active on the payout date.")
 
