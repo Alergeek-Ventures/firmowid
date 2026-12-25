@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
+  alias FirmowidWeb.Inbox.Utilities.Decisions
   alias FirmowidWeb.Inbox.Utilities.Queue
 
   test "the month shows the income of the whole month, like the analysis" do
@@ -163,7 +164,9 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     outside_ksef = transfer.("Example Hosting", polish, ~D[2026-11-19])
 
     # An account that collects for many sellers says nothing of this one.
-    for name <- ["Sklep A", "Sklep B"], do: transfer.(name, card_operator, ~D[2026-10-05])
+    earlier =
+      for name <- ["Sklep A", "Sklep B"], do: transfer.(name, card_operator, ~D[2026-10-05])
+
     by_card = transfer.("Sklep C", card_operator, ~D[2026-11-19])
 
     missing =
@@ -171,7 +174,23 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
             Queue.items(:company, scope, organization, ~D[2026-11-20]),
           do: id
 
-    assert Enum.sort(missing) == Enum.sort([late, foreign, outside_ksef, by_card])
+    assert Enum.sort(missing) == Enum.sort([late, foreign, outside_ksef, by_card | earlier])
+  end
+
+  test "a transfer without an invoice stays until it is skipped, and tells its date once its month closes" do
+    {scope, organization, account} = company!()
+    transfer = transfer!(account, %{creditor_name: "Example Ltd", booking_date: ~D[2026-11-30]})
+    find = fn today -> item(scope, organization, today, "missing-invoice-#{transfer.id}") end
+
+    closing = find.(~D[2026-12-10])
+    assert closing
+    refute closing[:date_range]
+
+    assert %{date_range: "30.11"} = find.(~D[2026-12-11])
+    assert %{date_range: "30.11.2026", decisions: [skip]} = find.(~D[2030-01-11])
+
+    assert {:settled, _message} = Decisions.take(skip, scope)
+    refute find.(~D[2030-01-11])
   end
 
   test "a tax waits for its payment until the transfer naming its period arrives, which then waits to be confirmed" do

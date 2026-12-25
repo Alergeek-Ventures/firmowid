@@ -123,26 +123,23 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   its own (`item_row/1`).
   """
   attr :id, :string, required: true, doc: "from `Queue.group_id/1`"
-  attr :items, :list, required: true
+  attr :count, :integer, required: true, doc: "how many items the group has"
+  attr :names, :string, required: true, doc: "who they concern"
+  attr :note, :string, default: nil, doc: "what holds for all of them, above the list"
   attr :open?, :boolean, required: true
   slot :inner_block, required: true, doc: "the list, shown while the row is open"
 
   def group_row(assigns) do
-    assigns =
-      assign(assigns,
-        title: Queue.group_title(assigns.id, length(assigns.items)),
-        names: assigns.items |> Enum.map(& &1.person) |> Enum.uniq() |> Enum.join(", ")
-      )
-
     ~H"""
     <article id={"item-#{@id}"} class="@container rounded-sm bg-white">
       <.row id={@id} open?={@open?} subtitle={@names} button?={false}>
         <:lead><.tile item={%{icon: "arrow-left-right"}} /></:lead>
-        {@title}
+        {Queue.group_title(@id, @count)}
       </.row>
       <div :if={@open?} id={"item-#{@id}-panel"} class={panel_styles()}>
         <div class="overflow-hidden">
           <div class="rounded-b-sm border-t border-grey-100 bg-grey-50 p-2">
+            <p :if={@note} class="max-w-prose px-4 pt-1 pb-3 text-sm role-secondary">{@note}</p>
             {render_slot(@inner_block)}
           </div>
         </div>

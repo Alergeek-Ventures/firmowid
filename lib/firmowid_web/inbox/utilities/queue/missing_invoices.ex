@@ -1,5 +1,8 @@
 defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
-  @moduledoc "Transfers of the month being closed that paid for something without an invoice in Firmowid."
+  @moduledoc """
+  Transfers that paid for something without an invoice in Firmowid, from the month being closed and
+  every month before it: one leaves when somebody settles it, not because time passed.
+  """
 
   use Gettext, backend: Firmowid.Gettext
 
@@ -27,34 +30,50 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
   @shared_account_names 3
 
   @doc """
-  The transfers without an invoice, out of those nothing else explains (`unmatched`). One whose
-  invoice is likely on its way from KSeF is waited for first.
+  The transfers without an invoice, out of those nothing else explains (`unmatched`), the newest
+  first. One whose invoice is likely on its way from KSeF is waited for first.
   """
   @spec items([Transaction.t()], Ash.Scope.t(), Date.t()) :: [Item.t()]
   def items(unmatched, scope, today) do
     closed = Item.closing_month(today)
+    closed_on = Date.end_of_month(closed)
 
     transactions =
-      Enum.filter(unmatched, fn transaction ->
-        Date.beginning_of_month(transaction.booking_date) == closed and
-          Money.negative?(transaction.amount) and is_binary(transaction.creditor_name) and
-          Analysis.public_levy(transaction) == nil
+      unmatched
+      |> Enum.filter(fn transaction ->
+        not Date.after?(transaction.booking_date, closed_on) and
+          Money.negative?(transaction.amount) and is_binary(transaction.creditor_name)
       end)
+      |> reject_never_invoiced(scope)
+      |> Enum.sort_by(&{Date.to_gregorian_days(&1.booking_date), &1.id}, :desc)
 
-    if transactions == [] do
-      []
-    else
-      own_accounts = OwnAccounts.load(scope)
-      payout_accounts = payout_accounts(scope)
-      awaiting_ksef = awaiting_ksef(transactions, scope, today)
+    awaiting_ksef = awaiting_ksef(transactions, scope, today)
 
-      for transaction <- transactions,
-          not OwnAccounts.transfer?(transaction, own_accounts),
-          not MapSet.member?(payout_accounts, AccountNumber.key(transaction.creditor_account)),
-          not MapSet.member?(awaiting_ksef, transaction.id),
-          do: item(transaction)
-    end
+    for transaction <- transactions,
+        not MapSet.member?(awaiting_ksef, transaction.id),
+        do: transaction |> item() |> tell_day(transaction.booking_date, closed, today)
   end
+
+  # Taxes, transfers between own accounts and payouts have no invoices. The recipient alone tells
+  # them, so each is checked once: years of transfers go to few of them.
+  defp reject_never_invoiced([], _scope), do: []
+
+  defp reject_never_invoiced(transactions, scope) do
+    own_accounts = OwnAccounts.load(scope)
+    payout_accounts = payout_accounts(scope)
+
+    never_invoiced =
+      for transaction <- Enum.uniq_by(transactions, &recipient/1),
+          Analysis.public_levy(transaction) != nil or
+            OwnAccounts.transfer?(transaction, own_accounts) or
+            MapSet.member?(payout_accounts, AccountNumber.key(transaction.creditor_account)),
+          into: MapSet.new(),
+          do: recipient(transaction)
+
+    Enum.reject(transactions, &MapSet.member?(never_invoiced, recipient(&1)))
+  end
+
+  defp recipient(transaction), do: {transaction.creditor_name, transaction.creditor_account}
 
   # Transfers to the team are payouts, which have no invoices. An accountant does not see the
   # account numbers, so they are read apart and only the transfers they leave out tell of them.
@@ -144,6 +163,26 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
 
   defp polish_account?(account), do: String.match?(AccountNumber.key(account) || "", ~r/^\d{26}$/)
 
+  # Under "Closing <month>" only a transfer of an earlier month needs its date.
+  defp tell_day(item, booking_date, closed, today) do
+    if Date.before?(booking_date, closed) do
+      format = if booking_date.year == today.year, do: "%d.%m", else: "%d.%m.%Y"
+      Map.put(item, :date_range, Calendar.strftime(booking_date, format))
+    else
+      item
+    end
+  end
+
+  @doc "How to make a transfer without an invoice leave the inbox, naming the buttons that do it."
+  @spec skip_note() :: String.t()
+  def skip_note do
+    gettext(
+      "If there will be no invoice, skip the transaction: click “%{no_invoice}” in its details or “%{skip}” on its page. It will then leave the inbox.",
+      no_invoice: gettext("There will be no invoice"),
+      skip: gettext("Skip")
+    )
+  end
+
   defp item(transaction) do
     %{
       id: "missing-invoice-#{transaction.id}",
@@ -158,6 +197,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
       person: transaction.creditor_name,
       paid_on: transaction.booking_date,
       facts: transfer_facts(transaction, :cost),
+      note: skip_note(),
       decisions: [
         %{
           action: :skip_transaction,

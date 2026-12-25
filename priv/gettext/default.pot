@@ -10416,6 +10416,11 @@ msgstr ""
 msgid "If the law requires the Service Provider to process data otherwise, it informs the Customer before starting, unless the law prohibits this."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "If there will be no invoice, skip the transaction: click “%{no_invoice}” in its details or “%{skip}” on its page. It will then leave the inbox."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "If you agree to share your date of birth, choose the appropriate option from the list."
@@ -18339,6 +18344,7 @@ msgstr ""
 msgid "Single parent — own income up to PLN 120,000"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
