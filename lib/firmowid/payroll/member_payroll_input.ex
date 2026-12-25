@@ -86,7 +86,8 @@ defmodule Firmowid.Payroll.MemberPayrollInput do
     action :import_from_document, :struct do
       description """
       Import known payroll facts from a source document, preserving prior values
-      when incoming facts are absent or nil.
+      when incoming facts are absent or nil. Opening balances are not preserved
+      when the document moves the payout date to another year.
       """
 
       argument :attributes, :map, allow_nil?: false
