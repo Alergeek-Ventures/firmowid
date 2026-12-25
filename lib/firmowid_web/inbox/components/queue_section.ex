@@ -10,7 +10,8 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
 
   @doc """
   A section with its header and rows. A row is an item (`%{id, item, open?, fresh?}`) or a group of
-  them (`%{id, rows, open?}`) and carries all that changes in it, so opening one sends that row alone.
+  them (`%{id, count, names, note, rows, more, open?}`, the first `rows` and how many `more` one click
+  adds) and carries all that changes in it, so opening one sends that row alone.
   """
   attr :section, :map,
     required: true,
@@ -47,7 +48,7 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
               else: "toggle_section"
           }
           phx-value-section={@section.id}
-          class="flex w-full cursor-pointer items-center justify-end gap-1 rounded-sm px-4 py-2 text-sm font-medium text-grey-700 transition-colors hover:bg-grey-200 hover:text-grey-900"
+          class={unfold_styles()}
         >
           <%= if @section.expanded? do %>
             {gettext("Collapse")}<Lucideicons.chevron_up class="size-4" aria-hidden="true" />
@@ -241,13 +242,32 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
 
   defp queue_row(%{row: %{rows: _rows}} = assigns) do
     ~H"""
-    <.group_row id={@row.id} items={Enum.map(@row.rows, & &1.item)} open?={@row.open?}>
+    <.group_row
+      id={@row.id}
+      count={@row.count}
+      names={@row.names}
+      note={@row.note}
+      open?={@row.open?}
+    >
       <div
         id={"inbox-#{@row.id}-list"}
         phx-hook=".SmoothHeight"
         class="flex flex-col gap-2 overflow-hidden"
       >
         <.queue_row :for={row <- @row.rows} :key={row.id} row={row} today={@today} />
+        <.button
+          :if={@row.more > 0}
+          type="button"
+          variant="unstyled"
+          id={"inbox-#{@row.id}-more"}
+          phx-click="show_more_in_group"
+          class={unfold_styles()}
+        >
+          {gettext("Show %{count} more", count: @row.more)}<Lucideicons.chevron_down
+            class="size-4"
+            aria-hidden="true"
+          />
+        </.button>
       </div>
     </.group_row>
     """
@@ -258,6 +278,10 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
     <.item_row item={@row.item} open?={@row.open?} fresh={@row.fresh?} today={@today} />
     """
   end
+
+  defp unfold_styles,
+    do:
+      "flex w-full cursor-pointer items-center justify-end gap-1 rounded-sm px-4 py-2 text-sm font-medium text-grey-700 transition-colors hover:bg-grey-200 hover:text-grey-900"
 
   @doc "Shown in place of the queue when nothing waits."
   attr :class, :any, default: nil

@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
 
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
+  alias FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices
   alias FirmowidWeb.Inbox.Utilities.Shortcuts
   alias FirmowidWeb.Inbox.Views.Index
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
@@ -103,6 +104,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
        open: nil,
        chosen: MapSet.new(),
        expanded: MapSet.new(),
+       group_shown: 50,
        showing_put_aside: false,
        swapped: false,
        shortcuts:
@@ -157,8 +159,15 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   def handle_event("upload", _params, socket), do: {:noreply, socket}
 
   def handle_event(event, params, socket)
-      when event in ["toggle_section", "toggle_category", "toggle_item", "search", "show_put_aside", "show_queue"],
-      do: Index.handle_event(event, params, socket)
+      when event in [
+             "toggle_section",
+             "show_more_in_group",
+             "toggle_category",
+             "toggle_item",
+             "search",
+             "show_put_aside",
+             "show_queue"
+           ], do: Index.handle_event(event, params, socket)
 
   def handle_event("set_workplace", %{"remote" => remote}, %{assigns: %{session: %Session{}}} = socket) do
     {:noreply, update(socket, :session, &%{&1 | is_remote: remote == "true"})}
@@ -1012,6 +1021,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         %{label: gettext("Date"), value: Calendar.strftime(Date.add(today, -9), "%d.%m.%Y")},
         %{label: gettext("Account"), value: "mBank firmowy", bank: account}
       ],
+      note: MissingInvoices.skip_note(),
       page: %{label: gettext("Open the transaction"), href: "#"},
       decisions: [
         %{

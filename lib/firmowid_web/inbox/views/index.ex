@@ -68,6 +68,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # Rows a section shows before "Show N more".
   @folded 10
 
+  # Rows an opened group shows, and how many more "Show N more" adds: transfers without an invoice
+  # gather for years, and a page of thousands of rows stalls the browser.
+  @group_page 50
+
+  # More names than fit the group's row on the widest page.
+  @group_names 30
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
@@ -84,6 +91,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
        open: nil,
        chosen: MapSet.new(),
        expanded: MapSet.new(),
+       group_shown: @group_page,
        showing_put_aside: false,
        swapped: false
      )
@@ -106,6 +114,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             open: nil,
             chosen: MapSet.new(),
             expanded: MapSet.new(),
+            group_shown: @group_page,
             showing_put_aside: false,
             swapped: false,
             shortcuts: shortcuts(socket, layer)
@@ -290,6 +299,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     section = Enum.find(Queue.sections(), &(Atom.to_string(&1) == section))
     {:noreply, update(socket, :expanded, &toggle(&1, section))}
   end
+
+  def handle_event("show_more_in_group", _params, socket),
+    do: {:noreply, update(socket, :group_shown, &(&1 + @group_page))}
 
   def handle_event("toggle_category", %{"category" => category}, socket) do
     category = Enum.find(Queue.categories(), &(Atom.to_string(&1) == category))
@@ -831,18 +843,35 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     items
     |> Enum.chunk_by(&Queue.group_id(&1.id))
     |> Enum.flat_map(fn chunk ->
-      rows =
-        Enum.map(
-          chunk,
-          &%{id: &1.id, item: &1, open?: &1.id == assigns.open, fresh?: &1.id in assigns.fresh}
-        )
-
       group_id = Queue.group_id(hd(chunk).id)
 
       if group_id && length(chunk) > 1,
-        do: [%{id: group_id, rows: rows, open?: shows?(assigns.open, group_id)}],
-        else: rows
+        do: [group(group_id, chunk, assigns)],
+        else: Enum.map(chunk, &row(&1, assigns))
     end)
+  end
+
+  defp row(item, assigns),
+    do: %{id: item.id, item: item, open?: item.id == assigns.open, fresh?: item.id in assigns.fresh}
+
+  # What every item of the group notes is said once, above them.
+  defp group(id, [first | _] = items, assigns) do
+    {shown, rest} = Enum.split(items, assigns.group_shown)
+
+    %{
+      id: id,
+      count: length(items),
+      names:
+        items
+        |> Enum.map(& &1.person)
+        |> Enum.uniq()
+        |> Enum.take(@group_names)
+        |> Enum.join(", "),
+      note: first[:note],
+      rows: Enum.map(shown, &(&1 |> Map.delete(:note) |> row(assigns))),
+      more: min(length(rest), @group_page),
+      open?: shows?(assigns.open, id)
+    }
   end
 
   defp in_categories(items, chosen) do
