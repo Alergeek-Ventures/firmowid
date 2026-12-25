@@ -596,6 +596,13 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
         :can_request_leave?,
         PlanCatalog.includes?(assigns.current_org.billing_plan, :leave_requests)
       )
+      |> assign(
+        :requested_days,
+        LeavePresentation.count_days(
+          assigns.leave_request_form[:starts_on].value,
+          assigns.leave_request_form[:ends_on].value
+        )
+      )
 
     ~H"""
     <section class="flex flex-col gap-6">
@@ -697,21 +704,27 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
               value={@leave_request_form[:reason].value}
             />
           </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <.label
-              for={@leave_request_form[:starts_on].id}
-              class="flex items-baseline gap-2 role-label"
-            >
-              {gettext("From:")}
-              <.input field={@leave_request_form[:starts_on]} type="date" />
-            </.label>
-            <.label
-              for={@leave_request_form[:ends_on].id}
-              class="flex items-baseline gap-2 role-label"
-            >
-              {gettext("To:")}
-              <.input field={@leave_request_form[:ends_on]} type="date" />
-            </.label>
+          <div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <.label
+                for={@leave_request_form[:starts_on].id}
+                class="flex items-baseline gap-2 role-label"
+              >
+                {gettext("From:")}
+                <.input field={@leave_request_form[:starts_on]} type="date" />
+              </.label>
+              <.label
+                for={@leave_request_form[:ends_on].id}
+                class="flex items-baseline gap-2 role-label"
+              >
+                {gettext("To:")}
+                <.input field={@leave_request_form[:ends_on]} type="date" />
+              </.label>
+            </div>
+            <%!-- Stays empty until both dates make a range, so a screen reader announces each change. --%>
+            <p class="mt-2 min-h-5 text-sm role-secondary" aria-live="polite">
+              {requested_days_text(@requested_days)}
+            </p>
           </div>
           <div>
             <.label
@@ -782,6 +795,20 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
       </.modal>
     </section>
     """
+  end
+
+  defp requested_days_text(nil), do: nil
+
+  defp requested_days_text({days, 0}), do: ngettext("%{count} day (Mon–Fri)", "%{count} days (Mon–Fri)", days)
+
+  defp requested_days_text({days, holidays}) do
+    requested_days_text({days, 0}) <>
+      ", " <>
+      ngettext(
+        "including %{count} public holiday",
+        "including %{count} public holidays",
+        holidays
+      )
   end
 
   attr :leave_days, :integer, required: true

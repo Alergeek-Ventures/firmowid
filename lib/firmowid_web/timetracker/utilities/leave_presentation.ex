@@ -5,6 +5,8 @@ defmodule FirmowidWeb.Timetracker.Utilities.LeavePresentation do
 
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.LocalDate
+
   @type reason ::
           :sick | :vacation | :unpaid | :indisposition | :rest | :other
   @type status :: :pending | :accepted | :declined
@@ -49,6 +51,24 @@ defmodule FirmowidWeb.Timetracker.Utilities.LeavePresentation do
   def format_range(%Date{} = from, %Date{} = to) do
     "#{pad(from.day)}.#{pad(from.month)}.#{from.year}-#{pad(to.day)}.#{pad(to.month)}.#{to.year}"
   end
+
+  @doc """
+  How many days from Monday to Friday an absence takes, and how many of them are public holidays in
+  Poland. `nil` without two dates in order, at most a year apart, so a year still being typed
+  gives nothing.
+
+  The yearly sum of absences counts the same days, holidays included, in SQL
+  (`:clamped_days_in_year` in `Firmowid.Timetracker.LeaveRequest`): change both together.
+  """
+  @spec count_days(term(), term()) :: {non_neg_integer(), non_neg_integer()} | nil
+  def count_days(%Date{} = from, %Date{} = to) do
+    if Date.diff(to, from) in 0..365 do
+      weekdays = from |> Date.range(to) |> Enum.filter(&(Date.day_of_week(&1) < 6))
+      {length(weekdays), Enum.count(weekdays, &(LocalDate.working_day(&1) != &1))}
+    end
+  end
+
+  def count_days(_from, _to), do: nil
 
   @spec filter_by_search([map()], String.t() | nil, label_style()) :: [map()]
   def filter_by_search(requests, search, label_style \\ :full)
