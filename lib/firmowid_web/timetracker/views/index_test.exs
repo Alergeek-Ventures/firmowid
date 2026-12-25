@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
   alias Firmowid.Scope
   alias Firmowid.Timetracker.DayWorkplace
   alias Firmowid.Timetracker.Session
+  alias FirmowidWeb.Timetracker.Views.Index
 
   describe "Timetracker page works" do
     test "renders timetracker page", %{conn: conn} do
@@ -19,6 +20,22 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
         |> live(~p"/czasosledz")
 
       assert html =~ "Czasośledź"
+    end
+
+    # The dates of these two zones always differ, so a date of one fixed zone fails for either.
+    test "shows the day of the browser's time zone in the header", %{conn: conn} do
+      conn = log_in_user(conn, admin_fixture())
+
+      for zone <- ["Pacific/Kiritimati", "Pacific/Pago_Pago"] do
+        {:ok, _lv, html} =
+          conn |> put_connect_params(%{"timezone" => zone}) |> live(~p"/czasosledz")
+
+        assert html =~
+                 zone
+                 |> DateTime.now!()
+                 |> DateTime.to_date()
+                 |> Index.format_current_day_header()
+      end
     end
 
     test "redirects if user is not logged in", %{conn: conn} do
