@@ -17,8 +17,10 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
   alias Firmowid.Finances.Requisition
   alias Firmowid.Invoicing.StripeConnection
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.LocalDate
   alias Firmowid.Oauth2Server
+  alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.TimeFormatter
@@ -369,7 +371,8 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
       organization_id: organization_id,
       status: :working,
       auth_type: :token,
-      expires_on: Date.add(Date.utc_today(), -1)
+      expires_on: Date.add(Date.utc_today(), -1),
+      inserted_at: DateTime.shift(DateTime.utc_now(), day: -3)
     })
 
     Cachex.put!(:ksef, {:access_token, organization_id}, "access-token")
@@ -377,11 +380,46 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
 
     assert {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/ustawienia/ksef")
     assert has_element?(view, "section", "Dostęp wygasł")
+    refute has_element?(view, "[data-cost-fetch]")
     assert has_element?(view, ~s|button[popovertarget="confirm_disconnect_ksef"]|, "Rozłącz")
     refute has_element?(view, "#ksef-external-signature-flow")
 
     view |> element(~s|button[phx-click="disconnect_ksef"]|) |> render_click()
     assert has_element?(view, "#ksef-external-signature-flow")
+  end
+
+  test "company settings warns until a cost invoice fetch from KSeF succeeds again", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    conn = log_in_user(conn, admin)
+
+    Ash.Seed.seed!(Credential, %{
+      organization_id: organization_id,
+      status: :working,
+      auth_type: :certificate,
+      inserted_at: DateTime.shift(DateTime.utc_now(), day: -3)
+    })
+
+    job =
+      %{
+        "action" => "poll_export",
+        "organization_id" => organization_id,
+        "subject_type" => "Subject2"
+      }
+      |> FetchWorker.new()
+      |> Ecto.Changeset.change(state: "discarded", attempted_at: DateTime.utc_now())
+
+    Repo.insert!(job, prefix: "oban")
+
+    assert {:ok, view, _html} = live(conn, ~p"/ustawienia/ksef")
+    assert has_element?(view, "[data-cost-fetch=overdue]")
+
+    job
+    |> Ecto.Changeset.change(state: "completed", meta: %{is_truncated: false})
+    |> Repo.insert!(prefix: "oban")
+
+    assert {:ok, view, _html} = live(conn, ~p"/ustawienia/ksef")
+    assert has_element?(view, "[data-cost-fetch=recent]")
   end
 
   test "an admin's certificate and key with uppercase extensions reach the KSeF sign-in", %{

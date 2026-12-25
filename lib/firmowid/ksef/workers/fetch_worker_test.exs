@@ -11,6 +11,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SkippedKsefCostInvoice
+  alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.Encryption
   alias Firmowid.Ksef.Services.SalesInvoiceImport.SkippedInvoicesError
   alias Firmowid.Ksef.Workers.FetchWorker
@@ -243,9 +244,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(Money.to_decimal(invoice.amount), Decimal.new("2027.08"))
   end
 
-  test "lists each cost invoice it fails to import in the job meta", %{
-    organization_id: organization_id
-  } do
+  test "lists each cost invoice it fails to import in the job meta and still counts as a fetch",
+       %{
+         organization_id: organization_id,
+         scope: scope
+       } do
+    started_at = DateTime.utc_now()
     imported_number = "KSEF-OK-#{System.unique_integer([:positive])}"
     failed_number = "KSEF-FAILED-#{System.unique_integer([:positive])}"
     encryption_data = Encryption.generate_encryption_data()
@@ -289,19 +293,89 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       job =
         organization_id
         |> poll_export_args(encryption_data, "export-ref-failed")
+        |> Map.put("subject_type", "Subject2")
         |> FetchWorker.new()
         |> Oban.insert!()
 
-      assert {{:error, "Failed to process 1 invoice(s), " <> _}, _log} =
-               with_log(fn -> FetchWorker.perform(job) end)
+      assert {%{failure: 1}, _log} = with_log(fn -> Oban.drain_queue(queue: :ksef_fetch) end)
 
       assert %{
-               "created" => 1,
-               "failed" => 1,
-               "failed_invoices" => [%{"ksef_number" => ^failed_number, "reason" => reason}]
-             } = Repo.get!(Oban.Job, job.id, prefix: "oban").meta
+               errors: [%{"error" => error}],
+               meta: %{
+                 "created" => 1,
+                 "failed" => 1,
+                 "failed_invoices" => [%{"ksef_number" => ^failed_number, "reason" => reason}]
+               }
+             } = Repo.get!(Oban.Job, job.id, prefix: "oban")
 
+      assert error =~ "Failed to process 1 invoice(s), "
       assert reason =~ "stage=create"
+
+      # The job failed, but the package was read, so newer invoices are not missing.
+      assert %DateTime{} = Ksef.last_cost_fetch_at(scope, started_at)
+    end)
+  end
+
+  test "a fetch that could not save the newest cost invoice counts only once a retry saves it", %{
+    organization_id: organization_id,
+    scope: scope
+  } do
+    started_at = DateTime.utc_now()
+    encryption_data = Encryption.generate_encryption_data()
+    older_number = "KSEF-OLDER-#{System.unique_integer([:positive])}"
+    newest_number = "KSEF-NEWEST-#{System.unique_integer([:positive])}"
+
+    stub_package = fn newest_amount ->
+      {zip_binary, encrypted_package} =
+        build_encrypted_package(
+          [
+            %{
+              ksef_number: older_number,
+              xml: invoice_xml(invoice_identifier: "FV/2026/001", total_amount: "10.00"),
+              permanent_storage_date: "2026-03-06T12:34:56Z"
+            },
+            %{
+              ksef_number: newest_number,
+              xml: invoice_xml(invoice_identifier: "FV/2026/002", total_amount: newest_amount),
+              permanent_storage_date: "2026-03-07T12:34:56Z"
+            }
+          ],
+          encryption_data
+        )
+
+      part = package_part(zip_binary, encrypted_package, "https://ksef.example/downloads/newest")
+
+      Req.Test.stub(:ksef_api, fn conn ->
+        case conn.request_path do
+          "/invoices/exports/export-ref-newest" ->
+            Req.Test.json(conn, %{
+              "status" => %{"code" => 200},
+              "package" => %{"parts" => [part], "isTruncated" => false}
+            })
+
+          "/downloads/newest" ->
+            Plug.Conn.send_resp(conn, 200, encrypted_package)
+        end
+      end)
+    end
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      job =
+        organization_id
+        |> poll_export_args(encryption_data, "export-ref-newest")
+        |> Map.put("subject_type", "Subject2")
+        |> FetchWorker.new()
+        |> Oban.insert!()
+
+      # A VAT invoice cannot be due from the seller, so the negative amount fails validation.
+      stub_package.("-10.00")
+      assert {%{failure: 1}, _log} = with_log(fn -> Oban.drain_queue(queue: :ksef_fetch) end)
+      assert Ksef.last_cost_fetch_at(scope, started_at) == nil
+
+      stub_package.("20.00")
+      :ok = Oban.retry_job(job.id)
+      assert %{success: 1} = Oban.drain_queue(queue: :ksef_fetch)
+      assert %DateTime{} = Ksef.last_cost_fetch_at(scope, started_at)
     end)
   end
 
@@ -382,7 +456,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       Req.Test.json(Plug.Conn.put_status(conn, 201), %{"referenceNumber" => reference})
     end)
 
-    assert :ok = Firmowid.Ksef.fetch_new_invoices(scope)
+    assert :ok = Ksef.fetch_new_invoices(scope)
 
     [initiate] =
       all_enqueued(

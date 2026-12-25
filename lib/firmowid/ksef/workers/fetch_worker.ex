@@ -411,10 +411,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
             Enum.zip(new_invoices, results),
           do: %{ksef_number: ksef_number, reason: reason}
 
-    invoice_entries
-    |> Enum.map(&elem(&1, 0))
-    |> Kernel.--(Enum.map(failed_invoices, & &1.ksef_number))
-    |> clear_skipped(scope)
+    failed_numbers = Enum.map(failed_invoices, & &1.ksef_number)
+    saved_numbers = Enum.map(invoice_entries, &elem(&1, 0)) -- failed_numbers
+    clear_skipped(saved_numbers, scope)
 
     created_count = Enum.count(results, &(&1 == :ok))
 
@@ -424,6 +423,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       skipped_duplicate: length(already_imported_invoices),
       failed: length(failed_invoices),
       failed_invoices: failed_invoices,
+      newest_failed: newest_failed?(failed_numbers, saved_numbers, metadata_by_ksef_number),
       is_truncated: is_truncated
     }
 
@@ -440,6 +440,20 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
         {:error,
          "Failed to process #{length(failed_invoices)} invoice(s), listed in failed_invoices in the job meta: #{reasons}"}
     end
+  end
+
+  # Read by `Ksef.last_cost_fetch_at/2`: such a fetch did not reach the newest invoices.
+  defp newest_failed?([], _saved_numbers, _metadata), do: false
+  defp newest_failed?(_failed_numbers, [], _metadata), do: true
+
+  defp newest_failed?(failed_numbers, saved_numbers, metadata) do
+    newest = fn ksef_numbers ->
+      ksef_numbers
+      |> Enum.map(&parse_datetime!(metadata[&1]["permanentStorageDate"]))
+      |> Enum.max(DateTime)
+    end
+
+    DateTime.after?(newest.(failed_numbers), newest.(saved_numbers))
   end
 
   defp record_skipped(ksef_number, metadata, reason, scope) do
@@ -477,6 +491,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       ])
       |> Map.to_list()
     )
+
+    # The stored meta has string keys; with atom ones beside them a retry would keep the old values.
+    summary = Map.new(summary, fn {key, value} -> {to_string(key), value} end)
 
     Oban.update_job(job.id, fn job ->
       %{meta: Map.merge(job.meta, summary)}

@@ -8,6 +8,7 @@ defmodule FirmowidUI.Components.KsefConnection do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.TimeFormatter
   alias FirmowidUI.Ksef.Connection
   alias Phoenix.LiveView.Rendered
 
@@ -79,6 +80,16 @@ defmodule FirmowidUI.Components.KsefConnection do
             {if @ksef_credential.expires_on,
               do: Calendar.strftime(@ksef_credential.expires_on, "%d.%m.%Y"),
               else: "-"}
+          </.detail_row>
+          <.detail_row
+            :if={
+              not @expired? and
+                (@ksef_credential[:cost_fetch][:at] || @ksef_credential[:cost_fetch][:overdue?])
+            }
+            layout={@details}
+            label={gettext("Last cost invoice fetch")}
+          >
+            <.cost_fetch {@ksef_credential.cost_fetch} />
           </.detail_row>
           <.detail_row
             :if={@offline? and not @expired?}
@@ -491,6 +502,26 @@ defmodule FirmowidUI.Components.KsefConnection do
       <div class="min-w-0 role-body wrap-break-word text-grey-900">
         {render_slot(@inner_block)}
       </div>
+    </div>
+    """
+  end
+
+  attr :at, :any, required: true, doc: "when cost invoices were last fetched, or `nil`"
+  attr :overdue?, :boolean, required: true
+
+  defp cost_fetch(assigns) do
+    ~H"""
+    <div class="space-y-1" data-cost-fetch={if @overdue?, do: "overdue", else: "recent"}>
+      <p :if={@at}>{TimeFormatter.format_relative_time(@at)}</p>
+      <p :if={@overdue?} class="flex items-start gap-1.5">
+        <.icon
+          name="hero-exclamation-triangle-solid"
+          class="mbs-0.5 size-5 shrink-0 text-rust-800"
+        />
+        <span>
+          {gettext("Cost invoices could not be fetched for over a day. Newer ones may be missing.")}
+        </span>
+      </p>
     </div>
     """
   end

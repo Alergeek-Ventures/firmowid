@@ -343,6 +343,38 @@ defmodule Firmowid.Ksef do
   end
 
   @doc """
+  Returns when a fetch of the organization's cost invoices last reached the newest ones, or `nil`
+  when none has since `since`.
+
+  Read from the jobs, which Oban keeps for 30 days. A job has `is_truncated` in its meta once it
+  went through the package, also when it then fails because it could not save some of the invoices.
+  It does not count when the newest one is among them (`newest_failed`). A truncated package and a
+  window with an end date leave later invoices to the next job, so neither counts.
+  """
+  @spec last_cost_fetch_at(Scope.t(), DateTime.t()) :: DateTime.t() | nil
+  def last_cost_fetch_at(scope, since) do
+    # Containment is what Oban's index on the arguments serves; most jobs in the table are finished.
+    args = %{
+      "action" => "poll_export",
+      "organization_id" => scope.tenant,
+      "subject_type" => "Subject2"
+    }
+
+    # Oban.Job is not an Ash resource — raw Ecto query is required here.
+    Oban.Job
+    |> where(
+      [j],
+      j.worker == "Firmowid.Ksef.Workers.FetchWorker" and
+        fragment("? @> ?", j.args, ^args) and
+        is_nil(fragment("?->>'date_to'", j.args)) and
+        fragment("?->>'is_truncated'", j.meta) == "false" and
+        fragment("coalesce(?->>'newest_failed', 'false')", j.meta) == "false" and
+        j.attempted_at >= ^since
+    )
+    |> Repo.aggregate(:max, :attempted_at, oban_jobs: true)
+  end
+
+  @doc """
   Fetches FA XML invoice by KSeF number.
   Rate limit 64 req/h
   """

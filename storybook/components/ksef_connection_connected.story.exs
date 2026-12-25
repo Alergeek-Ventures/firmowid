@@ -15,6 +15,18 @@ defmodule Storybook.Components.KsefConnectionConnected do
     offline?: true
   }
 
+  # Relative to now, so that the shown time does not change with the day.
+  @recent_fetch %{
+    ksef_credential:
+      {:eval,
+       ~s|%{auth_type: :generated_certificate, expires_on: ~D[2036-03-31], cost_fetch: %{at: DateTime.add(DateTime.utc_now(), -2, :hour), overdue?: false}}|}
+  }
+  @overdue_fetch %{
+    ksef_credential:
+      {:eval,
+       ~s|%{auth_type: :generated_certificate, expires_on: ~D[2036-03-31], cost_fetch: %{at: DateTime.add(DateTime.utc_now(), -3, :day), overdue?: true}}|}
+  }
+
   def function, do: &FirmowidUI.Components.KsefConnection.ksef_connection/1
 
   def attributes do
@@ -48,6 +60,16 @@ defmodule Storybook.Components.KsefConnectionConnected do
             details: :inline,
             ksef_credential: {:eval, ~s|%{auth_type: :token, expires_on: ~D[2026-01-01]}|}
           })
+      },
+      %Variation{
+        id: :recent_cost_fetch,
+        description: "Koszty pobrane niedawno",
+        attributes: @fixed |> Map.put(:ksef_auth_status, :idle) |> Map.merge(@recent_fetch)
+      },
+      %Variation{
+        id: :overdue_cost_fetch,
+        description: "Kosztów nie udało się pobrać od ponad doby",
+        attributes: @fixed |> Map.put(:ksef_auth_status, :idle) |> Map.merge(@overdue_fetch)
       }
     ]
   end
