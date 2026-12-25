@@ -1,0 +1,20 @@
+diff --git a/lib/firmowid_web/zz_canary/views/template.ex b/lib/firmowid_web/zz_canary/views/template.ex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid_web/zz_canary/views/template.ex
+@@ -0,0 +1,7 @@
++defmodule FirmowidWeb.ZzCanary.Views.Template do
++  @moduledoc "Planted by the gate canary: its template breaks three custom Credo checks."
++  use FirmowidWeb, :live_view
++
++  import FirmowidUI.Components.Link
++  import Phoenix.Component, except: [link: 1]
++end
+diff --git a/lib/firmowid_web/zz_canary/views/template.html.heex b/lib/firmowid_web/zz_canary/views/template.html.heex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid_web/zz_canary/views/template.html.heex
+@@ -0,0 +1,3 @@
++<button class={"p-1 " <> @color}>Canary</button>
++<a href="/canary">Canary</a>
++<.link navigate="/canary">Canary</.link>

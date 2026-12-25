@@ -1,0 +1,643 @@
+{
+  "plants": [
+    {
+      "id": "commit-header",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Validate PR and merge queue commit messages with commitlint",
+      "env": {
+        "BASE_SHA": "@base",
+        "HEAD_SHA": "@head"
+      },
+      "commit": "chore: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "markers": [
+        "header-max-length"
+      ]
+    },
+    {
+      "id": "commit-type",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Validate PR and merge queue commit messages with commitlint",
+      "env": {
+        "BASE_SHA": "@base",
+        "HEAD_SHA": "@head"
+      },
+      "commit": "planted without a type",
+      "markers": [
+        "type-empty"
+      ]
+    },
+    {
+      "id": "commit-body",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Validate PR and merge queue commit messages with commitlint",
+      "env": {
+        "BASE_SHA": "@base",
+        "HEAD_SHA": "@head"
+      },
+      "commit": "chore: plant a long line\n\nword word word word word word word word word word word word word word word word word word word word word word word word",
+      "markers": [
+        "body-max-line-length"
+      ]
+    },
+    {
+      "id": "merge-commit",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Ensure no merge commits are present in PR or merge queue",
+      "env": {
+        "BASE_SHA": "@base",
+        "HEAD_SHA": "@head"
+      },
+      "script": "tree=$(git rev-parse 'HEAD^{tree}')\nside=$(git commit-tree \"$tree\" -p HEAD -m 'chore: side')\ngit reset -q --hard \"$(git commit-tree \"$tree\" -p HEAD -p \"$side\" -m 'chore: merge')\"",
+      "markers": [
+        "Merge commits are not allowed in pull requests"
+      ]
+    },
+    {
+      "id": "elixir-version",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Compare Elixir/Erlang versions",
+      "edit": [
+        {
+          "file": ".tool-versions",
+          "find": "elixir [0-9.]+",
+          "replace": "elixir 1.0.0"
+        }
+      ],
+      "markers": [
+        "Elixir version mismatch"
+      ]
+    },
+    {
+      "id": "erlang-version",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Compare Elixir/Erlang versions",
+      "edit": [
+        {
+          "file": ".tool-versions",
+          "find": "erlang [0-9.]+",
+          "replace": "erlang 1.0"
+        }
+      ],
+      "markers": [
+        "Erlang version mismatch"
+      ]
+    },
+    {
+      "id": "hex-version",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Compare Hex versions",
+      "edit": [
+        {
+          "file": "devenv.nix",
+          "find": "hex-version = \"[^\"]*\"",
+          "replace": "hex-version = \"0.0.1\""
+        }
+      ],
+      "markers": [
+        "Hex version mismatch"
+      ]
+    },
+    {
+      "id": "paradedb-image",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Validate ParadeDB image ownership",
+      "edit": [
+        {
+          "file": ".github/workflows/elixir-build-and-test.yml",
+          "find": "\\Z",
+          "replace": "\n    image: paradedb/paradedb:canary\n"
+        }
+      ],
+      "markers": [
+        "ParadeDB image duplicated in CI"
+      ]
+    },
+    {
+      "id": "seaweedfs-image",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Validate SeaweedFS image ownership",
+      "edit": [
+        {
+          "file": ".github/workflows/elixir-build-and-test.yml",
+          "find": "\\Z",
+          "replace": "\n# seaweedfs-s3:latest\n"
+        }
+      ],
+      "markers": [
+        "SeaweedFS CI still references the floating latest tag"
+      ]
+    },
+    {
+      "id": "migration-drops-column",
+      "group": "lint",
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "step": "Check that the serving release survives the new migrations",
+      "arrives_with": "pull request 1523",
+      "env": {
+        "GITHUB_EVENT_NAME": "pull_request",
+        "GITHUB_BASE_REF": "main",
+        "QUEUE_BASE_REF": "",
+        "QUEUE_BASE_SHA": ""
+      },
+      "patch": "migration-drops-column.patch",
+      "commit": "chore: plant a dropped column",
+      "markers": [
+        "BREAK",
+        "organizations\\.name"
+      ]
+    },
+    {
+      "id": "secret-in-text",
+      "step": "Scan patches and archives",
+      "group": "lint",
+      "file": ".github/actions/secret-scan/action.yml",
+      "env": {
+        "REVISIONS": "@head --not refs/remotes/origin/main"
+      },
+      "inputs": {
+        "revisions": "@head --not refs/remotes/origin/main"
+      },
+      "before": [
+        "Take the scanner policy from main"
+      ],
+      "commit": "chore: plant a made-up token",
+      "markers": [
+        "leaks found: [1-9]"
+      ],
+      "script": "python3 - <<'PY'\nimport pathlib, random, string\n# Built here, so that no branch ever holds it: it exists only in this machine's clone.\ntoken = \"gh\" + \"p_\" + \"\".join(random.choices(string.ascii_letters + string.digits, k=36))\npathlib.Path(\"zz-canary.txt\").write_bytes(b\"\" + b\"token = '\" + token.encode() + b\"'\\n\")\nPY"
+    },
+    {
+      "id": "secret-in-binary",
+      "step": "Scan binary files as text",
+      "group": "lint",
+      "file": ".github/actions/secret-scan/action.yml",
+      "env": {
+        "REVISIONS": "@head --not refs/remotes/origin/main"
+      },
+      "inputs": {
+        "revisions": "@head --not refs/remotes/origin/main"
+      },
+      "before": [
+        "Take the scanner policy from main"
+      ],
+      "commit": "chore: plant a made-up token",
+      "markers": [
+        "leaks found: [1-9]"
+      ],
+      "script": "python3 - <<'PY'\nimport pathlib, random, string\n# Built here, so that no branch ever holds it: it exists only in this machine's clone.\ntoken = \"gh\" + \"p_\" + \"\".join(random.choices(string.ascii_letters + string.digits, k=36))\npathlib.Path(\"zz-canary.dat\").write_bytes(b\"\\0\\0\" + b\"token = '\" + token.encode() + b\"'\\n\")\nPY"
+    },
+    {
+      "id": "catalog-of-another-commit",
+      "group": "lint",
+      "file": ".github/actions/download-translations/action.yml",
+      "step": "Validate catalog version",
+      "env": {
+        "ACCENT_VERSION": "0000000000000000000000000000000000000000"
+      },
+      "script": "mkdir -p priv/gettext/{pl,uk}/LC_MESSAGES\nfor l in pl uk; do echo '# Accent version: another' > priv/gettext/$l/LC_MESSAGES/default.po; done",
+      "control": false,
+      "markers": [
+        "does not match 0{40}"
+      ]
+    },
+    {
+      "id": "unformatted-guide",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check Markdown formatting",
+      "patch": "unformatted-guide.patch",
+      "markers": [
+        "zz-canary\\.md",
+        "Format issues found"
+      ]
+    },
+    {
+      "id": "unused-dependency",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check for unused deps",
+      "edit": [
+        {
+          "file": "mix.lock",
+          "find": "\\}\\s*\\Z",
+          "replace": "  \"zz_canary\": {:hex, :zz_canary, \"1.0.0\", \"0000000000000000000000000000000000000000000000000000000000000000\", [:mix], [], \"hexpm\", \"0000000000000000000000000000000000000000000000000000000000000000\"},\n}\n"
+        }
+      ],
+      "markers": [
+        "Unused dependencies in mix.lock",
+        "zz_canary"
+      ]
+    },
+    {
+      "id": "hex-licence",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check Hex dependency licenses",
+      "patch": "hex-licence.patch",
+      "markers": [
+        "zz_canary"
+      ],
+      "known": "depscheck lets an AGPL project use every licence, so this step cannot fail (F3)"
+    },
+    {
+      "id": "hex-advisory",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Audit Hex dependencies",
+      "edit": [
+        {
+          "file": "mix.exs",
+          "find": "\"CVE-[0-9-]+\"(,?)\\n",
+          "replace": "\"CVE-0000-0000\"\\1\n"
+        }
+      ],
+      "markers": [
+        "Found packages with security advisories"
+      ]
+    },
+    {
+      "id": "npm-advisory",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Audit npm dependencies",
+      "edit": [
+        {
+          "file": "assets/package-lock.json",
+          "find": "(\"node_modules/minimist\": \\{\\s*\"version\": \")[^\"]+",
+          "replace": "\\g<1>1.2.0"
+        }
+      ],
+      "markers": [
+        "minimist|[Vv]ulnerab"
+      ]
+    },
+    {
+      "id": "npm-licence",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check npm dependency licenses",
+      "edit": [
+        {
+          "file": "assets/package.json",
+          "find": "\"zod\":",
+          "replace": "\"zz-canary\": \"1.0.0\",\n    \"zod\":"
+        }
+      ],
+      "script": "mkdir -p assets/node_modules/zz-canary\necho '{\"name\":\"zz-canary\",\"version\":\"1.0.0\",\"license\":\"GPL-3.0-only\"}' > assets/node_modules/zz-canary/package.json",
+      "markers": [
+        "zz-canary@1\\.0\\.0.*not permitted by the --onlyAllow flag"
+      ]
+    },
+    {
+      "id": "unformatted-code",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check code formatting",
+      "patch": "unformatted.patch",
+      "markers": [
+        "mix format failed due to --check-formatted",
+        "zz_canary\\.ex"
+      ]
+    },
+    {
+      "id": "path-from-request",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check for security vulnerabilities in Phoenix project",
+      "patch": "sobelow.patch",
+      "markers": [
+        "Traversal\\.FileModule"
+      ]
+    },
+    {
+      "id": "does-not-parse",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Compile the application for Credo",
+      "patch": "does-not-parse.patch",
+      "markers": [
+        "zz_canary\\.ex",
+        "SyntaxError|TokenMissingError|MismatchedDelimiterError"
+      ]
+    },
+    {
+      "id": "stale-stylesheet",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check the primitives' stylesheet is current",
+      "before": [
+        "Compile the application for Credo"
+      ],
+      "edit": [
+        {
+          "file": "assets/css/primitives.css",
+          "find": "\\Z",
+          "replace": "/* planted by the gate canary */\n"
+        }
+      ],
+      "commit": "chore: plant a stale stylesheet",
+      "markers": [
+        "primitives\\.css is stale"
+      ]
+    },
+    {
+      "id": "credo-custom-checks",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check Credo",
+      "append": " --format json",
+      "patch": "credo-custom-checks.patch",
+      "markers": [
+        "RejectDirectHistoryRates",
+        "RejectDirectSentrySdk",
+        "RequireTransactionTenant",
+        "ClassAttributeFormat",
+        "EnforceDesignSystemMarkup",
+        "EnforceVerifiedRoutesInDsLink",
+        "CheckModulePlacement"
+      ]
+    },
+    {
+      "id": "credo-template",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check Credo",
+      "append": " --format json",
+      "patch": "credo-template.patch",
+      "markers": [
+        "template\\.html\\.heex"
+      ],
+      "known": "Credo reads .ex and .exs only, so the checks' code for .heex never runs (F3)"
+    },
+    {
+      "id": "compiler-warning",
+      "group": "static",
+      "file": ".github/actions/elixir-setup/action.yml",
+      "step": "Compile Application",
+      "patch": "compiler-warning.patch",
+      "markers": [
+        "Compilation failed due to warnings"
+      ]
+    },
+    {
+      "id": "text-without-translation",
+      "group": "gettext",
+      "file": ".github/workflows/ci.yml",
+      "job": "gettext",
+      "step": "Validate translation catalogs",
+      "edit": [
+        {
+          "file": "priv/gettext/default.pot",
+          "find": "\\Z",
+          "replace": "\n#, elixir-autogen, elixir-format\nmsgid \"Planted by the gate canary\"\nmsgstr \"\"\n"
+        }
+      ],
+      "markers": [
+        "POT/PO identity mismatch",
+        "Planted by the gate canary"
+      ]
+    },
+    {
+      "id": "text-not-extracted",
+      "group": "gettext",
+      "file": ".github/workflows/ci.yml",
+      "job": "gettext",
+      "step": "Check translation extraction",
+      "env": {
+        "CACHE_HIT": "",
+        "SOURCE_TREE": "@tree"
+      },
+      "patch": "unextracted-text.patch",
+      "markers": [
+        "gettext\\.extract --check-up-to-date failed"
+      ]
+    },
+    {
+      "id": "test-assertion",
+      "group": "test",
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "step": "Run tests with LCOV coverage report",
+      "narrow": [
+        "mix coveralls.lcov",
+        "mix coveralls.lcov lib/firmowid/zz_canary_test.exs"
+      ],
+      "control": false,
+      "patch": "test-assertion.patch",
+      "markers": [
+        "canary: a wrong amount",
+        "1 failure|Failed: 1"
+      ]
+    },
+    {
+      "id": "test-timeout",
+      "group": "test",
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "step": "Run tests with LCOV coverage report",
+      "narrow": [
+        "mix coveralls.lcov",
+        "mix coveralls.lcov lib/firmowid/zz_canary_test.exs"
+      ],
+      "control": false,
+      "patch": "test-timeout.patch",
+      "markers": [
+        "canary: never finishes",
+        "timed out after 1000ms"
+      ]
+    },
+    {
+      "id": "test-setup-all",
+      "group": "test",
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "step": "Run tests with LCOV coverage report",
+      "narrow": [
+        "mix coveralls.lcov",
+        "mix coveralls.lcov lib/firmowid/zz_canary_test.exs"
+      ],
+      "control": false,
+      "patch": "test-setup-all.patch",
+      "markers": [
+        "canary: setup_all failed"
+      ]
+    },
+    {
+      "id": "test-stopped-vm",
+      "group": "test",
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "step": "Run tests with LCOV coverage report",
+      "narrow": [
+        "mix coveralls.lcov",
+        "mix coveralls.lcov lib/firmowid/zz_canary_test.exs"
+      ],
+      "control": false,
+      "patch": "test-stopped-vm.patch",
+      "markers": [
+        "ended before every test had run"
+      ],
+      "known": "mix test exits 0 when SIGTERM stops it (R3); pull request 1524 reads the report instead"
+    },
+    {
+      "id": "migration-fails",
+      "group": "test",
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "step": "Create and migrate database",
+      "patch": "migration-fails.patch",
+      "markers": [
+        "zz_canary_missing"
+      ]
+    },
+    {
+      "id": "wrong-spec",
+      "group": "dialyzer",
+      "file": ".github/workflows/ci.yml",
+      "job": "dialyzer",
+      "step": "Run dialyzer",
+      "patch": "dialyzer.patch",
+      "markers": [
+        "invalid_contract",
+        "zz_canary\\.ex"
+      ]
+    }
+  ],
+  "exempt": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "steps": [
+        "Mark workspace as safe directory"
+      ],
+      "why": "sets up, judges nothing"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "steps": [
+        "Validate current commit message with commitlint",
+        "Ensure current commit is not a merge commit"
+      ],
+      "why": "only on a direct push to main"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "job": "lint",
+      "steps": [
+        "Warn when the design system changes without DESIGN.md or a story"
+      ],
+      "why": "a warning by design (continue-on-error)"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "steps": [
+        "Install npm asset dependencies"
+      ],
+      "why": "sets up"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "job": "gettext",
+      "steps": [
+        "Identify translation extraction inputs"
+      ],
+      "why": "sets up"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "job": "dialyzer",
+      "steps": [
+        "Restore PLTs from the runner's build cache",
+        "Create or update PLTs",
+        "Commit main's build to the runner's build cache"
+      ],
+      "why": "caches of the self-hosted runners"
+    },
+    {
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "steps": [
+        "Start test services",
+        "Generate isolated test keys",
+        "Wait for test services",
+        "Run paired coverage benchmark on this runner"
+      ],
+      "why": "sets up, or runs only by hand"
+    },
+    {
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "steps": [
+        "Run landing tests"
+      ],
+      "why": "the same mix test as the full run, on fewer files"
+    },
+    {
+      "file": ".github/actions/elixir-setup/action.yml",
+      "steps": [
+        "Read BEAM versions",
+        "Set shared test service ports",
+        "Restore the runner's build cache",
+        "Install Rebar",
+        "Install Dependencies",
+        "Compile Dependencies",
+        "Download Locales"
+      ],
+      "why": "sets up; the version comparison needs devenv, which a hosted runner lacks"
+    },
+    {
+      "file": ".github/actions/secret-scan/action.yml",
+      "steps": [
+        "Name the findings"
+      ],
+      "why": "prints what the two scans found"
+    }
+  ],
+  "watched": {
+    ".github/workflows/ci.yml": [
+      "lint",
+      "static",
+      "gettext",
+      "dialyzer"
+    ],
+    ".github/workflows/elixir-build-and-test.yml": [
+      "build"
+    ],
+    ".github/actions/elixir-setup/action.yml": null,
+    ".github/actions/secret-scan/action.yml": null,
+    ".github/actions/download-translations/action.yml": null
+  }
+}

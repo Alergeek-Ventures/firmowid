@@ -1,0 +1,33 @@
+diff --git a/lib/firmowid/zz_canary_calls.ex b/lib/firmowid/zz_canary_calls.ex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary_calls.ex
+@@ -0,0 +1,9 @@
++defmodule Firmowid.ZzCanaryCalls do
++  @moduledoc "Planted by the gate canary: every function breaks one custom Credo check."
++
++  def rates(date), do: Money.ExchangeRates.historic_rates(date)
++
++  def report(error), do: Sentry.capture_message(error)
++
++  def write(resources, fun), do: Ash.transact(resources, fun)
++end
+diff --git a/lib/firmowid_web/zz_canary/views/page.ex b/lib/firmowid_web/zz_canary/views/page.ex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid_web/zz_canary/views/page.ex
+@@ -0,0 +1,14 @@
++defmodule FirmowidWeb.ZzCanary.Views.Page do
++  @moduledoc "Planted by the gate canary: a view outside the conventions the custom Credo checks hold."
++
++  use Phoenix.LiveView
++
++  import FirmowidUI.Components.Link
++
++  def render(assigns) do
++    ~H"""
++    <button class={"p-1 " <> @color}>Canary</button>
++    <.link navigate="/canary">Canary</.link>
++    """
++  end
++end

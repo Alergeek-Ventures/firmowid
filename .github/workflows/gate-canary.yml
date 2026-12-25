@@ -1,0 +1,261 @@
+name: Gate canary
+
+# Proves once a week that the checks of a pull request can still say no. Each job plants small defects,
+# one at a time, in its own clone of main and runs the CI step that must refuse them, with the
+# command read from the workflow files (.github/canary/run.py, plants.json). Nothing planted leaves the
+# machine: the jobs hold no write permission and no push credential, and the made-up token of the
+# secret scan is built at run time, so no branch ever holds it.
+#
+# It tests commands, not wiring: conditions, required check names and the runners' build cache
+# are not exercised. Nothing here is a required check. A check that accepted its plant opens one
+# issue, which the next good run closes. Everything runs on GitHub-hosted machines, because the
+# project's own runners have no CPU to spare.
+on:
+  schedule:
+    # Sunday 03:41 UTC, when few pull requests wait; not on the hour, when schedules are late.
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Open, update and close the issue, as the scheduled run does (main only)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: gate-canary
+  cancel-in-progress: false
+
+env:
+  # As in elixir-build-and-test.yml.
+  MIX_ENV: test
+  KSEF_ENV: test
+  MCP_RESOURCE_URL: http://localhost:4002/mcp
+  POSTGRES_USER: postgres
+  # Expressions, because the secret scan takes such a literal for a leak.
+  POSTGRES_PASSWORD: ${{ 'postgres' }}
+  POSTGRES_HOST: localhost
+  DB_PORT: "5432"
+  S3_HOST: localhost
+  S3_PORT: "8333"
+  S3_SCHEME: "http://"
+  S3_BUCKET: firmowid-uploads
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: ${{ 'test' }}
+  AWS_DEFAULT_REGION: us-east-1
+  ELIXIR_ERL_OPTIONS: "+fnu"
+  CANARY_OUT: ${{ github.workspace }}/out
+
+jobs:
+  lint:
+    name: Plants for commits, versions and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.canary.outputs.verdict }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Plant and check
+        id: canary
+        working-directory: app
+        run: |
+          cp -r .github/canary "$RUNNER_TEMP/canary"
+          python3 "$RUNNER_TEMP/canary/run.py" lint
+
+      - name: Upload the result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: canary-out-lint
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # One job for everything that needs the compiled application, because compiling it is most of the
+  # time. Each group reports by itself, so a group that cannot be judged does not hide another.
+  application:
+    name: Plants for the compiled application
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    outputs:
+      static: ${{ steps.static.outputs.verdict }}
+      test: ${{ steps.test.outputs.verdict }}
+      gettext: ${{ steps.gettext.outputs.verdict }}
+      dialyzer: ${{ steps.dialyzer.outputs.verdict }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          fetch-depth: 50
+          persist-credentials: false
+
+      # The translation service needs a key, so this takes the catalog that main published. Not
+      # every commit has one: the newest commit that has is the one to test.
+      - name: Check out the newest commit with a published translation catalog
+        id: revision
+        working-directory: app
+        run: |
+          set -euo pipefail
+          cp -r .github/canary "$RUNNER_TEMP/canary"
+          for commit in $(git rev-list --first-parent HEAD); do
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/catalog.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/translation-snapshots/$commit.tar.gz"; then
+              if [ "$GITHUB_REF_NAME" = main ]; then
+                git checkout --quiet --detach "$commit"
+              fi
+              mkdir -p priv/gettext
+              tar -xzf "$RUNNER_TEMP/catalog.tar.gz" -C priv/gettext
+              git log -1 --format='Testing %h %s'
+              {
+                echo "elixir=$(sed -n 's/^elixir \([0-9.]*\).*/\1/p' .tool-versions)"
+                echo "otp=$(sed -n 's/^erlang //p' .tool-versions)"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::None of the last 50 commits has a published translation catalog"
+          exit 1
+
+      - name: Start test services
+        working-directory: app
+        run: |
+          set -euo pipefail
+          database=$(grep 'image:.*paradedb/paradedb' local/compose.yml | sed 's/.*image: *//')
+          storage=$(sed -n 's/^FROM //p' deployment/Containerfile.seaweedfs)
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+          docker run -d --name seaweedfs -p 8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ steps.revision.outputs.elixir }}
+          otp-version: ${{ steps.revision.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      # devenv provides these on the project's own runners.
+      - name: Install Rust, Hex, rebar, oxfmt, qpdf and xsltproc
+        working-directory: app
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qpdf xsltproc > /dev/null
+          rust=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' native/script/Cargo.toml)
+          rustup toolchain install "$rust" --profile minimal
+          rustup default "$rust"
+          mix local.hex "$(sed -n 's/^ARG HEX_VERSION="\(.*\)"/\1/p' deployment/Containerfile.app)" --force
+          mix local.rebar --force
+          npm install --global --no-fund --no-audit oxfmt@0.82.0
+
+      # As in deployment/Containerfile.app: OTP's httpc refuses GitHub's long redirect headers.
+      - name: Fetch dependencies and precompiled NIFs
+        working-directory: app
+        run: |
+          set -euo pipefail
+          mix deps.get
+          fetch() { mkdir -p "$1" && curl -fsSL --retry 3 -o "$1/$3" "$2/$3"; }
+          latest() { grep -o "$1" "$2" | sort -V | tail -n 1; }
+          mdex=$(latest "libmdex_native_nif-v[0-9.]*-nif-2.15-x86_64-unknown-linux-gnu.so.tar.gz" deps/mdex_native/checksum-Elixir.MDExNative.Native.exs)
+          vix=$(latest "vix-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/vix/checksum.exs)
+          lazy_html=$(latest "lazy_html-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/lazy_html/checksum.exs)
+          fetch ~/.cache/rustler_precompiled "https://github.com/leandrocp/mdex_native/releases/download/v$(echo "$mdex" | cut -d- -f2 | cut -c2-)" "$mdex"
+          fetch ~/.cache/elixir_make "https://github.com/akash-akya/vix/releases/download/v$(basename "${vix##*-}" .tar.gz)" "$vix"
+          fetch ~/.cache/elixir_make "https://github.com/dashbitco/lazy_html/releases/download/v$(basename "${lazy_html##*-}" .tar.gz)" "$lazy_html"
+          printf '%s\n' "RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH=$HOME/.cache/rustler_precompiled" "ELIXIR_MAKE_CACHE_DIR=$HOME/.cache/elixir_make" >> "$GITHUB_ENV"
+          printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Compile and install npm packages
+        working-directory: app
+        env:
+          MIX_OS_DEPS_COMPILE_PARTITION_COUNT: 4
+        run: |
+          set -euo pipefail
+          mix compile --warnings-as-errors
+          mix localize.setup
+          npm ci --prefix assets
+          # run.py resets the checkout between plants, so it must start clean.
+          git status --short
+          test -z "$(git status --porcelain)"
+
+      - name: Plant and check formatting, dependencies and Credo
+        id: static
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: CANARY_OUT="$CANARY_OUT/static" python3 "$RUNNER_TEMP/canary/run.py" static
+
+      - name: Plant and check tests
+        id: test
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: CANARY_OUT="$CANARY_OUT/test" python3 "$RUNNER_TEMP/canary/run.py" test
+
+      - name: Plant and check translations
+        id: gettext
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: CANARY_OUT="$CANARY_OUT/gettext" python3 "$RUNNER_TEMP/canary/run.py" gettext
+
+      - name: Plant and check Dialyzer
+        id: dialyzer
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: |
+          mix dialyzer --plt
+          CANARY_OUT="$CANARY_OUT/dialyzer" python3 "$RUNNER_TEMP/canary/run.py" dialyzer
+
+      - name: Upload the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: canary-out-application
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  report:
+    name: Report
+    needs: [lint, application]
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.report) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the report script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/canary
+          persist-credentials: false
+
+      - name: Download the results
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: canary-out-*
+          path: results
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          VERDICTS: >-
+            lint=${{ needs.lint.outputs.verdict }}
+            static=${{ needs.application.outputs.static }}
+            test=${{ needs.application.outputs.test }}
+            gettext=${{ needs.application.outputs.gettext }}
+            dialyzer=${{ needs.application.outputs.dialyzer }}
+        run: bash .github/canary/report.sh
