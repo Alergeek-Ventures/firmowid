@@ -966,7 +966,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     owner = admin_fixture(%{plan: :przedsiebiorca})
     scope = Scope.new!(owner, owner.member.organization_id)
 
-    [waiting, removed] =
+    [waiting, gone] =
       for number <- ["FV/WAITS", "FV/GONE"] do
         Ash.Seed.seed!(CostInvoice, %{
           organization_id: scope.tenant,
@@ -979,22 +979,27 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
         })
       end
 
-    Core.snooze_inbox_item!("overdue-cost-#{removed.id}", nil, scope: scope)
-    refs = Enum.map([waiting, removed], &String.slice(&1.id, -8, 8))
+    Core.snooze_inbox_item!("overdue-cost-#{gone.id}", nil, scope: scope)
+    refs = Enum.map([waiting, gone], &String.slice(&1.id, -8, 8))
     input = %{refs: refs, explanation: "Te koszty przyszły już po terminie."}
 
-    plan = open_plan(conn, owner, "remove_costs_from_inbox", %{input: input})
+    plan = open_plan(conn, owner, "skip_overdue_costs", %{input: input})
     assert render(plan.view) =~ "Te koszty przyszły już po terminie."
     assert has_element?(plan.view, plan.id, "FV/WAITS")
     refute has_element?(plan.view, plan.id, "FV/GONE")
-    assert has_element?(plan.view, "#{plan.id} [data-warning]", "Faktury się nie zmienią")
+    assert has_element?(plan.view, "#{plan.id} [data-warning]", "rozliczone poza systemem")
     assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
 
     # A cost no longer there, and a call the action would refuse.
     for refused <- [%{input | refs: tl(refs)}, Map.delete(input, :explanation)] do
-      plan = open_plan(conn, owner, "remove_costs_from_inbox", %{input: refused})
+      plan = open_plan(conn, owner, "skip_overdue_costs", %{input: refused})
       refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
     end
+
+    # Nor may someone whose role was lowered while the plan waited.
+    invoicing = user_fixture(%{organization_id: scope.tenant, role: :invoicing})
+    plan = open_plan(conn, invoicing, "skip_overdue_costs", %{input: input})
+    refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
   end
 
   test "a client link card says what the link does, and what turning it off breaks", %{conn: conn} do

@@ -68,11 +68,13 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.Changes.ReconcileHistory
   alias Firmowid.Invoicing.Changes.RecordManualMatch
   alias Firmowid.Invoicing.CostInvoiceTransaction
+  alias Firmowid.Invoicing.InboxCosts
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Signals
   alias Firmowid.Invoicing.Validations
   alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Resource
+  alias Firmowid.Scope
   alias Firmowid.Taxes.Changes.RecalculateForecasts
 
   require Resource
@@ -733,6 +735,108 @@ defmodule Firmowid.Invoicing.CostInvoice do
         constraints: [min_length: 1, max_length: 10]
 
       run Firmowid.Invoicing.Actions.WaitForCostInvoiceFiles
+    end
+
+    action :list_in_inbox, {:array, :map} do
+      description "List the overdue costs the inbox shows, or skipped ones."
+
+      constraints items: [
+                    fields: [
+                      ref: [
+                        type: :string,
+                        allow_nil?: false,
+                        description: "Names the cost when you skip or restore it."
+                      ],
+                      cost_invoice_id: [type: :uuid, allow_nil?: false],
+                      number: [type: :string, allow_nil?: false],
+                      seller: [type: :string, allow_nil?: true],
+                      amount: [type: :string, allow_nil?: false],
+                      issue_date: [type: :date, allow_nil?: true],
+                      due_date: [type: :date, allow_nil?: false],
+                      arrived_overdue: [
+                        type: :boolean,
+                        allow_nil?: false,
+                        description:
+                          "The invoice reached Firmowid after its due date, mostly with a KSeF import, and is more than two weeks overdue."
+                      ],
+                      last_changed_on: [
+                        type: :date,
+                        allow_nil?: false,
+                        description:
+                          "The day the invoice last changed in Firmowid; of a skipped one mostly the day it was skipped."
+                      ]
+                    ]
+                  ]
+
+      argument :state, :atom,
+        allow_nil?: false,
+        default: :waiting,
+        constraints: [one_of: [:waiting, :skipped]],
+        description:
+          "waiting: in the inbox now. skipped: past their due date and skipped, by anyone or by Firmowid itself; the 100 changed last."
+
+      run fn %{arguments: %{state: state}}, context ->
+        {:ok, InboxCosts.list(state, Scope.new!(context.actor, context.tenant))}
+      end
+    end
+
+    action :skip_in_inbox, :map do
+      description "Skip overdue costs waiting in the inbox, as settled outside Firmowid."
+
+      constraints fields: [
+                    skipped: [type: :integer, allow_nil?: false],
+                    left_as_is: [
+                      type: {:array, :string},
+                      allow_nil?: false,
+                      description: "Refs of costs that no longer waited in the inbox."
+                    ],
+                    outcome: [type: :string, allow_nil?: false]
+                  ]
+
+      argument :refs, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 1000, items: [min_length: 8, max_length: 8]],
+        description: "The `ref` of each cost, from the list of overdue costs."
+
+      # Required, as a model told only to explain first often proposes the change without a word.
+      argument :explanation, :string,
+        allow_nil?: false,
+        constraints: [max_length: 1500],
+        description:
+          "Your message to the user, shown above the list they approve; write it nowhere else. In the user's language, " <>
+            "at most four short sentences in two paragraphs. First: how many costs these are, from which period, where " <>
+            "they came from, and that Firmowid has no transfers linked to them, but does not see a payment in cash, from " <>
+            "an account not connected to it or older than the history fetched from the bank. Then: that if they are paid, " <>
+            ~s{you propose to skip them (in Polish "pominąć", never "usunąć"), and that if any is still to be paid, they } <>
+            "should reject the plan and tell you which. The list itself says what skipping does, so do not repeat it. " <>
+            "Never say that they are paid, unpaid or look unpaid. For a later plan in the same conversation, write one " <>
+            "sentence instead: what it skips and, if the user kept any invoices, which ones stay in the inbox."
+
+      run fn %{arguments: %{refs: refs}}, context ->
+        {:ok, InboxCosts.skip(refs, Scope.new!(context.actor, context.tenant))}
+      end
+    end
+
+    action :restore_skipped, :map do
+      description "Restore skipped overdue costs."
+
+      constraints fields: [
+                    restored: [type: :integer, allow_nil?: false],
+                    left_as_is: [
+                      type: {:array, :string},
+                      allow_nil?: false,
+                      description: "Refs of costs that are not skipped."
+                    ]
+                  ]
+
+      argument :refs, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 1000, items: [min_length: 8, max_length: 8]],
+        description: "The `ref` of each cost, from the list of overdue costs."
+
+      run fn %{arguments: %{refs: refs}}, context ->
+        {:ok, InboxCosts.restore(refs, Scope.new!(context.actor, context.tenant))}
+      end
     end
 
     # One pass per organization, not per invoice: a KSeF import creating hundreds of invoices

@@ -3640,11 +3640,6 @@ msgstr ""
 msgid "Bring back"
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/presentation.ex
-#, elixir-autogen, elixir-format
-msgid "Bring the costs back to the inbox"
-msgstr ""
-
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "Built by entrepreneurs for entrepreneurs."
@@ -9355,6 +9350,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid will match the transfer to the invoice on its own."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid will treat them as settled outside the system: they will leave the inbox, get the status “Skipped” and count as costs in the analysis, and we will not look for their transfers. You can undo it on the invoice page or with the assistant."
 msgstr ""
 
 #: lib/firmowid/core/chatgpt_plugin_email.ex
@@ -16792,11 +16792,6 @@ msgstr ""
 msgid "Remove notification"
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/presentation.ex
-#, elixir-autogen, elixir-format
-msgid "Remove overdue costs from the inbox"
-msgstr ""
-
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Remove partner"
@@ -17011,6 +17006,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Restore the skipped cost invoice"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Restore the skipped costs"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -18617,6 +18617,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Skip overdue costs"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Skip the cost invoice in matching"
 msgstr ""
 
@@ -20190,7 +20195,7 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
 #, elixir-autogen, elixir-format
-msgid "The assistant will explain where they came from and help you clear them out. They are often already paid."
+msgid "The assistant will explain where they came from and help you skip those already paid."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/history.ex
@@ -21950,11 +21955,6 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "They will come back to the inbox on their own, on the chosen day."
-msgstr ""
-
-#: lib/firmowid_web/assistant/utilities/changes.ex
-#, elixir-autogen, elixir-format
-msgid "They will leave the inbox of everyone in the company. The invoices will not change and will stay on the list of costs. The assistant can bring them back at any time."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
