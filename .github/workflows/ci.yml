@@ -472,6 +472,40 @@ jobs:
           echo ""
           echo "✅ Hex versions in sync"
 
+      # ── Alpine: the release is built on one image and runs on another ──
+      # The release carries the builder's ERTS and compiled NIFs, linked against the builder's
+      # musl, OpenSSL and libstdc++, and the two images are separate pins: from 2026-06-18 to
+      # 2026-11-16 main built on Alpine 3.23 and ran on 3.22.
+      - name: Compare Alpine releases of the builder and runtime images
+        run: |
+          echo "=== Alpine ==="
+          echo ""
+
+          BUILDER_ALPINE=$(sed -n 's/^ARG BUILDER_IMAGE="hexpm\/elixir:[^"@]*-alpine-\([0-9]*\.[0-9]*\)[^"]*"$/\1/p' deployment/Containerfile.app)
+          RUNNER_ALPINE=$(sed -n 's/^ARG RUNNER_IMAGE="alpine:\([0-9]*\.[0-9]*\)[^"]*"$/\1/p' deployment/Containerfile.app)
+
+          echo "  builder (BUILDER_IMAGE): ${BUILDER_ALPINE:-not found}"
+          echo "  runtime (RUNNER_IMAGE):  ${RUNNER_ALPINE:-not found}"
+
+          if [ -z "$BUILDER_ALPINE" ] || [ -z "$RUNNER_ALPINE" ]; then
+            echo ""
+            echo "❌ Could not read the Alpine release of both images!"
+            echo "   Expected BUILDER_IMAGE (hexpm/elixir:...-alpine-<release>) and RUNNER_IMAGE (alpine:<release>) in deployment/Containerfile.app."
+            exit 1
+          fi
+
+          if [ "$BUILDER_ALPINE" != "$RUNNER_ALPINE" ]; then
+            echo ""
+            echo "❌ Alpine release mismatch!"
+            echo "   The release is built on Alpine $BUILDER_ALPINE and runs on Alpine $RUNNER_ALPINE."
+            echo ""
+            echo "Please move BUILDER_IMAGE and RUNNER_IMAGE in deployment/Containerfile.app to the same Alpine release."
+            exit 1
+          fi
+
+          echo ""
+          echo "✅ Alpine releases in sync: $RUNNER_ALPINE"
+
       # ── ParadeDB: compose.yml owns the image, CI derives from it ───
       - name: Validate ParadeDB image ownership
         run: |
@@ -509,7 +543,41 @@ jobs:
             exit 1
           fi
 
+          # The unsuffixed tag follows ParadeDB's default PostgreSQL, which moved from 18 (v0.27.2)
+          # to 19 (v0.28.0): a version bump would move CI and development to a major that cannot
+          # open the data directory of the one production runs.
+          PARADEDB_PG_MAJOR=$(sed -n 's/^.*paradedb\/paradedb:[^@]*-pg\([0-9][0-9]*\)@sha256:.*$/\1/p' <<< "$COMPOSE_PARADEDB")
+
+          if [ -z "$PARADEDB_PG_MAJOR" ]; then
+            echo ""
+            echo "❌ ParadeDB image tag does not name its PostgreSQL major!"
+            echo "   Pin a tag that ends in -pg<major> (such as 0.28.2-pg18@sha256:...) in local/compose.yml."
+            echo "   The unsuffixed tag follows ParadeDB's default PostgreSQL, which changes between releases."
+            exit 1
+          fi
+
+          echo "  PostgreSQL major: $PARADEDB_PG_MAJOR"
+
           echo "✅ ParadeDB image ownership is correct"
+
+      # A warning, not a failure: the pin itself is right to move. Production's database is not
+      # built from this repository, so nothing moves it when this pin moves, and no migration
+      # runs ALTER EXTENSION pg_search UPDATE: until a person does both, CI tests a database
+      # production does not run.
+      - name: Warn when the database image changes
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          image_at() { git show "$1:local/compose.yml" | sed -n 's/^ *image: *\(.*paradedb\/paradedb[^@]*\)@.*$/\1/p'; }
+          before=$(image_at "$(git merge-base "$BASE_SHA" "$HEAD_SHA")")
+          after=$(image_at "$HEAD_SHA")
+
+          if [ "$before" != "$after" ]; then
+            echo "::warning title=Database image changed::CI and development move from $before to $after. Production's database does not follow this file: change its image and run ALTER EXTENSION pg_search UPDATE there, and say in the pull request when that happens."
+          fi
 
       # ── SeaweedFS: Containerfile owns the upstream image ───────────
       - name: Validate SeaweedFS image ownership
