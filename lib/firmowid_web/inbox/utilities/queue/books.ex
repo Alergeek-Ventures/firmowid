@@ -205,7 +205,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
               value: amount,
               copy: plain_amount(invoice_amount(invoice))
             },
-            copied(gettext("Title"), invoice.invoice_identifier)
+            copied(gettext("Title"), CostInvoice.transfer_title(invoice))
           ],
           & &1
         ),

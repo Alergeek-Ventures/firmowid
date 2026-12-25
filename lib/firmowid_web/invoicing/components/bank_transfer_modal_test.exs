@@ -30,7 +30,10 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
     buttons = LazyHTML.query(document, "[data-copy-text]")
     assert Enum.empty?(LazyHTML.query(document, "img, script"))
 
-    assert ["123.45", "PLN", ^value, ^value, ^value, ^value, ^value, ^value, ^value] =
+    # The title joins both numbers, cut to the 140 characters a bank takes.
+    title = String.slice("#{value}, #{value}", 0, 140)
+
+    assert ["123.45", "PLN", ^title, ^value, ^value, ^value, ^value, ^value, ^value] =
              LazyHTML.attribute(buttons, "data-copy-text")
 
     # The clipboard hook copies the attribute; no inline handler is rendered.
@@ -54,7 +57,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
     assert copy_fields(invoice) == [
              {"Kwota", "123.45"},
              {"Waluta", "PLN"},
-             {"Tytuł", "FV/1/2026"},
+             {"Tytuł", "1234567890-20260101-0123456789AB-CD, FV/1/2026"},
              {"Rachunek", "61109010140000071219812874"},
              {"SWIFT", "WBKPPLPP"},
              {"Odbiorca", "Acme Sp. z o.o."},
@@ -64,7 +67,11 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
            ]
 
     assert section_copies(invoice) == %{
-             "transfer-invoice" => ["123.45", "PLN", "FV/1/2026"],
+             "transfer-invoice" => [
+               "123.45",
+               "PLN",
+               "1234567890-20260101-0123456789AB-CD, FV/1/2026"
+             ],
              "transfer-bank" => ["61109010140000071219812874", "WBKPPLPP"],
              "transfer-counterparty" => [
                "Acme Sp. z o.o.",
@@ -79,6 +86,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
     assert html =~ "61 1090 1014 0000 0712 1981 2874"
     assert html =~ "Santander Bank Polska"
     refute html =~ "bank-transfer-verify-alert"
+    assert html =~ "transfer-title-note"
   end
 
   test "leaves out missing details and reminds to verify a cost invoice read from a scan" do
@@ -111,7 +119,9 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModalTest do
            |> LazyHTML.text()
            |> String.trim() == "A"
 
-    assert render_modal(invoice) =~ "bank-transfer-verify-alert"
+    html = render_modal(invoice)
+    assert html =~ "bank-transfer-verify-alert"
+    refute html =~ "transfer-title-note"
   end
 
   defp render_modal(invoice), do: render_component(BankTransferModal, %{id: "transfer-test", invoice: invoice})
