@@ -100,7 +100,7 @@ defmodule FirmowidWeb.Settings.Components.McpIntegration do
               <:title>{gettext("Choose the company")}</:title>
               <:content>
                 {gettext(
-                  "On the consent screen. The assistant works only in that company and can do what your role allows."
+                  "On the consent screen. The assistant works only in that company and can do what your role allows. Once it is connected, you can limit it here to reading only."
                 )}
               </:content>
             </.integration_step>

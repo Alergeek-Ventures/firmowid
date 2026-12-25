@@ -114,10 +114,10 @@ defmodule Firmowid.Core.OauthConsentTest do
     assert %{"isError" => true, "content" => [%{"text" => text}]} =
              call_tool(token, "start_session", session)
 
-    assert text =~ "read-only"
+    assert text =~ "Nothing was saved."
     assert text =~ "/ustawienia/integracje/asystenci-ai"
     # The preview itself reads, but its widget issues the invoice.
-    assert %{"isError" => true, "content" => [%{"text" => ^text}]} =
+    assert %{"isError" => true, "content" => [%{"text" => "Nothing was saved." <> _}]} =
              call_tool(token, "preview_sales_invoice")
 
     assert %{"isError" => false} = call_tool(token, "list_sales_invoices")

@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Auth.Views.SignInCode
   alias Delegations.Views.DelegationForm
   alias FirmowidMcp.Utilities.Authenticate
+  alias FirmowidMcp.Utilities.ReadOnlyConnection
   alias FirmowidWeb.Core.Telemetry
   alias FirmowidWeb.Inbox.Hooks.LiveQueue
   alias FirmowidWeb.Infrastructure.Hooks.ConsentSync
@@ -106,6 +107,7 @@ defmodule FirmowidWeb.Core.Router do
       scope: "api"
 
     plug Authenticate
+    plug ReadOnlyConnection
   end
 
   # A program of an organization, with one of its API keys (see `Firmowid.Core.ApiKey`).

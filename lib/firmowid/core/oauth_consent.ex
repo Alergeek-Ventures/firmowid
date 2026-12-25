@@ -18,10 +18,12 @@ defmodule Firmowid.Core.OauthConsent do
   | the person's account is deleted | all of the person's |
   | the company is deleted | all in the company |
 
-  The person may set a connection to read only (`:set_read_only`): the MCP server then
-  refuses the app's every call of a tool that changes something (`FirmowidMcp.Router`),
-  from the next call on. A new connection may read and write, and a repeated approval
-  leaves the setting as it is; it does not limit the `api` scope.
+  The person may set a connection to read only (`:set_read_only`). From the app's next call
+  on, everything that changes something is refused: tools of the MCP server
+  (`FirmowidMcp.Router`), issuing in a widget it opened before
+  (`FirmowidMcp.Invoicing.Views.Issue`) and the routes of the `api` scope
+  (`FirmowidMcp.Utilities.ReadOnlyConnection`). A new connection may read and write, and a
+  repeated approval leaves the setting as it is.
 
   The grants live only while their connection is connected: an authorization code
   is issued only while the consent covers its scope, and ending the connection
@@ -87,7 +89,7 @@ defmodule Firmowid.Core.OauthConsent do
     end
 
     update :set_read_only do
-      description "Set whether the app may only read through MCP."
+      description "Set whether the app may only read."
       accept [:read_only]
     end
 
@@ -156,7 +158,7 @@ defmodule Firmowid.Core.OauthConsent do
       allow_nil? false
       default false
       public? true
-      description "Whether the app may only read through MCP."
+      description "Whether the app may only read."
     end
 
     attribute :granted_at, :utc_datetime_usec do

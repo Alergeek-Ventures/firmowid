@@ -43,7 +43,8 @@ defmodule FirmowidMcp.LiveSession do
           assign(socket,
             scope: capability.scope,
             arguments: capability.query,
-            confirmation_id: capability.confirmation_id
+            confirmation_id: capability.confirmation_id,
+            oauth_connection: capability.oauth_connection
           )
 
         loaded = Keyword.fetch!(callbacks, :on_mount).(socket)

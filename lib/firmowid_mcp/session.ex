@@ -20,6 +20,7 @@ defmodule FirmowidMcp.Session do
     Phoenix.Token.sign(FirmowidMcp.endpoint(), @salt, %{
       actor_id: actor.id,
       oauth_jti: claims["jti"],
+      oauth_connection: {claims["tenant"], claims["client_id"]},
       tenant: tenant,
       resource_uri: resource_uri,
       query: query,
@@ -42,6 +43,7 @@ defmodule FirmowidMcp.Session do
             resource_uri: ^resource_uri,
             actor_id: id,
             oauth_jti: oauth_jti,
+            oauth_connection: oauth_connection,
             tenant: tenant,
             confirmation_id: confirmation_id
           } = claims} <-
@@ -57,6 +59,7 @@ defmodule FirmowidMcp.Session do
          scope: scope,
          query: claims.query,
          confirmation_id: confirmation_id,
+         oauth_connection: oauth_connection,
          expires_at: claims.expires_at
        }}
     else

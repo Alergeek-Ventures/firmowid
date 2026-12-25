@@ -992,12 +992,26 @@ defmodule FirmowidWeb.Settings.Views.Index do
     case Enum.find(Core.list_connected_apps(user), &(&1.consent.id == id)) do
       # Disconnected in the meantime: the row goes away.
       nil ->
-        LiveToast.send_toast(:error, gettext("Could not change the app's access."))
+        LiveToast.send_toast(
+          :info,
+          gettext("This connection has already ended and gives no access to your data. The list shows the current ones.")
+        )
 
       # A failure must not leave the switch in a position that was not saved, so it crashes the
       # view, which then shows the saved one.
-      %{consent: consent} ->
-        {:ok, _consent} = Core.set_connected_app_read_only(user, consent, read_only == "true")
+      %{consent: consent} = app ->
+        {:ok, consent} = Core.set_connected_app_read_only(user, consent, read_only == "true")
+        # The same app may be connected in another company, where nothing changed.
+        company = if app.organization_name, do: " (#{app.organization_name})"
+        name = "#{app_name(app)}#{company}"
+
+        LiveToast.send_toast(
+          :success,
+          if(consent.read_only,
+            do: gettext("%{app} can now only read data.", app: name),
+            else: gettext("%{app} can save changes again.", app: name)
+          )
+        )
     end
 
     {:noreply, assign_connected_apps(socket, socket.assigns.integration)}

@@ -751,8 +751,8 @@ defmodule Firmowid.Core do
   end
 
   @doc """
-  Sets whether one of the person's connected AI apps may only read through MCP. It holds
-  from the app's next tool call, also for the tokens it already has.
+  Sets whether one of the person's connected AI apps may only read. It holds from the app's
+  next call, also for the tokens it already has.
 
   Like `disconnect_connected_app/2`, it runs as the person and sets no tenant.
   """
@@ -763,15 +763,15 @@ defmodule Firmowid.Core do
   end
 
   @doc """
-  Whether the person set the connection of an access token to read only, by the token's
-  `tenant` and `client_id` claims.
+  The connection of an access token, by the token's `tenant` and `client_id` claims, when the
+  person set it to read only, or `nil` when the app may write.
 
   A token without a tenant belongs to the consent without a company. It names its app by the
   URL of the client's metadata document or by the client's id, as the app wrote it: the token
   endpoint finds the client by an id in any letter case.
   """
-  @spec read_only_connection?(User.t(), Ash.UUID.t() | nil, String.t()) :: boolean()
-  def read_only_connection?(%User{} = user, organization_id, client_id) do
+  @spec read_only_connection(User.t(), Ash.UUID.t() | nil, String.t()) :: connected_app() | nil
+  def read_only_connection(%User{} = user, organization_id, client_id) do
     client_id =
       case Ash.Type.cast_input(Ash.Type.UUIDv7, client_id) do
         {:ok, id} -> id
@@ -780,7 +780,7 @@ defmodule Firmowid.Core do
 
     user
     |> list_connected_apps()
-    |> Enum.any?(fn %{consent: consent, client: client} ->
+    |> Enum.find(fn %{consent: consent, client: client} ->
       consent.read_only and consent.organization_id == organization_id and
         client_id in [consent.client_id, client && client.cimd_url]
     end)

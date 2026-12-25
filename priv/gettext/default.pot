@@ -77,6 +77,16 @@ msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
+msgid "%{app} can now only read data."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{app} can save changes again."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
 msgid "%{app} has been disconnected."
 msgstr ""
 
@@ -2410,7 +2420,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/connected_apps.ex
 #, elixir-autogen, elixir-format
-msgid "An assistant set to read only sees your data but cannot save changes."
+msgid "An assistant set to “Read only” still reads the same data, including transfers and salaries if you have access to them, but cannot add or change anything in Firmowid. The switch works at once, also in a conversation already under way, and only for the app in its row. Every new connection, also after you disconnect an app and connect it again, starts without this limit."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
@@ -2765,7 +2775,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/connected_apps.ex
 #, elixir-autogen, elixir-format
-msgid "Apps with access to your companies' data. Disconnecting an app ends its access at once."
+msgid "Apps you connected, with access to your companies' data. Other people's connections are not listed here. Disconnecting an app ends its access at once."
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -5494,6 +5504,7 @@ msgstr ""
 msgid "Connected %{time}"
 msgstr ""
 
+#: lib/firmowid_mcp/utilities/read_only_connection.ex
 #: lib/firmowid_web/settings/components/connected_apps.ex
 #, elixir-autogen, elixir-format
 msgid "Connected apps"
@@ -6123,11 +6134,6 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not change the Google account."
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Could not change the app's access."
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -14103,6 +14109,11 @@ msgstr ""
 msgid "Nothing waits for you in the Inbox"
 msgstr ""
 
+#: lib/firmowid_mcp/invoicing/views/issue.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing was issued: in Firmowid, %{app} is set to “Read only”. Turn that off in the settings (Integrations → AI assistants), then confirm again."
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing will be switched off."
@@ -14271,7 +14282,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
-msgid "On the consent screen. The assistant works only in that company and can do what your role allows."
+msgid "On the consent screen. The assistant works only in that company and can do what your role allows. Once it is connected, you can limit it here to reading only."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -16173,6 +16184,7 @@ msgstr ""
 msgid "Read an earlier conversation"
 msgstr ""
 
+#: lib/firmowid_mcp/utilities/read_only_connection.ex
 #: lib/firmowid_web/settings/components/connected_apps.ex
 #, elixir-autogen, elixir-format
 msgid "Read only"
@@ -21417,6 +21429,11 @@ msgstr ""
 msgid "The “DPF program” (Data Privacy Framework) is an EU-recognized way of transferring data to US companies that have joined it."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "The “Read only” setting goes away with the connection. Once connected again, the app can save changes until you turn the setting on again."
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Then %{amount} gross every month."
@@ -21622,6 +21639,11 @@ msgstr ""
 #: lib/firmowid/billing/subscription/actions/checkout.ex
 #, elixir-autogen, elixir-format
 msgid "This company's plan was granted, so there is nothing to buy."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "This connection has already ended and gives no access to your data. The list shows the current ones."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex

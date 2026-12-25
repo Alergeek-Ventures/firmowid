@@ -5,6 +5,8 @@ defmodule FirmowidMcp.Invoicing.Views.IssueTest do
   import Firmowid.AccountsFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Core
+  alias Firmowid.Core.OauthConsent
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
@@ -74,6 +76,47 @@ defmodule FirmowidMcp.Invoicing.Views.IssueTest do
     assert_push_event(view, "mcp:context", %{
       structuredContent: %{ksef_status: :disconnected, ksef_settings_url: ^settings_url}
     })
+  end
+
+  test "a widget opened before its app was set to read only cannot issue until that is turned off",
+       %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    draft = draft_fixture!(admin, Date.utc_today())
+    Firmowid.InvoicingFixtures.accept_ksef_submissions!(organization_id)
+    claims = registered_claims(admin, organization_id)
+
+    consent =
+      Ash.Seed.seed!(OauthConsent, %{
+        user_id: admin.id,
+        organization_id: organization_id,
+        client_id: claims["client_id"],
+        scope: "mcp",
+        granted_at: DateTime.utc_now()
+      })
+
+    conn =
+      conn
+      |> Plug.Conn.assign(:oauth_claims, claims)
+      |> Ash.PlugHelpers.set_actor(admin)
+      |> Ash.PlugHelpers.set_tenant(organization_id)
+
+    arguments = %{"input" => %{"invoice" => %{}, "invoice_id" => draft.id}}
+    token = FirmowidMcp.Session.issue(conn, IssueInvoice.resource_uri(), arguments)
+
+    {:ok, view, _html} =
+      live_isolated(conn, Issue, session: %{"mcp_session" => token, "mcp_resource" => IssueInvoice.resource_uri()})
+
+    {:ok, consent} = Core.set_connected_app_read_only(admin, consent, true)
+    view |> element("#confirm-invoice-issuance") |> render_click()
+
+    scope = %{tenant: organization_id, actor: admin}
+    assert has_element?(view, "[role=alert]")
+    assert is_nil(SalesInvoice.get!(draft.id, scope: scope).invoice_number)
+
+    {:ok, _consent} = Core.set_connected_app_read_only(admin, consent, false)
+    view |> element("#confirm-invoice-issuance") |> render_click()
+    assert SalesInvoice.get!(draft.id, scope: scope).invoice_number
   end
 
   for changed_field <- [:should_send_emails, :gtu] do
@@ -158,12 +201,13 @@ defmodule FirmowidMcp.Invoicing.Views.IssueTest do
     end
   end
 
-  defp registered_claims(user) do
+  defp registered_claims(user, tenant \\ nil) do
     {:ok, token, claims} =
       AshAuthentication.Oauth2Server.Jwt.mint(Firmowid.Oauth2Server,
         sub: user.id,
         client_id: Ash.UUIDv7.generate(),
         scope: "mcp",
+        tenant: tenant,
         ttl: 600
       )
 
@@ -173,7 +217,7 @@ defmodule FirmowidMcp.Invoicing.Views.IssueTest do
 
   defp draft_fixture!(admin, saved_on) do
     admin.member.organization_id
-    |> Firmowid.Core.get_organization!(actor: admin, tenant: admin.member.organization_id)
+    |> Core.get_organization!(actor: admin, tenant: admin.member.organization_id)
     |> Ash.Seed.update!(%{address: "Seller address"})
 
     Ash.Seed.seed!(SalesInvoice, %{

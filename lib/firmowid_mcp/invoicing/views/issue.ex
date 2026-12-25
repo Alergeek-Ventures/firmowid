@@ -5,6 +5,7 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
   import FirmowidUI.Components.Button
   import Phoenix.Component
 
+  alias Firmowid.Core
   alias Firmowid.Ksef
   alias FirmowidMcp.Invoicing, as: McpInvoicing
   alias FirmowidMcp.Invoicing.IssueCorrection
@@ -14,6 +15,7 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
   alias FirmowidMcp.Widgets
   alias FirmowidUI.Invoicing.Components.Issuance, as: IssuanceWidget
   alias FirmowidUI.Invoicing.Issuance
+  alias FirmowidWeb.Settings.Components.ConnectedApps
 
   @impl true
   def mount(_params, session, socket) do
@@ -64,7 +66,7 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
   end
 
   defp handle_interaction("confirm_issuance", _params, socket) do
-    {:noreply, socket |> update_issuance(&Issuance.confirm(&1, socket.assigns.scope)) |> publish_context()}
+    {:noreply, socket |> update_issuance(&confirm(&1, socket.assigns)) |> publish_context()}
   end
 
   defp handle_interaction("refresh_invoice_status", _params, socket) do
@@ -99,6 +101,23 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
       |> Issuance.load(socket.assigns.scope)
 
     socket |> assign(:issuance, issuance) |> publish_context()
+  end
+
+  # The person may have set the app to read only after this widget opened.
+  defp confirm(issuance, %{scope: scope, oauth_connection: {organization_id, client_id}}) do
+    case Core.read_only_connection(scope.actor, organization_id, client_id) do
+      nil ->
+        Issuance.confirm(issuance, scope)
+
+      app ->
+        message =
+          gettext(
+            "Nothing was issued: in Firmowid, %{app} is set to “Read only”. Turn that off in the settings (Integrations → AI assistants), then confirm again.",
+            app: ConnectedApps.app_name(app)
+          )
+
+        %{issuance | errors: [message]}
+    end
   end
 
   defp update_issuance(socket, fun), do: assign(socket, :issuance, fun.(socket.assigns.issuance))
