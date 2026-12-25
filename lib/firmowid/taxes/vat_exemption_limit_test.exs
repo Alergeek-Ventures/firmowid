@@ -36,9 +36,37 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
     ])
   end
 
+  test "an invoice whose basis names art. 113 in other words counts" do
+    assert_total("400", [
+      invoice("300",
+        vat_exemption_type: :other,
+        vat_exemption_basis: "art. 113 ust. 1 ustawy o VAT"
+      ),
+      invoice("1000", vat_exemption_type: :other, vat_exemption_basis: "art. 113a ustawy o VAT"),
+      invoice("1000", vat_exemption_type: :other, vat_exemption_basis: "art. 43 ust. 1 pkt 37")
+    ])
+  end
+
+  test "a deduction without its advance invoice makes the total uncertain" do
+    deduction = %{kind: :deduction, advance_invoice_id: nil}
+
+    assert VatExemptionLimit.unlinked_deduction?([
+             invoice("100", settlement_entries: [deduction])
+           ])
+
+    refute VatExemptionLimit.unlinked_deduction?([
+             invoice("100", settlement_entries: [%{deduction | advance_invoice_id: "advance"}]),
+             invoice("100", settlement_entries: [%{deduction | kind: :charge}]),
+             invoice("100", invoice_type: :foreign, settlement_entries: [deduction])
+           ])
+  end
+
   test "no answer for a VAT payer, another exemption or a draft without its rate" do
     draft = "100" |> invoice() |> Map.merge(%{sale_date: ~D[2026-12-28], currency: "EUR"})
     exempt = %{is_vat_payer: false, vat_exemption_type: :art_113}
+    art_43 = %{draft | currency: "PLN", vat_exemption_type: :art_43}
+
+    assert VatExemptionLimit.after_invoice(art_43, exempt, nil) == nil
 
     assert VatExemptionLimit.after_invoice(draft, exempt, nil) == nil
 

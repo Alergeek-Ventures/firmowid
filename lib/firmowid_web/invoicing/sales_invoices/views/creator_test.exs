@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Services.InvoiceRenderer
@@ -1197,9 +1198,35 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
 
     review = "/sprzedazowe?krok=4&szkic_kreatora=#{wizard_state.id}"
     {:ok, view, _html} = live(conn, review)
-    assert has_element?(view, "#exemption-limit[data-tone=danger]", "240\u00A0000,02")
+    assert has_element?(view, "#exemption-limit[data-tone=danger]", "wyniesie 240\u00A0000,02")
 
-    Ash.Seed.update!(exempt, %{is_vat_payer: true, vat_exemption_type: nil})
+    # A seller without a saved exemption type is exempt under art. 113 too, and so is an invoice
+    # imported with another wording of it. Its deduction may settle an advance, which nothing links.
+    exempt = Ash.Seed.update!(exempt, %{vat_exemption_type: nil})
+
+    Ash.Seed.update!(source_invoice, %{
+      vat_exemption_type: :other,
+      vat_exemption_basis: "art. 113 ust. 1 ustawy o VAT"
+    })
+
+    Ash.Seed.seed!(SalesInvoiceSettlementEntry, %{
+      organization_id: source_invoice.organization_id,
+      sales_invoice_id: source_invoice.id,
+      index: 0,
+      kind: :deduction,
+      amount: Decimal.new("100"),
+      reason: "Zaliczka"
+    })
+
+    {:ok, view, _html} = live(conn, review)
+
+    assert has_element?(
+             view,
+             "#exemption-limit[data-tone=danger]",
+             "może wynieść 240\u00A0000,02"
+           )
+
+    Ash.Seed.update!(exempt, %{is_vat_payer: true})
     {:ok, view, _html} = live(conn, review)
     assert has_element?(view, "#invoice-review")
     refute has_element?(view, "#exemption-limit")
