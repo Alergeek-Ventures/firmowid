@@ -4,7 +4,8 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
 
   The limit is 240 000 PLN net from 2026, and no other amount is announced for 2027 (art. 113
   ust. 1, https://eli.gov.pl/api/acts/DU/2026/1263/text/U/D20261263Lj.pdf). Only domestic invoices
-  in Firmowid count, so the total can be lower than the sales the law counts.
+  in Firmowid under art. 113 count, so the total can be lower than the sales the law counts: that
+  includes some sales exempt under art. 43, such as real estate (art. 113 ust. 2 pkt 2).
   """
 
   alias Firmowid.Core.Organization
@@ -22,18 +23,35 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
   @doc """
   The year's domestic sales with the draft included, for a seller exempt under art. 113. Returns
   nil when the limit does not concern the draft or its value in PLN is not known yet.
+
+  `unlinked_deduction?` tells that the total may be too high: a deduction names no advance invoice
+  unless KSeF gave it, so an advance it settles is not left out.
   """
   @spec after_invoice(map(), Organization.t(), Firmowid.Scope.t()) ::
-          %{year: integer(), total: Decimal.t(), exceeded?: boolean()} | nil
+          %{
+            year: integer(),
+            total: Decimal.t(),
+            exceeded?: boolean(),
+            unlinked_deduction?: boolean()
+          }
+          | nil
   def after_invoice(
         %{invoice_type: :poland, sale_date: %Date{year: year}} = draft,
-        %{is_vat_payer: false, vat_exemption_type: :art_113},
+        %{is_vat_payer: false} = organization,
         scope
       )
       when year >= @first_year do
-    if draft.currency == "PLN" or Enum.all?(draft.sales_invoice_items, & &1.currency_rate) do
-      total = year |> issued_invoices(scope) |> total(draft)
-      %{year: year, total: total, exceeded?: exceeded?(total)}
+    if art_113?(organization) and art_113?(draft) and
+         (draft.currency == "PLN" or Enum.all?(draft.sales_invoice_items, & &1.currency_rate)) do
+      invoices = issued_invoices(year, scope)
+      total = total(invoices, draft)
+
+      %{
+        year: year,
+        total: total,
+        exceeded?: exceeded?(total),
+        unlinked_deduction?: unlinked_deduction?([draft | invoices])
+      }
     end
   end
 
@@ -55,9 +73,27 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
     Decimal.sub(exempt_sales(counted), exempt_sales(advances))
   end
 
+  @doc "Whether a counted invoice has a deduction that names no advance invoice."
+  @spec unlinked_deduction?([map()]) :: boolean()
+  def unlinked_deduction?(invoices) do
+    Enum.any?(invoices, fn invoice ->
+      invoice.invoice_type == :poland and art_113?(invoice) and
+        Enum.any?(
+          invoice.settlement_entries,
+          &(&1.kind == :deduction and is_nil(&1.advance_invoice_id))
+        )
+    end)
+  end
+
+  # Other programs word the basis their own way, which an import from KSeF keeps as `:other`.
+  defp art_113?(%{vat_exemption_type: :other, vat_exemption_basis: basis}),
+    do: is_binary(basis) and basis =~ ~r/\bart\w*\.?\s*113\b/iu
+
+  defp art_113?(%{vat_exemption_type: type}), do: VatExemption.seller_exemption?(type)
+
   defp exempt_sales(invoices) do
     for %{invoice_type: :poland} = invoice <- invoices,
-        VatExemption.seller_exemption?(invoice.vat_exemption_type),
+        art_113?(invoice),
         %{vat_rate: "zw"} = item <- invoice.sales_invoice_items,
         reduce: Decimal.new(0) do
       # A PLN invoice has no rate; an issued one in another currency always has.

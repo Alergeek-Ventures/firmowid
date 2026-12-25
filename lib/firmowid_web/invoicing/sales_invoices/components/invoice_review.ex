@@ -284,24 +284,34 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
     """
   end
 
-  defp exemption_limit_text(%{year: year, total: total, exceeded?: exceeded?}) do
+  defp exemption_limit_text(%{year: year, total: total} = exemption_limit) do
     total = :PLN |> Money.new(total) |> Money.to_string!()
     limit = :PLN |> Money.new(VatExemptionLimit.limit()) |> Money.to_string!(fractional_digits: 0)
 
-    if exceeded? do
-      gettext(
-        "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit.",
-        year: year,
-        total: total,
-        limit: limit
-      )
-    else
-      gettext(
-        "After this invoice, domestic sales in %{year} will be %{total} of the %{limit} VAT exemption limit, according to the invoices in Firmowid. If the company started this year, the limit is lower.",
-        year: year,
-        total: total,
-        limit: limit
-      )
+    cond do
+      not exemption_limit.exceeded? ->
+        gettext(
+          "After this invoice, domestic sales in %{year} will be %{total} of the %{limit} VAT exemption limit, according to the invoices in Firmowid. If the company started this year, the limit is lower.",
+          year: year,
+          total: total,
+          limit: limit
+        )
+
+      exemption_limit.unlinked_deduction? ->
+        gettext(
+          "With this invoice, domestic sales in %{year} may be %{total}, above the %{limit} VAT exemption limit. If a deduction on an invoice settles an earlier advance invoice, the sales are lower. Check this before issuing.",
+          year: year,
+          total: total,
+          limit: limit
+        )
+
+      true ->
+        gettext(
+          "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit.",
+          year: year,
+          total: total,
+          limit: limit
+        )
     end
   end
 end

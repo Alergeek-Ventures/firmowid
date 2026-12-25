@@ -24414,6 +24414,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #, elixir-autogen, elixir-format
+msgid "With this invoice, domestic sales in %{year} may be %{total}, above the %{limit} VAT exemption limit. If a deduction on an invoice settles an earlier advance invoice, the sales are lower. Check this before issuing."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
 msgid "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit."
 msgstr ""
 
