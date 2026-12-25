@@ -5,6 +5,7 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
 
   alias Firmowid.Payroll
   alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Payroll.MemberPayrollInput.DropOtherYearBalances
   alias Firmowid.Payroll.PayoutCalculation
   alias Firmowid.Scope
   alias Firmowid.Timetracker
@@ -115,11 +116,10 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
         insurance_unchanged: field(monthly_input, :insurance_unchanged),
         employer_ppk_date: field(monthly_input, :employer_ppk_date),
         employer_ppk_income: field(monthly_input, :employer_ppk_income),
-        prior_taxable_income: field(monthly_input, :prior_taxable_income),
-        prior_social_base: field(monthly_input, :prior_social_base),
-        prior_exempt_income: field(monthly_input, :prior_exempt_income),
         birthday: salary.member.birthday
       }
+
+      inputs = Map.merge(inputs, prior_balances(monthly_input))
 
       outcome =
         declaration
@@ -128,6 +128,7 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
           gross_missing ++ payout_date_missing(payout_date, payout_date_basis),
           gross_unsupported
         )
+        |> ask_for_payout_date(monthly_input)
 
       Map.merge(outcome, %{
         month: month,
@@ -161,6 +162,27 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
   end
 
   defp payout_date(_input, _contract, _month), do: {nil, nil}
+
+  @balances [:prior_taxable_income, :prior_social_base, :prior_exempt_income]
+
+  # Balances of an unknown year could count towards another year's limits, so they are
+  # missing, not zero.
+  defp prior_balances(input) do
+    if balances_year_unknown?(input),
+      do: Map.new(@balances, &{&1, nil}),
+      else: Map.new(@balances, &{&1, field(input, &1)})
+  end
+
+  # Given alone, the balances would still lack a year, so the date is needed with them.
+  defp ask_for_payout_date(outcome, input) do
+    if balances_year_unknown?(input) and Enum.any?(@balances, &(&1 in outcome.missing)),
+      do: %{outcome | missing: Enum.uniq([:payout_date | outcome.missing])},
+      else: outcome
+  end
+
+  defp balances_year_unknown?(nil), do: false
+
+  defp balances_year_unknown?(input), do: is_nil(DropOtherYearBalances.year(input.payout_date, input.salary_month))
 
   defp resolve_gross(%Decimal{} = gross, _salary, _rates, _contract, _hours, _month_start, _next_month_start),
     do: {Money.new!(:PLN, gross), [], []}

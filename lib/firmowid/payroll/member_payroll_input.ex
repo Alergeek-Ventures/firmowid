@@ -9,6 +9,7 @@ defmodule Firmowid.Payroll.MemberPayrollInput do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.Validations.MemberInOrganization
+  alias Firmowid.Payroll.MemberPayrollInput.DropOtherYearBalances
   alias Firmowid.Payroll.MemberPayrollInput.ImportFromDocument
   alias Firmowid.Resource
 
@@ -58,10 +59,16 @@ defmodule Firmowid.Payroll.MemberPayrollInput do
     end
 
     update :update do
-      description "Correct sourced payroll facts without changing their member or month."
+      description """
+      Correct sourced payroll facts without changing their member or month. Opening
+      balances not given again are cleared when the payout date changes the year
+      they cover, also when it is entered for December or removed from it.
+      """
+
       primary? true
       accept @facts
       require_atomic? false
+      change DropOtherYearBalances
     end
 
     read :list do
@@ -86,8 +93,8 @@ defmodule Firmowid.Payroll.MemberPayrollInput do
     action :import_from_document, :struct do
       description """
       Import known payroll facts from a source document, preserving prior values
-      when incoming facts are absent or nil. Opening balances are not preserved
-      when the document moves the payout date to another year.
+      when incoming facts are absent or nil, except for the opening balances that
+      `update` clears.
       """
 
       argument :attributes, :map, allow_nil?: false
