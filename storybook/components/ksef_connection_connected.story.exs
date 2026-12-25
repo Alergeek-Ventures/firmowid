@@ -6,9 +6,9 @@ defmodule Storybook.Components.KsefConnectionConnected do
   alias PhoenixStorybook.Stories.Variation
 
   # Connected: the account's details. KsefConnection shows the methods before connecting.
-  # The Offline24 mode is off.
+  # The Offline24 mode is off. The date is far ahead, as a past one shows the expired state.
   @fixed %{
-    ksef_credential: {:eval, ~s|%{auth_type: :generated_certificate, expires_on: ~D[2027-03-31]}|},
+    ksef_credential: {:eval, ~s|%{auth_type: :generated_certificate, expires_on: ~D[2036-03-31]}|},
     ksef_auth_method: :certificate,
     uploads: %{},
     allow_fetch?: true,
