@@ -3,6 +3,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.Link
+  import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
   alias Firmowid.Invoicing.Types.ThirdPartyInput
@@ -59,6 +61,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   attr :exemption_limit, :map,
     default: nil,
     doc: "`VatExemptionLimit.after_invoice/3` of the invoice"
+
+  attr :company_settings?, :boolean,
+    required: true,
+    doc: "whether the user can open the company details"
 
   attr :should_send_emails, :boolean, required: true
   attr :ksef_connected?, :boolean, required: true
@@ -132,9 +138,24 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
             <.alert
               :if={@exemption_limit}
               id="exemption-limit"
-              tone={if @exemption_limit.exceeded?, do: "danger", else: "neutral"}
+              tone={if @exemption_limit.status in [:below, :near], do: "neutral", else: "danger"}
+              title={exemption_limit_title(@exemption_limit.status)}
             >
-              {exemption_limit_text(@exemption_limit)}
+              {exemption_limit_text(@exemption_limit, @preview_invoice.sale_date.year)}
+              <:actions :if={
+                @exemption_limit.status == :exceeded and not @exemption_limit.before_excess? and
+                  @company_settings?
+              }>
+                <.link
+                  kind="button"
+                  variant="tertiary"
+                  size="small"
+                  target="_blank"
+                  redirect={~p"/ustawienia/firma"}
+                >
+                  {gettext("Open Company details")}
+                </.link>
+              </:actions>
             </.alert>
 
             <FirmowidUI.Invoicing.Components.InvoiceNotes.invoice_notes
@@ -284,34 +305,82 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
     """
   end
 
-  defp exemption_limit_text(%{year: year, total: total} = exemption_limit) do
-    total = :PLN |> Money.new(total) |> Money.to_string!()
-    limit = :PLN |> Money.new(VatExemptionLimit.limit()) |> Money.to_string!(fractional_digits: 0)
+  defp exemption_limit_title(:below), do: gettext("VAT exemption limit")
+  defp exemption_limit_title(:near), do: gettext("You are close to the VAT exemption limit")
+  defp exemption_limit_title(:uncertain), do: gettext("The VAT exemption limit may be exceeded")
+  defp exemption_limit_title(:exceeded), do: gettext("VAT exemption limit exceeded")
 
-    cond do
-      not exemption_limit.exceeded? ->
-        gettext(
-          "After this invoice, domestic sales in %{year} will be %{total} of the %{limit} VAT exemption limit, according to the invoices in Firmowid. If the company started this year, the limit is lower.",
-          year: year,
-          total: total,
-          limit: limit
-        )
+  defp exemption_limit_text(check, year) do
+    Enum.join(
+      [sales_and_limit(check, year)] ++
+        possible_double_count(check, year) ++ [exemption_consequence(check, year)],
+      " "
+    )
+  end
 
-      exemption_limit.unlinked_deduction? ->
-        gettext(
-          "With this invoice, domestic sales in %{year} may be %{total}, above the %{limit} VAT exemption limit. If a deduction on an invoice settles an earlier advance invoice, the sales are lower. Check this before issuing.",
-          year: year,
-          total: total,
-          limit: limit
-        )
+  defp sales_and_limit(%{status: status, total: total}, year) do
+    limit = VatExemptionLimit.limit()
 
-      true ->
-        gettext(
-          "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit.",
-          year: year,
-          total: total,
-          limit: limit
-        )
+    amounts = [
+      year: year,
+      total: pln(total),
+      limit: :PLN |> Money.new(limit) |> Money.to_string!(fractional_digits: 0),
+      difference: total |> Decimal.sub(limit) |> Decimal.abs() |> pln()
+    ]
+
+    if status in [:below, :near] do
+      gettext(
+        "According to the invoices in Firmowid, domestic sales in %{year} will be %{total} after this invoice. That leaves %{difference} to the %{limit} limit.",
+        amounts
+      )
+    else
+      gettext(
+        "According to the invoices in Firmowid, domestic sales in %{year} will be %{total} with this invoice, %{difference} over the %{limit} limit.",
+        amounts
+      )
     end
   end
+
+  defp possible_double_count(%{status: :uncertain, unlinked_deductions: deductions}, year) do
+    [
+      gettext(
+        "They may be lower by up to %{deductions}, though: that is the sum of the deductions on %{year} invoices, and if they settle advances that were invoiced too, those advances are counted twice.",
+        deductions: pln(deductions),
+        year: year
+      )
+    ]
+  end
+
+  defp possible_double_count(_check, _year), do: []
+
+  defp exemption_consequence(%{before_excess?: true}, _year) do
+    gettext(
+      "The exemption ends from the sale that exceeds the limit, and by the sale dates that may be a later sale than the one on this invoice."
+    )
+  end
+
+  defp exemption_consequence(%{status: :below}, year) do
+    gettext(
+      "Sales without an invoice count towards the limit too, and if the company started in %{year}, the limit is proportionally lower.",
+      year: year
+    )
+  end
+
+  defp exemption_consequence(%{status: :near}, _year) do
+    gettext(
+      "The sale that exceeds it will already be subject to VAT, and the VAT-R form must be filed before it. Sales without an invoice count towards the limit too."
+    )
+  end
+
+  defp exemption_consequence(%{status: :uncertain}, _year) do
+    gettext("Check this before you issue the invoice: once the limit is exceeded, it should include VAT.")
+  end
+
+  defp exemption_consequence(%{status: :exceeded}, _year) do
+    gettext(
+      "The exemption already ends from the sale that exceeded the limit, so this invoice should include VAT. Before you issue it, file the VAT-R form and mark the company as a VAT payer in Company details."
+    )
+  end
+
+  defp pln(amount), do: :PLN |> Money.new(amount) |> Money.to_string!()
 end

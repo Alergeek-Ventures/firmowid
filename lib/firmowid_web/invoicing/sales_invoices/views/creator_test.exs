@@ -1198,7 +1198,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
 
     review = "/sprzedazowe?krok=4&szkic_kreatora=#{wizard_state.id}"
     {:ok, view, _html} = live(conn, review)
-    assert has_element?(view, "#exemption-limit[data-tone=danger]", "wyniesie 240\u00A0000,02")
+    assert has_element?(view, "#exemption-limit[data-tone=danger]", "240\u00A0000,02")
+    assert has_element?(view, "#exemption-limit a[href='/ustawienia/firma']")
 
     # A seller without a saved exemption type is exempt under art. 113 too, and so is an invoice
     # imported with another wording of it. Its deduction may settle an advance, which nothing links.
@@ -1220,11 +1221,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
 
     {:ok, view, _html} = live(conn, review)
 
-    assert has_element?(
-             view,
-             "#exemption-limit[data-tone=danger]",
-             "może wynieść 240\u00A0000,02"
-           )
+    assert has_element?(view, "#exemption-limit[data-tone=danger]", "100,00")
+    refute has_element?(view, "#exemption-limit a")
 
     Ash.Seed.update!(exempt, %{is_vat_payer: true})
     {:ok, view, _html} = live(conn, review)
