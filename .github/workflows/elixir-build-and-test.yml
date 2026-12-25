@@ -215,7 +215,10 @@ jobs:
         id: tests
         run: |
           set -o pipefail
-          mix coveralls.lcov 2>&1 | tee coveralls.log
+          # The setup action compiles lib with warnings as errors; the test files compile here,
+          # and without the flag their warnings (an unused helper, a clause that cannot match)
+          # only scroll by.
+          mix coveralls.lcov --warnings-as-errors 2>&1 | tee coveralls.log
 
       # Guides and landing pages compile into the FirmowidWeb.Landing modules, which the
       # landing tests render.

@@ -803,6 +803,15 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
 
   defp assert_eventually(fun, 0), do: assert(fun.())
 
+  defp assert_eventually(fun, attempts) do
+    if fun.() do
+      :ok
+    else
+      Process.sleep(25)
+      assert_eventually(fun, attempts - 1)
+    end
+  end
+
   test "the archive lists an employee whose account was closed", %{conn: conn} do
     admin = admin_fixture()
 
@@ -931,15 +940,6 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     capture_log(fn ->
       assert :ok = Core.destroy_user(employee, actor: with_session_claims(employee))
     end)
-  end
-
-  defp assert_eventually(fun, attempts) do
-    if fun.() do
-      :ok
-    else
-      Process.sleep(25)
-      assert_eventually(fun, attempts - 1)
-    end
   end
 
   defp create_unassigned_employee!(email) do

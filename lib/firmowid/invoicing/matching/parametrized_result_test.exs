@@ -424,7 +424,6 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
           transaction
         )
 
-      assert is_struct(result)
       assert result.days_lag_le_3 == 1.0
       assert result.days_lag_le_7 == 0.0
       assert result.days_lag_le_30 == 0.0

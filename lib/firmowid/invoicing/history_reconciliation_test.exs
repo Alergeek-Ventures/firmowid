@@ -13,8 +13,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
 
-  require Ash.Query
-
   test "links each invoice awaiting it to the payment the model picks, else skips it" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
