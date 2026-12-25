@@ -64,31 +64,39 @@ defmodule FirmowidWeb.Assistant.Components.Records do
       >
         <.answer_row :for={row <- @rest} row={row} />
       </div>
-      <%!-- The list's own last row, under the same divider, not a separate action. --%>
-      <Button.button
-        :if={@rest != []}
-        type="button"
-        variant="unstyled"
-        class="group flex cursor-pointer items-center justify-center gap-1 border-bs border-grey-200 text-sm font-medium text-grey-800 inline-full min-block-11 active:bg-grey-100 pointer-fine:hover:text-grey-900"
-        aria-expanded="false"
-        aria-controls={"#{@records.id}-rest"}
-        phx-click={
-          JS.toggle_attribute({"hidden", ""}, to: "##{@records.id}-rest")
-          |> JS.toggle_attribute({"aria-expanded", "true", "false"})
-        }
-      >
-        <span class="underline-offset-[.2em] group-aria-expanded:hidden pointer-fine:group-hover:underline">
-          {ngettext("Show %{count} more row", "Show %{count} more rows", length(@rest))}
-        </span>
-        <span class="hidden underline-offset-[.2em] group-aria-expanded:inline pointer-fine:group-hover:underline">
-          {gettext("Collapse the list")}
-        </span>
-        <Lucideicons.chevron_down
-          class="size-3.5 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
-          aria-hidden="true"
-        />
-      </Button.button>
+      <.more_rows :if={@rest != []} id={"#{@records.id}-rest"} count={length(@rest)} />
     </div>
+    """
+  end
+
+  attr :id, :string, required: true, doc: "The hidden rest of the list."
+  attr :count, :integer, required: true
+
+  defp more_rows(assigns) do
+    ~H"""
+    <%!-- The list's own last row, under the same divider, not a separate action. --%>
+    <Button.button
+      type="button"
+      variant="unstyled"
+      class="group flex cursor-pointer items-center justify-center gap-1 border-bs border-grey-200 text-sm font-medium text-grey-800 inline-full min-block-11 active:bg-grey-100 pointer-fine:hover:text-grey-900"
+      aria-expanded="false"
+      aria-controls={@id}
+      phx-click={
+        JS.toggle_attribute({"hidden", ""}, to: "##{@id}")
+        |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+      }
+    >
+      <span class="underline-offset-[.2em] group-aria-expanded:hidden pointer-fine:group-hover:underline">
+        {ngettext("Show %{count} more row", "Show %{count} more rows", @count)}
+      </span>
+      <span class="hidden underline-offset-[.2em] group-aria-expanded:inline pointer-fine:group-hover:underline">
+        {gettext("Collapse the list")}
+      </span>
+      <Lucideicons.chevron_down
+        class="size-3.5 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
+        aria-hidden="true"
+      />
+    </Button.button>
     """
   end
 
@@ -235,12 +243,11 @@ defmodule FirmowidWeb.Assistant.Components.Records do
     >
       <div :for={call <- @plan.calls} class="flex flex-col gap-1">
         <h4 class="role-card-title-dense">{call.label}</h4>
-        <div
+        <.plan_records
           :if={call.records != []}
-          class="flex flex-col divide-y divide-grey-200 border-y border-grey-200"
-        >
-          <.preview :for={record <- call.records} record={record} />
-        </div>
+          id={"assistant-plan-#{@version}-#{call.id}"}
+          records={call.records}
+        />
         <.changes :if={call.changes != []} changes={call.changes} />
         <p :if={call.warning} class="py-1 text-sm role-secondary" data-warning>{call.warning}</p>
         <p :if={call.refusal} class="py-1 text-sm text-brick-700" data-refusal>{call.refusal}</p>
@@ -273,6 +280,37 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         >{gettext("Confirm plan")}</Button.button>
       </div>
     </section>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :records, :list, required: true
+
+  # A long list folds, so what the assistant says above the card and the decision under it fit
+  # the panel together.
+  defp plan_records(assigns) do
+    {visible, rest} =
+      if length(assigns.records) > 6,
+        do: Enum.split(assigns.records, 3),
+        else: {assigns.records, []}
+
+    assigns = assign(assigns, visible: visible, rest: rest)
+
+    ~H"""
+    <div class="flex flex-col border-y border-grey-200">
+      <div class="flex flex-col divide-y divide-grey-200">
+        <.preview :for={record <- @visible} record={record} />
+      </div>
+      <div
+        :if={@rest != []}
+        id={"#{@id}-rest"}
+        class="flex flex-col divide-y divide-grey-200 border-bs border-grey-200 motion-safe:animate-step-in"
+        hidden
+      >
+        <.preview :for={record <- @rest} record={record} />
+      </div>
+      <.more_rows :if={@rest != []} id={"#{@id}-rest"} count={length(@rest)} />
+    </div>
     """
   end
 

@@ -12,7 +12,9 @@ defmodule Firmowid.Core.InboxSnooze do
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias Firmowid.Checks.AtLeastRole
+  alias Firmowid.Core.InboxCosts
   alias Firmowid.Resource
+  alias Firmowid.Scope
 
   require Resource
 
@@ -58,12 +60,108 @@ defmodule Firmowid.Core.InboxSnooze do
     destroy :restore do
       description "Bring an item put aside back to the inbox."
     end
+
+    action :list_overdue_costs, {:array, :map} do
+      description "List the overdue costs the inbox shows, or those removed from it for good."
+
+      constraints items: [
+                    fields: [
+                      ref: [
+                        type: :string,
+                        allow_nil?: false,
+                        description: "Names the cost when you remove it from the inbox or restore it."
+                      ],
+                      cost_invoice_id: [type: :uuid, allow_nil?: false],
+                      number: [type: :string, allow_nil?: false],
+                      seller: [type: :string, allow_nil?: true],
+                      amount: [type: :string, allow_nil?: false],
+                      issue_date: [type: :date, allow_nil?: true],
+                      due_date: [type: :date, allow_nil?: false],
+                      arrived_overdue: [
+                        type: :boolean,
+                        allow_nil?: false,
+                        description:
+                          "The invoice reached Firmowid after its due date, mostly with a KSeF import, and is more than two weeks overdue."
+                      ]
+                    ]
+                  ]
+
+      argument :state, :atom,
+        allow_nil?: false,
+        default: :waiting,
+        constraints: [one_of: [:waiting, :removed]],
+        description: "waiting: in the inbox now. removed: removed from the inbox for good, so they can be restored."
+
+      run fn %{arguments: %{state: state}}, context ->
+        {:ok, InboxCosts.list(state, Scope.new!(context.actor, context.tenant))}
+      end
+    end
+
+    action :remove_costs, :map do
+      description "Remove overdue costs from the inbox for everyone in the organization, until restored."
+
+      constraints fields: [
+                    removed: [type: :integer, allow_nil?: false],
+                    left_as_is: [
+                      type: {:array, :string},
+                      allow_nil?: false,
+                      description: "Refs of costs that no longer waited in the inbox."
+                    ]
+                  ]
+
+      argument :refs, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 1000, items: [min_length: 8, max_length: 8]],
+        description: "The `ref` of each cost, from the list of overdue costs."
+
+      # Required, as a model told only to explain first often proposes the removal without a word.
+      argument :explanation, :string,
+        allow_nil?: false,
+        constraints: [max_length: 1500],
+        description:
+          "Your message to the user, shown above the list they approve; write it nowhere else. In the user's language, " <>
+            "at most four short sentences in two paragraphs. First: how many costs these are, from which period, where " <>
+            "they came from and why they look unpaid. Then: that you propose to remove them from the inbox, and that if " <>
+            "any is still to be paid, they should reject the plan and tell you which. The list itself says what the " <>
+            "removal does, so do not repeat it. Never say that they are paid: you do not know it."
+
+      run fn %{arguments: %{refs: refs}}, context ->
+        {:ok, InboxCosts.remove(refs, Scope.new!(context.actor, context.tenant))}
+      end
+    end
+
+    action :restore_costs, :map do
+      description "Bring overdue costs removed from the inbox for good back to it."
+
+      constraints fields: [
+                    restored: [type: :integer, allow_nil?: false],
+                    left_as_is: [
+                      type: {:array, :string},
+                      allow_nil?: false,
+                      description: "Refs of costs that were not removed for good."
+                    ]
+                  ]
+
+      argument :refs, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 1000, items: [min_length: 8, max_length: 8]],
+        description: "The `ref` of each cost, from the list of overdue costs."
+
+      run fn %{arguments: %{refs: refs}}, context ->
+        {:ok, InboxCosts.restore(refs, Scope.new!(context.actor, context.tenant))}
+      end
+    end
   end
 
   policies do
     # Whoever sees an inbox item may put it aside for the company, and bring it back.
     policy always() do
       authorize_if {AtLeastRole, role: :employee}
+    end
+
+    # The company's costs are in the inbox of accountants and admins.
+    policy action([:list_overdue_costs, :remove_costs, :restore_costs]) do
+      authorize_if {AtLeastRole, role: :accountant}
     end
   end
 

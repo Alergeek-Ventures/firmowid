@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SellerAccount
   alias Firmowid.Invoicing.Services.CounterpartyDetection
+  alias Firmowid.LocalDate
   alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices
@@ -196,6 +197,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       category: :payments,
       side: :cost,
       due_on: invoice.effective_due_date,
+      overdue_cost: if(late?, do: overdue_cost(invoice, today)),
       icon: "file-chart-column",
       title: payable_title(invoice),
       amount: amount,
@@ -235,6 +237,62 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   defp payable_note(_invoice, nil), do: gettext("Once you pay, Firmowid matches the transfer on its own.")
 
   defp payable_note(_invoice, _account_change), do: nil
+
+  # A cost already overdue when it reached Firmowid, mostly with a KSeF import, was often paid
+  # outside of it. KSeF invoices without a term are due on their issue date, so for two weeks
+  # an overdue one counts as fresh.
+  defp overdue_cost(%{id: id, effective_due_date: due_on, inserted_at: inserted_at}, today) do
+    arrived_on = LocalDate.of(inserted_at)
+    late? = Date.before?(due_on, arrived_on) and Date.diff(today, due_on) > 14
+
+    %{id: id, arrived_late_on: if(late?, do: arrived_on)}
+  end
+
+  # From how many costs that arrived overdue the inbox offers to go through them together.
+  @many_arrived_late 5
+
+  @doc """
+  The offer to go through the waiting costs that arrived overdue with the assistant, when there are
+  many: it explains them and removes them from the inbox together
+  (`Firmowid.Core.InboxCosts`). Its id names the day the last of them arrived, so an offer the
+  company put aside comes back early only when another import brings such costs. `put_aside_ids`
+  hold it aside also once the last to arrive is settled and older ones remain.
+  """
+  @spec arrived_late_offer([Item.t()], [String.t()]) :: [Item.t()]
+  def arrived_late_offer(waiting, put_aside_ids) do
+    late = Enum.filter(waiting, & &1[:overdue_cost][:arrived_late_on])
+
+    if length(late) < @many_arrived_late do
+      []
+    else
+      last = late |> Enum.map(& &1.overdue_cost.arrived_late_on) |> Enum.max(Date)
+      # Ids that differ in an ISO date alone sort by that date.
+      put_aside_ids = Enum.filter(put_aside_ids, &String.starts_with?(&1, "arrived-late-"))
+
+      [
+        %{
+          id: Enum.max(["arrived-late-#{last}" | put_aside_ids]),
+          section: :today,
+          category: :payments,
+          due_on: late |> Enum.map(& &1.due_on) |> Enum.min(Date),
+          icon: "message-square",
+          title:
+            ngettext(
+              "%{count} old overdue cost",
+              "%{count} old overdue costs",
+              length(late)
+            ),
+          context:
+            gettext(
+              "The assistant will explain where they came from and help you clear them out. They are often already paid."
+            ),
+          person: nil,
+          action: pgettext("inbox item, asks the assistant", "Ask"),
+          question: gettext("Why does my inbox have old overdue costs, and what should I do with them?")
+        }
+      ]
+    end
+  end
 
   defp copied(_label, value) when value in [nil, ""], do: nil
   defp copied(label, value), do: %{label: label, value: value, copy: value}

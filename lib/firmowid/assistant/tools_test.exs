@@ -30,7 +30,8 @@ defmodule Firmowid.Assistant.ToolsTest do
   @writes ~w(skip_transaction_for_matching create_expected_transaction update_expected_transaction
              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
-             revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email)a
+             revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
+             remove_costs_from_inbox restore_costs_to_inbox)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
                     copy_sales_invoice_to_draft send_sales_invoice_email)a
@@ -176,6 +177,43 @@ defmodule Firmowid.Assistant.ToolsTest do
 
     assert {:error, _reason} = run(scope, :skip_cost_invoice, %{"id" => invoice.id})
     refute Invoicing.get_cost_invoice!(invoice.id, scope: scope).skip_invoicing
+  end
+
+  test "overdue costs leave the inbox and come back, without a change to the invoices", %{
+    scope: scope
+  } do
+    late =
+      seed_cost_invoice(scope, %{invoice_identifier: "FV/LATE", payment_method: :bank_transfer})
+
+    kept =
+      seed_cost_invoice(scope, %{invoice_identifier: "FV/KEPT", payment_method: :bank_transfer})
+
+    status = cost_status(late, scope)
+
+    assert %{"FV/LATE" => ref, "FV/KEPT" => kept_ref} = overdue_costs(scope, :waiting)
+    assert overdue_costs(scope, :removed) == %{}
+
+    remove = %{"input" => %{"refs" => [ref, ref, "00000000"], "explanation" => "Stare koszty."}}
+    assert {:ok, result} = run(scope, :remove_costs_from_inbox, remove)
+    assert %{"removed" => 1, "left_as_is" => ["00000000"]} = Jason.decode!(result)
+    assert overdue_costs(scope, :waiting) == %{"FV/KEPT" => kept_ref}
+    assert overdue_costs(scope, :removed) == %{"FV/LATE" => ref}
+    assert cost_status(late, scope) == status
+
+    # One put aside until a day was not removed, so it is not restored either.
+    Core.snooze_inbox_item!("overdue-cost-#{kept.id}", 7, scope: scope)
+    restore = %{"input" => %{"refs" => [ref, kept_ref]}}
+    assert {:ok, result} = run(scope, :restore_costs_to_inbox, restore)
+    assert %{"restored" => 1, "left_as_is" => [^kept_ref]} = Jason.decode!(result)
+    assert overdue_costs(scope, :waiting) == %{"FV/LATE" => ref}
+
+    # Another company neither sees the cost nor removes it.
+    other = admin_fixture(%{plan: :przedsiebiorca})
+    other_scope = Scope.new!(other, other.member.organization_id)
+    assert overdue_costs(other_scope, :waiting) == %{}
+    assert {:ok, result} = run(other_scope, :remove_costs_from_inbox, remove)
+    assert %{"removed" => 0} = Jason.decode!(result)
+    assert overdue_costs(scope, :waiting) == %{"FV/LATE" => ref}
   end
 
   test "an administrator deletes a cost invoice from a file, but not one from KSeF", %{
@@ -688,6 +726,13 @@ defmodule Firmowid.Assistant.ToolsTest do
 
   defp status(transaction, scope) do
     Finances.get_transaction!(transaction.id, scope: scope, load: [:reconciliation_status]).reconciliation_status
+  end
+
+  defp overdue_costs(scope, state) do
+    {:ok, result} =
+      run(scope, :list_inbox_overdue_costs, %{"input" => %{"state" => to_string(state)}})
+
+    result |> Jason.decode!() |> Map.new(&{&1["number"], &1["ref"]})
   end
 
   defp cost_status(invoice, scope) do

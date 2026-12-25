@@ -61,7 +61,8 @@ defmodule Firmowid.Assistant.Prompt do
     Brak wyników wśród przelewów oczekujących na rozliczenie nie oznacza, że przelew nie istnieje:
     w razie potrzeby uwzględnij również przelewy dopasowane i pominięte.
     Możesz wyświetlać zapisane faktury, przygotowywać faktury i pro formy do wystawienia, proponować dopasowania,
-    pomijać przelewy i faktury w dopasowaniach i je przywracać, usuwać faktury kosztowe wczytane
+    pomijać przelewy i faktury w dopasowaniach i je przywracać, usuwać ze skrzynki stare koszty po
+    terminie i je tam przywracać, usuwać faktury kosztowe wczytane
     z pliku i szkice faktur sprzedażowych, zapisywać kopię faktury jako nowy szkic, podawać i wyłączać link do faktury dla klienta,
     wysyłać wystawioną fakturę e-mailem do nabywcy, dodawać,
     zmieniać i usuwać oczekiwane płatności oraz przypisywać płatności do faktur i usuwać te

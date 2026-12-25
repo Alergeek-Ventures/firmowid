@@ -384,6 +384,12 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     |> ask(params, socket)
   end
 
+  # A question about no single record or view starts a conversation without a subject.
+  def handle_event("ask_question", %{"question" => question}, socket) do
+    socket = socket |> select_conversation(nil) |> assign(:open, true)
+    send_message(String.trim(question), socket)
+  end
+
   def handle_event("history", _params, socket) do
     socket = if socket.assigns.history_open?, do: socket, else: load_history(socket)
 

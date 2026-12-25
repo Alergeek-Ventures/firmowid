@@ -180,10 +180,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     {:ok, normalized} = Tools.extract(%{tool_calls: calls, tool_results: results})
     results_by_id = Map.new(normalized.tool_results, &{&1.id, &1})
 
-    text =
-      parts
-      |> Enum.filter(&(&1["type"] == "text"))
-      |> Enum.map_join("\n\n", & &1["text"])
+    text = parts |> Enum.map(&said/1) |> Enum.reject(&is_nil/1) |> Enum.join("\n\n")
 
     tools =
       Enum.map(normalized.tool_calls, fn call ->
@@ -219,6 +216,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       invites: for(%{name: @invite_tool, status: :done} = tool <- tools, do: tool.id)
     }
   end
+
+  # What the assistant tells the user, also when a proposed change carries it.
+  defp said(%{"type" => "text", "text" => text}), do: text
+
+  defp said(%{"type" => "tool_call", "name" => "remove_costs_from_inbox", "arguments" => arguments}) do
+    case decode_content(arguments) do
+      %{"input" => %{"explanation" => explanation}} when is_binary(explanation) -> explanation
+      _malformed -> nil
+    end
+  end
+
+  defp said(_part), do: nil
 
   @doc """
   Returns the invoice, correction and pro forma previews the transcript shows as invoice cards, keyed by
@@ -958,6 +967,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("skip_cost_invoice"), do: gettext("Skip the cost invoice in matching")
   defp tool_label("restore_cost_invoice"), do: gettext("Restore the skipped cost invoice")
   defp tool_label("delete_cost_invoice"), do: gettext("Delete the cost invoice")
+  defp tool_label("list_inbox_overdue_costs"), do: gettext("Check overdue costs in the inbox")
+  defp tool_label("remove_costs_from_inbox"), do: gettext("Remove overdue costs from the inbox")
+  defp tool_label("restore_costs_to_inbox"), do: gettext("Bring the costs back to the inbox")
   defp tool_label("skip_sales_invoice"), do: gettext("Skip the sales invoice in matching")
   defp tool_label("restore_sales_invoice"), do: gettext("Restore the skipped sales invoice")
   defp tool_label("delete_sales_invoice_draft"), do: gettext("Delete the invoice draft")

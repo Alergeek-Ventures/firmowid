@@ -88,6 +88,10 @@ defmodule Firmowid.AiTools do
     :skip_cost_invoice,
     :restore_cost_invoice,
     :delete_cost_invoice,
+    # The list gives the refs the other two take, and only the assistant speaks of the inbox.
+    :list_inbox_overdue_costs,
+    :remove_costs_from_inbox,
+    :restore_costs_to_inbox,
     :add_cost_invoice_from_attachment,
     :skip_sales_invoice,
     :restore_sales_invoice,

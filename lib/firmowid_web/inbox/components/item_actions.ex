@@ -214,6 +214,10 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
   defp hide_for_good_note(%{id: "overdue-" <> _id}),
     do: gettext("It will not come back to the inbox, even if the invoice is still overdue.")
 
+  # A new offer for the next ones (see `Books.arrived_late_offer/2`).
+  defp hide_for_good_note(%{id: "arrived-late-" <> _day}),
+    do: gettext("It will come back only when more such costs arrive.")
+
   defp hide_for_good_note(_item), do: gettext("It will not come back to the inbox.")
 
   defp show_snooze_sheet(id) do
