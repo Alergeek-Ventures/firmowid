@@ -607,6 +607,8 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
 
       {:ok, view, _html} = live(conn, ~p"/ustawienia/integracje/asystenci-ai")
       assert has_element?(view, "#connected-app-#{consent.id} input[type=checkbox][checked]")
+      # A page left open must not undo the setting when it reconnects.
+      assert has_element?(view, "#connected-app-#{consent.id}-access[phx-auto-recover=ignore]")
     end
 
     test "confirming disconnects the app, revokes its token and names it in one toast", %{
