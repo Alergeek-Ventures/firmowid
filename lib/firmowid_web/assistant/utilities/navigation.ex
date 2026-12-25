@@ -6,7 +6,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Navigation do
   alias Firmowid.Billing.PlanCatalog
 
   @doc "Whether the organization's billing plan includes the assistant; the places that start a conversation render only then."
-  @spec available?(%{billing_plan: PlanCatalog.plan()}) :: boolean()
+  @spec available?(%{:billing_plan => PlanCatalog.plan(), optional(atom()) => term()}) ::
+          boolean()
   def available?(%{billing_plan: plan}), do: PlanCatalog.includes?(plan, :assistant)
 
   @doc "The full-screen assistant page with the conversation list."
