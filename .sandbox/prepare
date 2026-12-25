@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Installs and builds what a new cloud sandbox starts with. AV's host runs this after every push to main,
+# in the checkout it left the last time, and each new session gets a copy of the result (infrastructure,
+# "Prepared checkouts"). It has no secrets and starts no services: `mix setup` or `wt hook pre-start` in
+# the sandbox still fetches the translations and sets up the database.
+set -euo pipefail
+
+# shellcheck disable=SC2016 # expanded inside devenv
+exec devenv shell -- bash -euo pipefail -c '
+  mix local.rebar --force --if-missing
+  mix deps.get
+  mix deps.clean --unused
+  # npm ci reinstalls everything, so it runs only when something it depends on changed: its postinstall
+  # patches a Mix dependency, and native modules are built for the Node of devenv.
+  installed=assets/node_modules/.prepared-from
+  sources=$(git ls-files --stage assets/package.json assets/package-lock.json assets/patches mix.lock devenv.lock devenv.nix | sha256sum)
+  if [ "$(cat "$installed" 2> /dev/null)" != "$sources" ]; then
+    npm ci --prefix assets
+    printf "%s\n" "$sources" > "$installed"
+  fi
+  mix localize.setup
+  mix compile
+  MIX_ENV=test mix compile
+'
