@@ -407,6 +407,8 @@ defmodule Firmowid.Seeds.MonthM1 do
         seller: "OVH Cloud Sp. z o.o.",
         seller_display_name: "OVH Cloud",
         seller_address: "ul. Swobodna 1, 50-088 Wrocław",
+        seller_nip: "1234563218",
+        account_number: "PL50102013300000210201234567",
         sale_date: sale_date,
         issue_date: issue_date,
         due_date: due_date,

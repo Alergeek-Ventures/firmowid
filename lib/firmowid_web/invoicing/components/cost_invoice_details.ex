@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   alias Firmowid.Ksef
   alias Firmowid.LocalDate
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
+  alias FirmowidWeb.Invoicing.Components.BankTransferModal
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoiceDownloadModal
   alias FirmowidWeb.Invoicing.Components.InvoicePage
@@ -56,6 +57,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   attr :invoice, CostInvoice, required: true
   attr :potential_transactions, :list, default: []
+
+  attr :previous_account_invoice, :any,
+    default: nil,
+    doc: "The seller's previous invoice, when this one gives an account the earlier ones do not."
+
   attr :current_user, :map, required: true
   attr :return_to, :string, default: nil
   attr :scope, :map, required: true
@@ -317,6 +323,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           <.payment_panel
             invoice={@invoice}
             potential_transactions={@potential_transactions}
+            previous_account_invoice={@previous_account_invoice}
             can_write={@can_write_invoicing?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
@@ -363,6 +370,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   attr :invoice, CostInvoice, required: true
   attr :potential_transactions, :list, required: true
+  attr :previous_account_invoice, :any, required: true
   attr :can_write, :boolean, required: true
   attr :assistant?, :boolean, required: true
 
@@ -428,6 +436,19 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       title={if(refund?(@invoice), do: gettext("Expected refund"), else: gettext("Match payment"))}
     >
       <:action><.transfer_details invoice={@invoice} /></:action>
+      <.alert
+        :if={@previous_account_invoice && to_transfer?(@invoice)}
+        id="new-seller-account"
+        tone="danger"
+        title={gettext("New account number for this seller")}
+      >
+        {gettext(
+          "This invoice gives account %{account}. The previous one, from %{date}, gave %{previous}. Before you pay, confirm the change with the seller using contact details you already have.",
+          account: BankTransferModal.group_account(@invoice.effective_account_number),
+          date: @previous_account_invoice.issue_date,
+          previous: BankTransferModal.group_account(@previous_account_invoice.account_number)
+        )}
+      </.alert>
       <InvoicePage.panel_text>
         <%= cond do %>
           <% refund?(@invoice) -> %>
@@ -485,7 +506,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     <.live_component
       :if={Money.negative?(@invoice.effective_amount)}
       id="bank-transfer-modal"
-      module={FirmowidWeb.Invoicing.Components.BankTransferModal}
+      module={BankTransferModal}
       invoice={@invoice}
     />
     """
@@ -520,6 +541,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   # A cost invoice with a positive amount is a correction the seller refunds.
   defp refund?(invoice), do: Money.positive?(invoice.effective_amount)
+
+  # An invoice may name an account although it is paid by card or in cash.
+  defp to_transfer?(invoice) do
+    Money.negative?(invoice.effective_amount) and
+      invoice.effective_payment_method in [nil, :bank_transfer, :transfer]
+  end
 
   defp open?(invoice), do: not invoice.skip_invoicing and invoice.transactions == []
 

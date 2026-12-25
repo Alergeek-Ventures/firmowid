@@ -341,9 +341,12 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
 
   defp amount_number(amount), do: amount |> Money.to_string!(currency_symbol: "") |> String.trim()
 
-  # Banks print an account number in groups of four, a bare Polish NRB after its two
-  # check digits: "61 1090 1014 …". The copy button keeps it as stored.
-  defp group_account(account) do
+  @doc """
+  Writes an account number as banks print it: in groups of four, a bare Polish NRB after its
+  two check digits ("61 1090 1014 …"). The copy button keeps it as stored.
+  """
+  @spec group_account(String.t()) :: String.t()
+  def group_account(account) do
     compact = String.replace(account, ~r/[\s-]/u, "")
 
     case Regex.run(~r/^(\d{2})(\d{24})$/, compact) do

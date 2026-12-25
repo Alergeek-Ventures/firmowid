@@ -155,19 +155,78 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     assert updated_invoice.internal_note == "Notatka zespołu"
   end
 
-  defp cost_invoice_fixture!(admin) do
-    Ash.Seed.seed!(CostInvoice, %{
-      seller: "Supplier Sp. z o.o.",
-      seller_display_name: "Supplier Sp. z o.o.",
-      invoice_identifier: "CI/SHOW/#{System.unique_integer([:positive])}",
-      description: "Cost invoice show test",
-      sale_date: ~D[2026-01-10],
-      issue_date: ~D[2026-01-10],
-      due_date: ~D[2026-01-24],
-      amount: Money.new!("PLN", Decimal.new("-100.00")),
-      skip_invoicing: false,
-      organization_id: admin.member.organization_id
-    })
+  describe "a new account of a known seller" do
+    @known_account "61109010140000071219812874"
+    @other_account "27114020040000300201355387"
+
+    test "is announced with the account and date of the previous invoice", %{conn: conn} do
+      admin = admin_fixture()
+      seller_invoice!(admin, ~D[2025-11-10], "PL27 1140 2004 0000 3002 0135 5387")
+      seller_invoice!(admin, ~D[2025-12-10], @known_account, seller_nip: "PL 123-456-32-18")
+      invoice = seller_invoice!(admin, ~D[2026-01-10], "50102013300000210201234567")
+
+      {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+
+      notice = view |> element("#new-seller-account") |> render()
+      assert notice =~ "50 1020 1330 0000 2102 0123 4567"
+      assert notice =~ "61 1090 1014 0000 0712 1981 2874"
+      assert notice =~ "2025-12-10"
+    end
+
+    test "says nothing when there is nothing to compare or nothing new", %{conn: conn} do
+      admin = admin_fixture()
+      foreign_admin = admin_fixture()
+      conn = log_in_user(conn, admin)
+
+      seller_invoice!(foreign_admin, ~D[2025-10-10], @other_account)
+      first = seller_invoice!(admin, ~D[2025-11-10], @known_account)
+      same = seller_invoice!(admin, ~D[2025-12-10], "PL61 1090 1014 0000 0712 1981 2874")
+      seller_invoice!(admin, ~D[2025-12-15], @other_account)
+      returning = seller_invoice!(admin, ~D[2026-01-10], @known_account)
+
+      settled =
+        seller_invoice!(admin, ~D[2026-01-15], "50102013300000210201234567", skip_invoicing: true)
+
+      by_card =
+        seller_invoice!(admin, ~D[2026-01-16], "37114020040000000012345678", payment_method: :card)
+
+      for invoice <- [first, same, returning, settled, by_card] do
+        {:ok, view, _html} = live(conn, ~p"/kosztowe/#{invoice.id}")
+        refute has_element?(view, "#new-seller-account")
+      end
+    end
+
+    defp seller_invoice!(admin, issue_date, account_number, overrides \\ []) do
+      cost_invoice_fixture!(
+        admin,
+        Enum.into(overrides, %{
+          seller_nip: "1234563218",
+          issue_date: issue_date,
+          account_number: account_number
+        })
+      )
+    end
+  end
+
+  defp cost_invoice_fixture!(admin, overrides \\ %{}) do
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(
+        %{
+          seller: "Supplier Sp. z o.o.",
+          seller_display_name: "Supplier Sp. z o.o.",
+          invoice_identifier: "CI/SHOW/#{System.unique_integer([:positive])}",
+          description: "Cost invoice show test",
+          sale_date: ~D[2026-01-10],
+          issue_date: ~D[2026-01-10],
+          due_date: ~D[2026-01-24],
+          amount: Money.new!("PLN", Decimal.new("-100.00")),
+          skip_invoicing: false,
+          organization_id: admin.member.organization_id
+        },
+        overrides
+      )
+    )
   end
 
   defp matching_transaction_fixture!(admin, invoice) do
