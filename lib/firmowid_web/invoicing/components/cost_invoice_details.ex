@@ -74,11 +74,13 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       |> gettext(number: "__NUMBER__")
       |> String.split("__NUMBER__", parts: 2)
 
+    # Under names of their own: LiveView would not send a change to a value the socket holds already.
     assigns =
       assign(assigns,
         delete_before: delete_before,
         delete_after: delete_after,
-        account_change: if(to_transfer?(assigns.invoice), do: assigns.account_change)
+        announced_change: if(to_transfer?(assigns.invoice), do: assigns.account_change),
+        copied_change: if(open?(assigns.invoice), do: assigns.account_change)
       )
 
     ~H"""
@@ -188,7 +190,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             <div class="flex flex-wrap gap-2">
               <.status_badge invoice={@invoice} />
               <InvoicePage.status_badge
-                :if={@account_change}
+                :if={@announced_change}
                 id="invoice-account-badge"
                 tone="danger"
               >
@@ -338,7 +340,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           <.payment_panel
             invoice={@invoice}
             potential_transactions={@potential_transactions}
-            account_change={@account_change}
+            announced_change={@announced_change}
+            copied_change={@copied_change}
             can_write={@can_write_invoicing?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
@@ -385,7 +388,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   attr :invoice, CostInvoice, required: true
   attr :potential_transactions, :list, required: true
-  attr :account_change, :any, required: true
+  attr :announced_change, :any, required: true
+
+  attr :copied_change, :any,
+    required: true,
+    doc: "also set for an invoice paid by card or in cash, whose account can still be copied"
+
   attr :can_write, :boolean, required: true
   attr :assistant?, :boolean, required: true
 
@@ -451,12 +459,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       title={if(refund?(@invoice), do: gettext("Expected refund"), else: gettext("Match payment"))}
     >
       <:action>
-        <.transfer_details invoice={@invoice} account_change={@account_change} />
+        <.transfer_details invoice={@invoice} account_change={@copied_change} />
       </:action>
       <.seller_account_warning
-        :if={@account_change}
+        :if={@announced_change}
         id="new-seller-account"
-        change={@account_change}
+        change={@announced_change}
         read_from_document?={@invoice.invoice_source == "document"}
       />
       <InvoicePage.panel_text>

@@ -29,7 +29,8 @@ defmodule FirmowidWeb.Invoicing.Components.SellerAccountWarning do
       tone="danger"
       title={gettext("Different account number than on earlier invoices")}
     >
-      <div class="flex flex-col gap-3">
+      <%!-- On a phone the text starts under the icon, so a Polish number keeps to one line at 360px. --%>
+      <div class="flex flex-col gap-3 max-sm:-ml-8">
         <p :if={@change.unpaid_since}>
           {gettext(
             "This account number first appeared for this seller on the invoice from %{date}, which has not been paid yet.",
@@ -39,10 +40,10 @@ defmodule FirmowidWeb.Invoicing.Components.SellerAccountWarning do
         <dl class="flex flex-col gap-2">
           <div :for={row <- @rows}>
             <dt>{row.label}</dt>
-            <dd class="font-mono text-xs whitespace-nowrap">
+            <dd class="flex flex-wrap gap-x-[1ch] font-mono text-xs">
               <span
                 :for={{group, differs?} <- row.groups}
-                class={["not-last:mr-[1ch]", differs? && "font-semibold"]}
+                class={[differs? && "font-semibold"]}
                 phx-no-format
               >{group}</span>
             </dd>

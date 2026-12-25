@@ -89,7 +89,7 @@ defmodule Firmowid.Invoicing.SellerAccount do
   defp history([], _scope), do: %{}
 
   # The list action sorts by issue date, newest first; the id settles invoices of one day.
-  # Corrections are rows of their own.
+  # Corrections are rows of their own, settled with the invoice they correct.
   defp history(compared, scope) do
     nips =
       for {_invoice, nip, _account} <- compared,
@@ -113,7 +113,10 @@ defmodule Firmowid.Invoicing.SellerAccount do
     |> Ash.Query.calculate(
       :settled?,
       :boolean,
-      expr(skip_invoicing or exists(transactions, true))
+      expr(
+        skip_invoicing or exists(transactions, true) or
+          exists(original_invoice, skip_invoicing or exists(transactions, true))
+      )
     )
     |> then(&CostInvoice.list!(query: &1, scope: scope))
     |> Enum.filter(&AccountNumber.key(&1.account_number))

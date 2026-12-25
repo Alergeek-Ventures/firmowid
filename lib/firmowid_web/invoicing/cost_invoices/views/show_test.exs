@@ -180,6 +180,19 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
       end
     end
 
+    test "comes back with its badge when a skipped invoice waits for payment again", %{conn: conn} do
+      admin = admin_fixture()
+      seller_invoice!(admin, ~D[2025-12-10], @known_account)
+      invoice = seller_invoice!(admin, ~D[2026-01-10], @other_account)
+      {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+
+      for shown? <- [true, false, true] do
+        assert has_element?(view, "#new-seller-account") == shown?
+        assert has_element?(view, "#invoice-account-badge") == shown?
+        render_click(view, "toggle-invoicing")
+      end
+    end
+
     test "says nothing when there is nothing to compare or nothing new", %{conn: conn} do
       admin = admin_fixture()
       foreign_admin = admin_fixture()
@@ -189,7 +202,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
       first = seller_invoice!(admin, ~D[2025-11-10], @known_account)
       same = seller_invoice!(admin, ~D[2025-12-10], "PL61 1090 1014 0000 0712 1981 2874")
       seller_invoice!(admin, ~D[2025-12-15], @other_account)
-      returning = seller_invoice!(admin, ~D[2026-01-10], @known_account)
+      returning = seller_invoice!(admin, ~D[2026-01-05], @known_account)
 
       settled =
         seller_invoice!(admin, ~D[2026-01-15], "50102013300000210201234567", skip_invoicing: true)
