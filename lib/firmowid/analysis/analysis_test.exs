@@ -5,6 +5,9 @@ defmodule Firmowid.Analysis.AnalysisTest do
   import Firmowid.AccountsFixtures
 
   alias Firmowid.Analysis
+  alias Firmowid.Analysis.EntityTag
+  alias Firmowid.Analysis.Entry
+  alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
@@ -53,6 +56,42 @@ defmodule Firmowid.Analysis.AnalysisTest do
 
     assert Decimal.equal?(march.totals.total_income, Decimal.new("73.80"))
     assert Decimal.equal?(march.totals.total_expenses, Decimal.new("0"))
+  end
+
+  test "the entry list splits a negative standalone correction with the sign of the totals" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+    project = TagDefinition.create_category!(%{name: "Sklep", overhead: false}, scope: scope)
+
+    correction =
+      seed_sales_invoice!(organization_id, "KZ/1/2026", Decimal.new("-40"), :kor, skip_invoicing: true)
+
+    EntityTag.set_entity_project_tags!(
+      %{
+        entity_type: :sales_invoice,
+        resource_id: correction.id,
+        tag_definition_ids: [project.id]
+      },
+      scope: scope
+    )
+
+    # The dashboard filtered to the project lowers its income.
+    summary =
+      Analysis.get_organization_yearly_totals(
+        2026,
+        [tag_filters: [{:project, project.id}]],
+        scope
+      )
+
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+    assert Decimal.equal?(march.totals.total_income, Decimal.new("-49.20"))
+
+    assert %{entries: [entry]} = Entry.list!(~D[2026-03-01], ~D[2026-03-31], scope: scope)
+    assert Decimal.equal?(entry.amount_pln, Decimal.new("-49.20"))
+
+    assert [%{kind: :project, name: "Sklep", amount_pln: allocated}] = entry.allocation
+    assert Decimal.equal?(allocated, Decimal.new("-49.20"))
   end
 
   test "a negative VAT invoice counts as a positive amount, as before" do

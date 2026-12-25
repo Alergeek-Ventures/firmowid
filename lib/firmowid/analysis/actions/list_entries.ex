@@ -144,13 +144,16 @@ defmodule Firmowid.Analysis.Actions.ListEntries do
 
   # The same cent allocation as the totals, so per-project sums match the dashboard.
   defp allocation(review, tags) do
+    # The shares are positive and take the entry's sign: a standalone correction can lower income.
+    negative? = review |> signed() |> Decimal.negative?()
+
     review.amount
     |> CategoryTotals.split(tags)
     |> Enum.map(fn share ->
       %{
         kind: kind(share.key),
         name: share.name,
-        amount_pln: signed(%{side: review.side, amount: share.amount})
+        amount_pln: if(negative?, do: Decimal.negate(share.amount), else: share.amount)
       }
     end)
   end
