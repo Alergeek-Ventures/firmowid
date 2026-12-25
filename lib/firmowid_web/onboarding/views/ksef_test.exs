@@ -297,7 +297,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
           })
 
         # KSeF has not finished the authentication: the connection waits.
-        "/auth/ref" ->
+        "/auth/rev2/ref" ->
           Req.Test.json(conn, %{"status" => %{"code" => 100}})
       end
     end)
@@ -604,7 +604,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
             "authenticationToken" => %{"token" => "temporary"}
           })
 
-        "/auth/ref" ->
+        "/auth/rev2/ref" ->
           Req.Test.json(conn, %{"status" => %{"code" => 200}})
 
         "/auth/token/redeem" ->

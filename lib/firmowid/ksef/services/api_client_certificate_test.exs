@@ -77,7 +77,7 @@ defmodule Firmowid.Ksef.Services.ApiClientCertificateTest do
             "authenticationToken" => %{"token" => "temporary-token"}
           })
 
-        "/auth/timeout-ref" ->
+        "/auth/rev2/timeout-ref" ->
           Req.Test.json(conn, %{"status" => %{"code" => 100}})
 
         path ->
@@ -127,7 +127,7 @@ defmodule Firmowid.Ksef.Services.ApiClientCertificateTest do
           "authenticationToken" => %{"token" => "temporary-token"}
         })
 
-      "/auth/authentication-ref" ->
+      "/auth/rev2/authentication-ref" ->
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer temporary-token"]
 
         status = Agent.get_and_update(status_counter, fn count -> {count, count + 1} end)

@@ -571,7 +571,7 @@ defmodule Firmowid.Core.OnboardingDraftConnectionsTest do
             "authenticationToken" => %{"token" => "temporary"}
           })
 
-        "/auth/ref" ->
+        "/auth/rev2/ref" ->
           Req.Test.json(conn, %{"status" => %{"code" => 200}})
 
         "/auth/token/redeem" ->

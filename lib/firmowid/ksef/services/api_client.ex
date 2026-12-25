@@ -274,7 +274,7 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   @spec fetch_auth_status(String.t(), String.t()) ::
           :pending | :success | {:error, term()}
   def fetch_auth_status(reference_number, authentication_token) do
-    case Req.get(request(authentication_token), url: "/auth/#{reference_number}") do
+    case Req.get(request(authentication_token), url: "/auth/rev2/#{reference_number}") do
       {:ok, %{status: 200, body: %{"status" => %{"code" => 100}}}} ->
         :pending
 
