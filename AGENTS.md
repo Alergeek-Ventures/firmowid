@@ -266,6 +266,11 @@ Before pushing, run `mix check`; it checks only what the change touches,
 and `mix check --all` checks everything. CI runs every check on all files, so
 after pushing, watch the CI run and fix what it reports.
 
+A new security advisory for a dependency fails only a change that touches the
+dependency files; on every other change CI shows a warning. When you see it, check
+for an open pull request that updates the dependency, and open one if there is
+none.
+
 ## Guides, feature and help pages
 
 The pages under `/poradnik`, `/funkcje` and `/pomoc` are Markdown files in

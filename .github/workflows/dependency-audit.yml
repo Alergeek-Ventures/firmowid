@@ -1,0 +1,75 @@
+name: Dependency audit
+
+# Reports security advisories against the versions on main. ci.yml fails a change on them only
+# when it touches the dependency files. Hex findings also open an alert in the repository's
+# Security tab, which closes when the dependency is updated.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit main's dependencies
+    # Needs neither devenv nor a build cache, so it does not take a self-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the pinned versions
+        id: versions
+        run: |
+          set -euo pipefail
+          elixir=$(awk '$1 == "elixir" { sub(/-otp-.*/, "", $2); print $2 }' .tool-versions)
+          otp=$(awk '$1 == "erlang" { print $2 }' .tool-versions)
+          hex=$(sed -n 's/^ *hex-version = "\(.*\)";$/\1/p' devenv.nix)
+          test -n "$elixir" && test -n "$otp" && test -n "$hex"
+          printf '%s\n' "elixir=$elixir" "otp=$otp" "hex=$hex" >> "$GITHUB_OUTPUT"
+
+      - name: Setup BEAM
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ steps.versions.outputs.elixir }}
+          otp-version: ${{ steps.versions.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      # npm links to packages under deps/, so the Hex packages come first.
+      - name: Fetch dependencies
+        env:
+          HEX_VERSION: ${{ steps.versions.outputs.hex }}
+        run: |
+          set -euo pipefail
+          mix local.hex "$HEX_VERSION" --force
+          mix local.rebar --force
+          mix deps.get
+          npm ci --prefix assets --ignore-scripts
+
+      - name: Audit Hex dependencies
+        run: mix hex.audit --format sarif --output hex-audit.sarif
+
+      - name: Audit npm dependencies
+        if: ${{ !cancelled() }}
+        run: npm run audit:check --prefix assets
+
+      - name: Upload the Hex findings to code scanning
+        if: ${{ !cancelled() && hashFiles('hex-audit.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: hex-audit.sarif
+          category: hex-audit

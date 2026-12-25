@@ -48,6 +48,9 @@ jobs:
   # assets/patches). Source layers below them change with almost every commit and the
   # merge queue rebuilds them anyway. When the compare cannot tell (API trouble, a first
   # push, more than 300 files) the push takes the full path and rebuilds, as before.
+  #
+  # The dependencies output says whether the change touches what the advisory audits read. A
+  # new advisory is about the versions main already has, so it fails only such a change.
   changes:
     name: Detect content-only changes
     runs-on: linux-secure-small-x64
@@ -55,6 +58,7 @@ jobs:
     outputs:
       content-only: ${{ steps.changes.outputs.content-only }}
       docker-cache: ${{ steps.changes.outputs.docker-cache }}
+      dependencies: ${{ steps.changes.outputs.dependencies }}
     steps:
       - name: Compare changed files with the content paths
         id: changes
@@ -81,6 +85,12 @@ jobs:
             echo "docker-cache=true" >> "$GITHUB_OUTPUT"
           else
             echo "docker-cache=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$known" = false ] || [ "$files" = "too-many" ] || \
+            grep -Eq '^(mix\.(exs|lock)|assets/(package(-lock)?\.json|audit-ci\.jsonc|\.npmrc))$' <<< "$files"; then
+            echo "dependencies=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dependencies=false" >> "$GITHUB_OUTPUT"
           fi
 
   translations:
@@ -632,13 +642,29 @@ jobs:
         run: mix depscheck
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
+      # An advisory published today is about versions main and production already have: it fails
+      # a change to the dependency files, and is a warning on any other change.
+      # dependency-audit.yml reports it for main.
       - name: Audit Hex dependencies
+        id: hex_audit
         run: mix hex.audit
+        continue-on-error: ${{ needs.changes.outputs.dependencies == 'false' }}
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
       - name: Audit npm dependencies
+        id: npm_audit
         run: mix assets.audit
+        continue-on-error: ${{ needs.changes.outputs.dependencies == 'false' }}
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.npm.outcome == 'success' }}
+
+      - name: Warn about an advisory this change did not bring
+        if: >-
+          ${{ !cancelled() && needs.changes.outputs.dependencies == 'false' &&
+              (steps.hex_audit.outcome == 'failure' || steps.npm_audit.outcome == 'failure') }}
+        run: >-
+          echo "::warning title=Dependency audit failed::The audit steps of this job name the package.
+          The change does not touch the dependency files, so this does not fail it. If no open
+          pull request updates the package, open one."
 
       - name: Check npm dependency licenses
         run: mix assets.licenses
