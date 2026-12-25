@@ -259,7 +259,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
           <li class="flex items-start gap-3">
             <Lucideicons.circle_check_big class="size-5 shrink-0" aria-hidden="true" />
             <span class="text-base text-grey-200 sm:text-lg">
-              {gettext("It learns from your decisions - you confirm a counterparty's category once")}
+              {gettext("Costs and working time assigned to projects")}
             </span>
           </li>
           <li class="flex items-start gap-3">

@@ -3836,12 +3836,6 @@ msgstr ""
 msgid "COO · Alergeek Ventures"
 msgstr ""
 
-#: lib/firmowid_web/auth/views/registration.ex
-#: lib/firmowid_web/onboarding/views/account.ex
-#, elixir-autogen, elixir-format
-msgid "Calculate the profitability of 3 projects for free. No card, no contract."
-msgstr ""
-
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
 msgid "Can I add invoices from outside KSeF?"
@@ -6013,6 +6007,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Costs"
+msgstr ""
+
+#: lib/firmowid_web/auth/components/auth_page.ex
+#, elixir-autogen, elixir-format
+msgid "Costs and working time assigned to projects"
 msgstr ""
 
 #: lib/firmowid/core/chatgpt_plugin_email.ex
@@ -11456,11 +11455,6 @@ msgstr ""
 msgid "It is unclear whether the buyer is a private person or a business. Correct the buyer's details, or issue the invoice in KSeF."
 msgstr ""
 
-#: lib/firmowid_web/auth/components/auth_page.ex
-#, elixir-autogen, elixir-format
-msgid "It learns from your decisions - you confirm a counterparty's category once"
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "It makes available to the Customer the information needed to demonstrate compliance with Article 28 GDPR."
@@ -12368,12 +12362,6 @@ msgstr ""
 
 #: lib/firmowid_web/auth/views/login.ex
 #, elixir-autogen, elixir-format
-msgid "Log in with a password"
-msgstr ""
-
-#: lib/firmowid_web/onboarding/views/account.ex
-#, elixir-autogen, elixir-format
-msgctxt "registration"
 msgid "Log in with a password"
 msgstr ""
 

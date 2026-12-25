@@ -349,8 +349,6 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   defp title(:code), do: pgettext("registration", "Enter the code from the email.")
   defp title(nil), do: ""
 
-  defp lead(:account, _email), do: gettext("Calculate the profitability of 3 projects for free. No card, no contract.")
-
   defp lead(:email, _email), do: pgettext("registration", "Enter the address we should send the login code to.")
 
   defp lead(:code, email), do: pgettext("registration", "We've sent a code to %{email}.", email: email)
@@ -391,7 +389,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
           >
             <span class="flex items-center gap-1.5 text-grey-600">
               <Lucideicons.lock class="size-5" aria-hidden="true" />
-              {pgettext("registration", "Log in with a password")}
+              {pgettext("registration", "Set a password")}
             </span>
           </.link>
         </div>
@@ -495,7 +493,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
             label={gettext("Password")}
             value=""
             placeholder={gettext("Minimum 8 characters")}
-            autocomplete="current-password"
+            autocomplete="new-password"
             invalid={@password_error != nil}
             input_class="pr-10"
           />
