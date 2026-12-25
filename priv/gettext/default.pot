@@ -2112,6 +2112,11 @@ msgstr ""
 msgid "After saving, Firmowid recalculates the expected tax and ZUS payments from these settings."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "After that you need a certificate to issue invoices"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "After the Agreement ends, the Service Provider deletes the entrusted data within the time limits set in the Terms of Service, unless the law requires it to be kept longer. Before deletion the Customer may download the data under §21 of the Terms of Service."
@@ -7297,6 +7302,11 @@ msgstr ""
 msgid "Disconnect %{app}?"
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Disconnect KSeF, then connect it again with a Trusted Profile. Until then you cannot send invoices to KSeF."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Disconnect Stripe?"
@@ -9158,6 +9168,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid suggests %{category}. Keep it?"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid supports the KSeF token until %{date}"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
@@ -18883,6 +18898,11 @@ msgstr ""
 msgid "Sure matches are linked automatically; you approve or skip the rest in the Inbox."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "Switch to a certificate"
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Switch to the %{plan} plan"
@@ -19692,8 +19712,10 @@ msgstr ""
 msgid "The VAT white list shows the company as an active VAT payer, but here it is not set as one."
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "The access has expired"
 msgstr ""

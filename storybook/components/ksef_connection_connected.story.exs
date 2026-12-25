@@ -38,6 +38,16 @@ defmodule Storybook.Components.KsefConnectionConnected do
         id: :inline,
         description: "Etykiety przy wartościach",
         attributes: Map.merge(@fixed, %{ksef_auth_status: :idle, details: :inline})
+      },
+      %Variation{
+        id: :expired,
+        description: "Dostęp wygasł",
+        attributes:
+          Map.merge(@fixed, %{
+            ksef_auth_status: :idle,
+            details: :inline,
+            ksef_credential: {:eval, ~s|%{auth_type: :token, expires_on: ~D[2026-01-01]}|}
+          })
       }
     ]
   end

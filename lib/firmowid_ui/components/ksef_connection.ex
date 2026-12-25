@@ -8,6 +8,7 @@ defmodule FirmowidUI.Components.KsefConnection do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias FirmowidUI.Ksef.Connection
   alias Phoenix.LiveView.Rendered
 
   @doc "Renders KSeF connection content; the interface supplies its section or widget shell."
@@ -37,21 +38,34 @@ defmodule FirmowidUI.Components.KsefConnection do
     doc: "`:split` centers the status labels in a narrow shell; `:inline` puts them next to their values."
 
   def ksef_connection(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :expired?,
+        assigns.ksef_auth_status != :refreshing and Connection.expired?(assigns.ksef_credential)
+      )
+
     ~H"""
     <div class="space-y-4">
       <%= if @ksef_credential do %>
         <div class="flex flex-col gap-2">
           <.detail_row layout={@details} label={gettext("Status")}>
-            <%= if @ksef_auth_status == :refreshing do %>
-              <span class="inline-flex items-center gap-2">
-                <span>{gettext("KSeF certificate is being renewed")}</span>
-                <.icon name="hero-arrow-path" class="size-5 text-grey-700 motion-safe:animate-spin" />
-              </span>
-            <% else %>
-              <span class="inline-flex items-center gap-2">
-                <span>{gettext("Connected to KSeF")}</span>
-                <.icon name="hero-check-circle-solid" class="size-5 text-moss-700" />
-              </span>
+            <%= cond do %>
+              <% @ksef_auth_status == :refreshing -> %>
+                <span class="inline-flex items-center gap-2">
+                  <span>{gettext("KSeF certificate is being renewed")}</span>
+                  <.icon name="hero-arrow-path" class="size-5 text-grey-700 motion-safe:animate-spin" />
+                </span>
+              <% @expired? -> %>
+                <span class="inline-flex items-center gap-2">
+                  <span>{gettext("The access has expired")}</span>
+                  <.icon name="hero-x-circle-solid" class="size-5 text-brick-700" />
+                </span>
+              <% true -> %>
+                <span class="inline-flex items-center gap-2">
+                  <span>{gettext("Connected to KSeF")}</span>
+                  <.icon name="hero-check-circle-solid" class="size-5 text-moss-700" />
+                </span>
             <% end %>
           </.detail_row>
           <.detail_row layout={@details} label={gettext("Authorization type")}>
@@ -66,10 +80,22 @@ defmodule FirmowidUI.Components.KsefConnection do
               do: Calendar.strftime(@ksef_credential.expires_on, "%d.%m.%Y"),
               else: "-"}
           </.detail_row>
-          <.detail_row :if={@offline?} layout={@details} label={gettext("Offline24 mode")}>
+          <.detail_row
+            :if={@offline? and not @expired?}
+            layout={@details}
+            label={gettext("Offline24 mode")}
+          >
             <.offline_mode credential={@ksef_credential} offline_certificate={@offline_certificate} />
           </.detail_row>
           <.detail_row layout={@details} class="mbs-2">
+            <p
+              :if={@ksef_credential.auth_type == :token or @expired?}
+              class="mbe-3 max-w-prose text-sm role-secondary"
+            >
+              {gettext(
+                "Disconnect KSeF, then connect it again with a Trusted Profile. Until then you cannot send invoices to KSeF."
+              )}
+            </p>
             <div class="flex flex-wrap gap-2">
               <.button
                 size="small"
@@ -80,7 +106,7 @@ defmodule FirmowidUI.Components.KsefConnection do
                 {gettext("Disconnect")}
               </.button>
               <.button
-                :if={@allow_fetch?}
+                :if={@allow_fetch? and not @expired?}
                 size="small"
                 type="button"
                 variant="tertiary"

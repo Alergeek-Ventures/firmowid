@@ -361,6 +361,29 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
     assert has_element?(view, "section", "Trwa odnawianie certyfikatu KSeF")
   end
 
+  test "an admin disconnects an expired KSeF token to connect again", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+
+    Ash.Seed.seed!(Credential, %{
+      organization_id: organization_id,
+      status: :working,
+      auth_type: :token,
+      expires_on: Date.add(Date.utc_today(), -1)
+    })
+
+    Cachex.put!(:ksef, {:access_token, organization_id}, "access-token")
+    Req.Test.stub(:ksef_api, &Plug.Conn.send_resp(&1, 204, ""))
+
+    assert {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/ustawienia/ksef")
+    assert has_element?(view, "section", "Dostęp wygasł")
+    assert has_element?(view, ~s|button[popovertarget="confirm_disconnect_ksef"]|, "Rozłącz")
+    refute has_element?(view, "#ksef-external-signature-flow")
+
+    view |> element(~s|button[phx-click="disconnect_ksef"]|) |> render_click()
+    assert has_element?(view, "#ksef-external-signature-flow")
+  end
+
   test "an admin's certificate and key with uppercase extensions reach the KSeF sign-in", %{
     conn: conn
   } do

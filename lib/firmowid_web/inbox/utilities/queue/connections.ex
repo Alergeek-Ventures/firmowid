@@ -12,6 +12,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
+  # A token never renews itself, and moving to a certificate takes a signature from the owner.
+  @token_notice_days 30
+
   @doc "The connections to repair or renew."
   @spec items(Ash.Scope.t(), Date.t()) :: [Item.t()]
   def items(scope, today), do: ksef_items(scope, today) ++ bank_items(scope, today) ++ stripe_fetch_items(scope)
@@ -48,6 +51,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
           }
         ]
 
+      {:ok, %{status: :connected, auth_method: :token, expires_on: %Date{} = expires_on}} ->
+        if Date.diff(expires_on, today) <= @token_notice_days,
+          do: [expiring_ksef_token_item(expires_on, today)],
+          else: []
+
       {:ok, %{status: :connected, expires_on: %Date{} = expires_on}} ->
         if expires_soon?(expires_on, today), do: [expiring_ksef_item(expires_on, today)], else: []
 
@@ -72,6 +80,17 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
       action: gettext("Renew"),
       href: SettingsNavigation.canonical_path(:ksef)
     }
+  end
+
+  defp expiring_ksef_token_item(expires_on, today) do
+    Map.merge(expiring_ksef_item(expires_on, today), %{
+      title:
+        gettext("Firmowid supports the KSeF token until %{date}",
+          date: Calendar.strftime(expires_on, "%d.%m")
+        ),
+      context: gettext("After that you need a certificate to issue invoices"),
+      action: gettext("Switch to a certificate")
+    })
   end
 
   defp bank_items(scope, today) do
@@ -142,7 +161,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
 
   # An access about to end shows on the last working day before it, when renewing it still
   # leaves no gap. Until then nothing asks for it: KSeF certificates renew themselves a month ahead,
-  # so one that got this far did not.
+  # so one that got this far did not. KSeF tokens have their own, longer notice.
   defp expires_soon?(expires_on, today) do
     not Date.before?(expires_on, today) and
       not Date.before?(today, LocalDate.working_day_before(expires_on))
