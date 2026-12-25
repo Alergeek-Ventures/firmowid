@@ -50,7 +50,7 @@ defmodule Mix.Tasks.Check do
 
   # A change under these paths can alter the result for files that did not change.
   @format_config_paths [".formatter.exs", "mix.lock"]
-  @credo_config_paths [".credo.exs", "checks/", "mix.lock"]
+  @credo_config_paths [".credo.exs", "checks/", "mix.exs", "mix.lock"]
 
   # Changes that can affect any test, so the scoped selection cannot be trusted.
   @full_suite_paths [
