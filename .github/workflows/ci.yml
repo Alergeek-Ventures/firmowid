@@ -974,6 +974,10 @@ jobs:
         with:
           catalog-version: ${{ needs.translations.outputs.catalog-version }}
 
+      # PostgreSQL, S3 and Gotenberg for the boot check pull while the image builds.
+      - name: Start the boot check's services
+        run: scripts/boot-check.sh services
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -987,7 +991,10 @@ jobs:
           context: .
           file: ./deployment/Containerfile.app
           push: false
-          outputs: type=cacheonly
+          # Loaded into the runner's Docker for the boot check instead of discarded.
+          load: true
+          tags: firmowid-app:boot-check
+          provenance: false
           cache-from: type=gha,scope=firmowid-app
           # Only main exports layers: PR and merge queue exports filled most of the repository's
           # 10 GB cache and evicted main's caches. Optional cache export must not fail image
@@ -995,6 +1002,35 @@ jobs:
           cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=firmowid-app,mode=max,ignore-error=true' || '' }}
           build-args: |
             SOURCE_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}
+
+      # The key never matches, so the newest dump a main build saved is restored: a database
+      # migrated and seeded by an earlier release. Without one the check seeds an empty database.
+      - name: Take the newest seeded database from the cache
+        if: github.event_name == 'merge_group'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/boot-check/dump
+          key: boot-check-dump-${{ github.sha }}
+          restore-keys: boot-check-dump-
+
+      # Starts the image as production does, on a network without a way out: the start applies
+      # the pending migrations to seeded rows, then the release is probed over HTTP, a websocket
+      # and rpc. Tests never run this image, its prod configuration or Oban's real queues.
+      - name: Boot the image, migrate and probe
+        id: boot
+        # Reports without blocking until twenty merge queue runs have shown no false alarm.
+        continue-on-error: true
+        env:
+          BOOT_CHECK_MODE: ${{ github.event_name == 'merge_group' && 'check' || 'seed' }}
+          BOOT_CHECK_RELEASE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: scripts/boot-check.sh run
+
+      - name: Keep this commit's seeded database for the merge queue
+        if: github.ref == 'refs/heads/main' && steps.boot.outputs.dump == 'saved'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/boot-check/dump
+          key: boot-check-dump-${{ github.sha }}
 
   # The deploy does not wait for the tests. deploy-production.yml builds the Sentry release
   # beside it and announces changed public pages to IndexNow after it. The deploy waits for the
