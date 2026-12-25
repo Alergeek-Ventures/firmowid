@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   alias Firmowid.Invoicing.TransactionGroup
   alias Firmowid.Ksef.SubmissionInfo
   alias FirmowidWeb.Analysis.Components.ProjectCell
+  alias FirmowidWeb.Invoicing.Components.MatchCell
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
@@ -1168,6 +1169,27 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  # A paid invoice's transaction tells which invoice, who linked them and why, and lets it be corrected.
+  defp render_cell(
+         %{
+           column: "status",
+           status: "matched",
+           projects: %{scope: _},
+           invoicing_entry: %Transaction{cost_invoices: cost, sales_invoices: sales}
+         } = assigns
+       )
+       when cost != [] or sales != [] do
+    ~H"""
+    <.live_component
+      module={MatchCell}
+      id={"match-#{@invoicing_entry.id}"}
+      entry={@invoicing_entry}
+      scope={@projects.scope}
+      can_write={@can_write_invoicing}
+    />
+    """
+  end
+
   defp render_cell(%{column: "status", status: "matched"} = assigns) do
     match_tooltip =
       case assigns.invoicing_entry do
@@ -1302,6 +1324,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       status={@status}
       invoicing_entry={@invoicing_entry}
       can_write_invoicing={@can_write_invoicing}
+      projects={@projects}
     />
     """
   end

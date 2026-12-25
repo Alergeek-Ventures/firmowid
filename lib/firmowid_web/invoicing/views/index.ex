@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias Firmowid.Ksef
   alias FirmowidWeb.Analysis.Utilities.CategoryColors
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Core.Toast
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
   alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -492,6 +493,45 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   def handle_event("toggle-skip-invoicing", %{"id" => id, "type" => type}, socket) do
     socket = do_toggle_skip(socket, id, type)
     {:noreply, socket}
+  end
+
+  # The user says the transaction paid another invoice; the toast takes it back.
+  def handle_event("unlink-match", %{"id" => id}, socket) do
+    scope = socket.assigns.ash_scope
+
+    transaction =
+      Finances.get_transaction!(id, load: [:cost_invoices, :sales_invoices], scope: scope)
+
+    linked =
+      Enum.map(transaction.cost_invoices, &{:cost, &1.id}) ++
+        Enum.map(transaction.sales_invoices, &{:sales, &1.id})
+
+    case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
+      {:ok, _transaction} ->
+        LiveToast.send_toast(:info, "Rozłączone. Przelew znowu czeka na fakturę.",
+          duration: 10_000,
+          action: fn assigns ->
+            ~H"""
+            <Toast.undo_action on_click={JS.push("relink-match")} />
+            """
+          end
+        )
+
+        {:noreply, socket |> assign(:unlinked_match, {id, linked}) |> refetch_invoicing_entries()}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to unlink the invoices"))}
+    end
+  end
+
+  def handle_event("relink-match", _params, %{assigns: %{unlinked_match: {id, linked}}} = socket) do
+    case Invoicing.connect_transaction_to_invoices(id, linked, socket.assigns.ash_scope) do
+      {:ok, _invoices} ->
+        {:noreply, socket |> assign(:unlinked_match, nil) |> refetch_invoicing_entries()}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
+    end
   end
 
   # A group, or an invoice with its documents, opens and closes on the server: its rows exist only
