@@ -25328,6 +25328,11 @@ msgstr ""
 msgid "ZUS for %{period}"
 msgstr ""
 
+#: lib/firmowid/taxes/forecast/zus.ex
+#, elixir-autogen, elixir-format
+msgid "ZUS for %{period} (estimate, %{year} amounts)"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "a User's individual access to the Service."

@@ -123,8 +123,13 @@ defmodule Firmowid.Taxes do
                     "partner (see list_tax_years); pit details revenue, transfer_revenue (the part of revenue " <>
                     "from incoming transfers without an invoice), costs, income (the partner's share, " <>
                     "cumulative), social_deducted, health_deducted, tax_base, tax, advances_before, income_tax, " <>
-                    "rate (nil on the tax scale), rates_year; zus is monthly, details pension, disability, " <>
-                    "accident, sickness, labour_fund, health, social_base, health_base, rates_year. " <>
+                    "rate (nil on the tax scale), rates_year, health_rates_year; zus is monthly, details pension, " <>
+                    "disability, accident, sickness, labour_fund, health, social_base, health_base, rates_year, " <>
+                    "health_rates_year. rates_year is the year whose announced amounts the social contributions and " <>
+                    "limits use, health_rates_year the one of the health contribution; when either is not the " <>
+                    "period's year, Firmowid does not have the amounts of that year and the figure is an estimate " <>
+                    "with the other year's (the description of zus says so too), unless typical_payment replaced " <>
+                    "it: tell the user. The lump-sum health amounts are announced only at the end of January. " <>
                     "details documents_amount and typical_payment are present only when amount is the median " <>
                     "of the last three payments of that kind (transfers to the tax micro-account or to ZUS; only " <>
                     "the periods due on or after the booking date of the earliest transaction count, so for a " <>
@@ -155,9 +160,7 @@ defmodule Firmowid.Taxes do
                     "salary and business trip transfers and skipped outgoing transfers that the analysis put into a cost " <>
                     "category (not taxes or other, ZUS of owners or transfers between own accounts; " <>
                     "unclassified transfers are not costs); no depreciation, reliefs or losses of earlier years; " <>
-                    "contributions use the rates_year figures and count in the month they are for; the health " <>
-                    "contribution of a lump-sum partner for 2027 still uses the 2026 amounts, as those of 2027 " <>
-                    "are not announced yet; VAT " <>
+                    "PIT deducts contributions in the month they are for, not when paid; VAT " <>
                     "surplus is carried forward and lowered by refunds, not refunded itself. Changes nothing."
     end
   end

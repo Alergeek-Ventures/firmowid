@@ -10,17 +10,17 @@ defmodule Firmowid.Taxes.Forecast.PitTest do
   defp cost(date, amount), do: %{side: :cost, amount: Decimal.new(amount), date: date}
 
   # The monthly contributions as `Zus.contributions/4` returns them, reduced to what PIT deducts.
-  defp contributions(social, health) do
-    for period <- Period.of_year(2026, :monthly) do
+  defp contributions(social, health, year \\ 2026) do
+    for period <- Period.of_year(year, :monthly) do
       %{period: period, social_deductible: Decimal.new(social), health: Decimal.new(health)}
     end
   end
 
-  defp forecast(entries, partner, contributions) do
+  defp forecast(entries, partner, contributions, year \\ 2026) do
     partner =
       Map.merge(%{income_tax: :tax_scale, lump_sum_rate: nil, pit_advances: :monthly}, partner)
 
-    Pit.forecast(entries, partner, contributions, @member_id, 2026)
+    Pit.forecast(entries, partner, contributions, @member_id, year)
   end
 
   defp amounts(forecasts), do: Enum.map(forecasts, &Decimal.to_integer(&1.amount))
@@ -69,6 +69,11 @@ defmodule Firmowid.Taxes.Forecast.PitTest do
     assert Decimal.equal?(october.details.tax_base, 75_900)
     assert Decimal.equal?(october.details.tax, 14_421)
     assert Decimal.equal?(october.details.rate, 19)
+
+    # The limit of 2027 is 15 100: ten months are 15 000, eleven would be 16 500.
+    forecasts = forecast([], %{income_tax: :flat_tax}, contributions("1000", "1500", 2027), 2027)
+    assert Decimal.equal?(Enum.at(forecasts, 9).details.health_deducted, 15_000)
+    assert Decimal.equal?(Enum.at(forecasts, 10).details.health_deducted, 15_100)
   end
 
   test "the lump sum taxes the revenue less the social and half of the health contributions" do
