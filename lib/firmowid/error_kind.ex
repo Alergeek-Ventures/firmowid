@@ -60,6 +60,12 @@ defmodule Firmowid.ErrorKind do
     "Elixir.Ash.Error.Unknown.UnknownError" <> detail
   end
 
+  # Oban refuses a job with these messages when this release lacks its worker, or when the module
+  # is not a worker. The label is constant; the job's worker is in the `oban_worker` tag.
+  defp classify(%RuntimeError{message: "unknown worker: " <> _worker}, _depth), do: "oban_unknown_worker"
+
+  defp classify(%RuntimeError{message: "module is not a worker: " <> _worker}, _depth), do: "oban_unknown_worker"
+
   defp classify(%{__struct__: module}, _depth) when is_atom(module), do: Atom.to_string(module)
 
   # An HTTP API's refusal as Swoosh adapters return it: the status and the decoded body.
