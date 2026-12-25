@@ -37,6 +37,9 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
         {gettext(
           "Apps with access to your companies' data. Disconnecting an app ends its access at once."
         )}
+        <%= if @scope == :mcp and @apps != [] do %>
+          {gettext("An assistant set to read only sees your data but cannot save changes.")}
+        <% end %>
       </p>
 
       <div :if={@apps != []} class="@container rounded-sm border border-grey-200 bg-white">
@@ -66,6 +69,24 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
                 {last_active_on(app)}
               </span>
             </span>
+            <%!-- TODO(design-review): now the switch stands before "Disconnect", on phones on its own
+            last line; alternative: a menu of the row with both. --%>
+            <.form
+              :let={form}
+              :if={@scope == :mcp}
+              for={%{"read_only" => app.consent.read_only}}
+              id={"connected-app-#{app.consent.id}-access"}
+              phx-change="set_app_read_only"
+              class="order-last flex basis-full @xl:order-0 @xl:basis-auto"
+            >
+              <input type="hidden" name="consent_id" value={app.consent.id} />
+              <.switch
+                field={form[:read_only]}
+                label={gettext("Read only")}
+                color="black"
+                class="text-sm"
+              />
+            </.form>
             <.button
               type="button"
               variant="ghost"

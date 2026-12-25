@@ -18,6 +18,11 @@ defmodule Firmowid.Core.OauthConsent do
   | the person's account is deleted | all of the person's |
   | the company is deleted | all in the company |
 
+  The person may set a connection to read only (`:set_read_only`): the MCP server then
+  refuses the app's every call of a tool that changes something (`FirmowidMcp.Router`),
+  from the next call on. A new connection may read and write, and a repeated approval
+  leaves the setting as it is; it does not limit the `api` scope.
+
   The grants live only while their connection is connected: an authorization code
   is issued only while the consent covers its scope, and ending the connection
   revokes its refresh tokens and registered access tokens and deletes its codes.
@@ -55,6 +60,7 @@ defmodule Firmowid.Core.OauthConsent do
     define :read, action: :read
     define :list, action: :list
     define :destroy, action: :destroy
+    define :set_read_only, action: :set_read_only
     define :disconnect, action: :disconnect
     define :grant, action: :grant
   end
@@ -78,6 +84,11 @@ defmodule Firmowid.Core.OauthConsent do
       accept [:user_id, :client_id, :scope]
       change RequireActiveOauthUser
       change set_attribute(:granted_at, &DateTime.utc_now/0)
+    end
+
+    update :set_read_only do
+      description "Set whether the app may only read through MCP."
+      accept [:read_only]
     end
 
     destroy :disconnect do
@@ -112,11 +123,11 @@ defmodule Firmowid.Core.OauthConsent do
       authorize_if expr(organization_id == ^actor(:org_id))
     end
 
-    # A person reads and disconnects their own connected AI apps. Only the consent's
+    # A person reads, limits to reading and disconnects their own connected AI apps. Only the consent's
     # own user disconnects the app, so the revocation runs for the person who granted
     # it. Removing the row alone would leave the app's tokens alive, so `:destroy` is
     # left to the disconnection, under the authentication context.
-    policy action([:read, :list, :disconnect]) do
+    policy action([:read, :list, :set_read_only, :disconnect]) do
       authorize_if expr(user_id == ^actor(:id))
     end
   end
@@ -139,6 +150,13 @@ defmodule Firmowid.Core.OauthConsent do
     attribute :scope, :string do
       allow_nil? false
       public? true
+    end
+
+    attribute :read_only, :boolean do
+      allow_nil? false
+      default false
+      public? true
+      description "Whether the app may only read through MCP."
     end
 
     attribute :granted_at, :utc_datetime_usec do

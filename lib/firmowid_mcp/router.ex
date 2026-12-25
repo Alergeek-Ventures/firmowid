@@ -5,12 +5,14 @@ defmodule FirmowidMcp.Router do
   import Plug.Conn
 
   alias AshAi.Mcp.Router, as: Transport
+  alias Firmowid.Core
   alias FirmowidMcp.FileParams
   alias FirmowidMcp.Invoicing.Privacy
   alias FirmowidMcp.Ksef
   alias FirmowidMcp.Runtime
   alias FirmowidMcp.Widgets
   alias FirmowidWeb.Auth.Components.ClientLogo
+  alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   require Logger
 
@@ -33,6 +35,8 @@ defmodule FirmowidMcp.Router do
   @doc "Preserves native protocol validation/envelopes and decorates successful presentations."
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, opts) do
+    client_id = get_in(conn.assigns, [:oauth_claims, "client_id"])
+
     context =
       (Ash.PlugHelpers.get_context(conn) || %{})
       |> Map.merge(
@@ -42,7 +46,9 @@ defmodule FirmowidMcp.Router do
         end
       )
       # The verified client app, for the analytics of its tool calls (FirmowidMcp.Telemetry).
-      |> Map.put(:mcp_client, ClientLogo.app(get_in(conn.assigns, [:oauth_claims, "client_id"])))
+      |> Map.put(:mcp_client, ClientLogo.app(client_id))
+      # The connection the call belongs to, which the person may have set to read only.
+      |> Map.put(:oauth_client_id, client_id)
       # A session the member creates through an MCP tool call names this path in analytics.
       |> Map.put(:analytics_source, :mcp)
 
@@ -126,11 +132,32 @@ defmodule FirmowidMcp.Router do
 
   defp decorate(response, _request, _conn), do: response
 
-  @doc "Moves file arguments back under `input` (`FirmowidMcp.FileParams`) and refuses PESEL."
+  @doc """
+  Runs before every tool: refuses a write of a read-only connection, moves file arguments back
+  under `input` (`FirmowidMcp.FileParams`) and refuses PESEL.
+  """
   @spec tool_arguments(struct(), map(), map()) :: {:ok, map()} | {:error, String.t()}
   def tool_arguments(tool, arguments, context) do
-    Privacy.validate_arguments(tool, FileParams.arguments(tool, arguments), context)
+    if write?(tool) and read_only_connection?(context) do
+      {:error,
+       "Nothing was saved: this connection is read-only. " <>
+         "The user can allow changes in Firmowid: " <>
+         FirmowidMcp.endpoint().url() <> SettingsNavigation.integration_path(:mcp)}
+    else
+      Privacy.validate_arguments(tool, FileParams.arguments(tool, arguments), context)
+    end
   end
+
+  # A widget's tool only reads, but the widget it opens issues invoices.
+  defp write?(tool) do
+    Keyword.get(tool.annotations || [], :read_only_hint) != true or
+      Widgets.for_tool(to_string(tool.name)) != nil
+  end
+
+  defp read_only_connection?(%{actor: user, tenant: organization_id, context: %{oauth_client_id: client_id}})
+       when is_binary(client_id), do: Core.read_only_connection?(user, organization_id, client_id)
+
+  defp read_only_connection?(_context), do: false
 
   @doc "Returns the app favicon as the server icon, read per request from the endpoint's runtime URL."
   @spec server_icons(keyword()) :: [map()]

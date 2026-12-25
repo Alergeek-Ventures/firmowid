@@ -1,19 +1,25 @@
 defmodule Firmowid.Core.OauthConsentTest do
   @moduledoc """
   Checks that disconnecting a connected AI app takes its access away at once, and
-  only in the company the person chose.
+  only in the company the person chose, and that an app set to read only cannot write.
   """
 
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.TimetrackerFixtures
 
+  alias Ash.Error.Forbidden
+  alias AshAuthentication.Oauth2Server.Authorize
+  alias AshAuthentication.Oauth2Server.Jwt
   alias AshAuthentication.Oauth2Server.PKCE
   alias AshAuthentication.Oauth2Server.Register
   alias AshAuthentication.Plug.Helpers
   alias Firmowid.Core
   alias Firmowid.Core.OauthConsent
   alias Firmowid.Oauth2Server
+  alias Firmowid.Timetracker.Session
+  alias FirmowidMcp.Utilities.AccessToken
 
   @redirect_uri "https://example.com/oauth/callback"
 
@@ -74,7 +80,7 @@ defmodule Firmowid.Core.OauthConsentTest do
       Enum.find(Core.list_connected_apps(other), &(&1.consent.organization_id == first_id))
 
     # Somebody else's connection is not the person's to disconnect.
-    assert {:error, %Ash.Error.Forbidden{}} =
+    assert {:error, %Forbidden{}} =
              Core.disconnect_connected_app(user, other_app.consent)
 
     assert :ok = Core.disconnect_connected_app(user, first_app.consent)
@@ -84,6 +90,54 @@ defmodule Firmowid.Core.OauthConsentTest do
     assert mcp_status(someone_else["access_token"]) == 200
     assert %{"access_token" => _} = refresh(second["refresh_token"], client, 200)
     assert %{"access_token" => _} = refresh(someone_else["refresh_token"], client, 200)
+  end
+
+  test "an app set to read only cannot write, until its person allows it again", %{
+    admin: admin,
+    user: user,
+    organization_id: organization_id,
+    client: client
+  } do
+    project = project_fixture(%{organization_id: organization_id})
+    user_project_fixture(admin.id, project.id, organization_id)
+    session = %{"title" => "Spotkanie", "project_id" => project.id}
+    client = Ash.Seed.update!(client, %{cimd_url: "https://example.com/#{client.id}.json"})
+    token = connect_app(admin, client, organization_id)["access_token"]
+    assert [%{consent: consent}] = Core.list_connected_apps(admin)
+
+    assert {:error, %Forbidden{}} =
+             Core.set_connected_app_read_only(user, consent, true)
+
+    assert {:ok, consent} = Core.set_connected_app_read_only(admin, consent, true)
+
+    assert %{"isError" => true, "content" => [%{"text" => text}]} =
+             call_tool(token, "start_session", session)
+
+    assert text =~ "read-only"
+    assert text =~ "/ustawienia/integracje/asystenci-ai"
+    # The preview itself reads, but its widget issues the invoice.
+    assert %{"isError" => true, "content" => [%{"text" => ^text}]} =
+             call_tool(token, "preview_sales_invoice")
+
+    assert %{"isError" => false} = call_tool(token, "list_sales_invoices")
+
+    # A client with a metadata document may name itself by its address.
+    assert %{"isError" => true, "content" => [%{"text" => ^text}]} =
+             admin
+             |> mint_token(client.cimd_url, organization_id)
+             |> call_tool("start_session", session)
+
+    # Another approval, as when the app connects again, keeps the setting.
+    Authorize.grant_consent!(Oauth2Server, admin, client, "mcp", tenant: organization_id)
+    assert %{"isError" => true} = call_tool(token, "start_session", session)
+    assert Session.read!(actor: admin, tenant: organization_id) == []
+
+    assert {:ok, _consent} = Core.set_connected_app_read_only(admin, consent, false)
+
+    assert %{"isError" => false} =
+             call_tool(token, "start_session", session)
+
+    assert [_session] = Session.read!(actor: admin, tenant: organization_id)
   end
 
   test "after disconnecting, the app asks for consent again instead of issuing a code", %{
@@ -231,27 +285,44 @@ defmodule Firmowid.Core.OauthConsentTest do
 
   defp verifier, do: Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
 
-  # The MCP endpoint's answer to the access token: 200 while it authorizes a call.
-  defp mcp_status(token) do
-    conn =
-      build_conn()
-      |> put_req_header("authorization", "Bearer #{token}")
-      |> put_req_header("accept", "application/json, text/event-stream")
-      |> put_req_header("content-type", "application/json")
-      |> post(
-        "/mcp",
-        Jason.encode!(%{
-          "jsonrpc" => "2.0",
-          "id" => 1,
-          "method" => "initialize",
-          "params" => %{
-            "protocolVersion" => "2025-03-26",
-            "capabilities" => %{},
-            "clientInfo" => %{"name" => "connected-apps", "version" => "1"}
-          }
-        })
+  defp mint_token(user, client_id, organization_id) do
+    {:ok, token, _claims} =
+      Jwt.mint(Oauth2Server,
+        sub: user.id,
+        client_id: client_id,
+        scope: "mcp",
+        tenant: organization_id,
+        ttl: 60
       )
 
-    conn.status
+    AccessToken.store!(token, user)
+    token
+  end
+
+  # The MCP endpoint's answer to the access token: 200 while it authorizes a call.
+  defp mcp_status(token) do
+    mcp(token, "initialize", %{
+      "protocolVersion" => "2025-03-26",
+      "capabilities" => %{},
+      "clientInfo" => %{"name" => "connected-apps", "version" => "1"}
+    }).status
+  end
+
+  defp call_tool(token, name, input \\ %{}) do
+    token
+    |> mcp("tools/call", %{"name" => name, "arguments" => %{"input" => input}})
+    |> json_response(200)
+    |> Map.fetch!("result")
+  end
+
+  defp mcp(token, method, params) do
+    build_conn()
+    |> put_req_header("authorization", "Bearer #{token}")
+    |> put_req_header("accept", "application/json, text/event-stream")
+    |> put_req_header("content-type", "application/json")
+    |> post(
+      "/mcp",
+      Jason.encode!(%{"jsonrpc" => "2.0", "id" => 1, "method" => method, "params" => params})
+    )
   end
 end
