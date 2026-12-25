@@ -113,7 +113,7 @@ defmodule Firmowid.Billing do
   Whether the organization can buy a plan and be a customer at Stripe: somebody sells Firmowid
   here, and it is not the organization itself.
   """
-  @spec can_buy_plan?(%{id: Ash.UUID.t()}) :: boolean()
+  @spec can_buy_plan?(%{:id => Ash.UUID.t(), optional(atom()) => term()}) :: boolean()
   def can_buy_plan?(organization) do
     seller_id = seller_organization_id()
     seller_id != nil and organization.id != seller_id
