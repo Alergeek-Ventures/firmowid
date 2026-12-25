@@ -5,7 +5,9 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
   import Firmowid.AccountsFixtures
   import Swoosh.TestAssertions
 
+  alias Ash.Error.Changes.StaleRecord
   alias Ash.Error.Forbidden
+  alias Ash.Error.Invalid
   alias Firmowid.Blobs.Blob
   alias Firmowid.Payroll
   alias Firmowid.Payroll.UserEmploymentContract
@@ -195,6 +197,34 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
 
       assert {:ok, activated} = Payroll.activate(contract_for_processor, scope: processor_scope)
       assert activated.status == :active
+    end
+  end
+
+  describe "the activation trigger's action" do
+    test "leaves alone a contract sent back for signature after the worker read it", %{
+      employee: employee,
+      org_id: org_id,
+      admin_scope: admin_scope,
+      processor_scope: processor_scope
+    } do
+      read_by_worker =
+        contract_fixture!(employee, processor_scope, %{
+          starts_at: Date.add(Date.utc_today(), 1),
+          status: :signed
+        })
+
+      Ash.Seed.update!(read_by_worker, %{status: :pending_signature})
+
+      ash_oban_opts = [actor: nil, tenant: org_id, context: %{private: %{ash_oban?: true}}]
+
+      # AshOban cancels the job on exactly this error.
+      assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
+               read_by_worker
+               |> Ash.Changeset.for_update(:activate, %{}, ash_oban_opts)
+               |> Ash.update(ash_oban_opts)
+
+      assert Payroll.get_employment_contract!(read_by_worker.id, scope: admin_scope).status ==
+               :pending_signature
     end
   end
 

@@ -74,6 +74,8 @@ defmodule Firmowid.Finances.Requisition do
         scheduler_module_name Firmowid.Finances.Requisition.Scheduler.AutoReject
       end
 
+      # :destroy locks the row and compares it with the worker's read before it calls the bank.
+      # credo:disable-for-next-line Checks.RepeatTriggerFilter
       trigger :cleanup_orphan do
         action :destroy
         read_action :read_global
@@ -254,6 +256,8 @@ defmodule Firmowid.Finances.Requisition do
     update :auto_reject do
       require_atomic? false
       description "Scheduled trigger — rejects requisitions pending for >1 hour."
+      # The worker read the record earlier; the bank's acceptance can land in between.
+      change filter(expr(status == :pending))
       change transition_state(:rejected)
     end
 
@@ -261,6 +265,12 @@ defmodule Firmowid.Finances.Requisition do
       require_atomic? false
       primary? true
       description "Delete a requisition and its remote GoCardless connection."
+
+      # The last change deletes the connection at the bank, which no filter on the DELETE could
+      # undo. The lock waits for a running status check, which may have accepted the requisition
+      # and linked its accounts since the caller read it.
+      change get_and_lock_for_update()
+      change Firmowid.Finances.Changes.RefuseChangedStatus
       change DeleteRemoteRequisition
     end
 

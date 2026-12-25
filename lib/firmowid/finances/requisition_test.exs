@@ -5,7 +5,9 @@ defmodule Firmowid.Finances.RequisitionTest do
   import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
 
+  alias Ash.Error.Changes.StaleRecord
   alias Ash.Error.Forbidden
+  alias Ash.Error.Invalid
   alias Firmowid.Finances.Requisition
   alias Firmowid.SystemActor
 
@@ -108,6 +110,85 @@ defmodule Firmowid.Finances.RequisitionTest do
                |> Ash.update(ash_oban_opts(user))
 
       assert rejected.status == :rejected
+    end
+
+    test "leaves alone a requisition the bank accepted after the worker read it" do
+      user = admin_fixture()
+      {:ok, read_by_worker} = create_requisition(user)
+
+      Ash.Seed.update!(read_by_worker, %{status: :accepted})
+
+      # AshOban cancels the job on exactly this error.
+      assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
+               read_by_worker
+               |> Ash.Changeset.for_update(:auto_reject, %{}, ash_oban_opts(user))
+               |> Ash.update(ash_oban_opts(user))
+
+      assert Firmowid.Finances.get_requisition!(read_by_worker.id,
+               tenant: user.member.organization_id,
+               actor: user
+             ).status == :accepted
+    end
+  end
+
+  describe "cleanup_orphan" do
+    test "leaves the bank connection alone when the bank accepted it after the worker read it" do
+      user = admin_fixture()
+      test_pid = self()
+
+      Req.Test.stub(:bank_data_requisition, fn conn ->
+        send(test_pid, :called_the_bank)
+        Req.Test.json(conn, %{"status" => "LN", "agreement" => "agreement-1"})
+      end)
+
+      {:ok, read_by_worker} = create_requisition(user)
+
+      Ash.Seed.update!(read_by_worker, %{status: :accepted})
+
+      # AshOban cancels the job on exactly this error.
+      assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
+               read_by_worker
+               |> Ash.Changeset.for_destroy(:destroy, %{}, ash_oban_opts(user))
+               |> Ash.destroy(ash_oban_opts(user))
+
+      refute_received :called_the_bank
+
+      assert Firmowid.Finances.get_requisition!(read_by_worker.id,
+               tenant: user.member.organization_id,
+               actor: user
+             ).status == :accepted
+    end
+
+    test "deletes an old requisition without accounts here and at the bank" do
+      user = admin_fixture()
+      test_pid = self()
+
+      Req.Test.stub(:bank_data_requisition, fn conn ->
+        send(test_pid, {conn.method, List.last(conn.path_info)})
+        Req.Test.json(conn, %{"status" => "CR", "agreement" => "agreement-1"})
+      end)
+
+      orphan =
+        Ash.Seed.seed!(
+          Requisition,
+          %{
+            id: Ecto.UUID.generate(),
+            inserted_at: DateTime.shift(DateTime.utc_now(:second), hour: -2)
+          },
+          tenant: user.member.organization_id
+        )
+
+      orphan_id = orphan.id
+      AshOban.run_trigger(orphan, :cleanup_orphan)
+
+      assert_received {"DELETE", ^orphan_id}
+
+      assert {:ok, nil} =
+               Firmowid.Finances.get_requisition(orphan_id,
+                 tenant: user.member.organization_id,
+                 actor: user,
+                 not_found_error?: false
+               )
     end
   end
 

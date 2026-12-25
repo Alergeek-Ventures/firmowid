@@ -24,12 +24,14 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
 
   use Ash.Resource.Change
 
+  alias Ash.Error.Changes.StaleRecord
   alias Ash.Resource.Change.Context
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CorrectionReason
   alias Firmowid.Invoicing.StripeConnection.Access
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -67,6 +69,7 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
   def change(changeset, _opts, _context) do
     changeset
     |> Ash.Changeset.before_transaction(&read_refund/1)
+    |> Ash.Changeset.before_action(&lock_payment/1)
     |> Ash.Changeset.before_action(&correct/1)
   end
 
@@ -200,6 +203,28 @@ defmodule Firmowid.Invoicing.StripeRefund.Changes.CorrectInvoice do
     do: Map.put(credited, position, {gross - (shipping["amount_tax"] || 0), nil})
 
   defp add_shipping(credited, _note, _position), do: credited
+
+  # Requesting the invoice of a skipped or failed payment reopens only the refunds already settled.
+  # One settled at the same moment from the payment's old status would never be corrected, so the
+  # plan holds only while the payment has the status it was made from, and the lock keeps it.
+  defp lock_payment(%{data: refund, context: %{payment: payment}} = changeset) do
+    case Invoicing.get_stripe_payment(payment.id,
+           query: Ash.Query.lock(StripePayment, :for_update),
+           scope: scope(refund, :stripe_invoicing)
+         ) do
+      {:ok, %{status: status}} when status == payment.status ->
+        changeset
+
+      {:ok, _payment} ->
+        Ash.Changeset.add_error(
+          changeset,
+          StaleRecord.exception(resource: StripePayment, field: :status)
+        )
+
+      {:error, error} ->
+        Ash.Changeset.add_error(changeset, error)
+    end
+  end
 
   defp correct(%{context: %{correction: :skipped}} = changeset),
     do: Ash.Changeset.force_change_attribute(changeset, :status, :skipped)

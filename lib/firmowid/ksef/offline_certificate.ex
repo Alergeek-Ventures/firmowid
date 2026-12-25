@@ -131,6 +131,8 @@ defmodule Firmowid.Ksef.OfflineCertificate do
     update :renew do
       description "AshOban trigger action — start issuing a new Offline certificate before the current one expires."
       require_atomic? false
+      # Another request may have started since the caller read the certificate.
+      change filter(expr(is_nil(requested_at)))
       change set_attribute(:requested_at, &DateTime.utc_now/0)
 
       change after_action(fn _changeset, offline_certificate, _context ->

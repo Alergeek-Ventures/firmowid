@@ -4,9 +4,12 @@ defmodule Firmowid.Blobs.BlobsTest do
   import Firmowid.AccountsFixtures
   import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.S3Client
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
@@ -96,9 +99,33 @@ defmodule Firmowid.Blobs.BlobsTest do
 
       assert :ok = Blobs.destroy_blob(blob, scope: scope)
 
-      assert_raise Ash.Error.Invalid, fn ->
+      assert_raise Invalid, fn ->
         Blobs.get_blob!(blob.id, scope: scope)
       end
+    end
+  end
+
+  describe "cleanup_failed_document_blob" do
+    test "keeps a file uploaded again after the worker read its failed attempt", %{scope: scope} do
+      {:ok, path} = Briefly.create()
+      File.write!(path, "upload me again")
+      {:ok, blob} = Blobs.create_blob(path, "text/plain", "again.txt", scope: scope)
+
+      read_by_worker =
+        Ash.Seed.update!(blob, %{processing_target: :cost_invoice, processing_state: :failed})
+
+      Ash.Seed.update!(read_by_worker, %{processing_state: :pending})
+
+      ash_oban_opts = [actor: nil, tenant: scope.tenant, context: %{private: %{ash_oban?: true}}]
+
+      # AshOban cancels the job on exactly this error.
+      assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
+               read_by_worker
+               |> Ash.Changeset.for_destroy(:cleanup_failed_document_blob, %{}, ash_oban_opts)
+               |> Ash.destroy(ash_oban_opts)
+
+      assert Blobs.get_blob!(blob.id, scope: scope).processing_state == :pending
+      assert {:ok, "upload me again"} = S3Client.get_object(blob.blob_path)
     end
   end
 

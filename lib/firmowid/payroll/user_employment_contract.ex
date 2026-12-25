@@ -232,6 +232,8 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       accept []
       require_atomic? false
 
+      # The contract may have changed since the caller read it.
+      change filter(expr(status == :signed))
       change transition_state(:active)
     end
 

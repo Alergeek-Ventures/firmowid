@@ -6,13 +6,16 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
   import Firmowid.AccountsFixtures
   import Firmowid.BillingFixtures
 
+  alias Ash.Error.Changes.StaleRecord
   alias Ash.Error.Forbidden
+  alias Ash.Error.Invalid
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.StripeConnection
   alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.Invoicing.StripeRefund
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -408,6 +411,55 @@ defmodule Firmowid.Invoicing.StripePaymentTest do
       assert %{results: []} = Invoicing.list_stripe_payments!(scope: other)
       assert nil == Invoicing.get_stripe_connection!(scope: other)
     end
+  end
+
+  test "a refund stays pending when its payment's invoice is requested while it is being settled" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+
+    payment =
+      Ash.Seed.seed!(
+        StripePayment,
+        %{
+          organization_id: organization_id,
+          payment_intent_id: "pi_123",
+          paid_at: DateTime.utc_now(),
+          amount: Decimal.new("123.00"),
+          currency: "PLN",
+          status: :skipped
+        },
+        tenant: organization_id
+      )
+
+    refund =
+      Ash.Seed.seed!(
+        StripeRefund,
+        %{
+          organization_id: organization_id,
+          refund_id: "re_123",
+          payment_intent_id: "pi_123",
+          refunded_at: DateTime.utc_now(),
+          amount: Decimal.new("123.00"),
+          currency: "PLN"
+        },
+        tenant: organization_id
+      )
+
+    ash_oban_opts = [actor: nil, tenant: organization_id, context: %{private: %{ash_oban?: true}}]
+
+    # AshOban cancels the job on exactly this error; the trigger's next run takes the refund again.
+    assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
+             refund
+             |> Ash.Changeset.for_update(:correct_invoice, %{}, ash_oban_opts)
+             # Runs after the action read the payment and before its transaction.
+             |> Ash.Changeset.before_transaction(fn changeset ->
+               Ash.Seed.update!(payment, %{status: :pending})
+               changeset
+             end)
+             |> Ash.update(ash_oban_opts)
+
+    assert [%{status: :pending}] =
+             Invoicing.list_stripe_refunds!(scope: Scope.new!(admin, organization_id)).results
   end
 
   # A VAT payer connected to KSeF and to the Stripe sandbox, as its admin sees it, with its

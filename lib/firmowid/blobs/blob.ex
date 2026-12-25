@@ -291,9 +291,10 @@ defmodule Firmowid.Blobs.Blob do
     end
 
     destroy :cleanup_failed_document_blob do
-      description "Scheduled trigger — deletes failed cost-invoice blobs older than 1 hour."
+      description "Scheduled trigger — deletes failed cost-invoice blobs older than 1 hour, unless uploaded again meanwhile."
       require_atomic? false
 
+      change filter(expr(processing_target != :none and processing_state == :failed))
       change DeleteFromS3
     end
   end
