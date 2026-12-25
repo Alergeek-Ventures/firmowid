@@ -5,6 +5,65 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Matching.ParametrizedResult
+  alias Firmowid.Invoicing.Matching.RegressionPredictor
+  alias Firmowid.Invoicing.SalesInvoice
+
+  describe "the KSeF number in the transfer title" do
+    @ksef_number "1234567890-20260101-0123456789AB-CD"
+
+    test "is recognised as the invoice identifier however the bank writes it" do
+      for {title, ksef_number, present} <- [
+            {"Payment #{@ksef_number}", @ksef_number, 1.0},
+            {"payment 1234567890202601010123456789abcd", @ksef_number, 1.0},
+            {"Payment 1234567890-20260101-012345 6789AB-CD", @ksef_number, 1.0},
+            # Recognised among others; whether the transfer settles the invoice is not decided here.
+            {"1234567890-20260102-AAAAAAAAAAAA-01 #{@ksef_number} 1234567890-20260103-BBBBBBBBBBBB-02", @ksef_number,
+             1.0},
+            {"Payment 1234567890-20260101-0123456789AB-CE", @ksef_number, 0.0},
+            {"Payment", nil, 0.0},
+            {"Payment", "", 0.0},
+            {nil, @ksef_number, 0.0}
+          ] do
+        result =
+          ParametrizedResult.generate_parametrized_result(invoice(ksef_number), transfer(title))
+
+        assert {title, result.invoice_identifier_present_in_remittance_information_unstructured} ==
+                 {title, present}
+      end
+    end
+
+    test "alone lets an exact payment match on its own" do
+      confident? = fn title ->
+        @ksef_number
+        |> invoice()
+        |> ParametrizedResult.generate_parametrized_result(transfer(title))
+        |> RegressionPredictor.score()
+        |> RegressionPredictor.confident_match?()
+      end
+
+      refute confident?.("Payment")
+      assert confident?.(@ksef_number)
+    end
+
+    defp invoice(ksef_number) do
+      %SalesInvoice{
+        effective_buyer_display_name_label: "Acme Corp",
+        issue_date: ~D[2026-01-01],
+        invoice_number: "FV/77/2026",
+        ksef_number: ksef_number,
+        effective_amount_due: Money.new!("PLN", "246.00")
+      }
+    end
+
+    defp transfer(title) do
+      %Transaction{
+        debtor_name: "Acme Corp",
+        booking_date: ~D[2026-01-11],
+        amount: Money.new!("PLN", "246.00"),
+        remittance_information_unstructured: title
+      }
+    end
+  end
 
   describe "generate_parametrized_result/2" do
     test "compares names and accounts as Akin does with the texts themselves" do
@@ -398,7 +457,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
 
       gross_value = Enum.reduce([item], Decimal.new(0), &Decimal.add(&2, &1.gross_value))
 
-      sales_invoice = %Firmowid.Invoicing.SalesInvoice{
+      sales_invoice = %SalesInvoice{
         buyer_display_name: "Acme Corp",
         effective_buyer_display_name_label: "Acme Corp",
         seller_account_number: "PL61109010140000071219812874",
