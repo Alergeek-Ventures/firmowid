@@ -12407,10 +12407,15 @@ msgctxt "avatar menu"
 msgid "Logged in as"
 msgstr ""
 
-#: lib/firmowid_web/onboarding/views/bank.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Logging in to the bank was interrupted or expired. Try again or choose another bank."
+msgstr ""
+
+#: lib/firmowid_web/onboarding/views/bank.ex
+#, elixir-autogen, elixir-format
+msgctxt "registration"
+msgid "Logging in to the bank was interrupted or expired. Try again, choose another bank or connect the bank later."
 msgstr ""
 
 #: lib/firmowid_web/onboarding/components/code_entry.ex

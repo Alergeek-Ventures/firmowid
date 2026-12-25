@@ -161,6 +161,11 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert has_element?(view, "#bank-notice[data-kind=error]")
     assert has_element?(view, "#institution-#{@bank}.border-black")
     assert {:ok, %{bank_state: :failed}} = Core.get_onboarding_draft(token)
+
+    # The bank is optional, and the message itself offers the way on.
+    view |> element("#bank-notice-skip") |> render_click()
+    assert_patch(view, "/rejestracja/plan")
+    assert {:ok, %{bank_state: :skipped}} = Core.get_onboarding_draft(token)
   end
 
   # The error in the address alone must not fail a requisition GoCardless has linked.
