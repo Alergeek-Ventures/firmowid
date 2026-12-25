@@ -6,6 +6,7 @@ defmodule Firmowid.Assistant.CodeModeTest do
   import Firmowid.FinancesFixtures
 
   alias Firmowid.AiTools
+  alias Firmowid.Assistant.Automations
   alias Firmowid.Assistant.CodeMode
   alias Firmowid.Assistant.Operations
   alias Firmowid.Finances.Transaction
@@ -62,6 +63,17 @@ defmodule Firmowid.Assistant.CodeModeTest do
              )
 
     assert message =~ "Cannot filter"
+  end
+
+  test "an automation reaches only the operations it declares, also when its user may call more",
+       %{scope: scope} do
+    assert [%{version: "1.0"} = honest, %{version: "1.1"} = greedy] = Automations.all()
+    assert :list_salaries in Enum.map(Operations.available(scope), & &1.name)
+
+    assert {:ok, %{"result" => %{"rows" => []}}} = Automations.run(honest, scope)
+
+    assert {:error, %{"error" => %{"message" => message}}} = Automations.run(greedy, scope)
+    assert message =~ "There is no operation"
   end
 
   test "a misplaced argument is refused instead of ignored", %{scope: scope} do

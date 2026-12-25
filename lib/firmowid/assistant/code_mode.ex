@@ -26,8 +26,26 @@ defmodule Firmowid.Assistant.CodeMode do
     [
       {skill_tool(), fn %{"names" => names}, _context -> {:ok, Skills.read(names)} end},
       {describe_tool(operations), fn arguments, _context -> {:ok, describe(operations, arguments)} end},
-      {script_tool(), fn arguments, _context -> {:ok, run(operations, arguments, scope, context)} end}
+      {script_tool(),
+       fn %{"code" => code}, _context ->
+         {_status, outcome} = run(operations, code, scope, context)
+         {:ok, Jason.encode!(outcome)}
+       end}
     ]
+  end
+
+  @doc """
+  Runs a program that can call only the given operations, as the actor. Returns what it returned
+  and logged, or its error.
+  """
+  @spec run([%AshAi.Tool{}], String.t(), Scope.t(), map()) :: {:ok, map()} | {:error, map()}
+  def run(operations, code, scope, context) do
+    answer = fn name, arguments ->
+      ToolPolicy.ensure_current!(scope)
+      Operations.call(operations, name, arguments, scope, context)
+    end
+
+    Script.run(code, Enum.map(operations, &to_string(&1.name)), answer)
   end
 
   defp describe(operations, %{"names" => names}) do
@@ -37,16 +55,6 @@ defmodule Firmowid.Assistant.CodeMode do
         operation -> Operations.describe(operation)
       end
     end)
-  end
-
-  defp run(operations, %{"code" => code}, scope, context) do
-    answer = fn name, arguments ->
-      ToolPolicy.ensure_current!(scope)
-      Operations.call(operations, name, arguments, scope, context)
-    end
-
-    {_status, outcome} = Script.run(code, Enum.map(operations, &to_string(&1.name)), answer)
-    Jason.encode!(outcome)
   end
 
   defp skill_tool do
