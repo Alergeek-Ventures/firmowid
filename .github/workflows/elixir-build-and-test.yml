@@ -110,7 +110,10 @@ jobs:
       ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1 && 'linux-lend-big-any'
           || (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-secure-big-any'
           || 'linux-secure-big-x64' }}
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 120 || 360 }}
+    # The runs that passed in a month took 5 minutes at the median, 17 at the 99th percentile and
+    # 29 at most. A test run that stops making progress would otherwise hold its runner for six
+    # hours, and the merge queue gives up on its entry after 60 minutes anyway.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 120 || 45 }}
 
     needs:
       - translations
@@ -242,8 +245,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # A test step stopped by the job's time limit is "cancelled"; its log shows where it stood.
       - name: Upload test log
-        if: ${{ always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        if: ${{ always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.tests.outcome) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: excoveralls-test-log
