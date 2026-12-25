@@ -285,6 +285,13 @@ msgid_plural "%{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/settings/components/profile_tab.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day (Mon–Fri)"
+msgid_plural "%{count} days (Mon–Fri)"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid/time_formatter.ex
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
 #: lib/firmowid_web/admin/views/organizations.ex
@@ -26152,6 +26159,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "inbox"
 msgstr ""
+
+#: lib/firmowid_web/settings/components/profile_tab.ex
+#, elixir-autogen, elixir-format
+msgid "including %{count} public holiday"
+msgid_plural "including %{count} public holidays"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
