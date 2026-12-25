@@ -137,6 +137,32 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     assert Decimal.eq?(salary.hourly_rate, Decimal.new("123.45"))
   end
 
+  test "saving the rates untouched keeps the decimals of an hourly rate", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    employee = user_in_org_fixture(organization_id, %{role: :employee})
+
+    user_salary_fixture(%{
+      user_id: employee.id,
+      organization_id: organization_id,
+      hourly_rate: Decimal.new("32.30")
+    })
+
+    {:ok, lv, _html} = live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy")
+
+    lv |> element("input[phx-click='toggle_wages_view']") |> render_click()
+    lv |> element("button[phx-click='toggle_wage_editor']") |> render_click()
+    # Nothing is typed: the form sends the values it was rendered with.
+    lv |> form("form[phx-submit='save_wages']") |> render_submit()
+
+    [salary] =
+      Payroll.list_salaries!(%{user_id: employee.id, active_at: Date.utc_today()},
+        scope: current_scope(admin)
+      )
+
+    assert Decimal.equal?(salary.hourly_rate, Decimal.new("32.30"))
+  end
+
   test "a cleared rate is rejected with a message and saves nothing", %{conn: conn} do
     admin = admin_fixture()
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})

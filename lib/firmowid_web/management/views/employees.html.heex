@@ -310,7 +310,7 @@
                     step="0.01"
                     min="0"
                     name={"employee[#{employee.member.id}][wage]"}
-                    value={Decimal.round(employee.hourly_rate || 0)}
+                    value={shown_rate(employee.hourly_rate)}
                     readonly={@view == :wages}
                     tabindex={if(@view == :wages, do: "-1")}
                     aria-label={pgettext("hourly rate", "Rate")}
@@ -321,7 +321,7 @@
                       "h-8.5 [appearance:textfield] rounded-sm border text-right text-base/[1.35] tabular-nums transition-[width,padding,border-color,background-color,color] delay-[calc(var(--row)*20ms)] duration-300 ease-out focus:ring-0 focus:outline-none motion-reduce:transition-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
                       if(@view == :wage_editor,
                         do:
-                          "w-18 border-grey-200 bg-white px-3 text-black focus:border-rust-300 focus:shadow-[inset_0_0_0_1px_var(--color-rust-300)]",
+                          "w-22 border-grey-200 bg-white px-3 text-black focus:border-rust-300 focus:shadow-[inset_0_0_0_1px_var(--color-rust-300)]",
                         else:
                           "pointer-events-none border-transparent bg-transparent px-0 text-grey-900"
                       )
