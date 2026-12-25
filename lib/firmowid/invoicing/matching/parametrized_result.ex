@@ -162,7 +162,13 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
          invoice_identifier
        ) do
     identifier_tokens = identifier_tokens(invoice_identifier)
-    remittance_tokens = identifier_tokens(remittance_information_unstructured)
+
+    # A KSeF number (`CostInvoice.transfer_title/1`) falls into tokens as short as one character,
+    # which would pass for the number of another invoice, such as "7".
+    remittance_tokens =
+      remittance_information_unstructured
+      |> String.replace(~r/\d{10}-\d{8}-[0-9A-F]{12}-[0-9A-F]{2}/i, " ")
+      |> identifier_tokens()
 
     boolean_to_float(identifier_tokens != [] and contains_token_sequence?(remittance_tokens, identifier_tokens))
   end

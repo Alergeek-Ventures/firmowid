@@ -304,6 +304,32 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
   end
 
   describe "edge cases" do
+    test "a KSeF number in the title does not read as the number of another invoice" do
+      transaction = %Transaction{
+        creditor_name: "Acme",
+        booking_date: ~D[2026-01-15],
+        amount: Money.new!("PLN", "-100.00"),
+        remittance_information_unstructured:
+          CostInvoice.transfer_title(%{
+            ksef_number: "1234567890-20260101-0A7B3C9D1E2F-4A",
+            invoice_identifier: "FV/1/2026"
+          })
+      }
+
+      for {identifier, present} <- [{"FV/1/2026", 1.0}, {"7", 0.0}] do
+        invoice = %CostInvoice{
+          seller_display_name: "Acme",
+          due_date: ~D[2026-01-15],
+          issue_date: ~D[2026-01-01],
+          effective_amount: Money.new!("PLN", "-100.00"),
+          invoice_identifier: identifier
+        }
+
+        assert ParametrizedResult.generate_parametrized_result(invoice, transaction).invoice_identifier_present_in_remittance_information_unstructured ==
+                 present
+      end
+    end
+
     test "handles IBAN normalization in similarity calculations" do
       cost_invoice = %CostInvoice{
         seller_display_name: "Test Company",
