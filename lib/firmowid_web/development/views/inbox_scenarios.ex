@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
 
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
+  alias FirmowidWeb.Development.Utilities.PhoneBriefing
   alias FirmowidWeb.Inbox.Utilities.Shortcuts
   alias FirmowidWeb.Inbox.Views.Index
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
@@ -95,6 +96,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
        items: scenario.items,
        put_aside: Map.get(scenario, :put_aside, []),
        hidden: [],
+       phone_reply: nil,
        presence: scenario.presence,
        month: scenario.month,
        month_duration: Map.get(scenario, :month_duration),
@@ -150,7 +152,12 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         3
       )
 
-    {:noreply, assign(socket, items: [item | socket.assigns.items], fresh: MapSet.new([item.id]))}
+    {:noreply,
+     assign(socket,
+       items: [item | socket.assigns.items],
+       phone_reply: nil,
+       fresh: MapSet.new([item.id])
+     )}
   end
 
   # Files chosen on the upload shortcut go nowhere in the preview.
@@ -198,8 +205,10 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     {:noreply, place(socket, id, :queue)}
   end
 
-  def handle_event("undo_item", %{"id" => id} = params, socket),
-    do: {:noreply, place(socket, id, if(params["days"], do: String.to_integer(params["days"]), else: :queue))}
+  def handle_event("undo_item", %{"id" => id} = params, socket) do
+    where = if(params["days"], do: String.to_integer(params["days"]), else: :queue)
+    {:noreply, socket |> assign(:phone_reply, nil) |> place(id, where)}
+  end
 
   def handle_event("decide_item", %{"id" => id, "decision" => decision}, socket) do
     LiveToast.send_toast(
@@ -217,6 +226,31 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     )
 
     {:noreply, update(socket, :items, &Enum.reject(&1, fn item -> item.id == id end))}
+  end
+
+  # The answer given in the call does what the same button in the queue does.
+  def handle_event("phone_answer", %{"id" => id, "answer" => answer}, socket) do
+    item = Enum.find(socket.assigns.items, &(&1.id == id))
+
+    if item do
+      {:noreply, socket} =
+        case answer do
+          "accept" ->
+            handle_event(
+              "decide_item",
+              %{"id" => id, "decision" => "accept_leave_request"},
+              socket
+            )
+
+          "tomorrow" ->
+            handle_event("snooze_item", %{"id" => id, "days" => "1"}, socket)
+        end
+
+      {:noreply, assign(socket, :phone_reply, PhoneBriefing.reply(item, answer))}
+    else
+      # A second click that arrives before the page shows the first one's result.
+      {:noreply, socket}
+    end
   end
 
   defp days_left(socket, id) do
@@ -293,8 +327,95 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
           {if @layer == :me, do: "Nowe zadanie na żywo", else: "Nowy wniosek na żywo"}
         </.button>
       </nav>
+      <.phone_call
+        :if={@scenario in ["zwykly-dzien", "do-naprawy"]}
+        id={"phone-call-#{@scenario}"}
+        lines={if @phone_reply, do: [@phone_reply], else: PhoneBriefing.lines(@items, @today)}
+        leave={if !@phone_reply, do: PhoneBriefing.leave_request(@items)}
+        answered?={@phone_reply != nil}
+      />
       {Index.render(assigns)}
     </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :lines, :list, required: true, doc: "What the caller says; read out line by line."
+  attr :leave, :map, required: true, doc: "The leave request the call asks about, or nil."
+  attr :answered?, :boolean, required: true
+
+  # The browser's own Polish voice reads what the clicked button carries, so the speech starts
+  # inside the click, as browsers require.
+  defp phone_call(assigns) do
+    ~H"""
+    <section
+      id={@id}
+      phx-hook=".PhoneCall"
+      aria-label="Rozmowa"
+      class="mx-4 mt-4 space-y-4 rounded-sm bg-white p-4 md:mx-10"
+    >
+      <p class="text-sm role-secondary">Próba na zmyślonych danych, nic nie zapisujemy.</p>
+      <div class="space-y-1">
+        <p :for={line <- @lines}>{line}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <.button
+          :if={!@answered?}
+          type="button"
+          size="small"
+          data-speak={Enum.join(@lines, "\n")}
+        >
+          <Lucideicons.phone aria-hidden="true" /> Odbierz
+        </.button>
+        <.button
+          :for={{answer, label} <- [{"accept", "Zgadzam się"}, {"tomorrow", "Jutro"}]}
+          :if={@leave}
+          type="button"
+          size="small"
+          variant="outline"
+          phx-click="phone_answer"
+          phx-value-id={@leave.id}
+          phx-value-answer={answer}
+          data-speak={PhoneBriefing.reply(@leave, answer)}
+        >
+          {label}
+        </.button>
+        <.button type="button" size="small" variant="ghost" data-speak="">Rozłącz</.button>
+      </div>
+      <div id={"#{@id}-no-voice"} phx-update="ignore">
+        <p hidden data-no-voice role="status" class="text-sm">
+          Ta przeglądarka nie ma polskiego głosu. Przeczytaj rozmowę.
+        </p>
+      </div>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".PhoneCall">
+        export default {
+          mounted() {
+            // Chrome loads its voices late; the first call starts that.
+            speechSynthesis.getVoices();
+            this.el.addEventListener("click", (event) => {
+              const button = event.target.closest("[data-speak]");
+              if (button) this.speak(button.dataset.speak);
+            });
+          },
+          destroyed() {
+            speechSynthesis.cancel();
+          },
+          speak(text) {
+            speechSynthesis.cancel();
+            if (text === "") return;
+            const voice = speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith("pl"));
+            this.el.querySelector("[data-no-voice]").hidden = Boolean(voice);
+            if (!voice) return;
+            text.split("\n").forEach((line) => {
+              const utterance = new SpeechSynthesisUtterance(line);
+              utterance.voice = voice;
+              utterance.lang = voice.lang;
+              speechSynthesis.speak(utterance);
+            });
+          },
+        };
+      </script>
+    </section>
     """
   end
 
