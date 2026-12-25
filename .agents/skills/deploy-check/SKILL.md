@@ -135,8 +135,11 @@ Two patterns right after a deploy are not regressions:
   second attempt passed: the old container picked up the job;
 - a single `Postgrex.Error` with `sqlstate=42703` (undefined column) from the
   previous release in the second of the deploy, after a migration dropped a
-  column the current code no longer uses. Resolve the issue and tell the
-  migration's author to drop columns one deploy later.
+  column the current code no longer uses. CI's migration gate (see "Migrations"
+  in AGENTS.md) fails such a drop while main still maps the column, so one of
+  two things let it through: an allow comment in the migration file, or a drop
+  merged before the deploy that removed the mapping was live. Resolve the
+  issue and report which; when it was neither, report that the gate missed it.
 
 When the Sentry tools are missing, count Oban jobs in `discarded` or
 `retryable` state since the deploy in the anonymized production database
