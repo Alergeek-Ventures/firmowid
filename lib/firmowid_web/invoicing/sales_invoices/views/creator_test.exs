@@ -63,7 +63,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
 
       assert :ok = result
 
-      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}, 1_000
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}
 
       case @deletion do
         :organization ->
