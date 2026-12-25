@@ -210,12 +210,25 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) }}
         run: mix ash.setup
 
+      # On a host shared with other work a runner can receive far fewer CPUs than it sees. Held to
+      # one CPU, the suite failed in 6 of 6 runs with the usual sixteen concurrent cases and passed
+      # with two in 1 of 1 run with nothing else changed, and in 2 of 2 with longer deadlines as
+      # well (scripts/ci-test-max-cases.sh says what was measured and what was not).
+      - name: Size the test run to the CPU this runner receives
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) && !inputs.content-only }}
+        id: cpu
+        run: bash scripts/ci-test-max-cases.sh >> "$GITHUB_OUTPUT"
+
       - name: Run tests with LCOV coverage report
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) && !inputs.content-only }}
         id: tests
+        env:
+          MAX_CASES: ${{ steps.cpu.outputs.max-cases }}
         run: |
           set -o pipefail
-          bash scripts/ci-test.sh mix coveralls.lcov 2>&1 | tee coveralls.log
+          # Without a value from the step above the suite keeps its own setting. The second try of
+          # scripts/ci-test.sh runs one test at a time whatever this says.
+          bash scripts/ci-test.sh mix coveralls.lcov ${MAX_CASES:+--max-cases "$MAX_CASES"} 2>&1 | tee coveralls.log
 
       # Guides and landing pages compile into the FirmowidWeb.Landing modules, which the
       # landing tests render.
