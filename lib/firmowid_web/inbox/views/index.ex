@@ -207,7 +207,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       case layer do
         :company ->
           assign(socket,
-            month: Queue.month(scope, today),
+            month: Queue.month(scope, today) ++ Queue.matching(scope, today),
             month_duration: nil,
             session: nil,
             last_session: nil,

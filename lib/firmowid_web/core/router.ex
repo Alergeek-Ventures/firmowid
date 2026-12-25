@@ -397,6 +397,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/skrzynka", Inbox.Views.Index, :index
       live "/asystent", Assistant.Views.Index, :index
       live "/fakturowanie", Invoicing.Views.Index, :index
+      live "/fakturowanie/dopasowania", Invoicing.Views.Matching, :index
       live "/kosztowe/:id", Invoicing.CostInvoices.Views.Show, :show
 
       live "/sprzedazowe", Invoicing.SalesInvoices.Views.Creator

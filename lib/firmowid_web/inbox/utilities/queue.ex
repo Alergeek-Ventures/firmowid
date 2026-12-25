@@ -21,6 +21,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias Firmowid.Core
   alias Firmowid.Core.InboxSnooze
   alias Firmowid.Core.Organization
+  alias Firmowid.Invoicing.Matching.History
   alias Firmowid.TimeFormatter
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
   alias FirmowidWeb.Inbox.Utilities.Queue.Connections
@@ -190,6 +191,26 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   end
 
   def month(_scope, _today), do: []
+
+  @doc """
+  How many of `today`'s month's transfers the matching linked on its own, leading to the page that
+  tells it month by month; nothing for others than `month/2` or while the month has no transfers.
+  """
+  @spec matching(Ash.Scope.t(), Date.t()) :: [%{label: String.t(), value: String.t(), side: nil, href: String.t()}]
+  def matching(%{actor: %{member: %{role: role}}} = scope, today) when role in [:admin, :accountant] do
+    for {_month, counts} <- History.summary(Date.beginning_of_month(today), scope).months do
+      all = counts.automatic + counts.manual + counts.waiting + counts.unknown
+
+      %{
+        label: "Przelewy połączone same",
+        value: "#{counts.automatic} z #{all}",
+        side: nil,
+        href: "/fakturowanie/dopasowania"
+      }
+    end
+  end
+
+  def matching(_scope, _today), do: []
 
   # Grouped from four digits on, "7 011 zł", though Polish CLDR starts at five.
   defp pln(amount),

@@ -73,14 +73,21 @@ defmodule FirmowidWeb.Inbox.Components.MonthFigures do
       <dl class="flex flex-col gap-2.5 max-md:grid max-md:grid-cols-2 max-md:gap-2">
         <div
           :for={kpi <- @month}
-          class="flex items-baseline justify-between gap-3 text-sm max-md:min-w-0 max-md:flex-col max-md:items-start max-md:justify-start max-md:gap-1 max-md:rounded-sm max-md:bg-white max-md:px-4 max-md:py-3"
+          class="relative flex items-baseline justify-between gap-3 text-sm max-md:min-w-0 max-md:flex-col max-md:items-start max-md:justify-start max-md:gap-1 max-md:rounded-sm max-md:bg-white max-md:px-4 max-md:py-3"
         >
           <dt class="truncate text-grey-700 max-md:max-w-full max-md:text-grey-600">
-            {kpi.label}
+            <.link
+              :if={kpi[:href]}
+              navigate={kpi.href}
+              class="underline decoration-grey-300 underline-offset-[.2em] after:absolute after:inset-0 hover:decoration-current"
+            >{kpi.label}</.link>
+            <span :if={!kpi[:href]}>{kpi.label}</span>
           </dt>
           <dd class={[
             "shrink-0 font-medium tabular-nums max-md:text-lg max-md:font-semibold",
-            if(kpi.side == :sales, do: "text-teal-700", else: "text-rust-700")
+            kpi.side == :sales && "text-teal-700",
+            kpi.side == :cost && "text-rust-700",
+            is_nil(kpi.side) && "text-grey-900"
           ]}>
             {kpi.value}
           </dd>
