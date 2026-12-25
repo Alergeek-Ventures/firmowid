@@ -445,6 +445,13 @@ msgctxt "projects month"
 msgid "%{count} of %{total}"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} old overdue cost"
+msgid_plural "%{count} old overdue costs"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} page"
@@ -2977,6 +2984,12 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox item, asks the assistant"
+msgid "Ask"
+msgstr ""
+
 #: lib/firmowid_web/inbox/views/index.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
@@ -3625,6 +3638,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "Bring back"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Bring the costs back to the inbox"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/primitives.ex
@@ -4409,6 +4427,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Check invoice details"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check overdue costs in the inbox"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -11679,6 +11702,11 @@ msgstr ""
 msgid "It will come back only if it is not paid on time."
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_actions.ex
+#, elixir-autogen, elixir-format
+msgid "It will come back only when more such costs arrive."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "It will not be added to the counterparties."
@@ -16764,6 +16792,11 @@ msgstr ""
 msgid "Remove notification"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Remove overdue costs from the inbox"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Remove partner"
@@ -20155,6 +20188,11 @@ msgstr ""
 msgid "The assistant on the most capable AI model"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "The assistant will explain where they came from and help you clear them out. They are often already paid."
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant writes these after a conversation and reads them in the next ones. Only you can see them."
@@ -21912,6 +21950,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/put_aside_list.ex
 #, elixir-autogen, elixir-format
 msgid "They will come back to the inbox on their own, on the chosen day."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "They will leave the inbox of everyone in the company. The invoices will not change and will stay on the list of costs. The assistant can bring them back at any time."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -24807,6 +24850,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #, elixir-autogen, elixir-format
 msgid "Whole company"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Why does my inbox have old overdue costs, and what should I do with them?"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex

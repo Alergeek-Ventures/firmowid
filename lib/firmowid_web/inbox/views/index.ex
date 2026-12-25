@@ -26,6 +26,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   """
   use FirmowidWeb, :live_view
 
+  import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Inbox.Components.Header
 
@@ -120,11 +121,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             shortcuts: shortcuts(socket, layer)
           )
 
-    # The company layer links to the assistant from its header instead.
-    {:noreply,
-     socket
-     |> assign(fresh: MapSet.new(), hide_floating_assistant: layer == :company)
-     |> load(layer)}
+    {:noreply, socket |> assign(:fresh, MapSet.new()) |> load(layer)}
   end
 
   # The upload tile is offered to the members who may add cost invoices; they
@@ -588,6 +585,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     assigns =
       assign(assigns,
         categories: categories,
+        assistant_panel?:
+          assigns.layer == :company and !assigns[:hide_floating_assistant] and
+            AssistantNavigation.available?(assigns.current_user.member.organization),
         chosen: chosen,
         shown: assigns.items |> matching(assigns.query) |> in_categories(chosen),
         # The last item brought back or removed closes the list.
@@ -650,7 +650,21 @@ defmodule FirmowidWeb.Inbox.Views.Index do
               query={@query}
               placeholder={gettext("Search the inbox")}
             />
+            <%!-- On the company layer it stands in for the launcher of the assistant's panel. --%>
+            <.button
+              :if={@assistant_panel?}
+              id="inbox-open-assistant"
+              type="button"
+              size="small"
+              variant="tertiary"
+              class="shrink-0 max-md:hidden"
+              data-assistant-entry
+              phx-click={JS.push("open", target: "#firmowid-assistant")}
+            >
+              <Lucideicons.message_square aria-hidden="true" />{gettext("Ask Firmowid")}
+            </.button>
             <.link
+              :if={!@assistant_panel?}
               kind="button"
               navigate={AssistantNavigation.page_path()}
               size="small"
@@ -799,12 +813,24 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         </aside>
       </div>
       <%!-- On phones the way to the assistant floats in the bottom right corner. --%>
+      <.button
+        :if={@assistant_panel?}
+        id="inbox-ask"
+        type="button"
+        variant="unstyled"
+        aria-label={gettext("Ask Firmowid")}
+        class={phone_ask_styles()}
+        phx-click={JS.push("open", target: "#firmowid-assistant")}
+      >
+        <.figma_icon name="chat_bubble_left_ellipsis" class="size-6" />
+      </.button>
       <.link
+        :if={!@assistant_panel?}
         id="inbox-ask"
         kind="unstyled"
         navigate={AssistantNavigation.page_path()}
         aria-label={gettext("Ask Firmowid")}
-        class="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-black text-white shadow-floating md:hidden [body:has(:is(input,textarea):focus)_&]:hidden"
+        class={phone_ask_styles()}
       >
         <.figma_icon name="chat_bubble_left_ellipsis" class="size-6" />
       </.link>
@@ -824,6 +850,10 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     </div>
     """
   end
+
+  defp phone_ask_styles,
+    do:
+      "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-black text-white shadow-floating md:hidden [body:has(:is(input,textarea):focus)_&]:hidden"
 
   # The legal form written out ("Biuro Cyfrowe spółka z ograniczoną odpowiedzialnością") takes the
   # line; the header shows its usual short form, "sp. z o.o.".

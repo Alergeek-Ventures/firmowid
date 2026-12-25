@@ -82,6 +82,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Core.ApiKey
+  alias Firmowid.Core.InboxSnooze
   alias Firmowid.Core.McpFeedback
   alias Firmowid.Core.Member
   alias Firmowid.Core.OauthAuthorizationCode
@@ -390,6 +391,42 @@ defmodule Firmowid.Core do
       ]
     end
 
+    tool :list_inbox_overdue_costs, InboxSnooze, :list_overdue_costs do
+      annotations title: "List overdue costs in the inbox",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the overdue cost invoices that wait in the company's inbox (/skrzynka) to be paid, or, with " <>
+                    "state removed, those removed from it for good. arrived_overdue marks the ones that reached " <>
+                    "Firmowid already overdue, mostly with a KSeF import. Read the skrzynka file before you propose " <>
+                    "removing any. Requires an accountant or administrator."
+    end
+
+    tool :remove_costs_from_inbox, InboxSnooze, :remove_costs do
+      annotations title: "Remove overdue costs from the inbox",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Remove overdue costs from the inbox of the whole company, with the refs from " <>
+                    "list_inbox_overdue_costs, all in one call. The invoices do not change: they stay on the list of " <>
+                    "costs and matching still looks for their transfers. Undo with restore_costs_to_inbox. " <>
+                    "Requires an accountant or administrator."
+    end
+
+    tool :restore_costs_to_inbox, InboxSnooze, :restore_costs do
+      annotations title: "Restore costs to the inbox",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Bring overdue costs removed from the inbox back to it when the user asks, with the refs " <>
+                    "from list_inbox_overdue_costs with state removed, all in one call. Requires an accountant or administrator."
+    end
+
     tool :send_feedback, McpFeedback, :send,
       annotations: [
         title: "Send feedback to Firmowid",
@@ -540,11 +577,15 @@ defmodule Firmowid.Core do
       define :look_up_company, action: :look_up, args: [:nip]
     end
 
-    resource Firmowid.Core.InboxSnooze do
+    resource InboxSnooze do
       define :get_inbox_snooze, action: :read, get_by: [:item_id]
       define :list_inbox_snoozes, action: :list
       define :snooze_inbox_item, action: :snooze, args: [:item_id, :days]
+      define :snooze_inbox_items, action: :snooze
       define :restore_inbox_item, action: :restore
+      define :list_overdue_inbox_costs, action: :list_overdue_costs, args: [:state]
+      define :remove_inbox_costs, action: :remove_costs, args: [:refs, :explanation]
+      define :restore_inbox_costs, action: :restore_costs, args: [:refs]
     end
 
     resource SupportAccess

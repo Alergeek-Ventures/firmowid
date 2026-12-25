@@ -188,6 +188,37 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute has_element?(view, "#item-#{item_id}")
   end
 
+  test "many costs that arrived overdue bring an offer to ask the assistant, until it is removed",
+       %{conn: conn} do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = admin.member.organization_id
+    today = Firmowid.LocalDate.today()
+    offer = "arrived-late-#{today}"
+    conn = log_in_user(conn, admin)
+
+    # Two weeks overdue still counts as fresh.
+    seed_cost_invoice!(organization_id, "FV/FRESH", Date.add(today, -14), -100)
+    for n <- 1..4, do: seed_arrived_late!(organization_id, "FV/#{n}", ~U[2026-01-10 12:00:00Z])
+
+    {:ok, view, _html} = live(conn, ~p"/skrzynka")
+    refute has_element?(view, "[id^='item-arrived-late-']")
+
+    newest = seed_cost_invoice!(organization_id, "FV/5", Date.add(today, -30), -100)
+    {:ok, view, _html} = live(conn, ~p"/skrzynka")
+    assert has_element?(view, "#item-#{offer}", "5 starych kosztów po terminie")
+    assert has_element?(view, "#item-#{offer}-ask", "Zapytaj")
+
+    render_hook(view, "snooze_item", %{"id" => offer, "days" => "30"})
+    render_hook(view, "remove_item", %{"id" => offer})
+    refute has_element?(view, "#item-#{offer}")
+
+    # Without the last to arrive, those that came before it do not bring the offer back.
+    seed_arrived_late!(organization_id, "FV/6", ~U[2026-01-10 12:00:00Z])
+    render_hook(view, "snooze_item", %{"id" => "overdue-cost-#{newest.id}", "days" => "30"})
+    refute has_element?(view, "#item-overdue-cost-#{newest.id}")
+    refute has_element?(view, "[id^='item-arrived-late-']")
+  end
+
   test "a tax's transfer is confirmed from its row", %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -265,6 +296,12 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     }
 
     Ash.Seed.seed!(CostInvoice, Map.merge(attributes, overrides))
+  end
+
+  defp seed_arrived_late!(organization_id, number, arrived_at) do
+    organization_id
+    |> seed_cost_invoice!(number, ~D[2026-01-05], -100)
+    |> Ash.Seed.update!(%{inserted_at: arrived_at})
   end
 
   defp seed_correction!(original, number, issue_date, due_date, amount) do

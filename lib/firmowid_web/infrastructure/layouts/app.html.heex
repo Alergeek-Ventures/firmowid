@@ -66,8 +66,7 @@
 
 <%!--
   The full assistant page renders the same chat itself, so the panel stays out
-  of it; pages that link to that page instead (the company inbox) set
-  `hide_floating_assistant`.
+  of it; pages without the assistant set `hide_floating_assistant`.
 --%>
 <%= if app_navigation?(assigns) and match?(%{member: %{role: role}} when role != :employee, @current_user) and
        FirmowidWeb.Assistant.Utilities.Navigation.available?(@current_user.member.organization) and

@@ -109,8 +109,30 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
           >
             {@item.action}
           </.link>
+          <%!-- Opens the assistant (`FirmowidWeb.Assistant.Views.Floating`) with the question sent. --%>
           <.button
-            :if={!@decision and Map.has_key?(@item, :action) and not Map.has_key?(@item, :href)}
+            :if={Map.has_key?(@item, :question)}
+            id={"item-#{@item.id}-ask"}
+            type="button"
+            size="small"
+            variant={button_variant(@item)}
+            class={[phone_size_styles(), grey_styles(@item)]}
+            aria-describedby={"item-#{@item.id}-toggle"}
+            phx-throttle="2000"
+            phx-click={
+              JS.push("ask_question",
+                target: "#firmowid-assistant",
+                value: %{question: @item.question}
+              )
+            }
+          >
+            {@item.action}
+          </.button>
+          <.button
+            :if={
+              !@decision and Map.has_key?(@item, :action) and
+                not (Map.has_key?(@item, :href) or Map.has_key?(@item, :question))
+            }
             id={"item-#{@item.id}-open"}
             type="button"
             size="small"

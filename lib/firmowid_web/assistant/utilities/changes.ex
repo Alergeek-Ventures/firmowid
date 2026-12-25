@@ -111,6 +111,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_tax_year update_tax_year
               confirm_counterparty_categories forget_counterparty_categories
               create_analysis_tag rename_analysis_tag set_analysis_tag_overhead
+              remove_costs_from_inbox restore_costs_to_inbox
               forget_notes)
 
   @type record_ref :: {atom(), String.t()}
@@ -130,6 +131,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def warning(%{name: "delete_cost_invoice"}, _scope),
     do: gettext("The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone.")
+
+  def warning(%{name: "remove_costs_from_inbox"}, _scope) do
+    gettext(
+      "They will leave the inbox of everyone in the company. The invoices will not change and will stay on the list of costs. The assistant can bring them back at any time."
+    )
+  end
 
   def warning(%{name: "delete_sales_invoice_draft"}, _scope),
     do: gettext("The draft will be deleted for good. This cannot be undone.")
@@ -977,6 +984,19 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
+  # Only what the action will move: a cost paid or put aside since the assistant listed them stays out.
+  defp preview(name, %{"input" => %{"refs" => refs} = input}, scope)
+       when name in ["remove_costs_from_inbox", "restore_costs_to_inbox"] and is_list(refs) do
+    state = if name == "remove_costs_from_inbox", do: :waiting, else: :removed
+
+    with {:ok, costs} <- result(Core.list_overdue_inbox_costs(state, scope: scope)) do
+      case for(%{ref: ref, cost_invoice_id: id} <- costs, ref in refs, do: {:cost, id}) do
+        [] -> unchanged([])
+        references -> name |> inbox_costs_input(input, scope) |> planned(references, [])
+      end
+    end
+  end
+
   # A note's id that is gone or not the user's makes the card unavailable.
   defp preview("forget_notes", %{"note_ids" => ids}, scope) when is_list(ids) do
     with {:ok, notes} <-
@@ -991,6 +1011,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview(_name, _arguments, _scope), do: :error
+
+  defp inbox_costs_input("remove_costs_from_inbox", input, scope),
+    do: Core.input_to_remove_inbox_costs(input["refs"], input["explanation"], scope: scope)
+
+  defp inbox_costs_input("restore_costs_to_inbox", input, scope),
+    do: Core.input_to_restore_inbox_costs(input["refs"], scope: scope)
 
   defp pro_forma_draft(pro_forma, dates, scope) do
     data = ProFormaToInvoice.draft_input(pro_forma, dates)
