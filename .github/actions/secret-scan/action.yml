@@ -1,0 +1,126 @@
+name: Secret scan
+description: >-
+  Scans the patches of the given commits with Betterleaks and names each finding without printing
+  the secret. The policy (.betterleaks.toml and the ignore files) comes from main, never from the
+  scanned commits. Needs a checkout with fetch-depth 0.
+
+inputs:
+  revisions:
+    description: The commits to scan, as git log revision arguments
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # A change to the policy counts once it is on main, so a pull request cannot silence its own
+    # finding. Betterleaks also reads ignore files from the scanned directory: they are replaced
+    # with main's copies, or dropped when main has none.
+    - name: Take the scanner policy from main
+      id: policy
+      shell: bash
+      env:
+        REVISIONS: ${{ inputs.revisions }}
+      run: |
+        set -euo pipefail
+        main=$(git rev-parse --verify refs/remotes/origin/main)
+        mkdir -p "$RUNNER_TEMP/secret-scan"
+        rm -f "$RUNNER_TEMP"/secret-scan/*
+        git show "$main:.betterleaks.toml" > "$RUNNER_TEMP/secret-scan/config.toml"
+        for ignore in .betterleaksignore .gitleaksignore; do
+          rm -f "$ignore"
+          if [ -n "$(git ls-tree "$main" -- "$ignore")" ]; then
+            git show "$main:$ignore" > "$ignore"
+          fi
+        done
+        # Without a revision git log would quietly read all of HEAD's history.
+        read -ra revisions <<< "$REVISIONS"
+        if [ "${#revisions[@]}" -eq 0 ]; then
+          echo "No revisions given to scan" >&2
+          exit 1
+        fi
+        count=$(git rev-list --count "${revisions[@]}")
+        echo "Policy from main at $main; $count commits to scan ($REVISIONS)"
+
+    # Two passes, because each sees what the other cannot. The first opens archives but skips
+    # every other file git calls binary, and one NUL byte is enough for that. The second reads
+    # those files as text (a database file, a dump). --diff-merges=remerge shows what a merge
+    # commit adds itself, without repeating the merged branch.
+    # --ignore-gitleaks-allow: inline allow comments would let a change silence its own finding.
+    # Docker actions mount the runner temp directory at /github/runner_temp.
+    - name: Scan patches and archives
+      id: patches
+      uses: docker://ghcr.io/betterleaks/betterleaks@sha256:f345c1ac502abc51ec334c3d815ad18a79fb1509555fc4496b2cb88e760681b3 # v1.10.1
+      with:
+        args: git . --log-opts="--diff-merges=remerge ${{ inputs.revisions }}" --config /github/runner_temp/secret-scan/config.toml --report-path /github/runner_temp/secret-scan/patches.json --ignore-gitleaks-allow --validation=false --redact --no-banner --no-color
+
+    - name: Scan binary files as text
+      id: text
+      if: (success() || failure()) && steps.policy.outcome == 'success'
+      uses: docker://ghcr.io/betterleaks/betterleaks@sha256:f345c1ac502abc51ec334c3d815ad18a79fb1509555fc4496b2cb88e760681b3 # v1.10.1
+      with:
+        args: git . --log-opts="--diff-merges=remerge --text ${{ inputs.revisions }}" --config /github/runner_temp/secret-scan/config.toml --report-path /github/runner_temp/secret-scan/text.json --ignore-gitleaks-allow --validation=false --redact --no-banner --no-color
+
+    # Only the place is printed. The reports also hold the matched text, in which only the secret
+    # that matched is masked, and the author's name and e-mail address.
+    - name: Name the findings
+      if: failure()
+      shell: bash
+      env:
+        POLICY: ${{ steps.policy.outcome }}
+        PATCHES: ${{ steps.patches.outcome }}
+        TEXT: ${{ steps.text.outcome }}
+      run: |
+        python3 -I - <<'PY'
+        import json, os, pathlib, subprocess
+
+        # A path is chosen by the change: it must not end the workflow command it is printed in.
+        def message(text):
+            return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+        def field(text):
+            return message(text).replace(":", "%3A").replace(",", "%2C")
+
+        if os.environ["POLICY"] != "success":
+            print("::error title=Secret scan::Nothing was scanned: the policy or the commits to scan could not "
+                  "be read, see the log of the first step above.")
+            raise SystemExit
+
+        # The scanner exits with 1 for a finding and for its own failure. It writes an empty report
+        # when it failed without a finding, and none when it could not start.
+        reports = pathlib.Path(os.environ["RUNNER_TEMP"], "secret-scan")
+        findings = {}
+        for name, scan, outcome in (
+            ("patches.json", "The scan of patches and archives", os.environ["PATCHES"]),
+            ("text.json", "The scan of binary files as text", os.environ["TEXT"]),
+        ):
+            report = reports / name
+            unreadable = ""
+            try:
+                found = json.loads(report.read_text()) if report.exists() else []
+            except ValueError:
+                # The scanner was stopped before it finished writing.
+                found, unreadable = [], " Its report is unreadable, so findings may be missing here."
+            if unreadable or (outcome != "success" and not found):
+                print(f"::error title=Secret scan::{scan} failed without a finding, see its log above.{unreadable}")
+            for finding in found:
+                key = (finding["Commit"], finding["File"], finding["RuleID"], finding["StartLine"])
+                findings[key] = None
+
+        for commit, path, rule, line in findings:
+            refs = subprocess.run(
+                ["git", "for-each-ref", "--contains", commit, "--format=%(refname:lstrip=1)", "refs/remotes", "refs/tags"],
+                capture_output=True, text=True, check=False,
+            ).stdout.split()
+            refs = [ref.removeprefix("remotes/") for ref in refs]
+            refs.sort(key=lambda ref: ref != "origin/main")
+            shown = 5 if "origin/main" in refs else 4
+            where = ", ".join(refs[:shown]) or "no branch or tag now"
+            if len(refs) > shown:
+                where += f" and {len(refs) - shown} more"
+            print(f"::error file={field(path)},line={line},title=Possible secret::"
+                  f"{message(rule)} in {message(path)} line {line}, commit {commit}, on {message(where)}")
+        if findings:
+            print("A real secret is public from the push on: revoke it first, then remove it from the "
+                  "branch's history. For a false positive see .agents/skills/secret-scanning/SKILL.md.")
+            print('If a scan above says "partial scan", it did not finish and may have missed more.')
+        PY
