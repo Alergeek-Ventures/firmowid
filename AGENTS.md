@@ -255,10 +255,77 @@ Sentry by hand at each call site.
 ## Migrations
 
 Generate schema migrations with Ash (`mix ash.codegen`), not
-`mix ecto.gen.migration`. Data-only corrections, which Ash does not generate,
-are hand-written Ecto migrations. A migration that exists only on the current
-unmerged branch is edited or regenerated in place; do not stack a corrective
-migration on top of it.
+`mix ecto.gen.migration`. Two kinds are hand-written Ecto migrations, because
+Ash does not generate them: data-only corrections, and the drop in the second
+deploy of a split (below), for a column or table Ash no longer knows. A
+migration that exists only on the current unmerged branch is edited or
+regenerated in place; do not stack a corrective migration on top of it.
+
+Production applies migrations while the new container starts, and the previous
+release keeps serving requests and running jobs on the new schema until it is
+stopped; a rollback returns to that release. So a migration must leave a schema
+that the code on main before the change can still use:
+
+- Drop a column or table one deploy after the code stopped using it. In the
+  first pull request remove the attribute, run `mix ash.codegen <name>`, and
+  take the `remove` line out of the generated `up` and the matching `add` out
+  of its `down`, which would add what is still there; keep the regenerated
+  snapshot, and the migration too when nothing is left in it. For a removed
+  resource the generator asks whether to drop the table; without a terminal
+  the question goes unanswered, it generates no migration and marks the
+  table's snapshot `drop_table_opted_out`, which is what the first pull
+  request needs (with a terminal, answer no). In a second pull request, once
+  the first is live (deploy-check skill), add the drop as a hand-written
+  migration whose `down` restores the column or table; with a dropped table,
+  delete its directory under `priv/resource_snapshots` as well, so that the
+  generator stops asking.
+- Do not rename a column or table in place. Keep the column and point the
+  attribute at it (`source: :old_name`), or add the new column, write both and
+  backfill, then read the new one, then remove the old one, each in its own
+  deploy.
+- Add a required column with a database default, or nullable first and
+  `NOT NULL` one deploy later, after a backfill.
+- Replace the unique index of an identity used in `upsert_identity` in two
+  deploys: add the new index beside the old one and move the upsert to it, then
+  drop the old index.
+- Never edit, rename or delete a migration that is on main: production has
+  applied it and never runs the new text. Add a new migration. Removing the
+  enqueue of a one-off job whose worker is being deleted is the one exception.
+
+CI's migration gate (`scripts/migration_gate.py`, in the lint job) reads the
+`up` of the migrations a change adds and fails when the code on main is certain
+to break on them: a dropped or renamed column or table it still maps, a
+required column without a database default in a table it inserts into, the
+unique index of an upsert identity dropped or replaced, a column type changed
+to another family. It prints the split. Run it before pushing, after
+`git fetch origin main`:
+`python3 scripts/migration_gate.py check origin/main HEAD`. It reads commits
+only: a migration that is not committed is invisible to it, and
+`files origin/main <paths>` reads migration files of the working tree instead.
+A branch that is behind main gets the same answer as a rebased one.
+
+What the gate does not do:
+
+- It cannot see what is deployed. Main's tip counts as the serving release from
+  the moment it is merged, so the drop of a split passes as soon as its first
+  pull request is merged, also while that deploy is still running or has
+  failed. Check that the first deploy is live before merging the second; the
+  gate prints the commit that removed the mapping and its age.
+- It lists, without failing, the operations whose outcome depends on existing
+  rows (a unique index, a constraint, `NOT NULL`, a rewrite of rows): CI's
+  database is empty.
+- It reads migrations with patterns, not with Elixir. A statement it cannot
+  read that removes, drops or renames something is a warning (RISK): read it
+  yourself. Enum values, job workers and messages between two releases are not
+  checked.
+
+When a break is intended and harmless, or the gate is wrong, paste the line it
+prints under the finding into the migration file, with a reason in your own
+words on the same line:
+`# migration-gate: allow drop_column organizations.legacy_flag -- <reason>`.
+The kinds are `drop_column`, `rename_column`, `drop_table`, `rename_table`,
+`add_not_null`, `upsert_index` and `type`; the table and column must be the
+finding's. This comment is the only door, and the reviewer sees it in the diff.
 
 ## Code Quality Verification
 

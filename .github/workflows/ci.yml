@@ -348,6 +348,66 @@ jobs:
             exit 1
           fi
 
+      # Production applies migrations while the new container starts, and the previous release
+      # keeps serving on the new schema until it is stopped; a rollback returns to it. The gate
+      # reads the migrations this change adds and fails when the code of the branch it merges
+      # into is certain to break on them: a dropped or renamed column or table it still maps, a
+      # required column without a database default, the unique index of an identity it upserts
+      # on dropped or replaced, a column type changed to another family. It reads only git, in
+      # under a second.
+      #
+      # The serving release is the base as it is when this run starts: origin/<base> as this
+      # job's checkout has just fetched it. Neither event.pull_request.base.sha (fixed when the
+      # pull request is opened or force-pushed) nor the first parent of GitHub's merge commit
+      # (fixed until the next push, so a re-run would not see a base that moved) is that; with
+      # them the second pull request of a split keeps failing after the first one merged. The
+      # step prints the revision it judged against. A merge queue group is judged against the
+      # branch it merges into, not against the entry ahead of it: when the group passes, the
+      # entries ahead merge and deploy with it.
+      #
+      # The gate cannot know what is deployed: the tip of the base counts as the serving release
+      # from the moment it is merged (AGENTS.md, "Migrations"). The script is read from the base,
+      # so a change to the script is judged by the version on main; where the base has none (the
+      # change that adds it, a pull request opened before it) the head's or the merge commit's
+      # copy runs. A pull request can still edit this workflow, and it can allow a finding with a
+      # comment in the migration file: that comment is the intended door, visible in the diff.
+      - name: Check that the serving release survives the new migrations
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          QUEUE_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          QUEUE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            serving="origin/$GITHUB_BASE_REF"
+            fallback='HEAD^1'
+            # HEAD is GitHub's merge commit: its second parent is the pull request's head.
+            if git rev-parse --quiet --verify 'HEAD^2^{commit}' > /dev/null; then
+              head=$(git rev-parse HEAD^2)
+            fi
+          else
+            serving="origin/${QUEUE_BASE_REF#refs/heads/}"
+            fallback=$QUEUE_BASE_SHA
+          fi
+          if ! git rev-parse --quiet --verify "$serving^{commit}" > /dev/null; then
+            serving=$fallback
+          fi
+          serving=$(git rev-parse "$serving^{commit}")
+          echo "Serving release: $(git log -1 --format='%h, committed %cI' "$serving")"
+          gate="$RUNNER_TEMP/migration_gate.py"
+          for rev in "$serving" "$head" HEAD; do
+            if git cat-file -e "$rev:scripts/migration_gate.py" 2> /dev/null; then
+              git show "$rev:scripts/migration_gate.py" > "$gate"
+              break
+            fi
+          done
+          if [ ! -s "$gate" ]; then
+            echo "::error::no scripts/migration_gate.py in the base, the head or the merge commit"
+            exit 1
+          fi
+          python3 "$gate" check "$serving" "$head"
+
       # A warning, not a failure: a fix inside a primitive may leave its documented
       # look and its story unchanged. Agents learn the design system from DESIGN.md and
       # the storybook, and Doop's library is generated from the stories, so a change to
