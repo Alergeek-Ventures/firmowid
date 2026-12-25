@@ -3,9 +3,12 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.InvoicingFixtures
   alias Firmowid.Scope
 
   test "admin can create, edit, archive and restore a counterparty", %{conn: conn} do
@@ -210,6 +213,91 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
 
     assert has_element?(view, "#counterparty_tax_id[aria-invalid='true']")
     assert render(view) =~ "musi być poprawnym numerem NIP"
+  end
+
+  test "shows when the counterparty usually pays, from three paid invoices on", %{conn: conn} do
+    admin = admin_fixture()
+    scope = current_scope(admin)
+    bank_account = bank_account_fixture!(admin)
+    conn = log_in_user(conn, admin)
+
+    counterparty =
+      Invoicing.create_counterparty!(
+        %{
+          type: :company,
+          display_name: "Acme",
+          full_name: "Acme Sp. z o.o.",
+          tax_id: "1234563218",
+          country: "PL",
+          address: "Prosta 1, 00-001 Warszawa"
+        },
+        scope: scope
+      )
+
+    invoice! = fn attrs ->
+      InvoicingFixtures.seed_sales_invoice!(
+        Map.merge(
+          %{
+            invoice_number: "FV/#{System.unique_integer([:positive])}",
+            counterparty_id: counterparty.id,
+            buyer_full_name: "Acme Sp. z o.o.",
+            buyer_type: :company,
+            buyer_country: "PL",
+            seller_display_name: "Our Company",
+            issue_date: ~D[2026-01-01],
+            payment_method: :transfer,
+            currency: "PLN"
+          },
+          attrs
+        ),
+        scope: scope
+      )
+    end
+
+    pay! = fn invoice, payments ->
+      ids =
+        for {date, amount} <- payments do
+          Ash.Seed.seed!(Transaction, %{
+            bank_account_id: bank_account.id,
+            organization_id: scope.tenant,
+            amount: Money.new!(:PLN, amount),
+            booking_date: date,
+            value_date: date
+          }).id
+        end
+
+      Invoicing.connect_sales_invoice_transactions!(invoice, ids, scope: scope)
+    end
+
+    # In two transfers, the last one 3 days late; then 10 days early.
+    pay!.(invoice!.(%{due_date: ~D[2026-01-14]}), [{~D[2026-01-10], 50}, {~D[2026-01-17], 50}])
+    pay!.(invoice!.(%{due_date: ~D[2026-02-14]}), [{~D[2026-02-04], 100}])
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{counterparty.id}")
+    refute has_element?(view, "#counterparty-payment-habit")
+
+    # 2 days late: neither the money sent back later nor the correction's due date counts.
+    third = invoice!.(%{due_date: ~D[2026-03-14]})
+    pay!.(third, [{~D[2026-03-16], 100}, {~D[2026-03-30], -20}])
+
+    invoice!.(%{
+      due_date: ~D[2026-04-14],
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: third.id
+    })
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{counterparty.id}")
+    assert has_element?(view, "#counterparty-payment-habit", "2 dni po terminie")
+    assert has_element?(view, "#counterparty-payment-habit", "Po terminie: 2 z 3")
+
+    # 20 days early: of the two middle values, 10 days early and 2 late, the later one shows.
+    # A paid invoice without a due date is left out.
+    pay!.(invoice!.(%{due_date: ~D[2026-05-14]}), [{~D[2026-04-24], 100}])
+    pay!.(invoice!.(%{due_date: nil}), [{~D[2026-05-20], 100}])
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{counterparty.id}")
+    assert has_element?(view, "#counterparty-payment-habit", "2 dni po terminie")
+    assert has_element?(view, "#counterparty-payment-habit", "Po terminie: 2 z 4")
   end
 
   defp current_scope(admin) do

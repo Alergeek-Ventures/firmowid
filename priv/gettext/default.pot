@@ -285,6 +285,13 @@ msgid_plural "%{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day after the due date"
+msgid_plural "%{count} days after the due date"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid/time_formatter.ex
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
 #: lib/firmowid_web/admin/views/organizations.ex
@@ -292,6 +299,13 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "%{count} day ago"
 msgid_plural "%{count} days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} day before the due date"
+msgid_plural "%{count} days before the due date"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -12093,6 +12107,11 @@ msgstr ""
 msgid "Last used on %{date}"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "Late: %{late} of %{count} paid invoices"
+msgstr ""
+
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "Latest sign-ins first"
@@ -23107,6 +23126,11 @@ msgstr ""
 msgid "Usually paid by: %{name}."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "Usually pays"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Usually with this buyer"
@@ -26492,6 +26516,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "on request"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "on the due date"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/components/session.ex

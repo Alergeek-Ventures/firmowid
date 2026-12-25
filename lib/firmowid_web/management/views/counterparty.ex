@@ -451,6 +451,17 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
               <p class="role-amount text-black">{money_to_string(kind.average)}</p>
             </div>
           </div>
+
+          <div :if={habit = kind[:payment_habit]} id="counterparty-payment-habit" class="space-y-1">
+            <p class="role-label font-normal">{gettext("Usually pays")}</p>
+            <p class="role-body text-black">{payment_day(habit.days)}</p>
+            <p class="text-xs role-secondary">
+              {gettext("Late: %{late} of %{count} paid invoices",
+                late: habit.late,
+                count: habit.count
+              )}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -834,7 +845,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     Invoicing.list_sales_invoices!(%{submission: :confirmed},
       scope: scope,
       query: [filter: [effective_counterparty_id: counterparty_id]],
-      load: [:effective_amount] ++ if(payments_visible?, do: [:reconciliation_status], else: [])
+      load:
+        [:effective_amount] ++
+          if(payments_visible?, do: [:reconciliation_status, :transactions], else: [])
     )
   end
 
@@ -906,12 +919,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       |> negate()
 
     sales =
-      kind_stats(
-        :sales,
-        counterparty.cooperation_value,
-        length(sales_invoices),
-        length(paid_sales)
-      )
+      :sales
+      |> kind_stats(counterparty.cooperation_value, length(sales_invoices), length(paid_sales))
+      |> Map.put(:payment_habit, payment_habit(sales_invoices))
 
     costs = kind_stats(:cost, cost_total, length(cost_invoices), length(paid_costs))
 
@@ -928,6 +938,29 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         |> Enum.reject(&is_nil/1)
         |> Enum.max(Date, fn -> nil end)
     }
+  end
+
+  # How many days after its due date (negative: before) an invoice was usually paid: with the
+  # latest incoming transfer linked to it, against its own due date, not a correction's.
+  # Two invoices are not a habit.
+  defp payment_habit(sales_invoices) do
+    days =
+      for %{due_date: %Date{} = due_date, transactions: transactions} <- sales_invoices,
+          [_ | _] = incoming <- [Enum.filter(transactions, &Money.positive?(&1.amount))] do
+        incoming |> Enum.map(& &1.booking_date) |> Enum.max(Date) |> Date.diff(due_date)
+      end
+
+    sorted = Enum.sort(days)
+    count = length(sorted)
+
+    if count >= 3 do
+      %{
+        # The later of the two middle values for an even count, so it is always a real payment.
+        days: Enum.at(sorted, div(count, 2)),
+        late: Enum.count(sorted, &(&1 > 0)),
+        count: count
+      }
+    end
   end
 
   # A cost invoice read from a document may have neither date; its rate is then the day it was added.
@@ -951,6 +984,13 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   # Costs are stored negative.
   defp negate(nil), do: nil
   defp negate(%{total: total} = paid), do: %{paid | total: Decimal.negate(total)}
+
+  defp payment_day(0), do: gettext("on the due date")
+
+  defp payment_day(days) when days > 0,
+    do: ngettext("%{count} day after the due date", "%{count} days after the due date", days)
+
+  defp payment_day(days), do: ngettext("%{count} day before the due date", "%{count} days before the due date", -days)
 
   defp kind_heading(:sales), do: gettext("Sales")
   defp kind_heading(:cost), do: gettext("Costs")
