@@ -49,9 +49,19 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   end
 
   @doc """
+  Returns the first and the last booking date a payment of the invoice may have: 30 days
+  before the issue date and 60 days after the due date. Without either date there is none.
+  """
+  @spec date_window(CostInvoice.t() | SalesInvoice.t()) :: {Date.t(), Date.t()} | nil
+  def date_window(%{issue_date: issue_date, due_date: due_date}) when is_nil(issue_date) or is_nil(due_date), do: nil
+
+  def date_window(%{issue_date: issue_date, due_date: due_date}),
+    do: {Date.shift(issue_date, day: -30), Date.shift(due_date, day: 60)}
+
+  @doc """
   Keeps the transactions on the invoice's side (outgoing for a cost invoice,
-  incoming for a sales invoice) booked from 30 days before the issue date to
-  60 days after the due date, whose amount in PLN is within 10% of the invoice's.
+  incoming for a sales invoice) booked within its `date_window/1`, whose amount
+  in PLN is within 10% of the invoice's.
 
   Takes a transaction list or an index built with `index/1`, whose claimed
   transactions are skipped. Returns the candidates in their input order.
@@ -64,10 +74,9 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
       when is_nil(issue_date) or is_nil(due_date), do: []
 
   def pre_filter_invoice_transactions(%module{} = invoice, transactions) when module in [CostInvoice, SalesInvoice] do
-    past_cutoff = Date.shift(invoice.issue_date, day: -30)
-    future_cutoff = Date.shift(invoice.due_date, day: 60)
+    {past_cutoff, future_cutoff} = date_window(invoice)
 
-    case date_window(transactions, past_cutoff, future_cutoff) do
+    case within_dates(transactions, past_cutoff, future_cutoff) do
       # An empty window needs neither the invoice amount nor an exchange rate.
       [] -> []
       window -> filter_window(invoice, module, window)
@@ -76,7 +85,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   # An index is read only in the months the window touches; the input positions
   # decide the scoring order and the ties.
-  defp date_window(%__MODULE__{} = index, past_cutoff, future_cutoff) do
+  defp within_dates(%__MODULE__{} = index, past_cutoff, future_cutoff) do
     first_month = {past_cutoff.year, past_cutoff.month}
     last_month = {future_cutoff.year, future_cutoff.month}
 
@@ -94,7 +103,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
     |> Enum.map(&elem(&1, 1))
   end
 
-  defp date_window(transactions, past_cutoff, future_cutoff) do
+  defp within_dates(transactions, past_cutoff, future_cutoff) do
     Enum.filter(transactions, fn transaction ->
       within_time_window?(past_cutoff, future_cutoff, transaction.booking_date)
     end)

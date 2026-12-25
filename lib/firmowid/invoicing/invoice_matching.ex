@@ -41,19 +41,27 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   """
   @spec get_potential_transactions_for_invoice(struct(), Scope.t()) :: [{struct(), float()}]
   def get_potential_transactions_for_invoice(invoice, scope) do
-    unmatched_transactions =
-      Finances.list_transactions!(
-        %{date_from: ~D[2000-01-01], date_to: ~D[2100-12-30], reconciliation: :pending},
-        load: [:amount],
-        scope: scope
-      )
+    case Matching.Windowing.date_window(invoice) do
+      nil ->
+        []
 
-    attached_transactions = Map.get(invoice, :transactions, [])
+      {date_from, date_to} ->
+        unmatched_transactions =
+          Finances.list_transactions!(
+            %{date_from: date_from, date_to: date_to, reconciliation: :pending},
+            load: [:amount],
+            # Equally scored transactions keep this order.
+            query: [sort: [id: :asc]],
+            scope: scope
+          )
 
-    # Combine and deduplicate by transaction id
-    all_transactions = Enum.uniq_by(unmatched_transactions ++ attached_transactions, & &1.id)
+        attached_transactions = Map.get(invoice, :transactions, [])
 
-    score_and_sort_transactions(invoice, all_transactions)
+        # Combine and deduplicate by transaction id
+        all_transactions = Enum.uniq_by(unmatched_transactions ++ attached_transactions, & &1.id)
+
+        score_and_sort_transactions(invoice, all_transactions)
+    end
   end
 
   @doc "Returns unresolved invoices using the same candidate window and scores as invoice-to-transaction suggestions."
