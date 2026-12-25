@@ -41,7 +41,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
     :is_same_currency,
     # if in the description of the transaction there is a mention of the invoice amount
     :amount_present_in_remittance_information_unstructured,
-    # if the invoice identifier (invoice number) is present in the transaction description
+    # if the invoice identifier (invoice number or KSeF number) is present in the transaction description
     :invoice_identifier_present_in_remittance_information_unstructured
   ]
 
@@ -85,9 +85,15 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
           invoice_currency(invoice)
         ),
       invoice_identifier_present_in_remittance_information_unstructured:
-        invoice_identifier_present_in_remittance_information_unstructured(
-          transaction.remittance_information_unstructured,
-          get_invoice_identifier(invoice)
+        max(
+          invoice_identifier_present_in_remittance_information_unstructured(
+            transaction.remittance_information_unstructured,
+            get_invoice_identifier(invoice)
+          ),
+          ksef_number_present(
+            transaction.remittance_information_unstructured,
+            invoice.ksef_number
+          )
         )
     }
   end
@@ -171,6 +177,15 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
       |> identifier_tokens()
 
     boolean_to_float(identifier_tokens != [] and contains_token_sequence?(remittance_tokens, identifier_tokens))
+  end
+
+  # From 2027 a transfer between active VAT payers names the invoice by its KSeF number, often
+  # without the seller's own one. A bank may break a long title, so separators and spaces do not count.
+  @spec ksef_number_present(String.t() | nil, String.t() | nil) :: float()
+  defp ksef_number_present(title, ksef_number) do
+    number = letters_and_digits(ksef_number)
+
+    boolean_to_float(number != "" and String.contains?(letters_and_digits(title), number))
   end
 
   # Both sides are split the same way, so separators ("FV 12/2026", "fv-12-2026",
@@ -266,8 +281,8 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp calculate_bank_account_similarity(nil, nil), do: 0.0
 
   defp calculate_bank_account_similarity(creditor_account, account_number) do
-    creditor_account = normalize_iban(creditor_account)
-    account_number = normalize_iban(account_number)
+    creditor_account = letters_and_digits(creditor_account)
+    account_number = letters_and_digits(account_number)
 
     creditor_account
     |> corpus()
@@ -290,11 +305,11 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
     %Akin.Corpus{string: string}
   end
 
-  @spec normalize_iban(String.t() | nil) :: String.t()
-  defp normalize_iban(nil), do: ""
+  @spec letters_and_digits(String.t() | nil) :: String.t()
+  defp letters_and_digits(nil), do: ""
 
-  defp normalize_iban(iban) do
-    iban
+  defp letters_and_digits(text) do
+    text
     |> String.upcase()
     |> String.replace(~r/[^A-Z0-9]/, "")
   end
