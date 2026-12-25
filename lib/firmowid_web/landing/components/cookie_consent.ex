@@ -29,7 +29,7 @@ defmodule FirmowidWeb.Landing.Components.CookieConsent do
     <div
       id="cookie-consent-banner"
       phx-hook="CookieConsent"
-      class="pointer-events-none fixed inset-x-0 bottom-0 z-100 hidden"
+      class="pointer-events-none fixed inset-x-0 bottom-0 z-100 hidden print:hidden"
     >
       <%!-- Only the card takes clicks: the transparent room around it lets them through to the page. --%>
       <div class="mx-auto max-w-240 p-2.5 sm:p-4">

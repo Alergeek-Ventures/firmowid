@@ -70,7 +70,7 @@ defmodule FirmowidWeb.Management.Views.Project do
               year: date.year
             }
             |> Timetracker.list_sessions!(scope: scope, load: :duration)
-            |> group_sessions_by_title()
+            |> Timetracker.group_sessions_by_title()
           end)
 
         user ->
@@ -379,15 +379,5 @@ defmodule FirmowidWeb.Management.Views.Project do
           month: previous_month_label
         )
     end
-  end
-
-  # Group raw sessions (with :duration loaded) by title, summing durations.
-  defp group_sessions_by_title(sessions) do
-    sessions
-    |> Enum.group_by(& &1.title)
-    |> Enum.map(fn {title, ss} ->
-      %{title: title, duration: ss |> Enum.map(& &1.duration) |> Enum.sum()}
-    end)
-    |> Enum.sort_by(& &1.duration, :desc)
   end
 end

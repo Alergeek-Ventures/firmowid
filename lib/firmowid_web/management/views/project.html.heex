@@ -152,25 +152,38 @@
             {gettext("Employees")}
           </p>
 
-          <.button
-            :if={!@project.archived_at}
-            id={"project-report-download-#{Date.to_iso8601(@selected_date)}"}
-            disabled={Enum.empty?(@project.members)}
-            type="button"
-            variant="ghost"
-            size="small"
-            phx-hook="DownloadPdf"
-            data-download-url={
-              TimetrackerNavigation.project_csv_path(@project.id, @selected_date)
-            }
-          >
-            <span data-download-idle class="inline-flex items-center gap-1.5">
-              <Lucideicons.cloud_download /> {gettext("Download report")}
-            </span>
-            <span data-download-loading class="hidden items-center gap-1.5">
-              <Lucideicons.loader_circle class="size-4 animate-spin" /> {gettext("Downloading…")}
-            </span>
-          </.button>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <.link
+              :if={!@project.archived_at and @total_time_worked > 0}
+              id="project-client-report"
+              kind="button"
+              variant="ghost"
+              size="small"
+              redirect={Navigation.project_report_path(@project.id, %{miesiac: @selected_date})}
+              target="_blank"
+            >
+              <Lucideicons.file_text aria-hidden="true" /> {gettext("Client report")}
+            </.link>
+            <.button
+              :if={!@project.archived_at}
+              id={"project-report-download-#{Date.to_iso8601(@selected_date)}"}
+              disabled={Enum.empty?(@project.members)}
+              type="button"
+              variant="ghost"
+              size="small"
+              phx-hook="DownloadPdf"
+              data-download-url={
+                TimetrackerNavigation.project_csv_path(@project.id, @selected_date)
+              }
+            >
+              <span data-download-idle class="inline-flex items-center gap-1.5">
+                <Lucideicons.cloud_download /> {gettext("Download report")}
+              </span>
+              <span data-download-loading class="hidden items-center gap-1.5">
+                <Lucideicons.loader_circle class="size-4 animate-spin" /> {gettext("Downloading…")}
+              </span>
+            </.button>
+          </div>
         </div>
 
         <%= if not Enum.empty?(@project.members) do %>

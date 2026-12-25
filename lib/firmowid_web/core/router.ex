@@ -363,6 +363,7 @@ defmodule FirmowidWeb.Core.Router do
     get "/pobierz-miesiac", Infrastructure.Controllers.FileDownload, :batch
     get "/czasosledz/projekty/csv", Csv, :salaries
     get "/czasosledz/projekty/:id/csv", Csv, :project
+    get "/zarzadzanie/projekty/:id/raport", Management.Controllers.ProjectReport, :show
     get "/zarzadzanie/umowy/:id", EmploymentContract, :download
     get "/czasosledz/ewidencja/:date/pdf", HoursRecord.Controllers.Record, :pdf
     get "/czasosledz/ewidencja/:date/podglad", HoursRecord.Controllers.Record, :preview

@@ -34,7 +34,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
     <div
       :if={impersonating?(@current_user)}
       id="impersonation-banner"
-      class="pointer-events-none fixed inset-x-0 bottom-0 z-100 p-4"
+      class="pointer-events-none fixed inset-x-0 bottom-0 z-100 p-4 print:hidden"
     >
       <div class="pointer-events-auto mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-rust-700 px-5 py-3 text-sm text-white shadow-floating">
         <Lucideicons.venetian_mask class="size-5 shrink-0" aria-hidden="true" />
