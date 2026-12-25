@@ -324,6 +324,9 @@ defmodule FirmowidWeb.Core.Router do
     end
 
     storybook_routes("/development/storybook")
+
+    # A made-up company for trying Firmowid in an AI assistant.
+    forward "/development/mcp-demo", AshAi.Mcp.Router, FirmowidMcp.Demo.server_options()
   end
 
   scope "/", FirmowidWeb do
