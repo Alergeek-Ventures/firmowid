@@ -46,7 +46,7 @@ Dla nabywcy liczy się druga data. W odpowiedziach MF czytamy: „Zgodnie z ogó
 
 System jej nie odrzuca. Podręcznik stwierdza: „Przesłanką odrzucenia pliku XML przez system nie jest jednak wskazanie w polu P_1 daty wcześniejszej niż data przesłania pliku XML do KSeF”. Na forum ktoś opisał taki przypadek: „Ja już mam fakturę wystawiona 9.02 i przesłana do ksef 27.02”.
 
-Przyjęcie pliku nie znaczy, że termin został dotrzymany. W trybie offline24 jest nim następny dzień roboczy po dniu wystawienia, a sankcje za jego przekroczenie opisuje tekst [kary za KSeF w 2027 r.](/poradnik/kary-ksef-2027)
+Przyjęcie pliku nie znaczy, że termin został dotrzymany. W trybie offline24 jest nim następny dzień roboczy po dniu wystawienia, a sankcje za jego przekroczenie opisuje tekst [kary za KSeF](/poradnik/kary-ksef-2027).
 
 ## Czy faktura offline ma numer KSeF?
 
