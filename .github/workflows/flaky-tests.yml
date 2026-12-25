@@ -1,0 +1,105 @@
+name: Flaky tests
+
+# A test that missed a deadline and passed on its second try does not fail its job
+# (scripts/ci-test.sh), so nobody has to look at it. This reads what the jobs of the last week recorded
+# and opens one issue for every test that needed its second try and passed it in three runs of at least
+# two pull requests. A job that stayed red because of another test counts too.
+#
+# The records come from pull request branches: they are data, never code. The run and the branch are
+# taken from GitHub, not from the records, and only names of a known shape reach an issue.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  report:
+    name: Open issues for tests that keep needing a second try
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Collect the records of the last 7 days
+        run: |
+          set -euo pipefail
+          since=$(date -u -d '7 days ago' +%FT%TZ)
+          echo "$since" > since
+          gh api --paginate "repos/$GH_REPO/actions/artifacts?name=flaky-tests&per_page=100" --jq "
+            .artifacts[] | select((.expired | not) and .created_at > \"$since\")
+            | select(.workflow_run.head_repository_id == .workflow_run.repository_id)
+            | [.id, .size_in_bytes, .workflow_run.id, .workflow_run.head_branch] | @tsv" > artifacts.tsv
+          # A run of a pull request knows its branch; a merge queue branch holds the number itself.
+          gh pr list --state all --search "updated:>=${since%T*}" --limit 1000 \
+            --json number,headRefName,isCrossRepository > pulls.json
+
+          : > ledger.jsonl
+          read=0
+          while IFS=$'\t' read -r id size run branch; do
+            # A record is a few kilobytes. The second limit is for what a small archive unpacks to.
+            if [ "$size" -le 1000000 ] && gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > ledger.zip \
+              && unzip -p ledger.zip flaky-tests.jsonl | head -c 1000000 > rows.jsonl; then
+              jq -Rc --arg run "$run" --arg branch "$branch" \
+                '{run: $run, branch: $branch, row: (fromjson? | objects)}' rows.jsonl >> ledger.jsonl
+              read=$((read + 1))
+            else
+              echo "::warning::Skipped artifact $id of run $run: too large or not readable."
+            fi
+          done < artifacts.tsv
+          if [ -s artifacts.tsv ] && [ "$read" -eq 0 ]; then
+            echo "::error::None of the artifacts could be read."
+            exit 1
+          fi
+
+      - name: Count the runs and pull requests of each test
+        run: |
+          set -euo pipefail
+          jq -n --slurpfile pulls pulls.json '
+            ($pulls[0] | map(select(.isCrossRepository | not)) | sort_by(.number) | map({key: .headRefName, value: .number}) | from_entries) as $numbers
+            | [inputs | .run as $run | .branch as $branch | .row
+              | select((.module | strings | test("^[A-Za-z0-9_.]{1,200}\\z"))
+                  and (.file | strings | (test("^lib/[a-z0-9_/.]{1,200}_test\\.exs\\z") and (contains("..") | not)))
+                  and (.cause | strings | test("^[a-z_]{1,30}\\z")) and (.test | type) == "string")
+              | {module, file, cause, run: $run,
+                 test: (.test | sub("^test "; "") | gsub("[^\\p{L}\\p{N} .,/:()_'"'"'-]"; "") | .[:200]),
+                 pull: ($numbers[$branch] // ([$branch | scan("^gh-readonly-queue/.+/pr-([0-9]+)-")[0] | tonumber] | first))}]
+            | group_by([.module, .test])
+            | map({module: .[0].module, test: .[0].test, file: .[0].file, causes: (map(.cause) | unique),
+                   runs: (map(.run) | unique), pulls: (map(.pull | numbers) | unique)})
+            | sort_by(-(.runs | length))' ledger.jsonl > tests.json
+          {
+            echo "| Test that passed its second try | File | Missed deadline | Runs | Pull requests |"
+            echo "| --- | --- | --- | --- | --- |"
+            jq -r '.[] | "| \(.test) | `\(.file)` | \(.causes | join(", ")) | \(.runs | length) | \(.pulls | length) |"' tests.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the missing issues
+        run: |
+          set -euo pipefail
+          gh label create flaky-test --force --color D93F0B --description "Needed a second try in CI and passed it" > /dev/null
+          # The runs counted here may be older than the closing of an issue closed in the same 7 days.
+          gh issue list --state all --label flaky-test --limit 1000 --json title,state,closedAt \
+            --jq ".[] | select(.state == \"OPEN\" or .closedAt > \"$(cat since)\") | .title" > known-titles
+          created=0
+          while read -r entry; do
+            title=$(jq -r '"Flaky test: \(.module) \(.test)" | .[:240]' <<< "$entry")
+            if grep -qxF -- "$title" known-titles; then continue; fi
+            if [ "$created" -eq 10 ]; then
+              echo "::warning::Opened 10 issues; the next run opens the rest."
+              break
+            fi
+            jq -r --arg url "$GITHUB_SERVER_URL/$GH_REPO/actions/runs" '
+              "`\(.file)` missed a deadline (\(.causes | join(", "))), needed its second try and passed it in \(.runs | length) runs of \(.pulls | length) pull requests in the last 7 days:\n",
+              (.runs[:10][] | "- \($url)/\(.)"),
+              "\nFind out what the test waits for. If the product is slow or two operations race, fix the product; if the test does too much for its limit, split it. Raise a limit only with a measured duration. The `test-report` artifact of a run lists how long each test took and is kept for 7 days."' \
+              <<< "$entry" > body.md
+            gh issue create --title "$title" --label flaky-test --body-file body.md
+            created=$((created + 1))
+          done < <(jq -c '.[] | select((.runs | length) >= 3 and (.pulls | length) >= 2)' tests.json)
