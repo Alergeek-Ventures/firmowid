@@ -21,6 +21,7 @@ jobs:
   submit:
     name: Submit sitemap URLs
     runs-on: linux-secure-small-x64
+    timeout-minutes: 25
     continue-on-error: true
     env:
       SITE: https://firmowid.pl

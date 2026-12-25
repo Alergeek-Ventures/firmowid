@@ -21,6 +21,11 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+# Every job below that runs its own steps has a time limit; a called workflow sets its own.
+# Without one, a job that stops making progress holds its runner for GitHub's default of six
+# hours. Each limit is well above what the job took on its slowest days from 23 November to
+# 24 December 2026 (the shared Elixir setup once took 58 minutes in the test job), so it ends
+# jobs that hang, not jobs that are slow.
 jobs:
   # A pull request, merge queue group or push to main that changes only guides, landing pages
   # and their images takes the short path: Markdown formatting, the landing tests and a deploy,
@@ -46,6 +51,7 @@ jobs:
   changes:
     name: Detect content-only changes
     runs-on: linux-secure-small-x64
+    timeout-minutes: 5
     outputs:
       content-only: ${{ steps.changes.outputs.content-only }}
       docker-cache: ${{ steps.changes.outputs.docker-cache }}
@@ -58,7 +64,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          if files=$(gh api "repos/$GITHUB_REPOSITORY/compare/${BASE#refs/heads/}...$HEAD_SHA" \
+          if files=$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/compare/${BASE#refs/heads/}...$HEAD_SHA" \
             --jq 'if (.files | length) >= 300 then "too-many" else .files[] | .filename, (.previous_filename // empty) end'); then
             known=true
           else
@@ -91,6 +97,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: translations
     runs-on: linux-secure-small-x64
+    timeout-minutes: 10
     permissions:
       contents: write
       # Sigstore signs the snapshot's build provenance with the job's OIDC identity.
@@ -149,10 +156,12 @@ jobs:
       # A release holds at most 1000 assets and a snapshot takes two. Keeping the newest 400 snapshots
       # (weeks of main commits) keeps the deployed commit and recent rollbacks buildable; an older
       # commit's deployment build then fails until its snapshot is published again. Pruning is
-      # housekeeping, so its failure must not block deployments either.
+      # housekeeping, so its failure must not block deployments either. Its own limit makes a
+      # hang a failure of this step; the job's limit would cancel the job and skip the deploy.
       - name: Prune the oldest snapshots
         if: needs.translations.outputs.published != 'true' && github.actor != 'dependabot[bot]'
         continue-on-error: true
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -183,6 +192,7 @@ jobs:
     name: Check main SeaweedFS and Gotenberg images
     if: github.ref == 'refs/heads/main'
     runs-on: linux-secure-small-x64
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: read
@@ -239,6 +249,7 @@ jobs:
     needs: main-images
     if: needs.main-images.outputs.gotenberg-publish-required == 'true'
     runs-on: linux-secure-big-x64
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -295,6 +306,7 @@ jobs:
     name: Lint commits, versions and secrets
     if: github.event_name != 'push' || github.actor != 'github-merge-queue[bot]'
     runs-on: linux-secure-small-x64
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -628,6 +640,7 @@ jobs:
     # The heaviest light job: pull requests and the merge queue take the first free runner of
     # selenge's small pool or of the office Macs (linux-secure-small-any: amd64 or arm64).
     runs-on: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'linux-secure-small-any' || 'linux-secure-small-x64' }}
+    timeout-minutes: 90
     env:
       MIX_ENV: test
     steps:
@@ -715,6 +728,7 @@ jobs:
     # office Macs (linux-secure-big-any: x86_64 or arm64), so a busy selenge no longer holds them up.
     # A push to main stays on selenge, like Dialyzer's.
     runs-on: ${{ github.event_name == 'push' && 'linux-secure-big-x64' || 'linux-secure-big-any' }}
+    timeout-minutes: 90
     env:
       MIX_ENV: test
     steps:
@@ -785,6 +799,7 @@ jobs:
     if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only == 'true' && github.event_name != 'push' }}
     needs: [changes, translations]
     runs-on: linux-secure-small-any
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Report that Dialyzer has nothing to check
@@ -813,6 +828,7 @@ jobs:
         runner: ${{ fromJSON(github.event_name == 'push' && '["linux-secure-big-x64", "vistula", "elbe"]' || '["linux-secure-big-any"]') }}
     # An office Mac is asked for by its name, an extra label next to the main one.
     runs-on: ${{ startsWith(matrix.runner, 'linux-') && matrix.runner || fromJSON(format('["linux-secure-big-arm64", "{0}"]', matrix.runner)) }}
+    timeout-minutes: 120
     permissions:
       contents: read
       # Proves to the runner host that a build cache comes from a push to main.
@@ -994,6 +1010,7 @@ jobs:
     # and reads its layers from GitHub's cache (type=gha). On selenge it held a big runner that
     # the test and Dialyzer jobs wait for on busy days.
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
