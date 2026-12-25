@@ -131,6 +131,42 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
       assert invoice.should_send_emails
     end
 
+    test "issues a company abroad a reverse-charge invoice, unless the order states another rate",
+         %{
+           conn: conn,
+           admin: admin
+         } do
+      for {country, tax_id, stated_rate, rate, reverse_charge?} <- [
+            {"DE", "123456789", nil, "np II", true},
+            {"de", "123456789", "np II", "np II", true},
+            {"CH", "CHE123456789", nil, "np I", true},
+            {"DE", "123456789", "23", "23", false}
+          ] do
+        item = %{name: "Hosting", quantity: "1", unit: "szt.", unit_price: "100.00"}
+
+        response =
+          conn
+          |> issue(
+            paid_order(%{
+              buyer_type: "company",
+              buyer_full_name: "Acme GmbH",
+              buyer_id: tax_id,
+              buyer_country: country,
+              items: [if(stated_rate, do: Map.put(item, :vat_rate, stated_rate), else: item)]
+            })
+          )
+          |> json_response(200)
+
+        invoice =
+          response
+          |> invoice(admin)
+          |> Ash.load!(:sales_invoice_items, actor: admin, tenant: admin.member.organization_id)
+
+        assert [%{vat_rate: ^rate}] = invoice.sales_invoice_items
+        assert invoice.is_reverse_charge == reverse_charge?
+      end
+    end
+
     test "returns the order's invoice instead of issuing a second one", %{
       conn: conn,
       admin: admin,

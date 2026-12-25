@@ -14,7 +14,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   alias Firmowid.Currencies.NbpApiClient
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Changes.InheritStatedAmounts
+  alias Firmowid.Invoicing.Changes.NormalizeReverseChargeVatRates
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.Validations.CorrectedRatesNormalized
   alias Firmowid.Ksef.VatRate
   alias FirmowidWeb.Invoicing.Utilities.PriceInput
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
@@ -289,25 +291,40 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
 
   defp format_amount(currency, amount), do: Money.to_string!(Money.new(currency, amount), currency_symbol: "")
 
-  defp compute_vat_options(_invoice, _is_reverse_charge, false) do
+  defp compute_vat_options(_form, _invoice, _corrected_items, _is_reverse_charge, false) do
     {:forced, VatRate.select_options_short(["zw"]), true}
   end
 
-  defp compute_vat_options(_invoice, true, true) do
-    {:forced, VatRate.select_options_short(["oo"]), true}
+  # The rate the changeset sets on every line, unless the correction keeps the corrected lines'
+  # own: then the user chooses between that rate and theirs.
+  defp compute_vat_options(form, _invoice, corrected_items, true, true) do
+    rate = NormalizeReverseChargeVatRates.target_rate(form.source, true)
+
+    if CorrectedRatesNormalized.keeps_rates?(form.source) do
+      rates = Enum.uniq([rate | Enum.map(corrected_items, & &1.vat_rate)])
+      {:defaults, VatRate.select_options_short(rates), false}
+    else
+      {:forced, VatRate.select_options_short([rate]), true}
+    end
   end
 
-  defp compute_vat_options(invoice, false, true) do
+  defp compute_vat_options(form, invoice, _corrected_items, false, true) do
+    # Without reverse charge only a correction that keeps the corrected lines' rates has `oo`.
+    context = if CorrectedRatesNormalized.keeps_rates?(form.source), do: :defaults, else: :no_oo
+
     case VatRate.available_rates(invoice.buyer_country, invoice.buyer_id_type) do
-      {:select, rates, _default} -> {:defaults, VatRate.select_options_short(rates), false}
-      {:fixed, rate} -> {:defaults, VatRate.select_options_short([rate]), true}
+      {:select, rates, _default} -> {context, VatRate.select_options_short(rates), false}
+      {:fixed, rate} -> {context, VatRate.select_options_short([rate]), true}
     end
   end
 
   # The buyer context only decides what a new line starts with, so a line already priced at
   # another rate keeps it and a change elsewhere in the form does not replace it. Reverse
   # charge and a seller who does not charge VAT are the form's own state and replace it.
-  defp item_vat_options(:defaults, options, rate) do
+  defp item_vat_options(:forced, options, _rate), do: options
+  defp item_vat_options(:no_oo, options, "oo"), do: options
+
+  defp item_vat_options(_context, options, rate) do
     rate = to_string(rate || "")
 
     if rate != "" and not Enum.any?(options, &(elem(&1, 1) == rate)) do
@@ -316,8 +333,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
       options
     end
   end
-
-  defp item_vat_options(:forced, options, _rate), do: options
 
   defp summary_item_amounts(%{stated_net_value: %Decimal{} = net, stated_vat_value: vat, stated_gross_value: gross}),
     do: {net, vat, gross}
@@ -478,7 +493,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
     is_reverse_charge = get_reverse_charge(source)
 
     {vat_context, vat_options, vat_disabled?} =
-      compute_vat_options(invoice, is_reverse_charge, show_vat)
+      compute_vat_options(
+        source,
+        invoice,
+        input_assigns.corrected_items,
+        is_reverse_charge,
+        show_vat
+      )
 
     currency = get_currency(source) || "PLN"
     items_form = build_form(source)

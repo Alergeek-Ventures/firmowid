@@ -729,6 +729,47 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
     assert has_element?(view, "#items_list", "553,50")
   end
 
+  test "a correction of a reverse-charge invoice issued with oo abroad keeps it until the user changes it",
+       %{
+         conn: conn
+       } do
+    admin = admin_fixture()
+    invoice = foreign_draft_fixture!(admin)
+    [item] = invoice.sales_invoice_items
+    Ash.Seed.update!(item, %{vat_rate: "oo"})
+
+    Ash.Seed.update!(invoice, %{
+      buyer_country: "DE",
+      buyer_id: "123456789",
+      buyer_address: "Hafenstrasse 12, 20359 Hamburg",
+      is_reverse_charge: true,
+      invoice_number: "KZ/DE/TEST/2026",
+      ksef_number: "KSEF-TEST",
+      ksef_invoice_checksum: "test-checksum"
+    })
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}/edytuj")
+    vat_select = "select[name='form[sales_invoice_items][0][vat_rate]']"
+
+    view
+    |> form("#invoice-form", form: %{correction_reason: "Poprawa adresu nabywcy"})
+    |> render_change()
+
+    assert has_element?(view, vat_select <> " option[value='oo'][selected]")
+
+    view
+    |> form("#invoice-form", form: %{sales_invoice_items: %{"0" => %{vat_rate: "np II"}}})
+    |> render_change()
+
+    assert has_element?(view, vat_select <> " option[value='np II'][selected]")
+    assert has_element?(view, vat_select <> " option[value='oo']")
+
+    # Without reverse charge nothing is issued with `oo`, so the form does not offer it.
+    view |> form("#invoice-form", form: %{is_reverse_charge: false}) |> render_change()
+    refute has_element?(view, vat_select <> " option[value='oo']")
+  end
+
   test "a correction of an invoice issued with VAT shows its rates to a seller who no longer charges it",
        %{
          conn: conn

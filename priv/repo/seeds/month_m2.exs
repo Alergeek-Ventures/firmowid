@@ -374,7 +374,7 @@ defmodule Firmowid.Seeds.MonthM2 do
             "quantity" => 40,
             "unit" => "godz.",
             "unit_price" => 112.00,
-            "vat_rate" => "oo"
+            "vat_rate" => "np I"
           }
         ]
       })
@@ -402,7 +402,7 @@ defmodule Firmowid.Seeds.MonthM2 do
             "quantity" => 60,
             "unit" => "godz.",
             "unit_price" => 130.00,
-            "vat_rate" => "oo"
+            "vat_rate" => "np II"
           }
         ]
       })

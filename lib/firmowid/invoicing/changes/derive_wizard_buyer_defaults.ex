@@ -22,7 +22,7 @@ defmodule Firmowid.Invoicing.Changes.DeriveWizardBuyerDefaults do
     id_type = CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type, other_tax_id?)
     invoice_type = if VatRate.domestic?(buyer_country, id_type), do: :poland, else: :foreign
     currency = currency_for_country(buyer_country)
-    is_reverse_charge = reverse_charge_for_id_type?(id_type)
+    is_reverse_charge = VatRate.reverse_charge_by_default?(id_type)
 
     default_account_number =
       find_default_bank_account_number(context.actor, changeset.tenant, currency)
@@ -43,10 +43,6 @@ defmodule Firmowid.Invoicing.Changes.DeriveWizardBuyerDefaults do
       {:error, _error} -> nil
     end
   end
-
-  defp reverse_charge_for_id_type?(:eu_vat), do: true
-  defp reverse_charge_for_id_type?(:other_id), do: true
-  defp reverse_charge_for_id_type?(_), do: false
 
   defp currency_for_country("PL"), do: "PLN"
   defp currency_for_country(_), do: "EUR"

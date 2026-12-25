@@ -3,6 +3,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   use Firmowid.DataCase
 
   import Firmowid.AccountsFixtures
+  import Firmowid.Ksef.KsefTestHelpers, only: [compile_ksef_schema!: 0, validate_xml: 2]
 
   alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Forbidden
@@ -1124,7 +1125,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   end
 
   describe "reverse charge VAT normalization" do
-    test "normalizes item vat_rate to oo on create when reverse charge is enabled" do
+    test "normalizes item vat_rate to the foreign buyer's rate on create when reverse charge is enabled" do
       user = invoicing_admin_fixture()
 
       attrs =
@@ -1138,10 +1139,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
       invoice = create_draft!(user, attrs)
 
-      assert Enum.all?(invoice.sales_invoice_items, &(&1.vat_rate == "oo"))
+      assert Enum.all?(invoice.sales_invoice_items, &(&1.vat_rate == "np II"))
     end
 
-    test "normalizes item vat_rate to oo on update when reverse charge is enabled" do
+    test "normalizes item vat_rate to the foreign buyer's rate on update when reverse charge is enabled" do
       user = invoicing_admin_fixture()
 
       create_attrs =
@@ -1167,10 +1168,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
       updated_invoice = update_sales_invoice!(user, invoice, update_attrs)
 
-      assert Enum.all?(updated_invoice.sales_invoice_items, &(&1.vat_rate == "oo"))
+      assert Enum.all?(updated_invoice.sales_invoice_items, &(&1.vat_rate == "np II"))
     end
 
-    test "normalizes preloaded item vat_rate to oo when reverse charge flag is enabled via update" do
+    test "normalizes preloaded item vat_rate when reverse charge flag is enabled via update" do
       user = invoicing_admin_fixture()
 
       create_attrs =
@@ -1195,22 +1196,23 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
           ]
         })
 
-      assert Enum.all?(updated.sales_invoice_items, &(&1.vat_rate == "oo"))
+      assert Enum.all?(updated.sales_invoice_items, &(&1.vat_rate == "np II"))
     end
 
     test "normalizes oo back to buyer-context rate when reverse charge is disabled" do
       user = invoicing_admin_fixture()
 
-      create_attrs =
-        Map.merge(draft_attrs(), %{
-          is_reverse_charge: true,
-          sales_invoice_items: [base_item_attrs(%{vat_rate: "oo"})]
-        })
-
-      invoice = create_draft!(user, create_attrs)
-      assert Enum.all?(invoice.sales_invoice_items, &(&1.vat_rate == "oo"))
+      invoice =
+        create_draft!(
+          user,
+          Map.put(draft_attrs(), :sales_invoice_items, [base_item_attrs(%{})])
+        )
 
       [existing_item] = invoice.sales_invoice_items
+
+      # A draft saved when reverse charge meant `oo` for every buyer.
+      Ash.Seed.update!(invoice, %{is_reverse_charge: true})
+      Ash.Seed.update!(existing_item, %{vat_rate: "oo"})
 
       updated =
         update_sales_invoice!(user, invoice, %{
@@ -1230,6 +1232,149 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       # DE company maps to EU VAT context, so fallback is fixed "np II"
       assert Enum.all?(updated.sales_invoice_items, &(&1.vat_rate == "np II"))
     end
+
+    test "a reverse-charge invoice reaches KSeF with the rate and the total of its buyer" do
+      user = invoicing_admin_fixture()
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+      model = compile_ksef_schema!()
+
+      for {buyer, rate, total_field} <- [
+            {%{buyer_country: "DE", buyer_id: "123456789"}, "np II", "P_13_9"},
+            {%{buyer_country: "CH", buyer_id: "CHE123456789"}, "np I", "P_13_8"},
+            {%{
+               buyer_country: "PL",
+               buyer_id: "1111111111",
+               invoice_type: :poland,
+               currency: "PLN"
+             }, "oo", "P_13_10"}
+          ] do
+        input =
+          Map.merge(issue_input(), %{
+            invoice_number: "FV/#{System.unique_integer([:positive])}",
+            is_reverse_charge: true
+          })
+
+        xml = input |> Map.merge(buyer) |> issue_xml!(user)
+
+        assert states(xml) == %{
+                 rates: [rate],
+                 totals: [{total_field, "100.00"}],
+                 reverse_charge: "1"
+               }
+
+        assert xml =~ "<P_15>100.00</P_15>"
+        assert :ok = validate_xml(xml, model)
+      end
+    end
+
+    test "a draft saved with oo for a business abroad is issued with the buyer's rate" do
+      user = invoicing_admin_fixture()
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+
+      draft =
+        create_draft!(user, Map.put(draft_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
+
+      draft = Ash.Seed.update!(draft, %{is_reverse_charge: true})
+      for item <- draft.sales_invoice_items, do: Ash.Seed.update!(item, %{vat_rate: "oo"})
+
+      # Issued without giving its lines again, as from a card in ChatGPT.
+      {:ok, invoice} =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          Invoicing.finalize_sales_invoice_draft(draft, %{invoice_number: "FV/1/2026"}, scope: scope_for(user))
+        end)
+
+      assert %{rates: ["np II"], totals: [{"P_13_9", "100.00"}]} =
+               invoice |> issued_invoice_xml(scope_for(user)) |> states()
+    end
+
+    test "a correction of an invoice issued with oo to a business abroad changes the rate only when told to" do
+      user = invoicing_admin_fixture()
+      InvoicingFixtures.connect_ksef!(user.member.organization_id)
+      model = compile_ksef_schema!()
+
+      correct = fn items ->
+        original =
+          create_sales_invoice!(
+            user,
+            Map.merge(base_invoice_attrs(), %{
+              ksef_number: "5261040828-20260110-#{System.unique_integer([:positive])}-AB",
+              is_reverse_charge: true,
+              sales_invoice_items: [
+                base_item_attrs(%{vat_rate: "oo"}),
+                base_item_attrs(%{index: 1, name: "Hosting", vat_rate: "oo"})
+              ]
+            })
+          )
+
+        xml =
+          :manual
+          |> Oban.Testing.with_testing_mode(fn ->
+            Invoicing.correct_sales_invoice!(
+              %{
+                original_invoice_id: original.id,
+                invoice_number: "FK/#{System.unique_integer([:positive])}",
+                sales_invoice_items: items
+              },
+              scope: scope_for(user)
+            )
+          end)
+          |> InvoiceRenderer.render_fa3(scope: scope_for(user))
+
+        assert :ok = validate_xml(xml, model)
+        states(xml)
+      end
+
+      # Only the price of the first line changes; the lines state `oo` or no rate at all.
+      for rate <- ["oo", nil] do
+        assert %{rates: rates, totals: [{"P_13_10", "50.00"}], reverse_charge: "1"} =
+                 correct.([
+                   base_item_attrs(%{unit_price: Decimal.new("150.00"), vat_rate: rate}),
+                   base_item_attrs(%{index: 1, name: "Hosting", vat_rate: rate})
+                 ])
+
+        assert Enum.uniq(rates) == ["oo"]
+      end
+
+      # Lines without a rate keep `oo` also when their names match no single corrected line.
+      assert %{rates: rates} =
+               correct.([
+                 base_item_attrs(%{vat_rate: nil}),
+                 base_item_attrs(%{index: 1, name: "Hosting 2026", vat_rate: nil})
+               ])
+
+      assert Enum.uniq(rates) == ["oo"]
+
+      # The user corrects the rate itself: the total moves between the fields.
+      assert %{rates: rates, totals: totals, reverse_charge: "1"} =
+               correct.([
+                 base_item_attrs(%{vat_rate: "np II"}),
+                 base_item_attrs(%{index: 1, name: "Hosting", vat_rate: "np II"})
+               ])
+
+      assert Enum.sort(rates) == ["np II", "np II", "oo", "oo"]
+      assert totals == [{"P_13_9", "200.00"}, {"P_13_10", "-200.00"}]
+    end
+  end
+
+  # What an FA(3) document states on its VAT: the rates of its rows, the net totals and P_18.
+  defp states(xml) do
+    %{
+      rates: ~r|<P_12>(.+?)</P_12>| |> Regex.scan(xml, capture: :all_but_first) |> List.flatten(),
+      totals:
+        ~r|<(P_13_\d+)>(.+?)</P_13_\d+>|
+        |> Regex.scan(xml, capture: :all_but_first)
+        |> Enum.map(&List.to_tuple/1),
+      reverse_charge: ~r|<P_18>(.)</P_18>| |> Regex.run(xml, capture: :all_but_first) |> hd()
+    }
+  end
+
+  defp issue_xml!(input, user) do
+    {:ok, invoice} =
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        Invoicing.issue_sales_invoice(%{input: input}, scope: scope_for(user))
+      end)
+
+    InvoiceRenderer.render_fa3(invoice, scope: scope_for(user))
   end
 
   describe "toggle_skip_invoicing/1" do

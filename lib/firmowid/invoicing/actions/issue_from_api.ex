@@ -110,12 +110,15 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
         today
       )
 
+    buyer_id_type = CountryCodes.tax_id_type(buyer_country, nil, arguments[:buyer_type])
+
     invoice_input =
       arguments
       |> Map.take(@buyer_fields ++ @invoice_fields)
       |> Map.merge(%{
         buyer_country: buyer_country,
-        invoice_type: invoice_type(buyer_country, arguments[:buyer_type]),
+        invoice_type: invoice_type(buyer_country, buyer_id_type),
+        is_reverse_charge: reverse_charge?(buyer_country, buyer_id_type, arguments.items),
         invoice_number: invoice_number,
         sale_date: arguments[:sale_date] || today,
         sales_invoice_items:
@@ -137,8 +140,15 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
   end
 
   # A buyer charged Polish VAT, including a consumer abroad, needs the template that shows it.
-  defp invoice_type(buyer_country, buyer_type) do
-    id_type = CountryCodes.tax_id_type(buyer_country, nil, buyer_type)
-    if VatRate.domestic?(buyer_country, id_type), do: :poland, else: :foreign
+  defp invoice_type(buyer_country, buyer_id_type),
+    do: if(VatRate.domestic?(buyer_country, buyer_id_type), do: :poland, else: :foreign)
+
+  # Follows from the buyer, as in the invoice creator. Reverse charge sets the rate of every line,
+  # so an order that states another one, such as Polish VAT on a service taxed in Poland, has none.
+  defp reverse_charge?(buyer_country, buyer_id_type, items) do
+    rates = [nil, "oo", VatRate.reverse_charge_rate(buyer_country, buyer_id_type)]
+
+    VatRate.reverse_charge_by_default?(buyer_id_type) and
+      Enum.all?(items, &(&1[:vat_rate] in rates))
   end
 end
