@@ -69,6 +69,7 @@ msgstr ""
 msgid "%{amount} to pay by %{date}."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #: lib/firmowid_web/management/components/employee_payout_details.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
@@ -4351,6 +4352,11 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
 msgid "Check the generated document. Sign it with a Trusted Profile, upload the signed file and send the settlement to your employer."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Check the mandate contract rate"
 msgstr ""
 
 #: lib/firmowid_web/development/views/modals.ex
@@ -12734,6 +12740,11 @@ msgstr ""
 msgid "Minimum 8 characters"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
+#, elixir-autogen, elixir-format
+msgid "Minimum from %{date}"
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format
@@ -16061,6 +16072,7 @@ msgstr ""
 msgid "REST API"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/team.ex
 #: lib/firmowid_web/management/components/employee_payout_details.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/management/views/project.html.heex

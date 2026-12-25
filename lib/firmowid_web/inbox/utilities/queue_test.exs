@@ -6,12 +6,15 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   import Firmowid.FinancesFixtures
   import Firmowid.InvoicingFixtures
 
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Core.Member
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Payroll.UserEmploymentContract
+  alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
@@ -231,6 +234,72 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
              &String.starts_with?(&1, "missing-invoice-")
            ) ==
              ["missing-invoice-#{late.id}"]
+  end
+
+  test "a mandate contract below the minimum rate of 2027 comes a week before it applies" do
+    {scope, organization, _account} = company!()
+
+    low = seed_rate!(scope, :uz, "31.40")
+    at_minimum = seed_rate!(scope, :uz, "32.30")
+    b2b = seed_rate!(scope, :b2b, "31.40")
+    unset = seed_rate!(scope, :uz, "0")
+    estimated = seed_rate!(scope, :uz, "31.40", false)
+    id = "minimum-rate-#{low.id}-2027-01-01"
+
+    refute item(scope, organization, ~D[2026-12-24], id)
+
+    assert %{section: :soon, due_on: ~D[2027-01-01]} =
+             item(scope, organization, ~D[2026-12-25], id)
+
+    for member <- [at_minimum, b2b, unset, estimated] do
+      refute item(scope, organization, ~D[2026-12-25], "minimum-rate-#{member.id}-2027-01-01")
+    end
+
+    # A rate still to come leaves the one in force overdue, and one from the first day settles it.
+    seed_salary!(scope, low, "32.00", ~U[2027-02-05 00:00:00Z])
+
+    assert %{section: :today, due_on: ~D[2027-01-01]} =
+             item(scope, organization, ~D[2027-02-01], id)
+
+    seed_salary!(scope, low, "32.30", ~U[2027-01-01 00:00:00Z])
+    refute item(scope, organization, ~D[2026-12-25], id)
+  end
+
+  defp seed_rate!(scope, contract_type, hourly_rate, confirmed? \\ true) do
+    member = user_fixture(%{organization_id: scope.tenant}).member
+
+    blob =
+      Ash.Seed.seed!(Blob, %{
+        blob_path: "#{scope.tenant}/#{member.id}.pdf",
+        blob_checksum: member.id,
+        original_filename: "contract.pdf",
+        organization_id: scope.tenant
+      })
+
+    contract =
+      Ash.Seed.seed!(UserEmploymentContract, %{
+        member_id: member.id,
+        organization_id: scope.tenant,
+        blob_id: blob.id,
+        contract_type: contract_type,
+        salary: Money.new!(:PLN, "5000"),
+        starts_at: ~D[2026-01-01],
+        status: :active,
+        hourly_rate_confirmed: confirmed?
+      })
+
+    seed_salary!(scope, member, hourly_rate, ~U[2026-01-01 00:00:00Z], contract.id)
+    member
+  end
+
+  defp seed_salary!(scope, member, hourly_rate, starts_at, contract_id \\ nil) do
+    Ash.Seed.seed!(UserSalary, %{
+      member_id: member.id,
+      organization_id: scope.tenant,
+      hourly_rate: Decimal.new(hourly_rate),
+      starts_at: starts_at,
+      employment_contract_id: contract_id
+    })
   end
 
   defp company! do

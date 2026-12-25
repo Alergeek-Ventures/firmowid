@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
   alias FirmowidWeb.Delegations.Utilities.Navigation, as: DelegationNavigation
   alias FirmowidWeb.Inbox.Utilities.Navigation
+  alias FirmowidWeb.Inbox.Utilities.Queue.Format
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
@@ -21,6 +22,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
   # travel regulation under art. 77⁵ of the Labour Code).
   @settlement_days 14
 
+  # The minimum hourly rate of mandate contracts and the day it applies from: § 2 of the regulation
+  # of 14 September 2026, Dz.U. 2026 poz. 1213 (https://api.sejm.gov.pl/eli/acts/DU/2026/1213).
+  # The next year's regulation replaces it.
+  @minimum_rate Decimal.new("32.30")
+  @minimum_rate_from ~D[2027-01-01]
+
   @doc "What an admin settles for the team."
   @spec company_items(Ash.Scope.t(), Date.t()) :: [Item.t()]
   def company_items(scope, today) do
@@ -29,6 +36,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
       unsettled_delegation_items(scope, today) ++
       unsigned_contract_items(scope, today) ++
       payout_data_items(scope, today) ++
+      minimum_rate_items(scope, today) ++
       hours_change_items(scope)
   end
 
@@ -290,6 +298,84 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
       }
     end)
   end
+
+  # Mandate contractors whose rate is below the statutory minimum, from a week before it applies.
+  defp minimum_rate_items(scope, today) do
+    # The rate in force on the minimum's first day, and later the one in force today.
+    day = Enum.max([today, @minimum_rate_from], Date)
+    salaries = if Date.diff(day, today) > Item.soon_days(), do: [], else: low_rates(day, scope)
+    mandate_member_ids = mandate_member_ids(Enum.map(salaries, & &1.member_id), day, scope)
+
+    salaries
+    |> Enum.filter(&(&1.member_id in mandate_member_ids))
+    |> Enum.map(fn salary ->
+      due_on = Enum.max([@minimum_rate_from, DateTime.to_date(salary.starts_at)], Date)
+
+      %{
+        id: "minimum-rate-#{salary.member_id}-#{@minimum_rate_from}",
+        section: Item.section_by_due(due_on, today),
+        category: :team,
+        due_on: due_on,
+        icon: "user-pen",
+        title: gettext("Check the mandate contract rate"),
+        context: nil,
+        person: salary.member.display_name,
+        facts: [
+          %{label: pgettext("hourly rate", "Rate"), value: hourly(salary.hourly_rate)},
+          %{
+            label:
+              gettext("Minimum from %{date}",
+                date: Calendar.strftime(@minimum_rate_from, "%d.%m.%Y")
+              ),
+            value: hourly(@minimum_rate)
+          }
+        ],
+        action: gettext("Check"),
+        href: ManagementNavigation.employee_action_path(:profile, salary.member_id)
+      }
+    end)
+  end
+
+  defp low_rates(day, scope) do
+    %{active_at: day}
+    |> Payroll.list_salaries!(
+      query: [
+        filter: [
+          hourly_rate: [greater_than: 0, less_than: @minimum_rate],
+          member: [archived_at: [is_nil: true]]
+        ]
+      ],
+      scope: scope,
+      load: [:employment_contract, member: [:display_name]]
+    )
+    |> Enum.filter(&agreed_in_pln?(&1.employment_contract))
+  end
+
+  # A contract with a monthly amount gets an estimated rate, and one in another currency a rate
+  # that is not in PLN; neither can be compared. A rate set by hand has no contract.
+  defp agreed_in_pln?(nil), do: true
+
+  defp agreed_in_pln?(contract),
+    do: contract.hourly_rate_confirmed != false and Money.to_currency_code(contract.salary) == :PLN
+
+  # A member's latest contract decides, so a mandate replaced by another contract does not count.
+  defp mandate_member_ids([], _day, _scope), do: []
+
+  defp mandate_member_ids(member_ids, day, scope) do
+    contracts =
+      Payroll.list_employment_contracts!(%{},
+        query: [
+          filter: [member_id: [in: member_ids], starts_at: [less_than_or_equal: day]],
+          sort: [starts_at: :desc]
+        ],
+        scope: scope
+      )
+
+    for %{contract_type: :uz, member_id: member_id} <- Enum.uniq_by(contracts, & &1.member_id),
+        do: member_id
+  end
+
+  defp hourly(rate), do: gettext("%{amount}/h", amount: Format.money(Money.new!(:PLN, rate)))
 
   defp hours_change_items(scope) do
     %{pending_change?: true}
