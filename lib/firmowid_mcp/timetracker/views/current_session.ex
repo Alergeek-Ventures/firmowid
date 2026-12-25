@@ -12,9 +12,11 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Core
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker.Session
   alias FirmowidMcp.LiveSession
+  alias FirmowidWeb.Settings.Components.ConnectedApps
   alias FirmowidWeb.Timetracker.Utilities.Navigation, as: TimetrackerNavigation
 
   @doc "Returns the read-only tool whose result the card would accompany."
@@ -31,7 +33,7 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
 
   @impl true
   def mount(_params, session, socket) do
-    socket = assign(socket, work_session: nil, finished_session: nil)
+    socket = assign(socket, work_session: nil, finished_session: nil, refusal: nil)
 
     LiveSession.mount(session, socket, __MODULE__,
       on_mount: &load/1,
@@ -46,25 +48,37 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
 
   # The card may be older than the running session: one it does not show is only shown.
   defp handle_interaction("stop_session", _params, %{assigns: %{work_session: %Session{id: id}}} = socket) do
-    scope = socket.assigns.scope
-
-    case Session.get_current!(scope: scope) do
-      %Session{id: ^id} = session ->
-        finished = Session.stop!(session, scope: scope, load: [:duration, :project])
-        {:noreply, socket |> assign(:finished_session, finished) |> load()}
-
-      _another_or_none ->
-        {:noreply, load(socket)}
+    case Session.get_current!(scope: socket.assigns.scope) do
+      %Session{id: ^id} = session -> {:noreply, stop(socket, session)}
+      _another_or_none -> {:noreply, load(socket)}
     end
   end
 
   defp handle_interaction(_event, _params, socket), do: {:noreply, socket}
 
+  # The card's tool only reads, so the card also opens for an app that its person set to read only.
+  defp stop(%{assigns: %{scope: scope, oauth_connection: {organization_id, client_id}}} = socket, session) do
+    case Core.read_only_connection(scope.actor, organization_id, client_id) do
+      nil ->
+        finished = Session.stop!(session, scope: scope, load: [:duration, :project])
+        socket |> assign(:finished_session, finished) |> load()
+
+      app ->
+        message =
+          gettext(
+            "Your session is still running: in Firmowid, %{app} is set to “Read only”. Turn that off in the settings (Integrations → AI assistants), then stop the session again.",
+            app: ConnectedApps.app_name(app)
+          )
+
+        assign(socket, :refusal, message)
+    end
+  end
+
   defp load(socket) do
     session = Session.get_current!(scope: socket.assigns.scope)
 
     socket
-    |> assign(:work_session, session)
+    |> assign(work_session: session, refusal: nil)
     # Without a running session there is nothing left to stop. The card then ends its connection, so
     # that no reconnect or expiry replaces what it says.
     |> push_event("mcp:context", %{structuredContent: context(session), final: is_nil(session)})
@@ -127,6 +141,7 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
                 <Lucideicons.square class="size-4" aria-hidden="true" />{pgettext("session", "Stop")}
               </.button>
             </div>
+            <p :if={@refusal} role="alert" class="text-sm text-brick-600">{@refusal}</p>
           <% @finished_session -> %>
             <div role="status" class="min-w-0 space-y-1">
               <p class="role-figure-main">
