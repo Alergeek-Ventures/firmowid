@@ -280,3 +280,45 @@ jobs:
                 ;;
             esac
           done
+
+  # Production's database is a database resource of Coolify that this repository does not deploy.
+  # CI, development and every check before the merge take their database image from
+  # local/compose.yml; this job reads the image production's resource is set to and fails when
+  # the two differ, so that a pin that moved without the database, or a database that moved
+  # without the pin, is a red job on main. The image is the binary only: the version of the
+  # search extension's catalog changes with ALTER EXTENSION pg_search UPDATE, which this job
+  # cannot see. Until COOLIFY_DATABASE_UUID names that resource, it skips; like
+  # COOLIFY_GOTENBERG_UUID it must be a repository variable.
+  database-parity:
+    name: Compare production's database image with the pin
+    if: github.ref == 'refs/heads/main' && vars.COOLIFY_DATABASE_UUID != ''
+    # Like the deploy above: only selenge's runners reach Coolify's API.
+    runs-on: linux-secure-small-x64
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only the image is read and printed: the resource's response also holds its credentials.
+      - name: Compare the images
+        env:
+          COOLIFY_API: https://coolify.alergeek.me/api/v1
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          DATABASE_UUID: ${{ vars.COOLIFY_DATABASE_UUID }}
+        run: |
+          set -euo pipefail
+          # Tags without the digest: Coolify stores the image as it was typed.
+          bare() { local image=${1#docker.io/}; echo "${image%@*}"; }
+
+          pinned=$(bare "$(sed -n 's/^ *image: *\(.*paradedb\/paradedb.*\)$/\1/p' local/compose.yml)")
+          running=$(bare "$(curl -fsS -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_API/databases/$DATABASE_UUID" | jq -er '.image')")
+
+          echo "local/compose.yml: $pinned"
+          echo "production:        $running"
+          if [ "$pinned" != "$running" ]; then
+            echo "::error::CI tests against $pinned and production's database is set to $running. Move the one that is behind; after an image change run ALTER EXTENSION pg_search UPDATE in production."
+            exit 1
+          fi
