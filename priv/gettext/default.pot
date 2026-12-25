@@ -10581,6 +10581,11 @@ msgctxt "toast title"
 msgid "Information"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Information"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Information about benefits and other deductions"
@@ -11922,12 +11927,6 @@ msgstr ""
 #: lib/firmowid_ui/invoicing/issuance.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF submission failed"
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue.ex
-#, elixir-autogen, elixir-format
-msgctxt "inbox tier"
-msgid "KSeF sync"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex

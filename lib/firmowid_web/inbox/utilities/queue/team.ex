@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Delegations
+  alias Firmowid.LocalDate
   alias Firmowid.Payroll
   alias Firmowid.Timetracker
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
@@ -32,10 +33,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
       hours_change_items(scope)
   end
 
-  @doc "What the member settles for themselves."
+  @doc "What the member settles for themselves, and the answers they waited for."
   @spec personal_items(Ash.Scope.t(), Date.t()) :: [Item.t()]
   def personal_items(%{actor: %{member: %{id: member_id}}} = scope, today) do
-    contract_items(member_id, scope) ++ personal_delegation_items(member_id, scope, today)
+    contract_items(member_id, scope) ++
+      personal_delegation_items(member_id, scope, today) ++
+      decided_leave_items(member_id, scope, today)
   end
 
   defp leave_items(scope) do
@@ -362,6 +365,36 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
         person: DelegationPresentation.format_range(trip.start_date, trip.end_date),
         action: if(trip.status == :awaiting_signature, do: gettext("Sign"), else: gettext("Settle")),
         href: DelegationNavigation.show_path(trip.reference)
+      }
+    end)
+  end
+
+  # Decisions on the member's leave requests, for seven days with the day of the decision. A decision
+  # is the last write to a request, so `updated_at` is its time.
+  defp decided_leave_items(member_id, scope, today) do
+    %{member_id: member_id}
+    |> Timetracker.list_leave_requests!(
+      scope: scope,
+      query: [
+        filter: [
+          status: [in: [:accepted, :declined]],
+          updated_at: [greater_than_or_equal: LocalDate.end_of(Date.add(today, -7))]
+        ]
+      ]
+    )
+    |> Enum.map(fn request ->
+      %{
+        # Not the admin's `leave-` id: the company puts items aside by id.
+        id: "leave-decided-#{request.id}",
+        section: :info,
+        category: :team,
+        icon: "calendar-days",
+        title: gettext("Leave request"),
+        date_range: LeavePresentation.format_range(request.starts_on, request.ends_on),
+        context: LeavePresentation.status_label(request.status),
+        person: nil,
+        facts: [%{label: gettext("Kind"), value: LeavePresentation.reason_label(request.reason)}],
+        page: %{label: gettext("Details"), href: SettingsNavigation.canonical_path(:leaves)}
       }
     end)
   end
