@@ -8,6 +8,7 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.LocalDate
   alias Firmowid.Payroll
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -95,7 +96,7 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
        %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/czasosledz/ewidencja")
 
-    this_month = Date.utc_today() |> Date.beginning_of_month() |> Date.to_iso8601()
+    this_month = LocalDate.today() |> Date.beginning_of_month() |> Date.to_iso8601()
 
     assert has_element?(lv, "#selected_date[data-enabled-months*='#{this_month}']")
     assert has_element?(lv, "#hours-record-empty")
@@ -107,7 +108,7 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
     employee: employee,
     project: project
   } do
-    month_start = Date.beginning_of_month(Date.utc_today())
+    month_start = Date.beginning_of_month(LocalDate.today())
 
     session_fixture(%{
       organization_id: employee.member.organization_id,

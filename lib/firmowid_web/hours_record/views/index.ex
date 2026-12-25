@@ -28,7 +28,7 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
     scope = socket.assigns.ash_scope
     current_user = socket.assigns.current_user
 
-    selected_date = Date.utc_today()
+    selected_date = LocalDate.today()
     # The month in progress opens even before its first session.
     active_months =
       Enum.uniq([
@@ -59,7 +59,7 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
 
   @impl true
   def handle_params(params, _url, socket) do
-    month = QueryParams.parse_date(params, "miesiac", Date.beginning_of_month(Date.utc_today()))
+    month = QueryParams.parse_date(params, "miesiac", Date.beginning_of_month(LocalDate.today()))
 
     {:noreply,
      socket
