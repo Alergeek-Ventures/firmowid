@@ -23,6 +23,7 @@
   inputs: [
     "*.{heex,ex,exs}",
     "{config,lib,test}/**/*.{heex,ex,exs}",
+    "bench/**/*.exs",
     "scripts/*.exs",
     "storybook/**/*.exs",
     "priv/*/seeds.exs"
