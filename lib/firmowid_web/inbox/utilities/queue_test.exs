@@ -84,6 +84,40 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     assert item.page.href == "/zarzadzanie/pracownicy/#{member.id}/urlopy"
   end
 
+  test "the decision on a leave request stays with its member for seven days" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = Scope.new!(admin, organization_id)
+    organization = Firmowid.Core.get_organization!(organization_id, scope: scope)
+    other = Ash.Seed.seed!(Member, %{organization_id: organization_id, name: "Jan Kowalski"})
+
+    seed = fn member_id, month, status ->
+      Ash.Seed.seed!(LeaveRequest, %{
+        organization_id: organization_id,
+        member_id: member_id,
+        starts_on: Date.new!(2026, month, 2),
+        ends_on: Date.new!(2026, month, 3),
+        category: :leave,
+        reason: :vacation,
+        status: status,
+        # Half past midnight on 2 March in Poland.
+        updated_at: ~U[2026-03-01 23:30:00.000000Z]
+      }).id
+    end
+
+    accepted = seed.(admin.member.id, 4, :accepted)
+    declined = seed.(admin.member.id, 5, :declined)
+    seed.(admin.member.id, 6, :pending)
+    seed.(other.id, 4, :accepted)
+
+    ids = fn today -> for item <- Queue.items(:me, scope, organization, today), do: item.id end
+
+    assert Enum.sort(ids.(~D[2026-03-08])) ==
+             Enum.sort(["leave-decided-#{accepted}", "leave-decided-#{declined}"])
+
+    assert ids.(~D[2026-03-09]) == []
+  end
+
   test "a transfer misses its invoice only once KSeF had a week to bring it, and never a tax or an own transfer" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id

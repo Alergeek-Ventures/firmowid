@@ -12,7 +12,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   Each part of the company builds its own items, in the modules under this one. Reads are
   policy-scoped domain reads. Each item carries what its opened row shows (`:facts`, `:invoice`)
   and either a decision to take in place or the page where it is dealt with. Items for
-  information only (`:info`) ask nothing of the company and link nowhere.
+  information only (`:info`) ask for nothing; an opened row may link to the details.
   """
 
   use Gettext, backend: Firmowid.Gettext
@@ -143,7 +143,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def section_label(:fix, _today), do: pgettext("inbox section", "To fix")
   def section_label(:today, _today), do: pgettext("inbox section", "Today and overdue")
   def section_label(:soon, _today), do: pgettext("inbox section", "Coming days")
-  def section_label(:info, _today), do: pgettext("inbox tier", "KSeF sync")
+  def section_label(:info, _today), do: gettext("Information")
 
   def section_label(:month, today) do
     pgettext("inbox section", "Closing %{month}", month: TimeFormatter.format_date(Item.closing_month(today), "MMMM"))
