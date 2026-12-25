@@ -21,7 +21,8 @@ defmodule Firmowid.Core.OauthConsent do
   The person may set a connection to read only (`:set_read_only`). From the app's next call
   on, everything that changes something is refused: tools of the MCP server
   (`FirmowidMcp.Router`), issuing in a widget it opened before
-  (`FirmowidMcp.Invoicing.Views.Issue`) and the routes of the `api` scope
+  (`FirmowidMcp.Invoicing.Views.Issue`), ending a session from its card
+  (`FirmowidMcp.Timetracker.Views.CurrentSession`) and the routes of the `api` scope
   (`FirmowidMcp.Utilities.ReadOnlyConnection`). A new connection may read and write, and a
   repeated approval leaves the setting as it is.
 

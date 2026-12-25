@@ -25690,6 +25690,11 @@ msgstr ""
 msgid "Your session"
 msgstr ""
 
+#: lib/firmowid_mcp/timetracker/views/current_session.ex
+#, elixir-autogen, elixir-format
+msgid "Your session is still running: in Firmowid, %{app} is set to “Read only”. Turn that off in the settings (Integrations → AI assistants), then stop the session again."
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Your sessions today"
