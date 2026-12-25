@@ -31,4 +31,20 @@ defmodule Firmowid.Finances.AccountNumber do
   end
 
   def key(_account), do: nil
+
+  @doc """
+  Splits an account number into the groups banks print it in: four characters each, a bare Polish
+  NRB after its two check digits ("61 1090 1014 …").
+  """
+  @spec groups(String.t()) :: [String.t()]
+  def groups(account) do
+    compact = String.replace(account, ~r/[\s-]/u, "")
+
+    case Regex.run(~r/^(\d{2})(\d{24})$/, compact) do
+      [_all, check, rest] -> [check | by_four(rest)]
+      nil -> by_four(compact)
+    end
+  end
+
+  defp by_four(text), do: text |> String.graphemes() |> Enum.chunk_every(4) |> Enum.map(&Enum.join/1)
 end

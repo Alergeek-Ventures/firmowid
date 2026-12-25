@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
+  import FirmowidWeb.Invoicing.Components.SellerAccountWarning
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Analysis
@@ -58,9 +59,9 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   attr :invoice, CostInvoice, required: true
   attr :potential_transactions, :list, default: []
 
-  attr :previous_account_invoice, :any,
+  attr :account_change, :any,
     default: nil,
-    doc: "The seller's previous invoice, when this one gives an account the earlier ones do not."
+    doc: "The `SellerAccount.change/0` of this invoice; shown while the invoice waits for a transfer."
 
   attr :current_user, :map, required: true
   attr :return_to, :string, default: nil
@@ -73,7 +74,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       |> gettext(number: "__NUMBER__")
       |> String.split("__NUMBER__", parts: 2)
 
-    assigns = assign(assigns, delete_before: delete_before, delete_after: delete_after)
+    assigns =
+      assign(assigns,
+        delete_before: delete_before,
+        delete_after: delete_after,
+        account_change: if(to_transfer?(assigns.invoice), do: assigns.account_change)
+      )
 
     ~H"""
     <div id="invoice-show" class="flex flex-col">
@@ -179,7 +185,16 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             />
           </InvoicePage.summary_item>
           <InvoicePage.summary_item label={gettext("Status")}>
-            <div><.status_badge invoice={@invoice} /></div>
+            <div class="flex flex-wrap gap-2">
+              <.status_badge invoice={@invoice} />
+              <InvoicePage.status_badge
+                :if={@account_change}
+                id="invoice-account-badge"
+                tone="danger"
+              >
+                {badge_label()}
+              </InvoicePage.status_badge>
+            </div>
           </InvoicePage.summary_item>
         </:summary>
       </InvoicePage.band>
@@ -323,7 +338,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           <.payment_panel
             invoice={@invoice}
             potential_transactions={@potential_transactions}
-            previous_account_invoice={@previous_account_invoice}
+            account_change={@account_change}
             can_write={@can_write_invoicing?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
@@ -370,7 +385,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   attr :invoice, CostInvoice, required: true
   attr :potential_transactions, :list, required: true
-  attr :previous_account_invoice, :any, required: true
+  attr :account_change, :any, required: true
   attr :can_write, :boolean, required: true
   attr :assistant?, :boolean, required: true
 
@@ -435,20 +450,15 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       data-state="open"
       title={if(refund?(@invoice), do: gettext("Expected refund"), else: gettext("Match payment"))}
     >
-      <:action><.transfer_details invoice={@invoice} /></:action>
-      <.alert
-        :if={@previous_account_invoice && to_transfer?(@invoice)}
+      <:action>
+        <.transfer_details invoice={@invoice} account_change={@account_change} />
+      </:action>
+      <.seller_account_warning
+        :if={@account_change}
         id="new-seller-account"
-        tone="danger"
-        title={gettext("New account number for this seller")}
-      >
-        {gettext(
-          "This invoice gives account %{account}. The previous one, from %{date}, gave %{previous}. Before you pay, confirm the change with the seller using contact details you already have.",
-          account: BankTransferModal.group_account(@invoice.effective_account_number),
-          date: @previous_account_invoice.issue_date,
-          previous: BankTransferModal.group_account(@previous_account_invoice.account_number)
-        )}
-      </.alert>
+        change={@account_change}
+        read_from_document?={@invoice.invoice_source == "document"}
+      />
       <InvoicePage.panel_text>
         <%= cond do %>
           <% refund?(@invoice) -> %>
@@ -500,6 +510,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   end
 
   attr :invoice, CostInvoice, required: true
+  attr :account_change, :any, default: nil
 
   defp transfer_details(assigns) do
     ~H"""
@@ -508,6 +519,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       id="bank-transfer-modal"
       module={BankTransferModal}
       invoice={@invoice}
+      account_change={@account_change}
     />
     """
   end
@@ -544,8 +556,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   # An invoice may name an account although it is paid by card or in cash.
   defp to_transfer?(invoice) do
-    Money.negative?(invoice.effective_amount) and
-      invoice.effective_payment_method in [nil, :bank_transfer, :transfer]
+    open?(invoice) and Money.negative?(invoice.effective_amount) and
+      invoice.effective_payment_method in [nil, :bank_transfer]
   end
 
   defp open?(invoice), do: not invoice.skip_invoicing and invoice.transactions == []

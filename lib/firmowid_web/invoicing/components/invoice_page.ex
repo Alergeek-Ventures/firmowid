@@ -960,13 +960,14 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   badge with the tint's 700 text (grey, moss, brick) the invoice page uses.
   """
   @spec status_badge(map()) :: Rendered.t()
+  attr :id, :string, default: "invoice-status-badge"
   attr :tone, :string, values: ~w(neutral success danger), required: true
   slot :inner_block, required: true
 
   def status_badge(assigns) do
     ~H"""
     <FirmowidWeb.DesignSystem.Components.Badge.badge
-      id="invoice-status-badge"
+      id={@id}
       tone={@tone}
       class={[
         case @tone do

@@ -3445,6 +3445,11 @@ msgstr ""
 msgid "Before you make a choice in the banner, the browser sends anonymous events, without cookies, with a random identifier that is not stored. On the registration and sign-in pages, our server also sends anonymous events, unless analytics has been rejected. After you click “Accept”, we store analytics cookies and link browser events to the account. After you click “Reject”, the browser sends nothing. Basis: before the choice, our legitimate interest (point f); after acceptance, consent (point a). You may withdraw consent at any time."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "Before you pay, call the seller on a number you know from working with them before and ask whether they have changed their account. Do not use the phone number or e-mail address from this invoice or from the message it came in."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
@@ -7277,6 +7282,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #, elixir-autogen, elixir-format
 msgid "Difference from transfer: %{amount}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "Different account"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "Different account number than on earlier invoices"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -13148,11 +13163,6 @@ msgstr ""
 msgid "New account"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "New account number for this seller"
-msgstr ""
-
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #, elixir-autogen, elixir-format
 msgid "New category"
@@ -14292,6 +14302,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "On the right you can see your company card, which will show the data you enter. Every step is another stamp. This is how you will prepare the company to issue invoices."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "On this invoice"
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -15758,6 +15773,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Previous version"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "Previously (invoice from %{date})"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -21609,6 +21629,11 @@ msgstr ""
 msgid "This account is currently unavailable. Contact your organization administrator to confirm whether the account has been disabled or access has been blocked."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "This account number first appeared for this seller on the invoice from %{date}, which has not been paid yet."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/account.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -21790,11 +21815,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice covers all transactions from the previous month"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "This invoice gives account %{account}. The previous one, from %{date}, gave %{previous}. Before you pay, confirm the change with the seller using contact details you already have."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/document.ex
@@ -23815,6 +23835,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We may also share data with our advisers (accounting, lawyer), who are bound by confidentiality, and with state authorities when the law requires it."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/seller_account_warning.ex
+#, elixir-autogen, elixir-format
+msgid "We read the number from the document, so compare it with the invoice first: it may have been misread."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
