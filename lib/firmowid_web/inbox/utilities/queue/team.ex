@@ -379,7 +379,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
         filter: [
           status: [in: [:accepted, :declined]],
           updated_at: [greater_than_or_equal: LocalDate.end_of(Date.add(today, -7))]
-        ]
+        ],
+        sort: [updated_at: :desc, starts_on: :asc]
       ]
     )
     |> Enum.map(fn request ->

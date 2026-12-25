@@ -111,8 +111,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
 
     ids = fn today -> for item <- Queue.items(:me, scope, organization, today), do: item.id end
 
-    assert Enum.sort(ids.(~D[2026-03-08])) ==
-             Enum.sort(["leave-decided-#{accepted}", "leave-decided-#{declined}"])
+    assert ids.(~D[2026-03-08]) == ["leave-decided-#{accepted}", "leave-decided-#{declined}"]
 
     assert ids.(~D[2026-03-09]) == []
   end
