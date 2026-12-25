@@ -159,6 +159,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             expected_salary_amount={@expected_salary_amount}
             payout_variant={@salary_payout_variant}
           >
+            <:invoice_search :if={@invoice_search?}>
+              <ShowComponents.invoice_search transaction={@transaction} />
+            </:invoice_search>
             <:invoice_upload :if={@can_upload? and @transaction.direction == :expense}>
               <ShowComponents.invoice_upload
                 upload={@uploads.file}
@@ -261,18 +264,16 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
   def handle_event("connect_invoice", %{"invoice_id" => invoice_id}, socket) do
     result =
-      case Enum.find(socket.assigns.invoice_suggestions, fn {invoice, _score} ->
-             invoice.id == invoice_id
-           end) do
-        {invoice, _score} ->
+      case offered_invoice(socket, invoice_id) do
+        nil ->
+          {:error, :unknown_invoice}
+
+        invoice ->
           connect_invoice_transaction(
             invoice,
             socket.assigns.transaction.id,
             socket.assigns.ash_scope
           )
-
-        nil ->
-          {:error, :unknown_invoice}
       end
 
     case result do
@@ -451,6 +452,34 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     {:noreply, socket}
   end
 
+  # Only an expense still waiting for its invoice can be given one by hand.
+  defp assign_invoice_search(socket, transaction) do
+    search? =
+      transaction.direction == :expense and transaction.reconciliation_status == :pending and
+        Ash.can?({CostInvoice, :connect_transactions}, socket.assigns.ash_scope)
+
+    assign(socket, :invoice_search?, search?)
+  end
+
+  # A proposal, or an invoice chosen in the search window, also one that another transfer paid in part.
+  defp offered_invoice(socket, id) do
+    %{invoice_suggestions: suggestions, invoice_search?: search?, ash_scope: scope} =
+      socket.assigns
+
+    case Enum.find(suggestions, fn {invoice, _score} -> invoice.id == id end) do
+      {invoice, _score} ->
+        invoice
+
+      nil when search? ->
+        %{ids: [id], merge_corrections: true}
+        |> Invoicing.list_cost_invoices!(scope: scope)
+        |> List.first()
+
+      nil ->
+        nil
+    end
+  end
+
   defp connect_invoice_transaction(%CostInvoice{} = invoice, transaction_id, scope) do
     Invoicing.connect_cost_invoice_transactions(invoice, [transaction_id], scope: scope)
   end
@@ -554,6 +583,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
     socket
     |> assign(:transaction, transaction)
+    |> assign_invoice_search(transaction)
     |> assign(:delegation_suggestions, delegation_suggestions(socket, transaction))
     |> assign(:gross_salary_amount, if(salary, do: salary.monthly_amount))
     |> assign(:expected_salary_amount, if(estimate, do: estimate.amount))

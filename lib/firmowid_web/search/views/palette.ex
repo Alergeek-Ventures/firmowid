@@ -7,6 +7,10 @@ defmodule FirmowidWeb.Search.Views.Palette do
   to categories: any number at once, and none chosen means all of them. A list's button opens the
   window with the list's own kinds chosen, the shortcut with none.
 
+  The page of an expense opens the same window to choose the invoice its transfer paid. It then holds
+  only cost invoices, at first the unmatched ones, and the chosen one goes back to that page to be
+  matched. An invoice paid in parts has several transfers, so the matched ones can be shown too.
+
   Rendered sticky in the app layout, it outlives navigation, so opened again it still shows the last
   phrase and its results. The records are read when the window opens and dropped when it closes
   (see `SearchIndex`).
@@ -40,6 +44,9 @@ defmodule FirmowidWeb.Search.Views.Palette do
            open?: false,
            kinds: SearchIndex.kinds(socket.assigns.ash_scope),
            chosen: [],
+           transaction: nil,
+           unmatched_only?: true,
+           elsewhere: 0,
            phrase: "",
            reading: [],
            records: %{},
@@ -99,6 +106,12 @@ defmodule FirmowidWeb.Search.Views.Palette do
             {kind_label(kind)}
           </:toggle>
         </.toggle_bar>
+        <.paid_by
+          :if={@transaction}
+          transaction={@transaction}
+          unmatched_only?={@unmatched_only?}
+          counts={@counts}
+        />
       </div>
 
       <div
@@ -112,7 +125,8 @@ defmodule FirmowidWeb.Search.Views.Palette do
         <.nothing_found
           :if={@sections == []}
           phrase={@phrase}
-          elsewhere={if @chosen != [], do: @counts |> Map.values() |> Enum.sum(), else: 0}
+          elsewhere={@elsewhere}
+          choice?={@transaction != nil}
         />
         <div
           :for={section <- @sections || []}
@@ -124,11 +138,20 @@ defmodule FirmowidWeb.Search.Views.Palette do
         >
           <p class="flex h-8 items-center gap-2 px-2 font-medium" aria-hidden="true">
             {section_label(section.kind)}
-            <span :if={@phrase != ""} class="font-normal text-grey-600 tabular-nums">
+            <%!-- Choosing an invoice, the filter above already shows the number. --%>
+            <span
+              :if={@phrase != "" and is_nil(@transaction)}
+              class="font-normal text-grey-600 tabular-nums"
+            >
               {section.count}
             </span>
           </p>
-          <.result :for={record <- section.records} :key={record.id} record={record} />
+          <.result
+            :for={record <- section.records}
+            :key={record.id}
+            record={record}
+            choice?={@transaction != nil}
+          />
           <.button
             :if={section.more?}
             id={"app-search-#{section.kind}-more"}
@@ -159,7 +182,9 @@ defmodule FirmowidWeb.Search.Views.Palette do
         class="flex gap-4 border-t border-grey-200 px-4 py-2.5 text-xs text-grey-600 max-md:hidden"
       >
         <span><kbd class="font-sans text-grey-900">↑ ↓</kbd> {pgettext("keyboard hint", "choose")}</span>
-        <span><kbd class="font-sans text-grey-900">Enter</kbd> {pgettext("keyboard hint", "open")}</span>
+        <span><kbd class="font-sans text-grey-900">Enter</kbd> {if @transaction,
+          do: pgettext("keyboard hint", "match"),
+          else: pgettext("keyboard hint", "open")}</span>
         <span><kbd class="font-sans text-grey-900">Esc</kbd> {pgettext("keyboard hint", "close")}</span>
         <SearchButton.shortcut class="ml-auto" />
       </div>
@@ -171,6 +196,7 @@ defmodule FirmowidWeb.Search.Views.Palette do
 
         export default {
           mounted() {
+            this.transaction = null
             this.input = this.el.querySelector("input[type=search]")
             this.onShortcut = (event) => {
               const held = MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
@@ -187,7 +213,7 @@ defmodule FirmowidWeb.Search.Views.Palette do
             // Moved to the next page while open, the window would stay but no longer cover it.
             this.onNavigate = ({ detail }) => (detail.pop || !detail.patch) && this.el.close()
             window.addEventListener("phx:navigate", this.onNavigate)
-            this.el.addEventListener("search:open", ({ detail }) => this.open(detail.kinds))
+            this.el.addEventListener("search:open", ({ detail }) => this.open(detail.kinds, detail.transaction_id))
             this.el.addEventListener("keydown", (event) => this.keydown(event))
             this.el.addEventListener("click", (event) => this.click(event))
             this.el.addEventListener("mousemove", ({ target }) => {
@@ -206,7 +232,8 @@ defmodule FirmowidWeb.Search.Views.Palette do
             const kept = phrase === this.phrase && document.getElementById(this.chosen)
             this.phrase = phrase
             if (this.answered()) this.reopened = false
-            this.choose(kept || this.options()[0])
+            // Enter matches an invoice at once, so none is chosen before a phrase, an arrow or the pointer.
+            this.choose(kept || (this.transaction && phrase === "" ? null : this.options()[0]))
             if (this.entered && this.answered()) this.enter()
           },
           // The server starts anew, closed and without records. Until they are read it is asked once,
@@ -214,21 +241,32 @@ defmodule FirmowidWeb.Search.Views.Palette do
           reconnected() {
             if (!this.el.open || this.reopened) return
             this.reopened = true
-            this.pushEvent("open", { kinds: this.kinds })
+            this.pushOpen()
           },
           destroyed() {
             window.removeEventListener("keydown", this.onShortcut)
             window.removeEventListener("phx:navigate", this.onNavigate)
             this.lockScroll(false)
           },
-          open(kinds) {
+          open(kinds, transaction = null) {
+            // Choosing an invoice always starts empty, and the search of the app keeps its phrase
+            // meanwhile. The results still on screen are of the last time: Enter must not match one.
+            if (transaction || this.transaction) {
+              if (!this.transaction) this.searched = this.input.value
+              this.input.value = transaction ? "" : this.searched
+              this.choose(null)
+            }
             this.kinds = kinds
+            this.transaction = transaction
             this.reopened = false
             if (!this.el.open) this.el.showModal()
             this.lockScroll(true)
             this.input.focus()
             this.input.select()
-            this.pushEvent("open", { kinds })
+            this.pushOpen()
+          },
+          pushOpen() {
+            this.pushEvent("open", { kinds: this.kinds, transaction_id: this.transaction, phrase: this.input.value })
           },
           // On the root element, because a modal under this window keeps its own lock on the body.
           lockScroll(locked) {
@@ -280,9 +318,10 @@ defmodule FirmowidWeb.Search.Views.Palette do
           },
           click(event) {
             if (event.target === this.el || event.target.closest("[data-close]")) return this.el.close()
+            const result = event.target.closest("[data-result]")
             // A result opened in a new tab leaves the window for the next one.
-            if (event.target.closest("a[data-option]") && !(event.metaKey || event.ctrlKey || event.shiftKey))
-              this.el.close()
+            const newTab = result?.href && (event.metaKey || event.ctrlKey || event.shiftKey)
+            if (result && !newTab) this.el.close()
           }
         }
       </script>
@@ -290,7 +329,59 @@ defmodule FirmowidWeb.Search.Views.Palette do
     """
   end
 
+  attr :transaction, :map, required: true
+  attr :unmatched_only?, :boolean, required: true
+  attr :counts, :map, required: true
+
+  # The transfer stands above the invoices with its amount in their column, to compare them.
+  defp paid_by(assigns) do
+    ~H"""
+    <div id="app-search-transaction" class="flex flex-col gap-3">
+      <div class="-mx-2 flex min-h-13 items-center gap-3 rounded-xs bg-rust-200 px-2 py-1.5">
+        <.record_row record={@transaction} />
+      </div>
+      <.segment_bar id="app-search-matching" label={gettext("Filters")} fill>
+        <:segment
+          active={@unmatched_only?}
+          count={@counts[:unmatched]}
+          phx-click={JS.push("filter_matching", value: %{unmatched_only: true})}
+        >
+          {pgettext("list filter", "Unmatched")}
+        </:segment>
+        <:segment
+          active={!@unmatched_only?}
+          count={@counts[:all]}
+          phx-click={JS.push("filter_matching", value: %{unmatched_only: false})}
+        >
+          {gettext("All")}
+        </:segment>
+      </.segment_bar>
+    </div>
+    """
+  end
+
   attr :record, :map, required: true
+  attr :choice?, :boolean, required: true, doc: "the result is chosen for a page, not opened"
+
+  defp result(%{choice?: true} = assigns) do
+    ~H"""
+    <.button
+      id={"app-search-option-#{@record.id}"}
+      type="button"
+      variant="unstyled"
+      phx-click={
+        JS.push("connect_invoice", target: "#transaction-show", value: %{invoice_id: @record.id})
+      }
+      role="option"
+      data-option
+      data-result
+      tabindex="-1"
+      class={["min-h-13 cursor-pointer py-1.5", option_styles()]}
+    >
+      <.record_row record={@record} note={status_note(@record.status)} />
+    </.button>
+    """
+  end
 
   defp result(assigns) do
     ~H"""
@@ -300,28 +391,43 @@ defmodule FirmowidWeb.Search.Views.Palette do
       navigate={@record.path}
       role="option"
       data-option
+      data-result
       tabindex="-1"
       class={["min-h-13 py-1.5", option_styles()]}
     >
-      <span class="flex w-9 shrink-0 justify-center"><.badge_of badge={@record.badge} /></span>
-      <span class="flex min-w-0 flex-1 flex-col">
-        <span class="truncate font-medium">
-          {if @record.title in [nil, ""],
-            do: pgettext("search result", "No name"),
-            else: @record.title}
-        </span>
-        <span :if={@record.detail != ""} class="truncate text-xs text-grey-600">{@record.detail}</span>
-      </span>
-      <span :if={@record.archived?} class="shrink-0 text-xs text-grey-600">
-        {pgettext("search result", "Archived")}
-      </span>
-      <span :if={@record.amount} class="flex shrink-0 flex-col items-end tabular-nums">
-        <span class="font-medium">{@record.amount}</span>
-        <span class="text-xs text-grey-600">{@record.date}</span>
-      </span>
+      <.record_row
+        record={@record}
+        note={if @record.archived?, do: pgettext("search result", "Archived")}
+      />
     </.link>
     """
   end
+
+  attr :record, :map, required: true
+  attr :note, :string, default: nil
+
+  defp record_row(assigns) do
+    ~H"""
+    <span class="flex w-9 shrink-0 justify-center"><.badge_of badge={@record.badge} /></span>
+    <span class="flex min-w-0 flex-1 flex-col">
+      <span class="truncate font-medium">
+        {if @record.title in [nil, ""],
+          do: pgettext("search result", "No name"),
+          else: @record.title}
+      </span>
+      <span :if={@record.detail != ""} class="truncate text-xs text-grey-600">{@record.detail}</span>
+    </span>
+    <span :if={@note} class="shrink-0 text-xs text-grey-600">{@note}</span>
+    <span :if={@record.amount} class="flex shrink-0 flex-col items-end tabular-nums">
+      <span class="font-medium">{@record.amount}</span>
+      <span class="text-xs text-grey-600">{@record.date}</span>
+    </span>
+    """
+  end
+
+  defp status_note(:matched), do: pgettext("search result", "Matched")
+  defp status_note(:skipped), do: gettext("Skipped")
+  defp status_note(:pending), do: nil
 
   attr :badge, :any, required: true
 
@@ -358,16 +464,19 @@ defmodule FirmowidWeb.Search.Views.Palette do
   end
 
   attr :phrase, :string, required: true
-  attr :elsewhere, :integer, required: true, doc: "matches among the kinds left out"
+  attr :elsewhere, :integer, required: true, doc: "matches among the records left out"
+  attr :choice?, :boolean, required: true
 
   defp nothing_found(assigns) do
     ~H"""
     <.empty_state
       id="app-search-empty"
       title={
-        if @phrase == "",
-          do: gettext("There is nothing here yet."),
-          else: gettext("Nothing matches “%{phrase}”.", phrase: @phrase)
+        cond do
+          @phrase != "" -> gettext("Nothing matches “%{phrase}”.", phrase: @phrase)
+          @elsewhere > 0 -> gettext("No unmatched invoices.")
+          true -> gettext("There is nothing here yet.")
+        end
       }
       class="mx-2 mt-2"
     >
@@ -376,8 +485,20 @@ defmodule FirmowidWeb.Search.Views.Palette do
         {gettext("Try a part of the name or the number, or the amount alone.")}
       </span>
       <:action :if={@elsewhere > 0}>
-        <.button type="button" variant="tertiary" size="small" phx-click="show_all_kinds">
-          {ngettext("Show %{count} result elsewhere", "Show %{count} results elsewhere", @elsewhere)}
+        <.button type="button" variant="tertiary" size="small" phx-click="show_elsewhere">
+          {if @choice?,
+            do:
+              ngettext(
+                "Show %{count} invoice among all",
+                "Show %{count} invoices among all",
+                @elsewhere
+              ),
+            else:
+              ngettext(
+                "Show %{count} result elsewhere",
+                "Show %{count} results elsewhere",
+                @elsewhere
+              )}
         </.button>
       </:action>
     </.empty_state>
@@ -390,23 +511,44 @@ defmodule FirmowidWeb.Search.Views.Palette do
       "flex w-full scroll-my-2 items-center gap-3 rounded-xs px-2 text-left active:bg-grey-100 md:aria-selected:bg-grey-100"
 
   @impl true
-  def handle_event("open", %{"kinds" => names}, socket) do
-    %{kinds: kinds, chosen: before, reading: reading, ash_scope: scope} = socket.assigns
-    chosen = Enum.filter(kinds, &(to_string(&1) in names))
+  # A tab loaded before a deploy sends only the kinds.
+  def handle_event("open", %{"kinds" => names} = params, socket) do
+    %{reading: reading, ash_scope: scope} = before = socket.assigns
+    id = params["transaction_id"]
+    transaction = id && SearchIndex.read_transaction(id, scope)
+    kinds = if transaction, do: [:costs], else: SearchIndex.kinds(scope)
+
+    socket =
+      assign(socket,
+        open?: true,
+        kinds: kinds,
+        chosen: Enum.filter(kinds, &(to_string(&1) in names)),
+        transaction: transaction,
+        unmatched_only?: true,
+        phrase: String.trim(params["phrase"] || before.phrase),
+        reading: Enum.uniq(reading ++ kinds)
+      )
 
     # Opened again before the last reads ended, the window waits for those instead of adding more.
     socket =
-      Enum.reduce(
-        kinds -- reading,
-        assign(socket, open?: true, chosen: chosen, reading: kinds),
-        fn kind, socket ->
-          start_async(socket, {:records, kind}, fn -> SearchIndex.read(kind, scope) end)
-        end
-      )
+      Enum.reduce(kinds -- reading, socket, fn kind, socket ->
+        start_async(socket, {:records, kind}, fn -> SearchIndex.read(kind, scope) end)
+      end)
 
-    # The results of the last time stay on screen until read again.
-    {:noreply, if(chosen == before, do: socket, else: assign(socket, :sections, nil))}
+    # The same search shows the results of the last time until they are read again. A choice starts
+    # anew: an invoice matched since then must not be offered as unmatched.
+    same? =
+      is_nil(transaction) and
+        Map.take(before, [:transaction, :chosen, :phrase]) ==
+          Map.take(socket.assigns, [:transaction, :chosen, :phrase])
+
+    {:noreply, if(same?, do: socket, else: assign(socket, sections: nil, counts: %{}))}
   end
+
+  # The invoices to choose from go at once: opened as the ordinary search, the window must not
+  # match one of them before the new results arrive.
+  def handle_event("close", _params, %{assigns: %{transaction: %{}}} = socket),
+    do: {:noreply, assign(socket, open?: false, records: %{}, counts: %{}, sections: nil)}
 
   def handle_event("close", _params, socket), do: {:noreply, assign(socket, open?: false, records: %{})}
 
@@ -429,14 +571,18 @@ defmodule FirmowidWeb.Search.Views.Palette do
      |> assign_results()}
   end
 
-  def handle_event("show_all_kinds", _params, socket), do: {:noreply, socket |> assign(:chosen, []) |> assign_results()}
+  def handle_event("filter_matching", %{"unmatched_only" => unmatched_only?}, socket),
+    do: {:noreply, socket |> assign(:unmatched_only?, unmatched_only?) |> assign_results()}
+
+  def handle_event("show_elsewhere", _params, socket),
+    do: {:noreply, socket |> assign(chosen: [], unmatched_only?: false) |> assign_results()}
 
   @impl true
   def handle_async({:records, kind}, {:ok, records}, socket) do
     socket = update(socket, :reading, &List.delete(&1, kind))
 
-    # Read too late, the records have no window to show them.
-    if socket.assigns.open?,
+    # Read too late, the records have no window to show them, or it holds other kinds by now.
+    if socket.assigns.open? and kind in socket.assigns.kinds,
       do: {:noreply, socket |> update(:records, &Map.put(&1, kind, records)) |> assign_results()},
       else: {:noreply, socket}
   end
@@ -445,10 +591,14 @@ defmodule FirmowidWeb.Search.Views.Palette do
 
   # The sections wait until every shown kind is read, so the rows do not jump as kinds arrive.
   defp assign_results(socket) do
-    %{kinds: kinds, chosen: chosen, phrase: phrase, records: records} = socket.assigns
+    %{kinds: kinds, chosen: chosen, transaction: transaction, phrase: phrase, records: records} =
+      socket.assigns
 
-    matching =
+    found =
       Map.new(records, fn {kind, records} -> {kind, SearchIndex.filter(records, phrase)} end)
+
+    unmatched = if transaction, do: unmatched(found)
+    matching = if transaction && socket.assigns.unmatched_only?, do: unmatched, else: found
 
     shown = shown_kinds(kinds, chosen, phrase)
 
@@ -459,14 +609,36 @@ defmodule FirmowidWeb.Search.Views.Palette do
 
     assign(socket,
       sections: sections,
-      # A kind without a match shows no number, which leaves the others room.
       counts:
-        if(phrase == "",
-          do: %{},
-          else: for({kind, [_ | _] = found} <- matching, into: %{}, do: {kind, length(found)})
+        if(transaction,
+          do: matching_counts(unmatched, found),
+          else: kind_counts(found, phrase)
+        ),
+      # Offered when nothing shows, so everything found is among the records left out.
+      elsewhere:
+        if(phrase == "" and is_nil(transaction),
+          do: 0,
+          else: count(found)
         )
     )
   end
+
+  defp unmatched(found) do
+    Map.new(found, fn {kind, records} ->
+      {kind, Enum.filter(records, &(&1.status == :pending))}
+    end)
+  end
+
+  # Still being read, the invoices have no number yet; zero would say there are none.
+  defp matching_counts(_unmatched, found) when found == %{}, do: %{}
+  defp matching_counts(unmatched, found), do: %{unmatched: count(unmatched), all: count(found)}
+
+  # A kind without a match shows no number, which leaves the others room.
+  defp kind_counts(_found, ""), do: %{}
+
+  defp kind_counts(found, _phrase), do: for({kind, [_ | _] = records} <- found, into: %{}, do: {kind, length(records)})
+
+  defp count(found), do: found |> Map.values() |> Enum.map(&length/1) |> Enum.sum()
 
   # Before anything is typed, the newest documents are worth showing, the first names of long
   # alphabetical lists are not, unless they were asked for.

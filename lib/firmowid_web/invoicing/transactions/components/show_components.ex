@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   alias FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+  alias FirmowidWeb.Search.Components.SearchButton
   alias Phoenix.LiveView.Rendered
 
   attr :transaction, Transaction, required: true
@@ -199,6 +200,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :gross_salary_amount, :any, default: nil
   attr :expected_salary_amount, :any, default: nil
   attr :payout_variant, :atom, default: nil
+  slot :invoice_search, doc: "the search for an invoice Firmowid has not proposed"
   slot :invoice_upload, doc: "the control for uploading the invoice for this transaction"
 
   @doc "Renders the matching panel for the state of the transaction."
@@ -325,6 +327,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         assistant?={@assistant?}
         can_skip?={@can_skip?}
       >
+        <:invoice_search :for={search <- @invoice_search}>{render_slot(search)}</:invoice_search>
         <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
       </.options>
     </InvoicePage.panel>
@@ -339,6 +342,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         assistant?={@assistant?}
         can_skip?={@can_skip?}
       >
+        <:invoice_search :for={search <- @invoice_search}>{render_slot(search)}</:invoice_search>
         <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
       </.options>
     </DelegationComponents.proposals>
@@ -348,6 +352,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         assistant?={@assistant?}
         can_skip?={@can_skip?}
       >
+        <:invoice_search :for={search <- @invoice_search}>{render_slot(search)}</:invoice_search>
         <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
       </.options>
     </SalaryComponents.proposals>
@@ -416,15 +421,23 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :assistant?, :boolean, default: false
   attr :can_skip?, :boolean, default: false
   attr :heading?, :boolean, default: false
+  slot :invoice_search
   slot :invoice_upload
 
-  # "What else can you do?": uploading the invoice, asking the assistant and skipping.
+  # "What else can you do?": finding or uploading the invoice, asking the assistant and skipping.
   defp options(assigns) do
     ~H"""
-    <div :if={@assistant? or @can_skip? or @invoice_upload != []} class="flex flex-col gap-3 pt-4">
+    <div
+      :if={@assistant? or @can_skip? or @invoice_search != [] or @invoice_upload != []}
+      class="flex flex-col gap-3 pt-4"
+    >
       <h3 :if={@heading?} class="role-subsection">
         {gettext("What else can you do?")}
       </h3>
+      <InvoicePage.option_row :if={@invoice_search != []}>
+        {gettext("Know which invoice this transfer paid? Find it and match it.")}
+        <:control>{render_slot(@invoice_search)}</:control>
+      </InvoicePage.option_row>
       <InvoicePage.option_row :if={@invoice_upload != []}>
         {pgettext(
           "transaction page",
@@ -454,6 +467,25 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         <:control><InvoicePage.document_status phx-click="toggle-invoicing" /></:control>
       </InvoicePage.option_row>
     </div>
+    """
+  end
+
+  attr :transaction, Transaction, required: true
+
+  @doc "The button that opens the shared search to choose the cost invoice the transaction paid."
+  @spec invoice_search(map()) :: Rendered.t()
+  def invoice_search(assigns) do
+    ~H"""
+    <.button
+      id="find-invoice"
+      type="button"
+      variant="outline"
+      size="small"
+      phx-click={SearchButton.open_invoice_choice(@transaction.id)}
+      aria-haspopup="dialog"
+    >
+      {gettext("Find invoice")}
+    </.button>
     """
   end
 
