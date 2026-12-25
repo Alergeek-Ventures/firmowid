@@ -4853,6 +4853,7 @@ msgid "Click to confirm the connection"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
 msgctxt "project"
 msgid "Client"
@@ -4867,6 +4868,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Client link…"
+msgstr ""
+
+#: lib/firmowid_web/management/views/project.html.heex
+#, elixir-autogen, elixir-format
+msgid "Client report"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
@@ -10110,6 +10116,7 @@ msgstr ""
 
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/inbox/components/month_figures.ex
+#: lib/firmowid_web/management/components/project_report_html.ex
 #: lib/firmowid_web/management/views/employees.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
@@ -15950,6 +15957,7 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/management/components/project_report_html.ex
 #: lib/firmowid_web/management/views/projects.html.heex
 #: lib/firmowid_web/timetracker/components/session.ex
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -22460,6 +22468,7 @@ msgctxt "sales invoice items"
 msgid "Total"
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
 msgctxt "project members table"

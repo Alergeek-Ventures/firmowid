@@ -479,6 +479,17 @@ defmodule Firmowid.Timetracker do
     ceil(seconds / 3600)
   end
 
+  @doc "Groups sessions with their `duration` loaded by title and sums it, longest first."
+  @spec group_sessions_by_title([Session.t()]) :: [%{title: String.t(), duration: integer()}]
+  def group_sessions_by_title(sessions) do
+    sessions
+    |> Enum.group_by(& &1.title)
+    |> Enum.map(fn {title, ss} ->
+      %{title: title, duration: ss |> Enum.map(& &1.duration) |> Enum.sum()}
+    end)
+    |> Enum.sort_by(& &1.duration, :desc)
+  end
+
   @doc """
   Returns distinct months (as `NaiveDateTime`) that have sessions matching
   the given filters, newest first.

@@ -280,8 +280,8 @@ defmodule Firmowid.Seeds.Timetracker do
       session_attrs(users.kira, projects.firmowid, "Planowanie sprintu — Q2 roadmap", 1, 8, 14, 0, 17, 0, false),
       # Kinga — FlatMate
       session_attrs(users.kira, projects.flatmate, "Edge-of-disc — system powiadomień", 1, 3, 9, 0, 14, 0, true),
-      session_attrs(users.kira, projects.flatmate, "Udostępnianie lokalizacji — backend", 1, 5, 10, 0, 15, 0, false),
-      session_attrs(users.kira, projects.flatmate, "FlatMate — bugfix lokalizacji GPS", 1, 7, 9, 0, 11, 0, true),
+      session_attrs(users.kira, projects.flatmate, "Udostępnianie lokalizacji", 1, 5, 10, 0, 15, 0, false),
+      session_attrs(users.kira, projects.flatmate, "Udostępnianie lokalizacji", 1, 7, 9, 0, 11, 0, true),
       session_attrs(users.kira, projects.flatmate, "Optymalizacja zapytań — mapa dysku", 1, 9, 10, 0, 14, 0, false),
       # Tomasz — Firmowid
       session_attrs(users.tomek, projects.firmowid, "Optymalizacja zapytań SQL", 1, 4, 9, 0, 12, 0, true),
@@ -296,7 +296,7 @@ defmodule Firmowid.Seeds.Timetracker do
       session_attrs(users.tomek, projects.taco, "Przygotowanie do Series A — demo API", 1, 10, 10, 0, 15, 0, false),
       # Sabina — FlatMate
       session_attrs(users.sable, projects.flatmate, "Redesign — ekran powiadomień", 1, 2, 9, 0, 13, 0, false),
-      session_attrs(users.sable, projects.flatmate, "Prototypy — udostępnianie lokalizacji", 1, 4, 10, 0, 15, 0, true),
+      session_attrs(users.sable, projects.flatmate, "Udostępnianie lokalizacji", 1, 4, 10, 0, 15, 0, true),
       session_attrs(users.sable, projects.flatmate, "Testy A/B — nowy onboarding", 1, 6, 9, 0, 12, 0, false),
       session_attrs(users.sable, projects.flatmate, "Grafiki marketingowe — kampania Q2", 1, 8, 10, 0, 14, 0, true),
       session_attrs(users.sable, projects.flatmate, "Aktualizacja design systemu", 1, 10, 9, 0, 12, 0, false),
