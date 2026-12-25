@@ -1,9 +1,9 @@
 defmodule FirmowidWeb.Management.Components.ListToolbar do
   @moduledoc """
   The toolbar above the Team, Projects and Counterparties lists: the month, the list scope and
-  an expanding search.
+  the button of the shared search, or an expanding search of its own.
 
-  The hosting LiveView handles the `change-month` and `search` events.
+  The hosting LiveView handles the `change-month` event, and `search` with the expanding search.
   """
 
   use FirmowidWeb, :html
@@ -12,21 +12,22 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.Fields, only: [search_field: 1]
   import FirmowidWeb.DesignSystem.Components.MonthPicker
+  import FirmowidWeb.Search.Components.SearchButton, only: [search_button: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Phoenix.LiveView.Rendered
 
-  @doc "Renders the month picker and the expanding search, with the slot between them."
+  @doc "Renders the month picker and the button of the shared search, with the slot between them."
   @spec month_and_search(map()) :: Rendered.t()
   attr :selected_date, Date, required: true
   attr :active_months, :list, required: true
-  attr :search, :string, required: true
-  attr :search_label, :string, required: true, doc: "the placeholder and label of the search"
+  attr :search_kinds, :list, required: true, doc: "what the list holds, see `SearchButton`"
+  attr :search_label, :string, required: true
   slot :inner_block, doc: "Controls between the month and the search, such as the list scope."
 
   def month_and_search(assigns) do
     ~H"""
-    <form class="flex items-center gap-4 max-md:flex-wrap max-md:gap-3" phx-submit="search">
+    <div class="flex items-center gap-4 max-md:flex-wrap max-md:gap-3">
       <.month_picker
         id="month"
         show_on_mobile
@@ -37,8 +38,8 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
 
       {render_slot(@inner_block)}
 
-      <.expanding_search search={@search} search_label={@search_label} />
-    </form>
+      <.search_button kinds={@search_kinds} label={@search_label} />
+    </div>
     """
   end
 

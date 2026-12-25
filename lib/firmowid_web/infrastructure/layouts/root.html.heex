@@ -142,6 +142,8 @@
     <%!-- restores the collapsed sidebar before the first paint, see `FirmowidWeb.Inbox.Components.Sidebar` --%>
     <script nonce={assigns[:csp_nonce]}>
       try {
+        // Shortcuts are written as this keyboard has them (`SearchButton.shortcut/1`).
+        if (/Mac|iP/.test(navigator.platform)) document.documentElement.dataset.mac = "";
         if (localStorage.getItem("sidebar") === "collapsed") document.documentElement.dataset.sidebar = "collapsed";
       } catch {}
     </script>

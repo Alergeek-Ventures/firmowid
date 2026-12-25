@@ -27,12 +27,6 @@ defmodule Firmowid.Repo do
     Process.put(@paradedb_key, :unnamed)
   end
 
-  @doc "Disable `prepare: :unnamed` for the current process."
-  @spec drop_paradedb_unnamed :: :unnamed | nil
-  def drop_paradedb_unnamed do
-    Process.delete(@paradedb_key)
-  end
-
   @impl true
   def default_options(_operation) do
     case Process.get(@paradedb_key) do

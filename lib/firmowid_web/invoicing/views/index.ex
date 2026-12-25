@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   import FirmowidWeb.Core.PubSubDebounce
   import FirmowidWeb.DesignSystem.Components.MonthPicker
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
+  import FirmowidWeb.Search.Components.SearchButton, only: [search_button: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Notifier.Notification
@@ -251,6 +252,17 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
           params={@params}
           unmatched_count={unmatched_in_month(@unmatched_count, @visible_month)}
         />
+
+        <%!-- On phones it stands beside the month, as tall. --%>
+        <.search_button
+          kinds={searched_kinds(@params)}
+          label={
+            if @params.filter == :transactions,
+              do: gettext("Search transactions"),
+              else: gettext("Search invoices")
+          }
+          class="max-md:size-12"
+        />
       </div>
 
       <div
@@ -401,6 +413,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       {:noreply, socket}
     end
   end
+
+  # The search opens on what the list shows: both sides of the invoices, or the one filtered to.
+  defp searched_kinds(%{filter: :transactions}), do: [:transactions]
+  defp searched_kinds(%{subfilter: :sprzedazowe}), do: [:sales]
+  defp searched_kinds(%{subfilter: :zakupowe}), do: [:costs]
+  defp searched_kinds(_params), do: [:sales, :costs]
 
   # A member who does not see costs sees only the sales invoices, whichever list was asked for;
   # the list still leads to the inbox when none was.

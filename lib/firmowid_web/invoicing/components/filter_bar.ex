@@ -37,7 +37,7 @@ defmodule FirmowidWeb.Invoicing.Components.FilterBar do
     assigns = assign(assigns, segments: segments, chosen: chosen)
 
     ~H"""
-    <div class="flex shrink-0 items-center gap-4 max-md:w-full">
+    <div class="flex shrink-0 items-center gap-4 max-md:order-last max-md:w-full">
       <.segment_bar id="side-filter" label={gettext("Filters")}>
         <:segment
           :for={{subfilter, label, side, count} <- @segments}
