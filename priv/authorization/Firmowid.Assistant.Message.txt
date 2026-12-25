@@ -1,0 +1,30 @@
+(domain) | authorize | by_default
+create create | anonymous | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :messages]}
+read list | anonymous | deny
+read list | employee | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | sales_invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | accountant | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | admin | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | admin on the free plan | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | api key of employee | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | api key of sales_invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | api key of invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | api key of accountant | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | api key of admin | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read list | oban trigger | allow
+read list | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | employee | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | sales_invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | accountant | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | admin | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | admin on the free plan | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of employee | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of sales_invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of invoicing | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of accountant | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of admin | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | oban trigger | allow
+read read | oban trigger@other-org | allow

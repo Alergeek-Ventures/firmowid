@@ -1,0 +1,478 @@
+(domain) | authorize | by_default
+create join | anonymous | deny
+destroy destroy | anonymous | deny
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read active (tenancy: bypass) | anonymous | deny
+read active_in_organizations (tenancy: bypass) | anonymous | deny
+read active_in_organizations (tenancy: bypass) | superuser | allow
+read active_in_organizations (tenancy: bypass) | superuser@other-org | allow
+read for_account_cleanup (tenancy: bypass) | anonymous | deny
+read for_account_deletion (tenancy: bypass) | anonymous | deny
+read for_join | anonymous | deny
+read for_join | system organization_join | if {(user_id == ^actor(:user_id)) and (organization_id == ^actor(:org_id))}
+read list_management | anonymous | deny
+read list_management | user without a member | if {user_id == ^actor(:id)}
+read list_management | employee | if {user_id == ^actor(:id)}
+read list_management | sales_invoicing | if {user_id == ^actor(:id)}
+read list_management | invoicing | if {user_id == ^actor(:id)}
+read list_management | accountant | if {user_id == ^actor(:id)}
+read list_management | admin | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))} OR {user_id == ^actor(:id)}
+read list_management | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))} OR {user_id == ^actor(:id)}
+read list_management | superuser | allow
+read list_management | api key of employee | if {user_id == ^actor(:id)}
+read list_management | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read list_management | api key of invoicing | if {user_id == ^actor(:id)}
+read list_management | api key of accountant | if {user_id == ^actor(:id)}
+read list_management | api key of admin | if {user_id == ^actor(:id)}
+read list_management | system analysis_reader | allow
+read list_management | system billing_snapshotter | allow
+read list_management | system delegation_notifier | allow
+read list_management | system document_blob_processor | allow
+read list_management | system employment_contract_notifier | allow
+read list_management | system guidance_mailer | allow
+read list_management | system hours_record_change_notifier | allow
+read list_management | system ksef_digest | allow
+read list_management | system leave_notifier | allow
+read list_management | system plan_limits | allow
+read list_management | system tax_forecaster | allow
+read list_management | user without a member@other-org | if {user_id == ^actor(:id)}
+read list_management | employee@other-org | if {user_id == ^actor(:id)}
+read list_management | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read list_management | invoicing@other-org | if {user_id == ^actor(:id)}
+read list_management | accountant@other-org | if {user_id == ^actor(:id)}
+read list_management | admin@other-org | if {user_id == ^actor(:id)}
+read list_management | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+read list_management | superuser@other-org | allow
+read list_management | api key of employee@other-org | if {user_id == ^actor(:id)}
+read list_management | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read list_management | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+read list_management | api key of accountant@other-org | if {user_id == ^actor(:id)}
+read list_management | api key of admin@other-org | if {user_id == ^actor(:id)}
+read read | anonymous | deny
+read read | user without a member | if {user_id == ^actor(:id)}
+read read | employee | if {user_id == ^actor(:id)}
+read read | sales_invoicing | if {user_id == ^actor(:id)}
+read read | invoicing | if {user_id == ^actor(:id)}
+read read | accountant | if {user_id == ^actor(:id)}
+read read | admin | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))} OR {user_id == ^actor(:id)}
+read read | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))} OR {user_id == ^actor(:id)}
+read read | superuser | allow
+read read | api key of employee | if {user_id == ^actor(:id)}
+read read | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read read | api key of invoicing | if {user_id == ^actor(:id)}
+read read | api key of accountant | if {user_id == ^actor(:id)}
+read read | api key of admin | if {user_id == ^actor(:id)}
+read read | system analysis_reader | allow
+read read | system avatar_cleanup | if {avatar_blob_id == ^actor(:blob_id)}
+read read | system billing_snapshotter | allow
+read read | system delegation_notifier | allow
+read read | system document_blob_processor | allow
+read read | system employment_contract_notifier | allow
+read read | system guidance_mailer | allow
+read read | system hours_record_change_notifier | allow
+read read | system ksef_digest | allow
+read read | system leave_notifier | allow
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | system payout_recognizer | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | system plan_limits | allow
+read read | system presence_reader | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | system tax_forecaster | allow
+read read | user without a member@other-org | if {user_id == ^actor(:id)}
+read read | employee@other-org | if {user_id == ^actor(:id)}
+read read | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read read | invoicing@other-org | if {user_id == ^actor(:id)}
+read read | accountant@other-org | if {user_id == ^actor(:id)}
+read read | admin@other-org | if {user_id == ^actor(:id)}
+read read | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+read read | superuser@other-org | allow
+read read | api key of employee@other-org | if {user_id == ^actor(:id)}
+read read | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read read | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+read read | api key of accountant@other-org | if {user_id == ^actor(:id)}
+read read | api key of admin@other-org | if {user_id == ^actor(:id)}
+update archive | anonymous | deny
+update archive | admin | if NOT {organization.owner_id == user_id} AND {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update archive | admin on the free plan | if NOT {organization.owner_id == user_id} AND {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update archive | system plan_limits | if NOT {organization.owner_id == user_id} AND {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update archive | system plan_limits@other-org | if NOT {organization.owner_id == user_id} AND {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update detach (tenancy: bypass) | anonymous | deny
+update unarchive | anonymous | deny
+update unarchive | admin | if NOT {organization.owner_id == user_id} AND {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update unarchive | admin on the free plan | if NOT {organization.owner_id == user_id} AND {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update unarchive | system plan_limits | if NOT {organization.owner_id == user_id} AND {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update unarchive | system plan_limits@other-org | if NOT {organization.owner_id == user_id} AND {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update update_avatar | anonymous | deny
+update update_avatar | employee | if {id == ^actor([:member, :id])}
+update update_avatar | sales_invoicing | if {id == ^actor([:member, :id])}
+update update_avatar | invoicing | if {id == ^actor([:member, :id])}
+update update_avatar | accountant | if {id == ^actor([:member, :id])}
+update update_avatar | admin | if {id == ^actor([:member, :id])}
+update update_avatar | admin on the free plan | if {id == ^actor([:member, :id])}
+update update_avatar | employee@other-org | if {id == ^actor([:member, :id])}
+update update_avatar | sales_invoicing@other-org | if {id == ^actor([:member, :id])}
+update update_avatar | invoicing@other-org | if {id == ^actor([:member, :id])}
+update update_avatar | accountant@other-org | if {id == ^actor([:member, :id])}
+update update_avatar | admin@other-org | if {id == ^actor([:member, :id])}
+update update_avatar | admin on the free plan@other-org | if {id == ^actor([:member, :id])}
+update update_profile | anonymous | deny
+update update_profile | employee | if {id == ^actor([:member, :id])}
+update update_profile | sales_invoicing | if {id == ^actor([:member, :id])}
+update update_profile | invoicing | if {id == ^actor([:member, :id])}
+update update_profile | accountant | if {id == ^actor([:member, :id])}
+update update_profile | admin | if {id == ^actor([:member, :id])} OR {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update update_profile | admin on the free plan | if {id == ^actor([:member, :id])} OR {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update update_profile | system document_blob_processor | allow
+update update_profile | employee@other-org | if {id == ^actor([:member, :id])}
+update update_profile | sales_invoicing@other-org | if {id == ^actor([:member, :id])}
+update update_profile | invoicing@other-org | if {id == ^actor([:member, :id])}
+update update_profile | accountant@other-org | if {id == ^actor([:member, :id])}
+update update_profile | admin@other-org | if {id == ^actor([:member, :id])}
+update update_profile | admin on the free plan@other-org | if {id == ^actor([:member, :id])}
+update update_role | anonymous | deny
+update update_role | admin | if NOT {organization.owner_id == user_id} AND NOT {user_id == ^actor(:id)} AND {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update update_role | admin on the free plan | if NOT {organization.owner_id == user_id} AND NOT {user_id == ^actor(:id)} AND {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update update_tax_profile | anonymous | deny
+update update_tax_profile | employee | if {id == ^actor([:member, :id])}
+update update_tax_profile | sales_invoicing | if {id == ^actor([:member, :id])}
+update update_tax_profile | invoicing | if {id == ^actor([:member, :id])}
+update update_tax_profile | accountant | if {id == ^actor([:member, :id])}
+update update_tax_profile | admin | if {id == ^actor([:member, :id])} OR {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update update_tax_profile | admin on the free plan | if {id == ^actor([:member, :id])} OR {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update update_tax_profile | employee@other-org | if {id == ^actor([:member, :id])}
+update update_tax_profile | sales_invoicing@other-org | if {id == ^actor([:member, :id])}
+update update_tax_profile | invoicing@other-org | if {id == ^actor([:member, :id])}
+update update_tax_profile | accountant@other-org | if {id == ^actor([:member, :id])}
+update update_tax_profile | admin@other-org | if {id == ^actor([:member, :id])}
+update update_tax_profile | admin on the free plan@other-org | if {id == ^actor([:member, :id])}
+field accepted_leave_days_for_year | anonymous | allow
+field archived_at | anonymous | allow
+field avatar_blob_id | anonymous | deny
+field avatar_blob_id | user without a member | if {user_id == ^actor(:id)}
+field avatar_blob_id | employee | if {user_id == ^actor(:id)}
+field avatar_blob_id | sales_invoicing | if {user_id == ^actor(:id)}
+field avatar_blob_id | invoicing | if {user_id == ^actor(:id)}
+field avatar_blob_id | accountant | if {user_id == ^actor(:id)}
+field avatar_blob_id | admin | if {user_id == ^actor(:id)}
+field avatar_blob_id | admin on the free plan | if {user_id == ^actor(:id)}
+field avatar_blob_id | superuser | allow
+field avatar_blob_id | api key of employee | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of invoicing | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of accountant | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of admin | if {user_id == ^actor(:id)}
+field avatar_blob_id | user without a member@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | employee@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | invoicing@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | accountant@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | admin@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | superuser@other-org | allow
+field avatar_blob_id | api key of employee@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field avatar_blob_id | api key of admin@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | anonymous | deny
+field bank_account_number | user without a member | if {user_id == ^actor(:id)}
+field bank_account_number | employee | if {user_id == ^actor(:id)}
+field bank_account_number | sales_invoicing | if {user_id == ^actor(:id)}
+field bank_account_number | invoicing | if {user_id == ^actor(:id)}
+field bank_account_number | accountant | if {user_id == ^actor(:id)}
+field bank_account_number | admin | if {user_id == ^actor(:id)}
+field bank_account_number | admin on the free plan | if {user_id == ^actor(:id)}
+field bank_account_number | superuser | allow
+field bank_account_number | api key of employee | if {user_id == ^actor(:id)}
+field bank_account_number | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field bank_account_number | api key of invoicing | if {user_id == ^actor(:id)}
+field bank_account_number | api key of accountant | if {user_id == ^actor(:id)}
+field bank_account_number | api key of admin | if {user_id == ^actor(:id)}
+field bank_account_number | user without a member@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | employee@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | invoicing@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | accountant@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | admin@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | superuser@other-org | allow
+field bank_account_number | api key of employee@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field bank_account_number | api key of admin@other-org | if {user_id == ^actor(:id)}
+field birthday | anonymous | deny
+field birthday | user without a member | if {user_id == ^actor(:id)}
+field birthday | employee | if {user_id == ^actor(:id)}
+field birthday | sales_invoicing | if {user_id == ^actor(:id)}
+field birthday | invoicing | if {user_id == ^actor(:id)}
+field birthday | accountant | if {user_id == ^actor(:id)}
+field birthday | admin | if {user_id == ^actor(:id)}
+field birthday | admin on the free plan | if {user_id == ^actor(:id)}
+field birthday | superuser | allow
+field birthday | api key of employee | if {user_id == ^actor(:id)}
+field birthday | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field birthday | api key of invoicing | if {user_id == ^actor(:id)}
+field birthday | api key of accountant | if {user_id == ^actor(:id)}
+field birthday | api key of admin | if {user_id == ^actor(:id)}
+field birthday | user without a member@other-org | if {user_id == ^actor(:id)}
+field birthday | employee@other-org | if {user_id == ^actor(:id)}
+field birthday | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday | invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday | accountant@other-org | if {user_id == ^actor(:id)}
+field birthday | admin@other-org | if {user_id == ^actor(:id)}
+field birthday | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field birthday | superuser@other-org | allow
+field birthday | api key of employee@other-org | if {user_id == ^actor(:id)}
+field birthday | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field birthday | api key of admin@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | anonymous | deny
+field birthday_visibility | user without a member | if {user_id == ^actor(:id)}
+field birthday_visibility | employee | if {user_id == ^actor(:id)}
+field birthday_visibility | sales_invoicing | if {user_id == ^actor(:id)}
+field birthday_visibility | invoicing | if {user_id == ^actor(:id)}
+field birthday_visibility | accountant | if {user_id == ^actor(:id)}
+field birthday_visibility | admin | if {user_id == ^actor(:id)}
+field birthday_visibility | admin on the free plan | if {user_id == ^actor(:id)}
+field birthday_visibility | superuser | allow
+field birthday_visibility | api key of employee | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of invoicing | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of accountant | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of admin | if {user_id == ^actor(:id)}
+field birthday_visibility | user without a member@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | employee@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | accountant@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | admin@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | superuser@other-org | allow
+field birthday_visibility | api key of employee@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field birthday_visibility | api key of admin@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | anonymous | deny
+field correspondence_address | user without a member | if {user_id == ^actor(:id)}
+field correspondence_address | employee | if {user_id == ^actor(:id)}
+field correspondence_address | sales_invoicing | if {user_id == ^actor(:id)}
+field correspondence_address | invoicing | if {user_id == ^actor(:id)}
+field correspondence_address | accountant | if {user_id == ^actor(:id)}
+field correspondence_address | admin | if {user_id == ^actor(:id)}
+field correspondence_address | admin on the free plan | if {user_id == ^actor(:id)}
+field correspondence_address | superuser | allow
+field correspondence_address | api key of employee | if {user_id == ^actor(:id)}
+field correspondence_address | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field correspondence_address | api key of invoicing | if {user_id == ^actor(:id)}
+field correspondence_address | api key of accountant | if {user_id == ^actor(:id)}
+field correspondence_address | api key of admin | if {user_id == ^actor(:id)}
+field correspondence_address | user without a member@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | employee@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | invoicing@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | accountant@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | admin@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | superuser@other-org | allow
+field correspondence_address | api key of employee@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field correspondence_address | api key of admin@other-org | if {user_id == ^actor(:id)}
+field display_name | anonymous | deny
+field display_name | user without a member | if {user_id == ^actor(:id)}
+field display_name | employee | if {user_id == ^actor(:id)}
+field display_name | sales_invoicing | if {user_id == ^actor(:id)}
+field display_name | invoicing | if {user_id == ^actor(:id)}
+field display_name | accountant | if {user_id == ^actor(:id)}
+field display_name | admin | if {user_id == ^actor(:id)}
+field display_name | admin on the free plan | if {user_id == ^actor(:id)}
+field display_name | superuser | allow
+field display_name | api key of employee | if {user_id == ^actor(:id)}
+field display_name | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field display_name | api key of invoicing | if {user_id == ^actor(:id)}
+field display_name | api key of accountant | if {user_id == ^actor(:id)}
+field display_name | api key of admin | if {user_id == ^actor(:id)}
+field display_name | user without a member@other-org | if {user_id == ^actor(:id)}
+field display_name | employee@other-org | if {user_id == ^actor(:id)}
+field display_name | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field display_name | invoicing@other-org | if {user_id == ^actor(:id)}
+field display_name | accountant@other-org | if {user_id == ^actor(:id)}
+field display_name | admin@other-org | if {user_id == ^actor(:id)}
+field display_name | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field display_name | superuser@other-org | allow
+field display_name | api key of employee@other-org | if {user_id == ^actor(:id)}
+field display_name | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field display_name | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field display_name | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field display_name | api key of admin@other-org | if {user_id == ^actor(:id)}
+field inserted_at | anonymous | allow
+field name | anonymous | deny
+field name | user without a member | if {user_id == ^actor(:id)}
+field name | employee | if {user_id == ^actor(:id)}
+field name | sales_invoicing | if {user_id == ^actor(:id)}
+field name | invoicing | if {user_id == ^actor(:id)}
+field name | accountant | if {user_id == ^actor(:id)}
+field name | admin | if {user_id == ^actor(:id)}
+field name | admin on the free plan | if {user_id == ^actor(:id)}
+field name | superuser | allow
+field name | api key of employee | if {user_id == ^actor(:id)}
+field name | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field name | api key of invoicing | if {user_id == ^actor(:id)}
+field name | api key of accountant | if {user_id == ^actor(:id)}
+field name | api key of admin | if {user_id == ^actor(:id)}
+field name | user without a member@other-org | if {user_id == ^actor(:id)}
+field name | employee@other-org | if {user_id == ^actor(:id)}
+field name | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field name | invoicing@other-org | if {user_id == ^actor(:id)}
+field name | accountant@other-org | if {user_id == ^actor(:id)}
+field name | admin@other-org | if {user_id == ^actor(:id)}
+field name | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field name | superuser@other-org | allow
+field name | api key of employee@other-org | if {user_id == ^actor(:id)}
+field name | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field name | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field name | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field name | api key of admin@other-org | if {user_id == ^actor(:id)}
+field organization_id | anonymous | allow
+field phone | anonymous | deny
+field phone | user without a member | if {user_id == ^actor(:id)}
+field phone | employee | if {user_id == ^actor(:id)}
+field phone | sales_invoicing | if {user_id == ^actor(:id)}
+field phone | invoicing | if {user_id == ^actor(:id)}
+field phone | accountant | if {user_id == ^actor(:id)}
+field phone | admin | if {user_id == ^actor(:id)}
+field phone | admin on the free plan | if {user_id == ^actor(:id)}
+field phone | superuser | allow
+field phone | api key of employee | if {user_id == ^actor(:id)}
+field phone | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field phone | api key of invoicing | if {user_id == ^actor(:id)}
+field phone | api key of accountant | if {user_id == ^actor(:id)}
+field phone | api key of admin | if {user_id == ^actor(:id)}
+field phone | user without a member@other-org | if {user_id == ^actor(:id)}
+field phone | employee@other-org | if {user_id == ^actor(:id)}
+field phone | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field phone | invoicing@other-org | if {user_id == ^actor(:id)}
+field phone | accountant@other-org | if {user_id == ^actor(:id)}
+field phone | admin@other-org | if {user_id == ^actor(:id)}
+field phone | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field phone | superuser@other-org | allow
+field phone | api key of employee@other-org | if {user_id == ^actor(:id)}
+field phone | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field phone | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field phone | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field phone | api key of admin@other-org | if {user_id == ^actor(:id)}
+field residence_address | anonymous | deny
+field residence_address | user without a member | if {user_id == ^actor(:id)}
+field residence_address | employee | if {user_id == ^actor(:id)}
+field residence_address | sales_invoicing | if {user_id == ^actor(:id)}
+field residence_address | invoicing | if {user_id == ^actor(:id)}
+field residence_address | accountant | if {user_id == ^actor(:id)}
+field residence_address | admin | if {user_id == ^actor(:id)}
+field residence_address | admin on the free plan | if {user_id == ^actor(:id)}
+field residence_address | superuser | allow
+field residence_address | api key of employee | if {user_id == ^actor(:id)}
+field residence_address | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field residence_address | api key of invoicing | if {user_id == ^actor(:id)}
+field residence_address | api key of accountant | if {user_id == ^actor(:id)}
+field residence_address | api key of admin | if {user_id == ^actor(:id)}
+field residence_address | user without a member@other-org | if {user_id == ^actor(:id)}
+field residence_address | employee@other-org | if {user_id == ^actor(:id)}
+field residence_address | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field residence_address | invoicing@other-org | if {user_id == ^actor(:id)}
+field residence_address | accountant@other-org | if {user_id == ^actor(:id)}
+field residence_address | admin@other-org | if {user_id == ^actor(:id)}
+field residence_address | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field residence_address | superuser@other-org | allow
+field residence_address | api key of employee@other-org | if {user_id == ^actor(:id)}
+field residence_address | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field residence_address | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field residence_address | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field residence_address | api key of admin@other-org | if {user_id == ^actor(:id)}
+field role | anonymous | allow
+field shared_birthday | anonymous | deny
+field shared_birthday | user without a member | if {user_id == ^actor(:id)}
+field shared_birthday | employee | if {user_id == ^actor(:id)}
+field shared_birthday | sales_invoicing | if {user_id == ^actor(:id)}
+field shared_birthday | invoicing | if {user_id == ^actor(:id)}
+field shared_birthday | accountant | if {user_id == ^actor(:id)}
+field shared_birthday | admin | if {user_id == ^actor(:id)}
+field shared_birthday | admin on the free plan | if {user_id == ^actor(:id)}
+field shared_birthday | superuser | allow
+field shared_birthday | api key of employee | if {user_id == ^actor(:id)}
+field shared_birthday | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field shared_birthday | api key of invoicing | if {user_id == ^actor(:id)}
+field shared_birthday | api key of accountant | if {user_id == ^actor(:id)}
+field shared_birthday | api key of admin | if {user_id == ^actor(:id)}
+field shared_birthday | user without a member@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | employee@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | invoicing@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | accountant@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | admin@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | superuser@other-org | allow
+field shared_birthday | api key of employee@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field shared_birthday | api key of admin@other-org | if {user_id == ^actor(:id)}
+field slack_url | anonymous | deny
+field slack_url | user without a member | if {user_id == ^actor(:id)}
+field slack_url | employee | if {user_id == ^actor(:id)}
+field slack_url | sales_invoicing | if {user_id == ^actor(:id)}
+field slack_url | invoicing | if {user_id == ^actor(:id)}
+field slack_url | accountant | if {user_id == ^actor(:id)}
+field slack_url | admin | if {user_id == ^actor(:id)}
+field slack_url | admin on the free plan | if {user_id == ^actor(:id)}
+field slack_url | superuser | allow
+field slack_url | api key of employee | if {user_id == ^actor(:id)}
+field slack_url | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field slack_url | api key of invoicing | if {user_id == ^actor(:id)}
+field slack_url | api key of accountant | if {user_id == ^actor(:id)}
+field slack_url | api key of admin | if {user_id == ^actor(:id)}
+field slack_url | user without a member@other-org | if {user_id == ^actor(:id)}
+field slack_url | employee@other-org | if {user_id == ^actor(:id)}
+field slack_url | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field slack_url | invoicing@other-org | if {user_id == ^actor(:id)}
+field slack_url | accountant@other-org | if {user_id == ^actor(:id)}
+field slack_url | admin@other-org | if {user_id == ^actor(:id)}
+field slack_url | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field slack_url | superuser@other-org | allow
+field slack_url | api key of employee@other-org | if {user_id == ^actor(:id)}
+field slack_url | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field slack_url | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field slack_url | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field slack_url | api key of admin@other-org | if {user_id == ^actor(:id)}
+field suspended_by_plan_at | anonymous | allow
+field tax_profile | anonymous | deny
+field tax_profile | user without a member | if {user_id == ^actor(:id)}
+field tax_profile | employee | if {user_id == ^actor(:id)}
+field tax_profile | sales_invoicing | if {user_id == ^actor(:id)}
+field tax_profile | invoicing | if {user_id == ^actor(:id)}
+field tax_profile | accountant | if {user_id == ^actor(:id)}
+field tax_profile | admin | if {user_id == ^actor(:id)}
+field tax_profile | admin on the free plan | if {user_id == ^actor(:id)}
+field tax_profile | superuser | if {user_id == ^actor(:id)}
+field tax_profile | api key of employee | if {user_id == ^actor(:id)}
+field tax_profile | api key of sales_invoicing | if {user_id == ^actor(:id)}
+field tax_profile | api key of invoicing | if {user_id == ^actor(:id)}
+field tax_profile | api key of accountant | if {user_id == ^actor(:id)}
+field tax_profile | api key of admin | if {user_id == ^actor(:id)}
+field tax_profile | user without a member@other-org | if {user_id == ^actor(:id)}
+field tax_profile | employee@other-org | if {user_id == ^actor(:id)}
+field tax_profile | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field tax_profile | invoicing@other-org | if {user_id == ^actor(:id)}
+field tax_profile | accountant@other-org | if {user_id == ^actor(:id)}
+field tax_profile | admin@other-org | if {user_id == ^actor(:id)}
+field tax_profile | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+field tax_profile | superuser@other-org | if {user_id == ^actor(:id)}
+field tax_profile | api key of employee@other-org | if {user_id == ^actor(:id)}
+field tax_profile | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+field tax_profile | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+field tax_profile | api key of accountant@other-org | if {user_id == ^actor(:id)}
+field tax_profile | api key of admin@other-org | if {user_id == ^actor(:id)}
+field updated_at | anonymous | allow
+field user_id | anonymous | allow

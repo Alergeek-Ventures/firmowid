@@ -1,0 +1,419 @@
+(domain) | authorize | by_default
+action add_from_file | anonymous | deny
+action add_from_file | accountant | allow
+action add_from_file | admin | allow
+action add_from_file | admin on the free plan | allow
+action add_from_file | api key of accountant | allow
+action add_from_file | api key of admin | allow
+action add_from_file | oban trigger | allow
+action add_from_file | oban trigger@other-org | allow
+action match_pending_invoices | anonymous | if SignalIn{[signal_module: Firmowid.Finances.Signals, signal: :bank_account_synced]}
+action match_pending_invoices | admin | allow
+action match_pending_invoices | admin on the free plan | allow
+action match_pending_invoices | api key of admin | allow
+action match_pending_invoices | system account_cleanup | deny
+action match_pending_invoices | system account_lookup | deny
+action match_pending_invoices | system actor_member_loader | deny
+action match_pending_invoices | system analysis_classifier | deny
+action match_pending_invoices | system analysis_reader | deny
+action match_pending_invoices | system anonymous | deny
+action match_pending_invoices | system avatar_cleanup | deny
+action match_pending_invoices | system bank_sync | deny
+action match_pending_invoices | system billing | deny
+action match_pending_invoices | system billing_snapshotter | deny
+action match_pending_invoices | system blocked_sign_in | deny
+action match_pending_invoices | system company_lookup | deny
+action match_pending_invoices | system cost_invoice_processor | deny
+action match_pending_invoices | system cross_tenant_reader | deny
+action match_pending_invoices | system delegation_notifier | deny
+action match_pending_invoices | system document_blob_processor | deny
+action match_pending_invoices | system employment_contract_notifier | deny
+action match_pending_invoices | system exchange_rate_cache | deny
+action match_pending_invoices | system guidance_mailer | deny
+action match_pending_invoices | system hours_record_change_notifier | deny
+action match_pending_invoices | system invoice_matcher | deny
+action match_pending_invoices | system item_suggester | deny
+action match_pending_invoices | system ksef_digest | deny
+action match_pending_invoices | system ksef_session | deny
+action match_pending_invoices | system leave_notifier | deny
+action match_pending_invoices | system onboarding_connection | deny
+action match_pending_invoices | system onboarding_draft_expunger | deny
+action match_pending_invoices | system onboarding_link | deny
+action match_pending_invoices | system onboarding_tracker | deny
+action match_pending_invoices | system organization_cleanup | deny
+action match_pending_invoices | system organization_join | deny
+action match_pending_invoices | system payout_recognizer | deny
+action match_pending_invoices | system plan_limits | deny
+action match_pending_invoices | system presence_reader | deny
+action match_pending_invoices | system project_tag_manager | deny
+action match_pending_invoices | system sales_invoice_processor | deny
+action match_pending_invoices | system session_auto_stopper | deny
+action match_pending_invoices | system sign_in_recorder | deny
+action match_pending_invoices | system stripe_invoicing | deny
+action match_pending_invoices | system support_access_recorder | deny
+action match_pending_invoices | system support_request | deny
+action match_pending_invoices | system tax_forecaster | deny
+action match_pending_invoices | system vat_id_checker | deny
+action match_pending_invoices | system website_finder | deny
+action match_pending_invoices | system wizard_state_expunger | deny
+action match_pending_invoices | system account_cleanup@other-org | deny
+action match_pending_invoices | system account_lookup@other-org | deny
+action match_pending_invoices | system actor_member_loader@other-org | deny
+action match_pending_invoices | system analysis_classifier@other-org | deny
+action match_pending_invoices | system analysis_reader@other-org | deny
+action match_pending_invoices | system anonymous@other-org | deny
+action match_pending_invoices | system avatar_cleanup@other-org | deny
+action match_pending_invoices | system bank_sync@other-org | deny
+action match_pending_invoices | system billing@other-org | deny
+action match_pending_invoices | system billing_snapshotter@other-org | deny
+action match_pending_invoices | system blocked_sign_in@other-org | deny
+action match_pending_invoices | system company_lookup@other-org | deny
+action match_pending_invoices | system cost_invoice_processor@other-org | deny
+action match_pending_invoices | system cross_tenant_reader@other-org | deny
+action match_pending_invoices | system delegation_notifier@other-org | deny
+action match_pending_invoices | system document_blob_processor@other-org | deny
+action match_pending_invoices | system employment_contract_notifier@other-org | deny
+action match_pending_invoices | system exchange_rate_cache@other-org | deny
+action match_pending_invoices | system guidance_mailer@other-org | deny
+action match_pending_invoices | system hours_record_change_notifier@other-org | deny
+action match_pending_invoices | system invoice_matcher@other-org | deny
+action match_pending_invoices | system item_suggester@other-org | deny
+action match_pending_invoices | system ksef_digest@other-org | deny
+action match_pending_invoices | system ksef_session@other-org | deny
+action match_pending_invoices | system leave_notifier@other-org | deny
+action match_pending_invoices | system onboarding_connection@other-org | deny
+action match_pending_invoices | system onboarding_draft_expunger@other-org | deny
+action match_pending_invoices | system onboarding_link@other-org | deny
+action match_pending_invoices | system onboarding_tracker@other-org | deny
+action match_pending_invoices | system organization_cleanup@other-org | deny
+action match_pending_invoices | system organization_join@other-org | deny
+action match_pending_invoices | system payout_recognizer@other-org | deny
+action match_pending_invoices | system plan_limits@other-org | deny
+action match_pending_invoices | system presence_reader@other-org | deny
+action match_pending_invoices | system project_tag_manager@other-org | deny
+action match_pending_invoices | system sales_invoice_processor@other-org | deny
+action match_pending_invoices | system session_auto_stopper@other-org | deny
+action match_pending_invoices | system sign_in_recorder@other-org | deny
+action match_pending_invoices | system stripe_invoicing@other-org | deny
+action match_pending_invoices | system support_access_recorder@other-org | deny
+action match_pending_invoices | system support_request@other-org | deny
+action match_pending_invoices | system tax_forecaster@other-org | deny
+action match_pending_invoices | system vat_id_checker@other-org | deny
+action match_pending_invoices | system website_finder@other-org | deny
+action match_pending_invoices | system wizard_state_expunger@other-org | deny
+action match_transactions | anonymous | if SignalIn{[signal_module: Firmowid.Invoicing.Signals, signal: :cost_invoice_created]}
+action match_transactions | admin | allow
+action match_transactions | admin on the free plan | allow
+action match_transactions | api key of admin | allow
+action match_transactions | system account_cleanup | deny
+action match_transactions | system account_lookup | deny
+action match_transactions | system actor_member_loader | deny
+action match_transactions | system analysis_classifier | deny
+action match_transactions | system analysis_reader | deny
+action match_transactions | system anonymous | deny
+action match_transactions | system avatar_cleanup | deny
+action match_transactions | system bank_sync | deny
+action match_transactions | system billing | deny
+action match_transactions | system billing_snapshotter | deny
+action match_transactions | system blocked_sign_in | deny
+action match_transactions | system company_lookup | deny
+action match_transactions | system cost_invoice_processor | deny
+action match_transactions | system cross_tenant_reader | deny
+action match_transactions | system delegation_notifier | deny
+action match_transactions | system document_blob_processor | deny
+action match_transactions | system employment_contract_notifier | deny
+action match_transactions | system exchange_rate_cache | deny
+action match_transactions | system guidance_mailer | deny
+action match_transactions | system hours_record_change_notifier | deny
+action match_transactions | system invoice_matcher | deny
+action match_transactions | system item_suggester | deny
+action match_transactions | system ksef_digest | deny
+action match_transactions | system ksef_session | deny
+action match_transactions | system leave_notifier | deny
+action match_transactions | system onboarding_connection | deny
+action match_transactions | system onboarding_draft_expunger | deny
+action match_transactions | system onboarding_link | deny
+action match_transactions | system onboarding_tracker | deny
+action match_transactions | system organization_cleanup | deny
+action match_transactions | system organization_join | deny
+action match_transactions | system payout_recognizer | deny
+action match_transactions | system plan_limits | deny
+action match_transactions | system presence_reader | deny
+action match_transactions | system project_tag_manager | deny
+action match_transactions | system sales_invoice_processor | deny
+action match_transactions | system session_auto_stopper | deny
+action match_transactions | system sign_in_recorder | deny
+action match_transactions | system stripe_invoicing | deny
+action match_transactions | system support_access_recorder | deny
+action match_transactions | system support_request | deny
+action match_transactions | system tax_forecaster | deny
+action match_transactions | system vat_id_checker | deny
+action match_transactions | system website_finder | deny
+action match_transactions | system wizard_state_expunger | deny
+action match_transactions | system account_cleanup@other-org | deny
+action match_transactions | system account_lookup@other-org | deny
+action match_transactions | system actor_member_loader@other-org | deny
+action match_transactions | system analysis_classifier@other-org | deny
+action match_transactions | system analysis_reader@other-org | deny
+action match_transactions | system anonymous@other-org | deny
+action match_transactions | system avatar_cleanup@other-org | deny
+action match_transactions | system bank_sync@other-org | deny
+action match_transactions | system billing@other-org | deny
+action match_transactions | system billing_snapshotter@other-org | deny
+action match_transactions | system blocked_sign_in@other-org | deny
+action match_transactions | system company_lookup@other-org | deny
+action match_transactions | system cost_invoice_processor@other-org | deny
+action match_transactions | system cross_tenant_reader@other-org | deny
+action match_transactions | system delegation_notifier@other-org | deny
+action match_transactions | system document_blob_processor@other-org | deny
+action match_transactions | system employment_contract_notifier@other-org | deny
+action match_transactions | system exchange_rate_cache@other-org | deny
+action match_transactions | system guidance_mailer@other-org | deny
+action match_transactions | system hours_record_change_notifier@other-org | deny
+action match_transactions | system invoice_matcher@other-org | deny
+action match_transactions | system item_suggester@other-org | deny
+action match_transactions | system ksef_digest@other-org | deny
+action match_transactions | system ksef_session@other-org | deny
+action match_transactions | system leave_notifier@other-org | deny
+action match_transactions | system onboarding_connection@other-org | deny
+action match_transactions | system onboarding_draft_expunger@other-org | deny
+action match_transactions | system onboarding_link@other-org | deny
+action match_transactions | system onboarding_tracker@other-org | deny
+action match_transactions | system organization_cleanup@other-org | deny
+action match_transactions | system organization_join@other-org | deny
+action match_transactions | system payout_recognizer@other-org | deny
+action match_transactions | system plan_limits@other-org | deny
+action match_transactions | system presence_reader@other-org | deny
+action match_transactions | system project_tag_manager@other-org | deny
+action match_transactions | system sales_invoice_processor@other-org | deny
+action match_transactions | system session_auto_stopper@other-org | deny
+action match_transactions | system sign_in_recorder@other-org | deny
+action match_transactions | system stripe_invoicing@other-org | deny
+action match_transactions | system support_access_recorder@other-org | deny
+action match_transactions | system support_request@other-org | deny
+action match_transactions | system tax_forecaster@other-org | deny
+action match_transactions | system vat_id_checker@other-org | deny
+action match_transactions | system website_finder@other-org | deny
+action match_transactions | system wizard_state_expunger@other-org | deny
+action transaction_suggestions | anonymous | deny
+action transaction_suggestions | invoicing | allow
+action transaction_suggestions | accountant | allow
+action transaction_suggestions | admin | allow
+action transaction_suggestions | admin on the free plan | allow
+action transaction_suggestions | api key of invoicing | allow
+action transaction_suggestions | api key of accountant | allow
+action transaction_suggestions | api key of admin | allow
+action transaction_suggestions | oban trigger | allow
+action transaction_suggestions | oban trigger@other-org | allow
+action wait_for_files | anonymous | deny
+action wait_for_files | accountant | allow
+action wait_for_files | admin | allow
+action wait_for_files | admin on the free plan | allow
+action wait_for_files | api key of accountant | allow
+action wait_for_files | api key of admin | allow
+action wait_for_files | oban trigger | allow
+action wait_for_files | oban trigger@other-org | allow
+create create | anonymous | deny
+create create | accountant | allow
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of accountant | allow
+create create | api key of admin | allow
+create create | oban trigger | allow
+create create | system cost_invoice_processor | allow
+create create | oban trigger@other-org | allow
+create create_from_ksef | anonymous | deny
+create create_from_ksef | accountant | allow
+create create_from_ksef | admin | allow
+create create_from_ksef | admin on the free plan | allow
+create create_from_ksef | api key of accountant | allow
+create create_from_ksef | api key of admin | allow
+create create_from_ksef | oban trigger | allow
+create create_from_ksef | system cost_invoice_processor | allow
+create create_from_ksef | oban trigger@other-org | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | oban trigger | allow
+destroy destroy | oban trigger@other-org | allow
+read by_checksum | anonymous | deny
+read by_checksum | invoicing | allow
+read by_checksum | accountant | allow
+read by_checksum | admin | allow
+read by_checksum | admin on the free plan | allow
+read by_checksum | api key of invoicing | allow
+read by_checksum | api key of accountant | allow
+read by_checksum | api key of admin | allow
+read by_checksum | oban trigger | allow
+read by_checksum | system analysis_reader | allow
+read by_checksum | system billing_snapshotter | allow
+read by_checksum | system cost_invoice_processor | allow
+read by_checksum | system invoice_matcher | allow
+read by_checksum | system ksef_digest | allow
+read by_checksum | system ksef_session | allow
+read by_checksum | system tax_forecaster | allow
+read by_checksum | oban trigger@other-org | allow
+read by_id | anonymous | deny
+read by_id | invoicing | allow
+read by_id | accountant | allow
+read by_id | admin | allow
+read by_id | admin on the free plan | allow
+read by_id | api key of invoicing | allow
+read by_id | api key of accountant | allow
+read by_id | api key of admin | allow
+read by_id | oban trigger | allow
+read by_id | system analysis_reader | allow
+read by_id | system billing_snapshotter | allow
+read by_id | system cost_invoice_processor | allow
+read by_id | system invoice_matcher | allow
+read by_id | system ksef_digest | allow
+read by_id | system ksef_session | allow
+read by_id | system tax_forecaster | allow
+read by_id | oban trigger@other-org | allow
+read list | anonymous | deny
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | oban trigger | allow
+read list | system analysis_reader | allow
+read list | system billing_snapshotter | allow
+read list | system cost_invoice_processor | allow
+read list | system invoice_matcher | allow
+read list | system ksef_digest | allow
+read list | system ksef_session | allow
+read list | system tax_forecaster | allow
+read list | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | oban trigger | allow
+read read | system analysis_reader | allow
+read read | system avatar_cleanup | if {blob_id == ^actor(:blob_id)}
+read read | system billing_snapshotter | allow
+read read | system cost_invoice_processor | allow
+read read | system invoice_matcher | allow
+read read | system ksef_digest | allow
+read read | system ksef_session | allow
+read read | system tax_forecaster | allow
+read read | oban trigger@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | invoicing | allow
+read read_global (tenancy: allow_global) | accountant | allow
+read read_global (tenancy: allow_global) | admin | allow
+read read_global (tenancy: allow_global) | admin on the free plan | allow
+read read_global (tenancy: allow_global) | api key of invoicing | allow
+read read_global (tenancy: allow_global) | api key of accountant | allow
+read read_global (tenancy: allow_global) | api key of admin | allow
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | system analysis_reader | allow
+read read_global (tenancy: allow_global) | system billing_snapshotter | allow
+read read_global (tenancy: allow_global) | system invoice_matcher | allow
+read read_global (tenancy: allow_global) | system ksef_digest | allow
+read read_global (tenancy: allow_global) | system ksef_session | allow
+read read_global (tenancy: allow_global) | system tax_forecaster | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow
+update connect_transactions | anonymous | deny
+update connect_transactions | accountant | allow
+update connect_transactions | admin | allow
+update connect_transactions | admin on the free plan | allow
+update connect_transactions | api key of accountant | allow
+update connect_transactions | api key of admin | allow
+update connect_transactions | oban trigger | allow
+update connect_transactions | system invoice_matcher | allow
+update connect_transactions | oban trigger@other-org | allow
+update disconnect_all_transactions | anonymous | deny
+update disconnect_all_transactions | accountant | allow
+update disconnect_all_transactions | admin | allow
+update disconnect_all_transactions | admin on the free plan | allow
+update disconnect_all_transactions | api key of accountant | allow
+update disconnect_all_transactions | api key of admin | allow
+update disconnect_all_transactions | oban trigger | allow
+update disconnect_all_transactions | system invoice_matcher | allow
+update disconnect_all_transactions | oban trigger@other-org | allow
+update disconnect_transactions | anonymous | deny
+update disconnect_transactions | accountant | allow
+update disconnect_transactions | admin | allow
+update disconnect_transactions | admin on the free plan | allow
+update disconnect_transactions | api key of accountant | allow
+update disconnect_transactions | api key of admin | allow
+update disconnect_transactions | oban trigger | allow
+update disconnect_transactions | system invoice_matcher | allow
+update disconnect_transactions | oban trigger@other-org | allow
+update link_counterparty | anonymous | deny
+update link_counterparty | accountant | allow
+update link_counterparty | admin | allow
+update link_counterparty | admin on the free plan | allow
+update link_counterparty | api key of accountant | allow
+update link_counterparty | api key of admin | allow
+update link_counterparty | oban trigger | allow
+update link_counterparty | oban trigger@other-org | allow
+update refresh_description | anonymous | deny
+update refresh_description | accountant | allow
+update refresh_description | admin | allow
+update refresh_description | admin on the free plan | allow
+update refresh_description | api key of accountant | allow
+update refresh_description | api key of admin | allow
+update refresh_description | oban trigger | allow
+update refresh_description | oban trigger@other-org | allow
+update refresh_seller_display_name | anonymous | deny
+update refresh_seller_display_name | accountant | allow
+update refresh_seller_display_name | admin | allow
+update refresh_seller_display_name | admin on the free plan | allow
+update refresh_seller_display_name | api key of accountant | allow
+update refresh_seller_display_name | api key of admin | allow
+update refresh_seller_display_name | oban trigger | allow
+update refresh_seller_display_name | system cost_invoice_processor | allow
+update refresh_seller_display_name | oban trigger@other-org | allow
+update restore_for_matching | anonymous | deny
+update restore_for_matching | accountant | allow
+update restore_for_matching | admin | allow
+update restore_for_matching | admin on the free plan | allow
+update restore_for_matching | api key of accountant | allow
+update restore_for_matching | api key of admin | allow
+update restore_for_matching | oban trigger | allow
+update restore_for_matching | oban trigger@other-org | allow
+update settle_history | anonymous | deny
+update settle_history | accountant | allow
+update settle_history | admin | allow
+update settle_history | admin on the free plan | allow
+update settle_history | api key of accountant | allow
+update settle_history | api key of admin | allow
+update settle_history | oban trigger | allow
+update settle_history | system invoice_matcher | allow
+update settle_history | oban trigger@other-org | allow
+update skip_for_matching | anonymous | deny
+update skip_for_matching | accountant | allow
+update skip_for_matching | admin | allow
+update skip_for_matching | admin on the free plan | allow
+update skip_for_matching | api key of accountant | allow
+update skip_for_matching | api key of admin | allow
+update skip_for_matching | oban trigger | allow
+update skip_for_matching | oban trigger@other-org | allow
+update toggle_skip | anonymous | deny
+update toggle_skip | accountant | allow
+update toggle_skip | admin | allow
+update toggle_skip | admin on the free plan | allow
+update toggle_skip | api key of accountant | allow
+update toggle_skip | api key of admin | allow
+update toggle_skip | oban trigger | allow
+update toggle_skip | oban trigger@other-org | allow
+update update_blob_id | anonymous | deny
+update update_blob_id | system cost_invoice_processor | allow
+update update_internal_note | anonymous | deny
+update update_internal_note | accountant | allow
+update update_internal_note | admin | allow
+update update_internal_note | admin on the free plan | allow
+update update_internal_note | api key of accountant | allow
+update update_internal_note | api key of admin | allow
+update update_internal_note | oban trigger | allow
+update update_internal_note | oban trigger@other-org | allow

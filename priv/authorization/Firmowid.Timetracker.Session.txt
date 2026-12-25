@@ -1,0 +1,427 @@
+(domain) | authorize | by_default
+action add_completed_sessions | anonymous | deny
+action add_completed_sessions | employee | allow
+action add_completed_sessions | sales_invoicing | allow
+action add_completed_sessions | invoicing | allow
+action add_completed_sessions | accountant | allow
+action add_completed_sessions | admin | allow
+action add_completed_sessions | admin on the free plan | allow
+action add_completed_sessions | api key of employee | allow
+action add_completed_sessions | api key of sales_invoicing | allow
+action add_completed_sessions | api key of invoicing | allow
+action add_completed_sessions | api key of accountant | allow
+action add_completed_sessions | api key of admin | allow
+action edit_current_user_session | anonymous | deny
+action edit_current_user_session | employee | allow
+action edit_current_user_session | sales_invoicing | allow
+action edit_current_user_session | invoicing | allow
+action edit_current_user_session | accountant | allow
+action edit_current_user_session | admin | allow
+action edit_current_user_session | admin on the free plan | allow
+action edit_current_user_session | api key of employee | allow
+action edit_current_user_session | api key of sales_invoicing | allow
+action edit_current_user_session | api key of invoicing | allow
+action edit_current_user_session | api key of accountant | allow
+action edit_current_user_session | api key of admin | allow
+action month_duration | anonymous | deny
+action month_duration | employee | allow
+action month_duration | sales_invoicing | allow
+action month_duration | invoicing | allow
+action month_duration | accountant | allow
+action month_duration | admin | allow
+action month_duration | admin on the free plan | allow
+action month_duration | api key of employee | allow
+action month_duration | api key of sales_invoicing | allow
+action month_duration | api key of invoicing | allow
+action month_duration | api key of accountant | allow
+action month_duration | api key of admin | allow
+action stop_current | anonymous | deny
+action stop_current | employee | allow
+action stop_current | sales_invoicing | allow
+action stop_current | invoicing | allow
+action stop_current | accountant | allow
+action stop_current | admin | allow
+action stop_current | admin on the free plan | allow
+action stop_current | api key of employee | allow
+action stop_current | api key of sales_invoicing | allow
+action stop_current | api key of invoicing | allow
+action stop_current | api key of accountant | allow
+action stop_current | api key of admin | allow
+action team_presence | anonymous | deny
+action team_presence | employee | allow
+action team_presence | sales_invoicing | allow
+action team_presence | invoicing | allow
+action team_presence | accountant | allow
+action team_presence | admin | allow
+action team_presence | admin on the free plan | allow
+action team_presence | api key of employee | allow
+action team_presence | api key of sales_invoicing | allow
+action team_presence | api key of invoicing | allow
+action team_presence | api key of accountant | allow
+action team_presence | api key of admin | allow
+create create | anonymous | if CreatingForActorMember AND HoursRecordNotSubmitted
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+create create | system account_cleanup | deny
+create create | system account_lookup | deny
+create create | system actor_member_loader | deny
+create create | system analysis_classifier | deny
+create create | system analysis_reader | deny
+create create | system anonymous | deny
+create create | system avatar_cleanup | deny
+create create | system bank_sync | deny
+create create | system billing | deny
+create create | system billing_snapshotter | deny
+create create | system blocked_sign_in | deny
+create create | system company_lookup | deny
+create create | system cost_invoice_processor | deny
+create create | system cross_tenant_reader | deny
+create create | system delegation_notifier | deny
+create create | system document_blob_processor | deny
+create create | system employment_contract_notifier | deny
+create create | system exchange_rate_cache | deny
+create create | system guidance_mailer | deny
+create create | system hours_record_change_notifier | deny
+create create | system invoice_matcher | deny
+create create | system item_suggester | deny
+create create | system ksef_digest | deny
+create create | system ksef_session | deny
+create create | system leave_notifier | deny
+create create | system onboarding_connection | deny
+create create | system onboarding_draft_expunger | deny
+create create | system onboarding_link | deny
+create create | system onboarding_tracker | deny
+create create | system organization_cleanup | deny
+create create | system organization_join | deny
+create create | system payout_recognizer | deny
+create create | system plan_limits | deny
+create create | system presence_reader | deny
+create create | system project_tag_manager | deny
+create create | system sales_invoice_processor | deny
+create create | system session_auto_stopper | deny
+create create | system sign_in_recorder | deny
+create create | system stripe_invoicing | deny
+create create | system support_access_recorder | deny
+create create | system support_request | deny
+create create | system tax_forecaster | deny
+create create | system vat_id_checker | deny
+create create | system website_finder | deny
+create create | system wizard_state_expunger | deny
+create create | system account_cleanup@other-org | deny
+create create | system account_lookup@other-org | deny
+create create | system actor_member_loader@other-org | deny
+create create | system analysis_classifier@other-org | deny
+create create | system analysis_reader@other-org | deny
+create create | system anonymous@other-org | deny
+create create | system avatar_cleanup@other-org | deny
+create create | system bank_sync@other-org | deny
+create create | system billing@other-org | deny
+create create | system billing_snapshotter@other-org | deny
+create create | system blocked_sign_in@other-org | deny
+create create | system company_lookup@other-org | deny
+create create | system cost_invoice_processor@other-org | deny
+create create | system cross_tenant_reader@other-org | deny
+create create | system delegation_notifier@other-org | deny
+create create | system document_blob_processor@other-org | deny
+create create | system employment_contract_notifier@other-org | deny
+create create | system exchange_rate_cache@other-org | deny
+create create | system guidance_mailer@other-org | deny
+create create | system hours_record_change_notifier@other-org | deny
+create create | system invoice_matcher@other-org | deny
+create create | system item_suggester@other-org | deny
+create create | system ksef_digest@other-org | deny
+create create | system ksef_session@other-org | deny
+create create | system leave_notifier@other-org | deny
+create create | system onboarding_connection@other-org | deny
+create create | system onboarding_draft_expunger@other-org | deny
+create create | system onboarding_link@other-org | deny
+create create | system onboarding_tracker@other-org | deny
+create create | system organization_cleanup@other-org | deny
+create create | system organization_join@other-org | deny
+create create | system payout_recognizer@other-org | deny
+create create | system plan_limits@other-org | deny
+create create | system presence_reader@other-org | deny
+create create | system project_tag_manager@other-org | deny
+create create | system sales_invoice_processor@other-org | deny
+create create | system session_auto_stopper@other-org | deny
+create create | system sign_in_recorder@other-org | deny
+create create | system stripe_invoicing@other-org | deny
+create create | system support_access_recorder@other-org | deny
+create create | system support_request@other-org | deny
+create create | system tax_forecaster@other-org | deny
+create create | system vat_id_checker@other-org | deny
+create create | system website_finder@other-org | deny
+create create | system wizard_state_expunger@other-org | deny
+create start | anonymous | if CreatingForActorMember AND HoursRecordNotSubmitted
+create start | admin | allow
+create start | admin on the free plan | allow
+create start | api key of admin | allow
+create start | system account_cleanup | deny
+create start | system account_lookup | deny
+create start | system actor_member_loader | deny
+create start | system analysis_classifier | deny
+create start | system analysis_reader | deny
+create start | system anonymous | deny
+create start | system avatar_cleanup | deny
+create start | system bank_sync | deny
+create start | system billing | deny
+create start | system billing_snapshotter | deny
+create start | system blocked_sign_in | deny
+create start | system company_lookup | deny
+create start | system cost_invoice_processor | deny
+create start | system cross_tenant_reader | deny
+create start | system delegation_notifier | deny
+create start | system document_blob_processor | deny
+create start | system employment_contract_notifier | deny
+create start | system exchange_rate_cache | deny
+create start | system guidance_mailer | deny
+create start | system hours_record_change_notifier | deny
+create start | system invoice_matcher | deny
+create start | system item_suggester | deny
+create start | system ksef_digest | deny
+create start | system ksef_session | deny
+create start | system leave_notifier | deny
+create start | system onboarding_connection | deny
+create start | system onboarding_draft_expunger | deny
+create start | system onboarding_link | deny
+create start | system onboarding_tracker | deny
+create start | system organization_cleanup | deny
+create start | system organization_join | deny
+create start | system payout_recognizer | deny
+create start | system plan_limits | deny
+create start | system presence_reader | deny
+create start | system project_tag_manager | deny
+create start | system sales_invoice_processor | deny
+create start | system session_auto_stopper | deny
+create start | system sign_in_recorder | deny
+create start | system stripe_invoicing | deny
+create start | system support_access_recorder | deny
+create start | system support_request | deny
+create start | system tax_forecaster | deny
+create start | system vat_id_checker | deny
+create start | system website_finder | deny
+create start | system wizard_state_expunger | deny
+create start | system account_cleanup@other-org | deny
+create start | system account_lookup@other-org | deny
+create start | system actor_member_loader@other-org | deny
+create start | system analysis_classifier@other-org | deny
+create start | system analysis_reader@other-org | deny
+create start | system anonymous@other-org | deny
+create start | system avatar_cleanup@other-org | deny
+create start | system bank_sync@other-org | deny
+create start | system billing@other-org | deny
+create start | system billing_snapshotter@other-org | deny
+create start | system blocked_sign_in@other-org | deny
+create start | system company_lookup@other-org | deny
+create start | system cost_invoice_processor@other-org | deny
+create start | system cross_tenant_reader@other-org | deny
+create start | system delegation_notifier@other-org | deny
+create start | system document_blob_processor@other-org | deny
+create start | system employment_contract_notifier@other-org | deny
+create start | system exchange_rate_cache@other-org | deny
+create start | system guidance_mailer@other-org | deny
+create start | system hours_record_change_notifier@other-org | deny
+create start | system invoice_matcher@other-org | deny
+create start | system item_suggester@other-org | deny
+create start | system ksef_digest@other-org | deny
+create start | system ksef_session@other-org | deny
+create start | system leave_notifier@other-org | deny
+create start | system onboarding_connection@other-org | deny
+create start | system onboarding_draft_expunger@other-org | deny
+create start | system onboarding_link@other-org | deny
+create start | system onboarding_tracker@other-org | deny
+create start | system organization_cleanup@other-org | deny
+create start | system organization_join@other-org | deny
+create start | system payout_recognizer@other-org | deny
+create start | system plan_limits@other-org | deny
+create start | system presence_reader@other-org | deny
+create start | system project_tag_manager@other-org | deny
+create start | system sales_invoice_processor@other-org | deny
+create start | system session_auto_stopper@other-org | deny
+create start | system sign_in_recorder@other-org | deny
+create start | system stripe_invoicing@other-org | deny
+create start | system support_access_recorder@other-org | deny
+create start | system support_request@other-org | deny
+create start | system tax_forecaster@other-org | deny
+create start | system vat_id_checker@other-org | deny
+create start | system website_finder@other-org | deny
+create start | system wizard_state_expunger@other-org | deny
+destroy destroy | anonymous | deny
+destroy destroy | employee | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | sales_invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | accountant | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+destroy destroy | employee@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | sales_invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | accountant@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | admin@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+destroy destroy | admin on the free plan@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+read current_session | anonymous | deny
+read current_session | employee | if {member_id == ^actor([:member, :id])}
+read current_session | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read current_session | invoicing | if {member_id == ^actor([:member, :id])}
+read current_session | accountant | if {member_id == ^actor([:member, :id])}
+read current_session | admin | allow
+read current_session | admin on the free plan | allow
+read current_session | superuser | allow
+read current_session | api key of admin | allow
+read current_session | employee@other-org | if {member_id == ^actor([:member, :id])}
+read current_session | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read current_session | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read current_session | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read current_session | admin@other-org | if {member_id == ^actor([:member, :id])}
+read current_session | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read current_session | superuser@other-org | allow
+read get_current | anonymous | deny
+read get_current | employee | if {member_id == ^actor([:member, :id])}
+read get_current | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read get_current | invoicing | if {member_id == ^actor([:member, :id])}
+read get_current | accountant | if {member_id == ^actor([:member, :id])}
+read get_current | admin | allow
+read get_current | admin on the free plan | allow
+read get_current | superuser | allow
+read get_current | api key of admin | allow
+read get_current | employee@other-org | if {member_id == ^actor([:member, :id])}
+read get_current | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read get_current | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read get_current | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read get_current | admin@other-org | if {member_id == ^actor([:member, :id])}
+read get_current | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read get_current | superuser@other-org | allow
+read list | anonymous | deny
+read list | employee | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list | invoicing | if {member_id == ^actor([:member, :id])}
+read list | accountant | if {member_id == ^actor([:member, :id])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | superuser | allow
+read list | api key of admin | allow
+read list | system analysis_reader | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system presence_reader | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read list | superuser@other-org | allow
+read list_overlapping | anonymous | deny
+read list_overlapping | employee | if {member_id == ^actor([:member, :id])}
+read list_overlapping | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list_overlapping | invoicing | if {member_id == ^actor([:member, :id])}
+read list_overlapping | accountant | if {member_id == ^actor([:member, :id])}
+read list_overlapping | admin | allow
+read list_overlapping | admin on the free plan | allow
+read list_overlapping | superuser | allow
+read list_overlapping | api key of admin | allow
+read list_overlapping | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list_overlapping | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list_overlapping | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list_overlapping | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list_overlapping | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list_overlapping | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read list_overlapping | superuser@other-org | allow
+read list_user_sessions | anonymous | deny
+read list_user_sessions | employee | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | invoicing | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | accountant | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | admin | allow
+read list_user_sessions | admin on the free plan | allow
+read list_user_sessions | superuser | allow
+read list_user_sessions | api key of admin | allow
+read list_user_sessions | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read list_user_sessions | superuser@other-org | allow
+read most_recent | anonymous | deny
+read most_recent | employee | if {member_id == ^actor([:member, :id])}
+read most_recent | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read most_recent | invoicing | if {member_id == ^actor([:member, :id])}
+read most_recent | accountant | if {member_id == ^actor([:member, :id])}
+read most_recent | admin | allow
+read most_recent | admin on the free plan | allow
+read most_recent | superuser | allow
+read most_recent | api key of admin | allow
+read most_recent | employee@other-org | if {member_id == ^actor([:member, :id])}
+read most_recent | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read most_recent | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read most_recent | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read most_recent | admin@other-org | if {member_id == ^actor([:member, :id])}
+read most_recent | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read most_recent | superuser@other-org | allow
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | superuser | allow
+read read | api key of admin | allow
+read read | employee@other-org | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read | superuser@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | admin | allow
+read read_global (tenancy: allow_global) | admin on the free plan | allow
+read read_global (tenancy: allow_global) | api key of admin | allow
+read read_global (tenancy: allow_global) | system session_auto_stopper | allow
+update auto_stop | anonymous | deny
+update auto_stop | employee | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | sales_invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | accountant | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | admin | allow
+update auto_stop | admin on the free plan | allow
+update auto_stop | api key of admin | allow
+update auto_stop | system session_auto_stopper | allow
+update auto_stop | employee@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | sales_invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | accountant@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | admin@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update auto_stop | admin on the free plan@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | anonymous | deny
+update stop | employee | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | sales_invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | accountant | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | admin | allow
+update stop | admin on the free plan | allow
+update stop | api key of admin | allow
+update stop | employee@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | sales_invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | accountant@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | admin@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update stop | admin on the free plan@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | anonymous | deny
+update update | employee | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | sales_invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | invoicing | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | accountant | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow
+update update | employee@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | sales_invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | invoicing@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | accountant@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | admin@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}
+update update | admin on the free plan@other-org | if HoursRecordNotSubmitted AND {member_id == ^actor([:member, :id])}

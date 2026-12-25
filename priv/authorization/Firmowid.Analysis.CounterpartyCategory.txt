@@ -1,0 +1,35 @@
+(domain) | authorize | by_default
+action confirm_counterparties | anonymous | deny
+action confirm_counterparties | accountant | allow
+action confirm_counterparties | admin | allow
+action confirm_counterparties | admin on the free plan | allow
+action confirm_counterparties | api key of accountant | allow
+action confirm_counterparties | api key of admin | allow
+action forget_counterparties | anonymous | deny
+action forget_counterparties | accountant | allow
+action forget_counterparties | admin | allow
+action forget_counterparties | admin on the free plan | allow
+action forget_counterparties | api key of accountant | allow
+action forget_counterparties | api key of admin | allow
+create confirm | anonymous | deny
+create confirm | accountant | allow
+create confirm | admin | allow
+create confirm | admin on the free plan | allow
+create confirm | api key of accountant | allow
+create confirm | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system analysis_classifier | allow
+read read | system tax_forecaster | allow

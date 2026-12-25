@@ -1,0 +1,92 @@
+(domain) | authorize | by_default
+action delegation_suggestions | anonymous | deny
+action delegation_suggestions | admin | allow
+action delegation_suggestions | admin on the free plan | allow
+action delegation_suggestions | api key of admin | allow
+action invoice_suggestions | anonymous | deny
+action invoice_suggestions | invoicing | allow
+action invoice_suggestions | accountant | allow
+action invoice_suggestions | admin | allow
+action invoice_suggestions | admin on the free plan | allow
+action invoice_suggestions | api key of invoicing | allow
+action invoice_suggestions | api key of accountant | allow
+action invoice_suggestions | api key of admin | allow
+action monthly_salaries | anonymous | deny
+action monthly_salaries | admin | allow
+action monthly_salaries | admin on the free plan | allow
+action monthly_salaries | api key of admin | allow
+action salary_suggestions | anonymous | deny
+action salary_suggestions | admin | allow
+action salary_suggestions | admin on the free plan | allow
+action salary_suggestions | api key of admin | allow
+create upsert_from_sync | anonymous | deny
+create upsert_from_sync | admin | allow
+create upsert_from_sync | admin on the free plan | allow
+create upsert_from_sync | api key of admin | allow
+create upsert_from_sync | system bank_sync | allow
+read list | anonymous | deny
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system analysis_reader | allow
+read list | system bank_sync | allow
+read list | system invoice_matcher | allow
+read list | system ksef_digest | allow
+read list | system tax_forecaster | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system analysis_reader | allow
+read read | system bank_sync | allow
+read read | system invoice_matcher | allow
+read read | system ksef_digest | allow
+read read | system tax_forecaster | allow
+update connect_delegation | anonymous | deny
+update connect_delegation | admin | allow
+update connect_delegation | admin on the free plan | allow
+update connect_delegation | api key of admin | allow
+update connect_salary | anonymous | deny
+update connect_salary | admin | allow
+update connect_salary | admin on the free plan | allow
+update connect_salary | api key of admin | allow
+update disconnect_delegation | anonymous | deny
+update disconnect_delegation | admin | allow
+update disconnect_delegation | admin on the free plan | allow
+update disconnect_delegation | api key of admin | allow
+update disconnect_salary | anonymous | deny
+update disconnect_salary | admin | allow
+update disconnect_salary | admin on the free plan | allow
+update disconnect_salary | api key of admin | allow
+update restore_for_matching | anonymous | deny
+update restore_for_matching | accountant | allow
+update restore_for_matching | admin | allow
+update restore_for_matching | admin on the free plan | allow
+update restore_for_matching | api key of accountant | allow
+update restore_for_matching | api key of admin | allow
+update set_skip_invoicing | anonymous | deny
+update set_skip_invoicing | accountant | allow
+update set_skip_invoicing | admin | allow
+update set_skip_invoicing | admin on the free plan | allow
+update set_skip_invoicing | api key of accountant | allow
+update set_skip_invoicing | api key of admin | allow
+update skip_for_matching | anonymous | deny
+update skip_for_matching | accountant | allow
+update skip_for_matching | admin | allow
+update skip_for_matching | admin on the free plan | allow
+update skip_for_matching | api key of accountant | allow
+update skip_for_matching | api key of admin | allow
+update update_internal_note | anonymous | deny
+update update_internal_note | accountant | allow
+update update_internal_note | admin | allow
+update update_internal_note | admin on the free plan | allow
+update update_internal_note | api key of accountant | allow
+update update_internal_note | api key of admin | allow

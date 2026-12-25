@@ -1,0 +1,187 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | user without a member | allow
+create create | employee | allow
+create create | sales_invoicing | allow
+create create | invoicing | allow
+create create | accountant | allow
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | superuser | allow
+create create | api key of employee | allow
+create create | api key of sales_invoicing | allow
+create create | api key of invoicing | allow
+create create | api key of accountant | allow
+create create | api key of admin | allow
+create create | system account_cleanup | allow
+create create | system account_lookup | allow
+create create | system actor_member_loader | allow
+create create | system analysis_classifier | allow
+create create | system analysis_reader | allow
+create create | system anonymous | allow
+create create | system avatar_cleanup | allow
+create create | system bank_sync | allow
+create create | system billing | allow
+create create | system billing_snapshotter | allow
+create create | system blocked_sign_in | allow
+create create | system company_lookup | allow
+create create | system cost_invoice_processor | allow
+create create | system cross_tenant_reader | allow
+create create | system delegation_notifier | allow
+create create | system document_blob_processor | allow
+create create | system employment_contract_notifier | allow
+create create | system exchange_rate_cache | allow
+create create | system guidance_mailer | allow
+create create | system hours_record_change_notifier | allow
+create create | system invoice_matcher | allow
+create create | system item_suggester | allow
+create create | system ksef_digest | allow
+create create | system ksef_session | allow
+create create | system leave_notifier | allow
+create create | system onboarding_connection | allow
+create create | system onboarding_draft_expunger | allow
+create create | system onboarding_link | allow
+create create | system onboarding_tracker | allow
+create create | system organization_cleanup | allow
+create create | system organization_join | allow
+create create | system payout_recognizer | allow
+create create | system plan_limits | allow
+create create | system presence_reader | allow
+create create | system project_tag_manager | allow
+create create | system sales_invoice_processor | allow
+create create | system session_auto_stopper | allow
+create create | system sign_in_recorder | allow
+create create | system stripe_invoicing | allow
+create create | system support_access_recorder | allow
+create create | system support_request | allow
+create create | system tax_forecaster | allow
+create create | system vat_id_checker | allow
+create create | system website_finder | allow
+create create | system wizard_state_expunger | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | if {id == ^actor([:member, :organization_id])}
+destroy destroy | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+destroy destroy | superuser | allow
+read current | anonymous | deny
+read current | employee | if {id == ^actor([:member, :organization_id])}
+read current | sales_invoicing | if {id == ^actor([:member, :organization_id])}
+read current | invoicing | if {id == ^actor([:member, :organization_id])}
+read current | accountant | if {id == ^actor([:member, :organization_id])}
+read current | admin | if {id == ^actor([:member, :organization_id])}
+read current | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+read current | superuser | allow
+read current | api key of employee | if {id == ^actor(:organization_id)}
+read current | api key of sales_invoicing | if {id == ^actor(:organization_id)}
+read current | api key of invoicing | if {id == ^actor(:organization_id)}
+read current | api key of accountant | if {id == ^actor(:organization_id)}
+read current | api key of admin | if {id == ^actor(:organization_id)}
+read current | system actor_member_loader | if {exists(members, (user_id == ^actor(:user_id)) and is_nil(archived_at))}
+read current | system analysis_classifier | if {id == ^actor(:org_id)}
+read current | system billing_snapshotter | if {id == ^actor(:org_id)}
+read current | system cross_tenant_reader | allow
+read current | system document_blob_processor | if {id == ^actor(:org_id)}
+read current | system item_suggester | if {id == ^actor(:org_id)}
+read current | system ksef_session | if {id == ^actor(:org_id)}
+read current | system sales_invoice_processor | if {id == ^actor(:org_id)}
+read current | system tax_forecaster | if {id == ^actor(:org_id)}
+read list | anonymous | deny
+read list | employee | if {id == ^actor([:member, :organization_id])}
+read list | sales_invoicing | if {id == ^actor([:member, :organization_id])}
+read list | invoicing | if {id == ^actor([:member, :organization_id])}
+read list | accountant | if {id == ^actor([:member, :organization_id])}
+read list | admin | if {id == ^actor([:member, :organization_id])}
+read list | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+read list | superuser | allow
+read list | api key of employee | if {id == ^actor(:organization_id)}
+read list | api key of sales_invoicing | if {id == ^actor(:organization_id)}
+read list | api key of invoicing | if {id == ^actor(:organization_id)}
+read list | api key of accountant | if {id == ^actor(:organization_id)}
+read list | api key of admin | if {id == ^actor(:organization_id)}
+read list | system actor_member_loader | if {exists(members, (user_id == ^actor(:user_id)) and is_nil(archived_at))}
+read list | system analysis_classifier | if {id == ^actor(:org_id)}
+read list | system billing_snapshotter | if {id == ^actor(:org_id)}
+read list | system cross_tenant_reader | allow
+read list | system document_blob_processor | if {id == ^actor(:org_id)}
+read list | system item_suggester | if {id == ^actor(:org_id)}
+read list | system ksef_session | if {id == ^actor(:org_id)}
+read list | system sales_invoice_processor | if {id == ^actor(:org_id)}
+read list | system tax_forecaster | if {id == ^actor(:org_id)}
+read read | anonymous | deny
+read read | employee | if {id == ^actor([:member, :organization_id])}
+read read | sales_invoicing | if {id == ^actor([:member, :organization_id])}
+read read | invoicing | if {id == ^actor([:member, :organization_id])}
+read read | accountant | if {id == ^actor([:member, :organization_id])}
+read read | admin | if {id == ^actor([:member, :organization_id])}
+read read | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+read read | superuser | allow
+read read | api key of employee | if {id == ^actor(:organization_id)}
+read read | api key of sales_invoicing | if {id == ^actor(:organization_id)}
+read read | api key of invoicing | if {id == ^actor(:organization_id)}
+read read | api key of accountant | if {id == ^actor(:organization_id)}
+read read | api key of admin | if {id == ^actor(:organization_id)}
+read read | system actor_member_loader | if {exists(members, (user_id == ^actor(:user_id)) and is_nil(archived_at))}
+read read | system analysis_classifier | if {id == ^actor(:org_id)}
+read read | system avatar_cleanup | if {(id == ^actor(:org_id)) and (avatar_blob_id == ^actor(:blob_id))}
+read read | system billing | if {id == ^actor(:org_id)}
+read read | system billing_snapshotter | if {id == ^actor(:org_id)}
+read read | system cross_tenant_reader | allow
+read read | system document_blob_processor | if {id == ^actor(:org_id)}
+read read | system guidance_mailer | if {id == ^actor(:org_id)}
+read read | system item_suggester | if {id == ^actor(:org_id)}
+read read | system ksef_digest | if {id == ^actor(:org_id)}
+read read | system ksef_session | if {id == ^actor(:org_id)}
+read read | system onboarding_tracker | if {id == ^actor(:org_id)}
+read read | system plan_limits | if {id == ^actor(:org_id)}
+read read | system sales_invoice_processor | if {id == ^actor(:org_id)}
+read read | system tax_forecaster | if {id == ^actor(:org_id)}
+read read | system vat_id_checker | if {id == ^actor(:org_id)}
+update complete_onboarding | anonymous | deny
+update complete_onboarding | admin | if {id == ^actor([:member, :organization_id])}
+update complete_onboarding | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update complete_onboarding | superuser | allow
+update follow_stripe_subscription | anonymous | deny
+update follow_stripe_subscription | superuser | allow
+update follow_stripe_subscription | system billing | if {id == ^actor(:org_id)}
+update link_stripe_customer | anonymous | deny
+update link_stripe_customer | superuser | allow
+update link_stripe_customer | system billing | if {id == ^actor(:org_id)}
+update record_nip_check | anonymous | deny
+update record_nip_check | superuser | allow
+update record_nip_check | system vat_id_checker | if {id == ^actor(:org_id)}
+update remember_cash_accounting | anonymous | deny
+update remember_cash_accounting | sales_invoicing | if {id == ^actor([:member, :organization_id])}
+update remember_cash_accounting | accountant | if {id == ^actor([:member, :organization_id])}
+update remember_cash_accounting | admin | if {id == ^actor([:member, :organization_id])}
+update remember_cash_accounting | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update remember_cash_accounting | superuser | allow
+update remember_cash_accounting | api key of sales_invoicing | if {id == ^actor(:organization_id)}
+update remember_cash_accounting | api key of accountant | if {id == ^actor(:organization_id)}
+update remember_cash_accounting | api key of admin | if {id == ^actor(:organization_id)}
+update set_invoice_numbering | anonymous | deny
+update set_invoice_numbering | admin | if {id == ^actor([:member, :organization_id])}
+update set_invoice_numbering | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update set_invoice_numbering | superuser | allow
+update set_payment_reminders | anonymous | deny
+update set_payment_reminders | admin | if {id == ^actor([:member, :organization_id])}
+update set_payment_reminders | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update set_payment_reminders | superuser | allow
+update update | anonymous | deny
+update update | admin | if {id == ^actor([:member, :organization_id])}
+update update | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update update | superuser | allow
+update update_avatar | anonymous | deny
+update update_avatar | admin | if {id == ^actor([:member, :organization_id])}
+update update_avatar | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update update_avatar | superuser | allow
+update update_basic_info | anonymous | deny
+update update_basic_info | admin | if {id == ^actor([:member, :organization_id])}
+update update_basic_info | admin on the free plan | if {id == ^actor([:member, :organization_id])}
+update update_basic_info | superuser | allow
+update update_billing_plan | anonymous | deny
+update update_billing_plan | superuser | allow
+update update_invoice_branding | anonymous | deny
+update update_invoice_branding | admin | if {id == ^actor([:member, :organization_id])}
+update update_invoice_branding | superuser | allow
+update update_plan_limit_decision | anonymous | deny
+update update_plan_limit_decision | superuser | allow
+update update_plan_limit_decision | system plan_limits | if {id == ^actor(:org_id)}

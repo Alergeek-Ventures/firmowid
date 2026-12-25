@@ -1,0 +1,31 @@
+(domain) | authorize | by_default
+action create_scheduled_digests | anonymous | deny
+action create_scheduled_digests | oban trigger | allow
+action create_scheduled_digests | system ksef_digest | allow
+action create_scheduled_digests | oban trigger@other-org | allow
+create create_digest | anonymous | deny
+create create_digest | system ksef_digest | allow
+destroy destroy | anonymous | deny
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | anonymous | deny
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system ksef_digest | allow
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | anonymous | deny
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system ksef_digest | allow
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read_for_delivery | anonymous | deny
+read read_for_delivery | system ksef_digest | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | system ksef_digest | allow
+update send_digest | anonymous | deny
+update send_digest | system ksef_digest | allow

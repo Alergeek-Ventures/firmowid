@@ -1,0 +1,301 @@
+(domain) | authorize | by_default
+action email_registered? | anonymous | deny
+action email_registered? | sign-in | allow
+action email_registered? | system account_lookup | allow
+action get_shared_birthday | anonymous | deny
+action get_shared_birthday | user without a member | allow
+action get_shared_birthday | employee | allow
+action get_shared_birthday | sales_invoicing | allow
+action get_shared_birthday | invoicing | allow
+action get_shared_birthday | accountant | allow
+action get_shared_birthday | admin | allow
+action get_shared_birthday | admin on the free plan | allow
+action get_shared_birthday | superuser | allow
+action get_shared_birthday | api key of employee | allow
+action get_shared_birthday | api key of sales_invoicing | allow
+action get_shared_birthday | api key of invoicing | allow
+action get_shared_birthday | api key of accountant | allow
+action get_shared_birthday | api key of admin | allow
+action get_shared_birthday | sign-in | allow
+action get_shared_birthday | system account_cleanup | allow
+action get_shared_birthday | system account_lookup | allow
+action get_shared_birthday | system actor_member_loader | allow
+action get_shared_birthday | system analysis_classifier | allow
+action get_shared_birthday | system analysis_reader | allow
+action get_shared_birthday | system anonymous | allow
+action get_shared_birthday | system avatar_cleanup | allow
+action get_shared_birthday | system bank_sync | allow
+action get_shared_birthday | system billing | allow
+action get_shared_birthday | system billing_snapshotter | allow
+action get_shared_birthday | system blocked_sign_in | allow
+action get_shared_birthday | system company_lookup | allow
+action get_shared_birthday | system cost_invoice_processor | allow
+action get_shared_birthday | system cross_tenant_reader | allow
+action get_shared_birthday | system delegation_notifier | allow
+action get_shared_birthday | system document_blob_processor | allow
+action get_shared_birthday | system employment_contract_notifier | allow
+action get_shared_birthday | system exchange_rate_cache | allow
+action get_shared_birthday | system guidance_mailer | allow
+action get_shared_birthday | system hours_record_change_notifier | allow
+action get_shared_birthday | system invoice_matcher | allow
+action get_shared_birthday | system item_suggester | allow
+action get_shared_birthday | system ksef_digest | allow
+action get_shared_birthday | system ksef_session | allow
+action get_shared_birthday | system leave_notifier | allow
+action get_shared_birthday | system onboarding_connection | allow
+action get_shared_birthday | system onboarding_draft_expunger | allow
+action get_shared_birthday | system onboarding_link | allow
+action get_shared_birthday | system onboarding_tracker | allow
+action get_shared_birthday | system organization_cleanup | allow
+action get_shared_birthday | system organization_join | allow
+action get_shared_birthday | system payout_recognizer | allow
+action get_shared_birthday | system plan_limits | allow
+action get_shared_birthday | system presence_reader | allow
+action get_shared_birthday | system project_tag_manager | allow
+action get_shared_birthday | system sales_invoice_processor | allow
+action get_shared_birthday | system session_auto_stopper | allow
+action get_shared_birthday | system sign_in_recorder | allow
+action get_shared_birthday | system stripe_invoicing | allow
+action get_shared_birthday | system support_access_recorder | allow
+action get_shared_birthday | system support_request | allow
+action get_shared_birthday | system tax_forecaster | allow
+action get_shared_birthday | system vat_id_checker | allow
+action get_shared_birthday | system website_finder | allow
+action get_shared_birthday | system wizard_state_expunger | allow
+action request_otp | anonymous | deny
+action request_otp | sign-in | allow
+action request_password_reset_with_password | anonymous | deny
+action request_password_reset_with_password | sign-in | allow
+action update_current_profile | anonymous | deny
+action update_current_profile | user without a member | allow
+action update_current_profile | employee | allow
+action update_current_profile | sales_invoicing | allow
+action update_current_profile | invoicing | allow
+action update_current_profile | accountant | allow
+action update_current_profile | admin | allow
+action update_current_profile | admin on the free plan | allow
+action update_current_profile | superuser | allow
+action update_current_profile | api key of employee | allow
+action update_current_profile | api key of sales_invoicing | allow
+action update_current_profile | api key of invoicing | allow
+action update_current_profile | api key of accountant | allow
+action update_current_profile | api key of admin | allow
+action update_current_profile | sign-in | allow
+action update_current_profile | system account_cleanup | allow
+action update_current_profile | system account_lookup | allow
+action update_current_profile | system actor_member_loader | allow
+action update_current_profile | system analysis_classifier | allow
+action update_current_profile | system analysis_reader | allow
+action update_current_profile | system anonymous | allow
+action update_current_profile | system avatar_cleanup | allow
+action update_current_profile | system bank_sync | allow
+action update_current_profile | system billing | allow
+action update_current_profile | system billing_snapshotter | allow
+action update_current_profile | system blocked_sign_in | allow
+action update_current_profile | system company_lookup | allow
+action update_current_profile | system cost_invoice_processor | allow
+action update_current_profile | system cross_tenant_reader | allow
+action update_current_profile | system delegation_notifier | allow
+action update_current_profile | system document_blob_processor | allow
+action update_current_profile | system employment_contract_notifier | allow
+action update_current_profile | system exchange_rate_cache | allow
+action update_current_profile | system guidance_mailer | allow
+action update_current_profile | system hours_record_change_notifier | allow
+action update_current_profile | system invoice_matcher | allow
+action update_current_profile | system item_suggester | allow
+action update_current_profile | system ksef_digest | allow
+action update_current_profile | system ksef_session | allow
+action update_current_profile | system leave_notifier | allow
+action update_current_profile | system onboarding_connection | allow
+action update_current_profile | system onboarding_draft_expunger | allow
+action update_current_profile | system onboarding_link | allow
+action update_current_profile | system onboarding_tracker | allow
+action update_current_profile | system organization_cleanup | allow
+action update_current_profile | system organization_join | allow
+action update_current_profile | system payout_recognizer | allow
+action update_current_profile | system plan_limits | allow
+action update_current_profile | system presence_reader | allow
+action update_current_profile | system project_tag_manager | allow
+action update_current_profile | system sales_invoice_processor | allow
+action update_current_profile | system session_auto_stopper | allow
+action update_current_profile | system sign_in_recorder | allow
+action update_current_profile | system stripe_invoicing | allow
+action update_current_profile | system support_access_recorder | allow
+action update_current_profile | system support_request | allow
+action update_current_profile | system tax_forecaster | allow
+action update_current_profile | system vat_id_checker | allow
+action update_current_profile | system website_finder | allow
+action update_current_profile | system wizard_state_expunger | allow
+create register_with_google | anonymous | deny
+create register_with_google | sign-in | allow
+create register_with_password | anonymous | deny
+create register_with_password | sign-in | allow
+create sign_in_with_otp | anonymous | deny
+create sign_in_with_otp | sign-in | allow
+destroy destroy | anonymous | deny
+destroy destroy | user without a member | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | superuser | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | api key of employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | api key of sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | api key of invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | api key of accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND RecentSignIn AND {id == ^actor(:id)}
+destroy destroy | sign-in | allow
+read get_by_email | anonymous | deny
+read get_by_email | sign-in | allow
+read get_by_subject | anonymous | deny
+read get_by_subject | sign-in | allow
+read get_org_user | anonymous | deny
+read get_org_user | admin | if {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+read get_org_user | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+read get_org_user | superuser | allow
+read get_org_user | sign-in | allow
+read list | anonymous | deny
+read list | admin | if {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+read list | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+read list | superuser | allow
+read list | sign-in | allow
+read list | system billing | allow
+read list | system billing_snapshotter | allow
+read list | system delegation_notifier | allow
+read list | system employment_contract_notifier | allow
+read list | system guidance_mailer | allow
+read list | system hours_record_change_notifier | allow
+read list | system ksef_digest | allow
+read list | system leave_notifier | allow
+read list | system plan_limits | allow
+read list | system presence_reader | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read list | system stripe_invoicing | allow
+read list_without_organization | anonymous | deny
+read list_without_organization | superuser | allow
+read list_without_organization | sign-in | allow
+read read | anonymous | deny
+read read | user without a member | if {id == ^actor(:id)}
+read read | employee | if {id == ^actor(:id)}
+read read | sales_invoicing | if {id == ^actor(:id)}
+read read | invoicing | if {id == ^actor(:id)}
+read read | accountant | if {id == ^actor(:id)}
+read read | admin | if {id == ^actor(:id)} OR {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+read read | admin on the free plan | if {id == ^actor(:id)} OR {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+read read | superuser | allow
+read read | api key of employee | if {id == ^actor(:id)}
+read read | api key of sales_invoicing | if {id == ^actor(:id)}
+read read | api key of invoicing | if {id == ^actor(:id)}
+read read | api key of accountant | if {id == ^actor(:id)}
+read read | api key of admin | if {id == ^actor(:id)}
+read read | sign-in | allow
+read read | system account_cleanup | if {id == ^actor(:user_id)}
+read read | system blocked_sign_in | if {id == ^actor(:user_id)}
+read read | system delegation_notifier | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read read | system document_blob_processor | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read read | system employment_contract_notifier | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read read | system hours_record_change_notifier | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read read | system leave_notifier | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read read | system plan_limits | if {not is_nil(^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+read read | system sales_invoice_processor | if {not is_nil(^actor(:org_id)) and exists(member.organization, (id == ^actor(:org_id)) and (owner_id == parent(id)))}
+read remember_browser | anonymous | deny
+read remember_browser | sign-in | allow
+read sign_in_with_password | anonymous | deny
+read sign_in_with_password | sign-in | allow
+read sign_in_with_remember_me | anonymous | deny
+read sign_in_with_remember_me | sign-in | allow
+read sign_in_with_token | anonymous | deny
+read sign_in_with_token | sign-in | allow
+read with_email | anonymous | deny
+read with_email | sign-in | allow
+read with_email | system account_lookup | allow
+update change_email | anonymous | deny
+update change_email | user without a member | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | employee | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | sales_invoicing | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | invoicing | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | accountant | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | admin | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | admin on the free plan | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | superuser | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | api key of employee | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | api key of sales_invoicing | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | api key of invoicing | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | api key of accountant | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | api key of admin | if (RecentSignIn OR {not is_nil(hashed_password)}) AND {id == ^actor(:id)}
+update change_email | sign-in | allow
+update change_password | anonymous | deny
+update change_password | user without a member | if {id == ^actor(:id)}
+update change_password | employee | if {id == ^actor(:id)}
+update change_password | sales_invoicing | if {id == ^actor(:id)}
+update change_password | invoicing | if {id == ^actor(:id)}
+update change_password | accountant | if {id == ^actor(:id)}
+update change_password | admin | if {id == ^actor(:id)}
+update change_password | admin on the free plan | if {id == ^actor(:id)}
+update change_password | superuser | if {id == ^actor(:id)}
+update change_password | api key of employee | if {id == ^actor(:id)}
+update change_password | api key of sales_invoicing | if {id == ^actor(:id)}
+update change_password | api key of invoicing | if {id == ^actor(:id)}
+update change_password | api key of accountant | if {id == ^actor(:id)}
+update change_password | api key of admin | if {id == ^actor(:id)}
+update change_password | sign-in | allow
+update claim_unconfirmed | anonymous | deny
+update claim_unconfirmed | sign-in | allow
+update confirm | anonymous | deny
+update confirm | sign-in | allow
+update leave_organization | anonymous | deny
+update leave_organization | admin | if {^arg(:organization_id) == ^actor([:member, :organization_id])} AND {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+update leave_organization | admin on the free plan | if {^arg(:organization_id) == ^actor([:member, :organization_id])} AND {not is_nil(^actor([:member, :organization_id])) and exists(member, (organization_id == ^actor([:member, :organization_id])))}
+update leave_organization | sign-in | allow
+update leave_organization | system plan_limits | if {not is_nil(^actor(:org_id)) and (^arg(:organization_id) == ^actor(:org_id)) and exists(member, (organization_id == ^actor(:org_id)))}
+update password_reset_with_password | anonymous | deny
+update password_reset_with_password | sign-in | allow
+update record_sign_in | anonymous | deny
+update record_sign_in | sign-in | allow
+update record_sign_in | system sign_in_recorder | if {id == ^actor(:user_id)}
+update set_guidance_emails | anonymous | deny
+update set_guidance_emails | user without a member | if {id == ^actor(:id)}
+update set_guidance_emails | employee | if {id == ^actor(:id)}
+update set_guidance_emails | sales_invoicing | if {id == ^actor(:id)}
+update set_guidance_emails | invoicing | if {id == ^actor(:id)}
+update set_guidance_emails | accountant | if {id == ^actor(:id)}
+update set_guidance_emails | admin | if {id == ^actor(:id)}
+update set_guidance_emails | admin on the free plan | if {id == ^actor(:id)}
+update set_guidance_emails | superuser | if {id == ^actor(:id)}
+update set_guidance_emails | api key of employee | if {id == ^actor(:id)}
+update set_guidance_emails | api key of sales_invoicing | if {id == ^actor(:id)}
+update set_guidance_emails | api key of invoicing | if {id == ^actor(:id)}
+update set_guidance_emails | api key of accountant | if {id == ^actor(:id)}
+update set_guidance_emails | api key of admin | if {id == ^actor(:id)}
+update set_guidance_emails | sign-in | allow
+update set_locale | anonymous | deny
+update set_locale | user without a member | if {id == ^actor(:id)}
+update set_locale | employee | if {id == ^actor(:id)}
+update set_locale | sales_invoicing | if {id == ^actor(:id)}
+update set_locale | invoicing | if {id == ^actor(:id)}
+update set_locale | accountant | if {id == ^actor(:id)}
+update set_locale | admin | if {id == ^actor(:id)}
+update set_locale | admin on the free plan | if {id == ^actor(:id)}
+update set_locale | superuser | if {id == ^actor(:id)}
+update set_locale | api key of employee | if {id == ^actor(:id)}
+update set_locale | api key of sales_invoicing | if {id == ^actor(:id)}
+update set_locale | api key of invoicing | if {id == ^actor(:id)}
+update set_locale | api key of accountant | if {id == ^actor(:id)}
+update set_locale | api key of admin | if {id == ^actor(:id)}
+update set_locale | sign-in | allow
+update unlink_google | anonymous | deny
+update unlink_google | user without a member | if {id == ^actor(:id)}
+update unlink_google | employee | if {id == ^actor(:id)}
+update unlink_google | sales_invoicing | if {id == ^actor(:id)}
+update unlink_google | invoicing | if {id == ^actor(:id)}
+update unlink_google | accountant | if {id == ^actor(:id)}
+update unlink_google | admin | if {id == ^actor(:id)}
+update unlink_google | admin on the free plan | if {id == ^actor(:id)}
+update unlink_google | superuser | if {id == ^actor(:id)}
+update unlink_google | api key of employee | if {id == ^actor(:id)}
+update unlink_google | api key of sales_invoicing | if {id == ^actor(:id)}
+update unlink_google | api key of invoicing | if {id == ^actor(:id)}
+update unlink_google | api key of accountant | if {id == ^actor(:id)}
+update unlink_google | api key of admin | if {id == ^actor(:id)}
+update unlink_google | sign-in | allow

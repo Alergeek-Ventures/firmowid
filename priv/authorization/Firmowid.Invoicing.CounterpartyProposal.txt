@@ -1,0 +1,9 @@
+(domain) | authorize | by_default
+create record | anonymous | deny
+create record | admin | allow
+create record | admin on the free plan | allow
+create record | api key of admin | allow
+read by_group_keys | anonymous | deny
+read by_group_keys | admin | allow
+read by_group_keys | admin on the free plan | allow
+read by_group_keys | api key of admin | allow

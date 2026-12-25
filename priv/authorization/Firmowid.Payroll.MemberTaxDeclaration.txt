@@ -1,0 +1,54 @@
+(domain) | authorize | by_default
+action import_from_document | anonymous | deny
+action import_from_document | admin | allow
+action import_from_document | admin on the free plan | allow
+action import_from_document | api key of admin | allow
+action import_from_document | system document_blob_processor | allow
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+create import_create | anonymous | deny
+create import_create | admin | allow
+create import_create | admin on the free plan | allow
+create import_create | api key of admin | allow
+create import_create | system document_blob_processor | allow
+read list | anonymous | deny
+read list | employee | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list | invoicing | if {member_id == ^actor([:member, :id])}
+read list | accountant | if {member_id == ^actor([:member, :id])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system document_blob_processor | allow
+read list | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system document_blob_processor | allow
+read read | employee@other-org | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+update correct | anonymous | deny
+update correct | admin | allow
+update correct | admin on the free plan | allow
+update correct | api key of admin | allow
+update import_update | anonymous | deny
+update import_update | admin | allow
+update import_update | admin on the free plan | allow
+update import_update | api key of admin | allow
+update import_update | system document_blob_processor | allow

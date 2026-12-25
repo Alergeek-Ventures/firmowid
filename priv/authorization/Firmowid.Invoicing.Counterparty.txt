@@ -1,0 +1,140 @@
+(domain) | authorize | by_default
+action look_up_company | anonymous | deny
+action look_up_company | sales_invoicing | allow
+action look_up_company | accountant | allow
+action look_up_company | admin | allow
+action look_up_company | admin on the free plan | allow
+action look_up_company | api key of sales_invoicing | allow
+action look_up_company | api key of accountant | allow
+action look_up_company | api key of admin | allow
+create create | anonymous | deny
+create create | sales_invoicing | allow
+create create | accountant | allow
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of sales_invoicing | allow
+create create | api key of accountant | allow
+create create | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+read by_id | anonymous | deny
+read by_id | sales_invoicing | allow
+read by_id | invoicing | allow
+read by_id | accountant | allow
+read by_id | admin | allow
+read by_id | admin on the free plan | allow
+read by_id | api key of sales_invoicing | allow
+read by_id | api key of invoicing | allow
+read by_id | api key of accountant | allow
+read by_id | api key of admin | allow
+read by_id | system cost_invoice_processor | allow
+read by_id | system invoice_matcher | allow
+read by_id | system sales_invoice_processor | allow
+read list | anonymous | deny
+read list | sales_invoicing | allow
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of sales_invoicing | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system cost_invoice_processor | allow
+read list | system invoice_matcher | allow
+read list | system sales_invoice_processor | allow
+read list | system vat_id_checker | allow
+read list | system website_finder | allow
+read read | anonymous | deny
+read read | sales_invoicing | allow
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of sales_invoicing | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system cost_invoice_processor | allow
+read read | system invoice_matcher | allow
+read read | system sales_invoice_processor | allow
+update archive | anonymous | deny
+update archive | accountant | allow
+update archive | admin | allow
+update archive | admin on the free plan | allow
+update archive | api key of accountant | allow
+update archive | api key of admin | allow
+update edit | anonymous | deny
+update edit | sales_invoicing | allow
+update edit | accountant | allow
+update edit | admin | allow
+update edit | admin on the free plan | allow
+update edit | api key of sales_invoicing | allow
+update edit | api key of accountant | allow
+update edit | api key of admin | allow
+update record_vat_id_check | anonymous | deny
+update record_vat_id_check | accountant | allow
+update record_vat_id_check | admin | allow
+update record_vat_id_check | admin on the free plan | allow
+update record_vat_id_check | api key of accountant | allow
+update record_vat_id_check | api key of admin | allow
+update record_vat_id_check | system vat_id_checker | allow
+update record_website | anonymous | deny
+update record_website | accountant | allow
+update record_website | admin | allow
+update record_website | admin on the free plan | allow
+update record_website | api key of accountant | allow
+update record_website | api key of admin | allow
+update record_website | system website_finder | allow
+update unarchive | anonymous | deny
+update unarchive | accountant | allow
+update unarchive | admin | allow
+update unarchive | admin on the free plan | allow
+update unarchive | api key of accountant | allow
+update unarchive | api key of admin | allow
+update update | anonymous | deny
+update update | sales_invoicing | allow
+update update | accountant | allow
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of sales_invoicing | allow
+update update | api key of accountant | allow
+update update | api key of admin | allow
+field address | anonymous | allow
+field archived_at | anonymous | allow
+field cooperation_value | anonymous | allow
+field cooperation_value | sales_invoicing | deny
+field cooperation_value | api key of sales_invoicing | deny
+field country | anonymous | allow
+field description | anonymous | allow
+field display_label | anonymous | allow
+field display_name | anonymous | allow
+field email | anonymous | allow
+field full_name | anonymous | allow
+field given_name | anonymous | allow
+field has_invoices | anonymous | allow
+field inserted_at | anonymous | allow
+field internal_id | anonymous | allow
+field is_different_mail_address | anonymous | allow
+field krs | anonymous | allow
+field mail_address | anonymous | allow
+field mail_country | anonymous | allow
+field nip_registers | anonymous | allow
+field normalized_tax_id | anonymous | allow
+field organization_id | anonymous | allow
+field pesel | anonymous | allow
+field phone | anonymous | allow
+field regon | anonymous | allow
+field surname | anonymous | allow
+field tax_id | anonymous | allow
+field tax_id_type | anonymous | allow
+field type | anonymous | allow
+field updated_at | anonymous | allow
+field vat_id_checked_at | anonymous | allow
+field vat_id_status | anonymous | allow
+field website_checked_at | anonymous | allow
+field website_domain | anonymous | allow

@@ -1,0 +1,13 @@
+(domain) | authorize | by_default
+create skip | anonymous | deny
+create skip | admin | allow
+create skip | admin on the free plan | allow
+create skip | api key of admin | allow
+destroy unskip | anonymous | deny
+destroy unskip | admin | allow
+destroy unskip | admin on the free plan | allow
+destroy unskip | api key of admin | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow

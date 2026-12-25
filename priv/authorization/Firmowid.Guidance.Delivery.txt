@@ -1,0 +1,6 @@
+(domain) | authorize | by_default
+create record (tenancy: global) | anonymous | deny
+create record (tenancy: global) | system guidance_mailer | allow
+read read (tenancy: global) | anonymous | deny
+read read (tenancy: global) | system cross_tenant_reader | allow
+read read (tenancy: global) | system guidance_mailer | allow

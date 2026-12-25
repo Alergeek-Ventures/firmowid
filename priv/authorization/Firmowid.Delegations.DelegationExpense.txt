@@ -1,0 +1,129 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+create create | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+create create | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | anonymous | deny
+destroy destroy | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+read read | anonymous | deny
+read read | employee | if {delegation.member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {delegation.member_id == ^actor([:member, :id])}
+read read | invoicing | if {delegation.member_id == ^actor([:member, :id])}
+read read | accountant | if {delegation.member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system avatar_cleanup | if {(blob_id == ^actor(:blob_id)) or (statement_blob_id == ^actor(:blob_id))}
+read read | system delegation_notifier | allow
+read read | employee@other-org | if {delegation.member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {delegation.member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {delegation.member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {delegation.member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {delegation.member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {delegation.member_id == ^actor([:member, :id])}
+update add_related_document | anonymous | deny
+update add_related_document | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | admin | allow
+update add_related_document | admin on the free plan | allow
+update add_related_document | api key of admin | allow
+update add_related_document | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_related_document | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | anonymous | deny
+update add_statement_document | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | admin | allow
+update add_statement_document | admin on the free plan | allow
+update add_statement_document | api key of admin | allow
+update add_statement_document | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update add_statement_document | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | anonymous | deny
+update complete | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | admin | allow
+update complete | admin on the free plan | allow
+update complete | api key of admin | allow
+update complete | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update complete | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | anonymous | deny
+update remove_related_document | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | admin | allow
+update remove_related_document | admin on the free plan | allow
+update remove_related_document | api key of admin | allow
+update remove_related_document | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_related_document | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | anonymous | deny
+update remove_statement_document | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | admin | allow
+update remove_statement_document | admin on the free plan | allow
+update remove_statement_document | api key of admin | allow
+update remove_statement_document | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update remove_statement_document | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | anonymous | deny
+update update | employee | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | sales_invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | invoicing | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | accountant | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow
+update update | employee@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | sales_invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | invoicing@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | accountant@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | admin@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}
+update update | admin on the free plan@other-org | if {(delegation.status == :in_progress) and (delegation.member_id == ^actor([:member, :id]))}

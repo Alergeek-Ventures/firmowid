@@ -1,0 +1,26 @@
+(domain) | authorize | by_default
+create record | anonymous | deny
+create record | system sales_invoice_processor | allow
+destroy destroy | anonymous | deny
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+destroy destroy | system sales_invoice_processor | allow
+read list | anonymous | deny
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system sales_invoice_processor | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | system sales_invoice_processor | allow

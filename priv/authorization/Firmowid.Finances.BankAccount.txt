@@ -1,0 +1,82 @@
+(domain) | authorize | by_default
+create create_manual | anonymous | deny
+create create_manual | admin | allow
+create create_manual | admin on the free plan | allow
+create create_manual | api key of admin | allow
+create create_manual | oban trigger | allow
+create create_manual | oban trigger@other-org | allow
+create sync_from_bank | anonymous | deny
+create sync_from_bank | oban trigger | allow
+create sync_from_bank | system bank_sync | allow
+create sync_from_bank | oban trigger@other-org | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | oban trigger | allow
+destroy destroy | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | sales_invoicing | allow
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of sales_invoicing | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | oban trigger | allow
+read read | system analysis_classifier | allow
+read read | system billing_snapshotter | allow
+read read | system cost_invoice_processor | allow
+read read | system guidance_mailer | allow
+read read | system invoice_matcher | allow
+read read | system plan_limits | if {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+read read | system support_request | allow
+read read | system tax_forecaster | allow
+read read | oban trigger@other-org | allow
+read read | system plan_limits@other-org | if {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+read read_global_for_sync (tenancy: allow_global) | anonymous | deny
+read read_global_for_sync (tenancy: allow_global) | oban trigger | allow
+read read_global_for_sync (tenancy: allow_global) | oban trigger@other-org | allow
+update clear_default | anonymous | deny
+update clear_default | admin | allow
+update clear_default | admin on the free plan | allow
+update clear_default | api key of admin | allow
+update clear_default | oban trigger | allow
+update clear_default | oban trigger@other-org | allow
+update mark_sync_failed | anonymous | deny
+update mark_sync_failed | oban trigger | allow
+update mark_sync_failed | oban trigger@other-org | allow
+update record_sync_limit | anonymous | deny
+update record_sync_limit | oban trigger | allow
+update record_sync_limit | system bank_sync | allow
+update record_sync_limit | oban trigger@other-org | allow
+update restore_from_plan | anonymous | deny
+update restore_from_plan | oban trigger | allow
+update restore_from_plan | system plan_limits | if {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update restore_from_plan | oban trigger@other-org | allow
+update restore_from_plan | system plan_limits@other-org | if {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update suspend_by_plan | anonymous | deny
+update suspend_by_plan | admin | allow
+update suspend_by_plan | admin on the free plan | allow
+update suspend_by_plan | api key of admin | allow
+update suspend_by_plan | oban trigger | allow
+update suspend_by_plan | system plan_limits | if {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update suspend_by_plan | oban trigger@other-org | allow
+update suspend_by_plan | system plan_limits@other-org | if {(^actor(:role) == :plan_limits) and (organization_id == ^actor(:org_id))}
+update sync_from_gocardless | anonymous | deny
+update sync_from_gocardless | oban trigger | allow
+update sync_from_gocardless | oban trigger@other-org | allow
+update sync_now | anonymous | deny
+update sync_now | admin | allow
+update sync_now | admin on the free plan | allow
+update sync_now | api key of admin | allow
+update sync_now | oban trigger | allow
+update sync_now | oban trigger@other-org | allow
+update update | anonymous | deny
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow
+update update | oban trigger | allow
+update update | oban trigger@other-org | allow

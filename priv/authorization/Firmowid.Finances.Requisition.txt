@@ -1,0 +1,81 @@
+(domain) | authorize | by_default
+action create_requisition | anonymous | deny
+action create_requisition | admin | allow
+action create_requisition | admin on the free plan | allow
+action create_requisition | api key of admin | allow
+action create_requisition | oban trigger | allow
+action create_requisition | oban trigger@other-org | allow
+create adopt_from_onboarding | anonymous | deny
+create adopt_from_onboarding | oban trigger | allow
+create adopt_from_onboarding | system onboarding_connection | allow
+create adopt_from_onboarding | oban trigger@other-org | allow
+create persist | anonymous | deny
+create persist | oban trigger | allow
+create persist | system bank_sync | allow
+create persist | oban trigger@other-org | allow
+destroy destroy | anonymous | deny
+destroy destroy | oban trigger | allow
+destroy destroy | oban trigger@other-org | allow
+read list | anonymous | deny
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | oban trigger | allow
+read list | system bank_sync | allow
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | oban trigger | allow
+read read | system bank_sync | allow
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | oban trigger@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow
+update accept | anonymous | deny
+update accept | oban trigger | allow
+update accept | system bank_sync | allow
+update accept | oban trigger@other-org | allow
+update auto_reject | anonymous | deny
+update auto_reject | oban trigger | allow
+update auto_reject | oban trigger@other-org | allow
+update cancel | anonymous | deny
+update cancel | admin | allow
+update cancel | admin on the free plan | allow
+update cancel | api key of admin | allow
+update cancel | oban trigger | allow
+update cancel | oban trigger@other-org | allow
+update check_now | anonymous | deny
+update check_now | admin | allow
+update check_now | admin on the free plan | allow
+update check_now | api key of admin | allow
+update check_now | oban trigger | allow
+update check_now | oban trigger@other-org | allow
+update check_status | anonymous | deny
+update check_status | oban trigger | allow
+update check_status | oban trigger@other-org | allow
+update delete_remote | anonymous | deny
+update delete_remote | oban trigger | allow
+update delete_remote | oban trigger@other-org | allow
+update expire | anonymous | deny
+update expire | oban trigger | allow
+update expire | system bank_sync | allow
+update expire | oban trigger@other-org | allow
+update fetch_access_expiry | anonymous | deny
+update fetch_access_expiry | oban trigger | allow
+update fetch_access_expiry | oban trigger@other-org | allow
+update reject | anonymous | deny
+update reject | oban trigger | allow
+update reject | system bank_sync | allow
+update reject | oban trigger@other-org | allow

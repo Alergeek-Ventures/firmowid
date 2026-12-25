@@ -1,0 +1,25 @@
+(domain) | authorize | by_default
+action add_cost_invoice | anonymous | deny
+action add_cost_invoice | accountant | allow
+action add_cost_invoice | admin | allow
+action add_cost_invoice | admin on the free plan | allow
+action add_cost_invoice | api key of accountant | allow
+action add_cost_invoice | api key of admin | allow
+create create | anonymous | deny
+create create | accountant | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :attachments]}
+create create | admin | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :attachments]}
+create create | admin on the free plan | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :attachments]}
+create create | api key of accountant | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :attachments]}
+create create | api key of admin | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :attachments]}
+destroy destroy | anonymous | deny
+destroy destroy | oban trigger | allow
+destroy destroy | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | accountant | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | admin | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | admin on the free plan | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of accountant | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read | api key of admin | if {{:_ref, [:conversation, :user], :id} == ^actor(:id)}
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow

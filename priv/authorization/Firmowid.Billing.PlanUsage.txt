@@ -1,0 +1,5 @@
+(domain) | authorize | by_default
+action current | anonymous | deny
+action current | admin | allow
+action current | admin on the free plan | allow
+action current | api key of admin | allow

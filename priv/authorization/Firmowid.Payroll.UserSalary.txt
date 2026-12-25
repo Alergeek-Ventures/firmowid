@@ -1,0 +1,27 @@
+(domain) | authorize | by_default
+action bulk_create_salaries | anonymous | deny
+action bulk_create_salaries | admin | allow
+action bulk_create_salaries | admin on the free plan | allow
+action bulk_create_salaries | api key of admin | allow
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+create create | system document_blob_processor | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | anonymous | deny
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system document_blob_processor | allow
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system document_blob_processor | allow
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}

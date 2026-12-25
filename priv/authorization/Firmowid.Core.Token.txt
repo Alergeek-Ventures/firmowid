@@ -1,0 +1,27 @@
+(domain) | authorize | by_default
+action revoked? | anonymous | deny
+action revoked? | sign-in | allow
+create revoke_jti | anonymous | deny
+create revoke_jti | sign-in | allow
+create revoke_jti_insert | anonymous | deny
+create revoke_jti_insert | sign-in | allow
+create revoke_token | anonymous | deny
+create revoke_token | sign-in | allow
+create revoke_token_insert | anonymous | deny
+create revoke_token_insert | sign-in | allow
+create store_confirmation_changes | anonymous | deny
+create store_confirmation_changes | sign-in | allow
+create store_token | anonymous | deny
+create store_token | sign-in | allow
+destroy expunge_expired | anonymous | deny
+destroy expunge_expired | sign-in | allow
+read get_confirmation_changes | anonymous | deny
+read get_confirmation_changes | sign-in | allow
+read get_token | anonymous | deny
+read get_token | sign-in | allow
+read read | anonymous | deny
+read read | sign-in | allow
+read read_expired | anonymous | deny
+read read_expired | sign-in | allow
+update revoke_all_stored_for_subject | anonymous | deny
+update revoke_all_stored_for_subject | sign-in | allow

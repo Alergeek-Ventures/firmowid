@@ -1,0 +1,5 @@
+(domain) | authorize | by_default
+create create | anonymous | if AccessingFrom{[source: Firmowid.Invoicing.SalesInvoice, relationship: :settlement_entries]}
+destroy destroy | anonymous | if AccessingFrom{[source: Firmowid.Invoicing.SalesInvoice, relationship: :settlement_entries]}
+read read | anonymous | if AccessingFrom{[source: Firmowid.Invoicing.SalesInvoice, relationship: :settlement_entries]}
+update update | anonymous | if AccessingFrom{[source: Firmowid.Invoicing.SalesInvoice, relationship: :settlement_entries]}

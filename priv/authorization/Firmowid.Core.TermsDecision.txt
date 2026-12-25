@@ -1,0 +1,29 @@
+(domain) | authorize | by_default
+create decide | anonymous | deny
+read read | anonymous | deny
+read read | user without a member | if {organization.owner_id == ^actor(:id)}
+read read | employee | if {organization.owner_id == ^actor(:id)}
+read read | sales_invoicing | if {organization.owner_id == ^actor(:id)}
+read read | invoicing | if {organization.owner_id == ^actor(:id)}
+read read | accountant | if {organization.owner_id == ^actor(:id)}
+read read | admin | if {organization.owner_id == ^actor(:id)}
+read read | admin on the free plan | if {organization.owner_id == ^actor(:id)}
+read read | superuser | allow
+read read | api key of employee | if {organization.owner_id == ^actor(:id)}
+read read | api key of sales_invoicing | if {organization.owner_id == ^actor(:id)}
+read read | api key of invoicing | if {organization.owner_id == ^actor(:id)}
+read read | api key of accountant | if {organization.owner_id == ^actor(:id)}
+read read | api key of admin | if {organization.owner_id == ^actor(:id)}
+read read | user without a member@other-org | if {organization.owner_id == ^actor(:id)}
+read read | employee@other-org | if {organization.owner_id == ^actor(:id)}
+read read | sales_invoicing@other-org | if {organization.owner_id == ^actor(:id)}
+read read | invoicing@other-org | if {organization.owner_id == ^actor(:id)}
+read read | accountant@other-org | if {organization.owner_id == ^actor(:id)}
+read read | admin@other-org | if {organization.owner_id == ^actor(:id)}
+read read | admin on the free plan@other-org | if {organization.owner_id == ^actor(:id)}
+read read | superuser@other-org | allow
+read read | api key of employee@other-org | if {organization.owner_id == ^actor(:id)}
+read read | api key of sales_invoicing@other-org | if {organization.owner_id == ^actor(:id)}
+read read | api key of invoicing@other-org | if {organization.owner_id == ^actor(:id)}
+read read | api key of accountant@other-org | if {organization.owner_id == ^actor(:id)}
+read read | api key of admin@other-org | if {organization.owner_id == ^actor(:id)}

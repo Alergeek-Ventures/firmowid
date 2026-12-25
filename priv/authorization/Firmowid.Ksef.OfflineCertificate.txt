@@ -1,0 +1,40 @@
+(domain) | authorize | by_default
+create request | anonymous | deny
+create request | admin | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+create request | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+create request | oban trigger | allow
+destroy abandon_request | anonymous | deny
+destroy abandon_request | oban trigger | allow
+destroy abandon_request | system ksef_session | if {organization_id == ^actor(:org_id)}
+read get | anonymous | deny
+read get | admin | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+read get | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+read get | oban trigger | allow
+read get | system ksef_session | if {organization_id == ^actor(:org_id)}
+read read | anonymous | deny
+read read | oban trigger | allow
+read renewable | anonymous | deny
+read renewable | oban trigger | allow
+update abandon_renewal | anonymous | deny
+update abandon_renewal | oban trigger | allow
+update abandon_renewal | system ksef_session | if {organization_id == ^actor(:org_id)}
+update renew | anonymous | deny
+update renew | oban trigger | allow
+update renew | system ksef_session | if {organization_id == ^actor(:org_id)}
+update set_enabled | anonymous | deny
+update set_enabled | admin | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update set_enabled | admin on the free plan | if {not is_nil(^actor([:member, :organization_id])) and (organization_id == ^actor([:member, :organization_id]))}
+update set_enabled | oban trigger | allow
+update store | anonymous | deny
+update store | oban trigger | allow
+update store | system ksef_session | if {organization_id == ^actor(:org_id)}
+field certificate | anonymous | deny
+field certificate | oban trigger | allow
+field certificate | system ksef_session | allow
+field credential_id | anonymous | allow
+field enabled | anonymous | allow
+field expires_on | anonymous | allow
+field inserted_at | anonymous | allow
+field organization_id | anonymous | allow
+field requested_at | anonymous | allow
+field updated_at | anonymous | allow

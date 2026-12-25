@@ -1,0 +1,57 @@
+(domain) | authorize | by_default
+create issue | anonymous | deny
+create issue | sales_invoicing | allow
+create issue | accountant | allow
+create issue | admin | allow
+create issue | admin on the free plan | allow
+create issue | api key of sales_invoicing | allow
+create issue | api key of accountant | allow
+create issue | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | sales_invoicing | allow
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of sales_invoicing | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+read list | anonymous | deny
+read list | sales_invoicing | allow
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of sales_invoicing | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system sales_invoice_processor | allow
+read read | anonymous | deny
+read read | sales_invoicing | allow
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of sales_invoicing | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system sales_invoice_processor | allow
+update link_invoice | anonymous | deny
+update link_invoice | sales_invoicing | allow
+update link_invoice | accountant | allow
+update link_invoice | admin | allow
+update link_invoice | admin on the free plan | allow
+update link_invoice | api key of sales_invoicing | allow
+update link_invoice | api key of accountant | allow
+update link_invoice | api key of admin | allow
+update record_email | anonymous | deny
+update record_email | system sales_invoice_processor | allow
+update send_email | anonymous | deny
+update send_email | sales_invoicing | allow
+update send_email | accountant | allow
+update send_email | admin | allow
+update send_email | admin on the free plan | allow
+update send_email | api key of sales_invoicing | allow
+update send_email | api key of accountant | allow
+update send_email | api key of admin | allow

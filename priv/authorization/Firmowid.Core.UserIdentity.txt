@@ -1,0 +1,48 @@
+(domain) | authorize | by_default
+create upsert | anonymous | deny
+create upsert | sign-in | allow
+destroy destroy | anonymous | deny
+destroy destroy | user without a member | if {user_id == ^actor(:id)}
+destroy destroy | employee | if {user_id == ^actor(:id)}
+destroy destroy | sales_invoicing | if {user_id == ^actor(:id)}
+destroy destroy | invoicing | if {user_id == ^actor(:id)}
+destroy destroy | accountant | if {user_id == ^actor(:id)}
+destroy destroy | admin | if {user_id == ^actor(:id)}
+destroy destroy | admin on the free plan | if {user_id == ^actor(:id)}
+destroy destroy | superuser | if {user_id == ^actor(:id)}
+destroy destroy | api key of employee | if {user_id == ^actor(:id)}
+destroy destroy | api key of sales_invoicing | if {user_id == ^actor(:id)}
+destroy destroy | api key of invoicing | if {user_id == ^actor(:id)}
+destroy destroy | api key of accountant | if {user_id == ^actor(:id)}
+destroy destroy | api key of admin | if {user_id == ^actor(:id)}
+destroy destroy | sign-in | allow
+read read | anonymous | deny
+read read | user without a member | if {user_id == ^actor(:id)}
+read read | employee | if {user_id == ^actor(:id)}
+read read | sales_invoicing | if {user_id == ^actor(:id)}
+read read | invoicing | if {user_id == ^actor(:id)}
+read read | accountant | if {user_id == ^actor(:id)}
+read read | admin | if {user_id == ^actor(:id)}
+read read | admin on the free plan | if {user_id == ^actor(:id)}
+read read | superuser | if {user_id == ^actor(:id)}
+read read | api key of employee | if {user_id == ^actor(:id)}
+read read | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read read | api key of invoicing | if {user_id == ^actor(:id)}
+read read | api key of accountant | if {user_id == ^actor(:id)}
+read read | api key of admin | if {user_id == ^actor(:id)}
+read read | sign-in | allow
+read read_for_user_and_strategy | anonymous | deny
+read read_for_user_and_strategy | user without a member | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | employee | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | sales_invoicing | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | invoicing | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | accountant | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | admin | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | admin on the free plan | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | superuser | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | api key of employee | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | api key of invoicing | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | api key of accountant | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | api key of admin | if {user_id == ^actor(:id)}
+read read_for_user_and_strategy | sign-in | allow

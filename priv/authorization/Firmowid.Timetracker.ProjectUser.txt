@@ -1,0 +1,17 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow

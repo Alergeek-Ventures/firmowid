@@ -1,0 +1,64 @@
+(domain) | authorize | by_default
+action forget | anonymous | deny
+action forget | employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | api key of employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | api key of sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | api key of invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | api key of accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+action forget | oban trigger | allow
+action forget | oban trigger@other-org | allow
+create create | anonymous | if AccessingFrom{[source: Firmowid.Assistant.Conversation, relationship: :notes]}
+create summarize | anonymous | deny
+create summarize | oban trigger | allow
+create summarize | oban trigger@other-org | allow
+destroy destroy | anonymous | deny
+destroy destroy | employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | api key of employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | api key of sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | api key of invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | api key of accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+destroy destroy | oban trigger | allow
+destroy destroy | oban trigger@other-org | allow
+read list | anonymous | deny
+read list | employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read list | oban trigger | allow
+read list | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))} AND {{:_ref, [:user], :id} == ^actor(:id)}
+read read | oban trigger | allow
+read read | oban trigger@other-org | allow
+update put_under | anonymous | deny
+update put_under | oban trigger | allow
+update put_under | oban trigger@other-org | allow

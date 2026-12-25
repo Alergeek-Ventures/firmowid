@@ -1,0 +1,109 @@
+(domain) | authorize | by_default
+create connect | anonymous | deny
+create connect | admin | allow
+create connect | admin on the free plan | allow
+create connect | api key of admin | allow
+create connect | oban trigger | allow
+create connect | oban trigger@other-org | allow
+create connect_app | anonymous | deny
+create connect_app | admin | allow
+create connect_app | admin on the free plan | allow
+create connect_app | api key of admin | allow
+create connect_app | oban trigger | allow
+create connect_app | oban trigger@other-org | allow
+destroy disconnect | anonymous | deny
+destroy disconnect | admin | allow
+destroy disconnect | admin on the free plan | allow
+destroy disconnect | api key of admin | allow
+destroy disconnect | oban trigger | allow
+destroy disconnect | oban trigger@other-org | allow
+destroy remove_uninstalled | anonymous | deny
+destroy remove_uninstalled | admin | allow
+destroy remove_uninstalled | admin on the free plan | allow
+destroy remove_uninstalled | api key of admin | allow
+destroy remove_uninstalled | oban trigger | allow
+destroy remove_uninstalled | system stripe_invoicing | allow
+destroy remove_uninstalled | oban trigger@other-org | allow
+read current | anonymous | deny
+read current | admin | allow
+read current | admin on the free plan | allow
+read current | api key of admin | allow
+read current | oban trigger | allow
+read current | system stripe_invoicing | allow
+read current | oban trigger@other-org | allow
+read of_stripe_account (tenancy: allow_global) | anonymous | deny
+read of_stripe_account (tenancy: allow_global) | admin | allow
+read of_stripe_account (tenancy: allow_global) | admin on the free plan | allow
+read of_stripe_account (tenancy: allow_global) | api key of admin | allow
+read of_stripe_account (tenancy: allow_global) | oban trigger | allow
+read of_stripe_account (tenancy: allow_global) | system stripe_invoicing | allow
+read of_stripe_account (tenancy: allow_global) | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | oban trigger | allow
+read read | system stripe_invoicing | allow
+read read | oban trigger@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | admin | allow
+read read_global (tenancy: allow_global) | admin on the free plan | allow
+read read_global (tenancy: allow_global) | api key of admin | allow
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | system stripe_invoicing | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow
+update fail_fetch | anonymous | deny
+update fail_fetch | admin | allow
+update fail_fetch | admin on the free plan | allow
+update fail_fetch | api key of admin | allow
+update fail_fetch | oban trigger | allow
+update fail_fetch | oban trigger@other-org | allow
+update fetch_payments | anonymous | deny
+update fetch_payments | admin | allow
+update fetch_payments | admin on the free plan | allow
+update fetch_payments | api key of admin | allow
+update fetch_payments | oban trigger | allow
+update fetch_payments | oban trigger@other-org | allow
+update notify_problems | anonymous | deny
+update notify_problems | admin | allow
+update notify_problems | admin on the free plan | allow
+update notify_problems | api key of admin | allow
+update notify_problems | oban trigger | allow
+update notify_problems | oban trigger@other-org | allow
+update refresh_access | anonymous | deny
+update refresh_access | admin | allow
+update refresh_access | admin on the free plan | allow
+update refresh_access | api key of admin | allow
+update refresh_access | oban trigger | allow
+update refresh_access | system stripe_invoicing | allow
+update refresh_access | oban trigger@other-org | allow
+update set_invoice_consumers | anonymous | deny
+update set_invoice_consumers | admin | allow
+update set_invoice_consumers | admin on the free plan | allow
+update set_invoice_consumers | api key of admin | allow
+update set_invoice_consumers | oban trigger | allow
+update set_invoice_consumers | oban trigger@other-org | allow
+update set_invoice_kind | anonymous | deny
+update set_invoice_kind | admin | allow
+update set_invoice_kind | admin on the free plan | allow
+update set_invoice_kind | api key of admin | allow
+update set_invoice_kind | oban trigger | allow
+update set_invoice_kind | oban trigger@other-org | allow
+field api_key | anonymous | deny
+field api_key | oban trigger | allow
+field api_key | system stripe_invoicing | allow
+field api_key | oban trigger@other-org | allow
+field api_key_expires_at | anonymous | allow
+field events_since | anonymous | allow
+field fetch_error | anonymous | allow
+field fetch_failed_at | anonymous | allow
+field inserted_at | anonymous | allow
+field invoice_consumers | anonymous | allow
+field invoice_kind | anonymous | allow
+field organization_id | anonymous | allow
+field refresh_token | anonymous | deny
+field refresh_token | oban trigger | allow
+field refresh_token | system stripe_invoicing | allow
+field refresh_token | oban trigger@other-org | allow
+field stripe_account_id | anonymous | allow
+field updated_at | anonymous | allow

@@ -1,0 +1,18 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system tax_forecaster | allow
+update update | anonymous | deny
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow

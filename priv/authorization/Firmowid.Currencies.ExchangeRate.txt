@@ -1,0 +1,9 @@
+(domain) | authorize | by_default
+create upsert | anonymous | deny
+create upsert | oban trigger | allow
+create upsert | system exchange_rate_cache | allow
+destroy cleanup_expired | anonymous | deny
+destroy cleanup_expired | oban trigger | allow
+read get_by_date | anonymous | allow
+read read | anonymous | allow
+read read_expired | anonymous | allow

@@ -1,0 +1,5 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | system sales_invoice_processor | allow
+read list_counted | anonymous | deny
+read list_counted | system sales_invoice_processor | allow

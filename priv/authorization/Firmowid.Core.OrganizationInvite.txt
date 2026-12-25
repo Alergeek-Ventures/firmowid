@@ -1,0 +1,132 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system plan_limits | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read_by_code (tenancy: allow_global) | anonymous | allow
+update consume | anonymous | deny
+update consume | user without a member | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | admin on the free plan | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | superuser | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of employee | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of sales_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of accountant | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of admin | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system account_cleanup | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system account_lookup | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system actor_member_loader | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system analysis_classifier | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system analysis_reader | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system anonymous | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system avatar_cleanup | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system bank_sync | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system billing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system billing_snapshotter | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system blocked_sign_in | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system company_lookup | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system cost_invoice_processor | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system cross_tenant_reader | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system delegation_notifier | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system document_blob_processor | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system employment_contract_notifier | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system exchange_rate_cache | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system guidance_mailer | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system hours_record_change_notifier | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system invoice_matcher | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system item_suggester | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system ksef_digest | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system ksef_session | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system leave_notifier | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_connection | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_draft_expunger | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_link | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_tracker | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system organization_cleanup | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system organization_join | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system payout_recognizer | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system plan_limits | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system presence_reader | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system project_tag_manager | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system sales_invoice_processor | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system session_auto_stopper | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system sign_in_recorder | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system stripe_invoicing | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system support_access_recorder | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system support_request | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system tax_forecaster | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system vat_id_checker | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system website_finder | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system wizard_state_expunger | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | user without a member@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | employee@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | sales_invoicing@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | invoicing@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | accountant@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | admin@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | admin on the free plan@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | superuser@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of employee@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of sales_invoicing@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of invoicing@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of accountant@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | api key of admin@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system account_cleanup@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system account_lookup@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system actor_member_loader@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system analysis_classifier@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system analysis_reader@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system anonymous@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system avatar_cleanup@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system bank_sync@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system billing@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system billing_snapshotter@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system blocked_sign_in@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system company_lookup@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system cost_invoice_processor@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system cross_tenant_reader@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system delegation_notifier@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system document_blob_processor@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system employment_contract_notifier@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system exchange_rate_cache@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system guidance_mailer@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system hours_record_change_notifier@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system invoice_matcher@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system item_suggester@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system ksef_digest@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system ksef_session@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system leave_notifier@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_connection@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_draft_expunger@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_link@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system onboarding_tracker@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system organization_cleanup@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system organization_join@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system payout_recognizer@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system plan_limits@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system presence_reader@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system project_tag_manager@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system sales_invoice_processor@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system session_auto_stopper@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system sign_in_recorder@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system stripe_invoicing@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system support_access_recorder@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system support_request@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system tax_forecaster@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system vat_id_checker@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system website_finder@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+update consume | system wizard_state_expunger@other-org | if NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}

@@ -1,0 +1,49 @@
+(domain) | authorize | by_default
+create snooze | anonymous | deny
+create snooze | employee | allow
+create snooze | sales_invoicing | allow
+create snooze | invoicing | allow
+create snooze | accountant | allow
+create snooze | admin | allow
+create snooze | admin on the free plan | allow
+create snooze | api key of employee | allow
+create snooze | api key of sales_invoicing | allow
+create snooze | api key of invoicing | allow
+create snooze | api key of accountant | allow
+create snooze | api key of admin | allow
+destroy restore | anonymous | deny
+destroy restore | employee | allow
+destroy restore | sales_invoicing | allow
+destroy restore | invoicing | allow
+destroy restore | accountant | allow
+destroy restore | admin | allow
+destroy restore | admin on the free plan | allow
+destroy restore | api key of employee | allow
+destroy restore | api key of sales_invoicing | allow
+destroy restore | api key of invoicing | allow
+destroy restore | api key of accountant | allow
+destroy restore | api key of admin | allow
+read list | anonymous | deny
+read list | employee | allow
+read list | sales_invoicing | allow
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of employee | allow
+read list | api key of sales_invoicing | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read read | anonymous | deny
+read read | employee | allow
+read read | sales_invoicing | allow
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of employee | allow
+read read | api key of sales_invoicing | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow

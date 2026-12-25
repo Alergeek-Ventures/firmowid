@@ -1,0 +1,14 @@
+(domain) | authorize | by_default
+create send (tenancy: global) | anonymous | deny
+create send (tenancy: global) | employee | allow
+create send (tenancy: global) | sales_invoicing | allow
+create send (tenancy: global) | invoicing | allow
+create send (tenancy: global) | accountant | allow
+create send (tenancy: global) | admin | allow
+create send (tenancy: global) | admin on the free plan | allow
+create send (tenancy: global) | api key of employee | allow
+create send (tenancy: global) | api key of sales_invoicing | allow
+create send (tenancy: global) | api key of invoicing | allow
+create send (tenancy: global) | api key of accountant | allow
+create send (tenancy: global) | api key of admin | allow
+read read (tenancy: global) | anonymous | deny

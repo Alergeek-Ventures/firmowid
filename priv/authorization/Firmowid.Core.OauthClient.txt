@@ -1,0 +1,14 @@
+(domain) | authorize | by_default
+create register | anonymous | deny
+create register | sign-in | allow
+create register_cimd | anonymous | deny
+create register_cimd | sign-in | allow
+destroy destroy | anonymous | deny
+destroy destroy | sign-in | allow
+destroy expunge_expired | anonymous | deny
+destroy expunge_expired | sign-in | allow
+read read | anonymous | deny
+read read | sign-in | allow
+read read | system guidance_mailer | allow
+update touch | anonymous | deny
+update touch | sign-in | allow

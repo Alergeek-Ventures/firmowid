@@ -1,0 +1,140 @@
+(domain) | authorize | by_default
+create create (tenancy: global) | anonymous | deny
+create create (tenancy: global) | employee | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | sales_invoicing | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | invoicing | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | accountant | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | admin | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | admin on the free plan | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | api key of employee | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | api key of sales_invoicing | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | api key of invoicing | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | api key of accountant | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | api key of admin | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create (tenancy: global) | sign-in | allow
+create create (tenancy: global) | sign-in@other-org | allow
+create create_for_company (tenancy: global) | anonymous | deny
+create create_for_company (tenancy: global) | admin | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create_for_company (tenancy: global) | admin on the free plan | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create_for_company (tenancy: global) | api key of admin | if NOT UsingApiKey AND NOT {not is_nil(^actor([:__metadata__, :token_claims, "impersonator_id"]))}
+create create_for_company (tenancy: global) | sign-in | allow
+create create_for_company (tenancy: global) | sign-in@other-org | allow
+destroy destroy (tenancy: global) | anonymous | deny
+destroy destroy (tenancy: global) | user without a member | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+destroy destroy (tenancy: global) | admin on the free plan | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+destroy destroy (tenancy: global) | superuser | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+destroy destroy (tenancy: global) | sign-in | allow
+destroy destroy (tenancy: global) | user without a member@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | admin on the free plan@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | superuser@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | api key of admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+destroy destroy (tenancy: global) | sign-in@other-org | allow
+read list (tenancy: global) | anonymous | deny
+read list (tenancy: global) | user without a member | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read list (tenancy: global) | admin on the free plan | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read list (tenancy: global) | superuser | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read list (tenancy: global) | sign-in | allow
+read list (tenancy: global) | user without a member@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | admin on the free plan@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | superuser@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read list (tenancy: global) | sign-in@other-org | allow
+read read (tenancy: global) | anonymous | deny
+read read (tenancy: global) | user without a member | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read read (tenancy: global) | admin on the free plan | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read read (tenancy: global) | superuser | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read read (tenancy: global) | sign-in | allow
+read read (tenancy: global) | user without a member@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | admin on the free plan@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | superuser@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read read (tenancy: global) | sign-in@other-org | allow
+read sign_in (tenancy: global) | anonymous | deny
+read sign_in (tenancy: global) | user without a member | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read sign_in (tenancy: global) | admin on the free plan | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read sign_in (tenancy: global) | superuser | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of employee | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of sales_invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of invoicing | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of accountant | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of admin | if NOT UsingApiKey AND ({not is_nil(service_account_id)} OR {user_id == ^actor(:id)})
+read sign_in (tenancy: global) | sign-in | allow
+read sign_in (tenancy: global) | user without a member@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | admin on the free plan@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | superuser@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of employee@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of sales_invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of invoicing@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of accountant@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | api key of admin@other-org | if NOT UsingApiKey AND {user_id == ^actor(:id)}
+read sign_in (tenancy: global) | sign-in@other-org | allow
+update record_use (tenancy: global) | anonymous | deny
+update record_use (tenancy: global) | sign-in | allow
+update record_use (tenancy: global) | sign-in@other-org | allow

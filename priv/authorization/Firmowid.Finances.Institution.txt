@@ -1,0 +1,6 @@
+(domain) | authorize | by_default
+read for_country | anonymous | deny
+read for_country | admin | allow
+read for_country | admin on the free plan | allow
+read for_country | api key of admin | allow
+read for_country | system onboarding_connection | allow

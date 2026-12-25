@@ -1,0 +1,232 @@
+(domain) | authorize | by_default
+create create_category | anonymous | deny
+create create_category | accountant | allow
+create create_category | admin | allow
+create create_category | admin on the free plan | allow
+create create_category | api key of accountant | allow
+create create_category | api key of admin | allow
+create create_for_entry | anonymous | deny
+create create_for_entry | accountant | allow
+create create_for_entry | admin | allow
+create create_for_entry | admin on the free plan | allow
+create create_for_entry | api key of accountant | allow
+create create_for_entry | api key of admin | allow
+create create_for_project | anonymous | deny
+create create_for_project | accountant | allow
+create create_for_project | admin | allow
+create create_for_project | admin on the free plan | allow
+create create_for_project | api key of accountant | allow
+create create_for_project | api key of admin | allow
+create create_for_project | system project_tag_manager | allow
+create create_tag_definition | anonymous | deny
+create create_tag_definition | accountant | allow
+create create_tag_definition | admin | allow
+create create_tag_definition | admin on the free plan | allow
+create create_tag_definition | api key of accountant | allow
+create create_tag_definition | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+destroy destroy | system project_tag_manager | allow
+read list_tag_definitions | anonymous | allow
+read list_tag_definitions | system account_cleanup | deny
+read list_tag_definitions | system account_lookup | deny
+read list_tag_definitions | system actor_member_loader | deny
+read list_tag_definitions | system analysis_reader | deny
+read list_tag_definitions | system anonymous | deny
+read list_tag_definitions | system avatar_cleanup | deny
+read list_tag_definitions | system bank_sync | deny
+read list_tag_definitions | system billing | deny
+read list_tag_definitions | system billing_snapshotter | deny
+read list_tag_definitions | system blocked_sign_in | deny
+read list_tag_definitions | system company_lookup | deny
+read list_tag_definitions | system cost_invoice_processor | deny
+read list_tag_definitions | system cross_tenant_reader | deny
+read list_tag_definitions | system delegation_notifier | deny
+read list_tag_definitions | system document_blob_processor | deny
+read list_tag_definitions | system employment_contract_notifier | deny
+read list_tag_definitions | system exchange_rate_cache | deny
+read list_tag_definitions | system guidance_mailer | deny
+read list_tag_definitions | system hours_record_change_notifier | deny
+read list_tag_definitions | system invoice_matcher | deny
+read list_tag_definitions | system item_suggester | deny
+read list_tag_definitions | system ksef_digest | deny
+read list_tag_definitions | system ksef_session | deny
+read list_tag_definitions | system leave_notifier | deny
+read list_tag_definitions | system onboarding_connection | deny
+read list_tag_definitions | system onboarding_draft_expunger | deny
+read list_tag_definitions | system onboarding_link | deny
+read list_tag_definitions | system onboarding_tracker | deny
+read list_tag_definitions | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list_tag_definitions | system organization_join | deny
+read list_tag_definitions | system payout_recognizer | deny
+read list_tag_definitions | system plan_limits | deny
+read list_tag_definitions | system presence_reader | deny
+read list_tag_definitions | system project_tag_manager | deny
+read list_tag_definitions | system sales_invoice_processor | deny
+read list_tag_definitions | system session_auto_stopper | deny
+read list_tag_definitions | system sign_in_recorder | deny
+read list_tag_definitions | system stripe_invoicing | deny
+read list_tag_definitions | system support_access_recorder | deny
+read list_tag_definitions | system support_request | deny
+read list_tag_definitions | system tax_forecaster | deny
+read list_tag_definitions | system vat_id_checker | deny
+read list_tag_definitions | system website_finder | deny
+read list_tag_definitions | system wizard_state_expunger | deny
+read list_tag_definitions | system account_cleanup@other-org | deny
+read list_tag_definitions | system account_lookup@other-org | deny
+read list_tag_definitions | system actor_member_loader@other-org | deny
+read list_tag_definitions | system analysis_classifier@other-org | deny
+read list_tag_definitions | system analysis_reader@other-org | deny
+read list_tag_definitions | system anonymous@other-org | deny
+read list_tag_definitions | system avatar_cleanup@other-org | deny
+read list_tag_definitions | system bank_sync@other-org | deny
+read list_tag_definitions | system billing@other-org | deny
+read list_tag_definitions | system billing_snapshotter@other-org | deny
+read list_tag_definitions | system blocked_sign_in@other-org | deny
+read list_tag_definitions | system company_lookup@other-org | deny
+read list_tag_definitions | system cost_invoice_processor@other-org | deny
+read list_tag_definitions | system cross_tenant_reader@other-org | deny
+read list_tag_definitions | system delegation_notifier@other-org | deny
+read list_tag_definitions | system document_blob_processor@other-org | deny
+read list_tag_definitions | system employment_contract_notifier@other-org | deny
+read list_tag_definitions | system exchange_rate_cache@other-org | deny
+read list_tag_definitions | system guidance_mailer@other-org | deny
+read list_tag_definitions | system hours_record_change_notifier@other-org | deny
+read list_tag_definitions | system invoice_matcher@other-org | deny
+read list_tag_definitions | system item_suggester@other-org | deny
+read list_tag_definitions | system ksef_digest@other-org | deny
+read list_tag_definitions | system ksef_session@other-org | deny
+read list_tag_definitions | system leave_notifier@other-org | deny
+read list_tag_definitions | system onboarding_connection@other-org | deny
+read list_tag_definitions | system onboarding_draft_expunger@other-org | deny
+read list_tag_definitions | system onboarding_link@other-org | deny
+read list_tag_definitions | system onboarding_tracker@other-org | deny
+read list_tag_definitions | system organization_cleanup@other-org | deny
+read list_tag_definitions | system organization_join@other-org | deny
+read list_tag_definitions | system payout_recognizer@other-org | deny
+read list_tag_definitions | system plan_limits@other-org | deny
+read list_tag_definitions | system presence_reader@other-org | deny
+read list_tag_definitions | system project_tag_manager@other-org | deny
+read list_tag_definitions | system sales_invoice_processor@other-org | deny
+read list_tag_definitions | system session_auto_stopper@other-org | deny
+read list_tag_definitions | system sign_in_recorder@other-org | deny
+read list_tag_definitions | system stripe_invoicing@other-org | deny
+read list_tag_definitions | system support_access_recorder@other-org | deny
+read list_tag_definitions | system support_request@other-org | deny
+read list_tag_definitions | system tax_forecaster@other-org | deny
+read list_tag_definitions | system vat_id_checker@other-org | deny
+read list_tag_definitions | system website_finder@other-org | deny
+read list_tag_definitions | system wizard_state_expunger@other-org | deny
+read read | anonymous | allow
+read read | system account_cleanup | deny
+read read | system account_lookup | deny
+read read | system actor_member_loader | deny
+read read | system analysis_reader | deny
+read read | system anonymous | deny
+read read | system avatar_cleanup | deny
+read read | system bank_sync | deny
+read read | system billing | deny
+read read | system billing_snapshotter | deny
+read read | system blocked_sign_in | deny
+read read | system company_lookup | deny
+read read | system cost_invoice_processor | deny
+read read | system cross_tenant_reader | deny
+read read | system delegation_notifier | deny
+read read | system document_blob_processor | deny
+read read | system employment_contract_notifier | deny
+read read | system exchange_rate_cache | deny
+read read | system guidance_mailer | deny
+read read | system hours_record_change_notifier | deny
+read read | system invoice_matcher | deny
+read read | system item_suggester | deny
+read read | system ksef_digest | deny
+read read | system ksef_session | deny
+read read | system leave_notifier | deny
+read read | system onboarding_connection | deny
+read read | system onboarding_draft_expunger | deny
+read read | system onboarding_link | deny
+read read | system onboarding_tracker | deny
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | system organization_join | deny
+read read | system payout_recognizer | deny
+read read | system plan_limits | deny
+read read | system presence_reader | deny
+read read | system sales_invoice_processor | deny
+read read | system session_auto_stopper | deny
+read read | system sign_in_recorder | deny
+read read | system stripe_invoicing | deny
+read read | system support_access_recorder | deny
+read read | system support_request | deny
+read read | system tax_forecaster | deny
+read read | system vat_id_checker | deny
+read read | system website_finder | deny
+read read | system wizard_state_expunger | deny
+read read | system account_cleanup@other-org | deny
+read read | system account_lookup@other-org | deny
+read read | system actor_member_loader@other-org | deny
+read read | system analysis_classifier@other-org | deny
+read read | system analysis_reader@other-org | deny
+read read | system anonymous@other-org | deny
+read read | system avatar_cleanup@other-org | deny
+read read | system bank_sync@other-org | deny
+read read | system billing@other-org | deny
+read read | system billing_snapshotter@other-org | deny
+read read | system blocked_sign_in@other-org | deny
+read read | system company_lookup@other-org | deny
+read read | system cost_invoice_processor@other-org | deny
+read read | system cross_tenant_reader@other-org | deny
+read read | system delegation_notifier@other-org | deny
+read read | system document_blob_processor@other-org | deny
+read read | system employment_contract_notifier@other-org | deny
+read read | system exchange_rate_cache@other-org | deny
+read read | system guidance_mailer@other-org | deny
+read read | system hours_record_change_notifier@other-org | deny
+read read | system invoice_matcher@other-org | deny
+read read | system item_suggester@other-org | deny
+read read | system ksef_digest@other-org | deny
+read read | system ksef_session@other-org | deny
+read read | system leave_notifier@other-org | deny
+read read | system onboarding_connection@other-org | deny
+read read | system onboarding_draft_expunger@other-org | deny
+read read | system onboarding_link@other-org | deny
+read read | system onboarding_tracker@other-org | deny
+read read | system organization_cleanup@other-org | deny
+read read | system organization_join@other-org | deny
+read read | system payout_recognizer@other-org | deny
+read read | system plan_limits@other-org | deny
+read read | system presence_reader@other-org | deny
+read read | system project_tag_manager@other-org | deny
+read read | system sales_invoice_processor@other-org | deny
+read read | system session_auto_stopper@other-org | deny
+read read | system sign_in_recorder@other-org | deny
+read read | system stripe_invoicing@other-org | deny
+read read | system support_access_recorder@other-org | deny
+read read | system support_request@other-org | deny
+read read | system tax_forecaster@other-org | deny
+read read | system vat_id_checker@other-org | deny
+read read | system website_finder@other-org | deny
+read read | system wizard_state_expunger@other-org | deny
+update rename | anonymous | deny
+update rename | accountant | allow
+update rename | admin | allow
+update rename | admin on the free plan | allow
+update rename | api key of accountant | allow
+update rename | api key of admin | allow
+update set_overhead | anonymous | deny
+update set_overhead | accountant | allow
+update set_overhead | admin | allow
+update set_overhead | admin on the free plan | allow
+update set_overhead | api key of accountant | allow
+update set_overhead | api key of admin | allow
+update update_tag_definition | anonymous | deny
+update update_tag_definition | accountant | allow
+update update_tag_definition | admin | allow
+update update_tag_definition | admin on the free plan | allow
+update update_tag_definition | api key of accountant | allow
+update update_tag_definition | api key of admin | allow
+update update_tag_definition | system project_tag_manager | allow

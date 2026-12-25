@@ -1,0 +1,469 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read get | anonymous | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]}
+read get | employee | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | sales_invoicing | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | invoicing | allow
+read get | accountant | allow
+read get | admin | allow
+read get | admin on the free plan | allow
+read get | api key of invoicing | allow
+read get | api key of accountant | allow
+read get | api key of admin | allow
+read get | system account_cleanup | deny
+read get | system account_lookup | deny
+read get | system actor_member_loader | deny
+read get | system analysis_classifier | deny
+read get | system analysis_reader | deny
+read get | system anonymous | deny
+read get | system avatar_cleanup | deny
+read get | system bank_sync | deny
+read get | system billing | deny
+read get | system billing_snapshotter | deny
+read get | system blocked_sign_in | deny
+read get | system company_lookup | deny
+read get | system cost_invoice_processor | deny
+read get | system cross_tenant_reader | deny
+read get | system delegation_notifier | deny
+read get | system document_blob_processor | deny
+read get | system employment_contract_notifier | deny
+read get | system exchange_rate_cache | deny
+read get | system guidance_mailer | deny
+read get | system hours_record_change_notifier | deny
+read get | system invoice_matcher | deny
+read get | system item_suggester | deny
+read get | system ksef_digest | deny
+read get | system ksef_session | deny
+read get | system leave_notifier | deny
+read get | system onboarding_connection | deny
+read get | system onboarding_draft_expunger | deny
+read get | system onboarding_link | deny
+read get | system onboarding_tracker | deny
+read get | system organization_cleanup | deny
+read get | system organization_join | deny
+read get | system payout_recognizer | deny
+read get | system plan_limits | deny
+read get | system presence_reader | deny
+read get | system project_tag_manager | deny
+read get | system sales_invoice_processor | deny
+read get | system session_auto_stopper | deny
+read get | system sign_in_recorder | deny
+read get | system stripe_invoicing | deny
+read get | system support_access_recorder | deny
+read get | system support_request | deny
+read get | system tax_forecaster | deny
+read get | system vat_id_checker | deny
+read get | system website_finder | deny
+read get | system wizard_state_expunger | deny
+read get | employee@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | sales_invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | accountant@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | admin@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | admin on the free plan@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read get | system account_cleanup@other-org | deny
+read get | system account_lookup@other-org | deny
+read get | system actor_member_loader@other-org | deny
+read get | system analysis_classifier@other-org | deny
+read get | system analysis_reader@other-org | deny
+read get | system anonymous@other-org | deny
+read get | system avatar_cleanup@other-org | deny
+read get | system bank_sync@other-org | deny
+read get | system billing@other-org | deny
+read get | system billing_snapshotter@other-org | deny
+read get | system blocked_sign_in@other-org | deny
+read get | system company_lookup@other-org | deny
+read get | system cost_invoice_processor@other-org | deny
+read get | system cross_tenant_reader@other-org | deny
+read get | system delegation_notifier@other-org | deny
+read get | system document_blob_processor@other-org | deny
+read get | system employment_contract_notifier@other-org | deny
+read get | system exchange_rate_cache@other-org | deny
+read get | system guidance_mailer@other-org | deny
+read get | system hours_record_change_notifier@other-org | deny
+read get | system invoice_matcher@other-org | deny
+read get | system item_suggester@other-org | deny
+read get | system ksef_digest@other-org | deny
+read get | system ksef_session@other-org | deny
+read get | system leave_notifier@other-org | deny
+read get | system onboarding_connection@other-org | deny
+read get | system onboarding_draft_expunger@other-org | deny
+read get | system onboarding_link@other-org | deny
+read get | system onboarding_tracker@other-org | deny
+read get | system organization_cleanup@other-org | deny
+read get | system organization_join@other-org | deny
+read get | system payout_recognizer@other-org | deny
+read get | system plan_limits@other-org | deny
+read get | system presence_reader@other-org | deny
+read get | system project_tag_manager@other-org | deny
+read get | system sales_invoice_processor@other-org | deny
+read get | system session_auto_stopper@other-org | deny
+read get | system sign_in_recorder@other-org | deny
+read get | system stripe_invoicing@other-org | deny
+read get | system support_access_recorder@other-org | deny
+read get | system support_request@other-org | deny
+read get | system tax_forecaster@other-org | deny
+read get | system vat_id_checker@other-org | deny
+read get | system website_finder@other-org | deny
+read get | system wizard_state_expunger@other-org | deny
+read list | anonymous | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]}
+read list | employee | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | sales_invoicing | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system account_cleanup | deny
+read list | system account_lookup | deny
+read list | system actor_member_loader | deny
+read list | system analysis_classifier | allow
+read list | system analysis_reader | deny
+read list | system anonymous | deny
+read list | system avatar_cleanup | deny
+read list | system bank_sync | deny
+read list | system billing | deny
+read list | system billing_snapshotter | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system blocked_sign_in | deny
+read list | system company_lookup | deny
+read list | system cost_invoice_processor | deny
+read list | system cross_tenant_reader | deny
+read list | system delegation_notifier | deny
+read list | system document_blob_processor | deny
+read list | system employment_contract_notifier | deny
+read list | system exchange_rate_cache | deny
+read list | system guidance_mailer | deny
+read list | system hours_record_change_notifier | deny
+read list | system invoice_matcher | deny
+read list | system item_suggester | deny
+read list | system ksef_digest | deny
+read list | system ksef_session | deny
+read list | system leave_notifier | deny
+read list | system onboarding_connection | deny
+read list | system onboarding_draft_expunger | deny
+read list | system onboarding_link | deny
+read list | system onboarding_tracker | deny
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system organization_join | deny
+read list | system payout_recognizer | deny
+read list | system plan_limits | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system presence_reader | deny
+read list | system project_tag_manager | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system sales_invoice_processor | deny
+read list | system session_auto_stopper | deny
+read list | system sign_in_recorder | deny
+read list | system stripe_invoicing | deny
+read list | system support_access_recorder | deny
+read list | system support_request | deny
+read list | system tax_forecaster | deny
+read list | system vat_id_checker | deny
+read list | system website_finder | deny
+read list | system wizard_state_expunger | deny
+read list | employee@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | sales_invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | accountant@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | admin@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | admin on the free plan@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list | system account_cleanup@other-org | deny
+read list | system account_lookup@other-org | deny
+read list | system actor_member_loader@other-org | deny
+read list | system analysis_classifier@other-org | deny
+read list | system analysis_reader@other-org | deny
+read list | system anonymous@other-org | deny
+read list | system avatar_cleanup@other-org | deny
+read list | system bank_sync@other-org | deny
+read list | system billing@other-org | deny
+read list | system billing_snapshotter@other-org | deny
+read list | system blocked_sign_in@other-org | deny
+read list | system company_lookup@other-org | deny
+read list | system cost_invoice_processor@other-org | deny
+read list | system cross_tenant_reader@other-org | deny
+read list | system delegation_notifier@other-org | deny
+read list | system document_blob_processor@other-org | deny
+read list | system employment_contract_notifier@other-org | deny
+read list | system exchange_rate_cache@other-org | deny
+read list | system guidance_mailer@other-org | deny
+read list | system hours_record_change_notifier@other-org | deny
+read list | system invoice_matcher@other-org | deny
+read list | system item_suggester@other-org | deny
+read list | system ksef_digest@other-org | deny
+read list | system ksef_session@other-org | deny
+read list | system leave_notifier@other-org | deny
+read list | system onboarding_connection@other-org | deny
+read list | system onboarding_draft_expunger@other-org | deny
+read list | system onboarding_link@other-org | deny
+read list | system onboarding_tracker@other-org | deny
+read list | system organization_cleanup@other-org | deny
+read list | system organization_join@other-org | deny
+read list | system payout_recognizer@other-org | deny
+read list | system plan_limits@other-org | deny
+read list | system presence_reader@other-org | deny
+read list | system project_tag_manager@other-org | deny
+read list | system sales_invoice_processor@other-org | deny
+read list | system session_auto_stopper@other-org | deny
+read list | system sign_in_recorder@other-org | deny
+read list | system stripe_invoicing@other-org | deny
+read list | system support_access_recorder@other-org | deny
+read list | system support_request@other-org | deny
+read list | system tax_forecaster@other-org | deny
+read list | system vat_id_checker@other-org | deny
+read list | system website_finder@other-org | deny
+read list | system wizard_state_expunger@other-org | deny
+read list_current_user | anonymous | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]}
+read list_current_user | employee | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | sales_invoicing | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | invoicing | allow
+read list_current_user | accountant | allow
+read list_current_user | admin | allow
+read list_current_user | admin on the free plan | allow
+read list_current_user | api key of invoicing | allow
+read list_current_user | api key of accountant | allow
+read list_current_user | api key of admin | allow
+read list_current_user | system account_cleanup | deny
+read list_current_user | system account_lookup | deny
+read list_current_user | system actor_member_loader | deny
+read list_current_user | system analysis_classifier | deny
+read list_current_user | system analysis_reader | deny
+read list_current_user | system anonymous | deny
+read list_current_user | system avatar_cleanup | deny
+read list_current_user | system bank_sync | deny
+read list_current_user | system billing | deny
+read list_current_user | system billing_snapshotter | deny
+read list_current_user | system blocked_sign_in | deny
+read list_current_user | system company_lookup | deny
+read list_current_user | system cost_invoice_processor | deny
+read list_current_user | system cross_tenant_reader | deny
+read list_current_user | system delegation_notifier | deny
+read list_current_user | system document_blob_processor | deny
+read list_current_user | system employment_contract_notifier | deny
+read list_current_user | system exchange_rate_cache | deny
+read list_current_user | system guidance_mailer | deny
+read list_current_user | system hours_record_change_notifier | deny
+read list_current_user | system invoice_matcher | deny
+read list_current_user | system item_suggester | deny
+read list_current_user | system ksef_digest | deny
+read list_current_user | system ksef_session | deny
+read list_current_user | system leave_notifier | deny
+read list_current_user | system onboarding_connection | deny
+read list_current_user | system onboarding_draft_expunger | deny
+read list_current_user | system onboarding_link | deny
+read list_current_user | system onboarding_tracker | deny
+read list_current_user | system organization_cleanup | deny
+read list_current_user | system organization_join | deny
+read list_current_user | system payout_recognizer | deny
+read list_current_user | system plan_limits | deny
+read list_current_user | system presence_reader | deny
+read list_current_user | system project_tag_manager | deny
+read list_current_user | system sales_invoice_processor | deny
+read list_current_user | system session_auto_stopper | deny
+read list_current_user | system sign_in_recorder | deny
+read list_current_user | system stripe_invoicing | deny
+read list_current_user | system support_access_recorder | deny
+read list_current_user | system support_request | deny
+read list_current_user | system tax_forecaster | deny
+read list_current_user | system vat_id_checker | deny
+read list_current_user | system website_finder | deny
+read list_current_user | system wizard_state_expunger | deny
+read list_current_user | employee@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | sales_invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | accountant@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | admin@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | admin on the free plan@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read list_current_user | system account_cleanup@other-org | deny
+read list_current_user | system account_lookup@other-org | deny
+read list_current_user | system actor_member_loader@other-org | deny
+read list_current_user | system analysis_classifier@other-org | deny
+read list_current_user | system analysis_reader@other-org | deny
+read list_current_user | system anonymous@other-org | deny
+read list_current_user | system avatar_cleanup@other-org | deny
+read list_current_user | system bank_sync@other-org | deny
+read list_current_user | system billing@other-org | deny
+read list_current_user | system billing_snapshotter@other-org | deny
+read list_current_user | system blocked_sign_in@other-org | deny
+read list_current_user | system company_lookup@other-org | deny
+read list_current_user | system cost_invoice_processor@other-org | deny
+read list_current_user | system cross_tenant_reader@other-org | deny
+read list_current_user | system delegation_notifier@other-org | deny
+read list_current_user | system document_blob_processor@other-org | deny
+read list_current_user | system employment_contract_notifier@other-org | deny
+read list_current_user | system exchange_rate_cache@other-org | deny
+read list_current_user | system guidance_mailer@other-org | deny
+read list_current_user | system hours_record_change_notifier@other-org | deny
+read list_current_user | system invoice_matcher@other-org | deny
+read list_current_user | system item_suggester@other-org | deny
+read list_current_user | system ksef_digest@other-org | deny
+read list_current_user | system ksef_session@other-org | deny
+read list_current_user | system leave_notifier@other-org | deny
+read list_current_user | system onboarding_connection@other-org | deny
+read list_current_user | system onboarding_draft_expunger@other-org | deny
+read list_current_user | system onboarding_link@other-org | deny
+read list_current_user | system onboarding_tracker@other-org | deny
+read list_current_user | system organization_cleanup@other-org | deny
+read list_current_user | system organization_join@other-org | deny
+read list_current_user | system payout_recognizer@other-org | deny
+read list_current_user | system plan_limits@other-org | deny
+read list_current_user | system presence_reader@other-org | deny
+read list_current_user | system project_tag_manager@other-org | deny
+read list_current_user | system sales_invoice_processor@other-org | deny
+read list_current_user | system session_auto_stopper@other-org | deny
+read list_current_user | system sign_in_recorder@other-org | deny
+read list_current_user | system stripe_invoicing@other-org | deny
+read list_current_user | system support_access_recorder@other-org | deny
+read list_current_user | system support_request@other-org | deny
+read list_current_user | system tax_forecaster@other-org | deny
+read list_current_user | system vat_id_checker@other-org | deny
+read list_current_user | system website_finder@other-org | deny
+read list_current_user | system wizard_state_expunger@other-org | deny
+read read | anonymous | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]}
+read read | employee | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | sales_invoicing | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system account_cleanup | deny
+read read | system account_lookup | deny
+read read | system actor_member_loader | deny
+read read | system analysis_classifier | deny
+read read | system analysis_reader | deny
+read read | system anonymous | deny
+read read | system avatar_cleanup | deny
+read read | system bank_sync | deny
+read read | system billing | deny
+read read | system billing_snapshotter | deny
+read read | system blocked_sign_in | deny
+read read | system company_lookup | deny
+read read | system cost_invoice_processor | deny
+read read | system cross_tenant_reader | deny
+read read | system delegation_notifier | deny
+read read | system document_blob_processor | deny
+read read | system employment_contract_notifier | deny
+read read | system exchange_rate_cache | deny
+read read | system guidance_mailer | deny
+read read | system hours_record_change_notifier | deny
+read read | system invoice_matcher | deny
+read read | system item_suggester | deny
+read read | system ksef_digest | deny
+read read | system ksef_session | deny
+read read | system leave_notifier | deny
+read read | system onboarding_connection | deny
+read read | system onboarding_draft_expunger | deny
+read read | system onboarding_link | deny
+read read | system onboarding_tracker | deny
+read read | system organization_cleanup | deny
+read read | system organization_join | deny
+read read | system payout_recognizer | deny
+read read | system plan_limits | deny
+read read | system presence_reader | deny
+read read | system project_tag_manager | deny
+read read | system sales_invoice_processor | deny
+read read | system session_auto_stopper | deny
+read read | system sign_in_recorder | deny
+read read | system stripe_invoicing | deny
+read read | system support_access_recorder | deny
+read read | system support_request | deny
+read read | system tax_forecaster | deny
+read read | system vat_id_checker | deny
+read read | system website_finder | deny
+read read | system wizard_state_expunger | deny
+read read | employee@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | sales_invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | invoicing@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | accountant@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | admin@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | admin on the free plan@other-org | if AccessingFrom{[source: Firmowid.Timetracker.Session, relationship: :project]} OR {exists(project_users, member_id == ^actor([:member, :id]))}
+read read | system account_cleanup@other-org | deny
+read read | system account_lookup@other-org | deny
+read read | system actor_member_loader@other-org | deny
+read read | system analysis_classifier@other-org | deny
+read read | system analysis_reader@other-org | deny
+read read | system anonymous@other-org | deny
+read read | system avatar_cleanup@other-org | deny
+read read | system bank_sync@other-org | deny
+read read | system billing@other-org | deny
+read read | system billing_snapshotter@other-org | deny
+read read | system blocked_sign_in@other-org | deny
+read read | system company_lookup@other-org | deny
+read read | system cost_invoice_processor@other-org | deny
+read read | system cross_tenant_reader@other-org | deny
+read read | system delegation_notifier@other-org | deny
+read read | system document_blob_processor@other-org | deny
+read read | system employment_contract_notifier@other-org | deny
+read read | system exchange_rate_cache@other-org | deny
+read read | system guidance_mailer@other-org | deny
+read read | system hours_record_change_notifier@other-org | deny
+read read | system invoice_matcher@other-org | deny
+read read | system item_suggester@other-org | deny
+read read | system ksef_digest@other-org | deny
+read read | system ksef_session@other-org | deny
+read read | system leave_notifier@other-org | deny
+read read | system onboarding_connection@other-org | deny
+read read | system onboarding_draft_expunger@other-org | deny
+read read | system onboarding_link@other-org | deny
+read read | system onboarding_tracker@other-org | deny
+read read | system organization_cleanup@other-org | deny
+read read | system organization_join@other-org | deny
+read read | system payout_recognizer@other-org | deny
+read read | system plan_limits@other-org | deny
+read read | system presence_reader@other-org | deny
+read read | system project_tag_manager@other-org | deny
+read read | system sales_invoice_processor@other-org | deny
+read read | system session_auto_stopper@other-org | deny
+read read | system sign_in_recorder@other-org | deny
+read read | system stripe_invoicing@other-org | deny
+read read | system support_access_recorder@other-org | deny
+read read | system support_request@other-org | deny
+read read | system tax_forecaster@other-org | deny
+read read | system vat_id_checker@other-org | deny
+read read | system website_finder@other-org | deny
+read read | system wizard_state_expunger@other-org | deny
+update add_members | anonymous | deny
+update add_members | admin | allow
+update add_members | admin on the free plan | allow
+update add_members | api key of admin | allow
+update archive | anonymous | deny
+update archive | admin | allow
+update archive | admin on the free plan | allow
+update archive | api key of admin | allow
+update edit | anonymous | deny
+update edit | admin | allow
+update edit | admin on the free plan | allow
+update edit | api key of admin | allow
+update link_tag | anonymous | deny
+update link_tag | admin | allow
+update link_tag | admin on the free plan | allow
+update link_tag | api key of admin | allow
+update link_tag | system project_tag_manager | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+update remove_members | anonymous | deny
+update remove_members | admin | allow
+update remove_members | admin on the free plan | allow
+update remove_members | api key of admin | allow
+update suspend_by_plan | anonymous | deny
+update suspend_by_plan | admin | allow
+update suspend_by_plan | admin on the free plan | allow
+update suspend_by_plan | api key of admin | allow
+update suspend_by_plan | system plan_limits | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+update unarchive | anonymous | deny
+update unarchive | admin | allow
+update unarchive | admin on the free plan | allow
+update unarchive | api key of admin | allow
+update unarchive | system plan_limits | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+update update | anonymous | deny
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow

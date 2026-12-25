@@ -665,6 +665,28 @@ jobs:
           git diff --exit-code assets/css/primitives.css || (echo "::error::assets/css/primitives.css is stale: run mix compile and commit it" && exit 1)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
+      # Who may do what, read from the compiled resources. A pull request that changes it carries the
+      # changed lines in priv/authorization, where a reviewer sees them.
+      - name: Check the authorization table is current
+        env:
+          KSEF_ENV: test
+          MCP_RESOURCE_URL: http://localhost:4002/mcp
+        run: |
+          # config/runtime.exs asks for these; the application does not start here.
+          secret_key_base=$(openssl rand -base64 48)
+          cloak_vault_key=$(openssl rand -base64 32)
+          oauth2_signing_secret=$(openssl rand -base64 48)
+          export SECRET_KEY_BASE=$secret_key_base CLOAK_VAULT_KEY=$cloak_vault_key OAUTH2_SIGNING_SECRET=$oauth2_signing_secret
+          mix run --no-start --no-compile scripts/authorization_table.exs
+          if [ -n "$(git status --porcelain -- priv/authorization)" ]; then
+            git add --intent-to-add -- priv/authorization
+            git --no-pager diff HEAD -- priv/authorization > "$RUNNER_TEMP/authorization.diff"
+            head -n 300 "$RUNNER_TEMP/authorization.diff"
+            echo "::error::This change alters who may do what, and priv/authorization does not show it. Read the diff above line by line. If you meant every line, run MIX_ENV=test mix run --no-start scripts/authorization_table.exs, commit the files and name the change in the pull request; otherwise fix the policy."
+            exit 1
+          fi
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+
       - name: Check Credo
         run: mix credo --strict
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

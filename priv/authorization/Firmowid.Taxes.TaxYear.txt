@@ -1,0 +1,33 @@
+(domain) | authorize | by_default
+action forecast | anonymous | deny
+action forecast | admin | allow
+action forecast | admin on the free plan | allow
+action forecast | api key of admin | allow
+action forecast | system tax_forecaster | allow
+action save_forecasts | anonymous | deny
+action save_forecasts | oban trigger | allow
+action save_forecasts | system tax_forecaster | allow
+action save_forecasts | oban trigger@other-org | allow
+action suggest_settings | anonymous | deny
+action suggest_settings | admin | allow
+action suggest_settings | admin on the free plan | allow
+action suggest_settings | api key of admin | allow
+action suggest_settings | system tax_forecaster | allow
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+read list | anonymous | deny
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system tax_forecaster | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system tax_forecaster | allow
+update update | anonymous | deny
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow

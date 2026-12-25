@@ -1,0 +1,30 @@
+(domain) | authorize | by_default
+action replay | anonymous | deny
+action replay | admin | allow
+action replay | admin on the free plan | allow
+action replay | api key of admin | allow
+create create | anonymous | deny
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+read latest_successful_sync | anonymous | deny
+read latest_successful_sync | admin | allow
+read latest_successful_sync | admin on the free plan | allow
+read latest_successful_sync | api key of admin | allow
+read latest_successful_sync | system bank_sync | allow
+read list | anonymous | deny
+read list | invoicing | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read list | accountant | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read list | api key of accountant | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read list | api key of admin | allow
+read read | anonymous | deny
+read read | invoicing | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read read | accountant | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read read | api key of accountant | if {(resource in [Firmowid.Invoicing.CostInvoice, Firmowid.Invoicing.SalesInvoice]) and (action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions])}
+read read | api key of admin | allow

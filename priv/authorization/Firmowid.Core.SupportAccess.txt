@@ -1,0 +1,13 @@
+(domain) | authorize | by_default
+create record | anonymous | deny
+create record | superuser | allow
+create record | superuser@other-org | allow
+read list | anonymous | deny
+read list | superuser | allow
+read list | superuser@other-org | allow
+read read | anonymous | deny
+read read | superuser | allow
+read read | system support_access_recorder | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | superuser@other-org | allow
+update end_access | anonymous | deny
+update end_access | system support_access_recorder | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}

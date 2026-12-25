@@ -260,6 +260,13 @@ are hand-written Ecto migrations. A migration that exists only on the current
 unmerged branch is edited or regenerated in place; do not stack a corrective
 migration on top of it.
 
+## Authorization table
+
+`priv/authorization` lists who may run each action. After changing a policy, a check, a role or an
+action, run `MIX_ENV=test mix run --no-start scripts/authorization_table.exs`, read the diff, commit
+it, and name every actor that gained or lost something in the PR. A line you did not intend is a
+bug in the policy: fix it, never commit it to make CI green. Resolve conflicts by rerunning.
+
 ## Code Quality Verification
 
 Before pushing, run `mix check`; it checks only what the change touches,

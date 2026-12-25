@@ -1,0 +1,550 @@
+(domain) | authorize | by_default
+action by_share_token | anonymous | deny
+action by_share_token | accountant | allow
+action by_share_token | admin | allow
+action by_share_token | admin on the free plan | allow
+action by_share_token | api key of accountant | allow
+action by_share_token | api key of admin | allow
+action by_share_token | system anonymous | allow
+action cancel | anonymous | deny
+action cancel | accountant | allow
+action cancel | admin | allow
+action cancel | admin on the free plan | allow
+action cancel | api key of accountant | allow
+action cancel | api key of admin | allow
+action copy_to_draft | anonymous | deny
+action copy_to_draft | sales_invoicing | allow
+action copy_to_draft | accountant | allow
+action copy_to_draft | admin | allow
+action copy_to_draft | admin on the free plan | allow
+action copy_to_draft | api key of sales_invoicing | allow
+action copy_to_draft | api key of accountant | allow
+action copy_to_draft | api key of admin | allow
+action create_client_link | anonymous | deny
+action create_client_link | sales_invoicing | allow
+action create_client_link | accountant | allow
+action create_client_link | admin | allow
+action create_client_link | admin on the free plan | allow
+action create_client_link | api key of sales_invoicing | allow
+action create_client_link | api key of accountant | allow
+action create_client_link | api key of admin | allow
+action dispatch_ksef_confirmation | anonymous | if SignalIn{[signal_module: Firmowid.Invoicing.Signals, signal: :sales_invoice_confirmed_in_ksef]}
+action dispatch_ksef_confirmation | sales_invoicing | deny
+action dispatch_ksef_confirmation | invoicing | deny
+action dispatch_ksef_confirmation | api key of sales_invoicing | deny
+action dispatch_ksef_confirmation | api key of invoicing | deny
+action dispatch_ksef_confirmation | system analysis_classifier | deny
+action dispatch_ksef_confirmation | system analysis_reader | deny
+action dispatch_ksef_confirmation | system anonymous | deny
+action dispatch_ksef_confirmation | system invoice_matcher | deny
+action dispatch_ksef_confirmation | system item_suggester | deny
+action dispatch_ksef_confirmation | system ksef_session | deny
+action dispatch_ksef_confirmation | system sales_invoice_processor | deny
+action dispatch_ksef_confirmation | system tax_forecaster | deny
+action dispatch_overdue_sales_invoice_reminders | anonymous | deny
+action dispatch_overdue_sales_invoice_reminders | oban trigger | allow
+action dispatch_overdue_sales_invoice_reminders | system sales_invoice_processor | allow
+action dispatch_overdue_sales_invoice_reminders | oban trigger@other-org | allow
+action get_next_number | anonymous | deny
+action get_next_number | sales_invoicing | allow
+action get_next_number | accountant | allow
+action get_next_number | admin | allow
+action get_next_number | admin on the free plan | allow
+action get_next_number | api key of sales_invoicing | allow
+action get_next_number | api key of accountant | allow
+action get_next_number | api key of admin | allow
+action get_next_number | system sales_invoice_processor | allow
+action issue_from_api | anonymous | deny
+action issue_from_api | sales_invoicing | allow
+action issue_from_api | accountant | allow
+action issue_from_api | admin | allow
+action issue_from_api | admin on the free plan | allow
+action issue_from_api | api key of sales_invoicing | allow
+action issue_from_api | api key of accountant | allow
+action issue_from_api | api key of admin | allow
+action match_pending_invoices | anonymous | if SignalIn{[signal_module: Firmowid.Finances.Signals, signal: :bank_account_synced]}
+action match_pending_invoices | sales_invoicing | deny
+action match_pending_invoices | invoicing | deny
+action match_pending_invoices | api key of sales_invoicing | deny
+action match_pending_invoices | api key of invoicing | deny
+action match_pending_invoices | system analysis_classifier | deny
+action match_pending_invoices | system analysis_reader | deny
+action match_pending_invoices | system anonymous | deny
+action match_pending_invoices | system invoice_matcher | deny
+action match_pending_invoices | system item_suggester | deny
+action match_pending_invoices | system ksef_session | deny
+action match_pending_invoices | system sales_invoice_processor | deny
+action match_pending_invoices | system tax_forecaster | deny
+action preview_correction | anonymous | deny
+action preview_correction | accountant | allow
+action preview_correction | admin | allow
+action preview_correction | admin on the free plan | allow
+action preview_correction | api key of accountant | allow
+action preview_correction | api key of admin | allow
+action preview_invoice | anonymous | deny
+action preview_invoice | sales_invoicing | allow
+action preview_invoice | accountant | allow
+action preview_invoice | admin | allow
+action preview_invoice | admin on the free plan | allow
+action preview_invoice | api key of sales_invoicing | allow
+action preview_invoice | api key of accountant | allow
+action preview_invoice | api key of admin | allow
+action revoke_client_link | anonymous | deny
+action revoke_client_link | sales_invoicing | allow
+action revoke_client_link | accountant | allow
+action revoke_client_link | admin | allow
+action revoke_client_link | admin on the free plan | allow
+action revoke_client_link | api key of sales_invoicing | allow
+action revoke_client_link | api key of accountant | allow
+action revoke_client_link | api key of admin | allow
+action send_email | anonymous | deny
+action send_email | sales_invoicing | allow
+action send_email | accountant | allow
+action send_email | admin | allow
+action send_email | admin on the free plan | allow
+action send_email | api key of sales_invoicing | allow
+action send_email | api key of accountant | allow
+action send_email | api key of admin | allow
+action transaction_suggestions | anonymous | deny
+action transaction_suggestions | invoicing | allow
+action transaction_suggestions | accountant | allow
+action transaction_suggestions | admin | allow
+action transaction_suggestions | admin on the free plan | allow
+action transaction_suggestions | api key of invoicing | allow
+action transaction_suggestions | api key of accountant | allow
+action transaction_suggestions | api key of admin | allow
+action validate_number | anonymous | deny
+action validate_number | sales_invoicing | allow
+action validate_number | accountant | allow
+action validate_number | admin | allow
+action validate_number | admin on the free plan | allow
+action validate_number | api key of sales_invoicing | allow
+action validate_number | api key of accountant | allow
+action validate_number | api key of admin | allow
+action wait_for_ksef_submissions | anonymous | deny
+action wait_for_ksef_submissions | sales_invoicing | allow
+action wait_for_ksef_submissions | accountant | allow
+action wait_for_ksef_submissions | admin | allow
+action wait_for_ksef_submissions | admin on the free plan | allow
+action wait_for_ksef_submissions | api key of sales_invoicing | allow
+action wait_for_ksef_submissions | api key of accountant | allow
+action wait_for_ksef_submissions | api key of admin | allow
+create correct | anonymous | deny
+create correct | accountant | allow
+create correct | admin | allow
+create correct | admin on the free plan | allow
+create correct | api key of accountant | allow
+create correct | api key of admin | allow
+create correct | system sales_invoice_processor | allow
+create draft | anonymous | deny
+create draft | sales_invoicing | allow
+create draft | accountant | allow
+create draft | admin | allow
+create draft | admin on the free plan | allow
+create draft | api key of sales_invoicing | allow
+create draft | api key of accountant | allow
+create draft | api key of admin | allow
+create import_from_ksef | anonymous | deny
+create import_from_ksef | system sales_invoice_processor | allow
+create issue | anonymous | deny
+create issue | sales_invoicing | allow
+create issue | accountant | allow
+create issue | admin | allow
+create issue | admin on the free plan | allow
+create issue | api key of sales_invoicing | allow
+create issue | api key of accountant | allow
+create issue | api key of admin | allow
+create issue | system sales_invoice_processor | allow
+destroy destroy | anonymous | deny
+destroy destroy | sales_invoicing | if {is_nil(invoice_number)}
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of sales_invoicing | if {is_nil(invoice_number)}
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system sales_invoice_processor | allow
+destroy discard_draft | anonymous | deny
+destroy discard_draft | sales_invoicing | allow
+destroy discard_draft | accountant | allow
+destroy discard_draft | admin | allow
+destroy discard_draft | admin on the free plan | allow
+destroy discard_draft | api key of sales_invoicing | allow
+destroy discard_draft | api key of accountant | allow
+destroy discard_draft | api key of admin | allow
+read by_external_id | anonymous | deny
+read by_external_id | sales_invoicing | allow
+read by_external_id | invoicing | allow
+read by_external_id | accountant | allow
+read by_external_id | admin | allow
+read by_external_id | admin on the free plan | allow
+read by_external_id | api key of sales_invoicing | allow
+read by_external_id | api key of invoicing | allow
+read by_external_id | api key of accountant | allow
+read by_external_id | api key of admin | allow
+read by_external_id | system analysis_classifier | allow
+read by_external_id | system analysis_reader | allow
+read by_external_id | system invoice_matcher | allow
+read by_external_id | system item_suggester | allow
+read by_external_id | system sales_invoice_processor | allow
+read by_external_id | system tax_forecaster | allow
+read by_id | anonymous | deny
+read by_id | sales_invoicing | allow
+read by_id | invoicing | allow
+read by_id | accountant | allow
+read by_id | admin | allow
+read by_id | admin on the free plan | allow
+read by_id | api key of sales_invoicing | allow
+read by_id | api key of invoicing | allow
+read by_id | api key of accountant | allow
+read by_id | api key of admin | allow
+read by_id | system analysis_classifier | allow
+read by_id | system analysis_reader | allow
+read by_id | system invoice_matcher | allow
+read by_id | system item_suggester | allow
+read by_id | system sales_invoice_processor | allow
+read by_id | system tax_forecaster | allow
+read list | anonymous | deny
+read list | sales_invoicing | if NOT {not is_nil(^arg(:reconciliation)) or not is_nil(^arg(:overdue_on))}
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of sales_invoicing | if NOT {not is_nil(^arg(:reconciliation)) or not is_nil(^arg(:overdue_on))}
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system analysis_classifier | allow
+read list | system analysis_reader | allow
+read list | system invoice_matcher | allow
+read list | system item_suggester | allow
+read list | system sales_invoice_processor | allow
+read list | system tax_forecaster | allow
+read public_shared_chain | anonymous | deny
+read public_shared_chain | sales_invoicing | allow
+read public_shared_chain | invoicing | allow
+read public_shared_chain | accountant | allow
+read public_shared_chain | admin | allow
+read public_shared_chain | admin on the free plan | allow
+read public_shared_chain | api key of sales_invoicing | allow
+read public_shared_chain | api key of invoicing | allow
+read public_shared_chain | api key of accountant | allow
+read public_shared_chain | api key of admin | allow
+read public_shared_chain | system analysis_classifier | allow
+read public_shared_chain | system analysis_reader | allow
+read public_shared_chain | system anonymous | allow
+read public_shared_chain | system invoice_matcher | allow
+read public_shared_chain | system item_suggester | allow
+read public_shared_chain | system sales_invoice_processor | allow
+read public_shared_chain | system tax_forecaster | allow
+read read | anonymous | deny
+read read | sales_invoicing | allow
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of sales_invoicing | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system analysis_classifier | allow
+read read | system analysis_reader | allow
+read read | system invoice_matcher | allow
+read read | system item_suggester | allow
+read read | system sales_invoice_processor | allow
+read read | system tax_forecaster | allow
+update confirm_in_ksef | anonymous | deny
+update confirm_in_ksef | accountant | allow
+update confirm_in_ksef | admin | allow
+update confirm_in_ksef | admin on the free plan | allow
+update confirm_in_ksef | api key of accountant | allow
+update confirm_in_ksef | api key of admin | allow
+update confirm_in_ksef | system ksef_session | allow
+update confirm_in_ksef | system sales_invoice_processor | allow
+update connect_transactions | anonymous | deny
+update connect_transactions | accountant | allow
+update connect_transactions | admin | allow
+update connect_transactions | admin on the free plan | allow
+update connect_transactions | api key of accountant | allow
+update connect_transactions | api key of admin | allow
+update connect_transactions | system invoice_matcher | allow
+update denormalize_item_names | anonymous | deny
+update denormalize_item_names | sales_invoicing | allow
+update denormalize_item_names | accountant | allow
+update denormalize_item_names | admin | allow
+update denormalize_item_names | admin on the free plan | allow
+update denormalize_item_names | api key of sales_invoicing | allow
+update denormalize_item_names | api key of accountant | allow
+update denormalize_item_names | api key of admin | allow
+update denormalize_item_names | system sales_invoice_processor | allow
+update disconnect_all_transactions | anonymous | deny
+update disconnect_all_transactions | accountant | allow
+update disconnect_all_transactions | admin | allow
+update disconnect_all_transactions | admin on the free plan | allow
+update disconnect_all_transactions | api key of accountant | allow
+update disconnect_all_transactions | api key of admin | allow
+update disconnect_all_transactions | system invoice_matcher | allow
+update disconnect_transactions | anonymous | deny
+update disconnect_transactions | accountant | allow
+update disconnect_transactions | admin | allow
+update disconnect_transactions | admin on the free plan | allow
+update disconnect_transactions | api key of accountant | allow
+update disconnect_transactions | api key of admin | allow
+update disconnect_transactions | system invoice_matcher | allow
+update finalize | anonymous | deny
+update finalize | sales_invoicing | allow
+update finalize | accountant | allow
+update finalize | admin | allow
+update finalize | admin on the free plan | allow
+update finalize | api key of sales_invoicing | allow
+update finalize | api key of accountant | allow
+update finalize | api key of admin | allow
+update freeze_offline_xml | anonymous | deny
+update freeze_offline_xml | sales_invoicing | allow
+update freeze_offline_xml | accountant | allow
+update freeze_offline_xml | admin | allow
+update freeze_offline_xml | admin on the free plan | allow
+update freeze_offline_xml | api key of sales_invoicing | allow
+update freeze_offline_xml | api key of accountant | allow
+update freeze_offline_xml | api key of admin | allow
+update freeze_offline_xml | system sales_invoice_processor | allow
+update generate_share_token | anonymous | deny
+update generate_share_token | sales_invoicing | allow
+update generate_share_token | accountant | allow
+update generate_share_token | admin | allow
+update generate_share_token | admin on the free plan | allow
+update generate_share_token | api key of sales_invoicing | allow
+update generate_share_token | api key of accountant | allow
+update generate_share_token | api key of admin | allow
+update generate_share_token | system sales_invoice_processor | allow
+update link_counterparty | anonymous | deny
+update link_counterparty | sales_invoicing | allow
+update link_counterparty | accountant | allow
+update link_counterparty | admin | allow
+update link_counterparty | admin on the free plan | allow
+update link_counterparty | api key of sales_invoicing | allow
+update link_counterparty | api key of accountant | allow
+update link_counterparty | api key of admin | allow
+update lock_outside_ksef | anonymous | deny
+update lock_outside_ksef | sales_invoicing | allow
+update lock_outside_ksef | accountant | allow
+update lock_outside_ksef | admin | allow
+update lock_outside_ksef | admin on the free plan | allow
+update lock_outside_ksef | api key of sales_invoicing | allow
+update lock_outside_ksef | api key of accountant | allow
+update lock_outside_ksef | api key of admin | allow
+update record_ksef_submission | anonymous | deny
+update record_ksef_submission | accountant | allow
+update record_ksef_submission | admin | allow
+update record_ksef_submission | admin on the free plan | allow
+update record_ksef_submission | api key of accountant | allow
+update record_ksef_submission | api key of admin | allow
+update record_ksef_submission | system ksef_session | allow
+update record_ksef_submission | system sales_invoice_processor | allow
+update record_offline_rejection | anonymous | deny
+update record_offline_rejection | accountant | allow
+update record_offline_rejection | admin | allow
+update record_offline_rejection | admin on the free plan | allow
+update record_offline_rejection | api key of accountant | allow
+update record_offline_rejection | api key of admin | allow
+update record_offline_rejection | system sales_invoice_processor | allow
+update resend_to_ksef | anonymous | deny
+update resend_to_ksef | sales_invoicing | allow
+update resend_to_ksef | accountant | allow
+update resend_to_ksef | admin | allow
+update resend_to_ksef | admin on the free plan | allow
+update resend_to_ksef | api key of sales_invoicing | allow
+update resend_to_ksef | api key of accountant | allow
+update resend_to_ksef | api key of admin | allow
+update restore_for_matching | anonymous | deny
+update restore_for_matching | accountant | allow
+update restore_for_matching | admin | allow
+update restore_for_matching | admin on the free plan | allow
+update restore_for_matching | api key of accountant | allow
+update restore_for_matching | api key of admin | allow
+update return_to_draft | anonymous | deny
+update return_to_draft | accountant | allow
+update return_to_draft | admin | allow
+update return_to_draft | admin on the free plan | allow
+update return_to_draft | api key of accountant | allow
+update return_to_draft | api key of admin | allow
+update return_to_draft | system sales_invoice_processor | allow
+update revise | anonymous | deny
+update revise | sales_invoicing | allow
+update revise | accountant | allow
+update revise | admin | allow
+update revise | admin on the free plan | allow
+update revise | api key of sales_invoicing | allow
+update revise | api key of accountant | allow
+update revise | api key of admin | allow
+update revoke_share_token | anonymous | deny
+update revoke_share_token | sales_invoicing | allow
+update revoke_share_token | accountant | allow
+update revoke_share_token | admin | allow
+update revoke_share_token | admin on the free plan | allow
+update revoke_share_token | api key of sales_invoicing | allow
+update revoke_share_token | api key of accountant | allow
+update revoke_share_token | api key of admin | allow
+update settle_history | anonymous | deny
+update settle_history | accountant | allow
+update settle_history | admin | allow
+update settle_history | admin on the free plan | allow
+update settle_history | api key of accountant | allow
+update settle_history | api key of admin | allow
+update settle_history | system invoice_matcher | allow
+update skip_for_matching | anonymous | deny
+update skip_for_matching | accountant | allow
+update skip_for_matching | admin | allow
+update skip_for_matching | admin on the free plan | allow
+update skip_for_matching | api key of accountant | allow
+update skip_for_matching | api key of admin | allow
+update start_ksef_submission | anonymous | deny
+update start_ksef_submission | sales_invoicing | allow
+update start_ksef_submission | accountant | allow
+update start_ksef_submission | admin | allow
+update start_ksef_submission | admin on the free plan | allow
+update start_ksef_submission | api key of sales_invoicing | allow
+update start_ksef_submission | api key of accountant | allow
+update start_ksef_submission | api key of admin | allow
+update start_ksef_submission | system ksef_session | allow
+update start_ksef_submission | system sales_invoice_processor | allow
+update toggle_skip | anonymous | deny
+update toggle_skip | accountant | allow
+update toggle_skip | admin | allow
+update toggle_skip | admin on the free plan | allow
+update toggle_skip | api key of accountant | allow
+update toggle_skip | api key of admin | allow
+update update_internal_note | anonymous | deny
+update update_internal_note | sales_invoicing | allow
+update update_internal_note | accountant | allow
+update update_internal_note | admin | allow
+update update_internal_note | admin on the free plan | allow
+update update_internal_note | api key of sales_invoicing | allow
+update update_internal_note | api key of accountant | allow
+update update_internal_note | api key of admin | allow
+update withdraw_ksef_submission | anonymous | deny
+update withdraw_ksef_submission | accountant | allow
+update withdraw_ksef_submission | admin | allow
+update withdraw_ksef_submission | admin on the free plan | allow
+update withdraw_ksef_submission | api key of accountant | allow
+update withdraw_ksef_submission | api key of admin | allow
+update withdraw_ksef_submission | system ksef_session | allow
+update withdraw_ksef_submission | system sales_invoice_processor | allow
+field amount | anonymous | allow
+field amount_due | anonymous | allow
+field awaiting_history_reconciliation | anonymous | allow
+field buyer_address | anonymous | allow
+field buyer_address_country | anonymous | allow
+field buyer_country | anonymous | allow
+field buyer_description | anonymous | allow
+field buyer_display_name | anonymous | allow
+field buyer_display_name_label | anonymous | allow
+field buyer_email | anonymous | allow
+field buyer_full_name | anonymous | allow
+field buyer_given_name | anonymous | allow
+field buyer_id | anonymous | allow
+field buyer_id_type | anonymous | allow
+field buyer_is_different_mail_address | anonymous | allow
+field buyer_mail_address | anonymous | allow
+field buyer_mail_country | anonymous | allow
+field buyer_other_tax_id | anonymous | allow
+field buyer_pesel | anonymous | allow
+field buyer_phone | anonymous | allow
+field buyer_surname | anonymous | allow
+field buyer_type | anonymous | allow
+field collective_correction_gross | anonymous | allow
+field corrected_invoice_date | anonymous | allow
+field corrected_invoice_id | anonymous | allow
+field corrected_invoice_number | anonymous | allow
+field correction_effect | anonymous | allow
+field correction_reason | anonymous | allow
+field counterparty_id | anonymous | allow
+field currency | anonymous | allow
+field currency_rate_source | anonymous | allow
+field due_date | anonymous | allow
+field effective_amount | anonymous | allow
+field effective_amount_due | anonymous | allow
+field effective_buyer_display_name_label | anonymous | allow
+field effective_buyer_id | anonymous | allow
+field effective_buyer_pesel | anonymous | allow
+field effective_counterparty_id | anonymous | allow
+field effective_due_date | anonymous | allow
+field effective_payment_method | anonymous | allow
+field effective_sale_date | anonymous | allow
+field effective_seller_address | anonymous | allow
+field effective_seller_display_name | anonymous | allow
+field effective_seller_nip | anonymous | allow
+field effective_snapshot | anonymous | allow
+field external_id | anonymous | allow
+field gross_value | anonymous | allow
+field inserted_at | anonymous | allow
+field internal_note | anonymous | allow
+field invoice_note | anonymous | allow
+field invoice_number | anonymous | allow
+field invoice_source | anonymous | allow
+field invoice_type | anonymous | allow
+field is_cancellable | anonymous | allow
+field is_cancelled | anonymous | allow
+field is_cash_account | anonymous | allow
+field is_confirmed | anonymous | allow
+field is_correctable | anonymous | allow
+field is_correction | anonymous | allow
+field is_deletable | anonymous | allow
+field is_draft | anonymous | allow
+field is_editable | anonymous | allow
+field is_paid_advance_correction | anonymous | allow
+field is_paid_on_issue | anonymous | allow
+field is_reverse_charge | anonymous | allow
+field issue_date | anonymous | allow
+field item_names | anonymous | allow
+field ksef_exemption | anonymous | allow
+field ksef_invoice_checksum | anonymous | allow
+field ksef_invoice_kind | anonymous | allow
+field ksef_number | anonymous | allow
+field ksef_offline_xml | anonymous | allow
+field ksef_permanent_storage_date | anonymous | allow
+field ksef_rejected_offline_hash | anonymous | allow
+field ksef_session_reference_number | anonymous | allow
+field ksef_submission_status | anonymous | allow
+field locked_at | anonymous | allow
+field nbp_table | anonymous | allow
+field nbp_table_date | anonymous | allow
+field net_value | anonymous | allow
+field organization_id | anonymous | allow
+field paid_on | anonymous | allow
+field payment_date | anonymous | allow
+field payment_description | anonymous | allow
+field payment_method | anonymous | allow
+field receipt_invoice | anonymous | allow
+field reconciliation_status | anonymous | allow
+field reconciliation_status | sales_invoicing | deny
+field reconciliation_status | api key of sales_invoicing | deny
+field reference_invoice | anonymous | allow
+field related_parties | anonymous | allow
+field rounded_gross_value | anonymous | allow
+field sale_date | anonymous | allow
+field seller_account_bank_name | anonymous | allow
+field seller_account_description | anonymous | allow
+field seller_account_number | anonymous | allow
+field seller_account_own_bank | anonymous | allow
+field seller_account_swift | anonymous | allow
+field seller_address | anonymous | allow
+field seller_display_name | anonymous | allow
+field seller_name | anonymous | allow
+field seller_nip | anonymous | allow
+field seller_surname | anonymous | allow
+field seller_vat_prefix | anonymous | allow
+field settlement_charges | anonymous | allow
+field settlement_deductions | anonymous | allow
+field share_token | anonymous | allow
+field should_send_emails | anonymous | allow
+field skip_invoicing | anonymous | allow
+field skip_invoicing | sales_invoicing | deny
+field skip_invoicing | api key of sales_invoicing | deny
+field split_payment | anonymous | allow
+field stated_vat_pln | anonymous | allow
+field transaction_match | anonymous | allow
+field updated_at | anonymous | allow
+field vat_exemption_basis | anonymous | allow
+field vat_exemption_type | anonymous | allow
+field vat_value | anonymous | allow

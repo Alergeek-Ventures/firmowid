@@ -1,0 +1,111 @@
+(domain) | authorize | by_default
+action notify_admins | anonymous | if SignalIn{[signal_module: Firmowid.Payroll.Signals, signal: :employment_contract_signed]}
+action remind_employee | anonymous | deny
+action remind_employee | admin | allow
+action remind_employee | admin on the free plan | allow
+action remind_employee | api key of admin | allow
+create create | anonymous | deny
+create create | system document_blob_processor | allow
+destroy destroy | anonymous | deny
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | anonymous | deny
+read list | employee | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list | invoicing | if {member_id == ^actor([:member, :id])}
+read list | accountant | if {member_id == ^actor([:member, :id])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system document_blob_processor | allow
+read list | system employment_contract_notifier | allow
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read load_current_contract | anonymous | deny
+read load_current_contract | employee | if {member_id == ^actor([:member, :id])}
+read load_current_contract | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read load_current_contract | invoicing | if {member_id == ^actor([:member, :id])}
+read load_current_contract | accountant | if {member_id == ^actor([:member, :id])}
+read load_current_contract | admin | allow
+read load_current_contract | admin on the free plan | allow
+read load_current_contract | api key of admin | allow
+read load_current_contract | system document_blob_processor | allow
+read load_current_contract | system employment_contract_notifier | allow
+read load_current_contract | employee@other-org | if {member_id == ^actor([:member, :id])}
+read load_current_contract | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read load_current_contract | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read load_current_contract | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read load_current_contract | admin@other-org | if {member_id == ^actor([:member, :id])}
+read load_current_contract | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | anonymous | deny
+read load_pending_contract | employee | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | invoicing | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | accountant | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | admin | allow
+read load_pending_contract | admin on the free plan | allow
+read load_pending_contract | api key of admin | allow
+read load_pending_contract | system document_blob_processor | allow
+read load_pending_contract | system employment_contract_notifier | allow
+read load_pending_contract | employee@other-org | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | admin@other-org | if {member_id == ^actor([:member, :id])}
+read load_pending_contract | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system avatar_cleanup | if {blob_id == ^actor(:blob_id)}
+read read | system document_blob_processor | allow
+read read | system employment_contract_notifier | allow
+read read | employee@other-org | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read_global (tenancy: allow_global) | anonymous | deny
+update activate | anonymous | deny
+update activate | employee | if {member_id == ^actor([:member, :id])}
+update activate | sales_invoicing | if {member_id == ^actor([:member, :id])}
+update activate | invoicing | if {member_id == ^actor([:member, :id])}
+update activate | accountant | if {member_id == ^actor([:member, :id])}
+update activate | admin | allow
+update activate | admin on the free plan | allow
+update activate | api key of admin | allow
+update activate | oban trigger | allow
+update activate | system document_blob_processor | allow
+update activate | employee@other-org | if {member_id == ^actor([:member, :id])}
+update activate | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+update activate | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+update activate | accountant@other-org | if {member_id == ^actor([:member, :id])}
+update activate | admin@other-org | if {member_id == ^actor([:member, :id])}
+update activate | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+update activate | oban trigger@other-org | allow
+update submit_signed | anonymous | deny
+update submit_signed | employee | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | sales_invoicing | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | invoicing | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | accountant | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | admin | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | admin on the free plan | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | employee@other-org | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | sales_invoicing@other-org | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | invoicing@other-org | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | accountant@other-org | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | admin@other-org | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update submit_signed | admin on the free plan@other-org | if {(member_id == ^actor([:member, :id])) and (status == :pending_signature)}
+update update | anonymous | deny
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of admin | allow

@@ -1,0 +1,81 @@
+(domain) | authorize | by_default
+action notify_admins | anonymous | if SignalIn{[signal_module: Firmowid.Timetracker.Signals, signal: :leave_request_submitted]}
+action notify_admins | admin | allow
+action notify_admins | admin on the free plan | allow
+action notify_admins | api key of admin | allow
+create create | anonymous | deny
+create create | employee | allow
+create create | sales_invoicing | allow
+create create | invoicing | allow
+create create | accountant | allow
+create create | admin | allow
+create create_with_upload | anonymous | deny
+create create_with_upload | employee | allow
+create create_with_upload | sales_invoicing | allow
+create create_with_upload | invoicing | allow
+create create_with_upload | accountant | allow
+create create_with_upload | admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | anonymous | deny
+read list | employee | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list | invoicing | if {member_id == ^actor([:member, :id])}
+read list | accountant | if {member_id == ^actor([:member, :id])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system avatar_cleanup | if {(^actor(:role) == :leave_notifier) or (blob_id == ^actor(:blob_id))}
+read list | system leave_notifier | allow
+read list | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | system presence_reader | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read list_current_user | anonymous | deny
+read list_current_user | employee | if {member_id == ^actor([:member, :id])}
+read list_current_user | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list_current_user | invoicing | if {member_id == ^actor([:member, :id])}
+read list_current_user | accountant | if {member_id == ^actor([:member, :id])}
+read list_current_user | admin | allow
+read list_current_user | admin on the free plan | allow
+read list_current_user | api key of admin | allow
+read list_current_user | system avatar_cleanup | if {(^actor(:role) == :leave_notifier) or (blob_id == ^actor(:blob_id))}
+read list_current_user | system leave_notifier | allow
+read list_current_user | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list_current_user | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list_current_user | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list_current_user | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list_current_user | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list_current_user | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system avatar_cleanup | if {(^actor(:role) == :leave_notifier) or (blob_id == ^actor(:blob_id))}
+read read | system leave_notifier | allow
+read read | system organization_cleanup | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read read | employee@other-org | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+update accept | anonymous | deny
+update accept | admin | allow
+update accept | admin on the free plan | allow
+update accept | api key of admin | allow
+update decline | anonymous | deny
+update decline | admin | allow
+update decline | admin on the free plan | allow
+update decline | api key of admin | allow

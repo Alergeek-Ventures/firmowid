@@ -1,0 +1,55 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | sales_invoicing | allow
+create create | accountant | allow
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of sales_invoicing | allow
+create create | api key of accountant | allow
+create create | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | sales_invoicing | allow
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of sales_invoicing | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+read list | anonymous | deny
+read list | sales_invoicing | allow
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of sales_invoicing | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system sales_invoice_processor | allow
+read read | anonymous | deny
+read read | sales_invoicing | allow
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of sales_invoicing | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system sales_invoice_processor | allow
+update edit | anonymous | deny
+update edit | sales_invoicing | allow
+update edit | accountant | allow
+update edit | admin | allow
+update edit | admin on the free plan | allow
+update edit | api key of sales_invoicing | allow
+update edit | api key of accountant | allow
+update edit | api key of admin | allow
+update update | anonymous | deny
+update update | sales_invoicing | allow
+update update | accountant | allow
+update update | admin | allow
+update update | admin on the free plan | allow
+update update | api key of sales_invoicing | allow
+update update | api key of accountant | allow
+update update | api key of admin | allow

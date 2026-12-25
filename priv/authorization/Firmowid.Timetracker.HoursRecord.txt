@@ -1,0 +1,282 @@
+(domain) | authorize | by_default
+action notify_admins | anonymous | if SignalIn{[signal_module: Firmowid.Timetracker.Signals, signal: :hours_record_change_requested]}
+action notify_admins | admin | allow
+action notify_admins | admin on the free plan | allow
+action notify_admins | api key of admin | allow
+action notify_admins | system account_cleanup | deny
+action notify_admins | system account_lookup | deny
+action notify_admins | system actor_member_loader | deny
+action notify_admins | system analysis_classifier | deny
+action notify_admins | system analysis_reader | deny
+action notify_admins | system anonymous | deny
+action notify_admins | system avatar_cleanup | deny
+action notify_admins | system bank_sync | deny
+action notify_admins | system billing | deny
+action notify_admins | system billing_snapshotter | deny
+action notify_admins | system blocked_sign_in | deny
+action notify_admins | system company_lookup | deny
+action notify_admins | system cost_invoice_processor | deny
+action notify_admins | system cross_tenant_reader | deny
+action notify_admins | system delegation_notifier | deny
+action notify_admins | system document_blob_processor | deny
+action notify_admins | system employment_contract_notifier | deny
+action notify_admins | system exchange_rate_cache | deny
+action notify_admins | system guidance_mailer | deny
+action notify_admins | system hours_record_change_notifier | deny
+action notify_admins | system invoice_matcher | deny
+action notify_admins | system item_suggester | deny
+action notify_admins | system ksef_digest | deny
+action notify_admins | system ksef_session | deny
+action notify_admins | system leave_notifier | deny
+action notify_admins | system onboarding_connection | deny
+action notify_admins | system onboarding_draft_expunger | deny
+action notify_admins | system onboarding_link | deny
+action notify_admins | system onboarding_tracker | deny
+action notify_admins | system organization_cleanup | deny
+action notify_admins | system organization_join | deny
+action notify_admins | system payout_recognizer | deny
+action notify_admins | system plan_limits | deny
+action notify_admins | system presence_reader | deny
+action notify_admins | system project_tag_manager | deny
+action notify_admins | system sales_invoice_processor | deny
+action notify_admins | system session_auto_stopper | deny
+action notify_admins | system sign_in_recorder | deny
+action notify_admins | system stripe_invoicing | deny
+action notify_admins | system support_access_recorder | deny
+action notify_admins | system support_request | deny
+action notify_admins | system tax_forecaster | deny
+action notify_admins | system vat_id_checker | deny
+action notify_admins | system website_finder | deny
+action notify_admins | system wizard_state_expunger | deny
+action notify_admins | system account_cleanup@other-org | deny
+action notify_admins | system account_lookup@other-org | deny
+action notify_admins | system actor_member_loader@other-org | deny
+action notify_admins | system analysis_classifier@other-org | deny
+action notify_admins | system analysis_reader@other-org | deny
+action notify_admins | system anonymous@other-org | deny
+action notify_admins | system avatar_cleanup@other-org | deny
+action notify_admins | system bank_sync@other-org | deny
+action notify_admins | system billing@other-org | deny
+action notify_admins | system billing_snapshotter@other-org | deny
+action notify_admins | system blocked_sign_in@other-org | deny
+action notify_admins | system company_lookup@other-org | deny
+action notify_admins | system cost_invoice_processor@other-org | deny
+action notify_admins | system cross_tenant_reader@other-org | deny
+action notify_admins | system delegation_notifier@other-org | deny
+action notify_admins | system document_blob_processor@other-org | deny
+action notify_admins | system employment_contract_notifier@other-org | deny
+action notify_admins | system exchange_rate_cache@other-org | deny
+action notify_admins | system guidance_mailer@other-org | deny
+action notify_admins | system hours_record_change_notifier@other-org | deny
+action notify_admins | system invoice_matcher@other-org | deny
+action notify_admins | system item_suggester@other-org | deny
+action notify_admins | system ksef_digest@other-org | deny
+action notify_admins | system ksef_session@other-org | deny
+action notify_admins | system leave_notifier@other-org | deny
+action notify_admins | system onboarding_connection@other-org | deny
+action notify_admins | system onboarding_draft_expunger@other-org | deny
+action notify_admins | system onboarding_link@other-org | deny
+action notify_admins | system onboarding_tracker@other-org | deny
+action notify_admins | system organization_cleanup@other-org | deny
+action notify_admins | system organization_join@other-org | deny
+action notify_admins | system payout_recognizer@other-org | deny
+action notify_admins | system plan_limits@other-org | deny
+action notify_admins | system presence_reader@other-org | deny
+action notify_admins | system project_tag_manager@other-org | deny
+action notify_admins | system sales_invoice_processor@other-org | deny
+action notify_admins | system session_auto_stopper@other-org | deny
+action notify_admins | system sign_in_recorder@other-org | deny
+action notify_admins | system stripe_invoicing@other-org | deny
+action notify_admins | system support_access_recorder@other-org | deny
+action notify_admins | system support_request@other-org | deny
+action notify_admins | system tax_forecaster@other-org | deny
+action notify_admins | system vat_id_checker@other-org | deny
+action notify_admins | system website_finder@other-org | deny
+action notify_admins | system wizard_state_expunger@other-org | deny
+create create | anonymous | if CreatingForActorMember
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+create create | system account_cleanup | deny
+create create | system account_lookup | deny
+create create | system actor_member_loader | deny
+create create | system analysis_classifier | deny
+create create | system analysis_reader | deny
+create create | system anonymous | deny
+create create | system avatar_cleanup | deny
+create create | system bank_sync | deny
+create create | system billing | deny
+create create | system billing_snapshotter | deny
+create create | system blocked_sign_in | deny
+create create | system company_lookup | deny
+create create | system cost_invoice_processor | deny
+create create | system cross_tenant_reader | deny
+create create | system delegation_notifier | deny
+create create | system document_blob_processor | deny
+create create | system employment_contract_notifier | deny
+create create | system exchange_rate_cache | deny
+create create | system guidance_mailer | deny
+create create | system hours_record_change_notifier | deny
+create create | system invoice_matcher | deny
+create create | system item_suggester | deny
+create create | system ksef_digest | deny
+create create | system ksef_session | deny
+create create | system leave_notifier | deny
+create create | system onboarding_connection | deny
+create create | system onboarding_draft_expunger | deny
+create create | system onboarding_link | deny
+create create | system onboarding_tracker | deny
+create create | system organization_cleanup | deny
+create create | system organization_join | deny
+create create | system payout_recognizer | deny
+create create | system plan_limits | deny
+create create | system presence_reader | deny
+create create | system project_tag_manager | deny
+create create | system sales_invoice_processor | deny
+create create | system session_auto_stopper | deny
+create create | system sign_in_recorder | deny
+create create | system stripe_invoicing | deny
+create create | system support_access_recorder | deny
+create create | system support_request | deny
+create create | system tax_forecaster | deny
+create create | system vat_id_checker | deny
+create create | system website_finder | deny
+create create | system wizard_state_expunger | deny
+create create | system account_cleanup@other-org | deny
+create create | system account_lookup@other-org | deny
+create create | system actor_member_loader@other-org | deny
+create create | system analysis_classifier@other-org | deny
+create create | system analysis_reader@other-org | deny
+create create | system anonymous@other-org | deny
+create create | system avatar_cleanup@other-org | deny
+create create | system bank_sync@other-org | deny
+create create | system billing@other-org | deny
+create create | system billing_snapshotter@other-org | deny
+create create | system blocked_sign_in@other-org | deny
+create create | system company_lookup@other-org | deny
+create create | system cost_invoice_processor@other-org | deny
+create create | system cross_tenant_reader@other-org | deny
+create create | system delegation_notifier@other-org | deny
+create create | system document_blob_processor@other-org | deny
+create create | system employment_contract_notifier@other-org | deny
+create create | system exchange_rate_cache@other-org | deny
+create create | system guidance_mailer@other-org | deny
+create create | system hours_record_change_notifier@other-org | deny
+create create | system invoice_matcher@other-org | deny
+create create | system item_suggester@other-org | deny
+create create | system ksef_digest@other-org | deny
+create create | system ksef_session@other-org | deny
+create create | system leave_notifier@other-org | deny
+create create | system onboarding_connection@other-org | deny
+create create | system onboarding_draft_expunger@other-org | deny
+create create | system onboarding_link@other-org | deny
+create create | system onboarding_tracker@other-org | deny
+create create | system organization_cleanup@other-org | deny
+create create | system organization_join@other-org | deny
+create create | system payout_recognizer@other-org | deny
+create create | system plan_limits@other-org | deny
+create create | system presence_reader@other-org | deny
+create create | system project_tag_manager@other-org | deny
+create create | system sales_invoice_processor@other-org | deny
+create create | system session_auto_stopper@other-org | deny
+create create | system sign_in_recorder@other-org | deny
+create create | system stripe_invoicing@other-org | deny
+create create | system support_access_recorder@other-org | deny
+create create | system support_request@other-org | deny
+create create | system tax_forecaster@other-org | deny
+create create | system vat_id_checker@other-org | deny
+create create | system website_finder@other-org | deny
+create create | system wizard_state_expunger@other-org | deny
+read by_month | anonymous | deny
+read by_month | employee | if {member_id == ^actor([:member, :id])}
+read by_month | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read by_month | invoicing | if {member_id == ^actor([:member, :id])}
+read by_month | accountant | if {member_id == ^actor([:member, :id])}
+read by_month | admin | allow
+read by_month | admin on the free plan | allow
+read by_month | api key of admin | allow
+read by_month | system hours_record_change_notifier | allow
+read by_month | employee@other-org | if {member_id == ^actor([:member, :id])}
+read by_month | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read by_month | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read by_month | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read by_month | admin@other-org | if {member_id == ^actor([:member, :id])}
+read by_month | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read get | anonymous | deny
+read get | employee | if {member_id == ^actor([:member, :id])}
+read get | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read get | invoicing | if {member_id == ^actor([:member, :id])}
+read get | accountant | if {member_id == ^actor([:member, :id])}
+read get | admin | allow
+read get | admin on the free plan | allow
+read get | api key of admin | allow
+read get | system hours_record_change_notifier | allow
+read get | employee@other-org | if {member_id == ^actor([:member, :id])}
+read get | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read get | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read get | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read get | admin@other-org | if {member_id == ^actor([:member, :id])}
+read get | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read list | anonymous | deny
+read list | employee | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list | invoicing | if {member_id == ^actor([:member, :id])}
+read list | accountant | if {member_id == ^actor([:member, :id])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system hours_record_change_notifier | allow
+read list | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system avatar_cleanup | if {blob_id == ^actor(:blob_id)}
+read read | system hours_record_change_notifier | allow
+read read | employee@other-org | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+update request_change | anonymous | deny
+update request_change | employee | if {member_id == ^actor([:member, :id])}
+update request_change | sales_invoicing | if {member_id == ^actor([:member, :id])}
+update request_change | invoicing | if {member_id == ^actor([:member, :id])}
+update request_change | accountant | if {member_id == ^actor([:member, :id])}
+update request_change | admin | allow
+update request_change | admin on the free plan | allow
+update request_change | api key of admin | allow
+update request_change | employee@other-org | if {member_id == ^actor([:member, :id])}
+update request_change | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+update request_change | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+update request_change | accountant@other-org | if {member_id == ^actor([:member, :id])}
+update request_change | admin@other-org | if {member_id == ^actor([:member, :id])}
+update request_change | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+update review_change_request | anonymous | deny
+update review_change_request | admin | allow
+update review_change_request | admin on the free plan | allow
+update review_change_request | api key of admin | allow
+update withdraw_change_request | anonymous | deny
+update withdraw_change_request | employee | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | sales_invoicing | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | invoicing | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | accountant | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | admin | allow
+update withdraw_change_request | admin on the free plan | allow
+update withdraw_change_request | api key of admin | allow
+update withdraw_change_request | employee@other-org | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | accountant@other-org | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | admin@other-org | if {member_id == ^actor([:member, :id])}
+update withdraw_change_request | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}

@@ -1,0 +1,65 @@
+(domain) | authorize | by_default
+action assign_if_unassigned | anonymous | deny
+action assign_if_unassigned | accountant | allow
+action assign_if_unassigned | admin | allow
+action assign_if_unassigned | admin on the free plan | allow
+action assign_if_unassigned | api key of accountant | allow
+action assign_if_unassigned | api key of admin | allow
+action assign_if_unassigned | system analysis_classifier | allow
+action clear_entity_tags | anonymous | deny
+action clear_entity_tags | accountant | allow
+action clear_entity_tags | admin | allow
+action clear_entity_tags | admin on the free plan | allow
+action clear_entity_tags | api key of accountant | allow
+action clear_entity_tags | api key of admin | allow
+action set_entity_category | anonymous | deny
+action set_entity_category | accountant | allow
+action set_entity_category | admin | allow
+action set_entity_category | admin on the free plan | allow
+action set_entity_category | api key of accountant | allow
+action set_entity_category | api key of admin | allow
+action set_entity_project_tags | anonymous | deny
+action set_entity_project_tags | accountant | allow
+action set_entity_project_tags | admin | allow
+action set_entity_project_tags | admin on the free plan | allow
+action set_entity_project_tags | api key of accountant | allow
+action set_entity_project_tags | api key of admin | allow
+create create_classified | anonymous | deny
+create create_classified | accountant | allow
+create create_classified | admin | allow
+create create_classified | admin on the free plan | allow
+create create_classified | api key of accountant | allow
+create create_classified | api key of admin | allow
+create create_classified | system analysis_classifier | allow
+create tag | anonymous | deny
+create tag | accountant | allow
+create tag | admin | allow
+create tag | admin on the free plan | allow
+create tag | api key of accountant | allow
+create tag | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+read list | anonymous | deny
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system analysis_classifier | allow
+read list | system tax_forecaster | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system analysis_classifier | allow
+read read | system tax_forecaster | allow

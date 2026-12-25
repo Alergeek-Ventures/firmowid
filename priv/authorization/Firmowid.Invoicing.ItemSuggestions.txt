@@ -1,0 +1,24 @@
+(domain) | authorize | by_default
+action for_counterparty | anonymous | deny
+action for_counterparty | sales_invoicing | allow
+action for_counterparty | invoicing | allow
+action for_counterparty | accountant | allow
+action for_counterparty | admin | allow
+action for_counterparty | admin on the free plan | allow
+action for_counterparty | api key of sales_invoicing | allow
+action for_counterparty | api key of invoicing | allow
+action for_counterparty | api key of accountant | allow
+action for_counterparty | api key of admin | allow
+create generate | anonymous | deny
+create generate | system item_suggester | allow
+read current | anonymous | deny
+read current | sales_invoicing | allow
+read current | invoicing | allow
+read current | accountant | allow
+read current | admin | allow
+read current | admin on the free plan | allow
+read current | api key of sales_invoicing | allow
+read current | api key of invoicing | allow
+read current | api key of accountant | allow
+read current | api key of admin | allow
+read current | system item_suggester | allow

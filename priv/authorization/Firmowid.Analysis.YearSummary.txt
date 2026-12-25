@@ -1,0 +1,9 @@
+(domain) | authorize | by_default
+action get | anonymous | deny
+action get | invoicing | allow
+action get | accountant | allow
+action get | admin | allow
+action get | admin on the free plan | allow
+action get | api key of invoicing | allow
+action get | api key of accountant | allow
+action get | api key of admin | allow

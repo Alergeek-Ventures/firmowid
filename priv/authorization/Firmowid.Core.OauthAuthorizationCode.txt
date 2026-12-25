@@ -1,0 +1,19 @@
+(domain) | authorize | by_default
+create create (tenancy: global) | anonymous | deny
+create create (tenancy: global) | sign-in | allow
+create create (tenancy: global) | sign-in@other-org | allow
+destroy destroy (tenancy: global) | anonymous | deny
+destroy destroy (tenancy: global) | sign-in | allow
+destroy destroy (tenancy: global) | sign-in@other-org | allow
+destroy expunge_expired (tenancy: global) | anonymous | deny
+destroy expunge_expired (tenancy: global) | sign-in | allow
+destroy expunge_expired (tenancy: global) | sign-in@other-org | allow
+read list (tenancy: global) | anonymous | deny
+read list (tenancy: global) | sign-in | allow
+read list (tenancy: global) | sign-in@other-org | allow
+read read (tenancy: global) | anonymous | deny
+read read (tenancy: global) | sign-in | allow
+read read (tenancy: global) | sign-in@other-org | allow
+update consume (tenancy: global) | anonymous | deny
+update consume (tenancy: global) | sign-in | allow
+update consume (tenancy: global) | sign-in@other-org | allow

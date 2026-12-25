@@ -1,0 +1,247 @@
+(domain) | authorize | by_default
+create create_blob | anonymous | deny
+create create_blob | employee | allow
+create create_blob | sales_invoicing | allow
+create create_blob | invoicing | allow
+create create_blob | accountant | allow
+create create_blob | admin | allow
+create create_blob | admin on the free plan | allow
+create create_blob | api key of employee | allow
+create create_blob | api key of sales_invoicing | allow
+create create_blob | api key of invoicing | allow
+create create_blob | api key of accountant | allow
+create create_blob | api key of admin | allow
+create create_blob | oban trigger | allow
+create create_blob | system cost_invoice_processor | allow
+create create_blob | system ksef_session | allow
+create create_blob | system sales_invoice_processor | allow
+create create_blob | oban trigger@other-org | allow
+destroy cleanup_failed_document_blob | anonymous | deny
+destroy cleanup_failed_document_blob | admin | allow
+destroy cleanup_failed_document_blob | admin on the free plan | allow
+destroy cleanup_failed_document_blob | api key of admin | allow
+destroy cleanup_failed_document_blob | oban trigger | allow
+destroy cleanup_failed_document_blob | oban trigger@other-org | allow
+destroy destroy | anonymous | deny
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | oban trigger | allow
+destroy destroy | system avatar_cleanup | if {id == ^actor(:blob_id)}
+destroy destroy | oban trigger@other-org | allow
+read list | anonymous | deny
+read list | user without a member | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | employee | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | sales_invoicing | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | invoicing | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | accountant | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | superuser | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of employee | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of sales_invoicing | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of invoicing | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of accountant | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of admin | allow
+read list | oban trigger | allow
+read list | user without a member@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | employee@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | sales_invoicing@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | invoicing@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | accountant@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | admin@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | admin on the free plan@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | superuser@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of employee@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of sales_invoicing@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of invoicing@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of accountant@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | api key of admin@other-org | if {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read list | oban trigger@other-org | allow
+read list_processing | anonymous | deny
+read list_processing | invoicing | if {(processing_target == :cost_invoice) and (^actor([:member, :role]) in [:invoicing, :accountant])}
+read list_processing | accountant | if {(processing_target == :cost_invoice) and (^actor([:member, :role]) in [:invoicing, :accountant])}
+read list_processing | admin | allow
+read list_processing | admin on the free plan | allow
+read list_processing | api key of admin | allow
+read list_processing | oban trigger | allow
+read list_processing | system cost_invoice_processor | allow
+read list_processing | system document_blob_processor | allow
+read list_processing | invoicing@other-org | if {(processing_target == :cost_invoice) and (^actor([:member, :role]) in [:invoicing, :accountant])}
+read list_processing | accountant@other-org | if {(processing_target == :cost_invoice) and (^actor([:member, :role]) in [:invoicing, :accountant])}
+read list_processing | oban trigger@other-org | allow
+read ocr_documents | anonymous | allow
+read ocr_documents | system account_cleanup | deny
+read ocr_documents | system account_lookup | deny
+read ocr_documents | system actor_member_loader | deny
+read ocr_documents | system analysis_classifier | deny
+read ocr_documents | system analysis_reader | deny
+read ocr_documents | system anonymous | deny
+read ocr_documents | system avatar_cleanup | deny
+read ocr_documents | system bank_sync | deny
+read ocr_documents | system billing | deny
+read ocr_documents | system billing_snapshotter | deny
+read ocr_documents | system blocked_sign_in | deny
+read ocr_documents | system company_lookup | deny
+read ocr_documents | system cost_invoice_processor | deny
+read ocr_documents | system cross_tenant_reader | deny
+read ocr_documents | system delegation_notifier | deny
+read ocr_documents | system document_blob_processor | deny
+read ocr_documents | system employment_contract_notifier | deny
+read ocr_documents | system exchange_rate_cache | deny
+read ocr_documents | system guidance_mailer | deny
+read ocr_documents | system hours_record_change_notifier | deny
+read ocr_documents | system invoice_matcher | deny
+read ocr_documents | system item_suggester | deny
+read ocr_documents | system ksef_digest | deny
+read ocr_documents | system ksef_session | deny
+read ocr_documents | system leave_notifier | deny
+read ocr_documents | system onboarding_connection | deny
+read ocr_documents | system onboarding_draft_expunger | deny
+read ocr_documents | system onboarding_link | deny
+read ocr_documents | system onboarding_tracker | deny
+read ocr_documents | system organization_cleanup | deny
+read ocr_documents | system organization_join | deny
+read ocr_documents | system payout_recognizer | deny
+read ocr_documents | system plan_limits | deny
+read ocr_documents | system presence_reader | deny
+read ocr_documents | system project_tag_manager | deny
+read ocr_documents | system sales_invoice_processor | deny
+read ocr_documents | system session_auto_stopper | deny
+read ocr_documents | system sign_in_recorder | deny
+read ocr_documents | system stripe_invoicing | deny
+read ocr_documents | system support_access_recorder | deny
+read ocr_documents | system support_request | deny
+read ocr_documents | system tax_forecaster | deny
+read ocr_documents | system vat_id_checker | deny
+read ocr_documents | system website_finder | deny
+read ocr_documents | system wizard_state_expunger | deny
+read ocr_documents | system account_cleanup@other-org | deny
+read ocr_documents | system account_lookup@other-org | deny
+read ocr_documents | system actor_member_loader@other-org | deny
+read ocr_documents | system analysis_classifier@other-org | deny
+read ocr_documents | system analysis_reader@other-org | deny
+read ocr_documents | system anonymous@other-org | deny
+read ocr_documents | system avatar_cleanup@other-org | deny
+read ocr_documents | system bank_sync@other-org | deny
+read ocr_documents | system billing@other-org | deny
+read ocr_documents | system billing_snapshotter@other-org | deny
+read ocr_documents | system blocked_sign_in@other-org | deny
+read ocr_documents | system company_lookup@other-org | deny
+read ocr_documents | system cost_invoice_processor@other-org | deny
+read ocr_documents | system cross_tenant_reader@other-org | deny
+read ocr_documents | system delegation_notifier@other-org | deny
+read ocr_documents | system document_blob_processor@other-org | deny
+read ocr_documents | system employment_contract_notifier@other-org | deny
+read ocr_documents | system exchange_rate_cache@other-org | deny
+read ocr_documents | system guidance_mailer@other-org | deny
+read ocr_documents | system hours_record_change_notifier@other-org | deny
+read ocr_documents | system invoice_matcher@other-org | deny
+read ocr_documents | system item_suggester@other-org | deny
+read ocr_documents | system ksef_digest@other-org | deny
+read ocr_documents | system ksef_session@other-org | deny
+read ocr_documents | system leave_notifier@other-org | deny
+read ocr_documents | system onboarding_connection@other-org | deny
+read ocr_documents | system onboarding_draft_expunger@other-org | deny
+read ocr_documents | system onboarding_link@other-org | deny
+read ocr_documents | system onboarding_tracker@other-org | deny
+read ocr_documents | system organization_cleanup@other-org | deny
+read ocr_documents | system organization_join@other-org | deny
+read ocr_documents | system payout_recognizer@other-org | deny
+read ocr_documents | system plan_limits@other-org | deny
+read ocr_documents | system presence_reader@other-org | deny
+read ocr_documents | system project_tag_manager@other-org | deny
+read ocr_documents | system sales_invoice_processor@other-org | deny
+read ocr_documents | system session_auto_stopper@other-org | deny
+read ocr_documents | system sign_in_recorder@other-org | deny
+read ocr_documents | system stripe_invoicing@other-org | deny
+read ocr_documents | system support_access_recorder@other-org | deny
+read ocr_documents | system support_request@other-org | deny
+read ocr_documents | system tax_forecaster@other-org | deny
+read ocr_documents | system vat_id_checker@other-org | deny
+read ocr_documents | system website_finder@other-org | deny
+read ocr_documents | system wizard_state_expunger@other-org | deny
+read read | anonymous | deny
+read read | employee | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | sales_invoicing | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | invoicing | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :cost_invoice) and (^actor([:member, :role]) in [:invoicing, :accountant])} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | accountant | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :cost_invoice) and (^actor([:member, :role]) in [:invoicing, :accountant])} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of employee | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | api key of sales_invoicing | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | api key of invoicing | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | api key of accountant | if AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_command_blob]} OR AccessingFrom{[source: Firmowid.Delegations.Delegation, relationship: :signed_settlement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :statement_blob]} OR AccessingFrom{[source: Firmowid.Delegations.DelegationExpenseRelatedBlob, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Invoicing.CostInvoice, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberPayrollInput, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.MemberTaxDeclaration, relationship: :source_blob]} OR AccessingFrom{[source: Firmowid.Payroll.UserEmploymentContract, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.HoursRecord, relationship: :blob]} OR AccessingFrom{[source: Firmowid.Timetracker.LeaveRequest, relationship: :blob]} OR CanReadHolder{[relationships: [:cost_invoices, :employment_contracts, :tax_declarations, :payroll_inputs, :hours_records, :leave_requests, :signed_command_delegations, :signed_settlement_delegations, :delegation_expenses, :statement_delegation_expenses, :delegation_expense_links]]} OR {(processing_target == :none) and (inserted_at > ago(1, :hour)) and not exists(avatar_members, true) and not exists(avatar_organizations, true) and not exists(cost_invoices, true) and not exists(employment_contracts, true) and not exists(tax_declarations, true) and not exists(payroll_inputs, true) and not exists(hours_records, true) and not exists(leave_requests, true) and not exists(signed_command_delegations, true) and not exists(signed_settlement_delegations, true) and not exists(delegation_expenses, true) and not exists(statement_delegation_expenses, true) and not exists(delegation_expense_links, true)} OR {exists(avatar_members, true) or exists(avatar_organizations, true)} OR {fragment("?->>'member_id' = ?::text", processing_metadata, ^actor([:member, :id]))}
+read read | api key of admin | allow
+read read | oban trigger | allow
+read read | system avatar_cleanup | if {id == ^actor(:blob_id)}
+read read | system cost_invoice_processor | allow
+read read | system document_blob_processor | allow
+read read | system ksef_session | allow
+read read | system leave_notifier | if {exists(leave_requests, true)}
+read read | system sales_invoice_processor | allow
+read read | oban trigger@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | admin | allow
+read read_global (tenancy: allow_global) | admin on the free plan | allow
+read read_global (tenancy: allow_global) | superuser | allow
+read read_global (tenancy: allow_global) | api key of admin | allow
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | system cost_invoice_processor | allow
+read read_global (tenancy: allow_global) | system document_blob_processor | allow
+read read_global (tenancy: allow_global) | superuser@other-org | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow
+update generate_picture_variants | anonymous | deny
+update generate_picture_variants | admin | allow
+update generate_picture_variants | admin on the free plan | allow
+update generate_picture_variants | api key of admin | allow
+update generate_picture_variants | oban trigger | allow
+update generate_picture_variants | oban trigger@other-org | allow
+update mark_picture_variants_failed | anonymous | deny
+update mark_picture_variants_failed | admin | allow
+update mark_picture_variants_failed | admin on the free plan | allow
+update mark_picture_variants_failed | api key of admin | allow
+update mark_picture_variants_failed | oban trigger | allow
+update mark_picture_variants_failed | oban trigger@other-org | allow
+update mark_processing | anonymous | deny
+update mark_processing | admin | allow
+update mark_processing | admin on the free plan | allow
+update mark_processing | api key of admin | allow
+update mark_processing | oban trigger | allow
+update mark_processing | system cost_invoice_processor | allow
+update mark_processing | system document_blob_processor | allow
+update mark_processing | oban trigger@other-org | allow
+update mark_processing_failed | anonymous | deny
+update mark_processing_failed | admin | allow
+update mark_processing_failed | admin on the free plan | allow
+update mark_processing_failed | api key of admin | allow
+update mark_processing_failed | oban trigger | allow
+update mark_processing_failed | system cost_invoice_processor | allow
+update mark_processing_failed | system document_blob_processor | allow
+update mark_processing_failed | oban trigger@other-org | allow
+update mark_processing_pending | anonymous | deny
+update mark_processing_pending | accountant | if {processing_target == :cost_invoice}
+update mark_processing_pending | admin | allow
+update mark_processing_pending | admin on the free plan | allow
+update mark_processing_pending | api key of accountant | if {processing_target == :cost_invoice}
+update mark_processing_pending | api key of admin | allow
+update mark_processing_pending | oban trigger | allow
+update mark_processing_pending | system cost_invoice_processor | allow
+update mark_processing_pending | system document_blob_processor | allow
+update mark_processing_pending | oban trigger@other-org | allow
+update mark_processing_succeeded | anonymous | deny
+update mark_processing_succeeded | admin | allow
+update mark_processing_succeeded | admin on the free plan | allow
+update mark_processing_succeeded | api key of admin | allow
+update mark_processing_succeeded | oban trigger | allow
+update mark_processing_succeeded | system cost_invoice_processor | allow
+update mark_processing_succeeded | system document_blob_processor | allow
+update mark_processing_succeeded | oban trigger@other-org | allow
+update process_document_blob | anonymous | deny
+update process_document_blob | admin | allow
+update process_document_blob | admin on the free plan | allow
+update process_document_blob | api key of admin | allow
+update process_document_blob | oban trigger | allow
+update process_document_blob | system cost_invoice_processor | allow
+update process_document_blob | system document_blob_processor | allow
+update process_document_blob | oban trigger@other-org | allow

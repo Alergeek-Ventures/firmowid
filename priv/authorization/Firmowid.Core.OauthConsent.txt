@@ -1,0 +1,95 @@
+(domain) | authorize | by_default
+create grant (tenancy: global) | anonymous | deny
+create grant (tenancy: global) | sign-in | allow
+create grant (tenancy: global) | sign-in@other-org | allow
+destroy destroy (tenancy: global) | anonymous | deny
+destroy destroy (tenancy: global) | sign-in | allow
+destroy destroy (tenancy: global) | sign-in@other-org | allow
+destroy disconnect (tenancy: global) | anonymous | deny
+destroy disconnect (tenancy: global) | user without a member | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | employee | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | sales_invoicing | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | invoicing | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | accountant | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | admin | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | admin on the free plan | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | superuser | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of employee | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of sales_invoicing | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of invoicing | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of accountant | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of admin | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | sign-in | allow
+destroy disconnect (tenancy: global) | user without a member@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | employee@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | invoicing@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | accountant@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | admin@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | superuser@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of employee@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of accountant@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | api key of admin@other-org | if {user_id == ^actor(:id)}
+destroy disconnect (tenancy: global) | sign-in@other-org | allow
+read list (tenancy: global) | anonymous | deny
+read list (tenancy: global) | user without a member | if {user_id == ^actor(:id)}
+read list (tenancy: global) | employee | if {user_id == ^actor(:id)}
+read list (tenancy: global) | sales_invoicing | if {user_id == ^actor(:id)}
+read list (tenancy: global) | invoicing | if {user_id == ^actor(:id)}
+read list (tenancy: global) | accountant | if {user_id == ^actor(:id)}
+read list (tenancy: global) | admin | if {user_id == ^actor(:id)}
+read list (tenancy: global) | admin on the free plan | if {user_id == ^actor(:id)}
+read list (tenancy: global) | superuser | allow
+read list (tenancy: global) | api key of employee | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of invoicing | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of accountant | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of admin | if {user_id == ^actor(:id)}
+read list (tenancy: global) | sign-in | allow
+read list (tenancy: global) | user without a member@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | employee@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | invoicing@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | accountant@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | admin@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | superuser@other-org | allow
+read list (tenancy: global) | api key of employee@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of accountant@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | api key of admin@other-org | if {user_id == ^actor(:id)}
+read list (tenancy: global) | sign-in@other-org | allow
+read read (tenancy: global) | anonymous | deny
+read read (tenancy: global) | user without a member | if {user_id == ^actor(:id)}
+read read (tenancy: global) | employee | if {user_id == ^actor(:id)}
+read read (tenancy: global) | sales_invoicing | if {user_id == ^actor(:id)}
+read read (tenancy: global) | invoicing | if {user_id == ^actor(:id)}
+read read (tenancy: global) | accountant | if {user_id == ^actor(:id)}
+read read (tenancy: global) | admin | if {user_id == ^actor(:id)}
+read read (tenancy: global) | admin on the free plan | if {user_id == ^actor(:id)}
+read read (tenancy: global) | superuser | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of employee | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of invoicing | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of accountant | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of admin | if {user_id == ^actor(:id)}
+read read (tenancy: global) | sign-in | allow
+read read (tenancy: global) | system guidance_mailer | if {organization_id == ^actor(:org_id)}
+read read (tenancy: global) | user without a member@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | employee@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | invoicing@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | accountant@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | admin@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | admin on the free plan@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | superuser@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of employee@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of sales_invoicing@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of invoicing@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of accountant@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | api key of admin@other-org | if {user_id == ^actor(:id)}
+read read (tenancy: global) | sign-in@other-org | allow

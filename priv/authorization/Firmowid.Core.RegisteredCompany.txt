@@ -1,0 +1,75 @@
+(domain) | authorize | by_default
+action look_up | anonymous | deny
+action look_up | user without a member | allow
+action look_up | employee | allow
+action look_up | sales_invoicing | allow
+action look_up | invoicing | allow
+action look_up | accountant | allow
+action look_up | admin | allow
+action look_up | admin on the free plan | allow
+action look_up | superuser | allow
+action look_up | api key of employee | allow
+action look_up | api key of sales_invoicing | allow
+action look_up | api key of invoicing | allow
+action look_up | api key of accountant | allow
+action look_up | api key of admin | allow
+action look_up | system account_cleanup | allow
+action look_up | system account_lookup | allow
+action look_up | system actor_member_loader | allow
+action look_up | system analysis_classifier | allow
+action look_up | system analysis_reader | allow
+action look_up | system anonymous | allow
+action look_up | system avatar_cleanup | allow
+action look_up | system bank_sync | allow
+action look_up | system billing | allow
+action look_up | system billing_snapshotter | allow
+action look_up | system blocked_sign_in | allow
+action look_up | system company_lookup | allow
+action look_up | system cost_invoice_processor | allow
+action look_up | system cross_tenant_reader | allow
+action look_up | system delegation_notifier | allow
+action look_up | system document_blob_processor | allow
+action look_up | system employment_contract_notifier | allow
+action look_up | system exchange_rate_cache | allow
+action look_up | system guidance_mailer | allow
+action look_up | system hours_record_change_notifier | allow
+action look_up | system invoice_matcher | allow
+action look_up | system item_suggester | allow
+action look_up | system ksef_digest | allow
+action look_up | system ksef_session | allow
+action look_up | system leave_notifier | allow
+action look_up | system onboarding_connection | allow
+action look_up | system onboarding_draft_expunger | allow
+action look_up | system onboarding_link | allow
+action look_up | system onboarding_tracker | allow
+action look_up | system organization_cleanup | allow
+action look_up | system organization_join | allow
+action look_up | system payout_recognizer | allow
+action look_up | system plan_limits | allow
+action look_up | system presence_reader | allow
+action look_up | system project_tag_manager | allow
+action look_up | system sales_invoice_processor | allow
+action look_up | system session_auto_stopper | allow
+action look_up | system sign_in_recorder | allow
+action look_up | system stripe_invoicing | allow
+action look_up | system support_access_recorder | allow
+action look_up | system support_request | allow
+action look_up | system tax_forecaster | allow
+action look_up | system vat_id_checker | allow
+action look_up | system website_finder | allow
+action look_up | system wizard_state_expunger | allow
+create register | anonymous | deny
+create register | system analysis_classifier | allow
+create register | system company_lookup | allow
+create register | system item_suggester | allow
+read by_nips | anonymous | deny
+read by_nips | invoicing | allow
+read by_nips | accountant | allow
+read by_nips | admin | allow
+read by_nips | admin on the free plan | allow
+read by_nips | api key of invoicing | allow
+read by_nips | api key of accountant | allow
+read by_nips | api key of admin | allow
+read by_nips | system analysis_classifier | allow
+read by_nips | system company_lookup | allow
+read by_nips | system item_suggester | allow

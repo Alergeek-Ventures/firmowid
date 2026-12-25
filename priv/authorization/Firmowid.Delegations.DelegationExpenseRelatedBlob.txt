@@ -1,0 +1,44 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | employee | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | sales_invoicing | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | invoicing | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | accountant | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of admin | allow
+create create | employee@other-org | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | sales_invoicing@other-org | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | invoicing@other-org | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | accountant@other-org | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | admin@other-org | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+create create | admin on the free plan@other-org | if AccessingFrom{[source: Firmowid.Delegations.DelegationExpense, relationship: :related_blobs_join_assoc]} AND {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | anonymous | deny
+destroy destroy | employee | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | sales_invoicing | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | invoicing | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | accountant | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of admin | allow
+destroy destroy | employee@other-org | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | sales_invoicing@other-org | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | invoicing@other-org | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | accountant@other-org | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | admin@other-org | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+destroy destroy | admin on the free plan@other-org | if {(delegation_expense.delegation.status == :in_progress) and (delegation_expense.delegation.member_id == ^actor([:member, :id]))}
+read read | anonymous | deny
+read read | employee | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | invoicing | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | accountant | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | system avatar_cleanup | if {blob_id == ^actor(:blob_id)}
+read read | employee@other-org | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {delegation_expense.delegation.member_id == ^actor([:member, :id])}

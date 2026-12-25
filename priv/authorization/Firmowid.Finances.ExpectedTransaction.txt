@@ -1,0 +1,75 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | accountant | allow
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of accountant | allow
+create create | api key of admin | allow
+create create | system sales_invoice_processor | allow
+create create | system tax_forecaster | allow
+create create_manual | anonymous | deny
+create create_manual | accountant | allow
+create create_manual | admin | allow
+create create_manual | admin on the free plan | allow
+create create_manual | api key of accountant | allow
+create create_manual | api key of admin | allow
+create create_manual | system sales_invoice_processor | allow
+destroy destroy | anonymous | deny
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+destroy destroy | system sales_invoice_processor | allow
+destroy destroy | system tax_forecaster | if {not is_nil(forecast_key) and not is_fulfilled}
+destroy destroy_manual | anonymous | deny
+destroy destroy_manual | accountant | allow
+destroy destroy_manual | admin | allow
+destroy destroy_manual | admin on the free plan | allow
+destroy destroy_manual | api key of accountant | allow
+destroy destroy_manual | api key of admin | allow
+destroy destroy_manual | system sales_invoice_processor | allow
+read list | anonymous | deny
+read list | invoicing | allow
+read list | accountant | allow
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of invoicing | allow
+read list | api key of accountant | allow
+read list | api key of admin | allow
+read list | system analysis_reader | allow
+read list | system invoice_matcher | allow
+read list | system sales_invoice_processor | allow
+read list | system tax_forecaster | allow
+read read | anonymous | deny
+read read | invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+read read | system analysis_reader | allow
+read read | system invoice_matcher | allow
+read read | system sales_invoice_processor | allow
+read read | system tax_forecaster | allow
+update connect_transactions | anonymous | deny
+update connect_transactions | accountant | allow
+update connect_transactions | admin | allow
+update connect_transactions | admin on the free plan | allow
+update connect_transactions | api key of accountant | allow
+update connect_transactions | api key of admin | allow
+update disconnect_transactions | anonymous | deny
+update disconnect_transactions | accountant | allow
+update disconnect_transactions | admin | allow
+update disconnect_transactions | admin on the free plan | allow
+update disconnect_transactions | api key of accountant | allow
+update disconnect_transactions | api key of admin | allow
+update update_forecast | anonymous | deny
+update update_forecast | system tax_forecaster | if {not is_nil(forecast_key) and not is_fulfilled}
+update update_manual | anonymous | deny
+update update_manual | accountant | allow
+update update_manual | admin | allow
+update update_manual | admin on the free plan | allow
+update update_manual | api key of accountant | allow
+update update_manual | api key of admin | allow

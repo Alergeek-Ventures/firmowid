@@ -1,0 +1,23 @@
+(domain) | authorize | by_default
+action complete_checkout | anonymous | deny
+action complete_checkout | admin | allow
+action complete_checkout | admin on the free plan | allow
+action complete_checkout | api key of admin | allow
+action details | anonymous | deny
+action details | admin | allow
+action details | admin on the free plan | allow
+action details | api key of admin | allow
+action open_dashboard | anonymous | deny
+action open_dashboard | superuser | allow
+action open_portal | anonymous | deny
+action open_portal | admin | allow
+action open_portal | admin on the free plan | allow
+action open_portal | api key of admin | allow
+action start | anonymous | deny
+action start | admin | allow
+action start | admin on the free plan | allow
+action start | api key of admin | allow
+action trial_available? | anonymous | deny
+action trial_available? | admin | allow
+action trial_available? | admin on the free plan | allow
+action trial_available? | api key of admin | allow

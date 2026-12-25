@@ -1,0 +1,155 @@
+(domain) | authorize | by_default
+action issue | anonymous | deny
+action issue | sales_invoicing | allow
+action issue | accountant | allow
+action issue | admin | allow
+action issue | admin on the free plan | allow
+action issue | api key of sales_invoicing | allow
+action issue | api key of accountant | allow
+action issue | api key of admin | allow
+action issue_pro_forma | anonymous | deny
+action issue_pro_forma | sales_invoicing | allow
+action issue_pro_forma | accountant | allow
+action issue_pro_forma | admin | allow
+action issue_pro_forma | admin on the free plan | allow
+action issue_pro_forma | api key of sales_invoicing | allow
+action issue_pro_forma | api key of accountant | allow
+action issue_pro_forma | api key of admin | allow
+action preview | anonymous | deny
+action preview | sales_invoicing | allow
+action preview | accountant | allow
+action preview | admin | allow
+action preview | admin on the free plan | allow
+action preview | api key of sales_invoicing | allow
+action preview | api key of accountant | allow
+action preview | api key of admin | allow
+create create | anonymous | deny
+create create | sales_invoicing | allow
+create create | accountant | allow
+create create | admin | allow
+create create | admin on the free plan | allow
+create create | api key of sales_invoicing | allow
+create create | api key of accountant | allow
+create create | api key of admin | allow
+create create_from_pro_forma | anonymous | deny
+create create_from_pro_forma | sales_invoicing | allow
+create create_from_pro_forma | accountant | allow
+create create_from_pro_forma | admin | allow
+create create_from_pro_forma | admin on the free plan | allow
+create create_from_pro_forma | api key of sales_invoicing | allow
+create create_from_pro_forma | api key of accountant | allow
+create create_from_pro_forma | api key of admin | allow
+destroy destroy | anonymous | deny
+destroy destroy | sales_invoicing | allow
+destroy destroy | accountant | allow
+destroy destroy | admin | allow
+destroy destroy | admin on the free plan | allow
+destroy destroy | api key of sales_invoicing | allow
+destroy destroy | api key of accountant | allow
+destroy destroy | api key of admin | allow
+destroy expunge (tenancy: allow_global) | anonymous | deny
+destroy expunge (tenancy: allow_global) | sales_invoicing | allow
+destroy expunge (tenancy: allow_global) | accountant | allow
+destroy expunge (tenancy: allow_global) | admin | allow
+destroy expunge (tenancy: allow_global) | admin on the free plan | allow
+destroy expunge (tenancy: allow_global) | api key of sales_invoicing | allow
+destroy expunge (tenancy: allow_global) | api key of accountant | allow
+destroy expunge (tenancy: allow_global) | api key of admin | allow
+destroy expunge (tenancy: allow_global) | system wizard_state_expunger | allow
+read abandoned (tenancy: allow_global) | anonymous | deny
+read abandoned (tenancy: allow_global) | sales_invoicing | allow
+read abandoned (tenancy: allow_global) | accountant | allow
+read abandoned (tenancy: allow_global) | admin | allow
+read abandoned (tenancy: allow_global) | admin on the free plan | allow
+read abandoned (tenancy: allow_global) | api key of sales_invoicing | allow
+read abandoned (tenancy: allow_global) | api key of accountant | allow
+read abandoned (tenancy: allow_global) | api key of admin | allow
+read abandoned (tenancy: allow_global) | system wizard_state_expunger | allow
+read read | anonymous | deny
+read read | sales_invoicing | allow
+read read | accountant | allow
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of sales_invoicing | allow
+read read | api key of accountant | allow
+read read | api key of admin | allow
+update clear_counterparty | anonymous | deny
+update clear_counterparty | sales_invoicing | allow
+update clear_counterparty | accountant | allow
+update clear_counterparty | admin | allow
+update clear_counterparty | admin on the free plan | allow
+update clear_counterparty | api key of sales_invoicing | allow
+update clear_counterparty | api key of accountant | allow
+update clear_counterparty | api key of admin | allow
+update populate_from_invoice | anonymous | deny
+update populate_from_invoice | sales_invoicing | allow
+update populate_from_invoice | accountant | allow
+update populate_from_invoice | admin | allow
+update populate_from_invoice | admin on the free plan | allow
+update populate_from_invoice | api key of sales_invoicing | allow
+update populate_from_invoice | api key of accountant | allow
+update populate_from_invoice | api key of admin | allow
+update reset_bank_account | anonymous | deny
+update reset_bank_account | sales_invoicing | allow
+update reset_bank_account | accountant | allow
+update reset_bank_account | admin | allow
+update reset_bank_account | admin on the free plan | allow
+update reset_bank_account | api key of sales_invoicing | allow
+update reset_bank_account | api key of accountant | allow
+update reset_bank_account | api key of admin | allow
+update update_buyer_address | anonymous | deny
+update update_buyer_address | sales_invoicing | allow
+update update_buyer_address | accountant | allow
+update update_buyer_address | admin | allow
+update update_buyer_address | admin on the free plan | allow
+update update_buyer_address | api key of sales_invoicing | allow
+update update_buyer_address | api key of accountant | allow
+update update_buyer_address | api key of admin | allow
+update update_buyer_details | anonymous | deny
+update update_buyer_details | sales_invoicing | allow
+update update_buyer_details | accountant | allow
+update update_buyer_details | admin | allow
+update update_buyer_details | admin on the free plan | allow
+update update_buyer_details | api key of sales_invoicing | allow
+update update_buyer_details | api key of accountant | allow
+update update_buyer_details | api key of admin | allow
+update update_counterparty | anonymous | deny
+update update_counterparty | sales_invoicing | allow
+update update_counterparty | accountant | allow
+update update_counterparty | admin | allow
+update update_counterparty | admin on the free plan | allow
+update update_counterparty | api key of sales_invoicing | allow
+update update_counterparty | api key of accountant | allow
+update update_counterparty | api key of admin | allow
+update update_items | anonymous | deny
+update update_items | sales_invoicing | allow
+update update_items | accountant | allow
+update update_items | admin | allow
+update update_items | admin on the free plan | allow
+update update_items | api key of sales_invoicing | allow
+update update_items | api key of accountant | allow
+update update_items | api key of admin | allow
+update update_notes | anonymous | deny
+update update_notes | sales_invoicing | allow
+update update_notes | accountant | allow
+update update_notes | admin | allow
+update update_notes | admin on the free plan | allow
+update update_notes | api key of sales_invoicing | allow
+update update_notes | api key of accountant | allow
+update update_notes | api key of admin | allow
+update update_payment | anonymous | deny
+update update_payment | sales_invoicing | allow
+update update_payment | accountant | allow
+update update_payment | admin | allow
+update update_payment | admin on the free plan | allow
+update update_payment | api key of sales_invoicing | allow
+update update_payment | api key of accountant | allow
+update update_payment | api key of admin | allow
+update update_third_parties | anonymous | deny
+update update_third_parties | sales_invoicing | allow
+update update_third_parties | accountant | allow
+update update_third_parties | admin | allow
+update update_third_parties | admin on the free plan | allow
+update update_third_parties | api key of sales_invoicing | allow
+update update_third_parties | api key of accountant | allow
+update update_third_parties | api key of admin | allow

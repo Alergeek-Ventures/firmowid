@@ -1,0 +1,56 @@
+(domain) | authorize | by_default
+create mark | anonymous | deny
+create mark | employee | if CreatingForActorMember
+create mark | sales_invoicing | if CreatingForActorMember
+create mark | invoicing | if CreatingForActorMember
+create mark | accountant | if CreatingForActorMember
+create mark | admin | allow
+create mark | admin on the free plan | allow
+create mark | api key of employee | if CreatingForActorMember
+create mark | api key of sales_invoicing | if CreatingForActorMember
+create mark | api key of invoicing | if CreatingForActorMember
+create mark | api key of accountant | if CreatingForActorMember
+create mark | api key of admin | allow
+read current | anonymous | deny
+read current | employee | if {member_id == ^actor([:member, :id])}
+read current | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read current | invoicing | if {member_id == ^actor([:member, :id])}
+read current | accountant | if {member_id == ^actor([:member, :id])}
+read current | admin | allow
+read current | admin on the free plan | allow
+read current | api key of admin | allow
+read current | employee@other-org | if {member_id == ^actor([:member, :id])}
+read current | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read current | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read current | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read current | admin@other-org | if {member_id == ^actor([:member, :id])}
+read current | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read list | anonymous | deny
+read list | employee | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read list | invoicing | if {member_id == ^actor([:member, :id])}
+read list | accountant | if {member_id == ^actor([:member, :id])}
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | system presence_reader | if {not is_nil(^actor(:org_id)) and (organization_id == ^actor(:org_id))}
+read list | employee@other-org | if {member_id == ^actor([:member, :id])}
+read list | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read list | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin@other-org | if {member_id == ^actor([:member, :id])}
+read list | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}
+read read | anonymous | deny
+read read | employee | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing | if {member_id == ^actor([:member, :id])}
+read read | invoicing | if {member_id == ^actor([:member, :id])}
+read read | accountant | if {member_id == ^actor([:member, :id])}
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | employee@other-org | if {member_id == ^actor([:member, :id])}
+read read | sales_invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | invoicing@other-org | if {member_id == ^actor([:member, :id])}
+read read | accountant@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin@other-org | if {member_id == ^actor([:member, :id])}
+read read | admin on the free plan@other-org | if {member_id == ^actor([:member, :id])}

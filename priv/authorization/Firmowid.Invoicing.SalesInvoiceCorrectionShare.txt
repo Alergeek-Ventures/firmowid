@@ -1,0 +1,4 @@
+(domain) | authorize | by_default
+create create | anonymous | deny
+create create | system sales_invoice_processor | allow
+read read | anonymous | if AccessingFrom{[source: Firmowid.Invoicing.SalesInvoice, relationship: :collective_correction_shares]} OR AccessingFrom{[source: Firmowid.Invoicing.SalesInvoice, relationship: :given_correction_shares]}

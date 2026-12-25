@@ -1,0 +1,6 @@
+(domain) | authorize | by_default
+create next | anonymous | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow

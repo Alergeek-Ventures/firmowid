@@ -1,0 +1,212 @@
+(domain) | authorize | by_default
+action bank_handle_return | anonymous | allow
+action bank_institutions | anonymous | allow
+action bank_start | anonymous | allow
+action finalize | anonymous | deny
+action finalize | user without a member | allow
+action finalize | employee | allow
+action finalize | sales_invoicing | allow
+action finalize | invoicing | allow
+action finalize | accountant | allow
+action finalize | admin | allow
+action finalize | admin on the free plan | allow
+action finalize | superuser | allow
+action finalize | api key of employee | allow
+action finalize | api key of sales_invoicing | allow
+action finalize | api key of invoicing | allow
+action finalize | api key of accountant | allow
+action finalize | api key of admin | allow
+action finalize | system account_cleanup | allow
+action finalize | system account_lookup | allow
+action finalize | system actor_member_loader | allow
+action finalize | system analysis_classifier | allow
+action finalize | system analysis_reader | allow
+action finalize | system anonymous | allow
+action finalize | system avatar_cleanup | allow
+action finalize | system bank_sync | allow
+action finalize | system billing | allow
+action finalize | system billing_snapshotter | allow
+action finalize | system blocked_sign_in | allow
+action finalize | system company_lookup | allow
+action finalize | system cost_invoice_processor | allow
+action finalize | system cross_tenant_reader | allow
+action finalize | system delegation_notifier | allow
+action finalize | system document_blob_processor | allow
+action finalize | system employment_contract_notifier | allow
+action finalize | system exchange_rate_cache | allow
+action finalize | system guidance_mailer | allow
+action finalize | system hours_record_change_notifier | allow
+action finalize | system invoice_matcher | allow
+action finalize | system item_suggester | allow
+action finalize | system ksef_digest | allow
+action finalize | system ksef_session | allow
+action finalize | system leave_notifier | allow
+action finalize | system onboarding_connection | allow
+action finalize | system onboarding_draft_expunger | allow
+action finalize | system onboarding_link | allow
+action finalize | system onboarding_tracker | allow
+action finalize | system organization_cleanup | allow
+action finalize | system organization_join | allow
+action finalize | system payout_recognizer | allow
+action finalize | system plan_limits | allow
+action finalize | system presence_reader | allow
+action finalize | system project_tag_manager | allow
+action finalize | system sales_invoice_processor | allow
+action finalize | system session_auto_stopper | allow
+action finalize | system sign_in_recorder | allow
+action finalize | system stripe_invoicing | allow
+action finalize | system support_access_recorder | allow
+action finalize | system support_request | allow
+action finalize | system tax_forecaster | allow
+action finalize | system vat_id_checker | allow
+action finalize | system website_finder | allow
+action finalize | system wizard_state_expunger | allow
+action ksef_request_document | anonymous | allow
+create create | anonymous | allow
+destroy destroy | anonymous | allow
+destroy expunge | anonymous | deny
+destroy expunge | system onboarding_draft_expunger | allow
+read by_bank_requisition | anonymous | deny
+read by_bank_requisition | system onboarding_connection | allow
+read by_id | anonymous | deny
+read by_id | system onboarding_link | allow
+read by_token | anonymous | allow
+read connecting_for_organization | anonymous | deny
+read connecting_for_organization | system onboarding_link | allow
+read expired | anonymous | deny
+read expired | system onboarding_draft_expunger | allow
+read for_connection | anonymous | deny
+read for_connection | system onboarding_connection | allow
+read own | anonymous | deny
+read own | user without a member | if {user_id == ^actor(:id)}
+read own | employee | if {user_id == ^actor(:id)}
+read own | sales_invoicing | if {user_id == ^actor(:id)}
+read own | invoicing | if {user_id == ^actor(:id)}
+read own | accountant | if {user_id == ^actor(:id)}
+read own | admin | if {user_id == ^actor(:id)}
+read own | admin on the free plan | if {user_id == ^actor(:id)}
+read own | superuser | if {user_id == ^actor(:id)}
+read own | api key of employee | if {user_id == ^actor(:id)}
+read own | api key of sales_invoicing | if {user_id == ^actor(:id)}
+read own | api key of invoicing | if {user_id == ^actor(:id)}
+read own | api key of accountant | if {user_id == ^actor(:id)}
+read own | api key of admin | if {user_id == ^actor(:id)}
+read read | anonymous | deny
+update claim | anonymous | deny
+update claim | user without a member | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | employee | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | sales_invoicing | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | invoicing | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | accountant | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | admin | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | admin on the free plan | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | superuser | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | api key of employee | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | api key of sales_invoicing | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | api key of invoicing | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | api key of accountant | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | api key of admin | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system account_cleanup | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system account_lookup | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system actor_member_loader | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system analysis_classifier | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system analysis_reader | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system anonymous | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system avatar_cleanup | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system bank_sync | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system billing | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system billing_snapshotter | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system blocked_sign_in | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system company_lookup | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system cost_invoice_processor | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system cross_tenant_reader | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system delegation_notifier | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system document_blob_processor | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system employment_contract_notifier | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system exchange_rate_cache | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system guidance_mailer | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system hours_record_change_notifier | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system invoice_matcher | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system item_suggester | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system ksef_digest | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system ksef_session | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system leave_notifier | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system onboarding_connection | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system onboarding_draft_expunger | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system onboarding_link | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system onboarding_tracker | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system organization_cleanup | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system organization_join | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system payout_recognizer | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system plan_limits | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system presence_reader | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system project_tag_manager | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system sales_invoice_processor | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system session_auto_stopper | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system sign_in_recorder | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system stripe_invoicing | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system support_access_recorder | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system support_request | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system tax_forecaster | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system vat_id_checker | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system website_finder | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update claim | system wizard_state_expunger | if {is_nil(user_id) or (user_id == ^actor(:id))}
+update hand_over | anonymous | deny
+update hand_over | system onboarding_link | allow
+update ksef_connect_certificate | anonymous | allow
+update ksef_connect_signed_document | anonymous | allow
+update record_bank_result | anonymous | deny
+update record_bank_result | system onboarding_connection | allow
+update record_bank_start | anonymous | deny
+update record_bank_start | system onboarding_connection | allow
+update record_ksef_challenge | anonymous | deny
+update record_ksef_challenge | system onboarding_connection | allow
+update record_ksef_result | anonymous | deny
+update record_ksef_result | system onboarding_connection | allow
+update rekey | anonymous | deny
+update rekey | user without a member | if {user_id == ^actor(:id)}
+update rekey | employee | if {user_id == ^actor(:id)}
+update rekey | sales_invoicing | if {user_id == ^actor(:id)}
+update rekey | invoicing | if {user_id == ^actor(:id)}
+update rekey | accountant | if {user_id == ^actor(:id)}
+update rekey | admin | if {user_id == ^actor(:id)}
+update rekey | admin on the free plan | if {user_id == ^actor(:id)}
+update rekey | superuser | if {user_id == ^actor(:id)}
+update rekey | api key of employee | if {user_id == ^actor(:id)}
+update rekey | api key of sales_invoicing | if {user_id == ^actor(:id)}
+update rekey | api key of invoicing | if {user_id == ^actor(:id)}
+update rekey | api key of accountant | if {user_id == ^actor(:id)}
+update rekey | api key of admin | if {user_id == ^actor(:id)}
+update restart_bank | anonymous | allow
+update restart_ksef | anonymous | allow
+update skip_bank | anonymous | allow
+update skip_ksef | anonymous | allow
+update update | anonymous | allow
+field address | anonymous | allow
+field bank_requisition_id | anonymous | allow
+field bank_state | anonymous | allow
+field display_name | anonymous | allow
+field email | anonymous | allow
+field founded_organization_id | anonymous | allow
+field industry | anonymous | allow
+field inserted_at | anonymous | allow
+field is_vat_payer | anonymous | allow
+field ksef_attempt | anonymous | allow
+field ksef_auth_type | anonymous | allow
+field ksef_challenge | anonymous | allow
+field ksef_credentials | anonymous | deny
+field ksef_credentials | system onboarding_connection | allow
+field ksef_credentials | system onboarding_link | allow
+field ksef_failure | anonymous | allow
+field ksef_state | anonymous | allow
+field last_activity_at | anonymous | allow
+field last_step | anonymous | allow
+field legal_form | anonymous | allow
+field name | anonymous | allow
+field nip | anonymous | allow
+field registry_snapshot | anonymous | allow
+field token_hash | anonymous | allow
+field updated_at | anonymous | allow
+field user_id | anonymous | allow
+field vat_exemption_basis | anonymous | allow
+field vat_exemption_type | anonymous | allow

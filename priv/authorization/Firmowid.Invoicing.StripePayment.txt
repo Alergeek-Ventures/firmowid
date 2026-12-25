@@ -1,0 +1,40 @@
+(domain) | authorize | by_default
+create record | anonymous | deny
+create record | oban trigger | allow
+create record | system stripe_invoicing | allow
+create record | oban trigger@other-org | allow
+read list | anonymous | deny
+read list | admin | allow
+read list | admin on the free plan | allow
+read list | api key of admin | allow
+read list | oban trigger | allow
+read list | oban trigger@other-org | allow
+read read | anonymous | deny
+read read | admin | allow
+read read | admin on the free plan | allow
+read read | api key of admin | allow
+read read | oban trigger | allow
+read read | system stripe_invoicing | allow
+read read | oban trigger@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | admin | allow
+read read_global (tenancy: allow_global) | admin on the free plan | allow
+read read_global (tenancy: allow_global) | api key of admin | allow
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow
+update fail | anonymous | deny
+update fail | oban trigger | allow
+update fail | oban trigger@other-org | allow
+update issue_invoice | anonymous | deny
+update issue_invoice | oban trigger | allow
+update issue_invoice | oban trigger@other-org | allow
+update mark_notified | anonymous | deny
+update mark_notified | oban trigger | allow
+update mark_notified | system stripe_invoicing | allow
+update mark_notified | oban trigger@other-org | allow
+update request_invoice | anonymous | deny
+update request_invoice | admin | allow
+update request_invoice | admin on the free plan | allow
+update request_invoice | api key of admin | allow
+update request_invoice | oban trigger | allow
+update request_invoice | oban trigger@other-org | allow

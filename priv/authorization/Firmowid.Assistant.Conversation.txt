@@ -1,0 +1,98 @@
+(domain) | authorize | by_default
+create for_analysis | anonymous | deny
+create for_subject | anonymous | deny
+create start | anonymous | deny
+read list | anonymous | deny
+read list | employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | admin on the free plan | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+read list | api key of admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | anonymous | deny
+read read | employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | admin on the free plan | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read | api key of admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+read read_for_job | anonymous | deny
+read read_for_job | oban trigger | allow
+read read_for_job | oban trigger@other-org | allow
+read read_global (tenancy: allow_global) | anonymous | deny
+read read_global (tenancy: allow_global) | oban trigger | allow
+read read_global (tenancy: allow_global) | oban trigger@other-org | allow
+update append_response | anonymous | deny
+update append_response | oban trigger | allow
+update append_response | oban trigger@other-org | allow
+update await_approval | anonymous | deny
+update await_approval | oban trigger | allow
+update await_approval | oban trigger@other-org | allow
+update complete | anonymous | deny
+update complete | oban trigger | allow
+update complete | oban trigger@other-org | allow
+update fail | anonymous | deny
+update fail | oban trigger | allow
+update fail | oban trigger@other-org | allow
+update respond | anonymous | deny
+update respond | oban trigger | allow
+update respond | oban trigger@other-org | allow
+update respond_to_plan | anonymous | deny
+update respond_to_plan | employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+update respond_to_plan | sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update respond_to_plan | invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update respond_to_plan | accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+update respond_to_plan | admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+update respond_to_plan | admin on the free plan | if {{:_ref, [:user], :id} == ^actor(:id)}
+update save_notes | anonymous | deny
+update save_notes | oban trigger | allow
+update save_notes | oban trigger@other-org | allow
+update send_message | anonymous | deny
+update send_message | employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+update send_message | sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update send_message | invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update send_message | accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+update send_message | admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+update send_message | admin on the free plan | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | anonymous | deny
+update skip_notes | user without a member | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | admin on the free plan | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | superuser | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of employee | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of sales_invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of invoicing | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of accountant | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of admin | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | oban trigger | allow
+update skip_notes | user without a member@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | employee@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | sales_invoicing@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | invoicing@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | accountant@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | admin@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | admin on the free plan@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | superuser@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of employee@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of sales_invoicing@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of invoicing@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of accountant@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | api key of admin@other-org | if {{:_ref, [:user], :id} == ^actor(:id)}
+update skip_notes | oban trigger@other-org | allow
+update take_notes | anonymous | deny
+update take_notes | oban trigger | allow
+update take_notes | oban trigger@other-org | allow
