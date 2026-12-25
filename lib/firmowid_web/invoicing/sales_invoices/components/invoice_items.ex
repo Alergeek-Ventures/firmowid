@@ -346,8 +346,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
   # (Changes.InheritStatedAmounts), which may differ from what its quantity and price give, so the
   # summary takes them as the saved correction will.
   defp invoice_summary(items, corrected_items, currency) do
-    zero = Decimal.new(0)
-
     references =
       Enum.map(
         corrected_items,
@@ -359,20 +357,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
         }
       )
 
-    {net, vat, gross} =
-      references
-      |> InheritStatedAmounts.inherit(items)
-      |> Enum.reduce({zero, zero, zero}, fn item, {net_acc, vat_acc, gross_acc} ->
-        {net, vat, gross} = summary_item_amounts(item)
+    references
+    |> InheritStatedAmounts.inherit(items)
+    |> Enum.map(fn item ->
+      {net, vat, gross} = summary_item_amounts(item)
 
-        {Decimal.add(net_acc, net), Decimal.add(vat_acc, vat), Decimal.add(gross_acc, gross)}
-      end)
-
-    %{
-      net_value: Money.new(currency, net),
-      vat_value: Money.new(currency, vat),
-      gross_value: Money.new(currency, gross)
-    }
+      %{
+        vat_rate: to_string(item.vat_rate || ""),
+        net_value: net,
+        vat_value: vat,
+        gross_value: gross
+      }
+    end)
+    |> SalesInvoiceItem.totals()
+    |> Map.new(fn {field, amount} -> {field, Money.new(currency, amount)} end)
   end
 
   defp get_first_error_for_items(items_forms, field_name) do

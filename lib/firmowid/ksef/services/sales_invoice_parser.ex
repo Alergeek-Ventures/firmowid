@@ -883,11 +883,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
           end
       end)
 
-    if gross_matches?(amounts, candidates, doc) do
-      Enum.map(items, &stated_item(&1, Map.get(candidates, &1.index)))
-    else
-      items
-    end
+    stated = Enum.map(items, &stated_item(&1, Map.get(candidates, &1.index)))
+
+    if gross_matches?(stated, doc), do: stated, else: items
   end
 
   defp stated_item(item, nil), do: item
@@ -951,26 +949,20 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # The gross total Firmowid would show must stay the P_15 the document states.
-  defp gross_matches?(amounts, candidates, doc) do
-    gross =
-      amounts
-      |> Enum.map(fn {_item, amounts} -> amounts.gross_value end)
-      |> sum()
-      |> Decimal.add(gross_delta(amounts, candidates))
-      |> Decimal.round(2)
-
-    Decimal.equal?(gross, Decimal.new(text(doc, "/Faktura/Fa/P_15")))
+  defp gross_matches?(items, doc) do
+    Decimal.equal?(
+      gross_total(Enum.zip(items, SalesInvoiceItem.amounts(items))),
+      Decimal.new(text(doc, "/Faktura/Fa/P_15"))
+    )
   end
 
-  # A line that states its gross keeps it; one that states only its net gains the VAT kept.
-  defp gross_delta(amounts, candidates) do
-    Enum.reduce(amounts, Decimal.new(0), fn {item, amounts}, delta ->
-      vat = Map.get(candidates, item.index)
-
-      if vat && is_nil(Map.get(item, :stated_gross_value)),
-        do: Decimal.add(delta, Decimal.sub(vat, amounts.vat_value)),
-        else: delta
-    end)
+  # The gross total of an invoice with these lines, as `SalesInvoice` calculates it.
+  defp gross_total(amounts) do
+    amounts
+    |> Enum.map(fn {item, amounts} -> Map.put(amounts, :vat_rate, item.vat_rate) end)
+    |> SalesInvoiceItem.totals()
+    |> Map.fetch!(:gross_value)
+    |> Decimal.round(2)
   end
 
   defp vat_sum(lines), do: lines |> Enum.map(fn {_item, amounts} -> amounts.vat_value end) |> sum()
@@ -1320,17 +1312,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
 
     amounts = Enum.zip(items, SalesInvoiceItem.amounts(items))
-
-    gross =
-      amounts
-      |> Enum.reduce(Decimal.new(0), fn {_item, amounts}, sum ->
-        Decimal.add(sum, amounts.gross_value)
-      end)
-      |> Decimal.round(2)
-
     by_rate = Enum.group_by(amounts, fn {item, _amounts} -> item.vat_rate end, &elem(&1, 1))
 
-    Decimal.equal?(gross, Decimal.new(text(doc, "/Faktura/Fa/P_15"))) and
+    Decimal.equal?(gross_total(amounts), Decimal.new(text(doc, "/Faktura/Fa/P_15"))) and
       Enum.all?(net_groups, &group_matches?(by_rate, &1.rates, &1.net, :net_value)) and
       Enum.all?(groups, &group_matches?(by_rate, &1.rates, &1.vat, :vat_value))
   end

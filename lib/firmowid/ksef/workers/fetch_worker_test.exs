@@ -1838,9 +1838,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(subgrosz_price, Decimal.new("0.3333"))
     assert is_nil(subgrosz_discount)
     # The document states the net its issuer rounded to the grosz, and the VAT and gross of the
-    # invoice are the ones of that net, not of the price.
+    # invoice are the ones of that net, not of the price: 0.33 and its VAT of 0.0759 in grosz.
     assert Decimal.equal?(subgrosz_net, Decimal.new("0.33"))
-    assert Decimal.equal?(invoices["SUB/#{suffix}"].gross_value, Decimal.new("0.4059"))
+    assert Decimal.equal?(invoices["SUB/#{suffix}"].gross_value, Decimal.new("0.41"))
 
     refund = invoices["ROZLKORDUE/#{suffix}"]
     assert refund.corrected_invoice_id == invoices["ZWROT/#{suffix}"].id

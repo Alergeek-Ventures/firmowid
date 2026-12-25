@@ -27,7 +27,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   its gross takes r/(100+r) of it (art. 106e ust. 7–8).
 
   A computed line's net is in grosz and its VAT is not rounded, so a rate group's VAT is its rate
-  times the sum of the line nets, rounded once (art. 106e ust. 1 pkt 14).
+  times the sum of the line nets, rounded once (art. 106e ust. 1 pkt 14). The invoice's totals
+  are the sums of those rounded groups, not of the lines (`totals/1`).
 
   All are expression-based, SQL-pushable, and work on plain structs via `Ash.load!/3`.
   """
@@ -39,6 +40,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Validations.ValidateLineDiscount
   alias Firmowid.Invoicing.Validations.ValidateVatRate
+  alias Firmowid.Ksef.VatRate
   alias Firmowid.Resource
 
   require Resource
@@ -147,6 +149,41 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     )
     |> Enum.map(&Map.take(&1, [:net_value, :vat_value, :gross_value]))
   end
+
+  @doc """
+  The net, VAT and gross totals of a document with these lines, whose amounts are loaded.
+
+  The same rule as `SalesInvoice`'s `:net_value`, `:vat_value` and `:gross_value`, for a document
+  that is not saved: each taxed rate group's VAT and gross are rounded to the grosz, as the
+  document states the groups (FA(3) P_13_x and P_14_x), the totals are the sums of the groups
+  (P_15), and the net is what the gross leaves after the VAT.
+  """
+  @spec totals([map()]) :: %{
+          net_value: Decimal.t(),
+          vat_value: Decimal.t(),
+          gross_value: Decimal.t()
+        }
+  def totals(items) do
+    taxed = List.flatten(VatRate.taxed_groups())
+    untaxed = Enum.reject(items, &(&1.vat_rate in taxed))
+
+    groups =
+      Enum.map(VatRate.taxed_groups(), fn rates -> Enum.filter(items, &(&1.vat_rate in rates)) end)
+
+    vat = Decimal.add(sum(untaxed, :vat_value), rounded(groups, :vat_value))
+    gross = Decimal.add(sum(untaxed, :gross_value), rounded(groups, :gross_value))
+
+    %{net_value: Decimal.sub(gross, vat), vat_value: vat, gross_value: gross}
+  end
+
+  # The sum of the groups' amounts, each group's rounded to the grosz.
+  defp rounded(groups, field) do
+    groups
+    |> Enum.map(&Decimal.round(sum(&1, field), 2))
+    |> Enum.reduce(Decimal.new(0), &Decimal.add/2)
+  end
+
+  defp sum(items, field), do: Enum.reduce(items, Decimal.new(0), &Decimal.add(Map.fetch!(&1, field), &2))
 
   multitenancy do
     strategy :attribute

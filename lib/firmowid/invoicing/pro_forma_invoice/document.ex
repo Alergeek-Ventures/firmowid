@@ -15,7 +15,6 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.SystemActor
 
-  @totals [:net_value, :vat_value, :gross_value]
   @calculations [:amount, :amount_due, :buyer_id_type, :buyer_display_name_label]
 
   @doc "The document of an issued pro forma, with its amounts calculated."
@@ -51,11 +50,9 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
         )
       end)
 
-    totals = Map.new(@totals, fn field -> {field, sum(items, field)} end)
-
     SalesInvoice
     |> struct(Map.take(pro_forma, ProFormaInvoice.document_fields()))
-    |> Map.merge(totals)
+    |> Map.merge(SalesInvoiceItem.totals(items))
     |> Map.merge(%{
       id: pro_forma.id,
       organization_id: pro_forma.organization_id,

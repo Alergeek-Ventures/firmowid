@@ -153,6 +153,13 @@ defmodule Firmowid.Ksef.VatRate do
   def group(rate), do: Enum.find([["23", "22"], ["8", "7"]], [rate], &(rate in &1))
 
   @doc """
+  Returns the rate groups FA(3) states a VAT amount for (P_14_1 to P_14_5), each as `group/1`
+  gives it. The other rates state only a net amount.
+  """
+  @spec taxed_groups() :: [[String.t()]]
+  def taxed_groups, do: [["23", "22"], ["8", "7"], ["5"], ["4"], ["3"]]
+
+  @doc """
   Returns the numeric value of a VAT rate for calculations.
 
   Non-numeric rates (`zw`, `oo`, `np I`, `np II`) return `Decimal.new(0)`

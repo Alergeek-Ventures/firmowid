@@ -103,6 +103,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.Types.InvoiceInput
   alias Firmowid.Invoicing.Validations
   alias Firmowid.Invoicing.VatExemption
+  alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
   alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Resource
@@ -2146,10 +2147,33 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   calculations do
     EffectiveFields.effective_correction_calculations()
 
-    # The invoice's total as the document states it (P_15): the sum of its lines' gross, rounded
-    # to the grosz (their VAT is not rounded). A calculation of its own because Ash 3.38 cannot
-    # type `round/2` inside the `composite_type` map below (`Round.can_return_nil?/1` matches
-    # only `round/1`).
+    # The document's totals are the sums of its VAT rate groups, each taxed group rounded to the
+    # grosz as the document states it (FA(3) P_13_x, P_14_x and P_15, art. 106e ust. 1 pkt 13-15),
+    # not the sums of its lines. They are zero for an invoice without lines.
+    # `SalesInvoiceItem.totals/1` is the same rule for a document that is not saved.
+    calculate :vat_value,
+              :decimal,
+              expr(
+                untaxed_vat_value + round(vat_value_23, 2) + round(vat_value_8, 2) +
+                  round(vat_value_5, 2) + round(vat_value_4, 2) + round(vat_value_3, 2)
+              )
+
+    # Lines priced in net compute it in grosz, so their group's rounded gross is that net and its
+    # rounded VAT; a group priced in gross keeps the gross its lines state.
+    calculate :gross_value,
+              :decimal,
+              expr(
+                untaxed_gross_value + round(gross_value_23, 2) + round(gross_value_8, 2) +
+                  round(gross_value_5, 2) + round(gross_value_4, 2) + round(gross_value_3, 2)
+              )
+
+    # What each group's gross leaves after its VAT: the sum of the lines' net when they are priced
+    # in net.
+    calculate :net_value, :decimal, expr(gross_value - vat_value)
+
+    # The gross total in grosz, which it is already unless a line outside the taxed groups states
+    # a fraction of one. A calculation of its own because Ash 3.38 cannot type `round/2` inside the
+    # `composite_type` map below (`Round.can_return_nil?/1` matches only `round/1`).
     # TODO: Once Ash's `Round.can_return_nil?/1` handles `round/2`, inline
     # `round(gross_value, 2)` into `amount` and remove this calculation.
     calculate :rounded_gross_value, :decimal, expr(round(gross_value, 2))
@@ -2161,10 +2185,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   nil
                 else
                   composite_type(
-                    %{
-                      currency: currency,
-                      amount: if(is_nil(gross_value), do: 0, else: rounded_gross_value)
-                    },
+                    %{currency: currency, amount: rounded_gross_value},
                     Money
                   )
                 end
@@ -2180,21 +2201,19 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     %{
                       currency: ^ref([:latest_correction], :currency),
                       amount:
-                        if(is_nil(^ref([:latest_correction], :rounded_gross_value)),
-                          do: 0,
-                          else: ^ref([:latest_correction], :rounded_gross_value)
-                        ) + collective_correction_gross
+                        ^ref([:latest_correction], :rounded_gross_value) +
+                          collective_correction_gross
                     },
                     Money
                   )
                 else
-                  if is_nil(amount) do
+                  if is_nil(currency) do
                     nil
                   else
                     composite_type(
                       %{
-                        currency: amount[:currency],
-                        amount: amount[:amount] + collective_correction_gross
+                        currency: currency,
+                        amount: rounded_gross_value + collective_correction_gross
                       },
                       Money
                     )
@@ -2214,10 +2233,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   composite_type(
                     %{
                       currency: currency,
-                      amount:
-                        if(is_nil(gross_value), do: 0, else: rounded_gross_value) +
-                          settlement_charges -
-                          settlement_deductions
+                      amount: rounded_gross_value + settlement_charges - settlement_deductions
                     },
                     Money
                   )
@@ -2239,23 +2255,22 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                       %{
                         currency: ^ref([:latest_correction], :currency),
                         amount:
-                          if(is_nil(^ref([:latest_correction], :rounded_gross_value)),
-                            do: 0,
-                            else: ^ref([:latest_correction], :rounded_gross_value)
-                          ) + settlement_charges - settlement_deductions +
-                            collective_correction_gross
+                          ^ref([:latest_correction], :rounded_gross_value) + settlement_charges -
+                            settlement_deductions + collective_correction_gross
                       },
                       Money
                     )
 
-                  is_nil(amount_due) ->
+                  is_nil(currency) ->
                     nil
 
                   true ->
                     composite_type(
                       %{
-                        currency: amount_due[:currency],
-                        amount: amount_due[:amount] + collective_correction_gross
+                        currency: currency,
+                        amount:
+                          rounded_gross_value + settlement_charges - settlement_deductions +
+                            collective_correction_gross
                       },
                       Money
                     )
@@ -2432,9 +2447,21 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   end
 
   aggregates do
-    sum :net_value, :sales_invoice_items, :net_value
-    sum :vat_value, :sales_invoice_items, :vat_value
-    sum :gross_value, :sales_invoice_items, :gross_value
+    # Each taxed rate group's VAT and gross, named by the group's first rate, and those of the lines
+    # at the other rates, for `:vat_value` and `:gross_value` to add up.
+    for [rate | _] = rates <- VatRate.taxed_groups(), field <- [:vat_value, :gross_value] do
+      sum :"#{field}_#{rate}", :sales_invoice_items, field do
+        filter expr(vat_rate in ^rates)
+        default 0
+      end
+    end
+
+    for field <- [:vat_value, :gross_value] do
+      sum :"untaxed_#{field}", :sales_invoice_items, field do
+        filter expr(is_nil(vat_rate) or vat_rate not in ^List.flatten(VatRate.taxed_groups()))
+        default 0
+      end
+    end
 
     sum :settlement_charges, :settlement_entries, :amount do
       filter expr(kind == :charge)
