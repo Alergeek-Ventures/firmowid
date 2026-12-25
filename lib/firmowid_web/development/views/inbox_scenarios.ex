@@ -16,6 +16,8 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.LocalDate
+  alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
   alias FirmowidWeb.Inbox.Utilities.Shortcuts
@@ -29,6 +31,7 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     {"zamykanie-miesiaca", "Zamykanie miesiąca, 20.11"},
     {"do-naprawy", "Do naprawy, 23.11"},
     {"zwykly-dzien", "Zwykły dzień"},
+    {"wspolpraca-b2b", "Współpraca B2B"},
     {"wszystko-zrobione", "Wszystko zrobione"},
     {"wszystko-zrobione-duzy-zespol", "Wszystko zrobione, duży zespół"},
     {"pilne", "Pilne: KSeF i bank"},
@@ -58,6 +61,11 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     "Konferencja w Berlinie",
     "Audyt u klienta w Łodzi"
   ]
+
+  # Provisional guesses: how many recorded days make a habit, and what share of them has to start
+  # within a quarter of an hour of the usual time.
+  @b2b_habit_days 15
+  @b2b_habit_share 0.8
 
   @impl true
   def mount(_params, _session, socket) do
@@ -510,6 +518,57 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         overdue("2", :cost, "Orange Polska S.A.", "189,99 zł", today, -2)
       ],
       presence: presence(6, 1, 1),
+      month: month("48 200 zł", "21 450 zł")
+    }
+  end
+
+  # Two B2B people with accepted breaks; only the one with regular starts gets the item. The days
+  # cross the clock change of 25 October.
+  defp scenario("wspolpraca-b2b", _today) do
+    days =
+      ~D[2026-10-19]
+      |> Date.range(~D[2026-11-16])
+      |> Enum.filter(&(LocalDate.working_day(&1) == &1))
+
+    regular = [-5, 3, 0, 8, -10, 5, 70, 2, -3, 12, 0, -7, 6, 1, -12, 4, -95, 9, -2, 5]
+
+    scattered = [
+      -90,
+      45,
+      180,
+      -20,
+      300,
+      95,
+      -60,
+      240,
+      15,
+      130,
+      360,
+      -45,
+      75,
+      210,
+      30,
+      150,
+      -75,
+      270,
+      110,
+      60
+    ]
+
+    requests =
+      for {starts_on, ends_on} <- [
+            {~D[2026-09-14], ~D[2026-09-18]},
+            {~D[2026-10-05], ~D[2026-10-06]},
+            {~D[2026-11-17], ~D[2026-11-18]}
+          ],
+          do: %LeaveRequest{starts_on: starts_on, ends_on: ends_on, status: :accepted}
+
+    %{
+      today: ~D[2026-11-20],
+      items:
+        b2b_review("1", "Marta Zielińska", b2b_sessions(days, regular), requests) ++
+          b2b_review("2", "Tomasz Wiśniewski", b2b_sessions(days, scattered), requests),
+      presence: presence(5, 2, 0),
       month: month("48 200 zł", "21 450 zł")
     }
   end
@@ -972,6 +1031,81 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
       page: %{label: gettext("Details"), href: "#"}
     }
   end
+
+  # Two sessions a day, the first starting the given minutes from 9:00 in Poland, in UTC as the
+  # database keeps them.
+  defp b2b_sessions(days, minutes_from_nine) do
+    for {day, minutes} <- Enum.zip(days, minutes_from_nine), later <- [0, 240] do
+      start =
+        DateTime.new!(day, Time.add(~T[09:00:00], minutes + later, :minute), "Europe/Warsaw")
+
+      %Session{start_datetime: DateTime.shift_zone!(start, "Etc/UTC")}
+    end
+  end
+
+  # Facts for a talk with a lawyer, never a verdict: only when the person's days start at the same
+  # time and the company accepts their breaks. No item says nothing, not "no risk".
+  defp b2b_review(id, person, sessions, requests) do
+    first_starts =
+      sessions
+      |> Enum.group_by(&LocalDate.of(&1.start_datetime), &minute_of_day(&1.start_datetime))
+      |> Map.new(fn {day, starts} -> {day, Enum.min(starts)} end)
+
+    starts = first_starts |> Map.values() |> Enum.sort()
+    days = length(starts)
+    usual = round(Enum.at(starts, div(days, 2)) / 15) * 15
+    regular = Enum.count(starts, &(abs(&1 - usual) <= 15))
+    accepted = Enum.filter(requests, &(&1.status == :accepted))
+
+    if days >= @b2b_habit_days and regular >= @b2b_habit_share * days and accepted != [] do
+      first_break = accepted |> Enum.map(& &1.starts_on) |> Enum.min(Date)
+      dates = Map.keys(first_starts)
+      period = "#{short_date(Enum.min(dates, Date))}–#{short_date(Enum.max(dates, Date))}"
+
+      [
+        %{
+          id: "b2b-review-#{id}",
+          section: :month,
+          category: :team,
+          icon: "file-signature",
+          title: "Współpraca B2B do omówienia z prawnikiem",
+          context: nil,
+          person: person,
+          facts: [
+            %{
+              label: "Przerwy",
+              value: "Zaakceptowane wnioski: #{length(accepted)}, pierwsza przerwa od #{short_date(first_break)}"
+            },
+            %{
+              label: "Pierwsza sesja",
+              value: "#{regular} z #{days} dni między #{clock(usual - 15)} a #{clock(usual + 15)}, #{period}"
+            },
+            %{
+              label: "Nie wiemy",
+              value: "Kto ustala godziny i wydaje polecenia, czy możliwe jest zastępstwo, czy są dyżury i inni klienci."
+            },
+            %{
+              label: "Zapytaj",
+              value: "Czy przerwę wystarczy zgłosić, bez zgody firmy? Czy umowa zostawia swobodę godzin?"
+            }
+          ],
+          note: "To nie jest ocena prawna. Liczy się cała współpraca, a te dane pokazują tylko jej część.",
+          action: gettext("Check")
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp minute_of_day(moment) do
+    start = DateTime.shift_zone!(moment, "Europe/Warsaw")
+    start.hour * 60 + start.minute
+  end
+
+  defp short_date(date), do: Calendar.strftime(date, "%d.%m")
+
+  defp clock(minutes), do: Calendar.strftime(Time.add(~T[00:00:00], minutes, :minute), "%-H:%M")
 
   defp reminder(action, record_id, primary?),
     do: %{action: action, record_id: record_id, label: pgettext("inbox decision", "Remind"), primary?: primary?}
