@@ -454,6 +454,7 @@ defmodule FirmowidWeb.Core.Router do
         live "/development", Development.Views.Index, :index
         live "/development/skrzynka", Development.Views.InboxScenarios, :index
         live "/development/modale", Development.Views.Modals, :index
+        live "/development/dowod-faktury", Development.Views.InvoiceProof, :index
       end
     end
   end
