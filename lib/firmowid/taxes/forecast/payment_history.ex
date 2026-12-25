@@ -117,6 +117,13 @@ defmodule Firmowid.Taxes.Forecast.PaymentHistory do
       %{
         forecast
         | amount: typical,
+          # Without the note on the amounts an owner's ZUS was estimated from: this one is what was paid.
+          description:
+            description(forecast.kind, %{
+              key: forecast.period,
+              first: forecast.period_start,
+              last: forecast.period_end
+            }),
           details:
             Map.merge(forecast.details, %{
               documents_amount: forecast.amount,

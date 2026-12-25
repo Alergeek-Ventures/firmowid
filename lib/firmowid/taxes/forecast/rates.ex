@@ -3,11 +3,18 @@ defmodule Firmowid.Taxes.Forecast.Rates do
   The yearly amounts the forecasts of an owner's ZUS contributions and PIT
   advances are computed from.
 
-  A year without figures uses the latest known year's: next year's amounts are
-  announced late and a forecast must not vanish in January. Every forecast
-  carries the year its figures come from as `rates_year`; only the lump sum health
-  contribution of 2027 is still that of 2026. Percent rates that do not change yearly
-  live in the modules that use them.
+  A year without figures uses the latest known year's: next year's amounts, but for the
+  lump sum health ones, are complete only in November, when the forecast already reaches January, and a payment
+  must not vanish from the cash flow until they are entered. Its January still has the
+  right health minimum, that of the latest known year. The lump sum health amounts are
+  announced later than the rest, around 22 January, so they have their own year,
+  `lump_sum_health_year`. Every forecast tells the years its figures come from
+  (`rates_year`, `health_rates_year`), and a ZUS forecast computed from another
+  year's says so in its description.
+
+  Percent rates live in the modules that use them. Those of the Labour Fund and the
+  Solidarity Fund are set by each year's budget act, so check them together with a
+  new year's amounts (`Firmowid.Taxes.Forecast.Zus`).
   """
 
   @type t :: %{
@@ -17,6 +24,7 @@ defmodule Firmowid.Taxes.Forecast.Rates do
           minimum_wage: Decimal.t(),
           minimum_health_january: Decimal.t(),
           minimum_health: Decimal.t(),
+          lump_sum_health_year: integer(),
           lump_sum_health: [{limit :: Decimal.t(), amount :: Decimal.t()}],
           lump_sum_health_top: Decimal.t(),
           flat_tax_health_limit: Decimal.t()
@@ -41,6 +49,7 @@ defmodule Firmowid.Taxes.Forecast.Rates do
       minimum_health: "432.54",
       # The lump sum health contribution by revenue since 1 January: up to 60 000 zł,
       # up to 300 000 zł, and above.
+      lump_sum_health_year: 2026,
       lump_sum_health: [{"60000", "498.35"}, {"300000", "830.58"}],
       lump_sum_health_top: "1495.04",
       flat_tax_health_limit: "14100"
@@ -53,15 +62,20 @@ defmodule Firmowid.Taxes.Forecast.Rates do
       # The contribution year runs from February to January, so January keeps the 2026 minimum.
       minimum_health_january: "432.54",
       minimum_health: "445.50",
-      # TODO: the amounts of 2026. Replace them once GUS announces the average wage of the
-      # fourth quarter of 2026, and remove the note on them from the forecast_taxes tool.
+      # TODO: the amounts of 2026. Replace them, and the year, once GUS announces the average wage
+      # of the fourth quarter of 2026 (about 22 January 2027; art. 81 ust. 2f of the health care act).
+      lump_sum_health_year: 2026,
       lump_sum_health: [{"60000", "498.35"}, {"300000", "830.58"}],
       lump_sum_health_top: "1495.04",
       flat_tax_health_limit: "15100"
     }
   }
 
-  @doc "Returns the figures of `year`, or of the latest known year before it."
+  @doc """
+  Returns the figures of `year`, or of the latest known year before it (of the first known year when
+  there is none before). After the latest known year the health minimum of January is that year's of
+  February to December, as the contribution year ends on 31 January.
+  """
   @spec for_year(integer()) :: t()
   def for_year(year) do
     known = Map.keys(@rates)
@@ -73,11 +87,20 @@ defmodule Firmowid.Taxes.Forecast.Rates do
       {:lump_sum_health, tiers} ->
         {:lump_sum_health, for({limit, amount} <- tiers, do: {Decimal.new(limit), Decimal.new(amount)})}
 
+      {:lump_sum_health_year, amounts_year} ->
+        {:lump_sum_health_year, amounts_year}
+
       {key, amount} ->
         {key, Decimal.new(amount)}
     end)
     |> Map.put(:year, used)
+    |> then(&if(used < year, do: %{&1 | minimum_health_january: &1.minimum_health}, else: &1))
   end
+
+  @doc "Returns the year whose amounts the health contribution of a partner taxed by `income_tax` uses."
+  @spec health_year(t(), :tax_scale | :flat_tax | :lump_sum) :: integer()
+  def health_year(rates, :lump_sum), do: rates.lump_sum_health_year
+  def health_year(rates, _income_tax), do: rates.year
 
   @doc "Returns the minimum health contribution of `month` (1 to 12)."
   @spec minimum_health(t(), 1..12) :: Decimal.t()

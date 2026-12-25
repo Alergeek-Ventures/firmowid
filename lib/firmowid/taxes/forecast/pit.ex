@@ -34,8 +34,10 @@ defmodule Firmowid.Taxes.Forecast.Pit do
 
   Simplifications: no other income, joint filing, reliefs, losses of earlier
   years or depreciation; contributions are deducted for the month they are for,
-  not when paid; advances up to 1 000 zł are not skipped; a lump-sum rate of
-  8.5% is not raised to 12.5% above 100 000 zł of revenue.
+  not when paid; an advance computed from another year's amounts tells so only in
+  `details` (`rates_year`, `health_rates_year`), as they change it little; advances
+  up to 1 000 zł are not skipped; a lump-sum rate of 8.5% is not raised to 12.5%
+  above 100 000 zł of revenue.
   """
   use Gettext, backend: Firmowid.Gettext
 
@@ -109,7 +111,8 @@ defmodule Firmowid.Taxes.Forecast.Pit do
             advances_before: advances_before,
             income_tax: partner.income_tax,
             rate: rate,
-            rates_year: rates.year
+            rates_year: rates.year,
+            health_rates_year: Rates.health_year(rates, partner.income_tax)
           }
         }
 

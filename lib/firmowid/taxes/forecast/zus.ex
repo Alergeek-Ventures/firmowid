@@ -17,19 +17,27 @@ defmodule Firmowid.Taxes.Forecast.Zus do
   added only when the base reaches the minimum wage.
 
   The health contribution of a month is, on the tax scale (9%) and the flat tax
-  (4.9%), that percent of the income of the previous month less one month of
-  social contributions, not below the minimum of the month. On the lump sum it
-  is a fixed amount chosen by the revenue from 1 January to the end of the month.
+  (4.9%), that percent of the income of the previous month less the social
+  contributions paid in it (art. 81 ust. 2c of the health care act), not below the
+  minimum of the month. A month's contributions are paid in the next one, so the
+  health contributions of January and February deduct those of the year before. On
+  the lump sum it is a fixed amount chosen by the revenue from 1 January to the end
+  of the month.
+
+  Amounts of another year than the forecast's (see `Firmowid.Taxes.Forecast.Rates`)
+  make it an estimate, which its description says.
 
   Projected entries (`Firmowid.Taxes.Forecast.Projection`) count like the rest, so the
   lump-sum health contribution of the running month sees the typical rest of its revenue;
   the other health contribution reads the previous month, which is complete.
 
-  Simplifications: contributions count in the month they are for, not when paid;
-  the health contribution uses each month's own income instead of the cumulative
-  method and has no yearly settlement; Mały ZUS Plus assumes the whole previous
-  year in business and counts only what Firmowid knows of it; the age exemption
-  from the Labour Fund and other insurance titles are unknown.
+  Simplifications: the health contribution uses each month's own income instead of
+  the cumulative method and has no yearly settlement; the contributions of the year
+  before that January and February deduct assume the same settings, and for Mały ZUS
+  Plus the same income, and in the first year with known amounts use its own; Mały ZUS Plus assumes the whole previous year in business and
+  counts only what Firmowid knows of it; the accident rate is one for the calendar
+  year, although it is set for 1 April to 31 March; the age exemption from the Labour
+  Fund and other insurance titles are unknown.
   """
   use Gettext, backend: Firmowid.Gettext
 
@@ -41,6 +49,10 @@ defmodule Firmowid.Taxes.Forecast.Zus do
   @pension Decimal.new("19.52")
   @disability Decimal.new("8")
   @sickness Decimal.new("2.45")
+  # The Labour Fund (1.0%) and the Solidarity Fund (1.45%). Unlike the others they are set for one
+  # year by its budget act, so check them every year. 2027: art. 25 and 26 of the act signed on
+  # 23 December 2026, not published in the Journal of Laws yet,
+  # https://api.sejm.gov.pl/sejm/term10/processes/3150/attachment/3150_u3.pdf.
   @labour_fund Decimal.new("2.45")
   @health_scale Decimal.new("9")
   @health_flat_tax Decimal.new("4.9")
@@ -65,7 +77,8 @@ defmodule Firmowid.Taxes.Forecast.Zus do
           social_deductible: Decimal.t(),
           health: Decimal.t(),
           health_base: Decimal.t(),
-          rates_year: integer()
+          rates_year: integer(),
+          health_rates_year: integer()
         }
 
   @doc "Returns the day of the month after the period on which its ZUS contribution is due."
@@ -93,23 +106,20 @@ defmodule Firmowid.Taxes.Forecast.Zus do
   @spec contributions([Income.entry()], partner(), Decimal.t(), integer()) :: [contribution()]
   def contributions(entries, partner, accident_rate, year) do
     rates = Rates.for_year(year)
+    social = social(entries, partner, accident_rate, rates, year)
+    last_year = social(entries, partner, accident_rate, Rates.for_year(year - 1), year)
 
     for period <- Period.of_year(year, :monthly) do
-      base = social_base(entries, partner, rates, year)
-      social = social(base, partner, accident_rate, rates)
-
-      deductible =
-        social |> Map.take([:pension, :disability, :accident, :sickness]) |> Map.values() |> sum()
-
-      {health_base, health} = health(entries, partner, period, deductible, rates)
+      # Paid in the month before the period: those of the month before that one.
+      paid = if period.first.month <= 2, do: last_year, else: social
+      {health_base, health} = health(entries, partner, period, paid.social_deductible, rates)
 
       Map.merge(social, %{
         period: period,
-        social_base: base,
-        social_deductible: deductible,
         health: health,
         health_base: health_base,
-        rates_year: rates.year
+        rates_year: rates.year,
+        health_rates_year: Rates.health_year(rates, partner.income_tax)
       })
     end
   end
@@ -136,7 +146,7 @@ defmodule Firmowid.Taxes.Forecast.Zus do
         period_end: period.last,
         amount: Decimal.add(social, contribution.health),
         due_date: Period.due_date(period, @due_day),
-        description: description(period),
+        description: contribution_description(contribution),
         member_id: member_id,
         details:
           Map.take(contribution, [
@@ -148,10 +158,23 @@ defmodule Firmowid.Taxes.Forecast.Zus do
             :health,
             :social_base,
             :health_base,
-            :rates_year
+            :rates_year,
+            :health_rates_year
           ])
       }
     end)
+  end
+
+  defp contribution_description(%{period: period} = contribution) do
+    amounts_year = min(contribution.rates_year, contribution.health_rates_year)
+
+    if amounts_year == period.first.year,
+      do: description(period),
+      else:
+        gettext("ZUS for %{period} (estimate, %{year} amounts)",
+          period: Period.name(period),
+          year: amounts_year
+        )
   end
 
   defp social_base(_entries, %{social_insurance: insurance}, _rates, _year) when insurance in [:start_relief, :none],
@@ -181,9 +204,12 @@ defmodule Firmowid.Taxes.Forecast.Zus do
     |> Decimal.round(2, :half_up)
   end
 
-  defp social(base, partner, accident_rate, rates) do
+  # One month's social contributions at `rates`.
+  defp social(entries, partner, accident_rate, rates, year) do
+    base = social_base(entries, partner, rates, year)
+
     # A zero base gives zero amounts, and stays below the minimum wage for the Labour Fund.
-    %{
+    social = %{
       pension: percent(base, @pension),
       disability: percent(base, @disability),
       accident: percent(base, accident_rate),
@@ -194,6 +220,9 @@ defmodule Firmowid.Taxes.Forecast.Zus do
           else: percent(base, @labour_fund)
         )
     }
+
+    deductible = social |> Map.delete(:labour_fund) |> Map.values() |> sum()
+    Map.merge(social, %{social_base: base, social_deductible: deductible})
   end
 
   defp health(entries, %{income_tax: :lump_sum}, period, _deductible, rates) do

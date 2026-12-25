@@ -259,7 +259,8 @@ defmodule Firmowid.Taxes.TaxYear do
     # The rate is the activity group's rate (0.67–3.33%) times the payer's correction
     # factor (0.5–1.5), or the flat 1.67% for payers reporting fewer than 10 insured.
     # ZUS may raise it to 150% for wrong IWA data or by 100% on a labour inspector's
-    # request, so 10% is the highest rate a decision can set.
+    # request, so 10% is the highest rate a decision can set. A rate is set for the contribution
+    # year, 1 April to 31 March; one value for the calendar year cannot hold a change on 1 April.
     attribute :accident_insurance_rate, :decimal,
       allow_nil?: false,
       public?: true,

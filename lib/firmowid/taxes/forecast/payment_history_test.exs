@@ -16,6 +16,8 @@ defmodule Firmowid.Taxes.Forecast.PaymentHistoryTest do
       kind: kind,
       period: period,
       period_start: period_start(period),
+      period_end: period_end(period),
+      description: "from documents",
       amount: Decimal.new(amount),
       due_date: due_date,
       member_id: nil,
@@ -28,6 +30,11 @@ defmodule Firmowid.Taxes.Forecast.PaymentHistoryTest do
 
   defp period_start(<<year::binary-size(4), "-", month::binary>>),
     do: Date.new!(String.to_integer(year), String.to_integer(month), 1)
+
+  defp period_end(period) do
+    months = if String.contains?(period, "-Q"), do: 2, else: 0
+    period |> period_start() |> Date.shift(month: months) |> Date.end_of_month()
+  end
 
   defp payment(period, amount, kind \\ :vat), do: %{kind: kind, period: period, amount: Decimal.new(amount)}
 
@@ -66,6 +73,9 @@ defmodule Firmowid.Taxes.Forecast.PaymentHistoryTest do
     assert Decimal.equal?(documents_amount, 0)
     assert Decimal.equal?(typical, 1000)
     assert next.details == running.details
+
+    # The description of the documents' forecast may call its amount an estimate; this one is what was paid.
+    assert running.description =~ "10/2026"
   end
 
   test "keeps a forecast within 1.5 times of the typical payment" do
