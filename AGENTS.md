@@ -252,6 +252,16 @@ Sentry by hand at each call site.
 - Handle an error only where there is a meaningful reaction, such as a
   validation message for the user.
 
+## Two releases at once
+
+During a deploy the old release works for up to a minute beside the new one, on one job table and
+database, and a rollback returns to it. CI's release gate (`scripts/release_contract_gate.py`) checks:
+
+- Delete or rename an Oban worker, AshOban trigger or queue one deploy after the last code that queues it.
+- Read a new args key as optional; keep a `perform` clause for the jobs already queued.
+- A migration that queues a job schedules it 5 minutes ahead, or the old release takes it.
+- Remove an enum value only after a migration moved the rows; a changed salt keeps the old one as a fallback.
+
 ## Migrations
 
 Generate schema migrations with Ash (`mix ash.codegen`), not

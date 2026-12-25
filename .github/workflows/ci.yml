@@ -333,6 +333,23 @@ jobs:
           npx --yes --package @commitlint/cli@21.2.4 --package @commitlint/config-conventional@21.2.4 \
             commitlint --extends @commitlint/config-conventional --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
 
+      # During a deploy the release that serves and the new one work on one job table, one
+      # database and the same cookies, and a rollback returns to the old one. The gate compares
+      # the code of the two and fails when queued jobs, stored values or signed tokens of the
+      # serving release are certain to be refused. It reads only git, in about a second. As a
+      # pull request must not loosen its own gate, the script comes from the target branch.
+      - name: Check that queued jobs, stored values and tokens survive the release
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          gate="$RUNNER_TEMP/release_contract_gate.py"
+          git show "$BASE_SHA:scripts/release_contract_gate.py" > "$gate" 2> /dev/null ||
+            git show "$HEAD_SHA:scripts/release_contract_gate.py" > "$gate"
+          python3 "$gate" check "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" "$HEAD_SHA"
+
       - name: Ensure no merge commits are present in PR or merge queue
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
