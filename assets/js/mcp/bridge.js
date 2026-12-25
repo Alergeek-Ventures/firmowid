@@ -61,9 +61,17 @@ const McpContext = {
       } catch {
         if (!controller.signal.aborted) report("context_failed");
       }
+      // The view has nothing more to receive or send; its content stays on the page.
+      if (detail.final && !controller.signal.aborted) liveSocket.disconnect();
     });
     this.handleEvent("mcp:expired", () => {
       if (currentView !== this) return;
+      // A view that renders its own expired state stays on the page, without its connection.
+      if ("keepExpired" in this.el.dataset) {
+        report();
+        liveSocket.disconnect();
+        return;
+      }
       unmount();
       report("expired");
     });

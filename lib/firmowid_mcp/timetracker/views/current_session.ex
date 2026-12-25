@@ -9,11 +9,13 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
   use FirmowidMcp, :live_view
 
   import FirmowidUI.Components.Button
-  import Phoenix.Component
+  import FirmowidUI.Components.Link
+  import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker.Session
   alias FirmowidMcp.LiveSession
+  alias FirmowidWeb.Timetracker.Utilities.Navigation, as: TimetrackerNavigation
 
   @doc "Returns the read-only tool whose result the card would accompany."
   @spec tool_name() :: String.t()
@@ -29,7 +31,7 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
 
   @impl true
   def mount(_params, session, socket) do
-    socket = assign(socket, :work_session, nil)
+    socket = assign(socket, work_session: nil, finished_session: nil)
 
     LiveSession.mount(session, socket, __MODULE__,
       on_mount: &load/1,
@@ -47,11 +49,13 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
     scope = socket.assigns.scope
 
     case Session.get_current!(scope: scope) do
-      %Session{id: ^id} = session -> Session.stop!(session, scope: scope)
-      _another_or_none -> :ok
-    end
+      %Session{id: ^id} = session ->
+        finished = Session.stop!(session, scope: scope, load: [:duration, :project])
+        {:noreply, socket |> assign(:finished_session, finished) |> load()}
 
-    {:noreply, load(socket)}
+      _another_or_none ->
+        {:noreply, load(socket)}
+    end
   end
 
   defp handle_interaction(_event, _params, socket), do: {:noreply, socket}
@@ -61,7 +65,9 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
 
     socket
     |> assign(:work_session, session)
-    |> push_event("mcp:context", %{structuredContent: context(session)})
+    # Without a running session there is nothing left to stop. The card then ends its connection, so
+    # that no reconnect or expiry replaces what it says.
+    |> push_event("mcp:context", %{structuredContent: context(session), final: is_nil(session)})
   end
 
   defp context(nil), do: %{running: false, title: nil, project: nil, started_at: nil}
@@ -74,46 +80,80 @@ defmodule FirmowidMcp.Timetracker.Views.CurrentSession do
       started_at: DateTime.to_iso8601(session.start_datetime)
     }
 
+  defp time_tracker_url, do: FirmowidMcp.endpoint().url() <> TimetrackerNavigation.index_path()
+
+  # Only the Stop button needs the connection, so without it a disconnected card is not inert and the
+  # link of an expired one keeps working.
   @impl true
   def render(assigns) do
     ~H"""
     <section
       id="mcp-current-session"
       phx-hook="McpContext"
-      class="p-2"
-      phx-disconnected={JS.set_attribute({"inert", ""})}
+      data-keep-expired
+      phx-disconnected={@work_session && JS.set_attribute({"inert", ""})}
       phx-connected={JS.remove_attribute("inert")}
     >
-      <%!-- TODO(design-review): the inbox session panel cut down to a card. --%>
-      <div class="flex flex-col gap-4 rounded-sm bg-white p-5">
-        <h2 class="role-caps">{gettext("Your session")}</h2>
-        <%= if @work_session do %>
-          <div class="flex flex-wrap items-end justify-between gap-4">
-            <div class="min-w-0 space-y-1">
-              <p
-                id={"mcp-session-timer-#{@work_session.id}"}
-                phx-hook="Timer"
-                data-start_time={DateTime.to_iso8601(@work_session.start_datetime)}
-                class="role-figure-main"
+      <%!-- TODO(design-review): the inbox session panel cut down to a card that fills its frame. --%>
+      <div class="flex flex-col gap-4 bg-white p-5">
+        <h2 class="role-caps">
+          {if @finished_session && !@work_session,
+            do: gettext("Session finished"),
+            else: gettext("Your session")}
+        </h2>
+        <%= cond do %>
+          <% @work_session -> %>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div class="min-w-0 space-y-1">
+                <p
+                  id={"mcp-session-timer-#{@work_session.id}"}
+                  phx-hook="Timer"
+                  data-start_time={DateTime.to_iso8601(@work_session.start_datetime)}
+                  class="role-figure-main"
+                >
+                  {TimeFormatter.format_timer(@work_session.duration, :with_seconds)}
+                </p>
+                <p class="text-sm role-secondary wrap-break-word">
+                  {@work_session.title} · {@work_session.project.name}
+                </p>
+              </div>
+              <.button
+                type="button"
+                size="small"
+                variant="special"
+                phx-click="stop_session"
+                disabled={!@connected?}
               >
-                {TimeFormatter.format_timer(@work_session.duration, :with_seconds)}
+                <Lucideicons.square class="size-4" aria-hidden="true" />{pgettext("session", "Stop")}
+              </.button>
+            </div>
+          <% @finished_session -> %>
+            <div role="status" class="min-w-0 space-y-1">
+              <p class="role-figure-main">
+                {TimeFormatter.format_duration(@finished_session.duration)}
               </p>
               <p class="text-sm role-secondary wrap-break-word">
-                {@work_session.title} · {@work_session.project.name}
+                {@finished_session.title} · {@finished_session.project.name}
               </p>
             </div>
-            <.button
-              type="button"
-              size="small"
-              variant="special"
-              phx-click="stop_session"
-              disabled={!@connected?}
-            >
-              <Lucideicons.square class="size-4" aria-hidden="true" />{pgettext("session", "Stop")}
-            </.button>
-          </div>
-        <% else %>
-          <p class="text-sm role-secondary">{gettext("You are not tracking time now.")}</p>
+          <% @status == :expired -> %>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <p role="status" class="min-w-0 text-sm role-secondary">
+                {gettext("This card is no longer active. Your session may still be running.")}
+              </p>
+              <.link
+                kind="button"
+                variant="outline"
+                size="small"
+                external={time_tracker_url()}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {gettext("Open the time tracker")}
+              </.link>
+            </div>
+          <% true -> %>
+            <p class="text-sm role-secondary">{gettext("You are not tracking time now.")}</p>
         <% end %>
       </div>
     </section>

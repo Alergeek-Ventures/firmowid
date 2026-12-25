@@ -14802,6 +14802,11 @@ msgstr ""
 msgid "Open the settlement in Firmowid"
 msgstr ""
 
+#: lib/firmowid_mcp/timetracker/views/current_session.ex
+#, elixir-autogen, elixir-format
+msgid "Open the time tracker"
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #, elixir-autogen, elixir-format
 msgid "Open the transaction"
@@ -17968,6 +17973,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "Session actions"
+msgstr ""
+
+#: lib/firmowid_mcp/timetracker/views/current_session.ex
+#, elixir-autogen, elixir-format
+msgid "Session finished"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -21879,6 +21889,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "This cannot be undone."
+msgstr ""
+
+#: lib/firmowid_mcp/timetracker/views/current_session.ex
+#, elixir-autogen, elixir-format
+msgid "This card is no longer active. Your session may still be running."
 msgstr ""
 
 #: lib/firmowid/analysis/validations/not_project_tag.ex

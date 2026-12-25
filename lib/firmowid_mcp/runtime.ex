@@ -31,6 +31,7 @@ defmodule FirmowidMcp.Runtime do
           body, #mcp-root, #mcp-status, button, input, select, textarea { font-family: "Geist", ui-sans-serif, system-ui, sans-serif !important; }
           #mcp-root, #mcp-status { inline-size: min(100%, 34rem); margin-inline: auto; }
           #mcp-root:has(#mcp-invoice-issuance) { inline-size: min(100%, 72rem); }
+          body:has(#mcp-current-session) :is(#mcp-root, #mcp-status) { inline-size: 100%; }
         </style>
       </head>
       <body class="bg-grey-100 text-grey-900">
