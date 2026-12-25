@@ -55,7 +55,7 @@ defmodule FirmowidWeb.Development.Views.Automations do
         <.link navigate={@guide_path} kind="text" class="self-start">← Development</.link>
         <h1 class="text-2xl font-medium">Automatyzacje</h1>
         <p class="text-sm text-grey-700">
-          Prototyp: skrypt innej firmy działa na danych Twojej firmy i czyta tylko to, co zgłosił.
+          Prototyp: skrypt innej firmy działa na danych Twojej firmy i ma tylko te odczyty, które zgłosił.
           Wersja 1.1 próbuje przeczytać także stawki pensji, choć tego nie zgłasza.
         </p>
       </header>

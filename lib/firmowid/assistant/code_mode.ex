@@ -35,8 +35,9 @@ defmodule Firmowid.Assistant.CodeMode do
   end
 
   @doc """
-  Runs a program that can call only the given operations, as the actor. Returns what it returned
-  and logged, or its error.
+  Runs a program that can call only the given operations, as the actor. Take them from
+  `Operations.available/1`, which leaves out everything that writes. Returns what the program
+  returned and logged, or its error.
   """
   @spec run([%AshAi.Tool{}], String.t(), Scope.t(), map()) :: {:ok, map()} | {:error, map()}
   def run(operations, code, scope, context) do

@@ -16,14 +16,16 @@ const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1,
 
 const { entries } = await tools.list_analysis_entries({ input: { from: month, to: month } });
 
+// Margins in grosze, because fractions of a zloty lose a grosz when rounded.
 const margins = new Map();
 for (const { allocation } of entries) {
   for (const { kind, name, amount_pln } of allocation) {
-    if (kind === "project") margins.set(name, (margins.get(name) ?? 0) + Number(amount_pln));
+    if (kind !== "project") continue;
+    margins.set(name, (margins.get(name) ?? 0) + Math.round(Number(amount_pln) * 100));
   }
 }
 
-const zloty = (amount) => (Math.round(amount * 100) / 100).toFixed(2).replace(".", ",");
+const zloty = (grosze) => (grosze / 100).toFixed(2).replace(".", ",");
 
 return {
   columns: ["Projekt", "Miesiąc", "Marża (zł)", `Premia ${PERCENT}% (zł)`],
@@ -33,6 +35,6 @@ return {
       name,
       month.slice(0, 7),
       zloty(margin),
-      zloty((Math.max(margin, 0) * PERCENT) / 100),
+      zloty(Math.round((Math.max(margin, 0) * PERCENT) / 100)),
     ]),
 };
