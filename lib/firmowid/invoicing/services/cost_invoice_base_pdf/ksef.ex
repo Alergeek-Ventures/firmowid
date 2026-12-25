@@ -25,6 +25,13 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
     end
   end
 
+  @doc "Renders the PDF of an FA(3) XML that belongs to no saved invoice."
+  @spec render(binary()) :: {:ok, binary()} | {:error, term()}
+  def render(xml_content) do
+    with {:ok, xsl_content} <- load_xsl_content(),
+         do: render_invoice_pdf(%CostInvoice{}, xml_content, xsl_content, nil)
+  end
+
   defp load_xml_content(invoice, ash_scope) do
     invoice =
       invoice

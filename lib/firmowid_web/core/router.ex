@@ -325,8 +325,24 @@ defmodule FirmowidWeb.Core.Router do
 
     storybook_routes("/development/storybook")
 
-    # A made-up company for trying Firmowid in an AI assistant.
-    forward "/development/mcp-demo", AshAi.Mcp.Router, FirmowidMcp.Demo.server_options()
+    # Tools for people without an account, in an AI assistant and on their pages.
+    forward "/development/mcp-bez-konta", AshAi.Mcp.Router, FirmowidMcp.Guest.server_options()
+
+    scope "/development", FirmowidWeb.Development.Controllers do
+      # Reads no session and saves nothing, so a program may send the file too.
+      post "/e-faktura", Guest, :e_invoice_pdf
+
+      pipe_through :browser
+
+      get "/e-faktura", Guest, :e_invoice
+      get "/pro-forma/:token", Guest, :pro_forma
+      get "/pro-forma/:token/pdf", Guest, :pro_forma_pdf
+
+      pipe_through [:require_authenticated_user_with_organization, :require_accepted_terms]
+
+      get "/pro-forma/:token/zapisz", Guest, :confirm_pro_forma
+      post "/pro-forma/:token/zapisz", Guest, :save_pro_forma
+    end
   end
 
   scope "/", FirmowidWeb do
