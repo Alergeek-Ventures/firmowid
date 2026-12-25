@@ -2139,6 +2139,11 @@ msgstr ""
 msgid "After the transition period, the Customer has at least 30 days to download the data. After that the Agreement expires, and the data is deleted in accordance with §23."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "After this invoice, domestic sales in %{year} will be %{total} of the %{limit} VAT exemption limit, according to the invoices in Firmowid. If the company started this year, the limit is lower."
+msgstr ""
+
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
 msgid "After your decision you will return to %{host}."
@@ -24405,6 +24410,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "projects month"
 msgid "With hours this month"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
+#, elixir-autogen, elixir-format
+msgid "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/eu_vat_check.ex

@@ -36,6 +36,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.Ksef
   alias Firmowid.LocalDate
+  alias Firmowid.Taxes.VatExemptionLimit
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.Components.RegisterLookup
   alias FirmowidWeb.Invoicing.ProFormas.Components.ProFormaReview
@@ -584,6 +585,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         |> assign(:preview_error, nil)
         |> assign(number_assigns)
         |> assign(:counterparty_check, counterparty_check)
+        |> assign(
+          :exemption_limit,
+          VatExemptionLimit.after_invoice(preview_invoice, organization, scope)
+        )
         |> assign_new(:should_send_emails, fn -> false end)
         |> maybe_clear_should_send_emails(counterparty_check)
 

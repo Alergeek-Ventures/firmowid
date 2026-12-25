@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Ksef.Obligation
+  alias Firmowid.Taxes.VatExemptionLimit
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.OutsideKsefConfirmation
 
@@ -54,6 +55,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
   attr :organization, :map, required: true
   attr :logo_url, :any, required: true
   attr :counterparty_check, :map, required: true
+
+  attr :exemption_limit, :map,
+    default: nil,
+    doc: "`VatExemptionLimit.after_invoice/3` of the invoice"
+
   attr :should_send_emails, :boolean, required: true
   attr :ksef_connected?, :boolean, required: true
 
@@ -122,6 +128,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
               id="nip-check"
               invoice={@preview_invoice}
             />
+
+            <.alert
+              :if={@exemption_limit}
+              id="exemption-limit"
+              tone={if @exemption_limit.exceeded?, do: "danger", else: "neutral"}
+            >
+              {exemption_limit_text(@exemption_limit)}
+            </.alert>
 
             <FirmowidUI.Invoicing.Components.InvoiceNotes.invoice_notes
               invoice_note={@invoice.invoice_note}
@@ -268,5 +282,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview do
       </OutsideKsefConfirmation.confirmation>
     </div>
     """
+  end
+
+  defp exemption_limit_text(%{year: year, total: total, exceeded?: exceeded?}) do
+    total = :PLN |> Money.new(total) |> Money.to_string!()
+    limit = :PLN |> Money.new(VatExemptionLimit.limit()) |> Money.to_string!(fractional_digits: 0)
+
+    if exceeded? do
+      gettext(
+        "With this invoice, domestic sales in %{year} will be %{total}, above the %{limit} limit. The VAT exemption ends from the sale that exceeded the limit.",
+        year: year,
+        total: total,
+        limit: limit
+      )
+    else
+      gettext(
+        "After this invoice, domestic sales in %{year} will be %{total} of the %{limit} VAT exemption limit, according to the invoices in Firmowid. If the company started this year, the limit is lower.",
+        year: year,
+        total: total,
+        limit: limit
+      )
+    end
   end
 end
