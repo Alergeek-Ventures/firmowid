@@ -18,6 +18,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.CollectivePayment
   alias Firmowid.Invoicing.Services.OpenAIStructuredResponse
 
   require Ash.Query
@@ -63,13 +64,19 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   def reconcile(organization_id, limit) do
     scope = InvoiceMatching.matcher_scope(organization_id)
 
+    {collective, transactions} = InvoiceMatching.settle_collective_payments(scope)
     {invoices, rest} = scope |> awaiting_invoices(limit + 1) |> Enum.split(limit)
 
-    transactions =
-      Finances.list_transactions!(
-        %{date_from: ~D[2000-01-01], date_to: ~D[2100-12-30], reconciliation: :pending},
-        scope: scope
-      )
+    # An invoice a waiting collective transfer names is not unpaid: a person decides about both.
+    named =
+      for transaction <- collective,
+          {:ok, %{lines: lines}} <- [CollectivePayment.propose(transaction, scope)],
+          line <- lines,
+          into: MapSet.new(),
+          do: line.invoice.id
+
+    {waiting, invoices} = Enum.split_with(invoices, &(&1.id in named))
+    Enum.each(waiting, &mark(&1, :keep, scope))
 
     _unmatched = Enum.reduce(invoices, transactions, &settle(&1, &2, scope))
 

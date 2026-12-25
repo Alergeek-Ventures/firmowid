@@ -574,6 +574,40 @@ defmodule Firmowid.Ksef.Services.ApiClient do
     end
   end
 
+  @doc """
+  Lists the invoices under a collective identifier, as KSeF returns them. Rate limit: 240 req/h.
+
+  KSeF allows 500 invoices per identifier by default, which is also the largest page. A longer
+  list is refused instead of being cut. A failed request is not repeated: matching asks again on
+  its next pass, and repeating would hold up the transfers that wait behind this one.
+
+  An unknown number gets an empty list and one with a wrong checksum 400, as the KSeF test
+  environment answers. Any refusal of the number itself is `:refused`.
+  See `POST /collective-identifiers/invoices` in https://api.ksef.mf.gov.pl/docs/v2.
+  """
+  @spec get_collective_identifier_invoices(String.t(), String.t()) ::
+          {:ok, [map()]} | {:error, :too_many_invoices | :refused | term()}
+  def get_collective_identifier_invoices(access_token, number) when is_binary(number) do
+    case Req.post(request(access_token),
+           url: "/collective-identifiers/invoices",
+           params: [pageSize: 500],
+           json: %{"collectiveIdentifierNumbers" => [number]},
+           retry: false
+         ) do
+      {:ok, %{status: 200, body: %{"continuationToken" => token}}} when token not in [nil, ""] ->
+        {:error, :too_many_invoices}
+
+      {:ok, %{status: 200, body: %{"invoices" => invoices}}} ->
+        {:ok, invoices}
+
+      {:ok, %{status: status}} when status in 400..499 and status not in [401, 403, 429] ->
+        {:error, :refused}
+
+      response ->
+        handle_response(response)
+    end
+  end
+
   # ============================================================================
   # Online Session and Invoice Submission (KSeF API v2.0)
   # ============================================================================

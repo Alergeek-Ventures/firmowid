@@ -1701,27 +1701,36 @@ defmodule Firmowid.Invoicing do
   @doc """
   Connects the transaction to the given invoices, `{:cost | :sales, id}` each, all or none: when one of
   them cannot be connected (the transaction was matched to something else meanwhile, or the actor
-  may not), none stays connected.
+  may not), none stays connected. The event log records them as manual unless `match` says otherwise,
+  for example `%{source: :collective_identifier}`.
   """
-  @spec connect_transaction_to_invoices(Ash.UUID.t(), [{:cost | :sales, Ash.UUID.t()}], Scope.t()) ::
+  @spec connect_transaction_to_invoices(
+          Ash.UUID.t(),
+          [{:cost | :sales, Ash.UUID.t()}],
+          Scope.t(),
+          map() | nil
+        ) ::
           {:ok, [struct()]} | {:error, term()}
-  def connect_transaction_to_invoices(transaction_id, invoice_refs, scope) do
+  def connect_transaction_to_invoices(transaction_id, invoice_refs, scope, match \\ nil) do
+    opts =
+      if match, do: [scope: scope, context: %{ash_events_metadata: match}], else: [scope: scope]
+
     Ash.transact(
       [Transaction, CostInvoice, SalesInvoice],
-      fn -> reduce_invoices(invoice_refs, &connect_invoice(&1, transaction_id, scope)) end,
+      fn -> reduce_invoices(invoice_refs, &connect_invoice(&1, transaction_id, opts)) end,
       tenant: scope.tenant
     )
   end
 
-  defp connect_invoice({:cost, id}, transaction_id, scope) do
-    with {:ok, invoice} <- get_cost_invoice(id, scope: scope) do
-      connect_cost_invoice_transactions(invoice, [transaction_id], scope: scope)
+  defp connect_invoice({:cost, id}, transaction_id, opts) do
+    with {:ok, invoice} <- get_cost_invoice(id, scope: opts[:scope]) do
+      connect_cost_invoice_transactions(invoice, [transaction_id], opts)
     end
   end
 
-  defp connect_invoice({:sales, id}, transaction_id, scope) do
-    with {:ok, invoice} <- get_sales_invoice(id, scope: scope) do
-      connect_sales_invoice_transactions(invoice, [transaction_id], scope: scope)
+  defp connect_invoice({:sales, id}, transaction_id, opts) do
+    with {:ok, invoice} <- get_sales_invoice(id, scope: opts[:scope]) do
+      connect_sales_invoice_transactions(invoice, [transaction_id], opts)
     end
   end
 

@@ -10,8 +10,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Calculations.TransactionMatch
   alias Firmowid.Invoicing.Matching
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.CollectivePayment
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -244,10 +246,45 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   @doc """
+  Settles the pending transfers whose titles name several invoices. Returns them all, settled or
+  not, and the other pending transactions.
+
+  Such a transfer pays the invoices its title names, not the one that looks most like it, so the
+  model must never get it. It is settled when it pays them all in full, unless someone undid that
+  before; else it waits for a person.
+  """
+  @spec settle_collective_payments(Scope.t()) :: {[Transaction.t()], [Transaction.t()]}
+  def settle_collective_payments(scope) do
+    {collective, others} =
+      scope |> list_pending_transactions() |> CollectivePayment.split(scope)
+
+    CollectivePayment.fetch(collective, scope)
+    Enum.each(collective, &settle_collective_payment(&1, scope))
+    {collective, others}
+  end
+
+  defp settle_collective_payment(transaction, scope) do
+    with {:ok, proposal} <- CollectivePayment.propose(transaction, scope),
+         true <- CollectivePayment.exact?(proposal),
+         invoice_ids = Enum.map(proposal.lines, & &1.invoice.id),
+         false <- TransactionMatch.undone?(invoice_ids, transaction.id, scope) do
+      {:ok, _invoices} =
+        Invoicing.connect_transaction_to_invoices(
+          transaction.id,
+          Enum.map(invoice_ids, &{:sales, &1}),
+          scope,
+          %{source: :collective_identifier}
+        )
+    end
+  end
+
+  @doc """
   Auto-matches all unmatched sales invoices for an organization.
   """
   @spec match_sales_invoices(Scope.t()) :: :ok
   def match_sales_invoices(scope) do
+    {_collective, transactions} = settle_collective_payments(scope)
+
     %{reconciliation: :pending, submission: :confirmed, date_field: :due_date}
     |> Invoicing.list_sales_invoices!(
       query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
@@ -255,7 +292,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       scope: scope
     )
     |> match_invoices(
-      list_pending_transactions(scope),
+      transactions,
       &Invoicing.connect_sales_invoice_transactions_auto_match!/4,
       scope
     )

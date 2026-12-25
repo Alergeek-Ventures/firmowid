@@ -3,13 +3,16 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
   How an invoice came to be connected to a transaction: `%{source: source, confidence_score: score}`,
   or nil when the event log has no record of that connection.
 
-  `source` is `:auto_match` (with the model's score), `:manual` or `:history_reconciliation`.
+  `source` is `:auto_match` (with the model's score), `:manual`, `:history_reconciliation` or
+  `:collective_identifier` (the title of the transfer named the invoice).
   The connection is the latest event that connects the transaction to the invoice, unless a
   later event disconnects it again. One query reads the events of all the invoices.
   """
   use Ash.Resource.Calculation
 
   alias Firmowid.Events
+  alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Scope
 
   @actions [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions]
 
@@ -27,6 +30,18 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
     Enum.map(invoices, fn invoice ->
       events |> Map.get(invoice.id, []) |> match(transaction_id)
     end)
+  end
+
+  @doc "Whether any of the sales invoices was once connected to the transaction and then taken off it."
+  @spec undone?([Ash.UUID.t()], Ash.UUID.t(), Scope.t()) :: boolean()
+  def undone?(sales_invoice_ids, transaction_id, scope) do
+    %{
+      record_ids: sales_invoice_ids,
+      resource: SalesInvoice,
+      actions: [:disconnect_transactions, :disconnect_all_transactions]
+    }
+    |> Events.list_events!(scope: scope)
+    |> Enum.any?(&concerns?(&1, transaction_id))
   end
 
   # Newest first: the first event that concerns the transaction decides.
@@ -55,6 +70,7 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
     case metadata["source"] do
       "auto_match" -> %{source: :auto_match, confidence_score: metadata["confidence_score"]}
       "history_reconciliation" -> %{source: :history_reconciliation, confidence_score: nil}
+      "collective_identifier" -> %{source: :collective_identifier, confidence_score: nil}
       "manual" -> %{source: :manual, confidence_score: nil}
       _unknown_or_missing -> nil
     end

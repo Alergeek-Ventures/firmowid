@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
   import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
   import Phoenix.LiveViewTest
 
   alias Firmowid.Analysis
@@ -15,6 +16,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Delegations.DelegationExpense
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -29,6 +31,152 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+
+  describe "a transfer whose title names several invoices" do
+    @numbers ["1234563218-20270104-6310EC800000-DA", "1234563218-20270105-62EAFD400000-B3"]
+
+    setup %{conn: conn} do
+      admin = admin_fixture()
+
+      admin.member.organization_id
+      |> Core.get_organization!(authorize?: false)
+      |> Ash.Seed.update!(%{nip: "1234563218"})
+
+      transaction =
+        transaction_fixture!(admin, %{
+          amount: Money.new!(:PLN, "200.00"),
+          booking_date: Date.utc_today(),
+          value_date: Date.utc_today(),
+          remittance_information_unstructured: Enum.join(@numbers, " ")
+        })
+
+      %{
+        conn: log_in_user(conn, admin),
+        admin: admin,
+        scope: Scope.new!(admin, admin.member.organization_id),
+        transaction: transaction
+      }
+    end
+
+    test "settles them when it pays less and the user agrees", context do
+      invoices = Enum.map(@numbers, &named_invoice!(&1, context.scope))
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+
+      for invoice <- invoices, do: assert(has_element?(view, "#collective-invoice-#{invoice.id}"))
+      assert has_element?(view, "#collective-sum", "46,00")
+
+      view |> element("#settle-collective") |> render_click()
+
+      assert has_element?(view, "#transaction-matching[data-state=matched]")
+      assert has_element?(view, "#collective-sum", "46,00")
+      assert linked_ids(context) == Enum.sort(Enum.map(invoices, & &1.id))
+    end
+
+    test "settles only the invoices the user saw that still wait", context do
+      [first, second] = @numbers
+      [gone, seen] = Enum.map([first, second], &named_invoice!(&1, context.scope))
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      Ash.Seed.update!(gone, %{skip_invoicing: true})
+
+      view |> element("#settle-collective") |> render_click()
+
+      assert linked_ids(context) == [seen.id]
+      assert has_element?(view, "#collective-invoice-#{gone.id}")
+      assert has_element?(view, "#collective-sum", "46,00")
+    end
+
+    test "does not settle an invoice that appeared after the page opened", context do
+      [first, second] = @numbers
+      seen = named_invoice!(first, context.scope)
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      named_invoice!(second, context.scope)
+
+      view |> element("#settle-collective") |> render_click()
+
+      assert linked_ids(context) == [seen.id]
+    end
+
+    test "shows the numbers Firmowid does not know, also after settling the rest", context do
+      [known, unknown] = @numbers
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      for number <- @numbers, do: assert(has_element?(view, "#collective-missing-#{number}"))
+      refute has_element?(view, "#settle-collective")
+
+      invoice = named_invoice!(known, context.scope, "162.60")
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      refute has_element?(view, "#invoice-suggestion-#{invoice.id}")
+      view |> element("#settle-collective") |> render_click()
+
+      assert linked_ids(context) == [invoice.id]
+      assert has_element?(view, "#collective-missing-#{unknown}")
+    end
+
+    test "still offers other invoices when the named ones are settled", context do
+      for number <- @numbers,
+          do: number |> named_invoice!(context.scope) |> Ash.Seed.update!(%{skip_invoicing: true})
+
+      other = named_invoice!("1234563218-20270106-62EAFD400000-B4", context.scope, "162.60")
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+
+      refute has_element?(view, "#settle-collective")
+      assert has_element?(view, "#invoice-suggestion-#{other.id}")
+    end
+
+    test "says nothing about them when it was matched to an expected payment", context do
+      Enum.each(@numbers, &named_invoice!(&1, context.scope))
+
+      expected =
+        Ash.Seed.seed!(ExpectedTransaction, %{
+          organization_id: context.scope.tenant,
+          date: Date.utc_today(),
+          amount: Money.new!(:PLN, "200.00"),
+          description: "Zaliczka"
+        })
+
+      Ash.Seed.seed!(ExpectedTransaction.Fulfilment, %{
+        organization_id: context.scope.tenant,
+        expected_transaction_id: expected.id,
+        transaction_id: context.transaction.id
+      })
+
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      refute has_element?(view, "#collective-sum")
+    end
+
+    defp linked_ids(%{transaction: transaction, scope: scope}),
+      do:
+        transaction
+        |> Ash.load!(:sales_invoices, scope: scope)
+        |> Map.fetch!(:sales_invoices)
+        |> Enum.map(& &1.id)
+        |> Enum.sort()
+
+    defp named_invoice!(ksef_number, scope, net \\ "100.00") do
+      seed_sales_invoice!(
+        %{
+          invoice_number: "FV/#{System.unique_integer([:positive])}/2027",
+          issue_date: Date.add(Date.utc_today(), -6),
+          sale_date: Date.add(Date.utc_today(), -6),
+          due_date: Date.add(Date.utc_today(), 8),
+          currency: "PLN",
+          invoice_type: :poland,
+          ksef_invoice_kind: :vat,
+          ksef_number: ksef_number,
+          locked_at: DateTime.utc_now(:second),
+          sales_invoice_items: [
+            %{
+              name: "Usługa",
+              quantity: Decimal.new(1),
+              unit: "szt.",
+              unit_price: Decimal.new(net),
+              vat_rate: "23"
+            }
+          ]
+        },
+        scope: scope
+      )
+    end
+  end
 
   test "matches a net payout alternative using the contract from the salary month", %{conn: conn} do
     admin = admin_fixture()
