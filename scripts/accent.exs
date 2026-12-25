@@ -25,6 +25,10 @@ defmodule Firmowid.Translations.Accent do
   # The publish-translations job of ci.yml running on main is the only snapshot signer.
   @signer "https://github.com/#{@repository}/.github/workflows/ci.yml@refs/heads/main"
   @request_timeout 30_000
+  # Both requests are GETs, so a repeat is safe. Req's :safe_transient repeats them after the
+  # transport errors :timeout, :econnrefused and :closed and after HTTP 408, 429, 500, 502, 503
+  # or 504, this many times after the first attempt. One slow answer must not fail a CI run.
+  @max_retries 2
   @usage "usage: accent.exs snapshot --version FULL_SHA | accent.exs export --version FULL_SHA [--fallback-version FULL_SHA]"
   @version_marker ~r/^# Accent version: [[:xdigit:]]{40}$/
 
@@ -107,7 +111,9 @@ defmodule Firmowid.Translations.Accent do
     case Req.get("#{@snapshot_url}/#{asset}",
            receive_timeout: @request_timeout,
            connect_options: [timeout: 10_000],
-           retry: false,
+           retry: :safe_transient,
+           max_retries: @max_retries,
+           retry_delay: &retry_delay/1,
            decode_body: false
          ) do
       {:ok, %Req.Response{status: 200, body: body}} ->
@@ -239,6 +245,10 @@ defmodule Firmowid.Translations.Accent do
     end
   end
 
+  # Waits 1 s, then 2 s. A set delay also keeps Req from sleeping for as long as a Retry-After
+  # header asks, which has no upper limit.
+  defp retry_delay(retry_count), do: 1_000 * Integer.pow(2, retry_count)
+
   defp error_kind(%Req.TransportError{reason: reason}), do: transport_kind(reason)
   defp error_kind(_error), do: "other"
 
@@ -291,7 +301,9 @@ defmodule Firmowid.Translations.Accent do
           ],
           receive_timeout: @request_timeout,
           connect_options: [timeout: 10_000],
-          retry: false,
+          retry: :safe_transient,
+          max_retries: @max_retries,
+          retry_delay: &retry_delay/1,
           redirect: false,
           decode_body: false
         )
