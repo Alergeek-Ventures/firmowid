@@ -122,7 +122,16 @@ changed is a finding. Add what you learn there, with the date.
 
 Two patterns right after a deploy are not regressions:
 
-- an "unknown worker" error on the first attempt of a new Oban job, when the
+- a `RuntimeError` without text whose `oban_worker` tag names a worker that the
+  event's `release` lacks (`git grep -F <worker> <release> -- lib` is empty).
+  Sentry never shows Oban's "unknown worker": `Firmowid.Sentry` blanks exception
+  texts. The anonymized production database keeps them for 30 days:
+  `SELECT worker, state, count(DISTINCT id) FROM oban.oban_jobs
+  CROSS JOIN LATERAL unnest(errors) AS x(err)
+  WHERE err->>'error' LIKE '%unknown worker: %'
+  OR err->>'error' LIKE '%module is not a worker: %' GROUP BY worker, state`.
+  Not a regression when every attempt that failed this way ran before the
+  previous release stopped and a later attempt passed, for example when the
   second attempt passed: the old container picked up the job;
 - a single `Postgrex.Error` with `sqlstate=42703` (undefined column) from the
   previous release in the second of the deploy, after a migration dropped a
@@ -149,6 +158,10 @@ the report.
   notification workers in `completed` and `discarded` state.
 - **A one-off job from a migration (backfill):** its state and attempts; remove
   the worker later in a follow-up PR.
+- **Before a PR deletes an Oban worker or queue:** no unfinished job may be left:
+  `SELECT state, count(*) FROM oban.oban_jobs WHERE worker = '<worker>' GROUP BY state`
+  (for a queue: `queue = '<queue>'`) shows none in `available`, `scheduled`,
+  `retryable` or `executing`.
 - **The event has not happened yet:** create a Kaneo task with the exact
   verification steps and a date, so a later run checks it.
 
