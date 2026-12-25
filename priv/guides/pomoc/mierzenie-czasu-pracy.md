@@ -2,7 +2,7 @@
 title: "Jak mierzyć czas pracy w Firmowidzie: licznik i wpisy ręczne"
 description: "Start i stop licznika, dopisywanie godzin wstecz, praca zdalna, sesja przez północ i co zrobić, gdy wpisy na siebie nachodzą."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-25
 category: czas-pracy
 ---
 
@@ -49,6 +49,8 @@ Sesje widzisz po prawej stronie: najpierw „Twoje dzisiejsze sesje” z sumą d
 - Ikona kosza w tym oknie usuwa sesję od razu, bez pytania o potwierdzenie.
 
 Kilka sesji z rzędu z tym samym tytułem i projektem lista zwija w jeden wiersz z łącznym czasem. Po kliknięciu czasu zobaczysz je osobno jako „Sesja 1”, „Sesja 2” i kolejne.
+
+Żeby wrócić do wcześniejszego zadania, zatrzymaj licznik, wskaż wiersz tego zadania i kliknij ikonę „Wznów”. Na telefonie „Wznów” jest w oknie edycji, które otwiera się po kliknięciu czasu.
 
 ## Gdy wpisy na siebie nachodzą
 

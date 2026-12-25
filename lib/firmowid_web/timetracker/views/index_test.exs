@@ -441,6 +441,54 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
       assert updated_session.end_datetime == session.end_datetime
     end
 
+    test "resumes an earlier task from its row", %{
+      conn: conn,
+      scope: scope,
+      user: user,
+      project: project
+    } do
+      now = DateTime.utc_now(:second)
+
+      [earlier, latest] =
+        for {title, minutes_ago, remote?} <- [
+              {"Earlier task", 5, true},
+              {"Latest task", 3, false}
+            ] do
+          session_fixture(%{
+            user_id: user.id,
+            project_id: project.id,
+            title: title,
+            is_remote: remote?,
+            start_datetime: DateTime.shift(now, minute: -minutes_ago),
+            end_datetime: DateTime.shift(now, minute: 1 - minutes_ago),
+            organization_id: user.member.organization_id
+          })
+        end
+
+      {:ok, lv, _html} = live(conn, ~p"/czasosledz")
+      assert has_element?(lv, "#resume-#{latest.id}")
+
+      lv |> element("#resume-#{earlier.id}") |> render_click()
+
+      project_id = project.id
+
+      # The second click of a double click, sent before the button is gone.
+      render_click(lv, "save", %{
+        "session_form" => %{
+          "title" => "Earlier task",
+          "project_id" => project_id,
+          "is_remote" => true
+        }
+      })
+
+      refute has_element?(lv, "#overlap-confirmation")
+
+      assert %Session{title: "Earlier task", project_id: ^project_id, is_remote: true} =
+               Session.get_current!(scope: scope)
+
+      refute has_element?(lv, "[id^=resume-]")
+    end
+
     test "suggest previous project", %{conn: conn, user: user, project: project} do
       session_fixture(%{
         user_id: user.id,

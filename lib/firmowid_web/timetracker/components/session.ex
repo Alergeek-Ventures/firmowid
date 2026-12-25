@@ -43,12 +43,20 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
     default: [],
     doc: "the rows of the same day, offered as tasks the split-off session can move to"
 
+  attr :can_resume, :boolean,
+    default: false,
+    doc: "offers to start the row's task again from now, when its project is still active"
+
   def render(assigns) do
     ~H"""
     <% parent_session = hd(@sessions) %>
     <% form_id = "edit-session-form-#{parent_session.id}" %>
     <% popover_id = "edit-sessions-popover-#{parent_session.id}" %>
     <% split_here = @split != nil && Enum.any?(@sessions, &(&1.id == @split.id)) %>
+    <% resume =
+      if @can_resume and not split_here and
+           Enum.any?(@active_projects, &(&1.id == parent_session.project_id)),
+         do: resume(parent_session) %>
     <.form
       :let={sessions_form}
       as={:sessions_form}
@@ -129,6 +137,18 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
         >
           | {ngettext("%{count} session", "%{count} sessions", length(@sessions))}
         </span>
+
+        <%!-- TODO(design-review): play icon after the title, shown on hover and focus; alternative:
+        beside the row's time. The negative margin keeps the row's height. --%>
+        <.icon_button
+          :if={resume}
+          id={"resume-#{parent_session.id}"}
+          label={pgettext("session", "Resume")}
+          phx-click={resume}
+          class="-my-1 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-lg:hidden any-pointer-coarse:opacity-100"
+        >
+          <Lucideicons.play aria-hidden="true" />
+        </.icon_button>
 
         <.button
           type="button"
@@ -578,6 +598,19 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
               >
                 {gettext("Cancel")}
               </.button>
+              <%!-- TODO(design-review): text button between the bin and Save; alternative: in the
+              sheet's header. --%>
+              <.button
+                :if={resume}
+                id={"resume-sheet-#{parent_session.id}"}
+                type="button"
+                variant="outline"
+                size="small"
+                phx-click={close_edit(resume, popover_id)}
+                class="h-12! flex-1 rounded! text-base! text-grey-900 lg:hidden"
+              >
+                {pgettext("session", "Resume")}
+              </.button>
               <.button
                 type="submit"
                 variant="special"
@@ -746,6 +779,13 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
   defp work_mode_icon_styles(:office), do: "text-grey-500 opacity-0"
   defp work_mode_icon_styles(:remote), do: "text-grey-500"
   defp work_mode_icon_styles(:mixed), do: "text-grey-300"
+
+  # Sends what the page's own form sends for a session started now.
+  defp resume(session) do
+    JS.push("save",
+      value: %{session_form: Map.take(session, [:title, :project_id, :is_remote])}
+    )
+  end
 
   # Closes the session form by fading it out and shrinking it a little, after a save as on
   # "Cancel" (DESIGN.md, Motion: popovers leave in 150ms). LiveView holds the list's update

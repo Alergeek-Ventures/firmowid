@@ -271,9 +271,14 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     |> assign_session_form(edited, current_session)
     |> assign_page_title()
     |> assign_hours_record_submitted()
+    |> assign_can_resume()
     |> assign_timesheet_month()
     |> assign_filtered_tasks()
   end
+
+  # Its own assign, so an edit of the running session does not render every row again (see `rows/4`).
+  defp assign_can_resume(%{assigns: assigns} = socket),
+    do: assign(socket, :can_resume, assigns.current_session == nil and not assigns.is_hours_record_submitted)
 
   # An open edit of the running session keeps what the user typed, but only while that
   # session is still the running one: stopped or replaced elsewhere, the edit is dropped.
@@ -858,6 +863,9 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   def handle_event("validate_and_update", %{"session_form" => form_params}, socket) do
     edit_session(form_params, socket)
   end
+
+  # A second click on a row's resume button, sent before the first one's result hid the button.
+  def handle_event("save", _params, %{assigns: %{current_session: %Session{}}} = socket), do: {:noreply, socket}
 
   def handle_event("save", %{"session_form" => session}, socket) do
     case session
