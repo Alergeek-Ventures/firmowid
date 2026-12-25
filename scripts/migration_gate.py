@@ -19,6 +19,14 @@ Levels
   DATA   the outcome depends on rows that exist; an empty CI database cannot show it
   INFO   recorded, harmless to the serving release
 
+Locks. A migration can be compatible with the serving release and still stop it: an index built
+without CONCURRENTLY, a type change or a volatile default (both rewrite the table) and an UPDATE
+or DELETE of many rows hold a lock for as long as they read or rewrite the table, and CI's empty
+database cannot show how long that is. On the tables that are large in production (LARGE) each
+of these is a RISK (kinds lock_*), with the form that does not block printed under it; a network
+call inside a migration is one on any table. They never fail the check. Validating a CHECK, a
+foreign key or NOT NULL is left out on purpose: it took half a second on five million rows.
+
 "Still used" is decided from the serving revision itself, not guessed: the newest Ash resource
 snapshot of the table (priv/resource_snapshots) lists the columns every read of the resource
 selects, and the table counts as mapped only while a file under lib/ declares it.
@@ -262,6 +270,9 @@ ALTER_RULES = [
 ]
 
 
+SQL_INDEX = r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:\"?\w+\"?\s+)?ON\s+(?:ONLY\s+)?(?:\w+\.)?\"?(\w+)\"?"
+# A default PostgreSQL has to compute for every existing row, which rewrites the table.
+VOLATILE = r"gen_random_uuid|uuid_generate_v|uuidv\d\s*\(|random\s*\(|nextval|clock_timestamp|timeofday"
 INDEX_COLUMNS = re.compile(r"\s*(?:USING\s+\w+\s*)?\(([^()]*)\)([^;]*)", re.I | re.S)
 
 
@@ -278,6 +289,9 @@ def sql_ops(sql, line):
                 if cm and cm[1].strip():
                     op.update(columns=[x.split()[0].strip('"').lower() for x in cm[1].split(",") if x.split()], where=bool(re.search(r"\bWHERE\b", cm[2], I)))
             ops.append(op)
+    for m in re.finditer(SQL_INDEX, sql, I):
+        if not m[1]:
+            ops.append(dict(op="sql_index", table=m[2].lower(), line=line + sql.count("\n", 0, m.start()), via="sql"))
     for m in re.finditer(ALTER, sql, I):
         table, rest, at = m[1].lower(), m[2], line + sql.count("\n", 0, m.start())
         for kind, rx in ALTER_RULES:
@@ -298,7 +312,7 @@ def sql_ops(sql, line):
                 elif kind == "constraint":
                     op.update(name=s[1], what=s[2].lower(), not_valid=bool(re.search(r"NOT\s+VALID", rest, I)))
                 elif kind == "add_column":
-                    op.update(op="add", column=s[1].lower(), null_false=bool(re.search(r"NOT\s+NULL", s[2], I)), default=bool(re.search(r"\bDEFAULT\b|GENERATED", s[2], I)), type="sql")
+                    op.update(op="add", column=s[1].lower(), null_false=bool(re.search(r"NOT\s+NULL", s[2], I)), default=bool(re.search(r"\bDEFAULT\b|GENERATED", s[2], I)), type="sql", volatile=bool(re.search(VOLATILE, s[2], I)))
                 ops.append(op)
     if re.search(r"\boban_jobs\b", sql, I) and re.search(r"\b(INSERT\s+INTO|UPDATE)\b", sql, I):
         ops.append(dict(op="job", table="oban_jobs", line=line, via="sql"))
@@ -403,6 +417,7 @@ def parse_migration(src):
                     if verb.startswith("add"):
                         ops.append(dict(op="add", table=table, column=col, line=line, type=norm_type(typ or "?"),
                                         null_false=o.get("null") == "false", default="default" in o and o["default"] != "nil",
+                                        volatile=bool(re.search(VOLATILE, re.sub("\x02(\\d+)\x02", lambda q: strings[int(q[1])], o.get("default", "")), re.I)),
                                         references=bool(typ and typ.startswith("references("))))
                     elif verb.startswith("remove"):
                         ops.append(dict(op="drop_column", table=table, column=col, line=line))
@@ -442,6 +457,9 @@ def parse_migration(src):
                     ops.append(dict(op="constraint", table=m[2], name=m[3] or strings[int(m[4])], what=what, line=line,
                                     not_valid="validate: false" in m[5]))
                     recognised = True
+                net = re.search(r"(?:\b(?:Req|Finch|HTTPoison|Tesla|Mint|ExAws|\w*S3\w*)|:httpc|:hackney)\.\w+", st)
+                if net:
+                    ops.append(dict(op="network", table="", what=net[0], line=line))
                 if re.search(r"\bOban\.(insert|insert!|insert_all)\b|\.new\(.*\)\s*\|>\s*(Oban|repo\(\))\.insert|Oban\.Job\b", st):
                     ops.append(dict(op="job", table="oban_jobs", line=line))
                     recognised = True
@@ -600,6 +618,52 @@ ADVICE = {
     "set_not_null": "Split: deploy 1 = code that always writes the value, plus the backfill; deploy 2 = NOT NULL.",
     "upsert_index": "Split: deploy 1 = add the new unique index beside the old one and move the upsert to the new identity; deploy 2 = drop the old index.",
 }
+
+
+# ---------------------------------------------------------------- locks and duration
+
+# The tables with the most rows in production. An operation that reads or rewrites every row is a
+# RISK only here; everywhere else it takes milliseconds. Refresh the list when the data grows:
+#   SELECT relname FROM pg_class WHERE relkind = 'r' AND reltuples >= 5000 ORDER BY reltuples DESC
+LARGE = {"oban_jobs", "transactions", "sessions", "sales_invoice_items", "blobs", "cost_invoices"}
+EMPTY_CI = " CI's database is empty and cannot show how long that takes on production's rows; the migration runs while the new container starts and the serving release waits behind the lock."
+ADVICE.update({
+    "lock_index": "Build it without blocking writes. Ash: custom_indexes do index [...], concurrently: true end, or for an identity mix ash.codegen <name> --concurrent-indexes; the generator then writes a separate migration with @disable_ddl_transaction true and @disable_migration_lock true. By hand: create index(:t, [...], concurrently: true) in a file of its own with those two attributes. A unique or primary key constraint: build the unique index concurrently first, then ADD CONSTRAINT ... USING INDEX.",
+    "lock_rewrite": "A type: do not change it in place; deploy 1 = add a column of the new type, write both, backfill in batches; deploy 2 = read the new one; deploy 3 = remove the old one. A default: add the column without it (instant), set the default in a second statement (ALTER TABLE t ALTER COLUMN c SET DEFAULT ..., which applies to new rows only) and fill the existing rows in batches.",
+    "lock_backfill": "Give the data change a migration file of its own, after the file with the schema change: each file is one transaction, so the rows are no longer changed under the ALTER TABLE lock. Change them in batches with @disable_ddl_transaction true (WHERE id IN (SELECT id FROM t WHERE ... LIMIT 1000), until none is left), or in an Oban job after the deploy.",
+    "lock_network": "Do the work in an Oban job that the migration enqueues, or after the deploy: a job can be retried and holds no lock between rows.",
+})
+
+
+def locks(op, serving, in_change_tables):
+    """Findings for an operation the serving release survives, but which holds a lock while it reads or rewrites a large table."""
+    t, c, kind = op["table"], op.get("column"), op["op"]
+    out = []
+
+    def add(kind, text):
+        out.append(dict(level="RISK", kind=kind, table=t or None, column=c, line=op["line"], text=text + EMPTY_CI, advice=ADVICE[kind]))
+
+    if kind == "network":
+        add("lock_network", "the migration calls the network (%s): it runs before the new release answers its health check, inside a transaction that keeps every lock it took until the last request returns, and a slow or failing service fails the deploy." % op["what"])
+    if t not in LARGE or op.get("new_table") or t in in_change_tables:
+        return out
+
+    if kind == "sql_index" or (kind in ("create_index", "create_unique_index") and not op.get("concurrently")):
+        add("lock_index", "index on %s is built without CONCURRENTLY: every insert, update and delete on %s waits until the build ends (SHARE lock; measured: about 1 s per million rows)." % (t, t))
+    elif kind == "constraint" and op["what"] in ("unique", "primary key"):
+        add("lock_index", "%s constraint on %s builds its index under ACCESS EXCLUSIVE: reads and writes of %s wait until it ends (measured: about 1 s per million rows)." % (op["what"], t, t))
+    elif kind == "type":
+        add("lock_rewrite", "%s.%s changes type: the table and its indexes are rewritten under ACCESS EXCLUSIVE, reads and writes wait (measured: about 1 s per 100 thousand rows; no rewrite only when varchar becomes text or a length limit grows)." % (t, c))
+    elif kind == "modify":
+        s = snapshot(serving[0], t)
+        a = s and s["columns"].get(c)
+        if a and op["type"] not in ("?", "ref") and a["type"] != op["type"]:
+            add("lock_rewrite", "%s.%s changes type from %s to %s: the table and its indexes are rewritten under ACCESS EXCLUSIVE, reads and writes wait (measured: about 1 s per 100 thousand rows; no rewrite only when varchar becomes text or a length limit grows)." % (t, c, a["type"], op["type"]))
+    elif kind == "add" and op.get("volatile"):
+        add("lock_rewrite", "%s.%s is added with a default PostgreSQL computes for every existing row: the table and its indexes are rewritten under ACCESS EXCLUSIVE, reads and writes wait (measured: about 1 s per 100 thousand rows)." % (t, c))
+    elif kind in ("update", "delete"):
+        add("lock_backfill", "%s on %s runs inside the migration's transaction: every row it changes stays locked until the migration ends, and so does every lock the same migration took before it (measured for every row of a table with nine indexes: 3 to 6 s per 100 thousand rows)." % (kind.upper(), t))
+    return out
 
 
 def upsert_identity(rev, table, op):
@@ -820,7 +884,7 @@ def judge_files(sources, serving):
         for op in ops:
             if op.get("merged"):
                 continue
-            for fd in judge(op, serving, in_change, recreated):
+            for fd in judge(op, serving, in_change, recreated) + locks(op, serving, in_change):
                 key = (fd["kind"], fd["table"], fd["column"], fd["level"])
                 if key in seen:
                     continue
@@ -905,7 +969,8 @@ def render(report, base, head):
                 if gha:
                     print("::error file=%s,line=%d,title=Migration breaks the serving release::%s %s" % (r["file"], fd["line"], fd["text"], fd["advice"] or ""))
             elif fd["level"] == "RISK" and not fd.get("allowed") and gha:
-                print("::warning file=%s,line=%d,title=Migration may break the serving release::%s" % (r["file"], fd["line"], fd["text"]))
+                title = "Migration may stall production" if fd["kind"].startswith("lock_") else "Migration may break the serving release"
+                print("::warning file=%s,line=%d,title=%s::%s" % (r["file"], fd["line"], title, fd["text"]))
         for u in r["unknown"]:
             lines.append("  ?     line %d  not understood, read it yourself: %s" % (u["line"], u["text"]))
         for u in r.get("notes", []):
