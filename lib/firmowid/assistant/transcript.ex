@@ -9,10 +9,40 @@ defmodule Firmowid.Assistant.Transcript do
   def messages(conversation) do
     subject_messages(conversation.subject) ++
       Enum.flat_map(conversation.messages, fn
-        %{role: :user, parts: parts} -> [Context.user(user_text(parts))]
-        %{parts: parts} -> AshTranscript.from_parts(parts)
+        %{role: :user, parts: parts} ->
+          [Context.user(user_text(parts))]
+
+        %{parts: parts} ->
+          parts |> Enum.flat_map(&with_explanation/1) |> AshTranscript.from_parts()
       end)
   end
+
+  # Without its words in the conversation a model takes them for unsaid and explains the change
+  # again once the user has approved it.
+  defp with_explanation(part) do
+    case explanation(part) do
+      nil -> [part]
+      text -> [%{"type" => "text", "text" => text}, part]
+    end
+  end
+
+  @doc """
+  What the assistant told the user in the `explanation` argument of a proposed change, which the
+  application shows as its message, or `nil`.
+  """
+  @spec explanation(map()) :: String.t() | nil
+  def explanation(%{"type" => "tool_call", "name" => "remove_costs_from_inbox", "arguments" => arguments}) do
+    # A provider may refuse an empty text.
+    with {:ok, %{"input" => %{"explanation" => explanation}}} when is_binary(explanation) <-
+           Jason.decode(arguments),
+         false <- String.trim(explanation) == "" do
+      explanation
+    else
+      _missing -> nil
+    end
+  end
+
+  def explanation(_part), do: nil
 
   @doc "Returns the names of the files attached to a user message, by their id."
   @spec files([map()]) :: [{String.t(), String.t()}]
