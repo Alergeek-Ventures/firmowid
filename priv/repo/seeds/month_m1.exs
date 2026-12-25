@@ -36,6 +36,8 @@ defmodule Firmowid.Seeds.MonthM1 do
   """
 
   alias Firmowid.Analysis.EntityTag
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Seeds.Helpers
 
   def seed!(ctx) do
@@ -459,15 +461,20 @@ defmodule Firmowid.Seeds.MonthM1 do
       })
 
     # — Matching —
+    # Most as the automatic matching connects them, with its event, so that a transaction shows
+    # how it was matched. The raw joins of the other two leave no event.
+    matcher = InvoiceMatching.matcher_scope(bytecraft.id)
 
-    Helpers.connect_sales_invoice_transaction!(sale_ghostpet.id, txn_ghostpet.id, bytecraft.id)
-    Helpers.connect_sales_invoice_transaction!(sale_flatmate.id, txn_flatmate.id, bytecraft.id)
+    for {invoice, txn} <- [{sale_ghostpet, txn_ghostpet}, {sale_flatmate, txn_flatmate}] do
+      Invoicing.connect_sales_invoice_transactions_auto_match!(invoice, [txn.id], 0.9995, matcher)
+    end
+
+    for {invoice, txn} <- [{cost_ovh, txn_ovh}, {cost_rent, txn_rent}, {cost_biuro, txn_biuro}] do
+      Invoicing.connect_cost_invoice_transactions_auto_match!(invoice, [txn.id], 0.9995, matcher)
+    end
+
     Helpers.connect_sales_invoice_transaction!(sale_taco.id, txn_taco.id, bytecraft.id)
-
-    Helpers.connect_cost_invoice_transaction!(cost_ovh.id, txn_ovh.id, bytecraft.id)
     Helpers.connect_cost_invoice_transaction!(cost_opencode.id, txn_opencode.id, bytecraft.id)
-    Helpers.connect_cost_invoice_transaction!(cost_rent.id, txn_rent.id, bytecraft.id)
-    Helpers.connect_cost_invoice_transaction!(cost_biuro.id, txn_biuro.id, bytecraft.id)
 
     # — Tagging —
     scope = seed_scope(bytecraft)
