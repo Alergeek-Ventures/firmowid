@@ -7,6 +7,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Payroll
   alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Payroll.PayoutCalculation
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
@@ -114,17 +115,134 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     paid_in_2026 = monthly_payout!(employee, scope, month)
     assert Money.equal?(paid_in_2026.result.amount, Money.new!(:PLN, "8036.05"))
 
+    # Given again, because a payout moved to another year drops the old year's balances.
+    balances =
+      Map.take(monthly_input, [:prior_taxable_income, :prior_social_base, :prior_exempt_income])
+
     monthly_input =
-      MemberPayrollInput.update!(monthly_input, %{payout_date: ~D[2027-01-04]}, scope: scope)
+      MemberPayrollInput.update!(monthly_input, Map.put(balances, :payout_date, ~D[2027-01-04]), scope: scope)
 
     paid_in_2027 = monthly_payout!(employee, scope, month)
     assert paid_in_2027.unsupported == []
     assert Money.equal?(paid_in_2027.result.amount, Money.new!(:PLN, "7147.39"))
 
-    MemberPayrollInput.update!(monthly_input, %{payout_date: ~D[2028-01-03]}, scope: scope)
+    # 5,000 PLN below the 2027 limit of 300,990: half of the gross pays pension contributions.
+    monthly_input =
+      MemberPayrollInput.update!(monthly_input, %{prior_social_base: Decimal.new("295990")}, scope: scope)
+
+    crossing = monthly_payout!(employee, scope, month)
+    assert Money.equal?(crossing.result.social, Money.new!(:PLN, "808.00"))
+    assert Money.equal?(crossing.result.amount, Money.new!(:PLN, "7591.72"))
+
+    MemberPayrollInput.update!(monthly_input, Map.put(balances, :payout_date, ~D[2028-01-03]), scope: scope)
+
     paid_in_2028 = monthly_payout!(employee, scope, month)
     assert paid_in_2028.result == nil
     assert paid_in_2028.unsupported == [:tax_year]
+  end
+
+  test "caps voluntary sickness insurance at the monthly limit of the payout year" do
+    declaration = %{
+      received_on: ~D[2026-01-01],
+      applies_from: ~D[2026-01-01],
+      tax_residency: :poland,
+      pit2: :one_twelfth,
+      pit0: :none,
+      tax_mode: :standard,
+      preferential: :none,
+      copyright_costs: false,
+      ppk: :none,
+      youth_relief: :waived,
+      student: false,
+      other_employment: :none,
+      own_employer: false,
+      sickness: true
+    }
+
+    inputs = %{
+      contract_type: :uz,
+      gross: Decimal.new("26000"),
+      employment_active: true,
+      single_payment: true,
+      standard_pay: true,
+      insurance_unchanged: true,
+      employer_ppk_date: nil,
+      employer_ppk_income: Decimal.new(0),
+      prior_taxable_income: Decimal.new(0),
+      prior_social_base: Decimal.new(0),
+      prior_exempt_income: Decimal.new(0),
+      birthday: ~D[1990-01-01]
+    }
+
+    # 11.26% of the gross plus 2.45% of the limit: 23,550 PLN in 2026, 25,082.50 PLN in 2027.
+    for {payout_date, social, amount} <- [
+          {~D[2026-12-31], "3504.58", "18610.83"},
+          {~D[2027-01-04], "3542.12", "18580.67"}
+        ] do
+      outcome =
+        PayoutCalculation.calculate(declaration, Map.put(inputs, :payout_date, payout_date))
+
+      assert outcome.status == :calculated
+      assert Money.equal?(outcome.result.social, Money.new!(:PLN, social))
+      assert Money.equal?(outcome.result.amount, Money.new!(:PLN, amount))
+    end
+  end
+
+  test "never counts balances of an unknown year towards a payout", %{
+    employee: employee,
+    organization_id: organization_id,
+    scope: scope
+  } do
+    month = ~D[2026-12-01]
+    contract_fixture!(employee, organization_id, %{payout_day: 10, payout_month_offset: 1})
+    declaration_fixture!(employee, scope, %{})
+
+    # This base leaves 2,990 PLN below the 2027 limit.
+    monthly_input =
+      month
+      |> monthly_facts(employee.member.id)
+      |> Map.merge(%{
+        payout_date: nil,
+        payout_date_basis: nil,
+        prior_social_base: Decimal.new("298000")
+      })
+      |> MemberPayrollInput.create!(scope: scope)
+
+    planned = monthly_payout!(employee, scope, month)
+    assert planned.payout_date == ~D[2027-01-10]
+    assert planned.result == nil
+    assert Enum.sort(planned.missing) == [:payout_date, :prior_social_base, :prior_taxable_income]
+
+    # A date alone does not say which year the balances are from, whichever year it is in.
+    undated = %{
+      payout_date: nil,
+      prior_social_base: Decimal.new("298000"),
+      prior_taxable_income: Decimal.new(0)
+    }
+
+    monthly_input =
+      Enum.reduce([~D[2026-12-30], ~D[2027-01-08]], monthly_input, fn payout_date, monthly_input ->
+        dated_input =
+          MemberPayrollInput.update!(
+            monthly_input,
+            %{payout_date: payout_date, payout_date_basis: :planned},
+            scope: scope
+          )
+
+        dated = monthly_payout!(employee, scope, month)
+        assert dated.result == nil
+        assert Enum.sort(dated.missing) == [:prior_social_base, :prior_taxable_income]
+
+        MemberPayrollInput.update!(dated_input, undated, scope: scope)
+      end)
+
+    # Stated again together with the date, also when equal to the stored ones, they count.
+    MemberPayrollInput.update!(monthly_input, %{undated | payout_date: ~D[2027-01-08]}, scope: scope)
+
+    assert Money.equal?(
+             monthly_payout!(employee, scope, month).result.amount,
+             Money.new!(:PLN, "4687.86")
+           )
   end
 
   test "does not calculate without a payout date or required opening balances", %{
