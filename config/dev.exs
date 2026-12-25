@@ -24,11 +24,13 @@ config :firmowid, Endpoint,
     storybook_css: {Tailwind, :install_and_run, [:storybook, ~w(--watch)]}
   ],
   live_reload: [
+    # With E a pattern compares equal each time this file is read. Without it, touching config.exs
+    # or dev.exs made Mix see a changed endpoint and recompile the whole application.
     patterns: [
-      ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$",
-      ~r"priv/gettext/.*(po)$",
-      ~r"lib/(firmowid_web|firmowid_ui|firmowid_mcp)/.*(ex|heex)$",
-      ~r"storybook/.*\.exs$"
+      ~r"priv/static/(?!uploads/).*(js|css|png|jpeg|jpg|gif|svg)$"E,
+      ~r"priv/gettext/.*(po)$"E,
+      ~r"lib/(firmowid_web|firmowid_ui|firmowid_mcp)/.*(ex|heex)$"E,
+      ~r"storybook/.*\.exs$"E
     ]
   ]
 
