@@ -18,6 +18,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
+  alias Firmowid.Invoicing.SkippedKsefCostInvoice
   alias Firmowid.Invoicing.SkippedKsefSalesInvoice
   alias Firmowid.Invoicing.StripeConnection
   alias Firmowid.Invoicing.StripePayment
@@ -1650,6 +1651,10 @@ defmodule Firmowid.Invoicing do
       define :expunge_wizard_states, action: :expunge
     end
 
+    resource SkippedKsefCostInvoice do
+      define :record_skipped_ksef_cost_invoice, action: :record
+    end
+
     resource SkippedKsefSalesInvoice do
       define :list_skipped_ksef_sales_invoices, action: :list
       define :record_skipped_ksef_sales_invoice, action: :record
@@ -1808,16 +1813,17 @@ defmodule Firmowid.Invoicing do
 
   # ── Orchestration functions ──────────────────────────────────────────
   @doc """
-  Returns the KSeF permanent storage date of the organization's oldest sales invoice an
-  import skipped and no later import recorded, or `nil` if there is none.
+  Returns the KSeF permanent storage date of the organization's oldest cost or sales invoice
+  an import skipped and no later import saved, or `nil` if there is none.
   """
-  @spec oldest_skipped_ksef_sales_invoice_date(Ash.UUID.t()) :: NaiveDateTime.t() | nil
-  def oldest_skipped_ksef_sales_invoice_date(org_id) do
-    actor = %SystemActor{org_id: org_id, role: :sales_invoice_processor}
+  @spec oldest_skipped_ksef_permanent_storage_date(CostInvoice | SalesInvoice, Ash.UUID.t()) ::
+          NaiveDateTime.t() | nil
+  def oldest_skipped_ksef_permanent_storage_date(resource, org_id) do
+    actor = %SystemActor{org_id: org_id, role: ksef_import_role(resource)}
 
     %{first_date: date} =
       Ash.aggregate!(
-        SkippedKsefSalesInvoice,
+        skipped_ksef_resource(resource),
         {:first_date, :min, field: :ksef_permanent_storage_date},
         scope: %Scope{actor: actor, tenant: org_id}
       )
@@ -1827,6 +1833,9 @@ defmodule Firmowid.Invoicing do
 
   defp ksef_import_role(CostInvoice), do: :ksef_session
   defp ksef_import_role(SalesInvoice), do: :sales_invoice_processor
+
+  defp skipped_ksef_resource(CostInvoice), do: SkippedKsefCostInvoice
+  defp skipped_ksef_resource(SalesInvoice), do: SkippedKsefSalesInvoice
 
   @doc """
   Creates a cost invoice from metadata extracted from an uploaded document.

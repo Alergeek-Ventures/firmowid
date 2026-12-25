@@ -14,6 +14,7 @@ defmodule Firmowid.Core.OrganizationCleanup do
   alias Firmowid.Invoicing.KsefInvoiceDigestItem
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
   alias Firmowid.Invoicing.SalesInvoiceKsefSubmission
+  alias Firmowid.Invoicing.SkippedKsefCostInvoice
   alias Firmowid.Invoicing.SkippedKsefSalesInvoice
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
@@ -57,6 +58,12 @@ defmodule Firmowid.Core.OrganizationCleanup do
            destroy_records(
              SalesInvoiceKsefSubmission.list(%{}, scope: scope),
              &SalesInvoiceKsefSubmission.destroy/2,
+             scope
+           ),
+         :ok <-
+           destroy_records(
+             SkippedKsefCostInvoice.read(%{}, scope: scope),
+             &SkippedKsefCostInvoice.destroy/2,
              scope
            ),
          :ok <-

@@ -28,10 +28,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     processing invoices, so a mid-processing crash won't lose the continuation point.
     Sales-invoice pages schedule it **after** they are saved, so a correction on the next
     page finds its original; a page that crashes is retried and schedules it then.
-  - If any cost invoice in a batch fails to parse or create, the **entire batch fails**
-    and will be retried — no silent cursor advancement past failed invoices. Sales
-    invoices import the documents they can represent and then fail the batch with the
-    skipped ones, or fail it right away on any other error (see `SalesInvoiceImport`).
+  - If any cost invoice in a batch fails to parse or create, the others are saved and the
+    job fails, so the batch is retried. The failed ones are recorded as
+    `SkippedKsefCostInvoice`, and each later fetch starts from the oldest of them until it is
+    saved, so newer invoices do not move the start past it. A job that crashes records only
+    the failures it reached. Sales invoices import the documents they can represent and then
+    fail the batch with the skipped ones, or fail it right away on any other error (see
+    `SalesInvoiceImport`).
   - Individual invoice failures are reported to Sentry with full context.
   - Polling is bounded to 120 snoozes (~60 minutes) to prevent indefinite polling.
   """
@@ -46,6 +49,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.SkippedKsefCostInvoice
   alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.Services.Encryption
   alias Firmowid.Ksef.Services.InvoiceParser
@@ -396,6 +400,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
 
           {:error, reason} = error ->
             report_invoice_failure(reason, scope.tenant)
+            record_skipped(ksef_number, metadata, reason, scope)
             error
         end
       end)
@@ -405,6 +410,11 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       for {{ksef_number, _xml_content}, {:error, reason}} <-
             Enum.zip(new_invoices, results),
           do: %{ksef_number: ksef_number, reason: reason}
+
+    invoice_entries
+    |> Enum.map(&elem(&1, 0))
+    |> Kernel.--(Enum.map(failed_invoices, & &1.ksef_number))
+    |> clear_skipped(scope)
 
     created_count = Enum.count(results, &(&1 == :ok))
 
@@ -430,6 +440,26 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
         {:error,
          "Failed to process #{length(failed_invoices)} invoice(s), listed in failed_invoices in the job meta: #{reasons}"}
     end
+  end
+
+  defp record_skipped(ksef_number, metadata, reason, scope) do
+    stored_at = parse_datetime!(metadata["permanentStorageDate"])
+
+    Invoicing.record_skipped_ksef_cost_invoice!(
+      %{
+        ksef_number: ksef_number,
+        reason: reason,
+        ksef_permanent_storage_date: DateTime.to_naive(stored_at)
+      },
+      scope: scope
+    )
+  end
+
+  # Invoices an earlier fetch failed to save that are saved now, e.g. after a fix.
+  defp clear_skipped(ksef_numbers, scope) do
+    SkippedKsefCostInvoice
+    |> Ash.Query.filter(ksef_number in ^ksef_numbers)
+    |> SkippedKsefCostInvoice.destroy!(scope: scope)
   end
 
   defp stamp_job_meta(job, summary) do

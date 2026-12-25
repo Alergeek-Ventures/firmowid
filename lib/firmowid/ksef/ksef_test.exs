@@ -125,6 +125,29 @@ defmodule Firmowid.KsefTest do
     end)
   end
 
+  test "a skipped cost invoice does not move the first fetch past the start of the history" do
+    admin = admin_fixture()
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+
+    Firmowid.Invoicing.record_skipped_ksef_cost_invoice!(
+      %{
+        ksef_number: "1111111111-20261001-ABCDEF-ABCDEF-AB",
+        reason: "stage=create",
+        ksef_permanent_storage_date: NaiveDateTime.shift(NaiveDateTime.utc_now(:second), day: -30)
+      },
+      scope: %{scope | actor: %SystemActor{org_id: scope.tenant, role: :ksef_session}}
+    )
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert :ok = Ksef.fetch_new_invoices(scope)
+
+      assert_enqueued(
+        worker: FetchWorker,
+        args: %{"subject_type" => "Subject2", "date_from" => "2026-02-01T00:00:00Z"}
+      )
+    end)
+  end
+
   defp record_skipped_sales_invoice!(ksef_number, stored_at, scope) do
     Firmowid.Invoicing.record_skipped_ksef_sales_invoice!(
       %{
