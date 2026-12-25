@@ -101,7 +101,7 @@ defmodule Firmowid.Core.MonthCloseEmail do
         intro: intro(stage, variant, month),
         missing: missing(variant),
         caption: gettext("Your company · %{period}", period: month_name(month)),
-        headline: headline(stage, variant, Enum.flat_map(sections, &elem(&1, 1))),
+        headline: headline(stage, variant, month, Enum.flat_map(sections, &elem(&1, 1))),
         sections: Enum.map(sections, &section(&1, stage, today)),
         examples_title:
           if(variant == :items,
@@ -206,11 +206,15 @@ defmodule Firmowid.Core.MonthCloseEmail do
 
   defp missing(_variant), do: nil
 
-  defp headline(_stage, variant, _items) when variant in [:connect_ksef, :connect_bank], do: nil
-  defp headline(_stage, :nothing_waits, _items), do: gettext("Nothing waits for you in the Inbox")
-  defp headline(:reminder, :items, items), do: to_settle(items)
+  defp headline(_stage, variant, _month, _items) when variant in [:connect_ksef, :connect_bank], do: nil
 
-  defp headline(_stage, :items, items) do
+  # The inbox may still hold transfers of earlier months, which the email leaves out.
+  defp headline(_stage, :nothing_waits, month, _items),
+    do: gettext("Nothing for %{month} waits for you in the Inbox", month: month_name(month))
+
+  defp headline(:reminder, :items, _month, items), do: to_settle(items)
+
+  defp headline(_stage, :items, _month, items) do
     kinds = Enum.frequencies_by(items, &kind/1)
 
     case {kinds[:missing_invoice], kinds[:unpaid]} do
@@ -410,14 +414,9 @@ defmodule Firmowid.Core.MonthCloseEmail do
 
   defp bank_slug(badge), do: badge |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "-") |> String.trim("-")
 
-  # A transfer without an invoice stays in the inbox while its month is being closed.
-  defp note(:introduction, :items, month, today) do
+  defp note(:introduction, :items, _month, _today) do
     gettext("Click an item in the Inbox to see its details. Put one that can wait aside for later.") <>
-      " " <>
-      gettext("Transfers of %{month} without invoices stay in the Inbox until %{date}.",
-        month: TimeFormatter.format_date(month, "MMMM"),
-        date: closing_day(today)
-      )
+      " " <> gettext("Transfers without invoices stay in the Inbox until someone settles them.")
   end
 
   defp note(:last_reminder, variant, month, today) when variant in [:items, :nothing_waits] do

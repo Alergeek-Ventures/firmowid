@@ -17,6 +17,7 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Test.Support.AuthEmailHelpers
+  alias FirmowidWeb.Inbox.Utilities.Queue.Books
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   setup do
@@ -130,16 +131,28 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     # Paid by card to a company abroad, whose invoice does not come from KSeF on its own.
     month = Item.closing_month(LocalDate.today())
 
-    Ash.Seed.seed!(Transaction, %{
-      transaction_id: "TX-MONTH-CLOSE",
-      internal_transaction_id: "INT-MONTH-CLOSE",
-      amount: Money.new!("EUR", "-49.00"),
-      creditor_name: "Acme Cloud",
-      booking_date: month,
-      value_date: month,
-      bank_account_id: account.id,
-      organization_id: organization_id
-    })
+    # The older one still waits in the inbox, but the email is about the closed month alone.
+    for {name, date} <- [{"Acme Cloud", month}, {"Acme Hosting", Date.shift(month, month: -2)}] do
+      Ash.Seed.seed!(Transaction, %{
+        transaction_id: "TX-#{name}",
+        internal_transaction_id: "INT-#{name}",
+        amount: Money.new!("EUR", "-49.00"),
+        creditor_name: name,
+        booking_date: date,
+        value_date: date,
+        bank_account_id: account.id,
+        organization_id: organization_id
+      })
+    end
+
+    admin_scope = Scope.new!(admin, organization_id)
+
+    assert ["Acme Cloud", "Acme Hosting"] =
+             for(
+               %{id: "missing-invoice-" <> _id, person: name} <-
+                 Books.items(admin_scope, LocalDate.today()),
+               do: name
+             )
 
     # Only admins see Stripe payments.
     Ash.Seed.seed!(StripePayment, %{
@@ -169,8 +182,11 @@ defmodule Firmowid.Guidance.Workers.EmailWorkerTest do
     assert emails[to_string(admin.email)].text_body =~ "Stripe"
     refute emails[to_string(accountant.email)].text_body =~ "Stripe"
 
+    assert emails[to_string(admin.email)].text_body =~ "1 przelew bez faktury"
+
     for {_address, email} <- emails do
       assert email.html_body =~ "Acme Cloud"
+      refute email.html_body =~ "Acme Hosting"
       refute email.subject =~ "Acme Cloud"
     end
 
