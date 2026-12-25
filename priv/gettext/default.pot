@@ -13714,11 +13714,6 @@ msgstr ""
 msgid "No invoice"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
-#, elixir-autogen, elixir-format
-msgid "No invoice for %{month} yet"
-msgstr ""
-
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
@@ -13763,6 +13758,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "No month of this period is closed yet."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "No monthly invoice yet"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -14721,7 +14721,6 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
-#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoice"
 msgstr ""
@@ -14734,6 +14733,11 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoices in Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "Open the last invoice"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invoice.ex
@@ -18473,6 +18477,12 @@ msgstr ""
 msgid "Slack logo"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgctxt "supplier's invoices"
+msgid "So far"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Social insurance"
@@ -19039,6 +19049,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "avatar menu"
 msgid "Superadmin panel"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "Supplier"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -21624,6 +21639,7 @@ msgid "There is no income with the category %{filter} in this period."
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "There will be no invoice"
@@ -22157,6 +22173,11 @@ msgid "This session overlaps %{count} existing one. After saving it will change 
 msgid_plural "This session overlaps %{count} existing ones. After saving they will change like this:"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "This supplier invoices nearly every month, and Firmowid has no invoice from them since the start of %{month}. Once one arrives, this item goes away on its own."
+msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
@@ -23409,11 +23430,6 @@ msgstr ""
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "Using the solution of our partner, GoCardless, we will connect your account to Firmowid."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
-#, elixir-autogen, elixir-format
-msgid "Usually issued"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -25923,11 +25939,6 @@ msgstr ""
 msgid "breakfasts: %{breakfasts}, lunches: %{lunches}, dinners: %{dinners}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
-#, elixir-autogen, elixir-format
-msgid "by day %{day} of the month"
-msgstr ""
-
 #: lib/firmowid_ui/components/inputs.ex
 #, elixir-autogen, elixir-format
 msgid "can't be blank"
@@ -26854,6 +26865,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "of invoice %{number}"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
+#, elixir-autogen, elixir-format
+msgid "on day %{day} of the month at the latest"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
