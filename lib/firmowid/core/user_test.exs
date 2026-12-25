@@ -16,12 +16,16 @@ defmodule Firmowid.Core.UserTest do
   describe "member archive authorization" do
     test "an admin cannot archive or restore another organization's member" do
       admin = admin_fixture()
-      outsider = user_fixture()
+      # An employee, not the owner: nobody may archive an owner, whatever the organization.
+      other_admin = admin_fixture()
+      outsider = user_in_org_fixture(other_admin.member.organization_id)
       opts = [actor: admin, tenant: outsider.member.organization_id]
+      own = [actor: other_admin, tenant: outsider.member.organization_id]
 
-      assert {:error, _} = Core.archive_member(outsider.member, opts)
-      archived = Ash.Seed.update!(outsider.member, %{archived_at: Date.utc_today()})
-      assert {:error, _} = Core.unarchive_member(archived, opts)
+      assert {:error, %Forbidden{}} = Core.archive_member(outsider.member, opts)
+      assert {:ok, archived} = Core.archive_member(outsider.member, own)
+      assert {:error, %Forbidden{}} = Core.unarchive_member(archived, opts)
+      assert {:ok, _member} = Core.unarchive_member(archived, own)
     end
 
     test "employees cannot archive colleagues and admins cannot archive themselves" do
@@ -29,14 +33,17 @@ defmodule Firmowid.Core.UserTest do
       employee = user_in_org_fixture(admin.member.organization_id)
       colleague = user_in_org_fixture(admin.member.organization_id)
 
-      assert {:error, _} =
+      assert {:error, %Forbidden{}} =
                Core.archive_member(colleague.member,
                  scope: Scope.new!(employee, admin.member.organization_id)
                )
 
-      assert {:error, _} =
-               Core.archive_member(admin.member,
-                 scope: Scope.new!(admin, admin.member.organization_id)
+      # A second admin: the owner would be refused even without this rule.
+      second_admin = user_in_org_fixture(admin.member.organization_id, %{role: :admin})
+
+      assert {:error, %Invalid{errors: [%{field: :id}]}} =
+               Core.archive_member(second_admin.member,
+                 scope: Scope.new!(second_admin, admin.member.organization_id)
                )
     end
   end

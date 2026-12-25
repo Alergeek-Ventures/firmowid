@@ -549,22 +549,27 @@ defmodule Firmowid.Delegations.DelegationTest do
         departure_date: ~D[2026-09-11]
       )
 
-    assert {:error, _} =
+    # Everything a settlement needs except the reason.
+    attrs =
+      Map.put(@trip_times, :expenses, [
+        %{
+          id: expense.id,
+          details: %{
+            type: "accommodation",
+            locality: "Kraków",
+            arrival_date: ~D[2026-09-10],
+            departure_date: ~D[2026-09-12]
+          }
+        }
+      ])
+
+    assert {:error, %Invalid{errors: [%{field: :date_change_reason}]}} =
+             Delegations.prepare_settlement(delegation.id, attrs, scope: employee_scope)
+
+    assert {:ok, _settled} =
              Delegations.prepare_settlement(
                delegation.id,
-               %{
-                 expenses: [
-                   %{
-                     id: expense.id,
-                     details: %{
-                       type: "accommodation",
-                       locality: "Kraków",
-                       arrival_date: ~D[2026-09-10],
-                       departure_date: ~D[2026-09-12]
-                     }
-                   }
-                 ]
-               },
+               Map.put(attrs, :date_change_reason, "Przedłużone spotkanie"),
                scope: employee_scope
              )
   end
