@@ -19,6 +19,7 @@ defmodule Firmowid.Ksef do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef.Actions.ConnectionStatus
+  alias Firmowid.Ksef.CollectiveIdentifier
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.CredentialMetadata
   alias Firmowid.Ksef.OfflineCertificate
@@ -69,6 +70,11 @@ defmodule Firmowid.Ksef do
     end
 
     resource OfflineCertificate
+
+    resource CollectiveIdentifier do
+      define :list_collective_identifiers, action: :read
+      define :store_collective_identifier, action: :store
+    end
   end
 
   @ksef_broadcast_topic "ksef_status"
@@ -383,6 +389,41 @@ defmodule Firmowid.Ksef do
   def get_invoice_xml_by_ksef_number(ksef_number, organization_id) when is_binary(ksef_number) do
     access_token = SessionWorker.get_access_token!(organization_id)
     ApiClient.get_invoice_xml(access_token, ksef_number)
+  end
+
+  @doc """
+  Asks KSeF which invoices a collective identifier covers and stores the answer, unless it is
+  already stored.
+  """
+  @spec fetch_collective_identifier(String.t(), Scope.t()) ::
+          :ok | {:error, :not_connected | :no_invoices | term()}
+  def fetch_collective_identifier(number, scope) when is_binary(number) do
+    if collective_identifier_invoices([number], scope) == %{},
+      do: request_collective_identifier(number, scope),
+      else: :ok
+  end
+
+  defp request_collective_identifier(number, %Scope{tenant: organization_id} = scope) do
+    with %{^organization_id => :connected} <- connection_statuses([organization_id]),
+         {:ok, access_token} <- SessionWorker.get_access_token(organization_id),
+         {:ok, [_ | _] = invoices} <-
+           ApiClient.get_collective_identifier_invoices(access_token, number),
+         {:ok, _stored} <-
+           store_collective_identifier(%{number: number, invoices: invoices}, scope: scope) do
+      :ok
+    else
+      {:ok, []} -> {:error, :no_invoices}
+      {:error, _reason} = error -> error
+      %{} -> {:error, :not_connected}
+    end
+  end
+
+  @doc "The stored invoices of the given collective identifiers, keyed by identifier. KSeF is not asked."
+  @spec collective_identifier_invoices([String.t()], Scope.t()) :: %{String.t() => [map()]}
+  def collective_identifier_invoices(numbers, scope) do
+    [query: [filter: [number: [in: numbers]]], scope: scope]
+    |> list_collective_identifiers!()
+    |> Map.new(&{&1.number, &1.invoices})
   end
 
   @doc """

@@ -353,13 +353,15 @@ defmodule Firmowid.Core.Organization do
 
     # Actors built for one organization read only that organization; the classifier reads the
     # industry whose categories it chooses from, the invoice processor the seller of its invoices,
-    # the document processor the NIP that tells the buyer of a cost invoice from its seller.
+    # the document processor the NIP that tells the buyer of a cost invoice from its seller, the
+    # invoice matcher the NIP that tells the organization's own KSeF numbers.
     bypass [
       {SystemActorRole,
        roles: [
          :analysis_classifier,
          :billing_snapshotter,
          :document_blob_processor,
+         :invoice_matcher,
          :item_suggester,
          :ksef_session,
          :sales_invoice_processor,

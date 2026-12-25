@@ -18,6 +18,7 @@ defmodule Firmowid.Events.Event do
 
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
+  alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
 
@@ -83,12 +84,22 @@ defmodule Firmowid.Events.Event do
       authorize_if always()
     end
 
-    bypass {Firmowid.Checks.SystemActorRole, roles: [:bank_sync]} do
+    bypass {SystemActorRole, roles: [:bank_sync]} do
       authorize_if action(:latest_successful_sync)
     end
 
+    # Matching must not repeat a match someone undid.
+    bypass {SystemActorRole, roles: [:invoice_matcher]} do
+      forbid_unless action(:list)
+
+      authorize_if expr(
+                     resource == ^SalesInvoice and
+                       action in [:disconnect_transactions, :disconnect_all_transactions]
+                   )
+    end
+
     # AshEvents writes events internally — they need bypass too
-    # System actors: no read access (internal event log)
+    # Other system actors: no read access (internal event log)
     policy Firmowid.Checks.IsSystemActor do
       forbid_if always()
     end

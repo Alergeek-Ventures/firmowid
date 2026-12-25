@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.CollectivePayment
   alias Firmowid.Payroll
   alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
@@ -152,6 +153,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             assistant?={AssistantNavigation.available?(@current_org)}
             can_skip?={Ash.can?({Transaction, :set_skip_invoicing}, @current_user)}
             invoice_suggestions={@invoice_suggestions}
+            collective={@collective}
             salary_suggestions={@salary_suggestions}
             delegation_suggestions={@delegation_suggestions}
             salary_admin?={@salary_admin?}
@@ -282,6 +284,23 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
          socket
          |> assign(:unlinked_invoices, nil)
          |> assign_transaction(reload_transaction(socket.assigns.transaction.id, socket.assigns.ash_scope))}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
+    end
+  end
+
+  def handle_event("settle_collective", _params, socket) do
+    %{transaction: transaction, ash_scope: scope} = socket.assigns
+
+    # The user agreed to the invoices on the page; some may have been settled since it opened.
+    shown = pending_invoice_ids(socket.assigns.collective)
+    pending = transaction |> collective_payment(scope) |> pending_invoice_ids()
+    invoices = for id <- shown, id in pending, do: {:sales, id}
+
+    case Invoicing.connect_transaction_to_invoices(transaction.id, invoices, scope) do
+      {:ok, _invoices} ->
+        {:noreply, assign_transaction(socket, reload_transaction(transaction.id, scope))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
@@ -593,8 +612,28 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       InvoiceMatching.get_potential_invoices_for_transaction(transaction, scope)
     )
     |> assign(:salary_suggestions, salary_suggestions)
+    |> assign(:collective, collective_payment(transaction, scope))
     |> then(&if(&1.assigns.can_upload?, do: assign_upload_counts(&1), else: &1))
   end
+
+  defp pending_invoice_ids(nil), do: []
+
+  defp pending_invoice_ids(%{lines: lines}),
+    do: for(%{invoice: %{reconciliation_status: :pending, id: id}} <- lines, do: id)
+
+  # Someone may have matched the transfer to something else than its title names.
+  defp collective_payment(%{expected_transactions: []} = transaction, scope) do
+    linked = MapSet.new(transaction.sales_invoices ++ transaction.cost_invoices, & &1.id)
+
+    with {:ok, %{lines: lines} = proposal} <- CollectivePayment.propose(transaction, scope),
+         true <- MapSet.subset?(linked, MapSet.new(lines, & &1.invoice.id)) do
+      proposal
+    else
+      _none_or_other_invoices -> nil
+    end
+  end
+
+  defp collective_payment(_transaction, _scope), do: nil
 
   defp delegation_suggestions(%{assigns: %{salary_admin?: true, ash_scope: scope}}, transaction),
     do: Finances.suggest_transaction_delegations!(transaction.id, scope: scope)
