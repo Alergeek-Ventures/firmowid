@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
+  alias Firmowid.Ksef.OfflineCertificate
   alias Firmowid.Ksef.Workers.SubmissionWorker
   alias Firmowid.Repo
   alias Firmowid.Scope
@@ -66,6 +67,41 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     Ash.Seed.update!(invoice, %{buyer_country: "US"})
     {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
     refute has_element?(view, "#{form} input[type=radio]")
+  end
+
+  test "an offline invoice for an EU company opens and has its e-invoice without a readable certificate",
+       %{
+         conn: conn
+       } do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+
+    invoice =
+      [org_id: organization_id]
+      |> KsefTestHelpers.build_reverse_charge_invoice()
+      |> Ash.Seed.update!(%{ksef_offline_xml: "<Faktura/>"})
+
+    credential =
+      Ash.Seed.seed!(Credential, %{
+        organization_id: organization_id,
+        status: :working,
+        auth_type: :token,
+        credentials: "token"
+      })
+
+    Ash.Seed.seed!(OfflineCertificate, %{
+      organization_id: organization_id,
+      credential_id: credential.id,
+      certificate: "{}",
+      expires_on: ~D[2099-01-01]
+    })
+
+    conn = log_in_user(conn, admin)
+
+    assert {:ok, _view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+
+    assert conn |> get(~p"/sprzedazowe/#{invoice.id}/e-faktura") |> response(200) =~
+             "/invoice/1234567890/"
   end
 
   test "opens a correction of an invoice issued outside KSeF on its own", %{conn: conn} do

@@ -195,8 +195,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     if InvoiceUbl.eu_company?(invoice) do
       %{
         path: Navigation.sales_invoice_e_invoice_path(invoice),
-        check: InvoiceUbl.check(invoice, scope: scope),
-        ksef_code?: InvoiceUbl.verification_url(invoice) != nil,
+        check: InvoiceUbl.check(invoice, scope: scope, lazy?: true),
+        ksef_code?: InvoiceUbl.ksef_code?(invoice),
         delivery_country:
           if(InvoiceUbl.goods?(invoice),
             do: invoice |> InvoiceUbl.delivery_country() |> CountryCodes.country_name()

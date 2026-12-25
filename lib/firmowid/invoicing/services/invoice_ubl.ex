@@ -89,7 +89,10 @@ defmodule Firmowid.Invoicing.Services.InvoiceUbl do
     ) == :eu_vat
   end
 
-  @doc "Checks whether `render/2` covers the invoice. `opts` are Ash options."
+  @doc """
+  Checks whether `render/2` covers the invoice. `opts` are Ash options; `lazy?: true` reuses what
+  the caller has loaded.
+  """
   @spec check(SalesInvoice.t(), keyword()) :: :ok | {:error, reason()}
   def check(%SalesInvoice{} = invoice, opts), do: invoice |> Ash.load!(@loads, opts) |> check_loaded()
 
@@ -111,18 +114,19 @@ defmodule Firmowid.Invoicing.Services.InvoiceUbl do
   # XML 1.0 does not allow these characters, which text pasted from elsewhere may contain.
   defp remove_control_characters(xml), do: String.replace(xml, ~r/[\x00-\x08\x0B\x0C\x0E-\x1F]/, "")
 
-  @doc """
-  The page on which the buyer checks the invoice in KSeF, the one the PDF's code leads to, or nil
-  when the PDF has no such code.
-  """
-  @spec verification_url(SalesInvoice.t()) :: String.t() | nil
-  def verification_url(%SalesInvoice{ksef_number: nil, ksef_offline_xml: xml} = invoice) when is_binary(xml),
-    do: Ksef.offline_codes(invoice).invoice
+  @doc "Whether the PDF has a code that leads the buyer to the invoice in KSeF."
+  @spec ksef_code?(SalesInvoice.t()) :: boolean()
+  def ksef_code?(%SalesInvoice{ksef_number: nil, ksef_offline_xml: xml}), do: is_binary(xml)
+  def ksef_code?(%SalesInvoice{ksef_invoice_checksum: checksum}), do: is_binary(checksum)
 
-  def verification_url(%SalesInvoice{ksef_number: number, ksef_invoice_checksum: checksum} = invoice)
-      when is_binary(number) and is_binary(checksum), do: Ksef.invoice_url!(invoice)
-
-  def verification_url(%SalesInvoice{}), do: nil
+  # The page the PDF's code leads to.
+  defp verification_url(invoice) do
+    cond do
+      not ksef_code?(invoice) -> nil
+      is_nil(invoice.ksef_number) -> Ksef.offline_invoice_url(invoice)
+      true -> Ksef.invoice_url!(invoice)
+    end
+  end
 
   @doc "Whether the invoice sells goods (WDT), so that the file states the country of their delivery."
   @spec goods?(SalesInvoice.t()) :: boolean()
