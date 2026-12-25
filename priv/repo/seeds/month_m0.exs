@@ -259,7 +259,7 @@ defmodule Firmowid.Seeds.MonthM0 do
 
   # — Regular supplier whose invoice is late —
   # Invoices on the 1st of each of the six months before the one being closed, so the inbox asks
-  # about the next one on any day.
+  # about the next one on whichever day the database is seeded, until that month is closed.
   defp seed_late_supplier(bytecraft) do
     closed = Item.closing_month(Helpers.today())
 
