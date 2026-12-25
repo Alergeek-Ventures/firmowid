@@ -359,6 +359,14 @@ defmodule FirmowidWeb.Core.Router do
     post "/pro-forma-bez-konta/zapisz", ProForma, :save
   end
 
+  scope "/" do
+    pipe_through [RequireEnabled, :browser]
+
+    live_session :guest_tools, on_mount: [Locale, {CurrentPath, :save_request_uri}, Timezone] do
+      live "/faktura-dla-zagranicznej-firmy", FirmowidWeb.Guest.Views.ForeignInvoice
+    end
+  end
+
   scope "/", FirmowidWeb.Guest.Controllers do
     pipe_through [RequireEnabled, :browser]
 

@@ -17,12 +17,43 @@ defmodule FirmowidMcp.Guest.Tools do
          |> String.trim()
 
   code_interface do
+    define :check_foreign_invoice
     define :create_pro_forma, args: [:pro_forma]
     define :open_e_invoice
     define :explain_pro_forma
   end
 
   actions do
+    action :check_foreign_invoice, :map do
+      description "What a Polish seller writes on an invoice for a service sold to a company abroad: the VAT rate code, " <>
+                    "the annotation and NBP's rate of the right day, with the buyer checked in VIES and the due date of " <>
+                    "the EC sales list. For services taxed where the buyer is (art. 28b), such as programming, design or " <>
+                    "marketing. Never answer these from memory: the rate and VIES change."
+
+      allow_nil? false
+
+      argument :eu_vat_number, :string,
+        description: "The buyer's EU VAT number with its country code. Omit it for a company outside the EU."
+
+      argument :service_done_on, :date, allow_nil?: false
+      argument :invoice_issued_on, :date, allow_nil?: false
+      argument :net_amount, :decimal, allow_nil?: false
+      argument :currency, :string, allow_nil?: false, constraints: [match: ~r/^[A-Z]{3}$/]
+
+      run fn %{arguments: args}, _context ->
+        with {:error, reason} <-
+               Firmowid.Invoicing.ForeignService.answer(
+                 args[:eu_vat_number],
+                 args.service_done_on,
+                 args.invoice_issued_on,
+                 args.net_amount,
+                 args.currency
+               ) do
+          {:error, InvalidArgument.exception(field: reason, message: "could not be checked")}
+        end
+      end
+    end
+
     action :create_pro_forma, :map do
       description "Make a pro forma, a request for payment from one Polish company to another, and return the link to " <>
                     "its page with the PDF. It is not an invoice and nothing is sent to anyone or saved: the link itself " <>

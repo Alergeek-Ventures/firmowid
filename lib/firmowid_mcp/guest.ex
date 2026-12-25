@@ -12,6 +12,13 @@ defmodule FirmowidMcp.Guest do
   alias FirmowidMcp.Guest.Tools
 
   tools do
+    tool :check_foreign_invoice, Tools, :check_foreign_invoice do
+      annotations title: "Check an invoice for a company abroad",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: true
+    end
+
     tool :create_pro_forma, Tools, :create_pro_forma do
       annotations title: "Create a pro forma",
                   read_only_hint: true,
