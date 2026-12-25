@@ -1,0 +1,573 @@
+name: Nightly
+
+# Checks of main that are too slow for the pull request gate or need a machine nobody shares.
+# Nothing here is a required check and nothing here judges a pull request: a red check opens or
+# updates one issue (label "nightly", see .github/nightly/report.sh), and closes it when green.
+#
+# Everything runs on GitHub-hosted machines: the clock checks move the clock of the whole machine,
+# and our own runners have no CPU to spare. The organization runs 20 hosted jobs at once and the
+# pull requests' own checks share them, so at most four jobs of this workflow run together.
+#
+# One job compiles main from nothing; the others unpack that build. The build is therefore also
+# the clean build that the gate, which compiles on top of a cache, never makes.
+on:
+  schedule:
+    # 02:23 UTC: the hour with the fewest jobs of pull requests; not on the hour, when GitHub's
+    # schedule is late.
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: "Job ids to run, separated by spaces (suite clock-week clock-year data); empty for all"
+        required: false
+        default: ""
+      report:
+        description: "Open, update and close issues, as the scheduled run does"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  # Hex and rebar are installed inside the tree that the build job packs, so the jobs that unpack
+  # it have them.
+  MIX_HOME: ${{ github.workspace }}/app/.nightly/mix
+  HEX_HOME: ${{ github.workspace }}/app/.nightly/hex
+
+jobs:
+  build:
+    name: Clean build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+      elixir: ${{ steps.revision.outputs.elixir }}
+      otp: ${{ steps.revision.outputs.otp }}
+      verdict: ${{ steps.compile.outputs.verdict }}
+    env:
+      # As in elixir-build-and-test.yml.
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_USER: postgres
+      # Expressions, because the secret scan takes such a literal for a leak.
+      POSTGRES_PASSWORD: ${{ 'postgres' }}
+      POSTGRES_HOST: localhost
+      DB_PORT: "5432"
+      S3_PORT: "8333"
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: ${{ 'test' }}
+      AWS_DEFAULT_REGION: us-east-1
+      ELIXIR_ERL_OPTIONS: "+fnu"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          fetch-depth: 50
+          persist-credentials: false
+
+      # The translation service needs a key, so this takes the catalog that main published. Not
+      # every commit has one (the merge queue lands several at once): on main the newest commit
+      # with a catalog is the one all jobs of this run test. A run started by hand on another
+      # branch tests that branch's head with the catalog of its newest ancestor that has one.
+      - name: Check out the newest commit with a published translation catalog
+        id: revision
+        working-directory: app
+        run: |
+          set -euo pipefail
+          for commit in $(git rev-list --first-parent HEAD); do
+            if curl -fsSL --retry 3 -o "$RUNNER_TEMP/catalog.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/translation-snapshots/$commit.tar.gz"; then
+              if [ "$GITHUB_REF_NAME" = main ]; then
+                git checkout --quiet --detach "$commit"
+              else
+                echo "::notice::Testing the head of $GITHUB_REF_NAME with the translation catalog of $commit"
+                commit=$(git rev-parse HEAD)
+              fi
+              mkdir -p priv/gettext
+              tar -xzf "$RUNNER_TEMP/catalog.tar.gz" -C priv/gettext
+              git log -1 --format='Testing %h %s'
+              {
+                echo "sha=$commit"
+                echo "elixir=$(sed -n 's/^elixir \([0-9.]*\).*/\1/p' .tool-versions)"
+                echo "otp=$(sed -n 's/^erlang //p' .tool-versions)"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::None of the last 50 commits has a published translation catalog"
+          exit 1
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ steps.revision.outputs.elixir }}
+          otp-version: ${{ steps.revision.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Install Rust, Hex and rebar
+        working-directory: app
+        run: |
+          set -euo pipefail
+          rust=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' native/script/Cargo.toml)
+          hex=$(sed -n 's/^ARG HEX_VERSION="\(.*\)"/\1/p' deployment/Containerfile.app)
+          rustup toolchain install "$rust" --profile minimal
+          rustup default "$rust"
+          mix local.hex "$hex" --force
+          mix local.rebar --force
+
+      # As in deployment/Containerfile.app: OTP's httpc refuses GitHub's long redirect headers, so
+      # curl puts the precompiled NIFs into the caches, where the packages still check them.
+      - name: Fetch dependencies and precompiled NIFs
+        working-directory: app
+        run: |
+          set -euo pipefail
+          mix deps.get
+          fetch() { mkdir -p "$1" && curl -fsSL --retry 3 -o "$1/$3" "$2/$3"; }
+          latest() { grep -o "$1" "$2" | sort -V | tail -n 1; }
+          mdex=$(latest "libmdex_native_nif-v[0-9.]*-nif-2.15-x86_64-unknown-linux-gnu.so.tar.gz" deps/mdex_native/checksum-Elixir.MDExNative.Native.exs)
+          vix=$(latest "vix-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/vix/checksum.exs)
+          lazy_html=$(latest "lazy_html-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/lazy_html/checksum.exs)
+          fetch ~/.cache/rustler_precompiled "https://github.com/leandrocp/mdex_native/releases/download/v$(echo "$mdex" | cut -d- -f2 | cut -c2-)" "$mdex"
+          fetch ~/.cache/elixir_make "https://github.com/akash-akya/vix/releases/download/v$(basename "${vix##*-}" .tar.gz)" "$vix"
+          fetch ~/.cache/elixir_make "https://github.com/dashbitco/lazy_html/releases/download/v$(basename "${lazy_html##*-}" .tar.gz)" "$lazy_html"
+          printf '%s\n' "RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH=$HOME/.cache/rustler_precompiled" "ELIXIR_MAKE_CACHE_DIR=$HOME/.cache/elixir_make" >> "$GITHUB_ENV"
+
+      # Red here means: main does not compile from nothing, whatever the gate's cache says.
+      - name: Compile from nothing
+        id: compile
+        working-directory: app
+        env:
+          MIX_OS_DEPS_COMPILE_PARTITION_COUNT: 4
+        run: |
+          set -uo pipefail
+          SECRET_KEY_BASE=$(openssl rand -base64 48) CLOAK_VAULT_KEY=$(openssl rand -base64 32) OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)
+          export SECRET_KEY_BASE CLOAK_VAULT_KEY OAUTH2_SIGNING_SECRET
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          if mix compile 2>&1 | tee "$RUNNER_TEMP/compile.log" && mix localize.setup; then
+            echo "verdict=pass" >> "$GITHUB_OUTPUT"
+          else
+            echo "verdict=fail" >> "$GITHUB_OUTPUT"
+            grep -B 2 -A 12 -m 3 -E '^(\*\* |error:|== Compilation error)' "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/out/excerpt.txt" || tail -n 30 "$RUNNER_TEMP/compile.log" > "$GITHUB_WORKSPACE/out/excerpt.txt"
+            exit 1
+          fi
+
+      - name: Pack the build
+        run: |
+          set -euo pipefail
+          rm -rf app/_build/script app/.git
+          tar -I 'zstd -T0 -3' -cf app.tar.zst app
+          ls -la app.tar.zst
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-build
+          path: app.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+      - name: Upload the result
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-out-build
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  suite:
+    name: Test suite on a clean build
+    needs: build
+    if: ${{ !inputs.checks || contains(format(' {0} ', inputs.checks), ' suite ') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.check.outputs.verdict }}
+    env:
+      # As in elixir-build-and-test.yml.
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_USER: postgres
+      # Expressions, because the secret scan takes such a literal for a leak.
+      POSTGRES_PASSWORD: ${{ 'postgres' }}
+      POSTGRES_HOST: localhost
+      DB_PORT: "5432"
+      S3_PORT: "8333"
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: ${{ 'test' }}
+      AWS_DEFAULT_REGION: us-east-1
+      ELIXIR_ERL_OPTIONS: "+fnu"
+    steps:
+      - name: Checkout the nightly scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/nightly
+          persist-credentials: false
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ needs.build.outputs.elixir }}
+          otp-version: ${{ needs.build.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nightly-build
+
+      - name: Unpack, install tools and start the services
+        run: |
+          set -euo pipefail
+          tar -I zstd -xf app.tar.zst && rm app.tar.zst
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xsltproc qpdf jq > /dev/null
+          database=$(grep 'image:.*paradedb/paradedb' app/local/compose.yml | sed 's/.*image: *//')
+          storage=$(sed -n 's/^FROM //p' app/deployment/Containerfile.seaweedfs)
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+          docker run -d --name seaweedfs -p 8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+          for _ in $(seq 90); do
+            if docker exec db pg_isready -q -h 127.0.0.1 -U postgres -d firmowid_test && curl -s -o /dev/null http://127.0.0.1:8333/; then ready=1; break; fi
+            sleep 1
+          done
+          [ "${ready:-}" = 1 ] || { docker ps -a; docker logs db | tail -n 30; exit 1; }
+          printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Test suite on a clean build
+        id: check
+        run: bash .github/nightly/suite.sh now
+
+      - name: Upload the result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-out-suite
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  clock-week:
+    name: Test suite at noon in 8 days
+    needs: build
+    if: ${{ !inputs.checks || contains(format(' {0} ', inputs.checks), ' clock-week ') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.check.outputs.verdict }}
+    env:
+      # As in elixir-build-and-test.yml.
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_USER: postgres
+      # Expressions, because the secret scan takes such a literal for a leak.
+      POSTGRES_PASSWORD: ${{ 'postgres' }}
+      POSTGRES_HOST: localhost
+      DB_PORT: "5432"
+      S3_PORT: "8333"
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: ${{ 'test' }}
+      AWS_DEFAULT_REGION: us-east-1
+      ELIXIR_ERL_OPTIONS: "+fnu"
+    steps:
+      - name: Checkout the nightly scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/nightly
+          persist-credentials: false
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ needs.build.outputs.elixir }}
+          otp-version: ${{ needs.build.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nightly-build
+
+      - name: Unpack, install tools and start the services
+        run: |
+          set -euo pipefail
+          tar -I zstd -xf app.tar.zst && rm app.tar.zst
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xsltproc qpdf jq > /dev/null
+          database=$(grep 'image:.*paradedb/paradedb' app/local/compose.yml | sed 's/.*image: *//')
+          storage=$(sed -n 's/^FROM //p' app/deployment/Containerfile.seaweedfs)
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+          docker run -d --name seaweedfs -p 8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+          for _ in $(seq 90); do
+            if docker exec db pg_isready -q -h 127.0.0.1 -U postgres -d firmowid_test && curl -s -o /dev/null http://127.0.0.1:8333/; then ready=1; break; fi
+            sleep 1
+          done
+          [ "${ready:-}" = 1 ] || { docker ps -a; docker logs db | tail -n 30; exit 1; }
+          printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Test suite at noon in 8 days
+        id: check
+        run: bash .github/nightly/suite.sh week-ahead
+
+      - name: Upload the result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-out-clock-week
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  clock-year:
+    name: Test suite at noon on 1 January
+    needs: build
+    if: ${{ !inputs.checks || contains(format(' {0} ', inputs.checks), ' clock-year ') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.check.outputs.verdict }}
+    env:
+      # As in elixir-build-and-test.yml.
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_USER: postgres
+      # Expressions, because the secret scan takes such a literal for a leak.
+      POSTGRES_PASSWORD: ${{ 'postgres' }}
+      POSTGRES_HOST: localhost
+      DB_PORT: "5432"
+      S3_PORT: "8333"
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: ${{ 'test' }}
+      AWS_DEFAULT_REGION: us-east-1
+      ELIXIR_ERL_OPTIONS: "+fnu"
+    steps:
+      - name: Checkout the nightly scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/nightly
+          persist-credentials: false
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ needs.build.outputs.elixir }}
+          otp-version: ${{ needs.build.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nightly-build
+
+      - name: Unpack, install tools and start the services
+        run: |
+          set -euo pipefail
+          tar -I zstd -xf app.tar.zst && rm app.tar.zst
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xsltproc qpdf jq > /dev/null
+          database=$(grep 'image:.*paradedb/paradedb' app/local/compose.yml | sed 's/.*image: *//')
+          storage=$(sed -n 's/^FROM //p' app/deployment/Containerfile.seaweedfs)
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+          docker run -d --name seaweedfs -p 8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+          for _ in $(seq 90); do
+            if docker exec db pg_isready -q -h 127.0.0.1 -U postgres -d firmowid_test && curl -s -o /dev/null http://127.0.0.1:8333/; then ready=1; break; fi
+            sleep 1
+          done
+          [ "${ready:-}" = 1 ] || { docker ps -a; docker logs db | tail -n 30; exit 1; }
+          printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Test suite at noon on 1 January
+        id: check
+        run: bash .github/nightly/suite.sh new-year
+
+      - name: Upload the result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-out-clock-year
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  data:
+    name: Code generation and seeds
+    needs: build
+    if: ${{ !inputs.checks || contains(format(' {0} ', inputs.checks), ' data ') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.check.outputs.verdict }}
+    env:
+      # As in elixir-build-and-test.yml.
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_USER: postgres
+      # Expressions, because the secret scan takes such a literal for a leak.
+      POSTGRES_PASSWORD: ${{ 'postgres' }}
+      POSTGRES_HOST: localhost
+      DB_PORT: "5432"
+      S3_PORT: "8333"
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: ${{ 'test' }}
+      AWS_DEFAULT_REGION: us-east-1
+      ELIXIR_ERL_OPTIONS: "+fnu"
+    steps:
+      - name: Checkout the nightly scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/nightly
+          persist-credentials: false
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: ${{ needs.build.outputs.elixir }}
+          otp-version: ${{ needs.build.outputs.otp }}
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nightly-build
+
+      - name: Unpack, install tools and start the services
+        run: |
+          set -euo pipefail
+          tar -I zstd -xf app.tar.zst && rm app.tar.zst
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xsltproc qpdf jq > /dev/null
+          database=$(grep 'image:.*paradedb/paradedb' app/local/compose.yml | sed 's/.*image: *//')
+          storage=$(sed -n 's/^FROM //p' app/deployment/Containerfile.seaweedfs)
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+          docker run -d --name seaweedfs -p 8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+          for _ in $(seq 90); do
+            if docker exec db pg_isready -q -h 127.0.0.1 -U postgres -d firmowid_test && curl -s -o /dev/null http://127.0.0.1:8333/; then ready=1; break; fi
+            sleep 1
+          done
+          [ "${ready:-}" = 1 ] || { docker ps -a; docker logs db | tail -n 30; exit 1; }
+          printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Code generation and seeds
+        id: check
+        run: bash .github/nightly/data.sh
+
+      - name: Upload the result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-out-data
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Not wired yet. Each of these found a real defect in a research run on a GitHub-hosted machine,
+  # and none has been green there once, so each would open an issue on its first night for a
+  # reason that is already known. Add the job, its id to "needs" of the report job and its line to
+  # CHECKS in .github/nightly/report.sh when the reason is gone.
+  #
+  # clock-month: the suite at 00:20 in Poland on the 1st of next month ("suite.sh month-start").
+  #   Red until the hours record reads the Polish month (two tests fail from 23:00 to 24:00 UTC on
+  #   the last day of a month). Its line in CHECKS exists already.
+  #
+  # boot: the production image started on a seeded dump of the previous release, with HTTP probes.
+  #   Red: a page asks an outside service for currency rates, which the check's network does not
+  #   reach. It needs the image (about 6 minutes of build) and no production secret.
+  #
+  # browser: a headless browser over the pages of the booted image. It needs "boot", and it reports
+  #   one page on main today (a settings page whose view has not joined 2 s after a 5 s render).
+  #
+  # migrations-down: every migration rolled back and applied again. Red: the rollback stops after
+  #   92 of 219 migrations.
+  #
+  # mutation (weekly, not nightly): mutants of the money and policy modules against their tests.
+  #   Its result is a list to read, not a verdict, so it must report differently from this file.
+
+  report:
+    name: Report
+    needs: [build, suite, clock-week, clock-year, data]
+    # Only main's runs may write issues: a run started by hand on a branch is for reproducing.
+    if: ${{ always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.report) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # earlier runs of this workflow, for the last green commit
+      issues: write
+    steps:
+      - name: Checkout the nightly scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/nightly
+          persist-credentials: false
+
+      - name: Download the results
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: nightly-out-*
+          path: artifacts
+
+      - name: Open, update or close the issues
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          TESTED_SHA: ${{ needs.build.outputs.sha }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: nightly.yml
+        run: |
+          mkdir -p report-out
+          printf '%s\n' "$NEEDS" > report-out/needs.json
+          bash .github/nightly/report.sh
+
+      - name: Upload the verdicts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-verdicts
+          path: report-out/verdicts.json
+          if-no-files-found: ignore
+          retention-days: 90
