@@ -8,15 +8,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   date and the transfer details.
   """
 
-  use Phoenix.Component
-
-  use Phoenix.VerifiedRoutes,
-    endpoint: FirmowidWeb.Core.Endpoint,
-    router: FirmowidWeb.Core.Router
-
-  import Firmowid.Mailer.Components
-  import FirmowidUI.Components.Link
-  import Phoenix.Component, except: [link: 1]
+  use Firmowid.Mailer.Letter
 
   alias Firmowid.Invoicing.SalesInvoice
 
@@ -39,7 +31,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   def build(invoice, delivery_type, share_url, firmowid_branding, ash_opts) do
     lang = content_language(invoice)
     content = content(invoice, delivery_type, lang, share_url, firmowid_branding, ash_opts)
-    {content.subject, text(content), to_html(html(content))}
+    {content.subject, text(content), html(content)}
   end
 
   defp content(invoice, delivery_type, lang, share_url, firmowid_branding, ash_opts) do
@@ -61,7 +53,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       headline: headline(delivery_type, lang, seller, number),
       lead: lead(delivery_type, lang, seller, number, invoice.buyer_display_name),
       amount: amount && Money.to_string!(amount, locale: lang),
-      due_date: if(paid?, do: nil, else: format_date(invoice.effective_due_date)),
+      due_date: if(paid?, do: nil, else: format_date(invoice.effective_due_date, lang)),
       transfer: if(paid?, do: nil, else: transfer(invoice, seller, lang)),
       invoice_number: number,
       share_url: if(share_url in [nil, ""], do: nil, else: share_url),
@@ -106,14 +98,22 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
 
   defp lead(:basic, :pl, _seller, _number, nil), do: "PDF jest w załączniku."
 
-  defp lead(:basic, :pl, _seller, _number, buyer), do: "Wystawiona dla #{buyer}. PDF jest w załączniku."
+  defp lead(:basic, :pl, _seller, _number, buyer), do: "Wystawiona dla #{full_stop(buyer)} PDF jest w załączniku."
 
   defp lead(:basic, :en, _seller, _number, nil), do: "The PDF is attached."
-  defp lead(:basic, :en, _seller, _number, buyer), do: "Issued to #{buyer}. The PDF is attached."
+
+  defp lead(:basic, :en, _seller, _number, buyer), do: "Issued to #{full_stop(buyer)} The PDF is attached."
+
   defp lead(_type, :pl, nil, _number, _buyer), do: "PDF jest w załączniku."
-  defp lead(_type, :pl, seller, _number, _buyer), do: "Od #{seller}. PDF jest w załączniku."
+
+  defp lead(_type, :pl, seller, _number, _buyer), do: "Od #{full_stop(seller)} PDF jest w załączniku."
+
   defp lead(_type, :en, nil, _number, _buyer), do: "The PDF is attached."
-  defp lead(_type, :en, seller, _number, _buyer), do: "From #{seller}. The PDF is attached."
+
+  defp lead(_type, :en, seller, _number, _buyer), do: "From #{full_stop(seller)} The PDF is attached."
+
+  # A name such as "Acme sp. z o.o." already ends the sentence.
+  defp full_stop(name), do: String.trim_trailing(name, ".") <> "."
 
   @doc """
   The details a client pays `invoice` by transfer with, or nil when it is not paid so. Loaded
@@ -155,130 +155,81 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     |> Enum.map_join(" ", &Enum.join/1)
   end
 
-  defp html(%{lang: :pl} = content) do
-    assigns = %{
-      content: content,
-      copy: %{
-        amount: "Do zapłaty",
-        due_date: "Termin płatności",
-        button: "Zobacz fakturę",
-        transfer: "Dane do przelewu",
-        recipient: "Odbiorca",
-        account: "Numer konta",
-        bank_name: "Bank",
-        account_description: "Opis rachunku",
-        title: "Tytuł przelewu",
-        fallback: "Jeśli przycisk nie działa, otwórz link:"
-      }
+  defp labels(:pl) do
+    %{
+      amount: "Do zapłaty",
+      due_date: "Termin płatności",
+      button: "Zobacz fakturę",
+      transfer: "Dane do przelewu",
+      recipient: "Odbiorca",
+      account: "Numer konta",
+      bank_name: "Bank",
+      account_description: "Opis rachunku",
+      title: "Tytuł przelewu"
     }
-
-    invoice_html(assigns)
   end
 
-  defp html(%{lang: :en} = content) do
-    assigns = %{
-      content: content,
-      copy: %{
-        amount: "Amount due",
-        due_date: "Due date",
-        button: "View invoice",
-        transfer: "Bank transfer details",
-        recipient: "Recipient",
-        account: "IBAN",
-        bank_name: "Bank",
-        account_description: "Account description",
-        title: "Transfer title",
-        fallback: "If the button doesn't work, open this link:"
-      }
+  defp labels(:en) do
+    %{
+      amount: "Amount due",
+      due_date: "Due date",
+      button: "View invoice",
+      transfer: "Bank transfer details",
+      recipient: "Recipient",
+      account: "IBAN",
+      bank_name: "Bank",
+      account_description: "Account description",
+      title: "Transfer title"
     }
-
-    invoice_html(assigns)
   end
 
-  defp invoice_html(assigns) do
-    ~H"""
-    <.email preheader={preheader(@content)} lang={Atom.to_string(@content.lang)} figure={:invoice}>
-      <:headline>{@content.headline}</:headline>
-      <:lead>{@content.lead}</:lead>
-      <.columns>
-        <:left>
-          <div :if={@content.amount}>
-            <p style={"margin:0; font-family:#{font()}; font-size:13px; line-height:18px; color:#{pebble()};"}>
-              {@copy.amount}
-            </p>
-            <p
-              class="amount"
-              style={"margin:6px 0 18px; font-family:#{font()}; font-size:36px; line-height:44px; font-weight:700; letter-spacing:-1px; color:#{ink()}; white-space:nowrap;"}
-            >
-              {@content.amount}
-            </p>
-          </div>
-          <.field :if={@content.due_date} label={@copy.due_date}>
-            <span style="font-size:20px; line-height:28px; font-weight:600;">{@content.due_date}</span>
-          </.field>
-          <.button :if={@content.share_url} href={@content.share_url} tone={:sales}>
-            {@copy.button}
-          </.button>
-        </:left>
-        <:right>
-          <div :if={@content.transfer}>
-            <p style={"margin:0 0 6px; font-family:#{font()}; font-size:13px; line-height:18px; font-weight:600; color:#455E5E;"}>
-              {@copy.transfer}
-            </p>
-            <.field :if={@content.transfer.recipient} label={@copy.recipient}>
-              {@content.transfer.recipient}
-            </.field>
-            <.field label={@copy.account}>
-              <span
-                :for={line <- account_lines(@content.transfer.account)}
-                style="display:block; font-family:'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;"
-              >
-                {line}
-              </span>
-            </.field>
-            <.field :if={@content.transfer.swift not in [nil, ""]} label="SWIFT">
-              {@content.transfer.swift}
-            </.field>
-            <.field :if={@content.transfer.bank_name not in [nil, ""]} label={@copy.bank_name}>
-              {@content.transfer.bank_name}
-            </.field>
-            <.field
-              :if={@content.transfer.description not in [nil, ""]}
-              label={@copy.account_description}
-            >
-              {@content.transfer.description}
-            </.field>
-            <.field label={@copy.title}>{@content.transfer.title}</.field>
-          </div>
-        </:right>
-      </.columns>
+  defp payment_rows(content, labels), do: filled([{labels.amount, content.amount}, {labels.due_date, content.due_date}])
+
+  defp transfer_rows(%{transfer: nil}, _labels), do: []
+
+  defp transfer_rows(%{transfer: transfer}, labels) do
+    filled([
+      {labels.recipient, transfer.recipient},
+      {labels.account, transfer.account},
+      {"SWIFT", transfer.swift},
+      {labels.bank_name, transfer.bank_name},
+      {labels.account_description, transfer.description},
+      {labels.title, transfer.title}
+    ])
+  end
+
+  defp filled(rows), do: Enum.reject(rows, fn {_label, value} -> value in [nil, ""] end)
+
+  defp html(content) do
+    labels = labels(content.lang)
+
+    assigns = %{
+      content: content,
+      lang: Atom.to_string(content.lang),
+      labels: labels,
+      payment: payment_rows(content, labels),
+      transfer: transfer_rows(content, labels)
+    }
+
+    to_html(~H"""
+    <.letter title={@content.headline} preheader={preheader(@content)} lang={@lang}>
+      <.paragraph margin_bottom={16}>{@content.lead}</.paragraph>
+      <.detail_row :for={{label, value} <- @payment} label={label} value={value} />
+      <%= if @transfer != [] do %>
+        <.heading margin="32px 0 8px">{@labels.transfer}</.heading>
+        <.detail_row :for={{label, value} <- @transfer} label={label} value={value} />
+      <% end %>
+      <.action :if={@content.share_url} href={@content.share_url}>{@labels.button}</.action>
       <:footer>
-        <.note :if={@content.lang == :pl and @content.firmowid_branding}>
+        <.fallback_line :if={@content.share_url} href={@content.share_url} lang={@lang} />
+        <.footer_line :if={@content.lang == :pl and @content.firmowid_branding} margin_bottom={0}>
           Fakturę wystawiono w Firmowidzie. Faktury z KSeF wystawisz w nim za darmo.
-          <.link
-            kind="unstyled"
-            external={@content.signup_url}
-            target="_blank"
-            style={"color:#{ink()}; font-weight:600; text-decoration:underline; white-space:nowrap;"}
-          >
-            Załóż konto
-          </.link>
-        </.note>
-        <.fallback_link :if={@content.share_url} href={@content.share_url} label={@copy.fallback} />
+          <.footer_link href={@content.signup_url}>Załóż konto</.footer_link>
+        </.footer_line>
       </:footer>
-    </.email>
-    """
+    </.letter>
+    """)
   end
-
-  # A printed IBAN (34 characters) does not fit the 284px column on one line;
-  # breaking it after the fourth group keeps the groups whole instead of
-  # leaving the last one alone. A Polish NRB (32 characters) still fits.
-  defp account_lines(account) when byte_size(account) > 32 do
-    groups = String.split(account, " ")
-    [groups |> Enum.take(4) |> Enum.join(" "), groups |> Enum.drop(4) |> Enum.join(" ")]
-  end
-
-  defp account_lines(account), do: [account]
 
   defp preheader(%{due_date: nil} = content), do: content.lead
 
@@ -289,63 +240,28 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   defp preheader(%{lang: :en, amount: nil, due_date: due_date}), do: "Due date #{due_date}."
   defp preheader(%{lang: :en} = content), do: "#{content.amount}, due #{content.due_date}."
 
-  defp text(%{lang: :pl} = content) do
-    join_lines([
-      content.headline,
-      content.lead,
-      "",
-      content.amount && "Do zapłaty: #{content.amount}",
-      content.due_date && "Termin płatności: #{content.due_date}"
-      | transfer_lines(content.transfer, [
-          "Numer konta",
-          "SWIFT",
-          "Bank",
-          "Opis rachunku",
-          "Tytuł przelewu"
-        ]) ++
-          [content.share_url && "\nZobacz fakturę: #{content.share_url}"]
-    ])
-  end
+  defp text(content) do
+    labels = labels(content.lang)
 
-  defp text(%{lang: :en} = content) do
-    join_lines([
-      content.headline,
-      content.lead,
-      "",
-      content.amount && "Amount due: #{content.amount}",
-      content.due_date && "Due date: #{content.due_date}"
-      | transfer_lines(content.transfer, [
-          "IBAN",
-          "SWIFT",
-          "Bank",
-          "Account description",
-          "Transfer title"
-        ]) ++
-          [content.share_url && "\nView invoice: #{content.share_url}"]
-    ])
-  end
-
-  defp transfer_lines(nil, _labels), do: []
-
-  defp transfer_lines(transfer, [account, swift, bank_name, description, title]) do
     [
-      "#{account}: #{transfer.account}",
-      transfer.swift && "#{swift}: #{transfer.swift}",
-      transfer.bank_name && "#{bank_name}: #{transfer.bank_name}",
-      transfer.description && "#{description}: #{transfer.description}",
-      "#{title}: #{transfer.title}"
+      "#{content.headline}\n#{content.lead}",
+      rows_text(payment_rows(content, labels)),
+      transfer_text(transfer_rows(content, labels), labels),
+      content.share_url && "#{labels.button}: #{content.share_url}"
     ]
-  end
-
-  defp join_lines(lines) do
-    lines
-    |> Enum.reject(&is_nil/1)
-    |> Enum.join("\n")
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.join("\n\n")
     |> Kernel.<>("\n")
   end
 
-  defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d.%m.%Y")
-  defp format_date(nil), do: nil
+  defp transfer_text([], _labels), do: nil
+  defp transfer_text(rows, labels), do: "#{labels.transfer}\n#{rows_text(rows)}"
+
+  defp rows_text(rows), do: Enum.map_join(rows, "\n", fn {label, value} -> "#{label}: #{value}" end)
+
+  defp format_date(nil, _lang), do: nil
+
+  defp format_date(date, lang), do: Firmowid.Cldr.Date.to_string!(date, format: :long, locale: lang)
 
   @doc "The language of the e-mails about `invoice`: Polish for a buyer in Poland, otherwise English."
   @spec content_language(SalesInvoice.t()) :: :pl | :en
