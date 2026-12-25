@@ -31,9 +31,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
   alias Firmowid.Invoicing.Services.CounterpartyDetection
+  alias Firmowid.Invoicing.Services.ProFormaToInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Invoicing.ThirdPartyRole
@@ -96,7 +98,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
            ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
-              copy_sales_invoice_to_draft
+              copy_sales_invoice_to_draft create_invoice_draft_from_pro_forma
               create_expected_transaction update_expected_transaction
               delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
@@ -778,6 +780,17 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
+  defp preview("create_invoice_draft_from_pro_forma", %{"input" => %{"pro_forma_id" => id} = input}, scope) do
+    with {:ok, sale_date} <- parse(&Date.from_iso8601/1, input["sale_date"]),
+         {:ok, due_date} <-
+           optional(input["due_date"], &parse(fn text -> Date.from_iso8601(text) end, &1)),
+         {:ok, pro_forma} <- result(Invoicing.get_pro_forma(id, scope: scope)) do
+      if pro_forma.sales_invoice_id,
+        do: {:refused, [], Gettext.gettext(Firmowid.Gettext, ProFormaInvoice.already_invoiced_message())},
+        else: pro_forma_draft(pro_forma, %{sale_date: sale_date, due_date: due_date}, scope)
+    end
+  end
+
   defp preview("update_sales_invoice_draft", %{"id" => id, "input" => input}, scope) when is_map(input) do
     with {:ok, invoice} <- invoice_input(input),
          {:ok, saved} <-
@@ -978,6 +991,16 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview(_name, _arguments, _scope), do: :error
+
+  defp pro_forma_draft(pro_forma, dates, scope) do
+    data = ProFormaToInvoice.draft_input(pro_forma, dates)
+
+    with {:ok, draft} <- result(Invoicing.preview_sales_invoice(%{invoice: data}, scope: scope)) do
+      {:ok, counterparty_reference(nil, draft),
+       [change(gettext("Pro forma"), nil, pro_forma.number) | invoice_changes(nil, draft)] ++
+         settlement_changes(data.settlement_entries)}
+    end
+  end
 
   defp skip_changeset("skip_transaction_for_matching", transaction, scope),
     do: Finances.changeset_to_skip_transaction_for_matching(transaction, scope: scope)

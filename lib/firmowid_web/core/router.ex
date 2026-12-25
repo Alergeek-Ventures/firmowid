@@ -258,7 +258,7 @@ defmodule FirmowidWeb.Core.Router do
 
     forward "/", FirmowidMcp.Router,
       tools: Firmowid.AiTools.mcp(),
-      mcp_resources: [:issue_invoice, :issue_correction]
+      mcp_resources: [:issue_invoice, :issue_correction, :issue_pro_forma]
   end
 
   scope "/admin" do

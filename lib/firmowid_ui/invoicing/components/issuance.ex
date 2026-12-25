@@ -1,7 +1,7 @@
 defmodule FirmowidUI.Invoicing.Components.Issuance do
   @moduledoc """
-  The invoice and correction confirmation widget shared by MCP and the assistant: the A4 preview,
-  number and series, invoice note and comment, then sending and the KSeF result. It renders a
+  The invoice, correction and pro forma confirmation widget shared by MCP and the assistant: the A4
+  preview, number and series, invoice note and comment, then sending and the KSeF result. It renders a
   `FirmowidUI.Invoicing.Issuance`; the caller's LiveView handles `update_invoice_number`,
   `select_invoice_series`, `update_notes`, `confirm_issuance`, `confirm_issuance_outside_ksef` and
   `refresh_invoice_status`.
@@ -62,7 +62,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
       <div class="flex items-start justify-between gap-2">
         <h1 class={[
           "flex items-baseline gap-1 text-xl/tight font-medium",
-          @issuance.phase not in [:review, :submitting, :submitted, :outside_ksef] &&
+          @issuance.phase not in [:review, :submitting, :submitted, :outside_ksef, :pro_forma] &&
             "text-brick-600"
         ]}>
           {Issuance.heading(@issuance)}
@@ -91,8 +91,8 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
       <%= if @available? do %>
         <p
           :if={
-            ((@issuance.phase == :review and @issuance.connection) &&
-               @issuance.connection.status != :connected) and not @issuance.outside_ksef_allowed?
+            (@issuance.phase == :review and not @issuance.outside_ksef_allowed? and
+               @issuance.connection) && @issuance.connection.status != :connected
           }
           role="status"
           class="text-sm text-grey-600"
@@ -143,14 +143,16 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
             class={["grid gap-4 inline-full", @stacked && "max-inline-150"]}
           >
             <InvoiceNumber.invoice_number
+              label={if @issuance.kind == :pro_forma, do: gettext("Pro forma number")}
               invoice_number={@issuance.invoice_number}
               next_numbers={@issuance.next_numbers}
               warnings={@issuance.invoice_warnings}
             />
             <InvoiceNotes.invoice_notes
-              :if={@issuance.kind == :invoice}
+              :if={@issuance.kind in [:invoice, :pro_forma]}
               invoice_note={@issuance.invoice.invoice_note}
               internal_note={@issuance.invoice.internal_note}
+              pro_forma?={@issuance.kind == :pro_forma}
               class={[
                 "[&_label]:text-xs [&_textarea]:text-xs",
                 if(@stacked,
@@ -159,6 +161,9 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
                 )
               ]}
             />
+            <p :if={@issuance.kind == :pro_forma} class="text-sm text-grey-600">
+              {Issuance.status_message(:pro_forma)}
+            </p>
             <p :if={@issuance.outside_ksef_allowed?} class="text-sm text-grey-600">
               {gettext("Invoices issued to consumers do not have to be sent to KSeF.")}
               {Issuance.private_purpose(@issuance.invoice.buyer_display_name_label)}
@@ -178,13 +183,15 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
                 class="grow justify-center outline-offset-2 focus-visible:outline-2 active:opacity-80 disabled:opacity-50"
               >
                 <Lucideicons.send
-                  :if={not @issuance.outside_ksef_allowed?}
+                  :if={@issuance.kind != :pro_forma and not @issuance.outside_ksef_allowed?}
                   class="size-4"
                   aria-hidden="true"
                 />
-                {if @issuance.outside_ksef_allowed?,
-                  do: gettext("Issue in KSeF"),
-                  else: gettext("Confirm and send to KSeF")}
+                {cond do
+                  @issuance.kind == :pro_forma -> gettext("Issue pro forma")
+                  @issuance.outside_ksef_allowed? -> gettext("Issue in KSeF")
+                  true -> gettext("Confirm and send to KSeF")
+                end}
               </.button>
               <.button
                 :if={@issuance.outside_ksef_allowed?}
@@ -203,7 +210,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
             </div>
           </div>
           <div
-            :if={@issuance.phase in [:submitting, :submitted, :outside_ksef]}
+            :if={@issuance.phase in [:submitting, :submitted, :outside_ksef, :pro_forma]}
             id="invoice-submission-status"
             role="status"
             aria-live="polite"
@@ -213,7 +220,7 @@ defmodule FirmowidUI.Invoicing.Components.Issuance do
             ]}
           >
             <Lucideicons.circle_check
-              :if={@issuance.phase in [:submitted, :outside_ksef]}
+              :if={@issuance.phase in [:submitted, :outside_ksef, :pro_forma]}
               class="size-16 text-moss-700"
               aria-hidden="true"
             />

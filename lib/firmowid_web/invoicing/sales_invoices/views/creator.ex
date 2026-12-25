@@ -1311,10 +1311,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       :invoice_warnings,
       if(preview_invoice.ksef_invoice_kind == :pro_forma,
         do:
-          pro_forma_number_warnings(
+          Invoicing.pro_forma_number_warnings(
             String.trim(invoice_number),
             preview_invoice.issue_date,
-            scope
+            scope: scope
           ),
         else:
           number_warnings(
@@ -1423,20 +1423,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   defp number_warnings(number, issue_date, buyer_type, actor, scope),
     do: SalesInvoice.validate_number!(number, issue_date, nil, %{buyer_type: buyer_type}, actor: actor, scope: scope)
-
-  defp pro_forma_number_warnings(number, issue_date, scope) do
-    case Invoicing.list_pro_formas!(%{number: number}, scope: scope) do
-      [] ->
-        []
-
-      _taken when number == "" ->
-        []
-
-      _taken ->
-        suggestions = Invoicing.get_next_pro_forma_numbers_for_series(issue_date, scope: scope)
-        [{:duplicate, suggestions}]
-    end
-  end
 
   defp validate_invoice_number(number) do
     if String.trim(number || "") == "", do: {:error, :missing_invoice_number}, else: :ok

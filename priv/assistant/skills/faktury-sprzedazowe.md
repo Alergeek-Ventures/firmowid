@@ -1,6 +1,6 @@
 ---
 name: faktury-sprzedazowe
-description: "Faktury sprzedażowe: lista i filtry, szkic, wystawienie, numeracja, rodzaje, korekty, anulowanie, kopiowanie, PDF, link dla klienta, e-maile i przypomnienia, waluty, VAT, status płatności."
+description: "Faktury sprzedażowe i pro formy: lista i filtry, szkic, wystawienie, numeracja, rodzaje, korekty, anulowanie, kopiowanie, PDF, link dla klienta, e-maile i przypomnienia, waluty, VAT, status płatności."
 sources:
   - lib/firmowid/invoicing/sales_invoice.ex
   - lib/firmowid/invoicing/invoicing.ex
@@ -17,6 +17,8 @@ sources:
   - lib/firmowid_web/invoicing/components/sales_invoice_details.ex
   - lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
   - lib/firmowid_web/invoicing/views/index.ex
+  - lib/firmowid/invoicing/pro_forma_invoice.ex
+  - lib/firmowid_web/invoicing/pro_formas/views/show.ex
   - lib/firmowid/ai_tools.ex
   - lib/firmowid/assistant/invoice_card.ex
 ---
@@ -34,13 +36,10 @@ sources:
 ## Statusy i co znaczą
 
 - **Szkic** znaczy, że faktura nie ma jeszcze numeru faktury, a szkic edytujesz w widoku edycji szkicu.
-- **Anulowana** znaczy, że najnowsza korekta albo udziały korekty zbiorczej sprowadzają kwotę efektywną do zera.
-- Anulowanie w KSeF nie istnieje, bo anulowanie to korekta zerująca pozycje.
-- Dwa różne stany noszą etykietę „Zapłacono”.
-- Pierwszy stan „Zapłacono” to zapłata przy wystawieniu: faktura zaliczkowa, faktura VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
-- **Pominięta** znaczy, że pomijanie w dopasowaniach jest włączone.
-- Pominięcie oznacza rozliczenie poza systemem, np. gotówką.
-- Drugi stan „Zapłacono” oznacza połączoną transakcję bankową.
+- **Anulowana** znaczy, że korekta sprowadziła kwotę faktury do zera; osobnego anulowania w KSeF nie ma.
+- **Pro forma** to prośba o zapłatę, nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Wystawionej nie da się zmienić.
+- **Zapłacono** znaczy, że faktura ma połączoną transakcję bankową albo była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
+- **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką.
 - Statusu „częściowo opłacona” nie ma.
 - **Wysyłanie do KSeF**, **Błąd wysyłki** i **Czeka na KSeF** opisują tylko drogę dokumentu do KSeF.
 - Szczegóły KSeF są w pliku ksef.
@@ -60,10 +59,8 @@ sources:
 - Kwota do zapłaty po korekcie to zaokrąglone brutto najnowszej korekty powiększone o rozliczenie oryginału i udziały korekty zbiorczej.
 - Anulowana faktura ma kwotę do zapłaty zero, także z rozliczeniem.
 - Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży.
-- Szkic w walucie obcej może nie mieć kursu po nieudanym pobraniu, a faktura numerowana wymaga kursu.
 - Korekta z jednym numerem korygowanej używa kursów faktury korygowanej.
 - Korekty zbiorcza i samodzielna używają świeżych kursów NBP.
-- Dokument z KSeF używa kursów z dokumentu tylko, gdy wszystkie pozycje je podają.
 - E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online albo od razu przy wystawieniu offline.
 - Automatycznie nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
 - Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego.
@@ -106,10 +103,12 @@ sources:
 - Pytanie o odczyt w skrypcie: używaj `list_sales_invoice_records`, `list_sales_invoice_items`, `list_sales_invoice_third_parties`, `list_sales_invoice_settlement_entries`, `list_sales_invoice_email_deliveries` oraz `list_sales_invoice_ksef_submissions` z identyfikatorami faktur w `ids`.
 - Narzędzia części zwracają własny dokument o `ids`, nie najnowszą korektę.
 - Kursy walut do skryptu czyta `list_exchange_rates`, które jest narzędziem skryptowym zwracającym dla `cache_date` słownik `rates` oraz pola `retrieved_at` i `expires_at`.
-- Pytanie o wystawienie albo korektę wprost: `preview_sales_invoice` i `preview_sales_invoice_correction` są narzędziami bezpośrednimi poza skryptami, a korektę poprzedza `get_sales_invoice`, który nie zwraca `is_correctable`.
 - Pytanie o szkic: pusty `invoice_number` oznacza szkic, `create_sales_invoice_draft` zapisuje kompletny szkic tylko na wyraźną prośbę, a `update_sales_invoice_draft` go nie wystawia.
-- Pytanie o wystawienie szkicu: przekaż jego `invoice_id` do `preview_sales_invoice` razem z pełnymi danymi faktury w argumencie `invoice`.
-- Pytanie o korektę: otwórz `preview_sales_invoice_correction` z `original_invoice_id` oraz pełnymi danymi po korekcie w argumencie `invoice`.
+- Prośba o wystawienie faktury: użyj narzędzia bezpośredniego `preview_sales_invoice` z pełnymi danymi w argumencie `invoice`, a dla szkicu także z jego `invoice_id`.
+- Prośba o korektę: odczytaj fakturę `get_sales_invoice` i otwórz `preview_sales_invoice_correction` z `original_invoice_id` oraz pełnymi danymi po korekcie w argumencie `invoice`.
+- Prośba o pro formę: użyj narzędzia bezpośredniego `preview_pro_forma` z danymi jak do faktury, ale bez daty sprzedaży. Użytkownik wybiera numer i wystawia ją na karcie.
+- Pytanie o pro formy: `list_pro_formas` podaje kwotę, termin i `sales_invoice_id` faktury, która z niej powstała, a pozycje zwraca `get_pro_forma`. Tego, czy pro forma jest zapłacona, w tych danych nie ma.
+- Prośba o fakturę z pro formy: dopytaj o datę sprzedaży i użyj narzędzia bezpośredniego `create_invoice_draft_from_pro_forma`. Zapisany szkic wystawia `preview_sales_invoice`.
 - Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli przyjęta przez KSeF numerowana faktura VAT bez udziałów zbiorczych i jeszcze nieanulowana.
 - Asystent przygotowuje korektę zerującą z przyczyną do 256 znaków zamiast narzędzia anulowania, a wystawienie czeka na zatwierdzenie użytkownika na karcie.
 - Pytanie o następny numer: użyj `get_next_sales_invoice_number` z datą wystawienia, formatem `format` i serią organizacji, bo narzędzie niczego nie zapisuje.
@@ -117,7 +116,6 @@ sources:
 - Pytanie o wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ `basic`, `reminder`/`invoice_correction`, status `sent`/`failed` oraz adres i błąd, gdy występują.
 - Pytanie o brak przypomnienia: sprawdź warunki automatu, kadencję siedmiu dni, ostatnią dostawę do odbiorcy oraz włączone przypomnienia w planie.
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`, osobno dla każdej.
-- Pytanie o automatyczną wysyłkę: oznaczenie wysyłki do nabywcy to `should_send_emails`.
 - Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta, a gdy go nie ma, `buyer_email` z faktury; inny wymaga zmiany danych kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
 - Odmowa wysyłki przez limit: wyjaśnij, że limit chroni przed spamem, podaj z odmowy, od kiedy można wysłać znowu i czy w ogóle, i zaproponuj pobranie PDF albo link dla klienta.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
@@ -128,13 +126,11 @@ sources:
 - Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
 - `invoice_note` jest częścią dokumentu u nabywcy.
 - Pytanie o notatkę w czacie: `update_sales_invoice_internal_note` jest narzędziem bezpośrednim, zastępuje notatkę po zatwierdzeniu na karcie i przyjmuje `null`, żeby ją wyczyścić.
-- Pytanie o kontrahenta faktury: `link_sales_invoice_counterparty` jest narzędziem bezpośrednim łączącym wystawioną fakturę bez kontrahenta z istniejącym kontrahentem po zatwierdzeniu pary na karcie.
-- Nie zmienia nabywcy na fakturze ani faktury z kontrahentem.
+- Pytanie o kontrahenta faktury: narzędzie bezpośrednie `link_sales_invoice_counterparty` łączy wystawioną fakturę bez kontrahenta z istniejącym, nie zmieniając nabywcy na fakturze.
 - Pytanie o VAT: krajowy nabywca ma wybór „23”, „8”, „5” i „zw” z domyślną stawką „23”, a cena pozycji przy „zw” jest ceną brutto.
 - Pytanie o zwolnienie VAT: podstawa to art. 113, art. 43, art. 82 ust. 3 albo dyrektywa 2006/112/WE, a „inna podstawa” wymaga własnego tekstu do 256 znaków.
 - Pytanie o walutę: pozycja trzyma przeliczenie w `currency_rate` (puste w PLN), a faktura nazywa źródło i tabelę NBP w `currency_rate_source`, `nbp_table` i `nbp_table_date`.
 - Pytanie o dopasowanie wpłaty: `suggest_sales_invoice_transactions` zwraca już połączone transakcje oraz ranking kandydatów.
-- Połączenie konkretnej pary wymaga akceptacji użytkownika i roli „księgowość” albo „admin”.
 - Pytanie o zapłatę przy wystawieniu: decydują `paid_on` faktury VAT i rodzaj `advance`; nie dopisuj dopasowania bankowego.
 
 ## Jak to zrobić
@@ -145,16 +141,14 @@ sources:
 - Wystawienie wymaga roli „wystawianie faktur”, „księgowość” albo „admin” oraz połączenia z KSeF.
 - Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
 - Edycja: szkic edytujesz z „Edytuj fakturę”, a wystawioną fakturę zmieniasz wyłącznie korektą.
+- Pro forma: asystent ją wystawi i zapisze z niej szkic faktury, a pobranie PDF, wysłanie e-mailem i usunięcie są na jej stronie (/pro-forma/<id>). Z jednej pro formy powstaje jedna faktura.
 - Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
 - Kopiowanie: poproś asystenta o szkic podobnej faktury albo strona faktury → „Więcej akcji” → „Wystaw podobną” → kreator na kroku kontrahenta.
-- Kopia zaliczkowej zostaje zaliczkową, chyba że jej stan pochodzi z korekty; każda inna staje się VAT.
 - Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”.
 - Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”.
 - Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
-- Link tworzą role „wystawianie faktur”, „księgowość”, „admin”; istniejący może skopiować każdy widzący menu.
-- PDF w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
 - E-mail z fakturą do nabywcy: poproś asystenta; w samej aplikacji nie ma przycisku ponownego wysłania.
 - Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).

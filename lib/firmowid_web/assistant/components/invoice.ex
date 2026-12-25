@@ -1,18 +1,21 @@
 defmodule FirmowidWeb.Assistant.Components.Invoice do
   @moduledoc """
-  The invoice an assistant preview prepared, in two sizes showing one state: a small card in the
+  The invoice or pro forma an assistant preview prepared, in two sizes showing one state: a small card in the
   conversation and the shared confirmation widget in a panel beside it. The assistant LiveView
   owns the `FirmowidUI.Invoicing.Issuance` and handles the events.
   """
   use FirmowidWeb, :html
 
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias FirmowidUI.Components.Button
+  alias FirmowidUI.Components.Link
   alias FirmowidUI.Invoicing.Components.Issuance, as: IssuanceWidget
   alias FirmowidUI.Invoicing.Components.SalesInvoice, as: InvoicePreview
   alias FirmowidUI.Invoicing.Issuance
   alias FirmowidWeb.Assistant.Components.Records
   alias FirmowidWeb.Assistant.Components.SidePanel
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
   alias Phoenix.LiveView.Rendered
 
@@ -50,7 +53,7 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         class="block cursor-zoom-in overflow-clip rounded-sm border border-grey-200 bg-white p-0 block-41 inline-30 @max-[27.5rem]:hidden pointer-fine:hover:border-grey-500"
         phx-click="invoice_open"
         phx-value-call={@id}
-        aria-label={gettext("Open the invoice preview")}
+        aria-label={preview_label(@issuance)}
       >
         <div class="pointer-events-none zoom-[.2] leading-normal" aria-hidden="true">
           <InvoicePreview.sales_invoice
@@ -123,6 +126,9 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
 
   defp result(%{issuance: %{phase: :review}} = assigns) do
     ~H"""
+    <p :if={@issuance.invoice && @issuance.kind == :pro_forma} class="text-sm text-grey-600">
+      {Issuance.status_message(:pro_forma)}
+    </p>
     <p :if={@issuance.invoice && @issuance.outside_ksef_allowed?} class="text-sm text-grey-600">
       {Issuance.private_purpose(@issuance.invoice.buyer_display_name_label)}
       {Issuance.outside_ksef_notice(@issuance.kind)}
@@ -153,10 +159,13 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
         phx-disable-with={gettext("Issuing…")}
         disabled={not Issuance.confirmable?(@issuance)}
       >
-        <%= if @issuance.outside_ksef_allowed? do %>
-          {gettext("Issue in KSeF")}
-        <% else %>
-          <Lucideicons.send class="size-4" aria-hidden="true" />{gettext("Confirm and send to KSeF")}
+        <%= cond do %>
+          <% @issuance.kind == :pro_forma -> %>
+            {gettext("Issue pro forma")}
+          <% @issuance.outside_ksef_allowed? -> %>
+            {gettext("Issue in KSeF")}
+          <% true -> %>
+            <Lucideicons.send class="size-4" aria-hidden="true" />{gettext("Confirm and send to KSeF")}
         <% end %>
       </Button.button>
       <Button.button
@@ -204,6 +213,22 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
     """
   end
 
+  defp result(%{issuance: %{phase: :pro_forma}} = assigns) do
+    ~H"""
+    <p class="mbs-0.5 flex items-start gap-2 text-sm text-grey-700" role="status">
+      <Lucideicons.check class="mbs-0.5 size-4 flex-none text-moss-700" aria-hidden="true" />
+      <span>
+        {Issuance.heading(@issuance)}.
+        <Link.link
+          kind="unstyled"
+          navigate={Navigation.pro_forma_show_path(%ProFormaInvoice{id: @issuance.issued_id})}
+          class="underline underline-offset-4"
+        >{gettext("Open the pro forma")}</Link.link>
+      </span>
+    </p>
+    """
+  end
+
   defp result(assigns) do
     ~H"""
     <p class="mbs-0.5 flex items-start gap-2 text-sm text-brick-700" role="alert">
@@ -244,6 +269,8 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
   end
 
   defp title(%{kind: :correction} = issuance), do: gettext("Correction %{number}", number: number(issuance))
+
+  defp title(%{kind: :pro_forma} = issuance), do: gettext("Pro forma %{number}", number: number(issuance))
 
   defp title(issuance), do: gettext("VAT invoice %{number}", number: number(issuance))
 
@@ -364,6 +391,9 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
       " · " <> gettext("paid %{date}", date: format_date(invoice.payment_date))
   end
 
+  defp payment_date(%{ksef_invoice_kind: :pro_forma} = invoice),
+    do: gettext("due %{date}", date: format_date(invoice.due_date))
+
   defp payment_date(invoice) do
     gettext("Sale %{date}", date: format_date(invoice.sale_date)) <>
       " · " <> gettext("due %{date}", date: format_date(invoice.due_date))
@@ -372,6 +402,10 @@ defmodule FirmowidWeb.Assistant.Components.Invoice do
   defp format_date(nil), do: "—"
   defp format_date(date), do: Calendar.strftime(date, "%d.%m.%Y")
 
+  defp preview_label(%{kind: :pro_forma}), do: gettext("Open the pro forma preview")
+  defp preview_label(_issuance), do: gettext("Open the invoice preview")
+
   defp rejected_label(%{kind: :correction}), do: gettext("You rejected this correction.")
+  defp rejected_label(%{kind: :pro_forma}), do: gettext("You rejected this pro forma.")
   defp rejected_label(_issuance), do: gettext("You rejected this invoice.")
 end

@@ -3,7 +3,8 @@ defmodule FirmowidMcp.Widgets do
 
   @widgets [
     FirmowidMcp.Invoicing.IssueInvoice,
-    FirmowidMcp.Invoicing.IssueCorrection
+    FirmowidMcp.Invoicing.IssueCorrection,
+    FirmowidMcp.Invoicing.IssueProForma
   ]
 
   @doc "Returns the widget modules exposed by this interface."

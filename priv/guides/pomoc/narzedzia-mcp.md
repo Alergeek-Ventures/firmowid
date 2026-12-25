@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "52 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "56 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
-updated: 2026-12-23
+updated: 2026-12-25
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 52 narzędzia: 26 czyta dane, 26 je zapisuje. Dwa z czytających otwierają widżet, w którym potwierdzasz fakturę albo korektę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego dwie operacje tylko dla programów: fakturę z zamówienia sklepu i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 56 narzędzi: 29 czyta dane, 27 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -30,7 +30,7 @@ Adres zwrotny klienta musi być w HTTPS. Wyjątkiem jest adres lokalny (`localho
 
 - **Odczyt** niczego nie zmienia w firmie.
 - **Zapis** wykonuje się od razu po wywołaniu. Serwer nie pokazuje przy nim własnego okna potwierdzenia. Czy przed wywołaniem zobaczysz pytanie o zgodę, zależy od Twojego klienta (Claude, ChatGPT, Cursor) i jego ustawień, więc zapis może się wykonać bez dodatkowego potwierdzenia.
-- **Odczyt + widżet** otwiera podgląd dokumentu. Fakturę albo korektę wystawia dopiero kliknięcie w tym podglądzie.
+- **Odczyt + widżet** otwiera podgląd dokumentu. Fakturę, korektę albo pro formę wystawia dopiero kliknięcie w tym podglądzie.
 - **Rola** to najniższa rola w Firmowidzie, która może użyć narzędzia. Kolejność ról: pracownik, fakturowanie, księgowość, admin.
 
 ## Czas pracy, urlopy, profil (13)
@@ -55,7 +55,7 @@ Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin
 
 `create_leave_request` działa w planach Przedsiębiorca i Firma, w tańszych zwraca odmowę, a własne wnioski można przeglądać w każdym planie.
 
-## Faktury i kontrahenci (19)
+## Faktury, pro formy i kontrahenci (23)
 
 | Narzędzie                               | Typ             | Co robi                                                                                                                                | Rola         |
 | --------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -78,11 +78,16 @@ Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin
 | `connect_cost_invoice_transactions`     | zapis           | to samo dla faktury kosztowej                                                                                                          | księgowość   |
 | `disconnect_sales_invoice_transactions` | zapis           | usuwa błędne powiązanie; faktura i przelew zostają                                                                                     | księgowość   |
 | `disconnect_cost_invoice_transactions`  | zapis           | to samo dla faktury kosztowej                                                                                                          | księgowość   |
+| `list_pro_formas`                       | odczyt          | wyszukuje wystawione pro formy po numerze i dacie; pokazuje, czy z pro formy powstała już faktura                                      | fakturowanie |
+| `get_pro_forma`                         | odczyt          | otwiera jedną pro formę: pozycje, nabywca, termin, sumy                                                                                | fakturowanie |
+| `preview_pro_forma`                     | odczyt + widżet | sprawdza dane pro formy i otwiera podgląd z potwierdzeniem; działa bez połączenia z KSeF                                               | księgowość   |
+| `create_invoice_draft_from_pro_forma`   | zapis           | zapisuje szkic faktury VAT z danymi pro formy; z jednej pro formy powstaje jedna faktura                                               | księgowość   |
 
 Najważniejsze zasady przy fakturach:
 
+- Pro forma to prośba o zapłatę, a nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. E-mailem wysyła się ją i usuwa w aplikacji.
 - `add_cost_invoice_from_file` działa w programach, które przekazują plik z rozmowy, na przykład w ChatGPT. Plik może mieć najwyżej 8 MB: PDF, PNG, JPG, WEBP albo GIF. Odczyt trwa zwykle do minuty i liczy się do miesięcznego limitu dokumentów w planie.
-- Nabywcą musi być firma z NIP albo jego zagranicznym odpowiednikiem. Faktury dla osób prywatnych wystawia się w aplikacji, a istniejące można przez MCP czytać.
+- Nabywcą musi być firma z NIP albo jego zagranicznym odpowiednikiem. Faktury i pro formy dla osób prywatnych wystawia się w aplikacji, a istniejące można przez MCP czytać.
 - Numer PESEL nie występuje w danych wejściowych ani w wynikach.
 - Do podglądu potrzebne są: nabywca z adresem, data sprzedaży, termin płatności i pozycje z nazwą, ilością, jednostką, ceną netto i stawką VAT. Sprzedawca, data wystawienia, PLN i przelew na domyślne konto uzupełniają się same.
 - Rodzaje faktur dostępne w danych: zwykła i zaliczkowa, krajowa i zagraniczna.
@@ -136,10 +141,11 @@ Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP moż
 
 ## Widżety potwierdzenia
 
-| Widżet                | Otwiera go                         | Co pokazuje                                                                                      |
-| --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| potwierdzenie faktury | `preview_sales_invoice`            | podgląd faktury, wybór numeru lub serii, uwagi, notatka wewnętrzna, potem postęp wysyłki do KSeF |
-| potwierdzenie korekty | `preview_sales_invoice_correction` | wartości przed korektą i po niej, wybór numeru, obowiązkowe potwierdzenie                        |
+| Widżet                  | Otwiera go                         | Co pokazuje                                                                                      |
+| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| potwierdzenie faktury   | `preview_sales_invoice`            | podgląd faktury, wybór numeru lub serii, uwagi, notatka wewnętrzna, potem postęp wysyłki do KSeF |
+| potwierdzenie korekty   | `preview_sales_invoice_correction` | wartości przed korektą i po niej, wybór numeru, obowiązkowe potwierdzenie                        |
+| potwierdzenie pro formy | `preview_pro_forma`                | podgląd pro formy, wybór numeru, uwagi, notatka wewnętrzna                                       |
 
 Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Przy każdym kliknięciu Firmowid sprawdza ponownie, czy połączenie nie zostało unieważnione i czy nadal należysz do firmy. Po każdej zmianie widżet przekazuje do rozmowy stan dokumentu, numer faktury i numer KSeF.
 
@@ -148,15 +154,16 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 | Rola         | Zakres                                                                                                                                                                     |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) oraz zgłoszenie problemu (`send_feedback`) |
-| fakturowanie | dodatkowo odczyt faktur, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                               |
-| księgowość   | dodatkowo podglądy i szkice faktur, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie                    |
+| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                     |
+| księgowość   | dodatkowo podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, przywracanie przelewów, przypisania w Analizie         |
 | admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                           |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 
 ## Czego na liście nie ma
 
-- Wystawiania faktur dla osób prywatnych.
+- Wystawiania faktur i pro form dla osób prywatnych.
+- Wysyłania pro form e-mailem i ich usuwania.
 - Tworzenia i edycji kontrahentów oraz projektów.
 - Akceptowania wniosków o nieobecność i ewidencji godzin.
 - Delegacji, umów i dokumentów pracowniczych.

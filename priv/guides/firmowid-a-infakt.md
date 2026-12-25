@@ -2,7 +2,7 @@
 title: "Firmowid a inFakt: ceny, KSeF, księgowość i AI"
 description: "inFakt czy Firmowid? Porównanie cen ze stanu na 9.12.2026, KSeF, banku, zespołu, księgowości z biurem i AI w ChatGPT. Kiedy lepszy jest każdy z nich."
 published: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 category: wybor-programu
 ---
 
@@ -26,7 +26,7 @@ inFakt łączy faktury z księgowością i biurem księgowym, a Firmowid łączy
 | Ewidencja czasu, urlopy | brak w opisie oferty                       | licznik w projektach, wnioski z akceptacją  |
 | Projekty                | integracje Centrium i Mantreo              | wynik projektu z wynagrodzeniami            |
 | Księgowość              | samodzielna albo z biurem księgowym        | nie, biuro z rolą „księgowość” i paczka ZIP |
-| AI w ChatGPT i Claude   | MCP z zapisem od planu Plus, plugin        | oficjalny plugin, MCP z 52 narzędziami      |
+| AI w ChatGPT i Claude   | MCP z zapisem od planu Plus, plugin        | oficjalny plugin, MCP z 56 narzędziami      |
 
 ## Ile kosztuje inFakt, a ile Firmowid?
 

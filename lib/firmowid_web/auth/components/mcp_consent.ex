@@ -114,7 +114,7 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
         <ul class="mbs-7 grid gap-3.5 text-sm text-grey-900">
           <.permission text={
             gettext(
-              "Reads the company's invoices, clients, transfers, salaries, working time, leave and who works where"
+              "Reads the company's invoices, pro formas, clients, transfers, salaries, working time, leave and who works where"
             )
           }>
             <Lucideicons.eye class="size-4.5" />
@@ -136,6 +136,9 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
             gettext("Saves invoice drafts, which go to KSeF only after you confirm them")
           }>
             <Lucideicons.file_check class="size-4.5" />
+          </.permission>
+          <.permission text={gettext("Prepares pro formas, issued only after you confirm them")}>
+            <Lucideicons.file_text class="size-4.5" />
           </.permission>
           <.permission text={gettext("Reports problems with Firmowid's tools to the Firmowid team")}>
             <Lucideicons.message_square_warning class="size-4.5" />

@@ -1,8 +1,8 @@
 ---
 title: "Program do faktur z KSeF z publicznym API"
-description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 50 operacji, OpenAPI, każdy plan."
+description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 55 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
-updated: 2026-12-23
+updated: 2026-12-25
 landing:
   kicker: "Funkcje · API"
   note: "klucz zamiast logowania"
@@ -94,11 +94,12 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 ## Co zrobisz przez API
 
-API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, oraz wystawienie faktury z zamówienia i odczyt płatności ze Stripe.
+API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, oraz wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
 
 | Obszar                     | Przykładowe operacje                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------ |
 | Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, stan połączenia z KSeF |
+| Pro formy                  | lista, szczegóły, wystawienie od razu bez potwierdzania, szkic faktury z pro formy   |
 | Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego                                       |
 | Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie            |
 | Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                       |
@@ -158,7 +159,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
 | Rodzaje kluczy       | osobisty i firmowy                                     |
 | Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
-| Operacje             | 50                                                     |
+| Operacje             | 55                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
 | Nabywca              | firma albo osoba prywatna                              |
 | Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |

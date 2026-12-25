@@ -1,5 +1,5 @@
 defmodule FirmowidMcp.Invoicing.Views.Issue do
-  @moduledoc "User-confirmed invoice and correction issuance, with the existing asynchronous KSeF lifecycle."
+  @moduledoc "User-confirmed invoice, correction and pro forma issuance, with the existing asynchronous KSeF lifecycle."
   use FirmowidMcp, :live_view
 
   import FirmowidUI.Components.Button
@@ -8,6 +8,7 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
   alias Firmowid.Ksef
   alias FirmowidMcp.Invoicing, as: McpInvoicing
   alias FirmowidMcp.Invoicing.IssueCorrection
+  alias FirmowidMcp.Invoicing.IssueProForma
   alias FirmowidMcp.Ksef, as: McpKsef
   alias FirmowidMcp.LiveSession
   alias FirmowidMcp.Widgets
@@ -17,7 +18,13 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
   @impl true
   def mount(_params, session, socket) do
     widget = Widgets.for_resource(session["mcp_resource"])
-    kind = if widget == IssueCorrection, do: :correction, else: :invoice
+
+    kind =
+      case widget do
+        IssueCorrection -> :correction
+        IssueProForma -> :pro_forma
+        _invoice -> :invoice
+      end
 
     socket =
       assign(socket,
@@ -83,7 +90,8 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
 
     # Before loading, so a KSeF status sent meanwhile is not lost, and also when the first load
     # fails, so the status arrives after "Refresh" loads it.
-    if connected?(socket), do: Ksef.subscribe_ksef_status(socket.assigns.scope.tenant)
+    if connected?(socket) and kind != :pro_forma,
+      do: Ksef.subscribe_ksef_status(socket.assigns.scope.tenant)
 
     issuance =
       kind
@@ -94,6 +102,17 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
   end
 
   defp update_issuance(socket, fun), do: assign(socket, :issuance, fun.(socket.assigns.issuance))
+
+  defp publish_context(%{assigns: %{issuance: %{kind: :pro_forma} = issuance}} = socket) do
+    push_event(socket, "mcp:context", %{
+      structuredContent: %{
+        state: if(issuance.phase == :pro_forma, do: :issued, else: issuance.phase),
+        pro_forma_id: issuance.issued_id,
+        number: if(issuance.invoice, do: issuance.invoice.invoice_number),
+        requires_confirmation: issuance.phase == :review
+      }
+    })
+  end
 
   defp publish_context(socket) do
     %{invoice: invoice, phase: phase, issued_id: issued_id, connection: connection} =
@@ -151,8 +170,8 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
             variant="outline"
             phx-hook="McpFullscreen"
             hidden
-            aria-label={gettext("Preview the invoice in full screen")}
-            data-tippy-content={gettext("Preview the invoice in full screen")}
+            aria-label={fullscreen_label(@issuance)}
+            data-tippy-content={fullscreen_label(@issuance)}
             class="outline-offset-2 focus-visible:outline-2 active:opacity-80"
           >
             <Lucideicons.file_text class="size-4" aria-hidden="true" />
@@ -162,4 +181,7 @@ defmodule FirmowidMcp.Invoicing.Views.Issue do
     </section>
     """
   end
+
+  defp fullscreen_label(%{kind: :pro_forma}), do: gettext("Preview the pro forma in full screen")
+  defp fullscreen_label(_issuance), do: gettext("Preview the invoice in full screen")
 end

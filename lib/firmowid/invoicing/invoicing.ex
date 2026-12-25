@@ -15,6 +15,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.KsefInvoiceDigest
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SkippedKsefSalesInvoice
@@ -38,6 +39,9 @@ defmodule Firmowid.Invoicing do
     :error_details,
     :duplicate_of_ksef_number
   ]
+
+  # Said by every pro forma tool, so a model that reads one of them alone does not take it for an invoice.
+  @not_an_invoice "A pro forma is not an invoice: it never goes to KSeF and counts towards neither sales nor taxes. "
 
   tools do
     tool :list_sales_invoices, SalesInvoice, :list do
@@ -79,6 +83,148 @@ defmodule Firmowid.Invoicing do
         :effective_counterparty_id,
         :ksef_submission_status
       ]
+    end
+
+    tool :list_pro_formas, ProFormaInvoice, :list do
+      annotations title: "List pro formas",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the pro formas the company issued, the newest first. " <>
+                    @not_an_invoice <>
+                    "Never add its amount to sales or revenue. amount is what the buyer is asked to pay. " <>
+                    "sales_invoice_id is the VAT invoice made from the pro forma, left out while there is none. " <>
+                    "Whether a pro forma was paid is not stored. Use limit and offset to navigate pages."
+
+      action_parameters [:limit, :offset]
+
+      select [
+        :id,
+        :number,
+        :issue_date,
+        :due_date,
+        :amount,
+        :currency,
+        :counterparty_id,
+        # MCP privacy redacts an individual's buyer_id, which it recognizes by buyer_type
+        :buyer_type,
+        :buyer_id,
+        :buyer_full_name,
+        :buyer_given_name,
+        :buyer_surname,
+        :buyer_display_name,
+        :sales_invoice_id
+      ]
+    end
+
+    tool :get_pro_forma, ProFormaInvoice, :read do
+      annotations title: "Get pro forma",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Read one issued pro forma with its lines, buyer, payment details and totals. " <>
+                    @not_an_invoice <>
+                    "An issued pro forma never changes. sales_invoice_id is the VAT invoice made from it, left " <>
+                    "out while there is none. This tool changes nothing."
+
+      get_by [:id]
+      action_parameters []
+
+      select [
+        :id,
+        :number,
+        :invoice_type,
+        :issue_date,
+        :due_date,
+        :payment_method,
+        :currency,
+        :amount,
+        :is_reverse_charge,
+        :is_cash_account,
+        :vat_exemption_type,
+        :vat_exemption_basis,
+        :invoice_note,
+        :seller_display_name,
+        :seller_nip,
+        :seller_account_number,
+        :counterparty_id,
+        :buyer_type,
+        :buyer_id,
+        :buyer_full_name,
+        :buyer_given_name,
+        :buyer_surname,
+        :buyer_display_name,
+        :buyer_address,
+        :buyer_country,
+        :buyer_email,
+        :items,
+        :settlement_entries,
+        :third_parties,
+        :sales_invoice_id
+      ]
+
+      load [:totals, :internal_note]
+    end
+
+    tool :preview_pro_forma, ProFormaInvoice, :preview do
+      annotations title: "Preview pro forma",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Validate a pro forma's data and open the mandatory user confirmation widget. " <>
+                    @not_an_invoice <>
+                    "It asks the buyer to pay, and needs no KSeF connection. Creates nothing: the user selects a " <>
+                    "number and confirms issuance inside the widget. Put the fields in pro_forma. Required: " <>
+                    "buyer_type, buyer_full_name (or given name and surname), buyer_id (tax ID) for companies, " <>
+                    "buyer_address, due_date and sales_invoice_items with name, quantity, unit, net unit_price and " <>
+                    "vat_rate such as \"23\". It has no sale date. Seller details, today's issue date, PLN, Poland and " <>
+                    "payment by transfer to the organization's default account for the currency are filled in when omitted."
+
+      load [
+        :amount,
+        :net_value,
+        :vat_value,
+        :gross_value,
+        sales_invoice_items: [:net_value, :vat_value, :gross_value]
+      ]
+    end
+
+    # Only the public API exposes it (`Firmowid.AiTools.api/0`), without anyone confirming it.
+    tool :issue_pro_forma, ProFormaInvoice, :issue_from_input do
+      annotations title: "Issue pro forma",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Issue a pro forma at once, with the data preview_pro_forma describes. " <>
+                    @not_an_invoice <>
+                    "Without number it gets the next free one in the pro formas' own sequence. A number already in " <>
+                    "use is refused, so give your own to make a repeated request safe. An issued pro forma never " <>
+                    "changes. It is not e-mailed to the buyer."
+    end
+
+    tool :create_invoice_draft_from_pro_forma, ProFormaInvoice, :create_invoice_draft do
+      annotations title: "Save invoice draft from a pro forma",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Save a VAT invoice draft with the buyer, lines and payment details of a pro forma, only when the " <>
+                    "user asks for it, usually once the buyer has paid. " <>
+                    @not_an_invoice <>
+                    "The draft is an unnumbered invoice and is not issued: to issue it, call preview_sales_invoice " <>
+                    "with its id as invoice_id. One pro forma gets one invoice, so a pro forma with a " <>
+                    "sales_invoice_id is refused; deleting the draft makes another possible. Ask the user for sale_date. " <>
+                    "A pro forma has no GTU codes or annex 15 marks: when the invoice needs them, or is an advance " <>
+                    "invoice for a payment received in full before the sale, change the draft with " <>
+                    "update_sales_invoice_draft."
+
+      load [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
     end
 
     tool :list_cost_invoices, CostInvoice, :list do
@@ -1466,10 +1612,13 @@ defmodule Firmowid.Invoicing do
         args: [:invoice_id]
     end
 
-    resource Firmowid.Invoicing.ProFormaInvoice do
+    resource ProFormaInvoice do
       define :list_pro_formas, action: :list
       define :get_pro_forma, action: :read, get_by: [:id]
+      define :preview_pro_forma, action: :preview
       define :issue_pro_forma, action: :issue
+      define :issue_pro_forma_from_input, action: :issue_from_input
+      define :create_invoice_draft_from_pro_forma, action: :create_invoice_draft
       define :send_pro_forma_email, action: :send_email
       define :link_pro_forma_invoice, action: :link_invoice
       define :destroy_pro_forma, action: :destroy
@@ -1801,6 +1950,17 @@ defmodule Firmowid.Invoicing do
     initials = Numbering.organization_initials(organization(opts).name)
 
     opts |> pro_forma_numbers() |> Numbering.next_pro_forma_numbers(date, initials)
+  end
+
+  @doc "Warns, with the suggested numbers, that a pro forma issued on `date` cannot have a number already in use."
+  @spec pro_forma_number_warnings(String.t(), Date.t(), keyword()) :: [{:duplicate, [String.t()]}]
+  def pro_forma_number_warnings("", _date, _opts), do: []
+
+  def pro_forma_number_warnings(number, date, opts) do
+    case list_pro_formas!(%{number: number}, opts) do
+      [] -> []
+      _taken -> [{:duplicate, get_next_pro_forma_numbers_for_series(date, opts)}]
+    end
   end
 
   defp pro_forma_numbers(opts) do

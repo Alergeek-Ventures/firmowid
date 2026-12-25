@@ -8,6 +8,7 @@ defmodule FirmowidMcp do
   alias FirmowidMcp.Invoicing
   alias FirmowidMcp.Invoicing.IssueCorrection
   alias FirmowidMcp.Invoicing.IssueInvoice
+  alias FirmowidMcp.Invoicing.IssueProForma
   alias FirmowidMcp.Ksef
   alias FirmowidMcp.Reconciliation
 
@@ -23,6 +24,13 @@ defmodule FirmowidMcp do
       html: {FirmowidMcp.Runtime, :document, []},
       title: "Correction confirmation",
       description: "Review and explicitly confirm an invoice correction before sending it to KSeF.",
+      domain: nil,
+      prefers_border: true
+
+    mcp_ui_resource :issue_pro_forma, IssueProForma.resource_uri(),
+      html: {FirmowidMcp.Runtime, :document, []},
+      title: "Pro forma confirmation",
+      description: "Preview a pro forma and confirm its number before issuing it. It does not go to KSeF.",
       domain: nil,
       prefers_border: true
   end

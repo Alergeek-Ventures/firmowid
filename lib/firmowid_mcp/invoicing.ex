@@ -9,18 +9,18 @@ defmodule FirmowidMcp.Invoicing do
   @spec instructions() :: String.t()
   def instructions do
     """
-    Before preparing, saving, revising, correcting or issuing an invoice, check whether the buyer
+    Before preparing, saving, revising, correcting or issuing an invoice or a pro forma, check whether the buyer
     is purchasing as a business. Business buyers include sole traders and companies with a tax ID.
     If the buyer is a private individual not purchasing as a business, do not call Firmowid tools for
     that request, including get_ksef_connection_status or invoice previews.
     Give a short explanation that this MCP workflow supports business buyers only and direct the user
-    to issue the consumer invoice in the Firmowid web app:
+    to issue the consumer invoice or pro forma in the Firmowid web app:
     #{FirmowidMcp.endpoint().url()}#{FirmowidWeb.Invoicing.Utilities.Navigation.sales_invoice_creator_path()}.
     Then stop. Do not present an invoice table or totals, collect more invoice data, ask for PESEL,
     invent a tax ID, relabel the buyer as a company, suggest retrying, or say the integration needs
     consumer support added. Connecting KSeF does not enable consumer invoice workflows through MCP.
     If the buyer's business/private status is unclear, clarify it before calling Firmowid tools.
-    This restriction does not prevent reading existing consumer invoices.
+    This restriction does not prevent reading existing consumer invoices and pro formas.
 
     For invoice reads and supported business-buyer workflows, call get_ksef_connection_status
     for the authenticated organization.
@@ -51,6 +51,15 @@ defmodule FirmowidMcp.Invoicing do
     To issue a draft, pass its invoice_id to preview_sales_invoice and follow the same confirmation widget.
     The draft keeps its ID when issued. If KSeF does not accept an issued invoice, it returns to a draft without a number;
     a rejected correction is removed.
+
+    A pro forma asks the buyer to pay. It is not an invoice: it never goes to KSeF and counts towards neither
+    sales nor taxes, so never present it as an invoice or add it to sales. Prepare one only when the user asks for
+    a pro forma. Collect its data in the conversation and call preview_pro_forma, which needs no KSeF connection:
+    skip get_ksef_connection_status. As with an invoice, only the user's click in the widget issues it; stop after
+    the widget opens. Use list_pro_formas and get_pro_forma to read issued pro formas. When the user wants the VAT
+    invoice of a pro forma, usually once it is paid, ask for the sale date and call
+    create_invoice_draft_from_pro_forma, then offer to issue the saved draft with preview_sales_invoice. Pro formas
+    are e-mailed, downloaded and deleted only in the Firmowid web app.
     """
   end
 end
