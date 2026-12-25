@@ -47,7 +47,7 @@ sources:
 
 - Pytanie o stare koszty po terminie w skrzynce: od razu wywołaj `list_inbox_overdue_costs`. Koszty z `arrived_overdue` trafiły do Firmowida już po terminie i tylko o nich mów, chyba że użytkownik pyta o inne.
 - Potem od razu wywołaj `remove_costs_from_inbox` raz, ze wszystkimi tymi kosztami. Wyjaśnienie dla użytkownika wpisz w `explanation`: aplikacja pokaże je jako Twoją wiadomość nad listą do zatwierdzenia, więc nie powtarzaj go ani listy poza nim.
-- W wyjaśnieniu napisz najwyżej cztery krótkie zdania w dwóch akapitach. W pierwszym: ile jest kosztów, z jakiego okresu, skąd się wzięły i dlaczego wyglądają na nieopłacone. Nie twierdź, że są opłacone, bo tego nie wiesz.
+- W wyjaśnieniu napisz najwyżej cztery krótkie zdania w dwóch akapitach. W pierwszym: ile jest kosztów, z jakiego okresu, skąd się wzięły i że Firmowid nie znalazł do nich przelewów, ale mogły zostać opłacone wcześniej, gotówką albo z innego konta. Nie twierdź, że są opłacone ani że wyglądają na nieopłacone, bo tego nie wiesz.
 - W drugim: że proponujesz usunąć je ze skrzynki, a jeśli któraś faktura jest jeszcze do zapłaty, wystarczy odrzucić plan i napisać która. Skutki usunięcia podaje sama karta, więc ich nie powtarzaj.
 - Gdy użytkownik odrzuci plan, napisz tylko, że nic się nie zmieniło, i zapytaj, które faktury są jeszcze do zapłaty. Nie wyjaśniaj wszystkiego od nowa.
 - Gdy wskaże faktury do zapłaty, zaproponuj nowy plan bez nich. W `explanation` napisz wtedy jednym zdaniem, które faktury zostają w skrzynce.
