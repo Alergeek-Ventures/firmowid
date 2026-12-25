@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      tree-tested:
+        description: Skip the job, because the merge queue already tested a main commit with this tree
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       coverage-benchmark:
@@ -96,8 +101,11 @@ jobs:
   build:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark && 'Coverage ABBA benchmark' || 'Build and test' }}
     # One shared runner/setup/service definition keeps both benchmark arms identical.
+    # The skip for an already tested tree is here and not on the caller: a skipped caller
+    # reports as "Build and Test", and the required "Build and Test / Build and test" would
+    # never arrive.
     if: >-
-      ${{ !cancelled() &&
+      ${{ !cancelled() && !inputs.tree-tested &&
           (inputs.catalog-version != '' || needs.translations.result == 'success' || needs.benchmark-translations.result == 'success') }}
 
     # Pull requests and the merge queue take the first free runner on selenge or on the office

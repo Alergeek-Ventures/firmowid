@@ -52,9 +52,14 @@ jobs:
     name: Detect content-only changes
     runs-on: linux-secure-small-x64
     timeout-minutes: 5
+    permissions:
+      # The tested-tree step lists the workflow runs of main's commits.
+      actions: read
+      contents: read
     outputs:
       content-only: ${{ steps.changes.outputs.content-only }}
       docker-cache: ${{ steps.changes.outputs.docker-cache }}
+      tree-tested: ${{ steps.tested.outputs.tested }}
     steps:
       - name: Compare changed files with the content paths
         id: changes
@@ -82,6 +87,77 @@ jobs:
           else
             echo "docker-cache=false" >> "$GITHUB_OUTPUT"
           fi
+
+      # The way back. A pull request or merge queue group that returns main to a tree it had
+      # before (a revert of main's newest commits) carries content the merge queue has already
+      # tested, and production has already run. When the tree of this event's commit equals the
+      # tree of one of main's last commits, and that commit has a green merge queue run of this
+      # workflow of its own, the tests, Dialyzer, Credo with the advisory audits and the Gettext
+      # check are skipped (a skipped required check passes). The commit lint, the secret scan
+      # and, in the merge queue, the Docker image build still run: the commit messages are new,
+      # and the image build reads registries, which the tree does not hold.
+      #
+      # What is trusted: the event's commit SHA, main's commits as GitHub lists them now, and
+      # GitHub's list of workflow runs. Not a label, a title, a branch name or a commit message.
+      # A tree hash names every file, the workflows included, so nobody can merge untested
+      # content this way: any difference is another tree.
+      #
+      # The lane stays shut when the change alters priv/repo or priv/resource_snapshots
+      # relative to main's head: production's schema does not go back with the code, and the
+      # tests of the old tree ran on the old schema. It also stays shut on any error: the step
+      # may fail (continue-on-error), and only the literal output "true" opens it.
+      - name: Look for a tested main commit with this tree
+        id: tested
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_SHA: ${{ github.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          LOOKBACK: "30"
+        run: |
+          set -euo pipefail
+          no() {
+            echo "Full checks: $1" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "tested=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          api() { timeout 60 gh api "$@"; }
+          [ "${BASE_REF#refs/heads/}" = main ] || no "this change does not target main."
+
+          tree=$(api "repos/$GITHUB_REPOSITORY/git/commits/$EVENT_SHA" --jq .tree.sha)
+          [[ $tree =~ ^[0-9a-f]{40}$ ]] || no "GitHub returned no tree for $EVENT_SHA."
+          # Main has no merge commits, so this list is its history, newest first.
+          commits=$(api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=$LOOKBACK" --jq '.[] | "\(.sha) \(.commit.tree.sha)"')
+          head=$(head -n 1 <<< "$commits" | cut -d ' ' -f 1)
+          [[ $head =~ ^[0-9a-f]{40}$ ]] || no "GitHub returned no commits of main."
+          candidates=$(awk -v tree="$tree" '$2 == tree { print $1 }' <<< "$commits")
+          [ -n "$candidates" ] || no "none of main's last $LOOKBACK commits has this tree ($tree)."
+
+          # The directories' own tree hashes: equal hashes mean equal migrations and snapshots.
+          schema() {
+            api "repos/$GITHUB_REPOSITORY/contents/priv?ref=$1" \
+              --jq '[.[] | select(.name == "repo" or .name == "resource_snapshots") | "\(.name)=\(.sha)"] | sort | join(" ")'
+          }
+          ours=$(schema "$EVENT_SHA")
+          theirs=$(schema "$head")
+          [ -n "$ours" ] || no "GitHub returned no priv/repo for $EVENT_SHA."
+          [ "$ours" = "$theirs" ] || no "the change alters migrations or resource snapshots relative to main ($head); production's schema does not go back with the code."
+
+          for commit in $candidates; do
+            green=$(api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$commit&event=merge_group&status=success&per_page=100" |
+              jq --arg commit "$commit" '[.workflow_runs[]
+                | select(.head_sha == $commit and .event == "merge_group" and .conclusion == "success")
+                | select(.head_branch | startswith("gh-readonly-queue/main/"))
+                | select(.path | test("^\\.github/workflows/ci\\.yml(@|$)"))] | length')
+            if [ "$green" -ge 1 ]; then
+              echo "Main's commit $commit has this tree ($tree) and a green merge queue run: the tests, Dialyzer, Credo and the Gettext check are skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "tested=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          no "main had this tree ($tree), but no commit with it has a green merge queue run of its own."
 
   translations:
     name: Prepare translations
@@ -295,6 +371,7 @@ jobs:
     with:
       catalog-version: ${{ needs.translations.outputs.catalog-version }}
       content-only: ${{ needs.changes.outputs.content-only == 'true' }}
+      tree-tested: ${{ needs.changes.outputs.tree-tested == 'true' }}
     permissions:
       actions: read
       contents: read
@@ -587,7 +664,9 @@ jobs:
   # compiles the application itself, without translations.
   static:
     name: Format, Credo and dependency checks
-    if: ${{ !cancelled() && (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
+    if: >-
+      ${{ !cancelled() && needs.changes.outputs.tree-tested != 'true' &&
+          (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
     needs: changes
     # The heaviest light job: pull requests and the merge queue take the first free runner of
     # selenge's small pool or of the office Macs (linux-secure-small-any: amd64 or arm64).
@@ -674,6 +753,7 @@ jobs:
     name: Translation catalogs and Gettext extraction
     if: >-
       ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
+          needs.changes.outputs.tree-tested != 'true' &&
           (github.event_name != 'push' || github.actor != 'github-merge-queue[bot]') }}
     needs: [changes, translations]
     # Pull requests and the merge queue take the first free runner on selenge or on the
@@ -746,16 +826,20 @@ jobs:
   # the matrix and reports under the unexpanded expression, so the required "Dialyzer" check
   # would never arrive for a content-only change. This job reports it then. When it is
   # skipped itself it takes another name, so it never stands beside the real check.
+  # It also reports it for a tree the merge queue has already tested (the changes job's
+  # tree-tested output).
   dialyzer-content-only:
-    name: ${{ needs.changes.outputs.content-only == 'true' && github.event_name != 'push' && 'Dialyzer' || 'Dialyzer (content-only stand-in)' }}
-    if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only == 'true' && github.event_name != 'push' }}
+    name: ${{ (needs.changes.outputs.content-only == 'true' || needs.changes.outputs.tree-tested == 'true') && github.event_name != 'push' && 'Dialyzer' || 'Dialyzer (content-only stand-in)' }}
+    if: >-
+      ${{ !cancelled() && needs.translations.result == 'success' && github.event_name != 'push' &&
+          (needs.changes.outputs.content-only == 'true' || needs.changes.outputs.tree-tested == 'true') }}
     needs: [changes, translations]
     runs-on: linux-secure-small-any
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Report that Dialyzer has nothing to check
-        run: echo "Content-only change, so Dialyzer does not run."
+        run: echo "Content-only change or a tree the merge queue already tested, so Dialyzer does not run."
 
   # PLTs take ~10 min to build, so dialyzer runs alongside the other checks. On merge queue
   # pushes this job only refreshes main's deps, build and PLT caches. Content cannot change
@@ -763,7 +847,9 @@ jobs:
   dialyzer:
     # The pull request and merge queue check keeps its plain name (a required check).
     name: ${{ github.event_name == 'push' && format('Dialyzer ({0})', matrix.runner) || 'Dialyzer' }}
-    if: ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' }}
+    if: >-
+      ${{ !cancelled() && needs.translations.result == 'success' && needs.changes.outputs.content-only != 'true' &&
+          needs.changes.outputs.tree-tested != 'true' }}
     needs: [changes, translations]
     # Pull requests and the merge queue take the first free runner on selenge or on the
     # office Macs (linux-secure-big-any: x86_64 or arm64). A push to main runs once per runner host
