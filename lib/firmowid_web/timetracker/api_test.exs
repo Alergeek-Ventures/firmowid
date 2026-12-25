@@ -6,7 +6,9 @@ defmodule FirmowidWeb.Timetracker.ApiTest do
   import Firmowid.AccountsFixtures
   import Firmowid.TimetrackerFixtures
 
+  alias Firmowid.Core.OauthConsent
   alias Firmowid.Oauth2Server
+  alias Firmowid.Timetracker.Session
   alias FirmowidMcp.Utilities.AccessToken
 
   setup do
@@ -102,11 +104,46 @@ defmodule FirmowidWeb.Timetracker.ApiTest do
     assert renamed.resp_body =~ "Renamed own session"
   end
 
-  defp mint_token(user, scope) do
+  test "an app set to read only lists sessions but cannot change one, another app still can",
+       %{user: user, organization_id: organization_id, own_session: own_session} do
+    client_id = Ash.UUIDv7.generate()
+
+    Ash.Seed.seed!(OauthConsent, %{
+      user_id: user.id,
+      organization_id: organization_id,
+      client_id: client_id,
+      scope: "mcp api",
+      read_only: true,
+      granted_at: DateTime.utc_now()
+    })
+
+    limited = mint_token(user, "api", client_id)
+    path = "/api/timetracker/sessions/#{own_session.id}"
+
+    rename = %{
+      "data" => %{
+        "type" => "session",
+        "id" => own_session.id,
+        "attributes" => %{"title" => "Renamed"}
+      }
+    }
+
+    assert list_sessions(limited).status == 200
+
+    assert %{"error" => "read_only", "message" => message} =
+             limited |> api_request(:patch, path, rename) |> json_response(403)
+
+    assert message =~ "/ustawienia/integracje/asystenci-ai"
+    assert [%{title: "Own session"}] = Session.read!(actor: user, tenant: organization_id)
+
+    assert api_request(mint_token(user, "api"), :patch, path, rename).status == 200
+  end
+
+  defp mint_token(user, scope, client_id \\ Ash.UUIDv7.generate()) do
     {:ok, token, _claims} =
       AshAuthentication.Oauth2Server.Jwt.mint(Oauth2Server,
         sub: user.id,
-        client_id: Ash.UUIDv7.generate(),
+        client_id: client_id,
         scope: scope,
         tenant: user.member.organization_id
       )

@@ -35,11 +35,13 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
     <.settings_section title={gettext("Connected apps")}>
       <p class="max-w-xl text-sm role-secondary">
         {gettext(
-          "Apps with access to your companies' data. Disconnecting an app ends its access at once."
+          "Apps you connected, with access to your companies' data. Other people's connections are not listed here. Disconnecting an app ends its access at once."
         )}
-        <%= if @scope == :mcp and @apps != [] do %>
-          {gettext("An assistant set to read only sees your data but cannot save changes.")}
-        <% end %>
+      </p>
+      <p :if={@scope == :mcp and @apps != []} class="max-w-xl text-sm role-secondary">
+        {gettext(
+          "An assistant set to “Read only” still reads the same data, including transfers and salaries if you have access to them, but cannot add or change anything in Firmowid. The switch works at once, also in a conversation already under way, and only for the app in its row. Every new connection, also after you disconnect an app and connect it again, starts without this limit."
+        )}
       </p>
 
       <div :if={@apps != []} class="@container rounded-sm border border-grey-200 bg-white">
@@ -148,6 +150,11 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
       </:header>
 
       <p class="role-body text-grey-700">{disconnect_body(@app)}</p>
+      <p :if={@app.consent.read_only} class="mt-3 role-body text-grey-700">
+        {gettext(
+          "The “Read only” setting goes away with the connection. Once connected again, the app can save changes until you turn the setting on again."
+        )}
+      </p>
 
       <div class="mt-6 flex w-full flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <.button

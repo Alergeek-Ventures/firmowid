@@ -10,11 +10,14 @@ defmodule FirmowidMcp.Router do
   alias FirmowidMcp.Invoicing.Privacy
   alias FirmowidMcp.Ksef
   alias FirmowidMcp.Runtime
+  alias FirmowidMcp.Utilities.ReadOnlyConnection
   alias FirmowidMcp.Widgets
   alias FirmowidWeb.Auth.Components.ClientLogo
-  alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   require Logger
+
+  # The instructions and the tool call opening a preview read-only.
+  @widget_refused " A preview is refused as well, because its widget can issue the document."
 
   @security_schemes [%{"type" => "oauth2", "scopes" => ["mcp"]}]
 
@@ -138,24 +141,23 @@ defmodule FirmowidMcp.Router do
   """
   @spec tool_arguments(struct(), map(), map()) :: {:ok, map()} | {:error, String.t()}
   def tool_arguments(tool, arguments, context) do
-    if write?(tool) and read_only_connection?(context) do
-      {:error,
-       "Nothing was saved: this connection is read-only. " <>
-         "The user can allow changes in Firmowid: " <>
-         FirmowidMcp.endpoint().url() <> SettingsNavigation.integration_path(:mcp)}
-    else
-      Privacy.validate_arguments(tool, FileParams.arguments(tool, arguments), context)
+    # A widget's tool only reads, but the widget it opens issues the document.
+    widget? = Widgets.for_tool(to_string(tool.name)) != nil
+    reads? = Keyword.get(tool.annotations || [], :read_only_hint) == true
+
+    case (widget? or not reads?) && read_only_connection(context) do
+      %{} = app ->
+        {:error,
+         ReadOnlyConnection.refusal(context.actor, app) <>
+           if(widget?, do: @widget_refused, else: "")}
+
+      _may_run ->
+        Privacy.validate_arguments(tool, FileParams.arguments(tool, arguments), context)
     end
   end
 
-  # A widget's tool only reads, but the widget it opens issues invoices.
-  defp write?(tool) do
-    Keyword.get(tool.annotations || [], :read_only_hint) != true or
-      Widgets.for_tool(to_string(tool.name)) != nil
-  end
-
-  defp read_only_connection?(%{actor: user, context: %{oauth_connection: {organization_id, client_id}}}),
-    do: Core.read_only_connection?(user, organization_id, client_id)
+  defp read_only_connection(%{actor: user, context: %{oauth_connection: {organization_id, client_id}}}),
+    do: Core.read_only_connection(user, organization_id, client_id)
 
   @doc "Returns the app favicon as the server icon, read per request from the endpoint's runtime URL."
   @spec server_icons(keyword()) :: [map()]
