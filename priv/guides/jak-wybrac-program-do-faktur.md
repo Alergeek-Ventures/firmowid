@@ -2,7 +2,7 @@
 title: "Jaki program do faktur wybrać? Porównanie 5 programów"
 description: "Porównanie programów do faktur z KSeF: ceny, bank, czas pracy i księgowość. Do tego 9 rzeczy do sprawdzenia w cenniku i test na własnych danych w 30 minut."
 published: 2026-11-02
-updated: 2026-12-17
+updated: 2026-12-25
 category: wybor-programu
 ---
 
@@ -46,7 +46,7 @@ Jeśli masz kilka kont albo fintech (Revolut, Wise, Stripe), sprawdź listę obs
 
 ## 4. Sprawdź waluty i obsługę klientów z zagranicy
 
-Jeśli fakturujesz klientów z UE, sprawdź, czy program sam ustawia odwrotne obciążenie po wyborze kraju i czy obsługuje waluty, w których faktycznie wystawiasz. Ręczne ustawianie stawki „oo” i numeru VAT-EU przy każdej fakturze to łatwe miejsce na błąd.
+Jeśli fakturujesz klientów z UE, sprawdź, czy program sam ustawia odwrotne obciążenie po wyborze kraju i czy obsługuje waluty, w których faktycznie wystawiasz. Ręczne ustawianie stawki „np II”, adnotacji „odwrotne obciążenie” i numeru VAT-EU przy każdej fakturze to łatwe miejsce na błąd.
 
 ## 5. Sprawdź limit użytkowników i uprawnienia
 
