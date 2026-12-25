@@ -143,7 +143,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
     end
   end
 
-  # The bank is not on the list: no stamp, and the step is done.
+  # The bank is not on the list or refused: no stamp, and the step is done.
   def handle_event("pomin", _params, socket) do
     draft = Core.skip_onboarding_bank!(socket.assigns.onboarding_draft)
 
@@ -352,11 +352,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
             ),
           else: gettext("Could not connect to the bank.")
       }
-      body={
-        gettext(
-          "Logging in to the bank was interrupted or expired. Try again or choose another bank."
-        )
-      }
+      body={failure_body(assigns)}
       dismiss="zamknij"
     />
     <.notice
@@ -447,6 +443,26 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
         {gettext("Skip for now")}
       </.button>
     </p>
+    """
+  end
+
+  # The skip below the banks is off the screen on most phones, so the message offers it too.
+  defp failure_body(assigns) do
+    ~H"""
+    {pgettext(
+      "registration",
+      "Logging in to the bank was interrupted or expired. Try again, choose another bank or connect the bank later."
+    )}
+    <.button
+      id="bank-notice-skip"
+      variant="unstyled"
+      type="button"
+      phx-click="pomin"
+      phx-value-step="bank"
+      class="mt-1 block cursor-pointer rounded py-1 font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+    >
+      {gettext("Skip for now")}
+    </.button>
     """
   end
 end
