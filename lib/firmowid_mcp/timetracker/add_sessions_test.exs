@@ -79,7 +79,7 @@ defmodule FirmowidMcp.Timetracker.AddSessionsTest do
 
     assert {:error, message} =
              call_add_sessions(user, [
-               entry(project, "Next month", "2026-03-31T23:00:00Z", "2026-04-01T01:00:00Z")
+               entry(project, "Too long", "2026-03-08T08:00:00Z", "2026-03-09T08:01:00Z")
              ])
 
     assert message =~ "sessions.0.end_datetime"

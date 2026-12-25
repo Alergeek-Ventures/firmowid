@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Services.CostInvoicePdf
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
@@ -796,7 +797,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
         minutes &&
           "#{div(minutes, 60)}:#{String.pad_leading(to_string(rem(minutes, 60)), 2, "0")}",
       amount_tone: nil,
-      date: DateTime.to_date(session.start_datetime),
+      date: LocalDate.of(session.start_datetime),
       path: nil,
       kind: gettext("Work session")
     }

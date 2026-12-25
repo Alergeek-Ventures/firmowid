@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   alias Ash.Error.Invalid
   alias Ash.Error.Unknown
   alias Ash.Error.Unknown.UnknownError
+  alias Firmowid.LocalDate
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.Changes.NormalizeSessionBoundaries
@@ -170,14 +171,13 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   end
 
   @doc """
-  Month a session counts towards, taken in UTC as the session list and the
-  timesheet count it.
+  Month a session counts towards: the month in Poland when it started, as the
+  session list and the timesheet count it.
   """
   @spec session_month(map()) :: Date.t()
   def session_month(session) do
     session.start_datetime
-    |> DateTime.shift_zone!("Etc/UTC")
-    |> DateTime.to_date()
+    |> LocalDate.of()
     |> Date.beginning_of_month()
   end
 
@@ -1215,7 +1215,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   end
 
   def assign_hours_record_submitted(socket) do
-    today = Date.utc_today()
+    today = LocalDate.today()
 
     {:ok, hours_record} =
       HoursRecord.by_month(socket.assigns.current_user.member.id, today.month, today.year,

@@ -1247,7 +1247,7 @@ msgstr ""
 msgid "A server error occurred"
 msgstr ""
 
-#: lib/firmowid/timetracker/validations/session_month_boundaries.ex
+#: lib/firmowid/timetracker/validations/session_duration_limit.ex
 #, elixir-autogen, elixir-format
 msgid "A session cannot last longer than 24 hours"
 msgstr ""
@@ -20401,11 +20401,6 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "The end cannot be later than now (%{time}). Leave “To” empty if the session is still going."
-msgstr ""
-
-#: lib/firmowid/timetracker/validations/session_month_boundaries.ex
-#, elixir-autogen, elixir-format
-msgid "The end date must fall in the same month as the start date"
 msgstr ""
 
 #: lib/firmowid_web/infrastructure/components/error_html.ex

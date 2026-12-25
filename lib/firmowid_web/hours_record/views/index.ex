@@ -229,10 +229,14 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
 
     socket
     |> assign(:running_session, running_session)
-    # The record is signed once the month is over; until then it can only be previewed.
+    # The record is signed once the month is over and a session that started in it has
+    # ended; until then its hours still change.
     |> assign(
       :month_in_progress?,
-      Date.compare(Date.end_of_month(selected_date), LocalDate.today()) != :lt
+      Date.compare(Date.end_of_month(selected_date), LocalDate.today()) != :lt or
+        (running_session != nil and
+           TimetrackerIndex.session_month(running_session) ==
+             Date.beginning_of_month(selected_date))
     )
     |> assign(:current_hours_record, current_month_hours_record)
     |> assign(
