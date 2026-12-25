@@ -785,7 +785,8 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     params =
       Map.merge(form.params, %{
         "date" => DateTime.to_date(now),
-        "start_time" => DateTime.to_time(now)
+        "start_time" => DateTime.to_time(now),
+        "end_time" => nil
       })
 
     # After a stop the values are in the form's data, not in its params.
