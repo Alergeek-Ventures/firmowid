@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
   alias FirmowidMcp.Invoicing.IssueInvoice
   alias FirmowidMcp.Invoicing.IssueProForma
   alias FirmowidMcp.Runtime
+  alias FirmowidMcp.Timetracker.Views.CurrentSession
   alias FirmowidMcp.Utilities.AccessToken
   alias FirmowidMcp.Widgets
 
@@ -68,6 +69,7 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
   defp scenarios(scope) do
     Enum.reject(
       [
+        work_session_scenario(),
         draft_scenario(scope),
         new_invoice_scenario(),
         correction_scenario(scope),
@@ -76,6 +78,10 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
       &is_nil/1
     )
   end
+
+  # A prototype, not among the widgets of the published app.
+  defp work_session_scenario,
+    do: %{id: "work-session", title: "Trwająca sesja pracy (prototyp)", app: CurrentSession, arguments: %{}}
 
   defp draft_scenario(scope) do
     SalesInvoice
@@ -183,12 +189,14 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
   defp tool_result(conn, scope, %{app: app, arguments: arguments}) do
     case Widgets.execute(app, arguments, scope) do
       {:ok, data, _raw} ->
-        %{
+        result = %{
           "isError" => false,
           "content" => [%{"type" => "text", "text" => Jason.encode!(data)}],
-          "structuredContent" => data,
           "_meta" => %{"firmowid/app" => Runtime.mount_metadata(conn, app, arguments)}
         }
+
+        # Protocol revisions before 2026-07-28 allow only an object here; a read tool returns a list.
+        if is_map(data), do: Map.put(result, "structuredContent", data), else: result
 
       {:error, reason} ->
         %{"isError" => true, "content" => [%{"type" => "text", "text" => to_string(reason)}]}
