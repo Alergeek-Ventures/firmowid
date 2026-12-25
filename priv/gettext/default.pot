@@ -14148,6 +14148,11 @@ msgstr ""
 msgid "Notes on the last column:"
 msgstr ""
 
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing for %{month} waits for you in the Inbox"
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing is deleted. Whatever is switched off comes back once you buy a higher plan."
@@ -14161,11 +14166,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing to check: every payment and refund got its invoice or correction."
-msgstr ""
-
-#: lib/firmowid/core/month_close_email.ex
-#, elixir-autogen, elixir-format
-msgid "Nothing waits for you in the Inbox"
 msgstr ""
 
 #: lib/firmowid_mcp/invoicing/views/issue.ex
@@ -22726,11 +22726,6 @@ msgstr ""
 msgid "Transfers match invoices on their own."
 msgstr ""
 
-#: lib/firmowid/core/month_close_email.ex
-#, elixir-autogen, elixir-format
-msgid "Transfers of %{month} without invoices stay in the Inbox until %{date}."
-msgstr ""
-
 #: lib/firmowid_web/onboarding/views/bank.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -22750,6 +22745,11 @@ msgstr ""
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Transfers without invoices"
+msgstr ""
+
+#: lib/firmowid/core/month_close_email.ex
+#, elixir-autogen, elixir-format
+msgid "Transfers without invoices stay in the Inbox until someone settles them."
 msgstr ""
 
 #: lib/firmowid/core/month_close_email.ex

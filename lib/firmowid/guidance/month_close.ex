@@ -10,8 +10,9 @@ defmodule Firmowid.Guidance.MonthClose do
 
   Without KSeF the email leads to connecting it, with KSeF but without a bank account connected
   through the bank to connecting the account. With both it shows what the inbox holds for the
-  company's books, without what the company put aside. Each recipient gets the items they see
-  there: only admins, for example, see Stripe payments.
+  company's books, without what the company put aside and without the transfers of earlier months
+  that still have no invoice. Each recipient gets the items they see there: only admins, for
+  example, see Stripe payments.
   """
 
   alias Firmowid.Finances
@@ -22,6 +23,7 @@ defmodule Firmowid.Guidance.MonthClose do
   alias Firmowid.Scope
   alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
+  alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   # An organization created just before the first of the month closes nothing yet.
   @settled_days 7
@@ -67,8 +69,17 @@ defmodule Firmowid.Guidance.MonthClose do
   defp sections(scope, today) do
     {waiting, _put_aside} = scope |> Books.items(today) |> Queue.split_put_aside(scope)
 
-    waiting |> Enum.reject(&(&1.section == :info)) |> Queue.by_section()
+    closed = Item.closing_month(today)
+
+    waiting
+    |> Enum.reject(&(&1.section == :info or missing_invoice_before?(&1, closed)))
+    |> Queue.by_section()
   end
+
+  defp missing_invoice_before?(%{id: "missing-invoice-" <> _id, paid_on: paid_on}, closed),
+    do: Date.before?(paid_on, closed)
+
+  defp missing_invoice_before?(_item, _closed), do: false
 
   # Only an account connected through the bank syncs the transfers the inbox compares; an
   # account added by hand does not.
