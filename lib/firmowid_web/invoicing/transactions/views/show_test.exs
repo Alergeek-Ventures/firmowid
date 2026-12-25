@@ -933,6 +933,66 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     refute has_element?(view, "#transaction-invoice-upload")
   end
 
+  test "matches a cost invoice chosen in the search window", %{conn: conn} do
+    admin = admin_fixture()
+    transaction = transaction_fixture!(admin, %{amount: Money.new!("PLN", "-250.00")})
+    first_part = transaction_fixture!(admin, %{amount: Money.new!("PLN", "-150.00")})
+    seller = %{seller: "Acme Hosting", seller_display_name: "Acme Hosting"}
+
+    unmatched = cost_invoice_fixture!(admin, seller)
+
+    paid_in_part =
+      cost_invoice_fixture!(admin, Map.put(seller, :amount, Money.new!("PLN", "-400.00")))
+
+    foreign = cost_invoice_fixture!(admin_fixture(), seller)
+    scope = Scope.new!(admin, admin.member.organization_id)
+    Invoicing.connect_cost_invoice_transactions!(paid_in_part, [first_part.id], scope: scope)
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+    assert has_element?(view, "#no-proposals")
+    assert has_element?(view, "#find-invoice")
+
+    # The browser opens the window and tells the server.
+    search = find_live_child(view, "search-#{admin.member.organization_id}")
+
+    search
+    |> element("#app-search")
+    |> render_hook("open", %{"kinds" => [], "phrase" => "", "transaction_id" => transaction.id})
+
+    # Until the invoices are read, the filter shows no numbers. Zeros would say there are none.
+    search |> element("#app-search-form") |> render_change(%{"szukaj" => "acme"})
+    refute has_element?(search, "#app-search-matching button", ~r/\b0\b/)
+
+    render_async(search)
+    assert has_element?(search, "#app-search-transaction", "Supplier Sp. z o.o.")
+    assert has_element?(search, "#app-search-option-#{unmatched.id}", "Acme Hosting")
+    refute has_element?(search, "#app-search-option-#{paid_in_part.id}")
+    assert has_element?(search, "#app-search-matching button", ~r/Niedopasowane\s+1/)
+    assert has_element?(search, "#app-search-matching button", ~r/Wszystkie\s+2/)
+
+    search |> element("#app-search-matching button", "Wszystkie") |> render_click()
+    assert has_element?(search, "#app-search-option-#{paid_in_part.id}", "Dopasowana")
+    refute has_element?(search, "#app-search-option-#{foreign.id}")
+
+    # The window sends the chosen invoice to this page. One of another company links nothing, and
+    # neither does any for a skipped transfer.
+    render_click(view, "connect_invoice", %{"invoice_id" => foreign.id})
+    assert has_element?(view, "#transaction-matching[data-state=open]")
+
+    render_click(view, "toggle-invoicing")
+    refute has_element?(view, "#find-invoice")
+    render_click(view, "connect_invoice", %{"invoice_id" => unmatched.id})
+    assert has_element?(view, "#transaction-matching[data-state=skipped]")
+    render_click(view, "toggle-invoicing")
+
+    render_click(view, "connect_invoice", %{"invoice_id" => paid_in_part.id})
+    assert has_element?(view, "#transaction-matching[data-state=matched]")
+    assert has_element?(view, "#matched-invoice-#{paid_in_part.id}")
+
+    assert Enum.sort(Enum.map(Ash.load!(paid_in_part, :transactions, scope: scope).transactions, & &1.id)) ==
+             Enum.sort([first_part.id, transaction.id])
+  end
+
   test "offers to undo an unlinking only when the invoice would not come back as a proposal", %{
     conn: conn
   } do

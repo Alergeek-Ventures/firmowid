@@ -38,6 +38,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
           date: Date.t() | nil,
           amount: Money.t() | nil,
           archived?: boolean(),
+          status: :pending | :matched | :skipped | nil,
           badge: badge(),
           path: String.t(),
           text: String.t()
@@ -45,6 +46,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
 
   # As on the lists: an invoice without an issue date belongs to no month, so they leave it out.
   @dated [issue_date: [is_nil: false]]
+  @transaction_loads [:bank_account, :counterparty_display_name, :signed_amount]
 
   @doc "The kinds of records the member may search, those of the pages their role opens."
   @spec kinds(Ash.Scope.t()) :: [kind()]
@@ -71,6 +73,10 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       do: Enum.sort_by(records, & &1.date, {:desc, Date}),
       else: Enum.sort_by(records, &{&1.archived?, normalize(&1.title || "")})
   end
+
+  @doc "Reads the one transaction, for the choice of the invoice it paid."
+  @spec read_transaction(String.t(), Ash.Scope.t()) :: entry()
+  def read_transaction(id, scope), do: id |> Finances.get_transaction!(load: @transaction_loads, scope: scope) |> record()
 
   @doc """
   Keeps the records whose text contains every word of the phrase, regardless of case and
@@ -110,7 +116,12 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
 
   defp list(:costs, scope) do
     Invoicing.list_cost_invoices!(%{merge_corrections: true},
-      load: [:effective_amount, :effective_seller_display_name, :correction_invoices],
+      load: [
+        :effective_amount,
+        :effective_seller_display_name,
+        :correction_invoices,
+        :reconciliation_status
+      ],
       query: [filter: @dated],
       scope: scope
     )
@@ -118,7 +129,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
 
   defp list(:transactions, scope) do
     Finances.list_transactions!(%{},
-      load: [:bank_account, :counterparty_display_name, :signed_amount],
+      load: @transaction_loads,
       scope: scope
     ) ++ Finances.list_expected_transactions!(%{fulfilled: false}, scope: scope)
   end
@@ -166,6 +177,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       amount: invoice.effective_amount,
       badge: {:invoice, InvoicingBadges.invoice_source_badge_variant(invoice)},
       path: InvoicingNavigation.cost_invoice_show_path(invoice),
+      status: invoice.reconciliation_status,
       also: [invoice.seller | Enum.map(invoice.correction_invoices, & &1.invoice_identifier)]
     )
   end
@@ -231,7 +243,9 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
 
   defp build(id, fields) do
     {also, fields} = Keyword.pop(fields, :also, [])
-    record = Map.merge(%{id: id, date: nil, amount: nil, archived?: false}, Map.new(fields))
+
+    record =
+      Map.merge(%{id: id, date: nil, amount: nil, archived?: false, status: nil}, Map.new(fields))
 
     text =
       [record.title, record.detail, amount_text(record.amount) | also]

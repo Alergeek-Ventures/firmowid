@@ -14,15 +14,18 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
 
   @doc """
   Renders the bar. Exactly one segment is `active`. A segment is a link when the choice lives
-  in the URL (`patch`), else a button with `phx-click`. On phones the bar fills its row.
+  in the URL (`patch`), else a button with `phx-click`. On phones the bar fills its row, and
+  with `fill` everywhere, in equal segments.
   """
   @spec segment_bar(map()) :: Rendered.t()
   attr :id, :string, required: true
   attr :label, :string, required: true, doc: "Accessible name of the bar."
+  attr :fill, :boolean, default: false, doc: "fills the row at every width, not only on phones"
 
   slot :segment, required: true do
     attr :patch, :string
     attr :active, :boolean
+    attr :count, :integer, doc: "how many records it holds; left out when nil"
     attr :"phx-click", :any
     attr :"phx-mounted", :any
     attr :"phx-remove", :any
@@ -37,7 +40,10 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
       phx-hook=".SegmentBar"
       role={if Enum.any?(@segment, & &1[:patch]), do: "navigation", else: "group"}
       aria-label={@label}
-      class="relative flex h-9 items-center gap-0.5 overflow-hidden rounded-md border border-grey-200 max-md:w-full"
+      class={[
+        "relative flex h-9 items-center gap-0.5 overflow-hidden rounded-md border border-grey-200 max-md:w-full",
+        @fill && "w-full"
+      ]}
     >
       <span
         id={"#{@id}-highlight"}
@@ -56,9 +62,10 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
           phx-mounted={segment[:"phx-mounted"]}
           phx-remove={segment[:"phx-remove"]}
           aria-current={segment[:active] && "page"}
-          class={segment_styles()}
+          class={[segment_styles(), @fill && "flex-1"]}
         >
           {render_slot(segment)}
+          <.segment_count count={segment[:count]} active={segment[:active]} />
         </.link>
         <Button.button
           :if={!segment[:patch]}
@@ -70,9 +77,10 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
           phx-mounted={segment[:"phx-mounted"]}
           phx-remove={segment[:"phx-remove"]}
           aria-pressed={to_string(segment[:active] == true)}
-          class={["cursor-pointer", segment_styles()]}
+          class={["cursor-pointer", segment_styles(), @fill && "flex-1"]}
         >
           {render_slot(segment)}
+          <.segment_count count={segment[:count]} active={segment[:active]} />
         </Button.button>
       <% end %>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".SegmentBar">
@@ -154,12 +162,19 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
         ]}
       >
         {render_slot(toggle)}
-        <span :if={toggle[:count]} class={["tabular-nums", !toggle[:chosen] && "text-grey-600"]}>
-          {toggle.count}
-        </span>
+        <.segment_count count={toggle[:count]} active={toggle[:chosen]} />
         <Lucideicons.x :if={toggle[:chosen]} class="size-4" aria-hidden="true" />
       </Button.button>
     </div>
+    """
+  end
+
+  attr :count, :integer, required: true
+  attr :active, :boolean, required: true
+
+  defp segment_count(assigns) do
+    ~H"""
+    <span :if={@count} class={["tabular-nums", !@active && "text-grey-600"]}>{@count}</span>
     """
   end
 

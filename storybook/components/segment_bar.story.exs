@@ -29,6 +29,17 @@ defmodule Storybook.Components.SegmentBar do
           <:segment>Notatki</:segment>
           """
         ]
+      },
+      %Variation{
+        id: :fill,
+        description: "Na całą szerokość, z liczbą w każdym filtrze",
+        attributes: %{id: "faktury-do-wyboru", label: "Filtry", fill: true},
+        slots: [
+          """
+          <:segment active count={5}>Niedopasowane</:segment>
+          <:segment count={12}>Wszystkie</:segment>
+          """
+        ]
       }
     ]
   end

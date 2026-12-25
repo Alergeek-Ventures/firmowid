@@ -19,6 +19,14 @@ defmodule FirmowidWeb.Search.Components.SearchButton do
   @spec open_search([SearchIndex.kind()]) :: JS.t()
   def open_search(kinds \\ []), do: JS.dispatch("search:open", to: "##{@dialog_id}", detail: %{kinds: kinds})
 
+  @doc """
+  Opens the search to choose the cost invoice that the transaction paid. The chosen one goes as
+  `connect_invoice` to the page of the transaction.
+  """
+  @spec open_invoice_choice(String.t()) :: JS.t()
+  def open_invoice_choice(transaction_id),
+    do: JS.dispatch("search:open", to: "##{@dialog_id}", detail: %{kinds: [], transaction_id: transaction_id})
+
   @doc "Renders the square button of a list's toolbar, which opens the search on the list's kinds."
   @spec search_button(map()) :: Rendered.t()
   attr :kinds, :list, required: true, doc: "the kinds of records the list holds"

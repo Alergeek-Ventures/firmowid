@@ -2214,6 +2214,7 @@ msgid "All"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/organizations.ex
+#: lib/firmowid_web/search/views/palette.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "All"
@@ -9004,6 +9005,7 @@ msgstr ""
 
 #: lib/firmowid_web/design_system/components/filters.ex
 #: lib/firmowid_web/invoicing/components/filter_bar.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Filters"
 msgstr ""
@@ -9026,6 +9028,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Find a matching salary"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Find invoice"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -12178,6 +12185,11 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Know which invoice this transfer paid? Find it and match it."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
@@ -12772,6 +12784,12 @@ msgstr ""
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Match transfers"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "search result"
+msgid "Matched"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -13988,6 +14006,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
 #, elixir-autogen, elixir-format
 msgid "No transfer: %{description}"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "No unmatched invoices."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -18239,6 +18262,13 @@ msgid_plural "Show all %{count} features"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgid "Show %{count} invoice among all"
+msgid_plural "Show %{count} invoices among all"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/inbox/components/header.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{count} item put aside"
@@ -18605,6 +18635,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Skipped"
 msgstr ""
@@ -23356,6 +23387,7 @@ msgid "Unlink salary"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/filter_bar.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgctxt "list filter"
 msgid "Unmatched"
@@ -26869,6 +26901,12 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "loss %{amount}"
+msgstr ""
+
+#: lib/firmowid_web/search/views/palette.ex
+#, elixir-autogen, elixir-format
+msgctxt "keyboard hint"
+msgid "match"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
