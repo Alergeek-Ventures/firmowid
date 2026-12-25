@@ -505,8 +505,17 @@ defmodule FirmowidWeb.Management.Views.Employees do
     amounts |> Enum.reject(&is_nil/1) |> Enum.reduce(Money.new!(:PLN, 0), &Money.add!/2)
   end
 
+  # The exact rate, as saving the editor sends back every field: "120", "32.30".
+  defp shown_rate(nil), do: "0"
+
+  defp shown_rate(rate) do
+    # Adding 0.00 gives at least two decimal places and rounds nothing.
+    rate = if Decimal.integer?(rate), do: Decimal.round(rate), else: Decimal.add(rate, "0.00")
+    Decimal.to_string(rate, :normal)
+  end
+
   # The shown rate field is as wide as its digits (tabular, one `ch` each).
-  defp rate_width(rate), do: (rate || 0) |> Decimal.round() |> Decimal.to_string() |> String.length()
+  defp rate_width(rate), do: rate |> shown_rate() |> String.length()
 
   defp same_rate?(nil, _typed), do: false
 
