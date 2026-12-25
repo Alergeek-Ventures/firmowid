@@ -15,6 +15,30 @@
 @source "../../lib/firmowid_mcp";
 @source "../../deps/live_toast/lib";
 
+/* ── Cross-fade between views ───────────────────────────────────────── */
+/* What the "cross-fade" event starts (see live_socket.js): the page before the patch dissolves
+   into the page after it, so what is the same in both stands still. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 250ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* The switch between the views shows live, as its highlight is sliding meanwhile. */
+::view-transition-old(inbox-view-switch) {
+  display: none;
+}
+
+::view-transition-new(inbox-view-switch) {
+  animation: none;
+}
+
+/* The inbox keeps its width whether or not the view it shows scrolls. */
+html:has(#inbox-view) {
+  scrollbar-gutter: stable;
+}
+
 /* ── Tooltips ───────────────────────────────────────────────────────── */
 /* Tippy fades with the plain "ease" curve; use the app's ease-out
    (durations live in the Tippy hook). */

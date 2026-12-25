@@ -476,6 +476,7 @@ msgid "%{count} per month"
 msgstr ""
 
 #: lib/firmowid_web/billing/views/plan_limit.ex
+#: lib/firmowid_web/inbox/components/company_calendar.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} person"
 msgid_plural "%{count} people"
@@ -753,6 +754,11 @@ msgstr ""
 msgid "%{name} · %{quantity} %{unit} × %{price} net"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "%{name}, birthday on %{date}"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
 #, elixir-autogen, elixir-format
 msgid "%{name}, the largest payee"
@@ -771,6 +777,16 @@ msgstr ""
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "%{organization} is waiting for the new terms to be accepted"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "%{payment}, due on %{date}"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "%{payment}, paid"
 msgstr ""
 
 #: lib/firmowid_web/management/views/project.ex
@@ -1510,6 +1526,11 @@ msgstr ""
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Accept them on behalf of %{organization} by %{date} to keep using Firmowid."
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Accepted absence"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -3585,6 +3606,16 @@ msgstr ""
 msgid "Birthday visibility"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Birthdays"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Birthdays show here for the people who share theirs in their settings."
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Blocked, no plan"
@@ -3947,6 +3978,13 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "COO · Alergeek Ventures"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/header.ex
+#: lib/firmowid_web/inbox/views/index.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox view"
+msgid "Calendar"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/faq.ex
@@ -10704,6 +10742,11 @@ msgctxt "sidebar"
 msgid "Inbox"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/header.ex
+#, elixir-autogen, elixir-format
+msgid "Inbox view"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Include internal comment"
@@ -11824,6 +11867,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
+msgid "Items"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/header.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox view"
 msgid "Items"
 msgstr ""
 
@@ -13580,6 +13629,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No absence requests."
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "No absences, birthdays or taxes in these weeks."
 msgstr ""
 
 #: lib/firmowid_web/auth/views/sign_in_code.ex
@@ -15727,6 +15781,11 @@ msgstr ""
 #: lib/firmowid_web/timetracker/utilities/leave_presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Pending"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "Pending absence"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -18391,6 +18450,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
+#: lib/firmowid_web/inbox/components/company_calendar.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{month}"
 msgstr ""
@@ -19523,6 +19583,7 @@ msgstr ""
 msgid "Taxes"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/company_calendar.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Taxes and ZUS"
@@ -26237,6 +26298,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "business trip status"
 msgid "approved"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/company_calendar.ex
+#, elixir-autogen, elixir-format
+msgid "approx. %{amount}"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex

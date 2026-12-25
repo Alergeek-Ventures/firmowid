@@ -42,6 +42,7 @@ defmodule Firmowid.Seeds.Bytecraft do
       slack_url: "https://example.slack.com/team/U_TOMEK_002",
       bank_account_number: "PL27 1140 2004 0000 3002 0135 5387",
       birthday: ~D[1994-04-22],
+      birthday_visibility: :day_with_month,
       correspondence_address: "ul. Świdnicka 36/8, 50-068 Wrocław",
       residence_address: "ul. Świdnicka 36/8, 50-068 Wrocław"
     },
@@ -57,7 +58,9 @@ defmodule Firmowid.Seeds.Bytecraft do
       name: "Julia Wójcik",
       phone: "+48 504 500 600",
       slack_url: "https://example.slack.com/team/U_JULES_004",
-      birthday: ~D[1989-12-03],
+      # Soon, so that the calendar in the inbox has a birthday to show.
+      birthday: Date.utc_today() |> Date.add(17) |> Date.shift(year: -37),
+      birthday_visibility: :day_with_month,
       correspondence_address: "ul. Piotrkowska 80/15, 90-265 Łódź",
       residence_address: "ul. Piotrkowska 80/15, 90-265 Łódź"
     },
@@ -74,6 +77,7 @@ defmodule Firmowid.Seeds.Bytecraft do
       phone: "+48 506 700 800",
       slack_url: "https://example.slack.com/team/U_WIKI_006",
       birthday: ~D[1993-06-19],
+      birthday_visibility: :full_date,
       correspondence_address: "ul. Półwiejska 12/3, 61-888 Poznań",
       residence_address: "ul. Półwiejska 12/3, 61-888 Poznań"
     }

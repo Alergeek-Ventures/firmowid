@@ -28,6 +28,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.Inbox.Components.CompanyCalendar
   import FirmowidWeb.Inbox.Components.Header
 
   import FirmowidWeb.Inbox.Components.ItemActions,
@@ -58,6 +59,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias FirmowidWeb.Core.Toast
   alias FirmowidWeb.Inbox.Components.SidebarNav
   alias FirmowidWeb.Inbox.Hooks.LiveQueue
+  alias FirmowidWeb.Inbox.Utilities.CompanyCalendar
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
   alias FirmowidWeb.Inbox.Utilities.Decisions
   alias FirmowidWeb.Inbox.Utilities.Navigation
@@ -106,6 +108,16 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         do: :me,
         else: Navigation.parse_layer(params["warstwa"])
 
+    view = Navigation.parse_view(params["widok"])
+    # The first load has nothing to fade from, and the layers dissolve on their own.
+    switching? = socket.assigns[:layer] == layer and socket.assigns.view != view
+
+    # Neither the other view nor a further month changes the items, whose changes come on their own
+    # (`LiveQueue`), so only the calendar is read, and the switch answers at once.
+    same_items? =
+      switching? or
+        (socket.assigns[:layer] == layer and socket.assigns.calendar_month != params["do"])
+
     socket =
       if socket.assigns[:layer] == layer,
         do: socket,
@@ -121,7 +133,18 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             shortcuts: shortcuts(socket, layer)
           )
 
-    {:noreply, socket |> assign(:fresh, MapSet.new()) |> load(layer)}
+    socket =
+      socket
+      |> assign(
+        fresh: MapSet.new(),
+        view: view,
+        calendar_month: params["do"]
+      )
+      |> then(&if(same_items?, do: assign_calendar(&1), else: load(&1, layer)))
+
+    if switching?,
+      do: {:noreply, push_event(socket, "cross-fade", %{}, dispatch: :before)},
+      else: {:noreply, socket}
   end
 
   # The upload tile is offered to the members who may add cost invoices; they
@@ -240,6 +263,26 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     socket
     |> assign(layer: layer, today: today, presence: Session.team_presence!(today, scope: scope))
     |> assign_items()
+    |> assign_calendar()
+  end
+
+  # The dates of the whole company, its people's and its taxes, are for administrators.
+  defp assign_calendar(socket) do
+    %{layer: layer, view: view, today: today, ash_scope: scope} =
+      socket.assigns
+
+    calendar? = layer == :company and scope.actor.member.role == :admin
+
+    calendar =
+      if calendar? and view == :calendar,
+        do:
+          CompanyCalendar.build(
+            scope,
+            today,
+            Navigation.parse_calendar_month(socket.assigns.calendar_month, today)
+          )
+
+    assign(socket, calendar?: calendar?, calendar: calendar)
   end
 
   defp assign_items(socket) do
@@ -542,7 +585,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   defp refresh_queue(socket) do
     send_update(SidebarNav, id: SidebarNav.id(), refresh: true)
 
-    {:noreply, assign_items(socket)}
+    {:noreply, socket |> assign_items() |> assign_calendar()}
   end
 
   # Start continues the last session from where the member marked they work today.
@@ -583,15 +626,15 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           do: category
 
     assigns =
-      assign(assigns,
+      assigns
+      |> assign(layout(assigns, length(categories)))
+      |> assign(
         categories: categories,
         assistant_panel?:
           assigns.layer == :company and !assigns[:hide_floating_assistant] and
             AssistantNavigation.available?(assigns.current_user.member.organization),
         chosen: chosen,
         shown: assigns.items |> matching(assigns.query) |> in_categories(chosen),
-        # The last item brought back or removed closes the list.
-        showing_put_aside?: assigns.showing_put_aside and assigns.put_aside != [],
         folded: @folded,
         session?: assigns.layer == :me
       )
@@ -627,13 +670,16 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       <div class="flex flex-col gap-3">
         <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2">
           <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:shrink-0">
-            <p class="truncate text-sm role-secondary">
+            <%!-- On phones as wide as the page: the buttons are beside the title below it. --%>
+            <p class="truncate text-sm role-secondary max-md:w-[calc(100vw-2rem)]">
               {short_company_name(@current_org.name)} ·
               <span class="max-md:hidden">{TimeFormatter.format_date(@today, "EEEE, d MMMM y")}</span>
               <%!-- On phones the short weekday, without its dot, and no year: "śr, 11 listopada". --%>
               <span class="md:hidden">{phone_date(@today)}</span>
             </p>
+            <h1 :if={@calendar} class="page-title">{pgettext("inbox view", "Calendar")}</h1>
             <.title
+              :if={is_nil(@calendar)}
               greeting={greeting(@items)}
               put_aside={length(@put_aside)}
               showing_put_aside={@showing_put_aside?}
@@ -641,15 +687,17 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           </div>
           <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0">
             <.put_aside_button
-              :if={length(@put_aside) > 0}
+              :if={length(@put_aside) > 0 and is_nil(@calendar)}
               count={length(@put_aside)}
               showing_put_aside={@showing_put_aside?}
             />
             <.folding_search
+              :if={is_nil(@calendar)}
               id="inbox-search"
               query={@query}
               placeholder={gettext("Search the inbox")}
             />
+            <.view_switch :if={@calendar?} calendar?={@calendar != nil} />
             <%!-- On the company layer it stands in for the launcher of the assistant's panel. --%>
             <.button
               :if={@assistant_panel?}
@@ -676,10 +724,12 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           </div>
         </header>
         <.category_filter
-          :if={@layer == :company and length(@categories) > 1 and !@showing_put_aside?}
+          :if={@filter_row? and is_nil(@calendar)}
           categories={@categories}
           chosen={@chosen}
         />
+        <%!-- In the place and height of the filter; when the queue has none, below the calendar. --%>
+        <.calendar_legend :if={@filter_row? and @calendar} calendar={@calendar} />
       </div>
       <%!-- With nothing waiting, the empty state stretches to end where the side panel ends.
            Beside the office panel it ends where the panel ends folded, so unfolding the people
@@ -703,6 +753,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             office_fold?(assigns) && "@3xl:min-h-(--presence-folded-height)"
           ]}
         >
+          <.company_calendar :if={@calendar} calendar={@calendar} today={@today} />
+          <.calendar_legend :if={!@filter_row? and @calendar} calendar={@calendar} />
           <.put_aside_list
             :if={@showing_put_aside?}
             entries={@put_aside}
@@ -712,7 +764,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           />
           <%!-- Fades in when it comes back from the list of items put aside. --%>
           <div
-            :if={!@showing_put_aside?}
+            :if={!@showing_put_aside? and is_nil(@calendar)}
             id="inbox-queue-view"
             class={[
               "flex flex-1 flex-col gap-7 max-md:gap-6",
@@ -788,7 +840,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         <%!-- Starts level with the first card, below its section header (20px + 8px gap). --%>
         <aside class={[
           "flex flex-col gap-2.5 max-md:gap-6",
-          (@items != [] or @session? or @showing_put_aside?) && "@3xl:mt-7"
+          @below_header? && "@3xl:mt-7"
         ]}>
           <.session_panel
             :if={@session? and @items != []}
@@ -837,13 +889,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       <%!-- Outside the rows: the lists clip what is in them. --%>
       <.decision_confirmation
         :for={item <- @shown}
-        :if={!@showing_put_aside? and Queue.primary_decision(item)[:confirm]}
+        :if={!@showing_put_aside? and is_nil(@calendar) and Queue.primary_decision(item)[:confirm]}
         :key={item.id}
         item={item}
       />
       <.snooze_sheet
         :for={item <- @shown}
-        :if={item.id == @open and !item[:permanent?] and !@showing_put_aside?}
+        :if={item.id == @open and !item[:permanent?] and !@showing_put_aside? and is_nil(@calendar)}
         item={item}
         today={@today}
       />
@@ -854,6 +906,18 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   defp phone_ask_styles,
     do:
       "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-black text-white shadow-floating md:hidden [body:has(:is(input,textarea):focus)_&]:hidden"
+
+  # What the queue has above and beside it, the calendar keeps, so that the switch moves nothing.
+  defp layout(assigns, category_count) do
+    # The last item brought back or removed closes the list.
+    put_aside_open? = assigns.showing_put_aside and assigns.put_aside != []
+
+    %{
+      showing_put_aside?: put_aside_open? and is_nil(assigns.calendar),
+      filter_row?: assigns.layer == :company and category_count > 1 and not put_aside_open?,
+      below_header?: assigns.items != [] or assigns.layer == :me or put_aside_open?
+    }
+  end
 
   # The legal form written out ("Biuro Cyfrowe spółka z ograniczoną odpowiedzialnością") takes the
   # line; the header shows its usual short form, "sp. z o.o.".
