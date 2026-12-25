@@ -1161,6 +1161,50 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert Invoicing.list_wizard_states!(scope: scope) == []
   end
 
+  test "an exempt seller sees before issuing that the invoice exceeds the VAT exemption limit", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    source_invoice =
+      sales_invoice_fixture!(admin, %{
+        invoice_type: :poland,
+        currency: "PLN",
+        seller_account_number: "61109010140000071219812874",
+        buyer_id: "1111111111",
+        buyer_country: "PL",
+        vat_exemption_type: :art_113,
+        sales_invoice_items: [
+          base_item_attrs(%{unit_price: Decimal.new("120000.01"), vat_rate: "zw"})
+        ]
+      })
+
+    exempt =
+      admin.member.organization_id
+      |> Core.get_organization!(scope: scope)
+      |> Ash.Seed.update!(%{is_vat_payer: false, vat_exemption_type: :art_113})
+
+    conn = log_in_user(conn, admin)
+    {:ok, _view, _html} = live(conn, "/sprzedazowe?skopiuj=#{source_invoice.id}")
+
+    wizard_state =
+      WizardState.update_payment!(
+        copied_draft!(admin),
+        %{sale_date: ~D[2026-02-01], due_date: ~D[2026-02-14], payment_method: :cash},
+        scope: scope
+      )
+
+    review = "/sprzedazowe?krok=4&szkic_kreatora=#{wizard_state.id}"
+    {:ok, view, _html} = live(conn, review)
+    assert has_element?(view, "#exemption-limit[data-tone=danger]", "240\u00A0000,02")
+
+    Ash.Seed.update!(exempt, %{is_vat_payer: true, vat_exemption_type: nil})
+    {:ok, view, _html} = live(conn, review)
+    assert has_element?(view, "#invoice-review")
+    refute has_element?(view, "#exemption-limit")
+  end
+
   test "a private person's invoice is issued and corrected outside KSeF", %{conn: conn} do
     admin = admin_fixture()
     scope = scope_for(admin)

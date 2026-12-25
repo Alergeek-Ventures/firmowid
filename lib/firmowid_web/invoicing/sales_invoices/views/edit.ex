@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
+  alias Firmowid.Taxes.VatExemptionLimit
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Invoicing.FormHelpers
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
@@ -72,6 +73,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       organization={@organization}
       logo_url={@logo_url}
       counterparty_check={@counterparty_check}
+      exemption_limit={@exemption_limit}
       should_send_emails={@preview_invoice.should_send_emails}
       ksef_connected?={@ksef_connected?}
       third_parties={@preview_invoice.third_parties}
@@ -780,10 +782,23 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
        |> assign(:step, :review)
        |> assign(:series_suggestions, suggestions)
        |> assign_form_with_preview(form)
+       |> assign_exemption_limit()
        |> update_review_number(number)}
     else
       {:noreply, assign_form_with_preview(socket, form)}
     end
+  end
+
+  defp assign_exemption_limit(%{assigns: assigns} = socket) do
+    assign(
+      socket,
+      :exemption_limit,
+      VatExemptionLimit.after_invoice(
+        assigns.preview_invoice,
+        assigns.organization,
+        assigns.ash_scope
+      )
+    )
   end
 
   defp update_review_number(socket, number) do
