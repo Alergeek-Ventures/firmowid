@@ -19,6 +19,13 @@ defmodule Firmowid.ErrorKindTest do
 
     assert Firmowid.ErrorKind.classify({:no_rates_found, "EUR", ~D[2026-12-01]}) ==
              "no_rates_found"
+
+    # Oban's own errors, so an Oban upgrade that rewords either fails here.
+    assert {:error, unknown_worker} = Oban.Worker.from_string("Firmowid.MissingWorker")
+    assert Firmowid.ErrorKind.classify(unknown_worker) == "oban_unknown_worker"
+
+    assert {:error, not_a_worker} = Oban.Worker.from_string("Firmowid.ErrorKind")
+    assert Firmowid.ErrorKind.classify(not_a_worker) == "oban_unknown_worker"
   end
 
   test "names the exception or error term behind an unknown Ash error" do
