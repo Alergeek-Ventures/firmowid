@@ -590,6 +590,25 @@ defmodule FirmowidWeb.Settings.Views.IndexTest do
                OauthRefreshToken.list!(%{user_id: admin.id}, authorize?: false)
     end
 
+    test "an assistant is set to read only on its page, and stays so", %{
+      conn: conn,
+      admin: admin,
+      organization_id: organization_id
+    } do
+      consent = connect_app(admin, oauth_client_fixture("Asystent Acme"), organization_id, "mcp")
+      conn = log_in_user(conn, admin)
+      {:ok, view, _html} = live(conn, ~p"/ustawienia/integracje/asystenci-ai")
+
+      view
+      |> form("#connected-app-#{consent.id}-access", %{"read_only" => "true"})
+      |> render_change()
+
+      assert [%{consent: %{read_only: true}}] = Core.list_connected_apps(admin)
+
+      {:ok, view, _html} = live(conn, ~p"/ustawienia/integracje/asystenci-ai")
+      assert has_element?(view, "#connected-app-#{consent.id} input[type=checkbox][checked]")
+    end
+
     test "confirming disconnects the app, revokes its token and names it in one toast", %{
       conn: conn,
       admin: admin,

@@ -751,6 +751,35 @@ defmodule Firmowid.Core do
   end
 
   @doc """
+  Sets whether one of the person's connected AI apps may only read through MCP. It holds
+  from the app's next tool call, also for the tokens it already has.
+
+  Like `disconnect_connected_app/2`, it runs as the person and sets no tenant.
+  """
+  @spec set_connected_app_read_only(User.t(), OauthConsent.t(), boolean()) ::
+          {:ok, OauthConsent.t()} | {:error, term()}
+  def set_connected_app_read_only(%User{} = user, %OauthConsent{} = consent, read_only?) do
+    OauthConsent.set_read_only(consent, %{read_only: read_only?}, actor: user)
+  end
+
+  @doc """
+  Whether the person set the app calling with `client_id` in the organization to read only.
+
+  A token names its app by the client's id or by the URL of its metadata document, and one
+  issued before the company was chosen on the consent screen belongs to a consent without a
+  company.
+  """
+  @spec read_only_connection?(User.t(), Ash.UUID.t(), String.t()) :: boolean()
+  def read_only_connection?(%User{} = user, organization_id, client_id) do
+    user
+    |> list_connected_apps()
+    |> Enum.any?(fn %{consent: consent, client: client} ->
+      consent.read_only and consent.organization_id in [organization_id, nil] and
+        client_id in [consent.client_id, client && client.cimd_url]
+    end)
+  end
+
+  @doc """
   Subscribes the calling process to the changes of an onboarding draft: it receives
   `{:onboarding_draft_changed, %{id: id, ksef_state: state, ksef_failure: failure, bank_state: state}}`
   whenever a KSeF or bank connection of the draft, or any of its answers, changes.

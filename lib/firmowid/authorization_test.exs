@@ -18,7 +18,7 @@ defmodule Firmowid.AuthorizationTest do
     Firmowid.Core.OauthAuthorizationCode =>
       "global? because grants issued before the organization was chosen may have none; only the AshAuthenticationInteraction bypass reaches it",
     Firmowid.Core.OauthConsent =>
-      "global? because grants issued before the organization was chosen may have none; read/list/disconnect are limited to the consent's own user_id (plus superuser list)",
+      "global? because grants issued before the organization was chosen may have none; read/list/set_read_only/disconnect are limited to the consent's own user_id (plus superuser list)",
     Firmowid.Core.OauthRefreshToken =>
       "global? because grants issued before the organization was chosen may have none; only the AshAuthenticationInteraction bypass reaches it",
     Firmowid.Core.ServiceAccount =>

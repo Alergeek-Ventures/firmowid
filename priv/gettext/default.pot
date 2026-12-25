@@ -2408,6 +2408,11 @@ msgstr ""
 msgid "An analysis category already has this name. Choose another one."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "An assistant set to read only sees your data but cannot save changes."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "An email reminding the counterparty to pay the overdue invoice was sent."
@@ -6118,6 +6123,11 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not change the Google account."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not change the app's access."
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -16161,6 +16171,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Read an earlier conversation"
+msgstr ""
+
+#: lib/firmowid_web/settings/components/connected_apps.ex
+#, elixir-autogen, elixir-format
+msgid "Read only"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
