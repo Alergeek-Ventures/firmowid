@@ -271,9 +271,9 @@ defmodule FirmowidWeb.Admin.Components.SettlementComponents do
         </p>
       </div>
 
-      <%!-- The company that sells Firmowid has no customer at Stripe. --%>
+      <%!-- Neither the company that sells Firmowid nor a self-hosted one has a customer at Stripe. --%>
       <.button
-        :if={@selected_org.id != Firmowid.Billing.seller_organization_id()}
+        :if={Firmowid.Billing.can_buy_plan?(@selected_org)}
         id="open-stripe"
         type="button"
         variant="outline"

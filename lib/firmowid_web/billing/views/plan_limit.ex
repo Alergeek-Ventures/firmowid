@@ -338,9 +338,9 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
     |> assign_offer()
   end
 
-  # What the upgrade section offers: nothing for a plan granted by hand; a company that already
-  # pays manages its plan in Stripe's customer portal; otherwise the purchase, which starts with
-  # the free 60 days while the company never had a subscription.
+  # What the upgrade section offers: nothing for a plan granted by hand or where no plan is sold to
+  # the company; a company that already pays manages its plan in Stripe's customer portal; otherwise
+  # the purchase, which starts with the free 60 days while the company never had a subscription.
   defp assign_offer(socket) do
     %{current_org: org, ash_scope: scope, fitting_plan: fitting_plan} = socket.assigns
 
@@ -357,7 +357,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
 
   defp offer(%{plan_granted?: true}), do: nil
   defp offer(%{stripe_subscription_id: id}) when is_binary(id), do: :manage
-  defp offer(_organization), do: :buy
+  defp offer(organization), do: if(Billing.can_buy_plan?(organization), do: :buy)
 
   @impl true
   def handle_event("period", %{"billing_period" => period}, socket) do

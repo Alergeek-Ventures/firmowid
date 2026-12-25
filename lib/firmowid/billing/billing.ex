@@ -101,11 +101,21 @@ defmodule Firmowid.Billing do
   end
 
   @doc """
-  Returns the id of the organization that sells Firmowid: it cannot buy a plan itself and
-  has no Stripe customer.
+  Returns the id of the organization that sells Firmowid, or `nil` on a self-hosted instance,
+  where nobody does.
   """
-  @spec seller_organization_id() :: Ash.UUID.t()
+  @spec seller_organization_id() :: Ash.UUID.t() | nil
   def seller_organization_id do
-    :firmowid |> Application.fetch_env!(:billing) |> Keyword.fetch!(:seller_organization_id)
+    :firmowid |> Application.get_env(:billing, []) |> Keyword.get(:seller_organization_id)
+  end
+
+  @doc """
+  Whether the organization can buy a plan and be a customer at Stripe: somebody sells Firmowid
+  here, and it is not the organization itself.
+  """
+  @spec can_buy_plan?(%{id: Ash.UUID.t()}) :: boolean()
+  def can_buy_plan?(organization) do
+    seller_id = seller_organization_id()
+    seller_id != nil and organization.id != seller_id
   end
 end

@@ -1,0 +1,42 @@
+# Override of local/compose.yml that runs Firmowid itself from an image built from this checkout.
+# deployment/self-host.sh starts it and passes the values from deployment/.env.
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: ""
+    # The data is real here: the development switches that trade durability for speed are gone.
+    command: ["postgres", "-c", "paradedb.planner_warnings=off"]
+    ports: !reset []
+    # Over TCP, which the temporary server of the first initialization does not answer.
+    healthcheck:
+      test: !override ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+
+  s3:
+    # The app shares this container's network, so its port is published here.
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+
+  gotenberg:
+    ports: !reset []
+
+  app:
+    build:
+      context: ..
+      dockerfile: deployment/Containerfile.app
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT}
+    container_name: ${COMPOSE_PROJECT_NAME}-app
+    command: ["sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
+    env_file: ../deployment/.env
+    # Links to files are signed for localhost:8333, which has to work in the app and in the browser.
+    network_mode: service:s3
+    depends_on:
+      db:
+        condition: service_healthy
+      s3:
+        condition: service_healthy

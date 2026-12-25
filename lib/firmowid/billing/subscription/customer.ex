@@ -22,10 +22,10 @@ defmodule Firmowid.Billing.Subscription.Customer do
   def ensure(%{stripe_customer_id: customer_id}) when is_binary(customer_id), do: {:ok, customer_id}
 
   def ensure(organization) do
-    if organization.id == Billing.seller_organization_id() do
-      {:error, InvalidChanges.exception(message: gettext_noop("The company that sells Firmowid cannot buy a plan."))}
-    else
+    if Billing.can_buy_plan?(organization) do
       create(organization)
+    else
+      {:error, InvalidChanges.exception(message: gettext_noop("The company that sells Firmowid cannot buy a plan."))}
     end
   end
 

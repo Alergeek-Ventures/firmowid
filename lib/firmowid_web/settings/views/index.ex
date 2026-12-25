@@ -1624,10 +1624,9 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  # A company that neither pays nor was granted a plan can buy one, except the one that sells
-  # Firmowid.
+  # A company that neither pays nor was granted a plan can buy one, where plans are sold to it.
   defp plan_purchase(organization, nil = _subscription, false = _plan_granted?, scope) do
-    if organization.id != Billing.seller_organization_id() do
+    if Billing.can_buy_plan?(organization) do
       %{
         billing_period: :monthly,
         free_trial?: Billing.subscription_trial_available?(scope: scope),

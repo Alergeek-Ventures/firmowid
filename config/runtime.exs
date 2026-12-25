@@ -68,6 +68,11 @@ default_ksef_base_url =
 default_ksef_qr_code_base_url =
   if ksef_env == "prod", do: "https://qr.ksef.mf.gov.pl", else: "https://qr-test.ksef.mf.gov.pl"
 
+# An instance someone runs for their own company (deployment/self-host.sh): it sells no plans, so it
+# starts without Stripe and a seller, and it writes its e-mails to the log instead of sending them.
+self_hosted? = System.get_env("SELF_HOSTED") == "true"
+sells_plans? = config_env() == :prod and not self_hosted?
+
 config :firmowid, Endpoint, secret_key_base: secret_key_base
 
 config :firmowid, Firmowid.Vault,
@@ -81,14 +86,14 @@ config :firmowid, :ksef,
 
 # Stripe card payments. Production must have its keys; development and tests boot without them
 # (only a call to Stripe or an event fails then).
-case {config_env(), System.get_env("STRIPE_SECRET_KEY"), System.get_env("STRIPE_WEBHOOK_SECRET")} do
-  {:prod, nil, _webhook_secret} ->
+case {sells_plans?, System.get_env("STRIPE_SECRET_KEY"), System.get_env("STRIPE_WEBHOOK_SECRET")} do
+  {true, nil, _webhook_secret} ->
     raise "STRIPE_SECRET_KEY environment variable is not set"
 
-  {:prod, _secret_key, nil} ->
+  {true, _secret_key, nil} ->
     raise "STRIPE_WEBHOOK_SECRET environment variable is not set"
 
-  {_env, secret_key, webhook_secret} ->
+  {_sells_plans?, secret_key, webhook_secret} ->
     if secret_key, do: config(:stripity_stripe, api_key: secret_key)
     if webhook_secret, do: config(:firmowid, :stripe, webhook_secret: webhook_secret)
 end
@@ -107,10 +112,10 @@ end
 
 # The organization that sells Firmowid: it issues the advance invoices of Stripe payments.
 # Development and tests default to the seeded organization (config/dev.exs, config/test.exs).
-case {config_env(), System.get_env("BILLING_SELLER_ORGANIZATION_ID")} do
-  {:prod, nil} -> raise "BILLING_SELLER_ORGANIZATION_ID environment variable is not set"
-  {_env, nil} -> :ok
-  {_env, seller_id} -> config :firmowid, :billing, seller_organization_id: seller_id
+case {sells_plans?, System.get_env("BILLING_SELLER_ORGANIZATION_ID")} do
+  {true, nil} -> raise "BILLING_SELLER_ORGANIZATION_ID environment variable is not set"
+  {false, nil} -> :ok
+  {_sells_plans?, seller_id} -> config :firmowid, :billing, seller_organization_id: seller_id
 end
 
 config :firmowid,
@@ -377,10 +382,15 @@ if config_env() == :prod do
         ]
     end
 
-  # Production e-mail goes through Resend and requires an API key
-  config :firmowid, Firmowid.Mailer,
-    adapter: Swoosh.Adapters.Resend,
-    api_key: System.get_env("RESEND_API_KEY")
+  if self_hosted? do
+    # Sign-in codes are read from the log.
+    config :firmowid, Firmowid.Mailer, adapter: Swoosh.Adapters.Logger, log_full_email: true
+  else
+    # Production e-mail goes through Resend and requires an API key
+    config :firmowid, Firmowid.Mailer,
+      adapter: Swoosh.Adapters.Resend,
+      api_key: System.get_env("RESEND_API_KEY")
+  end
 
   if database_ssl_config do
     config :firmowid, Firmowid.Repo, ssl: database_ssl_config

@@ -213,6 +213,33 @@ mix check              # weryfikacja przed wypchnięciem
 Pamiętaj o `AV_SKIP_INFISICAL=1` także przy tych poleceniach. Więcej w
 [Weryfikacja zmian](#weryfikacja-zmian).
 
+## Własny Firmowid na próbę
+
+Jedno polecenie buduje Firmowida z tego repozytorium i uruchamia go z pustą bazą
+na twoim komputerze. To wersja do wypróbowania, nie gotowa instalacja na serwer.
+Potrzebujesz gita oraz Dockera lub Podmana z `compose`:
+
+```bash
+./deployment/self-host.sh
+```
+
+Uruchom je na niezmienionym commicie z `main`, bo budowa pobiera gotowe
+tłumaczenia dla tego commita. Porty 4000 i 8333 muszą być wolne. Pierwsza budowa trwa długo. Potem otwórz
+[`localhost:4000`](http://localhost:4000) i załóż konto.
+
+- E-maile nie są wysyłane, tylko zapisywane w logach. Stamtąd weźmiesz kod
+  logowania, ale trafiają tam też dane firmy z innych wiadomości. Jeśli włączysz
+  Sentry, trafią i do niego.
+- Ustawienia i klucze są w `deployment/.env`. Zachowaj kopię tego pliku: bez
+  `CLOAK_VAULT_KEY` nie odczytasz zaszyfrowanych danych.
+- KSeF działa w środowisku testowym.
+- Bez kluczy zewnętrznych nie zadziałają między innymi bank, asystent i dodawanie
+  kosztów z plików. Klucze z [listy](#opcjonalne-serwisy) możesz dopisać do
+  `deployment/.env`; potem uruchom skrypt ponownie.
+- Po restarcie komputera uruchom skrypt ponownie; dane zostają. Zatrzymasz całość
+  poleceniem `docker stop $(docker ps -q --filter name=firmowid_self_hosted)`
+  (z Podmanem: `podman` zamiast `docker`).
+
 ## Zespół Alergeek Ventures (Infisical)
 
 W zespole wspólne wartości dla środowiska deweloperskiego (klucze, porty, dostęp
@@ -523,6 +550,7 @@ Analityka i flagi funkcjonalności są obsługiwane przez PostHog.
 - `PHX_SERVER` - ustaw na `true` aby uruchomić serwer
 - `PORT` - port HTTP (domyślnie: 4000)
 - `POOL_SIZE` - rozmiar puli połączeń do bazy danych (domyślnie: 5)
+- `SELF_HOSTED` - `true` we własnej instalacji: start bez Stripe i sprzedawcy planów, e-maile trafiają do logów (zob. [Własny Firmowid na próbę](#własny-firmowid-na-próbę))
 
 ## Worktree Development (dla równoległych agentów AI)
 
