@@ -250,8 +250,11 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
 
     refute item(scope, organization, Date.add(expires_on, -31), id)
 
-    assert %{section: :month, due_on: ^expires_on} =
+    assert %{section: :month, due_on: ^expires_on, action: "Przejdź na certyfikat"} =
              item(scope, organization, Date.add(expires_on, -30), id)
+
+    # Past midnight in Poland the token's day is over, while the status still counts it in UTC.
+    refute item(scope, organization, Date.add(expires_on, 1), id)
 
     Ash.Seed.update!(credential, %{auth_type: :certificate})
     refute item(scope, organization, Date.add(expires_on, -30), id)

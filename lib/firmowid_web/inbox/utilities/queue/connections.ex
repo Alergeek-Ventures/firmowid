@@ -52,7 +52,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
         ]
 
       {:ok, %{status: :connected, auth_method: :token, expires_on: %Date{} = expires_on}} ->
-        if Date.diff(expires_on, today) <= @token_notice_days,
+        if Date.diff(expires_on, today) in 0..@token_notice_days,
           do: [expiring_ksef_token_item(expires_on, today)],
           else: []
 
