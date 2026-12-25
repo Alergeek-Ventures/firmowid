@@ -106,6 +106,11 @@ defmodule Firmowid.Core.InboxSnooze do
                       type: {:array, :string},
                       allow_nil?: false,
                       description: "Refs of costs that no longer waited in the inbox."
+                    ],
+                    reply: [
+                      type: :string,
+                      allow_nil?: false,
+                      description: "What to tell the user now."
                     ]
                   ]
 
@@ -121,12 +126,19 @@ defmodule Firmowid.Core.InboxSnooze do
         description:
           "Your message to the user, shown above the list they approve; write it nowhere else. In the user's language, " <>
             "at most four short sentences in two paragraphs. First: how many costs these are, from which period, where " <>
-            "they came from and why they look unpaid. Then: that you propose to remove them from the inbox, and that if " <>
-            "any is still to be paid, they should reject the plan and tell you which. The list itself says what the " <>
-            "removal does, so do not repeat it. Never say that they are paid: you do not know it."
+            "they came from, and that Firmowid found no transfers for them, though they may have been paid earlier, in " <>
+            "cash or from another account. Then: that you propose to remove them from the inbox, and that if any is " <>
+            "still to be paid, they should reject the plan and tell you which. The list itself says what the removal " <>
+            "does, so do not repeat it. Never say that they are paid or that they look unpaid: you do not know it."
 
       run fn %{arguments: %{refs: refs}}, context ->
-        {:ok, InboxCosts.remove(refs, Scope.new!(context.actor, context.tenant))}
+        # Given the counts alone, a model at times repeats its proposal as if nothing had happened.
+        reply =
+          "The user approved the plan and it is done. Say in one sentence how many costs left the inbox and that " <>
+            "you can bring them back. Do not repeat your explanation or the proposal."
+
+        result = InboxCosts.remove(refs, Scope.new!(context.actor, context.tenant))
+        {:ok, Map.put(result, :reply, reply)}
       end
     end
 
