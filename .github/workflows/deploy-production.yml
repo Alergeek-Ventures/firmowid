@@ -46,6 +46,10 @@ jobs:
     # request jobs. The job only calls Infisical and Coolify: a small runner is enough.
     runs-on: linux-secure-small-x64
     environment: production
+    # An attempt waits at most 15 minutes for Coolify, and the second one starts only when the
+    # first ended within two. A job that hangs would hold the deploy group, and with it every
+    # later deploy, for six hours.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -59,7 +63,14 @@ jobs:
           path: .av-secret-service
           ref: d1f0dd1864e3b1b5830459787057408b587434f6
 
+      - name: Note when the deployment starts
+        id: started
+        run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Deploy to Coolify
+        id: first
+        # The next step judges a failure of this one.
+        continue-on-error: true
         uses: ./.av-secret-service/coolify-deploy
         with:
           infisical-identity-id: ${{ vars.INFISICAL_MACHINE_IDENTITY_ID }}
@@ -72,6 +83,46 @@ jobs:
           # it declares ARG SOURCE_COMMIT=<sha> after FROM, so every layer changes per commit.
           force: "false"
           print-logs: false
+
+      # Some deploys fail within half a minute of their start, too early to have built the image:
+      # 10 of 185 deploy jobs from 15 to 24 December, nine when Coolify reported a failed
+      # deployment and one when the secret store answered HTTP 521. Coolify's log would say why,
+      # and this job does not print it. The next deploy that passed began 4 to 52 minutes later;
+      # whether two minutes are enough is what this second attempt will show. A deploy that
+      # fails two minutes or more after its start fails the job at once. The pause also lets the
+      # translation snapshot of a commit pushed meanwhile appear, which takes 45 to 90 seconds.
+      # When only the status request failed and Coolify went on, the second attempt restarts
+      # production once more, as a rerun by hand does.
+      - name: Decide whether to deploy once more
+        id: again
+        if: steps.first.outcome == 'failure'
+        env:
+          STARTED: ${{ steps.started.outputs.at }}
+        run: |
+          took=$(($(date +%s) - STARTED))
+          if [ "$took" -ge 120 ]; then
+            echo "::error::The deploy failed ${took}s after its start. Only one that fails within two minutes is tried again."
+            exit 1
+          fi
+          echo "::warning::The deploy failed ${took}s after its start. Deploying once more in two minutes."
+          sleep 120
+
+      - name: Deploy to Coolify, second attempt
+        id: second
+        if: steps.first.outcome == 'failure' && steps.again.outcome == 'success'
+        uses: ./.av-secret-service/coolify-deploy
+        with:
+          infisical-identity-id: ${{ vars.INFISICAL_MACHINE_IDENTITY_ID }}
+          infisical-project-slug: firmowid-z-hq-c
+          coolify-token: ${{ secrets.COOLIFY_TOKEN }}
+          coolify-app-uuid: ${{ vars.COOLIFY_APP_UUID }}
+          force: "false"
+          print-logs: false
+
+      # The first attempt's error annotations stay on a job that ends green.
+      - name: Say that the second attempt deployed
+        if: steps.second.outcome == 'success'
+        run: echo "::notice::The first deploy attempt failed; the second one succeeded."
 
   # Coolify reports a finished deployment once its new container is up; until now nothing asked
   # which commit production serves afterwards. This job asks production itself, from outside the
