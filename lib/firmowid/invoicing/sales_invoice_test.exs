@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
+  alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
@@ -303,6 +304,75 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert Decimal.equal?(invoice.gross_value, Decimal.new("123.00"))
       assert Decimal.equal?(Money.to_decimal(invoice.amount), Decimal.new("123.00"))
       assert Money.to_currency_code(invoice.amount) == :EUR
+    end
+
+    test "an invoice with several VAT rates totals what its rate groups add up to" do
+      user = admin_fixture()
+      scope = scope_for(user)
+
+      # 10.80 at 23% and at 8% carry 2.484 and 0.864 of VAT: 2.48 and 0.86 as rate groups, which
+      # add up to 24.94, while the lines' unrounded gross would round to 24.95.
+      items =
+        for {rate, index} <- [{"23", 0}, {"8", 1}] do
+          base_item_attrs(%{index: index, unit_price: Decimal.new("10.80"), vat_rate: rate})
+        end
+
+      invoice =
+        user
+        |> create_sales_invoice!(Map.merge(base_invoice_attrs(), %{currency: "PLN", sales_invoice_items: items}))
+        |> Ash.load!(
+          [
+            :net_value,
+            :vat_value,
+            :gross_value,
+            :amount,
+            :amount_due,
+            sales_invoice_items: [:net_value, :vat_value, :gross_value]
+          ],
+          scope: scope
+        )
+
+      assert Decimal.equal?(invoice.net_value, Decimal.new("21.60"))
+      assert Decimal.equal?(invoice.vat_value, Decimal.new("3.34"))
+      assert Decimal.equal?(invoice.gross_value, Decimal.new("24.94"))
+      assert Decimal.equal?(Money.to_decimal(invoice.amount), Decimal.new("24.94"))
+      assert Decimal.equal?(Money.to_decimal(invoice.amount_due), Decimal.new("24.94"))
+
+      # A document that is not saved (the preview, a pro forma) totals the same.
+      unsaved = SalesInvoiceItem.totals(invoice.sales_invoice_items)
+      assert Decimal.equal?(unsaved.vat_value, invoice.vat_value)
+      assert Decimal.equal?(unsaved.gross_value, invoice.gross_value)
+
+      xml = IO.iodata_to_binary(InvoiceRenderer.render_fa3(invoice))
+      assert xml =~ "<P_14_1>2.48</P_14_1>"
+      assert xml =~ "<P_14_2>0.86</P_14_2>"
+      assert xml =~ "<P_15>24.94</P_15>"
+    end
+
+    test "an invoice priced in gross totals the gross its lines state" do
+      user = admin_fixture()
+
+      # 1.17 at 4% is 1.125 of net and 0.045 of VAT, which would both round up, and the nets of
+      # 1.00 at 23% and 4.00 at 8% add up to 4.5167 while their groups state 0.81 and 3.70.
+      items =
+        for {{rate, gross}, index} <-
+              Enum.with_index([{"4", "1.17"}, {"23", "1.00"}, {"8", "4.00"}]) do
+          base_item_attrs(%{
+            index: index,
+            vat_rate: rate,
+            unit_price: Decimal.new(gross),
+            stated_gross_value: Decimal.new(gross)
+          })
+        end
+
+      invoice =
+        user
+        |> create_sales_invoice!(Map.merge(base_invoice_attrs(), %{currency: "PLN", sales_invoice_items: items}))
+        |> Ash.load!([:net_value, :vat_value, :gross_value], scope: scope_for(user))
+
+      assert Decimal.equal?(invoice.gross_value, Decimal.new("6.17"))
+      assert Decimal.equal?(invoice.vat_value, Decimal.new("0.54"))
+      assert Decimal.equal?(invoice.net_value, Decimal.new("5.63"))
     end
 
     test "a draft saves none of the amounts its items state" do

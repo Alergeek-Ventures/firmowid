@@ -112,9 +112,8 @@ defmodule Firmowid.Invoicing.StripePayment.Changes.IssueInvoice do
 
   defp capture_invoice_created(_changeset, result), do: result
 
-  # The invoice computes its VAT on each line's net and rounds only its total to hundredths, while
-  # Stripe rounds the tax of each line to the currency's smallest unit, so the two can differ by a
-  # grosz. An invoice showing another amount than the buyer paid is not issued: the error rolls it
+  # The invoice rounds the VAT of each rate group to hundredths, while Stripe rounds the tax of
+  # each line to the currency's smallest unit, so the two can differ by a grosz. An invoice showing another amount than the buyer paid is not issued: the error rolls it
   # back. In a zero-decimal currency the buyer can only pay whole units, so the invoice's
   # 1228.77 JPY is the 1229 JPY Stripe took.
   defp adds_up(gross, amount, currency) do

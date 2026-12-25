@@ -99,10 +99,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     with {:ok, invoice} <- apply_attributes(changeset),
          {:ok, reference} <- reference(changeset, invoice, opts),
          {:ok, items} <- items(changeset, invoice, opts) do
-      totals =
-        Map.new(@totals, fn field ->
-          {field, Enum.reduce(items, Decimal.new(0), &Decimal.add(Map.fetch!(&1, field), &2))}
-        end)
+      totals = SalesInvoiceItem.totals(items)
 
       entries = settlement_entries(changeset, invoice)
 
