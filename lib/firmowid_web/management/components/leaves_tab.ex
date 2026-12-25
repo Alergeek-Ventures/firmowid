@@ -38,20 +38,24 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
 
     active_years = Timetracker.years_with_leave_requests(socket.assigns.member.id, scope)
 
-    requests =
-      Timetracker.list_leave_requests!(
-        %{
-          member_id: socket.assigns.member.id,
-          start_date: Date.new!(year, 1, 1),
-          end_date: Date.new!(year, 12, 31)
-        },
+    # The year picker is for the decided requests: a pending one waits for its decision in any year.
+    pending =
+      Timetracker.list_leave_requests!(%{member_id: socket.assigns.member.id},
         scope: scope,
-        query: [sort: [inserted_at: :desc]]
+        query: [filter: [status: :pending], sort: [inserted_at: :desc]]
       )
 
-    {pending, others} = Enum.split_with(requests, &(&1.status == :pending))
-
-    others = LeavePresentation.filter_by_search(others, socket.assigns.search)
+    others =
+      %{
+        member_id: socket.assigns.member.id,
+        start_date: Date.new!(year, 1, 1),
+        end_date: Date.new!(year, 12, 31)
+      }
+      |> Timetracker.list_leave_requests!(
+        scope: scope,
+        query: [filter: [status: [not_eq: :pending]], sort: [inserted_at: :desc]]
+      )
+      |> LeavePresentation.filter_by_search(socket.assigns.search)
 
     leave_days =
       socket.assigns.member
