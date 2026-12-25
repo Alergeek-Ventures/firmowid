@@ -64,32 +64,47 @@ defmodule Firmowid.Invoicing.SellerAccountTest do
     end
   end
 
+  test "an account from a correction is settled with the invoice it corrects", %{scope: scope} do
+    original =
+      invoice!(scope, ~D[2026-01-10], @known, ksef_number: "1234563218-20260110-AAAAAA-01")
+
+    invoice!(scope, ~D[2026-02-10], @new, original_invoice_ksef_number: original.ksef_number)
+    next = invoice!(scope, ~D[2026-02-20], @new)
+    assert Map.has_key?(SellerAccount.changes([next], scope), next.id)
+
+    Invoicing.connect_cost_invoice_transactions!(original, [transaction!(scope).id], scope: scope)
+
+    assert SellerAccount.changes([next], scope) == %{}
+  end
+
   test "each seller is compared with their own invoices only", %{scope: scope} do
     invoice!(scope, ~D[2026-01-10], @known)
-    invoice!(scope, ~D[2026-01-10], @new, "5260250274")
+    invoice!(scope, ~D[2026-01-10], @new, seller_nip: "5260250274")
 
     changed = invoice!(scope, ~D[2026-02-10], @new)
-    unchanged = invoice!(scope, ~D[2026-02-10], @new, "526-025-02-74")
-    first = invoice!(scope, ~D[2026-02-10], @new, "9876543210")
+    unchanged = invoice!(scope, ~D[2026-02-10], @new, seller_nip: "526-025-02-74")
+    first = invoice!(scope, ~D[2026-02-10], @new, seller_nip: "9876543210")
 
     assert [changed, unchanged, first] |> SellerAccount.changes(scope) |> Map.keys() == [
              changed.id
            ]
   end
 
-  defp invoice!(scope, issue_date, account_number, seller_nip \\ "1234563218") do
-    CostInvoice
-    |> Ash.Seed.seed!(%{
+  defp invoice!(scope, issue_date, account_number, overrides \\ []) do
+    attributes = %{
       organization_id: scope.tenant,
       seller: "Acme Sp. z o.o.",
-      seller_nip: seller_nip,
+      seller_nip: "1234563218",
       invoice_identifier: "FV/#{System.unique_integer([:positive])}",
       sale_date: issue_date,
       issue_date: issue_date,
       amount: Money.new!(:PLN, "-100.00"),
       account_number: account_number,
       skip_invoicing: false
-    })
+    }
+
+    CostInvoice
+    |> Ash.Seed.seed!(Enum.into(overrides, attributes))
     |> Ash.load!([:effective_seller_nip, :effective_account_number], scope: scope)
   end
 

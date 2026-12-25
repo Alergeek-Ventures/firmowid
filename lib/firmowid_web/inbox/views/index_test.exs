@@ -115,6 +115,40 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute has_element?(view, "#item-overdue-cost-#{moved.id}")
   end
 
+  test "an invoice with another account than the seller's earlier ones warns in its row and before the account",
+       %{conn: conn} do
+    admin = admin_fixture()
+    today = "Europe/Warsaw" |> DateTime.now!() |> DateTime.to_date()
+
+    [_known, changed] =
+      for {number, days, account} <- [
+            {"FV/OLD", 40, "61109010140000071219812874"},
+            {"FV/NEW", 10, "50102013300000210201234567"}
+          ] do
+        seed_cost_invoice!(
+          admin.member.organization_id,
+          number,
+          Date.add(today, -days),
+          "-100.00",
+          %{
+            seller_nip: "1234563218",
+            account_number: account
+          }
+        )
+      end
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    assert has_element?(view, "#item-overdue-cost-#{changed.id}-account-badge")
+
+    assert [_row, warned] =
+             view
+             |> overdue_item(changed)
+             |> String.split("overdue-cost-#{changed.id}-account-warning")
+
+    assert warned =~ "data-copy-text=\"50102013300000210201234567\""
+    refute warned =~ "Firmowid sam dopasuje"
+  end
+
   test "an overdue invoice's recommended payment is confirmed from its row, unless taken meanwhile",
        %{conn: conn} do
     admin = admin_fixture()
@@ -213,8 +247,8 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
   defp date(date), do: Regex.escape(Calendar.strftime(date, "%d.%m.%Y"))
 
-  defp seed_cost_invoice!(organization_id, number, due_date, amount) do
-    Ash.Seed.seed!(CostInvoice, %{
+  defp seed_cost_invoice!(organization_id, number, due_date, amount, overrides \\ %{}) do
+    attributes = %{
       seller: "Acme Sp. z o.o.",
       seller_display_name: "Acme",
       issue_date: Date.add(due_date, -14),
@@ -228,7 +262,9 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
       organization_id: organization_id,
       ksef_number: "KSEF-#{number}-#{System.unique_integer([:positive])}",
       ksef_permanent_storage_date: NaiveDateTime.new!(Date.add(due_date, -14), ~T[12:00:00])
-    })
+    }
+
+    Ash.Seed.seed!(CostInvoice, Map.merge(attributes, overrides))
   end
 
   defp seed_correction!(original, number, issue_date, due_date, amount) do

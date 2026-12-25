@@ -38,7 +38,13 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
     assigns =
       assign(assigns,
         decision: Queue.primary_decision(assigns.item),
-        subtitle: assigns.item.person || assigns.item.context
+        subtitle: assigns.item.person || assigns.item.context,
+        described_by:
+          "item-#{assigns.item.id}-toggle" <>
+            if(assigns.item[:account_warning],
+              do: " item-#{assigns.item.id}-account-badge",
+              else: ""
+            )
       )
 
     ~H"""
@@ -57,7 +63,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
         <:lead><.tile item={@item} /></:lead>
         {@item.title}{if @item[:date_range], do: " " <> @item.date_range}
         <:badge :if={@item[:account_warning]}>
-          <.badge tone="danger">{SellerAccountWarning.badge_label()}</.badge>
+          <.badge id={"item-#{@item.id}-account-badge"} tone="danger">
+            {SellerAccountWarning.badge_label()}
+          </.badge>
         </:badge>
         <:due>
           <span
@@ -85,7 +93,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
             size="small"
             variant={if @item.section in [:fix, :today], do: "special", else: "outline"}
             class={phone_size_styles()}
-            aria-describedby={"item-#{@item.id}-toggle"}
+            aria-describedby={@described_by}
             phx-click={decide(@item.id, @decision)}
           >
             {@decision.label}
@@ -94,7 +102,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
             :if={!@decision and Map.has_key?(@item, :href)}
             kind="button"
             navigate={@item.href}
-            aria-describedby={"item-#{@item.id}-toggle"}
+            aria-describedby={@described_by}
             size="small"
             variant={button_variant(@item)}
             class={[phone_size_styles(), grey_styles(@item)]}
@@ -108,7 +116,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
             size="small"
             variant={button_variant(@item)}
             class={[phone_size_styles(), grey_styles(@item)]}
-            aria-describedby={"item-#{@item.id}-toggle"}
+            aria-describedby={@described_by}
             aria-expanded={to_string(@open?)}
             aria-controls={"item-#{@item.id}-panel"}
             phx-click="toggle_item"
