@@ -96,7 +96,8 @@ defmodule FirmowidWeb.Management.Views.Employee do
   end
 
   def format_shared_birthday(%{day: day, month: month}) do
-    {:ok, date} = Date.new(Date.utc_today().year, month, day)
+    # A leap year, so that 29 February exists; the year is not shown.
+    date = Date.new!(2000, month, day)
     TimeFormatter.format_date(date, "d MMMM")
   end
 
