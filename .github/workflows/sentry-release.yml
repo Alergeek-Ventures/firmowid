@@ -32,17 +32,20 @@ jobs:
     secrets:
       ACCENT_API_KEY: ${{ secrets.ACCENT_API_KEY }}
 
-  # The build needs devenv, so it runs on selenge, without the production environment:
-  # selenge runners share a kernel with pull request jobs, so the Sentry token stays off them.
+  # The assets and their source maps come out of the production image's own build: the stage
+  # sentry-assets of deployment/Containerfile.app holds them as they are right after
+  # `mix assets.sentry.deploy`, before the maps are removed from the runtime image. The maps
+  # therefore belong to the files that Containerfile produces, and the job needs neither devenv
+  # nor one of selenge's big runners, which pull request jobs queue for. Dependency layers come
+  # from the cache that the Docker image build exports on main (ci.yml); this job exports none.
+  # No production environment here: only the release job below reads the Sentry token.
   assets:
     name: Build production assets with sourcemaps
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.catalog-version != '' || needs.translations.result == 'success') }}
-    runs-on: linux-secure-big-x64
-    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs:
       - translations
-    env:
-      MIX_ENV: prod
 
     steps:
       - name: Checkout repository
@@ -55,20 +58,37 @@ jobs:
         with:
           catalog-version: ${{ inputs.catalog-version || needs.translations.outputs.catalog-version }}
 
-      - name: Setup Elixir project
-        uses: ./.github/actions/elixir-setup
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          # The build below compiles the app itself, with --force.
-          build-app: false
+          driver: docker-container
+          # GitHub-hosted runners are ephemeral; do not wait to remove the builder.
+          cleanup: false
 
-      # npm's postinstall patches deps/, so it has to run after the Elixir setup.
-      # LiveView links assets/node_modules into the colocated hooks directory
-      # only when it exists during a compile that is not a noop, hence --force.
       - name: Build production assets with sourcemaps
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./deployment/Containerfile.app
+          target: sentry-assets
+          push: false
+          outputs: type=local,dest=priv/static/assets
+          # A provenance attestation would land in the exported directory as one more file.
+          provenance: false
+          cache-from: type=gha,scope=firmowid-app
+          build-args: |
+            SOURCE_COMMIT=${{ github.sha }}
+
+      # Without the maps the release would look finished while frontend errors stay unreadable,
+      # and the upload below would not notice: the JavaScript files alone satisfy it.
+      - name: Check that the source maps are there
         run: |
-          npm ci --prefix assets
-          mix compile --force
-          mix assets.sentry.deploy
+          for bundle in app landing landing_preview; do
+            if [ ! -s "priv/static/assets/$bundle.js.map" ]; then
+              echo "::error::The image build left no source map for $bundle.js"
+              exit 1
+            fi
+          done
 
       - name: Upload production assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

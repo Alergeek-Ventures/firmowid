@@ -19,8 +19,8 @@ permissions:
   id-token: write
 
 jobs:
-  # The release is built beside the deploy, not before it: its asset build takes about four
-  # minutes and waits for a big runner, and the deploy does not use its result (Coolify builds
+  # The release is built beside the deploy, not before it: its asset build takes about three
+  # minutes on a GitHub-hosted runner, and the deploy does not use its result (Coolify builds
   # the image itself). Until the release is finalized, frontend errors of the new version reach
   # Sentry without source maps; a failed release leaves them so until the next code deploy.
   # Content-only changes build the same assets as the previous deploy, so they skip the release
@@ -36,7 +36,7 @@ jobs:
   deploy:
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     # One deploy of the application at a time. The group is on this job, not on the workflow,
-    # so that a release build waiting for its runner holds no deploy back. A deploy that waits
+    # so that a release that is not finished holds no deploy back. A deploy that waits
     # is replaced by a newer one; Coolify builds the head of main either way.
     concurrency:
       group: deploy-production

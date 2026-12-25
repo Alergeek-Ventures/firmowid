@@ -992,10 +992,10 @@ jobs:
           echo "Committed main $GITHUB_SHA ($(du -sh "$dir" | cut -f1))."
 
   # On main this build also exports the layer cache, so a push runs it only when the push
-  # changed an input of the dependency layers the merge queue reads from that cache (the
-  # changes job's docker-cache output); a source-only push leaves those layers untouched
-  # and cached. Content-only changes skip it: content cannot break the image build, and
-  # Coolify builds the deployed image itself.
+  # changed an input of the dependency layers that the merge queue and the Sentry release's
+  # asset build (sentry-release.yml) read from that cache (the changes job's docker-cache
+  # output); a source-only push leaves those layers untouched and cached. Content-only changes
+  # skip it: content cannot break the image build, and Coolify builds the deployed image itself.
   # Pull requests skip it too, and the merge queue checks the image before merging. The skip
   # was introduced while this build ran on the selenge runners: on 2026-12-14 the pull request
   # builds took 6.4 of the 50 busy-hours (13-18 UTC) there. The skipped required check passes.

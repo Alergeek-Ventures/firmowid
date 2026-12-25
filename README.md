@@ -675,7 +675,8 @@ Sekrety CI utrzymujemy w Infisicalu.
 
 Job `Docker image build` w `ci.yml` używa Buildx `gha` cache o zakresie
 `firmowid-app`, w trybie `max`, obejmującym również pośrednie warstwy zależności.
-Cache eksportuje tylko `main`, a merge queue go tylko odczytuje. Na `main` job działa
+Cache eksportuje tylko `main`; merge queue i build zasobów dla release'u Sentry
+(`sentry-release.yml`, etap `sentry-assets`) tylko go odczytują. Na `main` job działa
 tylko, gdy push zmienił wejścia warstw zależności (Containerfile.app, `.dockerignore`,
 `mix.exs`/`mix.lock`, `config/config.exs`/`config/prod.exs`, `native/script/**` oraz
 manifesty npm z `assets/`); pozostałe pushe zostawiają te warstwy w cache bez przebudowy.

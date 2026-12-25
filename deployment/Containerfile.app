@@ -12,7 +12,7 @@ WORKDIR /script
 COPY native/script ./
 RUN cargo build --release --locked
 
-FROM ${BUILDER_IMAGE} AS builder
+FROM ${BUILDER_IMAGE} AS compiled
 
 # github-cli verifies the provenance of the published translation snapshot.
 RUN apk add --no-cache build-base git nodejs npm curl github-cli
@@ -81,6 +81,15 @@ RUN mix localize.setup
 # Copy source assets late so JS/CSS changes preserve BEAM compilation layers.
 COPY assets assets
 RUN mix assets.sentry.deploy
+
+# The built assets with their source maps, as the runtime image serves them minus the maps.
+# The Sentry release builds this stage alone (--target sentry-assets) and uploads the maps, so
+# they belong to the files this Containerfile produces. It is not an ancestor of the runtime
+# image: BuildKit skips it in a build of the default target.
+FROM scratch AS sentry-assets
+COPY --from=compiled /app/priv/static/assets /
+
+FROM compiled AS builder
 # Keep CI-uploaded source maps out of the runtime image after asset digesting.
 RUN npm run sentry:sourcemaps:clean --prefix assets
 
