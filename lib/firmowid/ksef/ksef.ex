@@ -522,20 +522,25 @@ defmodule Firmowid.Ksef do
   The issuer link is nil when the organization no longer holds a valid certificate.
   """
   @spec offline_codes(SalesInvoice.t()) :: %{invoice: String.t(), certificate: String.t() | nil}
-  def offline_codes(%SalesInvoice{ksef_offline_xml: xml, seller_nip: nip} = invoice) when is_binary(xml) do
-    # After a technical correction the codes stay those of the rejected document the buyer holds:
-    # KSeF leads them to the corrected one.
-    hash =
-      case invoice.ksef_rejected_offline_hash do
-        nil -> compute_fa3_checksum(xml)
-        rejected -> rejected |> Base.decode64!() |> Base.url_encode64(padding: false)
-      end
-
+  def offline_codes(%SalesInvoice{} = invoice) do
     %{
-      invoice: invoice_url(nip, invoice.issue_date, hash),
-      certificate: certificate_url(invoice.organization_id, nip, hash)
+      invoice: offline_invoice_url(invoice),
+      certificate: certificate_url(invoice.organization_id, invoice.seller_nip, offline_hash(invoice))
     }
   end
+
+  @doc "Returns the invoice link of `offline_codes/1` (KOD I), which needs no certificate."
+  @spec offline_invoice_url(SalesInvoice.t()) :: String.t()
+  def offline_invoice_url(%SalesInvoice{} = invoice),
+    do: invoice_url(invoice.seller_nip, invoice.issue_date, offline_hash(invoice))
+
+  # After a technical correction the codes stay those of the rejected document the buyer holds:
+  # KSeF leads them to the corrected one.
+  defp offline_hash(%SalesInvoice{ksef_offline_xml: xml, ksef_rejected_offline_hash: nil}) when is_binary(xml),
+    do: compute_fa3_checksum(xml)
+
+  defp offline_hash(%SalesInvoice{ksef_offline_xml: xml, ksef_rejected_offline_hash: rejected}) when is_binary(xml),
+    do: rejected |> Base.decode64!() |> Base.url_encode64(padding: false)
 
   # KOD II: the link without its scheme, signed with ECDSA P-256 over SHA-256 in the IEEE P1363
   # form (r and s, 32 bytes each), as KSeF verifies it.
