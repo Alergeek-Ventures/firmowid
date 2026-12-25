@@ -59,8 +59,8 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         |> assign(:invoice, cost_invoice)
         |> assign(:potential_transactions, potential_transactions)
         |> assign(
-          :previous_account_invoice,
-          SellerAccount.previous_invoice_if_new(cost_invoice, scope)
+          :account_change,
+          [cost_invoice] |> SellerAccount.changes(scope) |> Map.get(cost_invoice.id)
         )
         |> assign(:current_user, current_user)
         |> assign(:return_to, return_to)
@@ -90,7 +90,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
       module={FirmowidWeb.Invoicing.Components.CostInvoiceDetails}
       invoice={@invoice}
       potential_transactions={@potential_transactions}
-      previous_account_invoice={@previous_account_invoice}
+      account_change={@account_change}
       current_user={@current_user}
       return_to={@return_to}
       open_document={@open_document}

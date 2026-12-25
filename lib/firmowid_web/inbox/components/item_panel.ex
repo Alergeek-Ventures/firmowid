@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
   import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
   import FirmowidWeb.Inbox.Components.ItemActions, only: [leave: 2, leave: 3, snooze_menu: 1]
+  import FirmowidWeb.Invoicing.Components.SellerAccountWarning, only: [seller_account_warning: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.TimeFormatter
@@ -46,6 +47,11 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
           Map.has_key?(@item, :invoice) && "@min-[42.5rem]:grid-cols-[minmax(0,1fr)_21rem]"
         ]}>
           <div class="flex min-w-0 flex-col gap-4">
+            <.seller_account_warning
+              :if={@item[:account_warning]}
+              id={"item-#{@item.id}-account-warning"}
+              {@item.account_warning}
+            />
             <dl :if={@facts != []} class="flex flex-col gap-2">
               <.fact
                 :for={{fact, index} <- Enum.with_index(@facts)}

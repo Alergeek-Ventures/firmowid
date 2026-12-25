@@ -159,7 +159,8 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     @known_account "61109010140000071219812874"
     @other_account "27114020040000300201355387"
 
-    test "is announced with the account and date of the previous invoice", %{conn: conn} do
+    test "is announced with the account and date of the previous invoice, also where it is copied",
+         %{conn: conn} do
       admin = admin_fixture()
       seller_invoice!(admin, ~D[2025-11-10], "PL27 1140 2004 0000 3002 0135 5387")
       seller_invoice!(admin, ~D[2025-12-10], @known_account, seller_nip: "PL 123-456-32-18")
@@ -167,10 +168,16 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
 
       {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
 
-      notice = view |> element("#new-seller-account") |> render()
-      assert notice =~ "50 1020 1330 0000 2102 0123 4567"
-      assert notice =~ "61 1090 1014 0000 0712 1981 2874"
-      assert notice =~ "2025-12-10"
+      for id <- ~w(new-seller-account bank-transfer-account-warning) do
+        notice =
+          view |> element("##{id}") |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
+
+        notice = String.replace(notice, ~r/\s/, "")
+
+        assert notice =~ "50102013300000210201234567"
+        assert notice =~ "61109010140000071219812874"
+        assert notice =~ "10.12.2025"
+      end
     end
 
     test "says nothing when there is nothing to compare or nothing new", %{conn: conn} do

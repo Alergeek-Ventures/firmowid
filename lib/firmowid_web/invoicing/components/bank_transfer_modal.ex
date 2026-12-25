@@ -8,7 +8,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   the invoice lacks are left out. A cost invoice shows the seller's details to transfer to
   ("Transfer details"), a sales invoice the company's own details for the client
   ("Payment details"). A cost invoice read from a document rather than KSeF may be
-  misread, so its details come with a reminder to check them against the invoice.
+  misread, so its details come with a reminder to check them against the invoice; the warning
+  about the seller's changed account says so itself and takes the reminder's place.
   """
   use FirmowidWeb, :live_component
 
@@ -17,7 +18,9 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
+  import FirmowidWeb.Invoicing.Components.SellerAccountWarning
 
+  alias Firmowid.Finances.AccountNumber
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.LocalDate
@@ -27,6 +30,10 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   attr :invoice, :map, required: true
   attr :amount, :any, default: nil, doc: "the amount due of a sales invoice's latest version"
 
+  attr :account_change, :any,
+    default: nil,
+    doc: "a cost invoice's `SellerAccount.change/0` to warn about before the account is copied"
+
   @impl true
   def render(assigns) do
     sales? = is_struct(assigns.invoice, SalesInvoice)
@@ -35,7 +42,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
       assign(assigns,
         sales?: sales?,
         sections: assigns.invoice |> details(assigns.amount) |> sections(),
-        read_from_document?: read_from_document?(assigns.invoice)
+        read_from_document?: read_from_document?(assigns.invoice),
+        account_change: assigns[:account_change]
       )
 
     ~H"""
@@ -71,7 +79,17 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
           </div>
         </:header>
         <div class="flex flex-col gap-8">
-          <.alert :if={@read_from_document?} id="bank-transfer-verify-alert" tone="danger">
+          <.seller_account_warning
+            :if={@account_change}
+            id="bank-transfer-account-warning"
+            change={@account_change}
+            read_from_document?={@read_from_document?}
+          />
+          <.alert
+            :if={@read_from_document? and !@account_change}
+            id="bank-transfer-verify-alert"
+            tone="danger"
+          >
             {gettext("Always verify the copied details against the invoice!")}
           </.alert>
 
@@ -341,23 +359,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
 
   defp amount_number(amount), do: amount |> Money.to_string!(currency_symbol: "") |> String.trim()
 
-  @doc """
-  Writes an account number as banks print it: in groups of four, a bare Polish NRB after its
-  two check digits ("61 1090 1014 …"). The copy button keeps it as stored.
-  """
-  @spec group_account(String.t()) :: String.t()
-  def group_account(account) do
-    compact = String.replace(account, ~r/[\s-]/u, "")
-
-    case Regex.run(~r/^(\d{2})(\d{24})$/, compact) do
-      [_all, check, rest] -> check <> " " <> group_by_four(rest)
-      nil -> group_by_four(compact)
-    end
-  end
-
-  defp group_by_four(text) do
-    text |> String.graphemes() |> Enum.chunk_every(4) |> Enum.map_join(" ", &Enum.join/1)
-  end
+  # The copy button keeps the account as stored.
+  defp group_account(account), do: account |> AccountNumber.groups() |> Enum.join(" ")
 
   # The counterparty has no logo in Firmowid, so its initials stand in: "Acme Sp. z o.o."
   # and "ACME SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ" give "A", "Jan Kowalski" gives "JK".

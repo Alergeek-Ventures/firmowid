@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
   import FirmowidWeb.Inbox.Components.ItemActions, only: [decide: 2]
   import FirmowidWeb.Inbox.Components.ItemPanel, only: [item_panel: 1, panel_styles: 0]
@@ -13,6 +14,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
 
   alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
+  alias FirmowidWeb.Invoicing.Components.SellerAccountWarning
 
   @doc """
   A queue item, a white card one line tall: a small tile coloured by its kind (or the bank's
@@ -54,6 +56,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
       >
         <:lead><.tile item={@item} /></:lead>
         {@item.title}{if @item[:date_range], do: " " <> @item.date_range}
+        <:badge :if={@item[:account_warning]}>
+          <.badge tone="danger">{SellerAccountWarning.badge_label()}</.badge>
+        </:badge>
         <:due>
           <span
             :if={@item[:due_on]}
@@ -158,6 +163,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   attr :button?, :boolean, required: true
   slot :lead, required: true
   slot :inner_block, required: true
+  slot :badge
   slot :due
   slot :amount
   slot :action
@@ -204,6 +210,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
             {render_slot(@inner_block)}
           </.button>
         </h3>
+        <span :for={badge <- @badge} class="shrink-0 @max-[40rem]:my-1">{render_slot(badge)}</span>
         <p
           :if={@subtitle}
           data-cut

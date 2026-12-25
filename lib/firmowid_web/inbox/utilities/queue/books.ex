@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SellerAccount
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
@@ -142,25 +143,30 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     recommended =
       Map.new(recommendations, fn {invoice, transaction} -> {invoice.id, transaction} end)
 
-    %{overdue_on: Date.add(today, Item.soon_days() + 1), merge_corrections: true}
-    |> Invoicing.list_cost_invoices!(
-      scope: scope,
-      load: [
-        :effective_due_date,
-        :effective_amount,
-        :effective_seller_display_name,
-        :effective_seller,
-        :effective_account_number,
-        :invoice_source,
-        :latest_correction_invoice
-      ]
-    )
-    |> Enum.flat_map(fn invoice ->
+    invoices =
+      Invoicing.list_cost_invoices!(
+        %{overdue_on: Date.add(today, Item.soon_days() + 1), merge_corrections: true},
+        scope: scope,
+        load: [
+          :effective_due_date,
+          :effective_amount,
+          :effective_seller_display_name,
+          :effective_seller,
+          :effective_seller_nip,
+          :effective_account_number,
+          :invoice_source,
+          :latest_correction_invoice
+        ]
+      )
+
+    account_changes = SellerAccount.changes(invoices, scope)
+
+    Enum.flat_map(invoices, fn invoice ->
       late? = Date.before?(invoice.effective_due_date, today)
 
       case recommended[invoice.id] do
         nil ->
-          [payable_item(invoice, late?, today)]
+          [payable_item(invoice, account_changes[invoice.id], late?, today)]
 
         transaction when late? ->
           [invoice |> match_item(transaction) |> Map.merge(overdue_match(invoice, transaction))]
@@ -181,7 +187,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   end
 
   # An overdue invoice is a new stage: putting it aside before its due date does not hide it after.
-  defp payable_item(invoice, late?, today) do
+  defp payable_item(invoice, account_change, late?, today) do
     amount = money(invoice_amount(invoice))
 
     %{
@@ -209,16 +215,26 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
           ],
           & &1
         ),
-      # Details read from a document may be misread; those from KSeF are the seller's own.
-      note:
-        if(invoice.invoice_source == "document",
-          do: gettext("Always verify the copied details against the invoice!"),
-          else: gettext("Once you pay, Firmowid matches the transfer on its own.")
-        ),
+      account_warning:
+        account_change &&
+          %{
+            change: account_change,
+            read_from_document?: invoice.invoice_source == "document"
+          },
+      note: payable_note(invoice, account_change),
       invoice: invoice_sheet(invoice, nil),
       action: gettext("Pay")
     }
   end
+
+  # Details read from a document may be misread; those from KSeF are the seller's own. The warning
+  # about a changed account says what to check, and nothing beside it may sound calm.
+  defp payable_note(%{invoice_source: "document"}, nil),
+    do: gettext("Always verify the copied details against the invoice!")
+
+  defp payable_note(_invoice, nil), do: gettext("Once you pay, Firmowid matches the transfer on its own.")
+
+  defp payable_note(_invoice, _account_change), do: nil
 
   defp copied(_label, value) when value in [nil, ""], do: nil
   defp copied(label, value), do: %{label: label, value: value, copy: value}

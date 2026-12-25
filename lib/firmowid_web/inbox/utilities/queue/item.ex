@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
   aside must not hide the next one, such as a trip's settlement after its order.
   """
 
+  alias Firmowid.Invoicing.SellerAccount
   alias FirmowidWeb.Settings.Utilities.TaxSettings
 
   @type section :: :fix | :today | :soon | :month | :info
@@ -46,7 +47,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:bank) => struct(),
           optional(:facts) => [fact()],
           optional(:invoice) => invoice(),
-          optional(:note) => String.t(),
+          optional(:note) => String.t() | nil,
+          optional(:account_warning) => %{change: SellerAccount.change(), read_from_document?: boolean()} | nil,
           optional(:not_this) => String.t(),
           optional(:permanent?) => boolean(),
           optional(:page) => %{label: String.t(), href: String.t()},
