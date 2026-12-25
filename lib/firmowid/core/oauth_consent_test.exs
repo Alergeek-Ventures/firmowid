@@ -102,7 +102,8 @@ defmodule Firmowid.Core.OauthConsentTest do
     user_project_fixture(admin.id, project.id, organization_id)
     session = %{"title" => "Spotkanie", "project_id" => project.id}
     client = Ash.Seed.update!(client, %{cimd_url: "https://example.com/#{client.id}.json"})
-    token = connect_app(admin, client, organization_id)["access_token"]
+    tokens = connect_app(admin, client, organization_id)
+    token = tokens["access_token"]
     assert [%{consent: consent}] = Core.list_connected_apps(admin)
 
     assert {:error, %Forbidden{}} =
@@ -126,6 +127,13 @@ defmodule Firmowid.Core.OauthConsentTest do
              admin
              |> mint_token(client.cimd_url, organization_id)
              |> call_tool("start_session", session)
+
+    # The token endpoint takes the client's id in any letter case and repeats it in the token.
+    assert %{"access_token" => shouted} =
+             refresh(tokens["refresh_token"], %{id: String.upcase(client.id)}, 200)
+
+    assert %{"isError" => true, "content" => [%{"text" => ^text}]} =
+             call_tool(shouted, "start_session", session)
 
     # Another approval, as when the app connects again, keeps the setting.
     Authorize.grant_consent!(Oauth2Server, admin, client, "mcp", tenant: organization_id)

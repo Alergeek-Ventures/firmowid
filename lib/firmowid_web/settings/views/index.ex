@@ -989,13 +989,15 @@ defmodule FirmowidWeb.Settings.Views.Index do
   def handle_event("set_app_read_only", %{"consent_id" => id, "read_only" => read_only}, socket) do
     user = socket.assigns.current_user
 
-    with %{consent: consent} <-
-           Enum.find(Core.list_connected_apps(user), &(&1.consent.id == id)),
-         {:ok, _consent} <- Core.set_connected_app_read_only(user, consent, read_only == "true") do
-      :ok
-    else
-      _missing_or_error ->
+    case Enum.find(Core.list_connected_apps(user), &(&1.consent.id == id)) do
+      # Disconnected in the meantime: the row goes away.
+      nil ->
         LiveToast.send_toast(:error, gettext("Could not change the app's access."))
+
+      # A failure must not leave the switch in a position that was not saved, so it crashes the
+      # view, which then shows the saved one.
+      %{consent: consent} ->
+        {:ok, _consent} = Core.set_connected_app_read_only(user, consent, read_only == "true")
     end
 
     {:noreply, assign_connected_apps(socket, socket.assigns.integration)}
