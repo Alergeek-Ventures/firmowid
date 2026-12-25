@@ -347,11 +347,22 @@ defmodule FirmowidUI.Ksef.Connection do
     case Ksef.get_credential!(
            scope: scope,
            authorize?: true,
-           query: [select: [:auth_type, :expires_on]]
+           query: [select: [:auth_type, :expires_on, :inserted_at]]
          ) do
-      nil -> nil
-      credential -> Map.take(credential, [:auth_type, :expires_on])
+      nil ->
+        nil
+
+      credential ->
+        credential
+        |> Map.take([:auth_type, :expires_on])
+        |> Map.put(:cost_fetch, cost_fetch(credential, scope))
     end
+  end
+
+  # Disconnecting destroys the credential, so fetches of an earlier connection do not count.
+  defp cost_fetch(%Credential{inserted_at: connected_at}, scope) do
+    at = Ksef.last_cost_fetch_at(scope, connected_at)
+    %{at: at, overdue?: DateTime.diff(DateTime.utc_now(), at || connected_at, :hour) >= 24}
   end
 
   defp authorize_admin!(%Scope{actor: %{member: %{role: :admin, organization_id: tenant}}, tenant: tenant})

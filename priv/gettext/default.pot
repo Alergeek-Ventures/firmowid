@@ -5992,6 +5992,11 @@ msgstr ""
 msgid "Cost invoice"
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Cost invoices could not be fetched for over a day. Newer ones may be missing."
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Cost invoices from KSeF"
@@ -12079,6 +12084,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "counterparties archive"
 msgid "Last archived"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "Last cost invoice fetch"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex

@@ -238,4 +238,44 @@ defmodule Firmowid.KsefTest do
     assert %Credential{credentials: "ksef-token-example"} =
              Ksef.get_credential!(scope: session_scope)
   end
+
+  test "only a fetch that read the newest cost invoices counts as the last one" do
+    tenant = admin_fixture().member.organization_id
+    scope = %Scope{actor: nil, tenant: tenant}
+    since = ~U[2026-03-01 00:00:00.000000Z]
+    fetched_at = ~U[2026-03-10 08:00:00.000000Z]
+
+    insert_cost_fetch!(tenant, ~U[2026-02-28 08:00:00.000000Z])
+
+    # Each ran later than the valid ones below.
+    later = DateTime.shift(fetched_at, day: 1)
+    insert_cost_fetch!(tenant, later, meta: %{}, state: "discarded")
+    insert_cost_fetch!(tenant, later, meta: %{})
+    insert_cost_fetch!(tenant, later, meta: %{is_truncated: true})
+    insert_cost_fetch!(tenant, later, args: %{"date_to" => "2026-03-05T00:00:00Z"})
+    insert_cost_fetch!(tenant, later, args: %{"subject_type" => "Subject1"})
+    insert_cost_fetch!(admin_fixture().member.organization_id, later)
+
+    assert Ksef.last_cost_fetch_at(scope, since) == nil
+
+    insert_cost_fetch!(tenant, DateTime.shift(fetched_at, day: -1))
+    insert_cost_fetch!(tenant, fetched_at)
+    assert Ksef.last_cost_fetch_at(scope, since) == fetched_at
+
+    # It read the package but could not save one of the invoices.
+    insert_cost_fetch!(tenant, later, meta: %{is_truncated: false, failed: 1}, state: "discarded")
+    assert Ksef.last_cost_fetch_at(scope, since) == later
+  end
+
+  defp insert_cost_fetch!(organization_id, attempted_at, opts \\ []) do
+    %{
+      "action" => "poll_export",
+      "organization_id" => organization_id,
+      "subject_type" => "Subject2"
+    }
+    |> Map.merge(opts[:args] || %{})
+    |> FetchWorker.new(meta: opts[:meta] || %{is_truncated: false})
+    |> Ecto.Changeset.change(state: opts[:state] || "completed", attempted_at: attempted_at)
+    |> Repo.insert!(prefix: "oban")
+  end
 end
