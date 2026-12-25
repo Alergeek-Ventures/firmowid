@@ -16,6 +16,7 @@ defmodule Firmowid.Delegations.DelegationTest do
   alias Firmowid.Delegations.DelegationExpense
   alias Firmowid.Delegations.DelegationExpense.Trip
   alias Firmowid.Delegations.DelegationExpenseRelatedBlob
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -877,7 +878,7 @@ defmodule Firmowid.Delegations.DelegationTest do
 
     assert prepared.status == :awaiting_signature
     assert prepared.settlement_sequence == 1
-    assert prepared.settlement_year == Date.utc_today().year
+    assert prepared.settlement_year == LocalDate.today().year
     assert %DateTime{} = prepared.settlement_prepared_at
 
     assert {:ok, reopened} = Delegations.edit_settlement(prepared.id, scope: employee_scope)

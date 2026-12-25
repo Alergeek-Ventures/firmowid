@@ -4,6 +4,7 @@ defmodule Firmowid.Assistant.Prompt do
   alias Firmowid.Assistant.Memory
   alias Firmowid.Assistant.Note
   alias Firmowid.Core.User
+  alias Firmowid.LocalDate
 
   @doc """
   Returns the assistant's system instructions for the signed-in user, including who they are
@@ -11,8 +12,7 @@ defmodule Firmowid.Assistant.Prompt do
   """
   @spec system(User.t()) :: String.t()
   def system(%User{member: member} = user) do
-    # The issuing action dates invoices with the UTC day; number them for that same day.
-    today = Date.to_iso8601(Date.utc_today())
+    today = Date.to_iso8601(LocalDate.today())
     # The member's display name: their name, or their email when they have none.
     name = if member.name in [nil, ""], do: to_string(user.email), else: member.name
 

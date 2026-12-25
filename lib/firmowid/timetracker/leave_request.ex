@@ -17,6 +17,7 @@ defmodule Firmowid.Timetracker.LeaveRequest do
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core.Member
+  alias Firmowid.LocalDate
   alias Firmowid.Resource
   alias Firmowid.Timetracker.Actions.NotifyAdminsAboutLeaveRequest
   alias Firmowid.Timetracker.Signals
@@ -145,7 +146,7 @@ defmodule Firmowid.Timetracker.LeaveRequest do
 
       # TODO: Determine category based on employment contract
 
-      validate compare(:starts_on, greater_than_or_equal_to: &Date.utc_today/0) do
+      validate compare(:starts_on, greater_than_or_equal_to: &LocalDate.today/0) do
         message gettext_noop("must be today or later")
       end
 
@@ -199,7 +200,7 @@ defmodule Firmowid.Timetracker.LeaveRequest do
                end
              end)
 
-      validate compare(:starts_on, greater_than_or_equal_to: &Date.utc_today/0) do
+      validate compare(:starts_on, greater_than_or_equal_to: &LocalDate.today/0) do
         message gettext_noop("must be today or later")
       end
 

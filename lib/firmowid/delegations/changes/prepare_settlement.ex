@@ -4,6 +4,7 @@ defmodule Firmowid.Delegations.Changes.PrepareSettlement do
   use Ash.Resource.Change
 
   alias Ecto.Adapters.SQL
+  alias Firmowid.LocalDate
   alias Firmowid.Repo
 
   @impl true
@@ -30,7 +31,7 @@ defmodule Firmowid.Delegations.Changes.PrepareSettlement do
 
   defp allocate_number(changeset) do
     organization_id = changeset.data.organization_id
-    year = Date.utc_today().year
+    year = LocalDate.today().year
 
     with {:ok, _result} <- lock_numbering(organization_id, year),
          {:ok, sequence} <- next_sequence(organization_id, year) do
