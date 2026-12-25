@@ -9528,6 +9528,11 @@ msgstr ""
 msgid "From %{date} you will need to choose: a higher plan or what stays switched on in the %{plan} plan."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
+#, elixir-autogen, elixir-format
+msgid "From 1 January 2027, a transfer between active VAT payers must have the KSeF number in its title."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "From account"

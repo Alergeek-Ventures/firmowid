@@ -2,7 +2,7 @@
 title: "Numer KSeF w tytule przelewu od 2027 r.: kto musi podać"
 description: "Od 1 stycznia 2027 r. przelew za e-fakturę między czynnymi podatnikami VAT zawiera numer KSeF albo identyfikator zbiorczy. Kogo to obejmuje, a kogo nie."
 published: 2026-11-12
-updated: 2026-11-23
+updated: 2026-12-25
 category: bank-i-platnosci
 ---
 
@@ -67,7 +67,7 @@ Po co to wszystko, resort tłumaczy jednym zdaniem: „Głównym celem jest prze
 
 ## Numer KSeF w przelewie a Firmowid
 
-Firmowid przelewów nie wysyła. Przy fakturze kosztowej jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem jest tam numer nadany przez sprzedawcę. Numer KSeF stoi w tym oknie w osobnym polu i trzeba go dopisać do tytułu samemu. Identyfikatorów zbiorczych program nie generuje.
+Firmowid przelewów nie wysyła. Przy fakturze kosztowej jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem przy fakturze z KSeF jest tam numer KSeF i numer nadany przez sprzedawcę, a przy pozostałych sam numer sprzedawcy. Numer KSeF można też skopiować osobno. Identyfikatorów zbiorczych program nie generuje.
 
 ![Od 2027 r. numer KSeF w tytule przelewu podaje czynny podatnik VAT płacący innemu czynnemu podatnikowi, a zwolnionych z VAT to nie dotyczy, chyba że płacą w MPP. Przelew za kilka faktur jednego sprzedawcy ma identyfikator zbiorczy do 500 faktur. O obowiązku decyduje data płatności.](/images/guides/numer-ksef-w-przelewie-kto-podaje.webp)
 

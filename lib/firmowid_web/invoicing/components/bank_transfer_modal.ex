@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
 
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.LocalDate
   alias FirmowidWeb.Invoicing.Components.InvoicePage
@@ -161,6 +162,15 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
                   class={[if(row.id == "ksef-number", do: "text-grey-600", else: "text-grey-900")]}
                 >
                   {row.value}
+                  <span
+                    :if={row.id == "title" and not @sales? and present(@invoice.ksef_number)}
+                    id="transfer-title-note"
+                    class="text-grey-600"
+                  >
+                    {gettext(
+                      "From 1 January 2027, a transfer between active VAT payers must have the KSeF number in its title."
+                    )}
+                  </span>
                 </.copy_row>
               <% end %>
             </div>
@@ -265,7 +275,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   defp details(invoice, _amount) do
     %{
       amount: invoice.effective_amount,
-      title: invoice.invoice_identifier,
+      title: CostInvoice.transfer_title(invoice),
       account: invoice.effective_account_number,
       swift: invoice.effective_account_swift,
       bank_name: nil,
