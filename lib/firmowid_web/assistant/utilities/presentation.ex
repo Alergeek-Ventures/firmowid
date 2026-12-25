@@ -219,15 +219,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   # What the assistant tells the user, also when a proposed change carries it.
   defp said(%{"type" => "text", "text" => text}), do: text
-
-  defp said(%{"type" => "tool_call", "name" => "remove_costs_from_inbox", "arguments" => arguments}) do
-    case decode_content(arguments) do
-      %{"input" => %{"explanation" => explanation}} when is_binary(explanation) -> explanation
-      _malformed -> nil
-    end
-  end
-
-  defp said(_part), do: nil
+  defp said(part), do: Transcript.explanation(part)
 
   @doc """
   Returns the invoice, correction and pro forma previews the transcript shows as invoice cards, keyed by

@@ -27,9 +27,13 @@ defmodule Firmowid.Core.InboxCosts do
 
   @doc """
   Removes the costs from the inbox for the whole company. One that no longer waits there, as it was
-  paid or a colleague put it aside meanwhile, stays as it is.
+  paid or a colleague put it aside meanwhile, stays as it is. The `outcome` says so in words.
   """
-  @spec remove([String.t()], Scope.t()) :: %{removed: non_neg_integer(), left_as_is: [String.t()]}
+  @spec remove([String.t()], Scope.t()) :: %{
+          removed: non_neg_integer(),
+          left_as_is: [String.t()],
+          outcome: String.t()
+        }
   def remove(refs, scope) do
     chosen = chosen(:waiting, refs, scope)
 
@@ -40,7 +44,24 @@ defmodule Firmowid.Core.InboxCosts do
       bulk_options: [transaction: :all, notify?: true, return_errors?: true]
     )
 
-    %{removed: length(chosen), left_as_is: Enum.uniq(refs) -- Enum.map(chosen, &ref/1)}
+    left_as_is = Enum.uniq(refs) -- Enum.map(chosen, &ref/1)
+
+    %{
+      removed: length(chosen),
+      left_as_is: left_as_is,
+      outcome: outcome(length(chosen), length(left_as_is))
+    }
+  end
+
+  defp outcome(0, _left), do: "Nothing was removed: none of these costs waits in the inbox to be paid any more."
+
+  defp outcome(removed, 0) do
+    "Done after the user's approval. Costs removed from the inbox: #{removed}. restore_costs_to_inbox brings them back."
+  end
+
+  defp outcome(removed, left) do
+    outcome(removed, 0) <>
+      " Costs not removed, as they no longer waited there to be paid: #{left}. They stay as they are."
   end
 
   @doc "Brings the costs removed from the inbox for good back to it."
