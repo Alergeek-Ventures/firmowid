@@ -2,7 +2,7 @@
 title: "Faktura dla klienta z UE w KSeF: np II, np I i adnotacja"
 description: "Usługa dla firmy z UE z numerem VAT-UE: w KSeF stawka np II i adnotacja „odwrotne obciążenie”, bez polskiego VAT. Wcześniej rejestracja VAT-UE i VIES."
 published: 2026-11-12
-updated: 2026-11-27
+updated: 2026-12-25
 category: ksef-w-praktyce
 ---
 
@@ -58,7 +58,7 @@ Nie, KSeF jest polskim systemem. O unijnym pakiecie VIDA ministerstwo pisze: „
 
 ## Program do faktur dla freelancera z klientami z UE
 
-Firmowid, nasz [program do KSeF](/ksef), przy nabywcy z numerem VAT-UE ustawia walutę EUR i włącza przełącznik „Reverse charge”. Podpowiedź przy nim brzmi: „Reverse charge (odwrotne obciążenie) to mechanizm, w którym obowiązek rozliczenia podatku VAT spoczywa na nabywcy usługi”. Włączony przełącznik wpisuje na pozycjach stawkę oo. Stawka „np II (usługi B2B dla UE)” pojawia się po jego wyłączeniu. Przed wysyłką trzeba więc sprawdzić stawkę na podglądzie. Numer VAT-UE kontrahenta program sprawdza w VIES, a dokument jest dwujęzyczny.
+Firmowid, nasz [program do KSeF](/ksef), przy nabywcy z numerem VAT-UE ustawia walutę EUR i włącza przełącznik „Reverse charge”. Podpowiedź przy nim brzmi: „Reverse charge (odwrotne obciążenie) to mechanizm, w którym obowiązek rozliczenia podatku VAT spoczywa na nabywcy usługi”. Włączony przełącznik wpisuje na pozycjach stawkę np II, a na fakturze adnotację „Odwrotne obciążenie / Reverse charge”. Po jego wyłączeniu stawka np II zostaje, ale faktura nie ma adnotacji, więc przy usłudze z art. 28b przełącznik powinien być włączony. Numer VAT-UE kontrahenta program sprawdza w VIES, a dokument jest dwujęzyczny.
 
 ![Usługa z art. 28b dla firmy z UE z numerem VAT-UE: stawka np II i adnotacja odwrotne obciążenie. Osoba prywatna z UE: polska stawka VAT. Firma spoza UE: np I. Krajowe odwrotne obciążenie: oo. Przed pierwszą usługą dla firmy z UE trzeba zarejestrować się jako podatnik VAT-UE.](/images/guides/faktura-ue-ksef-stawka-np-ii.webp)
 
