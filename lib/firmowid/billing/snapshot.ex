@@ -80,6 +80,7 @@ defmodule Firmowid.Billing.Snapshot do
         :synced_bank_accounts_count,
         :synced_bank_institutions_count,
         :active_non_owner_users_count,
+        :active_accountants_count,
         :active_projects_count,
         :frozen_at
       ]
@@ -149,6 +150,12 @@ defmodule Firmowid.Billing.Snapshot do
       public?: true,
       allow_nil?: false,
       default: 0,
+      constraints: [min: 0]
+
+    attribute :active_accountants_count, :integer,
+      public?: true,
+      description:
+        "Those of active_non_owner_users_count with the accountant role at freeze time; nil for months frozen before they were counted.",
       constraints: [min: 0]
 
     attribute :active_projects_count, :integer,

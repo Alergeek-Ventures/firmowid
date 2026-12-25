@@ -2,7 +2,7 @@
 title: "Biuro księgowe po KSeF: co jeszcze przekazywać"
 description: "Biuro księgowe z uprawnieniem samo pobiera faktury z KSeF. Co nadal trzeba mu wysłać, jak opisać koszt i jak dać biuru dostęp do Firmowida z rolą księgowość."
 published: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-25
 category: ksef-w-praktyce
 ---
 
@@ -62,7 +62,7 @@ Rola „księgowość” ma w aplikacji opis: „Pełny dostęp do fakturowania 
 - ustawia kategorie w „Analizie” i dane podatkowe;
 - dostaje e-mailem zestawienie nowych faktur kosztowych z KSeF, od planu Mini.
 
-Wgrywanie dokumentów spoza KSeF, łączenie banku i zapraszanie ludzi zostają przy administratorze. Osoba z biura zajmuje miejsce w limicie użytkowników planu: Darmowy ma 2 miejsca razem z właścicielem, Mini 3, Przedsiębiorca 5, a Firma bez limitu. Jedno konto może należeć do wielu firm, a przełącznik w pasku bocznym przenosi między nimi, co biuru z kilkudziesięcioma klientami oszczędza logowania. Więcej o rolach opisuje strona [zespół](/funkcje/zespol).
+Wgrywanie dokumentów spoza KSeF, łączenie banku i zapraszanie ludzi zostają przy administratorze. Do 2 osób z rolą „księgowość” nie zajmuje miejsca w planie, więc zaproszenie biura nie zabiera go nikomu z zespołu. Każda kolejna zajmuje zwykłe miejsce: Darmowy ma ich 2 razem z właścicielem, Mini 3, Przedsiębiorca 5, a Firma bez limitu. Jedno konto może należeć do wielu firm, a przełącznik w pasku bocznym przenosi między nimi, co biuru z kilkudziesięcioma klientami oszczędza logowania. Więcej o rolach opisuje strona [zespół](/funkcje/zespol).
 
 ## Jak opisać koszt, zanim trafi do biura?
 

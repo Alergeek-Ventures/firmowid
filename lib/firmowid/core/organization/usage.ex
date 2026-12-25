@@ -32,6 +32,18 @@ defmodule Firmowid.Core.Organization.Usage do
       multitenancy :bypass
     end
 
+    count :active_accountants_count, :members do
+      description "Those of active_non_owner_users_count with the accountant role; the plans leave the first of them out."
+
+      filter expr(
+               is_nil(archived_at) and not is_nil(user_id) and user_id != parent(owner_id) and
+                 role == :accountant
+             )
+
+      authorize? false
+      multitenancy :bypass
+    end
+
     count :active_projects_count, :projects do
       filter expr(is_nil(archived_at))
       authorize? false

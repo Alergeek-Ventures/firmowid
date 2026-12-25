@@ -98,7 +98,9 @@ defmodule Firmowid.Billing.PlanLimits do
 
   @doc """
   Returns everything the plans limit that is switched on, oldest first: the owner
-  first among the members, the banks by their oldest account.
+  first among the members, the banks by their oldest account. The accountants who
+  take no seat (`PlanCatalog.free_accountants/0`), the longest in the company, are
+  not among the members: the limit never switches them off.
   """
   @spec switched_on(Organization.t(), Scope.t()) :: switched_on()
   def switched_on(%Organization{owner_id: owner_id}, scope) do
@@ -107,6 +109,7 @@ defmodule Firmowid.Billing.PlanLimits do
       |> Core.list_users!(scope: scope, load: [member: [:display_name]])
       |> Enum.map(& &1.member)
       |> Enum.sort_by(&{&1.user_id != owner_id, DateTime.to_unix(&1.inserted_at, :microsecond), &1.id})
+      |> reject_free_accountants(owner_id)
 
     # The same accounts the usage counts banks from.
     bank_accounts =
@@ -122,6 +125,16 @@ defmodule Firmowid.Billing.PlanLimits do
       )
 
     %{users: members, bank_institutions: banks(bank_accounts), active_projects: projects}
+  end
+
+  defp reject_free_accountants(members, owner_id) do
+    free_ids =
+      members
+      |> Enum.filter(&(&1.role == :accountant and &1.user_id != owner_id))
+      |> Enum.take(PlanCatalog.free_accountants())
+      |> Enum.map(& &1.id)
+
+    Enum.reject(members, &(&1.id in free_ids))
   end
 
   defp banks(bank_accounts) do

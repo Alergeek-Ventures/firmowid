@@ -1673,7 +1673,7 @@ msgstr ""
 
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #, elixir-autogen, elixir-format
-msgid "Active people in the organization, including the owner."
+msgid "Active people in the organization, including the owner. Up to 2 people with the accounting role do not take a seat."
 msgstr ""
 
 #: lib/firmowid_web/management/views/projects.ex
@@ -22871,6 +22871,11 @@ msgstr ""
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "Until the 10th day of the month"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Up to 2 people with the accounting role do not take a seat in the plan."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
