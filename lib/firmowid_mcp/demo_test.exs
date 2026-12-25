@@ -19,7 +19,7 @@ defmodule FirmowidMcp.DemoTest do
     assert %{"isError" => false, "content" => [%{"text" => text}]} =
              call("tools/call", %{
                "name" => "list_sales_invoices",
-               "arguments" => %{"input" => %{"overdue_on" => LocalDate.today()}}
+               "arguments" => %{"input" => %{"overdue_on" => Date.to_iso8601(LocalDate.today())}}
              })
 
     assert %{"notice" => "Dane przykładowe." <> _, "results" => invoices} = Jason.decode!(text)

@@ -21,8 +21,8 @@ defmodule FirmowidMcp.Demo.Company do
     action :list_sales_invoices, :map do
       description "List the made-up company's sales invoices, paid and unpaid. Set overdue_on to today's date " <>
                     "to get only unpaid invoices past their due date. effective_amount_due is what the buyer " <>
-                    "pays. An invoice counts as unpaid until a bank transaction is linked to it, so check " <>
-                    "list_transactions for a transfer that may already pay it."
+                    "pays. reconciliation_status matched means paid. pending means that no bank transaction " <>
+                    "is linked to it, so check list_transactions for a transfer that may already pay it."
 
       allow_nil? false
 
@@ -55,12 +55,13 @@ defmodule FirmowidMcp.Demo.Company do
         due_date = Date.add(issue_date, 14),
         is_nil(overdue_on) or (not paid? and Date.before?(due_date, overdue_on)) do
       %{
-        invoice_number: Calendar.strftime(issue_date, "#{number}/%m/%Y"),
+        invoice_number: Calendar.strftime(issue_date, "#{number}/%Y"),
         issue_date: issue_date,
         buyer_display_name: buyer,
         currency: "PLN",
         effective_due_date: due_date,
-        effective_amount_due: Money.new(:PLN, amount)
+        effective_amount_due: Money.new(:PLN, amount),
+        reconciliation_status: if(paid?, do: :matched, else: :pending)
       }
     end
   end
@@ -90,7 +91,7 @@ defmodule FirmowidMcp.Demo.Company do
         amount: Money.new(:PLN, 9840),
         debtor_name: "Warsztat Północ",
         creditor_name: @company,
-        remittance_information_unstructured: Calendar.strftime(days_ago(21), "Faktura 12/%m/%Y"),
+        remittance_information_unstructured: Calendar.strftime(days_ago(21), "Faktura 12/%Y"),
         direction: :income,
         reconciliation_status: :matched
       }
