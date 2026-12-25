@@ -10,6 +10,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SkippedKsefCostInvoice
   alias Firmowid.Ksef.Services.Encryption
   alias Firmowid.Ksef.Services.SalesInvoiceImport.SkippedInvoicesError
   alias Firmowid.Ksef.Workers.FetchWorker
@@ -302,6 +303,139 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
       assert reason =~ "stage=create"
     end)
+  end
+
+  for {newer?, name} <- [
+        {false, "a later fetch imports a cost invoice that failed to save, once its cause is fixed"},
+        {true, "a later fetch imports a cost invoice that failed to save, also when a newer one was saved"}
+      ] do
+    @tag newer?: newer?
+    test name, %{organization_id: organization_id, scope: scope, newer?: newer?} do
+      session_actor = %SystemActor{org_id: organization_id, role: :ksef_session}
+      session_scope = %{scope | actor: session_actor}
+
+      Cachex.put(
+        :ksef,
+        {:public_key, "SymmetricKeyEncryption"},
+        X509.Certificate.self_signed(X509.PrivateKey.new_rsa(2048), "/CN=KSeF Encryption")
+      )
+
+      on_exit(fn -> Cachex.del(:ksef, {:public_key, "SymmetricKeyEncryption"}) end)
+
+      failing_number = "KSEF-FAILING-#{System.unique_integer([:positive])}"
+      newer_number = "KSEF-NEWER-#{System.unique_integer([:positive])}"
+      now = DateTime.utc_now(:second)
+
+      # A VAT invoice cannot be due from the seller, so the negative amount fails validation.
+      failing = fn amount ->
+        %{
+          ksef_number: failing_number,
+          xml: invoice_xml(invoice_identifier: "FV/2026/001", total_amount: amount),
+          permanent_storage_date: now |> DateTime.shift(day: -3) |> DateTime.to_iso8601()
+        }
+      end
+
+      newer = %{
+        ksef_number: newer_number,
+        xml: invoice_xml(invoice_identifier: "FV/2026/002", total_amount: "20.00"),
+        permanent_storage_date: now |> DateTime.shift(day: -2) |> DateTime.to_iso8601()
+      }
+
+      newer = if newer?, do: [newer], else: []
+
+      # An invoice imported earlier, so the fetch starts there and not at the start of the history.
+      organization_id
+      |> insert_existing_cost_invoice!("KSEF-EARLIER-#{System.unique_integer([:positive])}")
+      |> Ecto.Changeset.change(ksef_permanent_storage_date: now |> DateTime.shift(day: -10) |> DateTime.to_naive())
+      |> Repo.update!()
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        # The first fetch: the job uses up its attempts on the failing invoice.
+        first = run_cost_fetch!(scope, [failing.("-10.00") | newer])
+        assert first.state == "discarded"
+        assert first.meta["failed"] == 1
+
+        saved = cost_invoices_by_ksef_number([failing_number, newer_number], scope)
+        assert Enum.map(saved, & &1.ksef_number) == Enum.map(newer, & &1.ksef_number)
+
+        assert [%{ksef_number: ^failing_number}] =
+                 SkippedKsefCostInvoice.read!(scope: session_scope)
+
+        # The next one, with the cause fixed: KSeF would now serve an invoice that imports.
+        second = run_cost_fetch!(scope, [failing.("10.00") | newer])
+        assert second.state == "completed"
+
+        assert length(cost_invoices_by_ksef_number([failing_number], scope)) == 1,
+               "not fetched again: the export started from #{second.args["date_from"]}"
+
+        assert SkippedKsefCostInvoice.read!(scope: session_scope) == []
+      end)
+    end
+  end
+
+  # Runs a whole fetch as the dispatcher starts it, against a KSeF that holds `invoices` and
+  # exports those stored from the requested date on. Returns the finished poll job.
+  defp run_cost_fetch!(scope, invoices) do
+    reference = "export-ref-#{System.unique_integer([:positive])}"
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      Req.Test.json(Plug.Conn.put_status(conn, 201), %{"referenceNumber" => reference})
+    end)
+
+    assert :ok = Firmowid.Ksef.fetch_new_invoices(scope)
+
+    [initiate] =
+      all_enqueued(
+        worker: FetchWorker,
+        args: %{
+          "action" => "initiate_export",
+          "subject_type" => "Subject2",
+          "organization_id" => scope.tenant
+        }
+      )
+
+    assert {:ok, %{args: args} = poll} = FetchWorker.perform(initiate)
+
+    Repo.update_all(from(j in Oban.Job, where: j.id != ^poll.id), [set: [state: "completed"]], prefix: "oban")
+
+    {:ok, from, _offset} = DateTime.from_iso8601(args["date_from"])
+
+    exported =
+      Enum.filter(invoices, fn %{permanent_storage_date: date} ->
+        {:ok, date, _offset} = DateTime.from_iso8601(date)
+        DateTime.compare(date, from) != :lt
+      end)
+
+    encryption_data = %{
+      key: args["export_key"] |> Base.decode64!() |> Firmowid.Vault.decrypt!(),
+      iv: Base.decode64!(args["encryption_iv"])
+    }
+
+    {zip_binary, encrypted_package} = build_encrypted_package(exported, encryption_data)
+
+    part =
+      package_part(zip_binary, encrypted_package, "https://ksef.example/downloads/#{reference}")
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      if conn.request_path == "/downloads/#{reference}" do
+        Plug.Conn.send_resp(conn, 200, encrypted_package)
+      else
+        Req.Test.json(conn, %{
+          "status" => %{"code" => 200},
+          "package" => %{
+            "parts" => [part],
+            "isTruncated" => false,
+            "permanentStorageHwmDate" => DateTime.to_iso8601(DateTime.utc_now())
+          }
+        })
+      end
+    end)
+
+    with_log(fn ->
+      for _attempt <- 1..3, do: Oban.drain_queue(queue: :ksef_fetch, with_scheduled: true)
+    end)
+
+    Repo.get!(Oban.Job, poll.id, prefix: "oban")
   end
 
   test "skips already imported KSeF invoices while importing new ones from a mocked export", %{

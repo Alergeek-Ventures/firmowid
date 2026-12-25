@@ -271,19 +271,19 @@ defmodule Firmowid.Ksef do
 
   @doc """
   Enqueues fetches of cost and sales invoices stored in KSeF since the latest imported
-  one of each kind, or from #{@history_start} when none was imported yet. Sales invoices are
-  fetched from the oldest one a previous import skipped when that is earlier, so an invoice
-  whose cause was fixed is imported by the next fetch; a fetch walks forward from there in
-  windows, since KSeF refuses an export spanning more than 100 days.
+  one of each kind, or from #{@history_start} when none was imported yet. A fetch starts at the
+  oldest invoice a previous one skipped when that is earlier, so an invoice whose cause was
+  fixed is imported by the next fetch; it walks forward from there in windows, since KSeF
+  refuses an export spanning more than 100 days.
   """
   @spec fetch_new_invoices(Scope.t()) :: :ok | {:error, term()}
   def fetch_new_invoices(scope) do
     enqueue_fetches(
       fn resource ->
-        resource
-        |> Invoicing.last_ksef_permanent_storage_date(scope.tenant)
-        |> earliest(oldest_skipped(resource, scope.tenant))
-        |> case do
+        last = Invoicing.last_ksef_permanent_storage_date(resource, scope.tenant)
+        skipped = Invoicing.oldest_skipped_ksef_permanent_storage_date(resource, scope.tenant)
+
+        case fetch_start(resource, last, skipped) do
           nil -> @history_start
           date -> DateTime.from_naive!(date, "Etc/UTC")
         end
@@ -292,15 +292,12 @@ defmodule Firmowid.Ksef do
     )
   end
 
-  defp oldest_skipped(SalesInvoice, organization_id) do
-    Invoicing.oldest_skipped_ksef_sales_invoice_date(organization_id)
-  end
-
-  defp oldest_skipped(CostInvoice, _organization_id), do: nil
-
-  defp earliest(nil, date), do: date
-  defp earliest(date, nil), do: date
-  defp earliest(date, other), do: Enum.min([date, other], NaiveDateTime)
+  # A page of cost invoices is fetched even when the one before it crashed, so until one is saved
+  # a skipped invoice does not prove that the earlier pages were read.
+  defp fetch_start(CostInvoice, nil, _skipped), do: nil
+  defp fetch_start(_resource, nil, skipped), do: skipped
+  defp fetch_start(_resource, last, nil), do: last
+  defp fetch_start(_resource, last, skipped), do: Enum.min([last, skipped], NaiveDateTime)
 
   defp enqueue_fetches(date_from, scope) do
     Enum.reduce_while([CostInvoice, SalesInvoice], :ok, fn resource, :ok ->
