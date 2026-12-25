@@ -18,19 +18,25 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   The invoice must have `:effective_amount_due`, `:effective_due_date`, `:is_paid_on_issue`,
   `:is_correction` and `:third_parties` loaded.
   Without `firmowid_branding` the email leaves out the note that the invoice was
-  issued in Firmowid.
+  issued in Firmowid. With `e_invoice?` it says what the attached XML file is.
   """
   @spec build(
           SalesInvoice.t(),
           :basic | :reminder | :invoice_correction,
           String.t(),
           boolean(),
+          boolean(),
           keyword()
         ) ::
           {String.t(), String.t(), String.t()}
-  def build(invoice, delivery_type, share_url, firmowid_branding, ash_opts) do
+  def build(invoice, delivery_type, share_url, firmowid_branding, e_invoice?, ash_opts) do
     lang = content_language(invoice)
-    content = content(invoice, delivery_type, lang, share_url, firmowid_branding, ash_opts)
+
+    content =
+      invoice
+      |> content(delivery_type, lang, share_url, firmowid_branding, ash_opts)
+      |> Map.update!(:lead, &(&1 <> e_invoice_note(e_invoice?)))
+
     {content.subject, text(content), html(content)}
   end
 
@@ -114,6 +120,12 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
 
   # A name such as "Acme sp. z o.o." already ends the sentence.
   defp full_stop(name), do: String.trim_trailing(name, ".") <> "."
+
+  # Only companies abroad get the file, so the note is in English.
+  defp e_invoice_note(true),
+    do: " The XML file is the same invoice in the European e-invoice format (EN 16931), for your accounting software."
+
+  defp e_invoice_note(false), do: ""
 
   @doc """
   The details a client pays `invoice` by transfer with, or nil when it is not paid so. Loaded

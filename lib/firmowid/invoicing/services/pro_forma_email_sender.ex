@@ -47,7 +47,7 @@ defmodule Firmowid.Invoicing.Services.ProFormaEmailSender do
       organization,
       recipient,
       content,
-      pdf,
+      [pdf: pdf],
       idempotency_key
     )
   end

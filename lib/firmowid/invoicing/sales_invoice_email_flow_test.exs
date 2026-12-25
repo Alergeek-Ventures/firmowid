@@ -140,6 +140,55 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailFlowTest do
     end
   end
 
+  describe "e-invoice file" do
+    setup do
+      admin = admin_fixture()
+
+      item = base_item_attrs(%{unit: "godz.", vat_rate: "oo"})
+
+      invoice =
+        sales_invoice_fixture!(admin, %{
+          buyer_id: "136695976",
+          buyer_email: "anna@example.com",
+          is_reverse_charge: true,
+          sales_invoice_items: [item]
+        })
+
+      drain_swoosh_email_messages()
+      %{invoice: invoice, processor_scope: processor_scope(admin.member.organization_id)}
+    end
+
+    test "goes with the PDF to a company in another EU country, not with a reminder", %{
+      invoice: invoice
+    } do
+      assert :ok = perform_sales_invoice_email_job(invoice, :basic)
+      assert_received {:email, email}
+
+      assert [{pdf, "application/pdf"}, {xml, "application/xml"}] =
+               Enum.map(email.attachments, &{&1.filename, &1.content_type})
+
+      assert {pdf, xml} == {invoice.invoice_number <> ".pdf", invoice.invoice_number <> ".xml"}
+      assert List.last(email.attachments).data =~ "<cbc:ID>#{invoice.invoice_number}</cbc:ID>"
+      assert email.text_body =~ "The XML file is the same invoice"
+
+      assert :ok = perform_sales_invoice_email_job(invoice, :reminder)
+      assert_received {:email, reminder}
+      assert [%{content_type: "application/pdf"}] = reminder.attachments
+      refute reminder.text_body =~ "XML"
+    end
+
+    test "is left out when the invoice was paid, which the file would not say", %{
+      invoice: invoice
+    } do
+      Ash.Seed.update!(invoice, %{paid_on: invoice.issue_date})
+
+      assert :ok = perform_sales_invoice_email_job(invoice, :basic)
+      assert_received {:email, email}
+      assert [%{content_type: "application/pdf"}] = email.attachments
+      refute email.text_body =~ "XML"
+    end
+  end
+
   describe "sending an invoice email once" do
     test "a retried job sends with the same idempotency key, another job with its own" do
       admin = admin_fixture()

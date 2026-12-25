@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.EmailRecipientEligibility
+  alias Firmowid.Invoicing.Services.InvoiceUbl
   alias Firmowid.Invoicing.Services.Pdf
   alias Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
@@ -23,6 +24,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
   @doc """
   Sends a sales invoice email to its buyer, or to the third party with `third_party_id`, and
   returns attrs for the final delivery record.
+
+  An invoice that `InvoiceUbl` covers, one for a company in another EU country, goes with its
+  e-invoice file beside the PDF.
 
   Resend sends at most one email per `idempotency_key` within 24 hours.
   """
@@ -101,7 +105,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
              delivery_type,
              recipient_email,
              share_url,
-             pdf_binary,
+             [pdf: pdf_binary] ++ e_invoice(invoice, delivery_type, ash_opts),
              idempotency_key,
              ash_opts
            ) do
@@ -124,30 +128,32 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
     end
   end
 
-  defp deliver_email(
-         invoice,
-         organization,
-         delivery_type,
-         recipient_email,
-         share_url,
-         pdf_binary,
-         idempotency_key,
-         ash_opts
-       ) do
+  # A reminder goes without the file: a client's program could book the same invoice again.
+  defp e_invoice(invoice, :basic, ash_opts) do
+    case InvoiceUbl.render(invoice, ash_opts) do
+      {:ok, xml} -> [xml: xml]
+      {:error, _not_covered} -> []
+    end
+  end
+
+  defp e_invoice(_invoice, _delivery_type, _ash_opts), do: []
+
+  defp deliver_email(invoice, organization, delivery_type, recipient_email, share_url, files, idempotency_key, ash_opts) do
     content =
       SalesInvoiceEmailContentBuilder.build(
         invoice,
         delivery_type,
         share_url,
         Invoicing.firmowid_branding?(organization),
+        Keyword.has_key?(files, :xml),
         ash_opts
       )
 
-    send_document(invoice, organization, recipient_email, content, pdf_binary, idempotency_key)
+    send_document(invoice, organization, recipient_email, content, files, idempotency_key)
   end
 
   @doc """
-  Sends a document's built e-mail with its PDF to one recipient. The organization needs its
+  Sends a document's built e-mail with its files to one recipient. The organization needs its
   `:owner` loaded, who gets the replies when the company has no address for invoices.
   """
   @spec send_document(
@@ -155,15 +161,17 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
           Core.Organization.t(),
           String.t(),
           {String.t(), String.t(), String.t()},
-          binary(),
+          [pdf: binary(), xml: binary()],
           String.t()
         ) :: {:ok, map()} | {:error, term()}
-  def send_document(invoice, organization, recipient_email, {subject, text_body, html_body}, pdf_binary, idempotency_key) do
-    pdf_attachment =
-      Swoosh.Attachment.new({:data, pdf_binary},
-        filename: "#{invoice.invoice_number || "faktura"}.pdf",
-        content_type: "application/pdf"
-      )
+  def send_document(invoice, organization, recipient_email, {subject, text_body, html_body}, files, idempotency_key) do
+    attachments =
+      for {type, content} <- files do
+        Swoosh.Attachment.new({:data, content},
+          filename: "#{invoice.invoice_number || "faktura"}.#{type}",
+          content_type: "application/#{type}"
+        )
+      end
 
     # The seller's name in front of Firmowid's own subdomain: the client sees who sent the
     # invoice, and the seller's mail domain needs no records for Resend. Replies go to the seller.
@@ -174,7 +182,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
     |> subject(subject)
     |> text_body(text_body)
     |> html_body(html_body)
-    |> attachment(pdf_attachment)
+    |> Map.put(:attachments, attachments)
     |> put_provider_option(:idempotency_key, idempotency_key)
     |> Mailer.deliver()
   end
