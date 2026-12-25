@@ -466,13 +466,13 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
       user: user,
       project: project
     } do
-      yesterday = DateTime.shift(DateTime.utc_now(), day: -1)
+      yesterday = Date.add(Date.utc_today(), -1)
 
       session_fixture(%{
         user_id: user.id,
         project_id: project.id,
-        start_datetime: yesterday,
-        end_datetime: DateTime.shift(yesterday, hour: 1),
+        start_datetime: DateTime.new!(yesterday, ~T[10:00:00], "Etc/UTC"),
+        end_datetime: DateTime.new!(yesterday, ~T[11:00:00], "Etc/UTC"),
         is_remote: true,
         organization_id: user.member.organization_id
       })
