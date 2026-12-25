@@ -68,6 +68,31 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     end
   end
 
+  test "suggests transfers from 30 days before the issue date to 60 days after the due date" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account = bank_account_fixture!(admin)
+
+    # Issued on 2026-01-10 and due on 2026-01-24.
+    invoice =
+      Ash.load!(uploaded_cost_invoice!(admin), [:effective_amount, :transactions], scope: scope)
+
+    [_too_early, first, last, _too_late] =
+      for date <- [~D[2025-12-10], ~D[2025-12-11], ~D[2026-03-25], ~D[2026-03-26]] do
+        uploaded_invoice_payment!(admin, bank_account, %{booking_date: date, value_date: date}).id
+      end
+
+    suggested_ids = fn invoice ->
+      invoice
+      |> InvoiceMatching.get_potential_transactions_for_invoice(scope)
+      |> Enum.map(fn {transaction, _score} -> transaction.id end)
+      |> Enum.sort()
+    end
+
+    assert suggested_ids.(invoice) == Enum.sort([first, last])
+    assert suggested_ids.(%{invoice | due_date: nil}) == []
+  end
+
   defp uploaded_cost_invoice!(admin) do
     Ash.Seed.seed!(CostInvoice, %{
       seller: "Supplier Sp. z o.o.",
