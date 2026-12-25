@@ -110,7 +110,7 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert redirected_to(returned) == "/rejestracja/bank"
 
     {:ok, view, _html} = live(recycle(returned), "/rejestracja/bank")
-    assert_patch(view, "/rejestracja/plan", 2_000)
+    assert_patch(view, "/rejestracja/plan")
     assert {:ok, %{bank_state: :connected, last_step: :bank}} = Core.get_onboarding_draft(token)
   end
 

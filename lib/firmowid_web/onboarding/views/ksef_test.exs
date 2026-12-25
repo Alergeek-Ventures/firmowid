@@ -108,7 +108,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     {:ok, ksef, _html} = live(conn, "/rejestracja/ksef")
     answer(ksef, draft, %{ksef_state: :connected})
     assert render(ksef) =~ "stamp-press"
-    assert_patch(ksef, "/rejestracja/bank", 2_000)
+    assert_patch(ksef, "/rejestracja/bank")
   end
 
   test "while KSeF connects the steps give way to its progress, and the wrong file can be given up" do
@@ -342,7 +342,7 @@ defmodule FirmowidWeb.Onboarding.Views.KsefTest do
     end)
 
     for view <- [first, second], do: assert(render(view) =~ "stamp-press")
-    for view <- [first, second], do: assert_patch(view, "/rejestracja/bank", 2_000)
+    for view <- [first, second], do: assert_patch(view, "/rejestracja/bank")
   end
 
   test "the last screen of a company whose KSeF was connected in the steps does not send them to the settings for it" do
