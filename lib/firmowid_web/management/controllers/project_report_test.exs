@@ -52,10 +52,12 @@ defmodule FirmowidWeb.Management.Controllers.ProjectReportTest do
           "Kowalski",
           "Nowak",
           to_string(jan.email),
-          to_string(anna.email),
-          "137"
+          to_string(anna.email)
         ],
         do: refute(text =~ hidden, hidden)
+
+    # The hourly rate as a number of its own: the company's random NIP may contain these digits.
+    refute text =~ ~r/(?<!\d)137(?!\d)/
   end
 
   test "the PDF downloads for the company's admin; other roles and a foreign admin are refused",
