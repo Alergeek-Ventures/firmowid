@@ -13,6 +13,7 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
+  alias Firmowid.Timetracker.Session
   alias FirmowidWeb.HoursRecord.Components.Status, as: HoursRecordStatus
   alias FirmowidWeb.Timetracker.Utilities.Navigation
 
@@ -128,6 +129,28 @@ defmodule FirmowidWeb.HoursRecord.Views.IndexTest do
     render_hook(lv, "open-upload", %{})
 
     assert has_element?(lv, "#upload-form")
+  end
+
+  test "a finished month stays in progress while its last night's session runs", %{
+    conn: conn,
+    employee: employee,
+    project: project
+  } do
+    this_month = Date.beginning_of_month(LocalDate.today())
+    last_month = Date.shift(this_month, month: -1)
+
+    Ash.Seed.seed!(Session, %{
+      organization_id: employee.member.organization_id,
+      project_id: project.id,
+      member_id: employee.member.id,
+      title: "Night",
+      start_datetime: DateTime.shift(LocalDate.start_of(this_month), hour: -2)
+    })
+
+    {:ok, lv, _html} = live(conn, Navigation.hours_record_index_path(last_month))
+
+    assert has_element?(lv, "#hours-record-submission-card")
+    refute has_element?(lv, "#upload-form")
   end
 
   test "the current month points to last month until its record is sent", %{

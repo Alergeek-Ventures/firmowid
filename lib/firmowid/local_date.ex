@@ -18,9 +18,13 @@ defmodule Firmowid.LocalDate do
   @spec of(DateTime.t()) :: Date.t()
   def of(%DateTime{} = moment), do: moment |> DateTime.shift_zone!(@timezone) |> DateTime.to_date()
 
+  @doc "Returns the moment the date begins in Poland: midnight."
+  @spec start_of(Date.t()) :: DateTime.t()
+  def start_of(%Date{} = date), do: DateTime.new!(date, ~T[00:00:00], @timezone)
+
   @doc "Returns the moment the date ends in Poland: midnight of the next day."
   @spec end_of(Date.t()) :: DateTime.t()
-  def end_of(%Date{} = date), do: date |> Date.add(1) |> DateTime.new!(~T[00:00:00], @timezone)
+  def end_of(%Date{} = date), do: date |> Date.add(1) |> start_of()
 
   @doc "Returns the last working day before the date, skipping weekends and public holidays in Poland."
   @spec working_day_before(Date.t()) :: Date.t()

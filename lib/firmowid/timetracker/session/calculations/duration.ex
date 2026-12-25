@@ -17,11 +17,9 @@ defmodule Firmowid.Timetracker.Session.Calculations.Duration do
     expr(
       if is_nil(end_datetime) do
         fragment(
-          "GREATEST(0, LEAST(EXTRACT(EPOCH FROM (timezone('UTC', NOW()) - ?))::integer, ?, EXTRACT(EPOCH FROM (date_trunc('month', ?::timestamp) + interval '1 month' - interval '1 minute' - ?))::integer))",
+          "GREATEST(0, LEAST(EXTRACT(EPOCH FROM (timezone('UTC', NOW()) - ?))::integer, ?))",
           start_datetime,
-          ^max_running_seconds,
-          start_datetime,
-          start_datetime
+          ^max_running_seconds
         )
       else
         fragment("EXTRACT(EPOCH FROM (? - ?))::integer", end_datetime, start_datetime)

@@ -10,6 +10,7 @@ defmodule Firmowid.Timetracker.SessionTest do
   alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias Ecto.Adapters.SQL.Sandbox
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.Session
@@ -235,24 +236,7 @@ defmodule Firmowid.Timetracker.SessionTest do
           scope: scope
         )
 
-      organization_id = user.member.organization_id
-
-      blob =
-        Ash.Seed.seed!(Firmowid.Blobs.Blob, %{
-          blob_path: "/test/path/hours_record_#{System.unique_integer([:positive])}.pdf",
-          blob_checksum: "hr-checksum-#{System.unique_integer([:positive])}",
-          original_filename: "hours_record.pdf",
-          organization_id: organization_id
-        })
-
-      Ash.Seed.seed!(Firmowid.Timetracker.HoursRecord, %{
-        member_id: user.member.id,
-        blob_id: blob.id,
-        month: session.start_datetime.month,
-        year: session.start_datetime.year,
-        number_of_hours: 160,
-        organization_id: organization_id
-      })
+      seed_submitted_hours_record!(user, LocalDate.of(session.start_datetime))
 
       assert {:error, %Forbidden{}} =
                Session.update(session, %{title: "Renamed"}, scope: scope)
@@ -682,7 +666,7 @@ defmodule Firmowid.Timetracker.SessionTest do
       assert updated.end_datetime == DateTime.shift(start_datetime, hour: 12)
     end
 
-    test "clamps the cap to the end of the start month", %{
+    test "keeps the hours a timer ran into the next month", %{
       user: user,
       project: project,
       scope: scope
@@ -702,7 +686,7 @@ defmodule Firmowid.Timetracker.SessionTest do
 
       updated = Ash.reload!(session, scope: scope)
 
-      assert updated.end_datetime == ~U[2026-08-31 23:59:00Z]
+      assert updated.end_datetime == ~U[2026-09-01 08:00:00Z]
     end
 
     test "ends a session stored with seconds that began in the minute the previous one ended", %{
@@ -734,25 +718,6 @@ defmodule Firmowid.Timetracker.SessionTest do
 
       assert stopped.start_datetime == ~U[2025-02-12 13:43:37Z]
       assert stopped.end_datetime == ~U[2025-02-13 01:43:00Z]
-    end
-
-    test "ends a session stored with seconds in the last minute of its month at its start", %{
-      user: user,
-      project: project,
-      scope: scope
-    } do
-      running =
-        Ash.Seed.seed!(Session, %{
-          title: "Recorded before minute precision",
-          project_id: project.id,
-          member_id: user.member.id,
-          organization_id: scope.tenant,
-          start_datetime: ~U[2025-03-31 23:59:30Z]
-        })
-
-      AshOban.schedule_and_run_triggers({Session, :auto_stop})
-
-      assert Ash.reload!(running, scope: scope).end_datetime == ~U[2025-03-31 23:59:30Z]
     end
 
     test "no-ops when session is already stopped", %{project: project, scope: scope} do
@@ -795,27 +760,76 @@ defmodule Firmowid.Timetracker.SessionTest do
     end
   end
 
-  describe "same-month boundary" do
-    test "rejects a created session whose end falls in the next month", %{
-      user: user,
-      project: project,
-      scope: scope
-    } do
-      assert {:error, %Invalid{errors: [reason]}} =
-               Session.create(
-                 %{
-                   title: "Month straddle",
-                   project_id: project.id,
-                   member_id: user.member.id,
-                   start_datetime: ~U[2026-08-31 23:00:00Z],
-                   end_datetime: ~U[2026-09-01 01:00:00Z]
-                 },
-                 scope: scope
-               )
+  # Poland is an hour ahead of UTC on 1 December and two on 1 September.
+  for first_day <- [~D[2026-12-01], ~D[2026-09-01]] do
+    describe "the night into #{first_day} in Poland" do
+      setup %{user: user, project: project, scope: scope} do
+        midnight = LocalDate.start_of(unquote(Macro.escape(first_day)))
 
-      assert reason.field == :end_datetime
+        create = fn from_minutes, to_minutes ->
+          Session.create(
+            %{
+              title: "Night",
+              project_id: project.id,
+              member_id: user.member.id,
+              start_datetime: DateTime.shift(midnight, minute: from_minutes),
+              end_datetime: DateTime.shift(midnight, minute: to_minutes)
+            },
+            scope: scope
+          )
+        end
+
+        %{create: create, midnight: midnight, this_month: unquote(Macro.escape(first_day))}
+      end
+
+      test "a session counts whole towards the month it started in", %{
+        user: user,
+        scope: scope,
+        create: create,
+        this_month: this_month
+      } do
+        last_month = Date.shift(this_month, month: -1)
+
+        # 22:00-00:10, then 00:10-3:00.
+        assert {:ok, _evening} = create.(-120, 10)
+        assert {:ok, _after_midnight} = create.(10, 180)
+
+        assert Session.month_duration!(last_month, scope: scope) == 130 * 60
+        assert Session.month_duration!(this_month, scope: scope) == 170 * 60
+
+        assert %{member_id: user.member.id}
+               |> Timetracker.months_with_sessions(scope)
+               |> Enum.map(&NaiveDateTime.to_date/1) == [this_month, last_month]
+      end
+
+      test "last month's submitted hours record locks only what started before midnight", %{
+        user: user,
+        scope: scope,
+        create: create,
+        midnight: midnight,
+        this_month: this_month
+      } do
+        {:ok, evening} = create.(-120, 10)
+        seed_submitted_hours_record!(user, Date.shift(this_month, month: -1))
+
+        assert {:ok, after_midnight} = create.(10, 180)
+        assert %{lockdown: true} = Ash.load!(evening, :lockdown, scope: scope)
+        assert %{lockdown: false} = Ash.load!(after_midnight, :lockdown, scope: scope)
+
+        assert {:error, %Forbidden{}} = create.(-180, -150)
+
+        # Nor can the new month's session move back before midnight.
+        assert {:error, %Forbidden{}} =
+                 Session.update(
+                   after_midnight,
+                   %{start_datetime: DateTime.shift(midnight, minute: -5)},
+                   scope: scope
+                 )
+      end
     end
+  end
 
+  describe "duration limit" do
     test "rejects a session longer than 24 hours", %{user: user, project: project, scope: scope} do
       assert {:error, %Invalid{errors: [reason]}} =
                Session.create(
@@ -831,5 +845,26 @@ defmodule Firmowid.Timetracker.SessionTest do
 
       assert reason.field == :end_datetime
     end
+  end
+
+  defp seed_submitted_hours_record!(user, date) do
+    organization_id = user.member.organization_id
+
+    blob =
+      Ash.Seed.seed!(Firmowid.Blobs.Blob, %{
+        blob_path: "/test/path/hours_record_#{System.unique_integer([:positive])}.pdf",
+        blob_checksum: "hr-checksum-#{System.unique_integer([:positive])}",
+        original_filename: "hours_record.pdf",
+        organization_id: organization_id
+      })
+
+    Ash.Seed.seed!(Firmowid.Timetracker.HoursRecord, %{
+      member_id: user.member.id,
+      blob_id: blob.id,
+      month: date.month,
+      year: date.year,
+      number_of_hours: 160,
+      organization_id: organization_id
+    })
   end
 end

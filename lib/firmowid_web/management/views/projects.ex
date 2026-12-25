@@ -12,11 +12,8 @@ defmodule FirmowidWeb.Management.Views.Projects do
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.Project
-  alias Firmowid.Timetracker.Session
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
-
-  require Ash.Query
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
 
@@ -90,19 +87,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
     search_args = if search in [nil, ""], do: %{}, else: %{search: search}
     args = Map.merge(filter_args, search_args)
 
-    month = date.month
-    year = date.year
-
-    duration_filter =
-      if all_time? do
-        Ash.Query.new(Session)
-      else
-        Ash.Query.filter(
-          Session,
-          fragment("extract(month from ?) = ?", start_datetime, ^month) and
-            fragment("extract(year from ?) = ?", start_datetime, ^year)
-        )
-      end
+    session_filters = if all_time?, do: %{}, else: %{month: date.month, year: date.year}
 
     default_sort = if search in [nil, ""], do: [name: :asc], else: []
 
@@ -112,7 +97,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
       |> Ash.Query.aggregate(:duration, :sum, :sessions,
         field: :duration,
         default: 0,
-        query: duration_filter
+        query: Timetracker.query_to_list_sessions(session_filters, scope: scope)
       )
       |> Ash.Query.load(counterparty: [:display_label])
       |> Ash.Query.sort(default_sort)

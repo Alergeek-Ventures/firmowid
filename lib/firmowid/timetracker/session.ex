@@ -4,8 +4,9 @@ defmodule Firmowid.Timetracker.Session do
   A member's work on a project from `start_datetime` to `end_datetime`; a
   session without an end is running.
 
-  Boundaries are stored at minute precision and a session stays within one
-  calendar month. A running session is ended after 12 hours by the
+  Boundaries are stored at minute precision. A session belongs whole to the day
+  and month in Poland on which it started, also when it ends in the next month
+  (`month_start`). A running session is ended after 12 hours by the
   `:auto_stop` trigger. A database trigger and an exclusion constraint reject
   overlapping sessions of a member. Sessions in a month whose hours record was
   submitted are locked (`lockdown`). Scoped by `organization_id` (attribute
@@ -33,7 +34,7 @@ defmodule Firmowid.Timetracker.Session do
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session.Calculations
   alias Firmowid.Timetracker.Validations.ProjectAccess
-  alias Firmowid.Timetracker.Validations.SessionMonthBoundaries
+  alias Firmowid.Timetracker.Validations.SessionDurationLimit
 
   require Resource
 
@@ -96,6 +97,7 @@ defmodule Firmowid.Timetracker.Session do
     read :list do
       description """
       Flexible session listing with optional filters.
+      month and year select the sessions that started in that month in Poland.
       started_from is inclusive and started_to is exclusive; omitted bounds
       leave the session start time unrestricted.
       Sorting, loading (duration, lockdown, month_start, week_start), and
@@ -122,8 +124,8 @@ defmodule Firmowid.Timetracker.Session do
       prepare build(
                 filter:
                   expr(
-                    fragment("extract(month from ?) = ?", start_datetime, ^arg(:month)) and
-                      fragment("extract(year from ?) = ?", start_datetime, ^arg(:year))
+                    fragment("extract(month from ?) = ?", month_start, ^arg(:month)) and
+                      fragment("extract(year from ?) = ?", month_start, ^arg(:year))
                   )
               ) do
         where [present(:month), present(:year)]
@@ -289,8 +291,7 @@ defmodule Firmowid.Timetracker.Session do
     update :auto_stop do
       description """
       End a session left running past the maximum running time, run by the
-      `:auto_stop` trigger. The clamp caps it at the maximum running time or the
-      end of its start month, whichever comes first.
+      `:auto_stop` trigger. The clamp caps it at the maximum running time.
       """
 
       accept []
@@ -375,7 +376,7 @@ defmodule Firmowid.Timetracker.Session do
     end
 
     action :month_duration, :integer do
-      description "Total session seconds in the acting member's month, including the capped running session. Uses the same UTC month and duration as Time tracking."
+      description "Total session seconds in the acting member's month, including the capped running session. Uses the same Polish month and duration as Time tracking."
       argument :date, :date, allow_nil?: false
 
       run fn input, context ->
@@ -506,7 +507,7 @@ defmodule Firmowid.Timetracker.Session do
       where: [present(:end_datetime)],
       message: "must be before end datetime"
 
-    validate {SessionMonthBoundaries, []}, on: [:create, :update]
+    validate {SessionDurationLimit, []}, on: [:create, :update]
 
     validate {ProjectAccess, []},
       on: [:create, :update],
@@ -554,8 +555,8 @@ defmodule Firmowid.Timetracker.Session do
       filter expr(
                submission_status == :submitted and member_id == parent(member_id) and
                  organization_id == parent(organization_id) and
-                 month == fragment("EXTRACT(MONTH FROM ?)::integer", parent(start_datetime)) and
-                 year == fragment("EXTRACT(YEAR FROM ?)::integer", parent(start_datetime))
+                 month == fragment("EXTRACT(MONTH FROM ?)::integer", parent(month_start)) and
+                 year == fragment("EXTRACT(YEAR FROM ?)::integer", parent(month_start))
              )
     end
   end
@@ -567,8 +568,13 @@ defmodule Firmowid.Timetracker.Session do
 
     calculate :month_start,
               :naive_datetime,
-              expr(fragment("date_trunc('month', ?)", start_datetime)) do
-      description "First day of the month this session belongs to (truncated start_datetime)."
+              expr(
+                fragment(
+                  "date_trunc('month', timezone('Europe/Warsaw', timezone('UTC', ?)))",
+                  start_datetime
+                )
+              ) do
+      description "First day of the month this session belongs to: the month in Poland when it started."
     end
 
     calculate :week_start,

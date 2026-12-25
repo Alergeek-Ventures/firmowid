@@ -28,6 +28,7 @@ defmodule Firmowid.Analysis do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker
@@ -450,13 +451,13 @@ defmodule Firmowid.Analysis do
   def project_seconds_by_month(year, scope) do
     seconds =
       %{
-        started_from: DateTime.new!(Date.new!(year, 1, 1), ~T[00:00:00]),
-        started_to: DateTime.new!(Date.new!(year + 1, 1, 1), ~T[00:00:00])
+        started_from: LocalDate.start_of(Date.new!(year, 1, 1)),
+        started_to: LocalDate.start_of(Date.new!(year + 1, 1, 1))
       }
       |> Timetracker.list_sessions!(load: [:duration], scope: analysis_scope(scope))
       |> Enum.reject(&(is_nil(&1.project_id) or &1.duration <= 0))
       |> Enum.group_by(
-        &{Date.beginning_of_month(DateTime.to_date(&1.start_datetime)), &1.project_id},
+        &{Date.beginning_of_month(LocalDate.of(&1.start_datetime)), &1.project_id},
         & &1.duration
       )
 
@@ -1033,7 +1034,7 @@ defmodule Firmowid.Analysis do
         )
       end)
       |> Enum.reject(&(is_nil(&1.project_id) or &1.duration <= 0))
-      |> Enum.group_by(&{&1.member.user_id, Date.beginning_of_month(DateTime.to_date(&1.start_datetime))})
+      |> Enum.group_by(&{&1.member.user_id, Date.beginning_of_month(LocalDate.of(&1.start_datetime))})
       |> Map.new(fn {salary, sessions} ->
         {salary,
          sessions

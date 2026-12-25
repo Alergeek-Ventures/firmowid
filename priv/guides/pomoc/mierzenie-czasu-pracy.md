@@ -68,7 +68,7 @@ To okno pojawia się przy dodawaniu nowego wpisu. Gdy zmieniasz godziny istniej�
 
 ## Sesja przez północ
 
-Praca zaczęta wieczorem i skończona po północy to jedna sesja, przypisana do dnia, w którym się zaczęła. W trybie ręcznym wystarczy wpisać godzinę „do” wcześniejszą niż „od”, a koniec trafi na następny dzień.
+Praca zaczęta wieczorem i skończona po północy to jedna sesja, przypisana w całości do dnia, w którym się zaczęła. Tak samo jest na przełomie miesiąca: sesja od 22:00 ostatniego dnia listopada do 3:00 rano liczy się cała do listopada. Sesja włączona już po północy należy do nowego dnia i nowego miesiąca. W trybie ręcznym wystarczy wpisać godzinę „do” wcześniejszą niż „od”, a koniec trafi na następny dzień.
 
 W oknie edycji taka sesja ma osobny wiersz dla początku i dla końca. Ikona kosza przy niej skraca sesję do jednego dnia: po potwierdzeniu czas po północy znika, a koniec ustawia się na 23:59.
 
@@ -78,11 +78,11 @@ W oknie edycji taka sesja ma osobny wiersz dla początku i dla końca. Ikona kos
 | --------------------------- | ---------------------------------------------------------------------------- |
 | Zapomniany licznik          | zatrzymuje się sam po 12 godzinach                                           |
 | Wpis ręczny                 | najwyżej 24 godziny                                                          |
-| Przełom miesiąca            | sesja musi zacząć się i skończyć w tym samym miesiącu                        |
+| Przełom miesiąca            | o miesiącu sesji decyduje jej początek                                       |
 | Dokładność                  | do minuty                                                                    |
 | Miesiąc z wysłaną ewidencją | bez dodawania, zmiany i usuwania sesji; trwającą sesję nadal można zatrzymać |
 
-Granica miesiąca liczona jest w czasie uniwersalnym (UTC). Sesję z pierwszych godzin nocy pierwszego dnia miesiąca program może więc zaliczyć do miesiąca poprzedniego.
+Miesiąc zmienia się o północy czasu polskiego.
 
 ## Czego tu nie ma
 

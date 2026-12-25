@@ -139,8 +139,8 @@ defmodule Firmowid.Timetracker do
           "e.g. to fill in a forgotten morning. A running session keeps going untouched; do not stop, edit or restart it. " <>
           "Pass ISO 8601 times with an offset (2026-11-04T08:00:00+01:00 or ...Z); times without one are read as UTC. " <>
           "Times are stored at minute precision. Each session needs a title and a project_id from list_projects, " <>
-          "must not end before it starts, stay within one calendar month, last at most 24 hours and must not overlap " <>
-          "any other session, including the running one from its start onwards. Months with a submitted hours record are locked. " <>
+          "must not end before it starts, last at most 24 hours and must not overlap any other session, including the " <>
+          "running one from its start onwards. A session past midnight stays whole on its start day and month. Months with a submitted hours record are locked. " <>
           "All sessions are added or none; an error names the failing item as sessions.<index>."
 
     tool :mark_workplace, DayWorkplace, :mark,
@@ -219,7 +219,8 @@ defmodule Firmowid.Timetracker do
                     "duration is in seconds from start to end, and for a running session (end_datetime nil) it is " <>
                     "the elapsed time so far. member_id joins to list_members and project_id to " <>
                     "list_company_projects. Pass member_id, project_id, month and year, running_only, or " <>
-                    "started_from and started_to to narrow; started_to is exclusive."
+                    "started_from and started_to to narrow; started_to is exclusive. month and year mean the month in " <>
+                    "Poland when the session started."
 
       select [
         :id,

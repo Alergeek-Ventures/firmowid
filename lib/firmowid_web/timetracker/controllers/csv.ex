@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Timetracker.Controllers.Csv do
 
   alias Firmowid.Core
   alias Firmowid.Invoicing.Services.MonthDownloadEntries
+  alias Firmowid.LocalDate
   alias Firmowid.Payroll
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker
@@ -132,7 +133,7 @@ defmodule FirmowidWeb.Timetracker.Controllers.Csv do
     |> Enum.map(fn session ->
       %{
         user: session.member.name || (session.member.user && session.member.user.email) || "",
-        date: session.start_datetime |> DateTime.to_date() |> Date.to_iso8601(),
+        date: session.start_datetime |> LocalDate.of() |> Date.to_iso8601(),
         duration: TimeFormatter.format_duration(session.duration || 0),
         title: session.title
       }

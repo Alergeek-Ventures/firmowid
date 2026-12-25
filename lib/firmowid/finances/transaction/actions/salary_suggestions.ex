@@ -15,6 +15,7 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
   alias Firmowid.Finances
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.PersonName
+  alias Firmowid.LocalDate
   alias Firmowid.Payroll
   alias Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates
   alias Firmowid.Scope
@@ -178,8 +179,8 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
       |> Date.shift(month: -@lookback_months)
 
     %{
-      started_from: DateTime.new!(first_month, ~T[00:00:00], "Etc/UTC"),
-      started_to: DateTime.new!(next_month, ~T[00:00:00], "Etc/UTC"),
+      started_from: LocalDate.start_of(first_month),
+      started_to: LocalDate.start_of(next_month),
       member_id: member_id
     }
     |> Timetracker.months_with_sessions(scope)
