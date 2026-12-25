@@ -25,6 +25,9 @@ permissions:
 jobs:
   prepare:
     name: Export Accent PO catalog
+    # The job takes 38 s at the median. On 2026-11-27 seven runs spent half an hour entering a
+    # cold devenv and passed after 30 to 31 minutes.
+    timeout-minutes: 45
     runs-on: linux-secure-small-x64
     permissions:
       contents: read
