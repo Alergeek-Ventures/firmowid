@@ -10,8 +10,11 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   alias Firmowid.Invoicing.SellerAccount
   alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Core.Toast
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
+
+  require Ash.Query
 
   @detail_loads [
     :invoice_source,
@@ -62,6 +65,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
           :account_change,
           [cost_invoice] |> SellerAccount.changes(scope) |> Map.get(cost_invoice.id)
         )
+        |> assign(:next_cost_toast, nil)
         |> assign(:current_user, current_user)
         |> assign(:return_to, return_to)
         |> assign(:open_document, Navigation.invoice_document_id(params))
@@ -106,7 +110,13 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     scope = socket.assigns.ash_scope
     Invoicing.toggle_cost_invoice_skip!(socket.assigns.invoice, scope: scope)
     invoice = CostInvoice.by_id!(socket.assigns.invoice.id, load: @detail_loads, scope: scope)
-    {:noreply, assign(socket, :invoice, invoice)}
+    socket = assign(socket, :invoice, invoice)
+
+    if invoice.skip_invoicing do
+      {:noreply, offer_next_cost(socket, :info, gettext("Invoice skipped"))}
+    else
+      {:noreply, withdraw_next_cost(socket)}
+    end
   end
 
   @impl true
@@ -143,7 +153,8 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         {:noreply,
          socket
          |> assign(:invoice, invoice)
-         |> assign(:potential_transactions, potential_transactions)}
+         |> assign(:potential_transactions, potential_transactions)
+         |> offer_next_cost(:success, gettext("Payment matched."))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link the transaction."))}
@@ -171,7 +182,8 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         {:noreply,
          socket
          |> assign(:invoice, invoice)
-         |> assign(:potential_transactions, potential_transactions)}
+         |> assign(:potential_transactions, potential_transactions)
+         |> withdraw_next_cost()}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not unlink the transaction."))}
@@ -200,5 +212,58 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   def handle_info(event, socket) do
     _ = event
     {:noreply, socket}
+  end
+
+  # A settled invoice ends one step of going through the costs: the toast leads to the next one.
+  # After the last cost there is nowhere to lead, so no toast shows.
+  defp offer_next_cost(socket, kind, message) do
+    case next_unmatched(socket.assigns.invoice, socket.assigns.ash_scope) do
+      nil ->
+        socket
+
+      next ->
+        path = Navigation.cost_invoice_show_path(next, socket.assigns.return_to)
+
+        toast =
+          LiveToast.send_toast(kind, message,
+            duration: 20_000,
+            action: fn assigns ->
+              assigns = assign(assigns, :path, path)
+
+              ~H"""
+              <Toast.view_action navigate={@path} label={gettext("Next cost")} />
+              <Toast.close_button on_click={LiveToast.dismiss()} />
+              """
+            end
+          )
+
+        assign(socket, :next_cost_toast, toast)
+    end
+  end
+
+  # The invoice is open again, so its toast no longer tells the truth.
+  defp withdraw_next_cost(%{assigns: %{next_cost_toast: nil}} = socket), do: socket
+
+  defp withdraw_next_cost(socket) do
+    LiveToast.dismiss_toast(socket.assigns.next_cost_toast)
+    assign(socket, :next_cost_toast, nil)
+  end
+
+  # The unmatched cost that follows this one in the invoice list, which puts newer costs first
+  # and orders one day by id. The list has no undated costs, so they neither lead on nor are led to.
+  # Costs that history reconciliation may still settle are left out.
+  defp next_unmatched(%CostInvoice{issue_date: nil}, _scope), do: nil
+
+  defp next_unmatched(%CostInvoice{id: id, issue_date: date}, scope) do
+    later_in_list =
+      Ash.Query.filter(
+        CostInvoice,
+        awaiting_history_reconciliation == false and
+          (issue_date < ^date or (issue_date == ^date and id > ^id))
+      )
+
+    %{reconciliation: :pending, listing_sort: :newest, limit: 1}
+    |> Invoicing.list_cost_invoices!(query: later_in_list, scope: scope)
+    |> List.first()
   end
 end

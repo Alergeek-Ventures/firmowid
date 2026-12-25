@@ -138,6 +138,36 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     assert html =~ ~s(href="#{transaction_return_to}")
   end
 
+  test "a settled cost offers the next older unmatched one and keeps the way back to the list", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    _newest = cost_invoice_fixture!(admin, %{issue_date: ~D[2026-01-20]})
+    middle = cost_invoice_fixture!(admin, %{issue_date: ~D[2026-01-15]})
+    _skipped = cost_invoice_fixture!(admin, %{issue_date: ~D[2026-01-12], skip_invoicing: true})
+    oldest = cost_invoice_fixture!(admin, %{issue_date: ~D[2026-01-10]})
+    matching_transaction_fixture!(admin, middle)
+    conn = log_in_user(conn, admin)
+    return_to = Navigation.return_to_path("/fakturowanie?miesiac=2026-01-15&filtr=faktury")
+
+    {:ok, view, _html} = live(conn, Navigation.cost_invoice_show_path(middle, return_to))
+
+    refute has_element?(view, "#toast-group a")
+
+    view |> element("button[phx-click='connect']") |> render_click()
+
+    {:ok, oldest_view, _html} =
+      view
+      |> element("#toast-group a")
+      |> render_click()
+      |> follow_redirect(conn, Navigation.cost_invoice_show_path(oldest, return_to))
+
+    oldest_view |> element("button[phx-click='toggle-invoicing']") |> render_click()
+
+    assert has_element?(oldest_view, "[data-state='skipped']")
+    refute has_element?(oldest_view, "#toast-group a")
+  end
+
   test "renders an editable internal note and saves changes", %{conn: conn} do
     admin = admin_fixture()
     invoice = cost_invoice_fixture!(admin)

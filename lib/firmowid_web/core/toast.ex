@@ -91,19 +91,34 @@ defmodule FirmowidWeb.Core.Toast do
       <p class="text-sm in-data-invoice-screen:leading-[1.35]">{@body}</p>
     </div>
     {@action && @action.(assigns)}
-    <.button
+    <.close_button
       :if={!@action}
-      type="button"
-      variant="unstyled"
-      data-part="close"
-      aria-label={gettext("Close")}
-      phx-click={
+      on_click={
         if @flash?,
           do:
             JS.dispatch("flash-leave", to: "##{@id}")
             |> JS.push("lv:clear-flash", value: %{key: @kind}),
           else: LiveToast.dismiss()
       }
+    />
+    """
+  end
+
+  @doc """
+  The cross that closes a toast. `toast_content/1` renders it when there is no
+  action; a toast that stays long renders it after its action.
+  """
+  attr :on_click, JS, required: true, doc: "`LiveToast.dismiss()`, unless the toast is a flash"
+
+  @spec close_button(map()) :: Rendered.t()
+  def close_button(assigns) do
+    ~H"""
+    <.button
+      type="button"
+      variant="unstyled"
+      data-part="close"
+      aria-label={gettext("Close")}
+      phx-click={@on_click}
       class="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm"
     >
       <Lucideicons.x class="size-4" aria-hidden="true" />
@@ -148,16 +163,20 @@ defmodule FirmowidWeb.Core.Toast do
   end
 
   @doc """
-  The action of a toast that points to what it reports: "View" with a chevron,
-  as Figma's small text link.
+  The action of a toast that leads to another page: a link with a chevron, as
+  Figma's small text link. It says "View" when it opens what the toast reports.
   """
   attr :navigate, :string, required: true
+
+  attr :label, :string,
+    default: nil,
+    doc: "for a link that leads elsewhere, such as the next step"
 
   @spec view_action(map()) :: Rendered.t()
   def view_action(assigns) do
     ~H"""
     <.link kind="text" size="small" navigate={@navigate} class="shrink-0">
-      {gettext("View")}<Lucideicons.chevron_right aria-hidden="true" />
+      {@label || gettext("View")}<Lucideicons.chevron_right aria-hidden="true" />
     </.link>
     """
   end
