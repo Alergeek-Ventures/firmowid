@@ -1019,16 +1019,22 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     <div class="flex w-full flex-col divide-y divide-grey-200 overflow-hidden rounded border border-grey-200 bg-white text-sm">
       <div class="flex items-center justify-between gap-4 px-4 py-3">
         <span class="text-grey-700">{gettext("Status")}</span>
-        <%= if @ksef_auth_status == :refreshing do %>
-          <span class="inline-flex items-center gap-1.5 font-medium text-grey-700">
-            {gettext("KSeF certificate is being renewed")}
-            <span class="size-4 shrink-0 rounded-full border-2 border-grey-200 border-t-moss-700 motion-safe:animate-spin"></span>
-          </span>
-        <% else %>
-          <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
-            {gettext("Connected to KSeF")}
-            <Lucideicons.circle_check class="size-4" aria-hidden="true" />
-          </span>
+        <%= cond do %>
+          <% @ksef_auth_status == :refreshing -> %>
+            <span class="inline-flex items-center gap-1.5 font-medium text-grey-700">
+              {gettext("KSeF certificate is being renewed")}
+              <span class="size-4 shrink-0 rounded-full border-2 border-grey-200 border-t-moss-700 motion-safe:animate-spin"></span>
+            </span>
+          <% Connection.expired?(@ksef_credential) -> %>
+            <span class="inline-flex items-center gap-1.5 font-medium text-brick-700">
+              {gettext("The access has expired")}
+              <Lucideicons.circle_x class="size-4" aria-hidden="true" />
+            </span>
+          <% true -> %>
+            <span class="inline-flex items-center gap-1.5 font-medium text-moss-700">
+              {gettext("Connected to KSeF")}
+              <Lucideicons.circle_check class="size-4" aria-hidden="true" />
+            </span>
         <% end %>
       </div>
       <div class="flex items-center justify-between gap-4 px-4 py-3">

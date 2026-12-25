@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Ksef.Credential
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
@@ -231,6 +232,29 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
              &String.starts_with?(&1, "missing-invoice-")
            ) ==
              ["missing-invoice-#{late.id}"]
+  end
+
+  test "the end of a KSeF token shows 30 days ahead, as only a certificate renews itself" do
+    {scope, organization, _account} = company!()
+    # The connection status reads the real clock, so the token ends in the future.
+    expires_on = Date.add(Date.utc_today(), 60)
+    id = "ksef-expires-#{expires_on}"
+
+    credential =
+      Ash.Seed.seed!(Credential, %{
+        organization_id: scope.tenant,
+        status: :working,
+        auth_type: :token,
+        expires_on: expires_on
+      })
+
+    refute item(scope, organization, Date.add(expires_on, -31), id)
+
+    assert %{section: :month, due_on: ^expires_on} =
+             item(scope, organization, Date.add(expires_on, -30), id)
+
+    Ash.Seed.update!(credential, %{auth_type: :certificate})
+    refute item(scope, organization, Date.add(expires_on, -30), id)
   end
 
   defp company! do

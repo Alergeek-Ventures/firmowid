@@ -80,6 +80,15 @@ defmodule FirmowidUI.Ksef.Connection do
     |> assign(:ksef_offline_certificate, nil)
   end
 
+  @doc """
+  Whether the connected credential's access has ended. The organization still holds the
+  credential, so it has to disconnect it before connecting again.
+  """
+  @spec expired?(%{expires_on: Date.t() | nil} | nil) :: boolean()
+  def expired?(%{expires_on: %Date{} = expires_on}), do: Date.before?(expires_on, Date.utc_today())
+
+  def expired?(_credential), do: false
+
   @doc "Handles an existing KSeF setup event with an explicit, authorized scope."
   @spec handle_event(String.t(), map(), Socket.t(), Scope.t()) :: {:noreply, Socket.t()}
   def handle_event(event, params, socket, scope) do
@@ -340,13 +349,8 @@ defmodule FirmowidUI.Ksef.Connection do
            authorize?: true,
            query: [select: [:auth_type, :expires_on]]
          ) do
-      nil ->
-        nil
-
-      credential ->
-        if credential.expires_on && Date.before?(credential.expires_on, Date.utc_today()),
-          do: nil,
-          else: Map.take(credential, [:auth_type, :expires_on])
+      nil -> nil
+      credential -> Map.take(credential, [:auth_type, :expires_on])
     end
   end
 
