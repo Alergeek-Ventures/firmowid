@@ -69,7 +69,8 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
                 {last_active_on(app)}
               </span>
             </span>
-            <%!-- TODO(design-review): now the switch stands before "Disconnect", on phones on its own
+            <%!-- Not replayed on reconnect: a page left open would save its old value again.
+            TODO(design-review): now the switch stands before "Disconnect", on phones on its own
             last line; alternative: a menu of the row with both. --%>
             <.form
               :let={form}
@@ -77,6 +78,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
               for={%{"read_only" => app.consent.read_only}}
               id={"connected-app-#{app.consent.id}-access"}
               phx-change="set_app_read_only"
+              phx-auto-recover="ignore"
               class="order-last flex basis-full @xl:order-0 @xl:basis-auto"
             >
               <input type="hidden" name="consent_id" value={app.consent.id} />
