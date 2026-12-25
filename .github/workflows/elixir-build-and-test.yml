@@ -121,6 +121,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+      # To read the query counts another run recorded for the base commit.
+      actions: read
 
     env:
       MIX_ENV: test
@@ -213,9 +215,51 @@ jobs:
       - name: Run tests with LCOV coverage report
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) && !inputs.content-only }}
         id: tests
+        env:
+          # Firmowid.Test.Support.QueryCounter writes one line per test: the queries it issued.
+          QUERY_COUNTS_FILE: ${{ runner.temp }}/query-counts/query-counts.jsonl
         run: |
           set -o pipefail
+          mkdir -p "$RUNNER_TEMP/query-counts"
           mix coveralls.lcov 2>&1 | tee coveralls.log
+
+      # The merge queue's run of a commit is the record for that commit on main; a pull request
+      # compares itself with the record of the commit it branched from.
+      - name: Upload query counts
+        if: ${{ always() && steps.tests.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: query-counts-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/query-counts/query-counts.jsonl
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+      # Reports and never fails the job: a page that issues more queries than on main for a test
+      # that did not change, and a statement repeated per row.
+      - name: Compare query counts with the base commit
+        if: ${{ github.event_name == 'pull_request' && steps.tests.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/query-counts"
+          gh api "repos/$GITHUB_REPOSITORY/compare/$BASE_SHA...$HEAD_SHA" > "$work/compare.json"
+          merge_base=$(jq -r '.merge_base_commit.sha' "$work/compare.json")
+          jq -r '.files[].filename' "$work/compare.json" > "$work/changed-files.txt"
+          url=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=query-counts-$merge_base&per_page=1" --jq '.artifacts[0].archive_download_url // empty')
+          if [ -z "$url" ]; then
+            echo "No query counts recorded for the base commit $merge_base; nothing to compare." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api "$url" > "$work/base.zip"
+          unzip -o -q "$work/base.zip" -d "$work/base"
+          python3 scripts/ci-query-gate.py --base "$work/base/query-counts.jsonl" --head "$work/query-counts.jsonl" \
+            --changed-files "$work/changed-files.txt" --report "$work/report.md" || true
+          cat "$work/report.md" >> "$GITHUB_STEP_SUMMARY"
 
       # Guides and landing pages compile into the FirmowidWeb.Landing modules, which the
       # landing tests render.

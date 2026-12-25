@@ -12,4 +12,6 @@
 # 64 on a 32-thread CI runner, and cases waiting longer than the 15 s checkout limit failed in setup.
 ExUnit.configure(exclude: [:external], assert_receive_timeout: 2_000, max_cases: 16)
 ExUnit.start()
+# Writes each test's query counts to the file QUERY_COUNTS_FILE names; does nothing when it is unset.
+Firmowid.Test.Support.QueryCounter.start()
 Ecto.Adapters.SQL.Sandbox.mode(Firmowid.Repo, :manual)
