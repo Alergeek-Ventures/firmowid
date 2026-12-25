@@ -763,18 +763,25 @@ defmodule Firmowid.Core do
   end
 
   @doc """
-  Whether the person set the app calling with `client_id` in the organization to read only.
+  Whether the person set the connection of an access token to read only, by the token's
+  `tenant` and `client_id` claims.
 
-  A token names its app by the client's id or by the URL of its metadata document, and one
-  issued before the company was chosen on the consent screen belongs to a consent without a
-  company.
+  A token without a tenant belongs to the consent without a company. It names its app by the
+  URL of the client's metadata document or by the client's id, as the app wrote it: the token
+  endpoint finds the client by an id in any letter case.
   """
-  @spec read_only_connection?(User.t(), Ash.UUID.t(), String.t()) :: boolean()
+  @spec read_only_connection?(User.t(), Ash.UUID.t() | nil, String.t()) :: boolean()
   def read_only_connection?(%User{} = user, organization_id, client_id) do
+    client_id =
+      case Ash.Type.cast_input(Ash.Type.UUIDv7, client_id) do
+        {:ok, id} -> id
+        _url -> client_id
+      end
+
     user
     |> list_connected_apps()
     |> Enum.any?(fn %{consent: consent, client: client} ->
-      consent.read_only and consent.organization_id in [organization_id, nil] and
+      consent.read_only and consent.organization_id == organization_id and
         client_id in [consent.client_id, client && client.cimd_url]
     end)
   end

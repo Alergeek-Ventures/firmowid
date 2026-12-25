@@ -35,7 +35,7 @@ defmodule FirmowidMcp.Router do
   @doc "Preserves native protocol validation/envelopes and decorates successful presentations."
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, opts) do
-    client_id = get_in(conn.assigns, [:oauth_claims, "client_id"])
+    claims = conn.assigns[:oauth_claims]
 
     context =
       (Ash.PlugHelpers.get_context(conn) || %{})
@@ -46,9 +46,9 @@ defmodule FirmowidMcp.Router do
         end
       )
       # The verified client app, for the analytics of its tool calls (FirmowidMcp.Telemetry).
-      |> Map.put(:mcp_client, ClientLogo.app(client_id))
+      |> Map.put(:mcp_client, ClientLogo.app(claims["client_id"]))
       # The connection the call belongs to, which the person may have set to read only.
-      |> Map.put(:oauth_client_id, client_id)
+      |> Map.put(:oauth_connection, {claims["tenant"], claims["client_id"]})
       # A session the member creates through an MCP tool call names this path in analytics.
       |> Map.put(:analytics_source, :mcp)
 
@@ -154,10 +154,8 @@ defmodule FirmowidMcp.Router do
       Widgets.for_tool(to_string(tool.name)) != nil
   end
 
-  defp read_only_connection?(%{actor: user, tenant: organization_id, context: %{oauth_client_id: client_id}})
-       when is_binary(client_id), do: Core.read_only_connection?(user, organization_id, client_id)
-
-  defp read_only_connection?(_context), do: false
+  defp read_only_connection?(%{actor: user, context: %{oauth_connection: {organization_id, client_id}}}),
+    do: Core.read_only_connection?(user, organization_id, client_id)
 
   @doc "Returns the app favicon as the server icon, read per request from the endpoint's runtime URL."
   @spec server_icons(keyword()) :: [map()]
