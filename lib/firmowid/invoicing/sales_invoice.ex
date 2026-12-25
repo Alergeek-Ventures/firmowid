@@ -716,7 +716,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.InheritItemMarkers
       change Changes.PrepareInvoiceItems
 
-      # An imported invoice's own rates stay unless the correction changes its reverse charge.
+      # Rates the invoice would not be issued with today stay unless its reverse charge changes.
       change {Changes.NormalizeReverseChargeVatRates, source: :argument, field: :sales_invoice_items} do
         where Validations.CorrectedRatesNormalized
       end
@@ -1210,7 +1210,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         allow_nil? false
         constraints min_length: 1
 
-        description "The invoice lines; `unit_price` is net, or gross on a VAT-exempt line (`vat_rate: \"zw\"`)."
+        description "The invoice lines; `unit_price` is net, or gross on a VAT-exempt line (`vat_rate: \"zw\"`). " <>
+                      "Leave `vat_rate` out for a company abroad that accounts for the VAT itself: its invoice then " <>
+                      "states the reverse charge."
       end
 
       argument :third_parties, {:array, Firmowid.Invoicing.Types.ThirdPartyInput} do
@@ -2083,9 +2085,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.PayOnIssue
       change Changes.PrepareInvoiceItems
 
-      change {Changes.NormalizeReverseChargeVatRates, source: :argument, field: :sales_invoice_items}
-
+      # Before the VAT rates, as it reads a draft's saved lines when the update gives none.
       change Changes.SetCurrencyRates
+
+      change {Changes.NormalizeReverseChargeVatRates, source: :argument, field: :sales_invoice_items}
     end
 
     pipeline :apply_invoice_body do

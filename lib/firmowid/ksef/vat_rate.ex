@@ -9,7 +9,7 @@ defmodule Firmowid.Ksef.VatRate do
 
   - Numeric: `23`, `22`, `8`, `7`, `5`, `4`, `3`
   - Zero rates: `0 KR` (domestic), `0 WDT` (EU goods), `0 EX` (export)
-  - Special: `zw` (exempt), `oo` (reverse charge)
+  - Special: `zw` (exempt), `oo` (domestic reverse charge)
   - Not subject: `np I` (outside Poland), `np II` (EU B2B services)
 
   ## Context-Aware Selection
@@ -20,7 +20,7 @@ defmodule Firmowid.Ksef.VatRate do
   - Polish buyers: dropdown with `23`, `8`, `5`, `zw`
   - EU B2B (has EU VAT ID): fixed `np II`
   - Non-EU: fixed `np I`
-  - Reverse charge: handled separately (auto `oo`)
+  - Reverse charge: handled separately, see `reverse_charge_rate/2`
   """
   alias Firmowid.Invoicing.CountryCodes
 
@@ -75,8 +75,8 @@ defmodule Firmowid.Ksef.VatRate do
   - `{:select, rates, default}` - show dropdown with rates, pre-select default
   - `{:fixed, rate}` - auto-select this rate, show as read-only
 
-  Note: Reverse charge (`oo`) is handled separately via `is_reverse_charge` flag,
-  not through this function.
+  Note: Reverse charge is handled separately via the `is_reverse_charge` flag, see
+  `reverse_charge_rate/2`.
 
   ## Examples
 
@@ -109,6 +109,32 @@ defmodule Firmowid.Ksef.VatRate do
       available_rates_non_eu(country)
     end
   end
+
+  @doc """
+  The rate of every line of a reverse-charge invoice.
+
+  `oo` marks only domestic reverse charge. A sale the buyer accounts for abroad takes the fixed
+  rate of the buyer, and the invoice states the reverse charge in its annotation (P_18).
+
+  ## Examples
+
+      iex> VatRate.reverse_charge_rate("DE", :eu_vat)
+      "np II"
+
+      iex> VatRate.reverse_charge_rate("PL", :nip)
+      "oo"
+  """
+  @spec reverse_charge_rate(String.t() | nil, atom()) :: String.t()
+  def reverse_charge_rate(country, id_type) do
+    case available_rates(country, id_type) do
+      {:fixed, rate} -> rate
+      {:select, _rates, _default} -> "oo"
+    end
+  end
+
+  @doc "Whether an invoice for a buyer with this kind of tax ID starts as a reverse-charge one."
+  @spec reverse_charge_by_default?(atom()) :: boolean()
+  def reverse_charge_by_default?(id_type), do: id_type in [:eu_vat, :other_id]
 
   @doc """
   The rate a new line for this buyer identity starts with, the one its rate select shows:

@@ -473,7 +473,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert updated_draft.currency == "EUR"
     assert updated_draft.is_reverse_charge == true
 
-    {:ok, _view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{updated_draft.id}&krok=2")
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{updated_draft.id}&krok=2")
+
+    # The items step shows the rate the invoice is issued with.
+    assert view |> element("select[name$='[vat_rate]']") |> render() =~ ~s(value="np II")
+    refute view |> element("select[name$='[vat_rate]']") |> render() =~ ~s(value="oo")
   end
 
   test "the buyer's address in another country goes on the invoice", %{conn: conn} do

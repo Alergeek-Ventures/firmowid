@@ -9,7 +9,9 @@ defmodule Firmowid.Invoicing.Changes.NormalizeReverseChargeVatRates do
   - **Argument mode** (for SalesInvoice) — reads/writes items as an action argument
     containing a list of maps for `manage_relationship`.
 
-  When `is_reverse_charge` is true, forces all item VAT rates to `"oo"`.
+  When `is_reverse_charge` is true, forces all item VAT rates to the one of reverse
+  charge for the buyer (`VatRate.reverse_charge_rate/2`): `"np II"` or `"np I"` for a
+  business abroad, `"oo"` for a domestic buyer.
   When switching from reverse charge back to normal, replaces `"oo"` rates
   with the appropriate fallback rate based on buyer context.
 
@@ -49,20 +51,21 @@ defmodule Firmowid.Invoicing.Changes.NormalizeReverseChargeVatRates do
 
   defp write_items(changeset, :attribute, field, items), do: Ash.Changeset.force_change_attribute(changeset, field, items)
 
-  defp target_rate(_changeset, true), do: "oo"
-
-  defp target_rate(changeset, _) do
-    buyer_country = Ash.Changeset.get_attribute(changeset, :buyer_country)
+  @doc "The rate every line takes under reverse charge, or without it a line marked `oo`."
+  @spec target_rate(Ash.Changeset.t(), boolean() | nil) :: String.t()
+  def target_rate(changeset, is_reverse_charge) do
+    buyer_country = Ash.Changeset.get_attribute(changeset, :buyer_country) || "PL"
     buyer_pesel = Ash.Changeset.get_attribute(changeset, :buyer_pesel)
     buyer_type = Ash.Changeset.get_attribute(changeset, :buyer_type)
     other_tax_id? = Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id)
 
-    buyer_id_type =
-      CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type, other_tax_id?)
+    if is_reverse_charge do
+      buyer_id_type =
+        CountryCodes.tax_id_type(buyer_country, buyer_pesel, buyer_type, other_tax_id?)
 
-    case VatRate.available_rates(buyer_country || "PL", buyer_id_type) do
-      {:fixed, rate} -> rate
-      {:select, _rates, default_rate} -> default_rate
+      VatRate.reverse_charge_rate(buyer_country, buyer_id_type)
+    else
+      VatRate.default_rate(buyer_country, buyer_pesel, buyer_type, other_tax_id?)
     end
   end
 
@@ -70,7 +73,7 @@ defmodule Firmowid.Invoicing.Changes.NormalizeReverseChargeVatRates do
     set_vat_rate(item, target_rate)
   end
 
-  defp normalize_item(item, false, target_rate) do
+  defp normalize_item(item, _is_reverse_charge, target_rate) do
     current_rate = get_vat_rate(item)
 
     if current_rate == "oo" do

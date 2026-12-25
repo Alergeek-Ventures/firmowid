@@ -268,7 +268,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   end
 
   @doc """
-  Builds a reverse charge (oo) invoice fixture for EU B2B.
+  Builds a reverse charge (np II) invoice fixture for EU B2B.
 
   Requires `org_id:` in opts.
   """
@@ -305,7 +305,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
         quantity: Decimal.new("40"),
         unit: "h",
         unit_price: Decimal.new("100.00"),
-        vat_rate: "oo"
+        vat_rate: "np II"
       }
     ])
 
@@ -368,9 +368,6 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   @doc """
   Builds an invoice fixture with a non-EU buyer (US) using NrID identification.
 
-  Uses `oo` (reverse charge) VAT rate to test the renderer's handling of the
-  combination, even though the correct business rate for US buyers is `np I`.
-
   Requires `org_id:` in opts.
   """
   @spec build_other_id_invoice(keyword()) :: map()
@@ -406,7 +403,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
         quantity: Decimal.new("1"),
         unit: "szt.",
         unit_price: Decimal.new("5000.00"),
-        vat_rate: "oo"
+        vat_rate: "np I"
       }
     ])
 
