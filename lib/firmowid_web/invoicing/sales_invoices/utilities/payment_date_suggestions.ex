@@ -9,11 +9,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions d
   @type suggestion_key ::
           :today
           | :end_of_previous_month
-          | :days_3
-          | :days_7
-          | :days_21
-          | :days_30
+          | {:days, 1..365}
           | :end_of_current_month
+
+  @due_date_terms ~w(days_3 days_7 days_14 days_21 days_30 end_of_current_month)
 
   @doc """
   Returns available sale date suggestions.
@@ -35,18 +34,38 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions d
   def parse_target(_), do: nil
 
   @doc """
-  Returns available due date suggestions.
+  Returns available due date suggestions. The term the client had last time (see
+  `payment_term/2`), when given, comes first and says so.
   """
-  @spec due_date_suggestions() :: [{String.t(), String.t()}]
-  def due_date_suggestions do
-    [
-      {"days_3", ngettext("%{count} day", "%{count} days", 3)},
-      {"days_7", ngettext("%{count} day", "%{count} days", 7)},
-      {"days_21", ngettext("%{count} day", "%{count} days", 21)},
-      {"days_30", ngettext("%{count} day", "%{count} days", 30)},
-      {"end_of_current_month", gettext("end of current month")}
-    ]
+  @spec due_date_suggestions(String.t() | nil) :: [{String.t(), String.t()}]
+  def due_date_suggestions(last_term \\ nil) do
+    terms = for term <- @due_date_terms, term != last_term, do: {term, term_label(term)}
+
+    if last_term,
+      do: [{last_term, gettext("last time: %{term}", term: term_label(last_term))} | terms],
+      else: terms
   end
+
+  @doc """
+  The suggestion key of an issued invoice's payment term, or `nil` for a term no suggestion gives.
+
+  A due date at the end of the issue month is a rule of its own, as its number of days
+  changes every month.
+  """
+  @spec payment_term(Date.t(), Date.t()) :: String.t() | nil
+  def payment_term(issue_date, due_date) do
+    days = Date.diff(due_date, issue_date)
+
+    cond do
+      due_date == Date.end_of_month(issue_date) -> "end_of_current_month"
+      days in 1..365 -> "days_#{days}"
+      true -> nil
+    end
+  end
+
+  defp term_label("end_of_current_month"), do: gettext("end of current month")
+
+  defp term_label("days_" <> days), do: ngettext("%{count} day", "%{count} days", String.to_integer(days))
 
   @doc """
   Parses a suggestion key used by the UI.
@@ -54,11 +73,15 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions d
   @spec parse_suggestion(String.t()) :: suggestion_key() | nil
   def parse_suggestion("today"), do: :today
   def parse_suggestion("end_of_previous_month"), do: :end_of_previous_month
-  def parse_suggestion("days_3"), do: :days_3
-  def parse_suggestion("days_7"), do: :days_7
-  def parse_suggestion("days_21"), do: :days_21
-  def parse_suggestion("days_30"), do: :days_30
   def parse_suggestion("end_of_current_month"), do: :end_of_current_month
+
+  def parse_suggestion("days_" <> days) do
+    case Integer.parse(days) do
+      {days, ""} when days in 1..365 -> {:days, days}
+      _other -> nil
+    end
+  end
+
   def parse_suggestion(_), do: nil
 
   @doc """
@@ -83,10 +106,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions d
     |> Date.add(-1)
   end
 
-  defp suggested_date(:due_date, :days_3, issue_date, _today), do: Date.add(issue_date, 3)
-  defp suggested_date(:due_date, :days_7, issue_date, _today), do: Date.add(issue_date, 7)
-  defp suggested_date(:due_date, :days_21, issue_date, _today), do: Date.add(issue_date, 21)
-  defp suggested_date(:due_date, :days_30, issue_date, _today), do: Date.add(issue_date, 30)
+  defp suggested_date(:due_date, {:days, days}, issue_date, _today), do: Date.add(issue_date, days)
 
   defp suggested_date(:due_date, :end_of_current_month, _issue_date, today), do: Date.end_of_month(today)
 end

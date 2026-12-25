@@ -52,7 +52,7 @@ Najkrótsza droga to kopia faktury z poprzedniego miesiąca. Firmowid daje do ni
 
 Kopia przenosi nabywcę, pozycje, walutę, sposób płatności, zwolnienie z VAT, uwagi na fakturze i komentarz wewnętrzny. Rachunek do wpłaty bierze się z domyślnego konta dla waluty. Gdy adres najemcy w bazie kontrahentów różni się od adresu z poprzedniej faktury, kreator pyta, którego użyć.
 
-Daty kopia zostawia puste. „Data sprzedaży” ma szybkie przyciski „dzisiaj” i „ostatni dzień ubiegłego miesiąca”, „Termin płatności” ma „3 dni”, „7 dni”, „21 dni”, „30 dni” i „koniec obecnego miesiąca”. Nazwę pozycji, na przykład „Czynsz za styczeń 2027”, zmienia się ręcznie przy każdej kopii.
+Daty kopia zostawia puste. „Data sprzedaży” ma szybkie przyciski „dzisiaj” i „ostatni dzień ubiegłego miesiąca”, „Termin płatności” ma „3 dni”, „7 dni”, „14 dni”, „21 dni”, „30 dni” i „koniec obecnego miesiąca”, a na początku „jak ostatnio” z terminem poprzedniej faktury dla tego najemcy. Nazwę pozycji, na przykład „Czynsz za styczeń 2027”, zmienia się ręcznie przy każdej kopii.
 
 Dlaczego daty są tu tak ważne? Przy najmie obowiązek podatkowy powstaje z chwilą wystawienia faktury (art. 19a ust. 5 pkt 4 lit. b), a art. 106na ust. 1 dodaje: „Fakturę ustrukturyzowaną uznaje się za wystawioną w dniu jej przesłania do Krajowego Systemu e-Faktur”. Faktura z Firmowida trafia do systemu przy wystawieniu, więc data wystawienia i data wysyłki się pokrywają. Fakturę wystawia się najpóźniej z upływem terminu płatności (art. 106i ust. 3 pkt 4). Spóźniona faktura nie przesuwa VAT, bo wtedy obowiązek powstaje z upływem tego terminu (art. 19a ust. 7).
 

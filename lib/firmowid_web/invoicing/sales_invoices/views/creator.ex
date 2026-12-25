@@ -48,6 +48,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Invoicing.Utilities.PriceInput
 
+  require Ash.Query
+
   embed_templates "creator_*"
 
   # Creator steps, the definitions - 1-indexed for display and URL
@@ -525,6 +527,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
     socket
     |> assign(:selected_bank_account, selected_bank_account)
+    |> assign(:last_payment_term, last_payment_term(draft, scope))
     |> assign(:payment_form, form)
   end
 
@@ -1446,6 +1449,28 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       load: [:buyer_display_name_label, :amount, :third_parties],
       scope: scope
     )
+  end
+
+  # The payment term of the client's last VAT invoice, as issued; an advance has no due date to
+  # suggest, and an invoice paid on issue has none to repeat.
+  defp last_payment_term(%{counterparty_id: nil}, _scope), do: nil
+  defp last_payment_term(%{ksef_invoice_kind: :advance}, _scope), do: nil
+
+  defp last_payment_term(%{counterparty_id: counterparty_id}, scope) do
+    invoices =
+      Invoicing.list_sales_invoices!(%{kind: :vat, submission: :confirmed, limit: 1},
+        query:
+          Ash.Query.filter(
+            SalesInvoice,
+            effective_counterparty_id == ^counterparty_id and due_date > issue_date
+          ),
+        scope: scope
+      )
+
+    case invoices do
+      [invoice] -> PaymentDateSuggestions.payment_term(invoice.issue_date, invoice.due_date)
+      [] -> nil
+    end
   end
 
   attr :invoice, :any, default: nil

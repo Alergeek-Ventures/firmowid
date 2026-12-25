@@ -26299,6 +26299,11 @@ msgstr ""
 msgid "last name is required"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/utilities/payment_date_suggestions.ex
+#, elixir-autogen, elixir-format
+msgid "last time: %{term}"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "last: %{date}"
