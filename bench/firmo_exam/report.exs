@@ -29,7 +29,7 @@ defmodule FirmoExam.Report do
 
       IO.puts(
         "| #{model} | #{Enum.count(runs, & &1["passed"])}/#{length(runs)} (#{percent(share(runs))}) " <>
-          "| #{percent(low)}–#{percent(high)} | #{Enum.count(runs, &unfinished?/1)} " <>
+          "| #{range(low, high)} | #{Enum.count(runs, &unfinished?/1)} " <>
           "| #{Enum.count(runs, &(not &1["passed"] and not unfinished?(&1)))} " <>
           "| #{every_time(scores, runs)} | #{sum(runs, & &1["model_calls"])} " <>
           "| #{:erlang.float_to_binary(sum(runs, & &1["usage"]["usd"]) / 1, decimals: 2)} USD |"
@@ -52,6 +52,10 @@ defmodule FirmoExam.Report do
       IO.puts("| #{task} | #{Enum.join(cells, " | ")} |")
     end
   end
+
+  # A model that passes everything leaves nothing to vary, which is no proof of certainty.
+  defp range(same, same), do: "nie do ustalenia"
+  defp range(low, high), do: "#{percent(low)}–#{percent(high)}"
 
   # A missing or doubled attempt would move the score without a trace.
   defp complete!(records, models, by) do
