@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
   alias FirmowidWeb.Inbox.Utilities.Queue.Connections
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
+  alias FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers
   alias FirmowidWeb.Inbox.Utilities.Queue.Settings
   alias FirmowidWeb.Inbox.Utilities.Queue.Team
 
@@ -33,15 +34,16 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   @doc """
   Items of one layer: the company's (`:company`) or the member's own (`:me`).
-  Connections, settings and the team's requests are for admins; books are for admins and
-  accountants. Every role can see their own actionable items.
+  Connections, settings, the team's requests and suppliers' late invoices are for admins; books
+  are for admins and accountants. Every role can see their own actionable items.
   """
   @spec items(:company | :me, Ash.Scope.t(), Organization.t(), Date.t()) :: [Item.t()]
   def items(:company, %{actor: %{member: %{role: :admin}}} = scope, organization, today) do
     Connections.items(scope, today) ++
       Settings.items(scope, organization, today) ++
       Team.company_items(scope, today) ++
-      Books.items(scope, today)
+      Books.items(scope, today) ++
+      LateSuppliers.items(scope, today)
   end
 
   def items(:company, %{actor: %{member: %{role: :accountant}}} = scope, _organization, today),
