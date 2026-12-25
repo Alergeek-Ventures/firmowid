@@ -321,7 +321,7 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
           "authenticationToken" => %{"token" => "temporary-token"}
         })
 
-      "/auth/authentication-ref" ->
+      "/auth/rev2/authentication-ref" ->
         Req.Test.json(conn, %{"status" => %{"code" => 200}})
 
       "/auth/token/redeem" ->
