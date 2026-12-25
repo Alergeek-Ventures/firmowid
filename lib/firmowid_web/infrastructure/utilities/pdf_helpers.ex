@@ -4,6 +4,8 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
   Handles asset embedding and HTML rendering.
   """
 
+  import Phoenix.HTML, only: [html_escape: 1, safe_to_string: 1]
+
   alias Firmowid.Degradation
   alias Firmowid.ErrorKind
 
@@ -114,6 +116,8 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
       Omitted by default, so the first page keeps the `:page_margins` top inset.
       Use it when repeating Gotenberg header/footer chrome needs more room on
       the first page than on continuation pages.
+    * `:title` - title of the PDF, which viewers show instead of the file name.
+      Without it Chromium takes the random name of the file it renders.
 
   Any document that overflows its page will spill the excess onto a further
   page, so single-page templates must size their container against
@@ -146,6 +150,7 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
     <html>
       <head>
         <meta charset="utf-8" />
+        #{title_tag(opts[:title])}
         <style>
           #{css_content}
         </style>
@@ -156,6 +161,9 @@ defmodule FirmowidWeb.Infrastructure.Utilities.PdfHelpers do
     </html>
     """
   end
+
+  defp title_tag(nil), do: ""
+  defp title_tag(title), do: "<title>#{title |> html_escape() |> safe_to_string()}</title>"
 
   # Paged-media rules so long documents flow across A4 pages instead of
   # clipping inside the single-page container. The `@page` margin is the single

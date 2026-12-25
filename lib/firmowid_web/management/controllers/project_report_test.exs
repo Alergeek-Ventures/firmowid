@@ -1,13 +1,20 @@
 defmodule FirmowidWeb.Management.Controllers.ProjectReportTest do
   @moduledoc false
-  use FirmowidWeb.ConnCase, async: true
+  use FirmowidWeb.ConnCase, async: false
 
   import Firmowid.AccountsFixtures
   import Firmowid.TimetrackerFixtures
 
   alias Firmowid.Timetracker.Session
 
+  # Gotenberg is not available in CI, so rendering is stubbed with a fixed PDF body.
   setup do
+    config = Application.fetch_env!(:firmowid, :gotenberg)
+    Application.put_env(:firmowid, :gotenberg, Keyword.put(config, :plug, {Req.Test, :gotenberg}))
+    on_exit(fn -> Application.put_env(:firmowid, :gotenberg, config) end)
+
+    Req.Test.stub(:gotenberg, fn conn -> Plug.Conn.send_resp(conn, 200, "%PDF-1.4 report") end)
+
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     project = project_fixture(%{organization_id: organization_id, name: "Sklep internetowy"})
@@ -35,9 +42,9 @@ defmodule FirmowidWeb.Management.Controllers.ProjectReportTest do
       |> log_in_user(admin)
       |> get(report_path(project))
       |> html_response(200)
-      |> report_text()
+      |> document_text()
 
-    assert text =~ "Koszyk 3 h 30 min Płatności 45 min Suma 4 h 15 min"
+    assert text =~ "Koszyk 3 h 30 min Płatności 45 min Suma 4 h 15 min (4,25"
 
     for hidden <- [
           "W toku",
@@ -51,27 +58,40 @@ defmodule FirmowidWeb.Management.Controllers.ProjectReportTest do
         do: refute(text =~ hidden, hidden)
   end
 
-  test "refuses a foreign admin and an employee of the same company", %{
-    organization_id: organization_id,
-    project: project
-  } do
+  test "the PDF downloads for the company's admin and is refused to a foreign admin and an employee",
+       %{
+         admin: admin,
+         organization_id: organization_id,
+         project: project
+       } do
     employee = employee!(organization_id, "Jan Kowalski")
     session!(project, employee, "Koszyk", ~U[2026-04-02 09:00:00Z], ~U[2026-04-02 10:00:00Z])
 
-    for {label, actor} <- [{"foreign admin", admin_fixture()}, {"employee", employee}] do
-      conn = build_conn() |> log_in_user(actor) |> get(report_path(project))
+    for {label, actor} <- [{"foreign admin", admin_fixture()}, {"employee", employee}],
+        path <- [report_path(project), pdf_path(project)] do
+      conn = build_conn() |> log_in_user(actor) |> get(path)
 
-      assert conn.status == 401, label
+      assert conn.status == 401, "#{label} #{path}"
       refute conn.resp_body =~ "Koszyk", label
+      refute conn.resp_body =~ "%PDF", label
     end
+
+    conn = build_conn() |> log_in_user(admin) |> get(pdf_path(project))
+
+    assert response(conn, 200) == "%PDF-1.4 report"
+    assert get_resp_header(conn, "content-type") == ["application/pdf"]
+    assert [disposition] = get_resp_header(conn, "content-disposition")
+    assert disposition =~ "raport-godzin_sklep-internetowy_2026-04.pdf"
   end
 
   defp report_path(project), do: ~p"/zarzadzanie/projekty/#{project.id}/raport?miesiac=2026-04-01"
 
-  defp report_text(html) do
+  defp pdf_path(project), do: ~p"/zarzadzanie/projekty/#{project.id}/raport/pdf?miesiac=2026-04-01"
+
+  defp document_text(html) do
     html
     |> LazyHTML.from_document()
-    |> LazyHTML.query("#project-report")
+    |> LazyHTML.query("#project-report-document")
     |> LazyHTML.text()
     |> String.split()
     |> Enum.join(" ")

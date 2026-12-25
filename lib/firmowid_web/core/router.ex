@@ -41,6 +41,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Landing.Controllers.Preview
   alias Landing.Views.Guides
   alias Management.Controllers.EmploymentContract
+  alias Management.Controllers.ProjectReport
   alias Management.Views.Counterparties
   alias Management.Views.CounterpartyForm
   alias Management.Views.CounterpartySuggestions
@@ -363,7 +364,8 @@ defmodule FirmowidWeb.Core.Router do
     get "/pobierz-miesiac", Infrastructure.Controllers.FileDownload, :batch
     get "/czasosledz/projekty/csv", Csv, :salaries
     get "/czasosledz/projekty/:id/csv", Csv, :project
-    get "/zarzadzanie/projekty/:id/raport", Management.Controllers.ProjectReport, :show
+    get "/zarzadzanie/projekty/:id/raport", ProjectReport, :show
+    get "/zarzadzanie/projekty/:id/raport/pdf", ProjectReport, :pdf
     get "/zarzadzanie/umowy/:id", EmploymentContract, :download
     get "/czasosledz/ewidencja/:date/pdf", HoursRecord.Controllers.Record, :pdf
     get "/czasosledz/ewidencja/:date/podglad", HoursRecord.Controllers.Record, :preview
