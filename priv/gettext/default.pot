@@ -9779,6 +9779,7 @@ msgid "Go to project management"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
+#: lib/firmowid_web/hours_record/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Go to signature"
 msgstr ""
@@ -21291,6 +21292,11 @@ msgstr ""
 #: lib/firmowid/delegations/validations/per_diem_times_complete.ex
 #, elixir-autogen, elixir-format
 msgid "The times must be in chronological order."
+msgstr ""
+
+#: lib/firmowid_web/hours_record/views/index.html.heex
+#, elixir-autogen, elixir-format
+msgid "The timesheet for %{month} is waiting for your signature."
 msgstr ""
 
 #: lib/firmowid/finances/changes/connect_salary.ex

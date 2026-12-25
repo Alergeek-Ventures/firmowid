@@ -74,6 +74,7 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
        month |> Firmowid.Cldr.Date.to_string!(format: "LLLL y") |> String.capitalize()
      )
      |> assign(:change_request_form, to_form(%{}, as: :change_request))
+     |> assign(:unsigned_month, unsigned_month(socket, month))
      |> refetch_data()}
   end
 
@@ -149,6 +150,30 @@ defmodule FirmowidWeb.HoursRecord.Views.Index do
   @impl true
   def handle_info(:upload_complete, socket) do
     {:noreply, socket |> assign(:just_sent?, true) |> refetch_data()}
+  end
+
+  # Last month, when the current one is open and last month still waits to be signed and sent. Someone
+  # without a name or a contract cannot send a record, so nothing waits for them.
+  defp unsigned_month(socket, selected_date) do
+    scope = socket.assigns.ash_scope
+    this_month = Date.beginning_of_month(LocalDate.today())
+    last_month = Date.shift(this_month, month: -1)
+
+    # The page offers a record to sign from an hour of work on.
+    if Date.beginning_of_month(selected_date) == this_month &&
+         socket.assigns.can_use_hours_records &&
+         Session.month_duration!(last_month, scope: scope) > 3599 do
+      {:ok, record} =
+        HoursRecord.by_month(
+          socket.assigns.current_user.member.id,
+          last_month.month,
+          last_month.year,
+          scope: scope,
+          not_found_error?: false
+        )
+
+      if is_nil(record), do: last_month
+    end
   end
 
   def refetch_data(socket) do
