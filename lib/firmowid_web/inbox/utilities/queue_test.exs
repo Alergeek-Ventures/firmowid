@@ -12,7 +12,6 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.ProFormaInvoice
-  alias Firmowid.Ksef.Credential
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
@@ -297,28 +296,27 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   test "a regular supplier's late invoice is asked about once, by the rhythm of the invoices alone" do
     {scope, organization, _account} = company!()
 
-    Ash.Seed.seed!(Credential, %{
-      organization_id: organization.id,
-      status: :working,
-      auth_type: :token,
-      credentials: "token"
-    })
-
     invoice = fn date, nip ->
       seed_cost_invoice!(organization.id, "Acme Sp. z o.o.", date, nil, nip)
     end
 
     # July is missing, and the number is written in two ways.
     for month <- [5, 6, 8, 9], do: invoice.(Date.new!(2026, month, 12), "1234567890")
-    last = invoice.(~D[2026-10-12], "PL 123-456-78-90")
+    invoice.(~D[2026-10-12], "PL 123-456-78-90")
 
     late = fn scope, organization, today ->
       Enum.filter(ids(scope, organization, today), &String.starts_with?(&1, "late-supplier-"))
     end
 
+    assert late.(scope, organization, ~D[2026-11-16]) == []
+    connect_ksef!(organization.id)
+
     assert late.(scope, organization, ~D[2026-11-15]) == []
-    assert late.(scope, organization, ~D[2026-11-16]) == ["late-supplier-#{last.id}"]
-    assert late.(scope, organization, ~D[2026-12-05]) == ["late-supplier-#{last.id}"]
+    assert [id] = late.(scope, organization, ~D[2026-11-16])
+
+    # An older invoice that comes later must not bring back a question put aside by its id.
+    invoice.(~D[2026-10-14], "1234567890")
+    assert late.(scope, organization, ~D[2026-12-05]) == [id]
     # A second silent month ends the cooperation.
     assert late.(scope, organization, ~D[2026-12-20]) == []
 
@@ -332,6 +330,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     assert late.(Scope.new!(accountant, organization.id), organization, ~D[2026-11-16]) == []
 
     {other_scope, other_organization, _account} = company!()
+    connect_ksef!(other_organization.id)
     assert late.(other_scope, other_organization, ~D[2026-11-16]) == []
 
     invoice.(~D[2026-11-17], "1234567890")

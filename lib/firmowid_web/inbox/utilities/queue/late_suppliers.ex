@@ -28,8 +28,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers do
   @corrections [:kor, :kor_zal, :kor_roz]
 
   @doc """
-  One question per supplier whose invoice is late. Only with KSeF connected, as without it an
-  invoice missing from Firmowid may only wait to be added.
+  One question per supplier whose invoice is late. Only with KSeF connected: a company without it
+  adds its cost invoices by hand, often all at once, so every supplier would seem late until then.
   """
   @spec items(Ash.Scope.t(), Date.t()) :: [Item.t()]
   def items(scope, today) do
@@ -39,7 +39,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers do
       for {nip, [last | _] = invoices} <- invoices_by_supplier(scope, closed, today),
           nip != nil,
           usual_day = late_since_day(Enum.map(invoices, & &1.issue_date), closed, today),
-          do: item(last, usual_day, closed)
+          do: item("late-supplier-#{nip}-#{closed}", last, usual_day, closed)
     else
       []
     end
@@ -80,9 +80,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers do
        do: day
   end
 
-  defp item(last_invoice, usual_day, closed) do
+  defp item(id, last_invoice, usual_day, closed) do
     %{
-      id: "late-supplier-#{last_invoice.id}",
+      id: id,
       section: :month,
       category: :transactions,
       side: :cost,
