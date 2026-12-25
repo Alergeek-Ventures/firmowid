@@ -4,7 +4,7 @@ alias ExSlop.Check.Warning.PathExpandPriv
   configs: [
     %{
       name: "default",
-      requires: ["./checks/*.ex"],
+      requires: ["./checks/support/*.ex", "./checks/*.ex"],
       plugins: [{AshCredo, []}],
       checks: %{
         # These checks target syntax removed before Elixir 1.20.
@@ -50,6 +50,9 @@ alias ExSlop.Check.Warning.PathExpandPriv
           {Checks.RejectDirectHistoryRates, []},
           {Checks.RejectDirectSentrySdk, []},
           {Checks.RequireTransactionTenant, []},
+          {Checks.CompareDatesByCalendar, []},
+          {Checks.RejectBareUserActor, []},
+          {Checks.RejectDevDependencyInLib, []},
           {Checks.ClassAttributeFormat, []},
           {Checks.EnforceDesignSystemMarkup, []},
           {Checks.EnforceVerifiedRoutesInDsLink, []},
