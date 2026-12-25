@@ -268,6 +268,7 @@ jobs:
     # Only pull requests get the coverage comment; other runs would occupy a runner for nothing.
     if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'pull_request' && !inputs.content-only }}
     runs-on: linux-secure-small-x64
+    timeout-minutes: 10
     needs: build
     permissions:
       actions: read

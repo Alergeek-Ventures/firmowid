@@ -38,6 +38,7 @@ jobs:
     name: Build production assets with sourcemaps
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.catalog-version != '' || needs.translations.result == 'success') }}
     runs-on: linux-secure-big-x64
+    timeout-minutes: 90
     needs:
       - translations
     env:
@@ -82,6 +83,7 @@ jobs:
     # A skipped translations job would skip this job through the default success() check.
     if: ${{ !cancelled() && needs.assets.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     needs:
       - assets
