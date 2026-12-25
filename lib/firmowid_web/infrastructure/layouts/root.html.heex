@@ -14,7 +14,9 @@
       }
     />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title suffix={if assigns[:public_marketing?], do: "", else: " · Firmowid"}>
+    <.live_title suffix={
+      if assigns[:public_marketing?] || assigns[:plain_title?], do: "", else: " · Firmowid"
+    }>
       {if assigns[:public_marketing?],
         do: meta_title(assigns),
         else: assigns[:page_title] || "Firmowid"}

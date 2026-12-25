@@ -152,6 +152,8 @@
             {gettext("Employees")}
           </p>
 
+          <%!-- TODO(design-review): now the client report and the CSV are in the header of the
+               "Employees" tile; alternative: beside the month picker. --%>
           <div class="flex flex-wrap items-center justify-end gap-2">
             <.link
               :if={!@project.archived_at and @total_time_worked > 0}
@@ -177,7 +179,7 @@
               }
             >
               <span data-download-idle class="inline-flex items-center gap-1.5">
-                <Lucideicons.cloud_download /> {gettext("Download report")}
+                <Lucideicons.cloud_download /> {gettext("Download CSV")}
               </span>
               <span data-download-loading class="hidden items-center gap-1.5">
                 <Lucideicons.loader_circle class="size-4 animate-spin" /> {gettext("Downloading…")}

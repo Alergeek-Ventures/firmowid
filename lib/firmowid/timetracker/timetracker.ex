@@ -479,7 +479,7 @@ defmodule Firmowid.Timetracker do
     ceil(seconds / 3600)
   end
 
-  @doc "Groups sessions with their `duration` loaded by title and sums it, longest first."
+  @doc "Groups sessions with their `duration` loaded by title and sums it, longest first, ties by title."
   @spec group_sessions_by_title([Session.t()]) :: [%{title: String.t(), duration: integer()}]
   def group_sessions_by_title(sessions) do
     sessions
@@ -487,7 +487,33 @@ defmodule Firmowid.Timetracker do
     |> Enum.map(fn {title, ss} ->
       %{title: title, duration: ss |> Enum.map(& &1.duration) |> Enum.sum()}
     end)
-    |> Enum.sort_by(& &1.duration, :desc)
+    |> Enum.sort_by(&{-&1.duration, &1.title})
+  end
+
+  @doc """
+  Adds whole `minutes` to tasks with a `duration` in seconds, so that they add up to the exact total
+  cut down to whole minutes.
+
+  Each task is cut down to whole minutes, and the minutes this loses in the total go one each to the
+  tasks with the largest cut-off seconds, so every task is within a minute of its exact time.
+  """
+  @spec apportion_minutes([%{duration: non_neg_integer()}]) :: [
+          %{duration: non_neg_integer(), minutes: non_neg_integer()}
+        ]
+  def apportion_minutes(tasks) do
+    total = tasks |> Enum.map(& &1.duration) |> Enum.sum() |> div(60)
+    missing = total - (tasks |> Enum.map(&div(&1.duration, 60)) |> Enum.sum())
+
+    rounded_up =
+      tasks
+      |> Enum.with_index()
+      |> Enum.sort_by(fn {task, _index} -> -rem(task.duration, 60) end)
+      |> Enum.take(missing)
+      |> MapSet.new(fn {_task, index} -> index end)
+
+    for {task, index} <- Enum.with_index(tasks) do
+      Map.put(task, :minutes, div(task.duration, 60) + if(index in rounded_up, do: 1, else: 0))
+    end
   end
 
   @doc """

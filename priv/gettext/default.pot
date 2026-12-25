@@ -522,6 +522,13 @@ msgid_plural "%{count} sessions"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} session is still running and is not in the report. Stop it to include it."
+msgid_plural "%{count} sessions are still running and are not in the report. Stop them to include them."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} step failed"
@@ -609,6 +616,7 @@ msgstr ""
 #: lib/firmowid/time_formatter.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/inbox/components/month_figures.ex
+#: lib/firmowid_web/management/components/project_report_html.ex
 #: lib/firmowid_web/management/views/projects.ex
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
@@ -905,6 +913,12 @@ msgstr[1] ""
 #: lib/firmowid_web/inbox/components/team_presence.ex
 #, elixir-autogen, elixir-format
 msgid "%{working} of %{count} working"
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgctxt "hours report"
+msgid "(%{hours} hours)"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
@@ -3003,6 +3017,11 @@ msgstr ""
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Ask which transfers have no document and match them to invoices."
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "Assign a client in the project's settings."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -5749,6 +5768,12 @@ msgstr ""
 msgid "Contract without the employee's signature"
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgctxt "hours report"
+msgid "Contractor"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/transcript.ex
 #: lib/firmowid_web/assistant/views/floating.ex
 #, elixir-autogen, elixir-format
@@ -7579,8 +7604,14 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
+#: lib/firmowid_web/management/views/project.html.heex
+#, elixir-autogen, elixir-format
+msgid "Download CSV"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
 msgid "Download PDF"
 msgstr ""
@@ -7616,11 +7647,6 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Download invoices"
-msgstr ""
-
-#: lib/firmowid_web/management/views/project.html.heex
-#, elixir-autogen, elixir-format
-msgid "Download report"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ksef.ex
@@ -10114,9 +10140,13 @@ msgstr ""
 msgid "Hours record change request"
 msgstr ""
 
+#: lib/firmowid_web/management/controllers/project_report.ex
+#, elixir-autogen, elixir-format
+msgid "Hours report – %{project} – %{month}"
+msgstr ""
+
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/inbox/components/month_figures.ex
-#: lib/firmowid_web/management/components/project_report_html.ex
 #: lib/firmowid_web/management/views/employees.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
@@ -13007,6 +13037,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
 msgid "NIP %{nip}"
 msgstr ""
@@ -13826,6 +13857,7 @@ msgstr ""
 msgid "No sessions in %{month}"
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "No sessions in this project this month"
@@ -15088,6 +15120,11 @@ msgstr ""
 msgid "PPK rates below 2% require monthly earnings from all sources; reduced rates are not calculated."
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "Page %{page} of %{pages}"
+msgstr ""
+
 #: lib/firmowid_web/infrastructure/components/error_html.ex
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -15543,6 +15580,11 @@ msgstr ""
 msgid "Period"
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "Period: %{from} – %{to}"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "Permissions"
@@ -15730,6 +15772,11 @@ msgstr ""
 msgid "Premises and utilities"
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "Prepared on: %{date}"
+msgstr ""
+
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
 msgid "Prepares pro formas, issued only after you confirm them"
@@ -15751,6 +15798,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "Preview"
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "Preview of the client report"
 msgstr ""
 
 #: lib/firmowid_mcp/invoicing/views/issue.ex
@@ -18653,6 +18705,11 @@ msgctxt "support access"
 msgid "Started"
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "Statement of hours worked"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Statistics"
@@ -19054,6 +19111,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Target address:"
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgctxt "hours report"
+msgid "Task"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/components/session.ex
@@ -20916,6 +20979,11 @@ msgstr ""
 msgid "The month is still in progress, so the hours may change. You can send the timesheet now, but sending it locks this month's hours."
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "The month is still running. The report covers the sessions finished so far."
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/analysis_context.ex
 #, elixir-autogen, elixir-format
 msgid "The most went to %{category}."
@@ -21135,6 +21203,11 @@ msgstr ""
 msgid "The project has been deleted."
 msgstr ""
 
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "The project has no client, so the report does not name one."
+msgstr ""
+
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
 msgid "The project was archived on %{date}. The data is read-only. To edit the project or log time, restore it to active projects."
@@ -21184,6 +21257,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The reply is sent to the e-mail address from which the complaint was sent or to the Account's address."
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "The report has no column with employees, rates or costs. Task names are copied from the sessions as the team typed them, so they may contain names or internal remarks. Read them before sending."
 msgstr ""
 
 #: lib/firmowid_web/management/components/projects_tab.ex
@@ -21382,6 +21460,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "The team responsible for the KSeF integration has been notified. The document will be sent again automatically within 24 hours."
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgid "The time of the tasks is rounded to full minutes."
 msgstr ""
 
 #: lib/firmowid/delegations/validations/per_diem_times_complete.ex
@@ -24633,6 +24716,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/hero.ex
 #, elixir-autogen, elixir-format
 msgctxt "landing compass"
+msgid "Working time"
+msgstr ""
+
+#: lib/firmowid_web/management/components/project_report_html.ex
+#, elixir-autogen, elixir-format
+msgctxt "hours report"
 msgid "Working time"
 msgstr ""
 
