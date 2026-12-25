@@ -10,6 +10,7 @@ defmodule FirmoExam.Attempt do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias FirmoExam.Changes
+  alias FirmoExam.ClaudeCode
   alias FirmoExam.Company
   alias FirmoExam.Tasks
   alias Firmowid.Assistant.CodeMode
@@ -119,18 +120,14 @@ defmodule FirmoExam.Attempt do
     tools = ToolPolicy.tools(scope)
     {:ok, log} = Agent.start_link(fn -> [] end)
 
-    result =
-      AshAi.ToolLoop.run([ReqLLM.Context.user(question)],
+    options =
+      [
         otp_app: :firmowid,
-        model: "openrouter:" <> model,
         tools: Enum.map(tools, & &1.name),
         extra_tools: [InvoiceCard.tool(scope) | CodeMode.tools(scope, %{})],
         actor: scope.actor,
         tenant: scope.tenant,
         context: %{},
-        system_prompt: fn _opts ->
-          [ContentPart.text(Prompt.system(scope.actor), %{cache_control: %{type: "ephemeral"}})]
-        end,
         approve_tool_call: fn call, _context ->
           decision = approve(call, tools)
 
@@ -150,9 +147,10 @@ defmodule FirmoExam.Attempt do
           if decision == :ask, do: :ok, else: decision
         end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
-        req_llm_opts: request_options(),
         max_iterations: 20
-      )
+      ]
+
+    result = converse(model, question, Prompt.system(scope.actor), options)
 
     calls = log |> Agent.get(& &1) |> Enum.reverse()
     Agent.stop(log)
@@ -170,6 +168,24 @@ defmodule FirmoExam.Attempt do
       {:error, reason} ->
         %{text: nil, model_calls: nil, tools: calls, usage: %{}, error: inspect(reason)}
     end
+  end
+
+  defp converse("claude-code:" <> model, question, instructions, options) do
+    options = Keyword.put(options, :model, "anthropic:" <> model)
+    ClaudeCode.run(model, question, instructions, options)
+  end
+
+  defp converse(model, question, instructions, options) do
+    AshAi.ToolLoop.run(
+      [ReqLLM.Context.user(question)],
+      [
+        model: "openrouter:" <> model,
+        system_prompt: fn _opts ->
+          [ContentPart.text(instructions, %{cache_control: %{type: "ephemeral"}})]
+        end,
+        req_llm_opts: request_options()
+      ] ++ options
+    )
   end
 
   # The beginning of each tool's reply, to explain a wrong answer without running it again.
@@ -192,8 +208,8 @@ defmodule FirmoExam.Attempt do
   # the cost comes from the tokens and list prices, as ReqLLM works it out.
   defp usage(usage) do
     usage
-    |> Map.take([:input_tokens, :cache_read_tokens, :cache_write_tokens, :output_tokens])
-    |> Map.put(:usd, Map.get(usage, :input_cost, 0) + Map.get(usage, :output_cost, 0))
+    |> Map.take([:input_tokens, :cache_read_tokens, :cache_write_tokens, :output_tokens, :usd])
+    |> Map.put_new(:usd, Map.get(usage, :input_cost, 0) + Map.get(usage, :output_cost, 0))
   end
 
   # It asks the public registers, which know nothing of an invented company and count each request.

@@ -2,6 +2,7 @@
 #
 #   mix run --no-start bench/firmo_exam/run.exs --check
 #   mix run --no-start bench/firmo_exam/run.exs --model openai/gpt-6-luna --attempts 8 --out results.jsonl
+#   mix run --no-start bench/firmo_exam/run.exs --model claude-code:claude-sonnet-5-5 --attempts 8 --out results.jsonl
 
 alias Ecto.Adapters.SQL.Sandbox
 alias FirmoExam.Attempt
@@ -10,7 +11,8 @@ alias FirmoExam.Company
 alias FirmoExam.Tasks
 alias Firmowid.Repo
 
-for file <- ~w(company tasks changes attempt check), do: Code.require_file("#{file}.exs", __DIR__)
+for file <- ~w(company tasks changes claude_code attempt check),
+    do: Code.require_file("#{file}.exs", __DIR__)
 
 {options, []} =
   OptionParser.parse!(System.argv(),

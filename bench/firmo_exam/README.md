@@ -43,10 +43,24 @@ mix run --no-start bench/firmo_exam/run.exs --model <openrouter model> --attempt
 mix run --no-start bench/firmo_exam/report.exs run.jsonl
 ```
 
-`--task <key>` runs a single task, `--first <n>` numbers the attempts from n to fill a gap, and `--parallel` sets how many tasks run at once. The calls are
-billed to the provider accounts behind the key; `run.jsonl` records their tokens and list price,
-without the repeated attempts. The public company registers, which the assistant can ask, are
-switched off here.
+`--task <key>` runs a single task, `--first <n>` numbers the attempts from n to fill a gap, and
+`--parallel` sets how many tasks run at once. The calls are billed to the provider accounts behind
+the key; `run.jsonl` records their tokens and list price, without the repeated attempts. The public
+company registers, which the assistant can ask, are switched off here.
+
+### On a Claude subscription
+
+`--model claude-code:<Claude model>`, such as `claude-code:claude-sonnet-5-5`, runs a Claude model
+through the Claude Code program, on the subscription it is signed in to and without an API key. The
+model gets the assistant's instructions in place of Claude Code's own and only the assistant's
+tools, whose calls take the same path as with any other model (`claude_code.exs`). An attempt with
+any other tool or model is refused. Two things differ from the application: the tools' names carry
+a prefix, and Claude Code adds one or two thousand tokens of its own, such as the date. Report the two
+ways of running separately.
+
+The recorded cost is then only a list price. Before a run make sure that the program is signed in to
+the subscription (`claude auth status`) and that extra usage is off in the account, or calls past
+the plan's limit are billed. An attempt stopped by the limit leaves a gap to fill with `--first`.
 
 ## How the tasks were chosen
 
