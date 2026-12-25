@@ -5,8 +5,18 @@
   <cbc:IssueDate>2026-01-15</cbc:IssueDate>
   <cbc:DueDate>2026-01-30</cbc:DueDate>
   <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
-  <cbc:Note>KSeF: 1234567890-20260115-6310EC800000-DA</cbc:Note>
+  <cbc:Note>KSeF: 1234567890-20260115-6310EC800000-DA
+Order &lt;2026/7&gt;</cbc:Note>
   <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>1234567890-20260115-6310EC800000-DA</cbc:ID>
+    <cbc:DocumentDescription>Verification of the invoice in KSeF, the Polish national e-invoicing system</cbc:DocumentDescription>
+    <cac:Attachment>
+      <cac:ExternalReference>
+        <cbc:URI>https://qr-test.ksef.mf.gov.pl/invoice/1234567890/15-01-2026/47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU</cbc:URI>
+      </cac:ExternalReference>
+    </cac:Attachment>
+  </cac:AdditionalDocumentReference>
   <cac:AccountingSupplierParty>
     <cac:Party>
       <cac:PostalAddress>
@@ -57,6 +67,9 @@
     <cbc:PaymentID>FV/1/01/2026</cbc:PaymentID>
     <cac:PayeeFinancialAccount>
       <cbc:ID>PL61109010140000071219812874</cbc:ID>
+      <cac:FinancialInstitutionBranch>
+        <cbc:ID>WBKPPLPP</cbc:ID>
+      </cac:FinancialInstitutionBranch>
     </cac:PayeeFinancialAccount>
   </cac:PaymentMeans>
   <cac:TaxTotal>
@@ -67,6 +80,7 @@
       <cac:TaxCategory>
         <cbc:ID>AE</cbc:ID>
         <cbc:Percent>0</cbc:Percent>
+        <cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode>
         <cbc:TaxExemptionReason>Reverse charge</cbc:TaxExemptionReason>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>

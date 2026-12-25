@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   alias Firmowid.Invoicing.EuVatReview
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CorrectionReason
+  alias Firmowid.Invoicing.Services.InvoiceUbl
   alias Firmowid.Ksef
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.LocalDate
@@ -159,6 +160,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           ),
         invoices_for_preview: documents,
         internal_notes: internal_notes,
+        e_invoice: e_invoice(invoice, assigns.scope),
         cancelled?: cancelled?,
         show_timeline_button: show_timeline_button?(submission_info)
       )
@@ -185,6 +187,22 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           Ash.can?({SalesInvoice, :cancel}, user),
       can_delete?: invoice.is_deletable and Ash.can?({invoice, :destroy}, scope)
     }
+  end
+
+  # The download window offers the e-invoice file only on an invoice for a company in another EU
+  # country, with the reason when this one has none.
+  defp e_invoice(invoice, scope) do
+    if InvoiceUbl.eu_company?(invoice) do
+      %{
+        path: Navigation.sales_invoice_e_invoice_path(invoice),
+        check: InvoiceUbl.check(invoice, scope: scope),
+        ksef_code?: InvoiceUbl.verification_url(invoice) != nil,
+        delivery_country:
+          if(InvoiceUbl.goods?(invoice),
+            do: invoice |> InvoiceUbl.delivery_country() |> CountryCodes.country_name()
+          )
+      }
+    end
   end
 
   # The analysis category shows in the summary only to a member who sees payment matching.
@@ -241,6 +259,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             module={InvoiceDownloadModal}
             id={"sales-download-#{@invoice.id}"}
             download_path={Navigation.sales_invoice_pdf_path(@invoice)}
+            e_invoice={@e_invoice}
             trigger_variant="ghost"
             trigger_size="big"
             trigger_label={gettext("Download")}

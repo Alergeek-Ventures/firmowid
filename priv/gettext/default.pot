@@ -1110,6 +1110,11 @@ msgstr ""
 msgid "A file can have up to 10 MB."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "A file for your client's accounting program, in the European standard EN 16931. Send it together with the PDF."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "A friend"
@@ -2589,6 +2594,11 @@ msgstr ""
 #: lib/firmowid/invoicing/pro_forma_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "An invoice was already created from this pro forma."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "An item has a discount or a negative price."
 msgstr ""
 
 #: lib/firmowid/ksef/submission_failure.ex
@@ -4749,6 +4759,11 @@ msgstr ""
 msgid "Choose the counterparty."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Choose the file to download."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "Choose the legal form to set up the company's taxes and ZUS."
@@ -6285,6 +6300,7 @@ msgstr ""
 msgid "Could not download the file (status: %{status})."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #: lib/firmowid_web/management/controllers/employment_contract.ex
 #, elixir-autogen, elixir-format
 msgid "Could not download the file."
@@ -6331,7 +6347,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/assistant/views/floating.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
-#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Could not generate the PDF."
 msgstr ""
@@ -7664,6 +7679,11 @@ msgstr ""
 msgid "Download documents"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Download invoice"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/download_modal.ex
@@ -7863,6 +7883,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "During the Trial Period, the Customer may cancel at any time free of charge. If the Customer does not cancel before the end of the Trial Period, the first Subscription fee will be charged to the card provided. The payment operator sends a reminder of the end of the Trial Period 7 days before it ends."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "E-invoice (XML)"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
@@ -8916,6 +8941,7 @@ msgid "Field is required"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "File"
 msgstr ""
@@ -8923,6 +8949,11 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "File %{filename} does not contain the required data. Make sure you are uploading a contract."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Files for buyers in Greece are not available yet."
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/settings.ex
@@ -11444,6 +11475,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Issue the invoice"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Issue the invoice first."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -14550,6 +14586,11 @@ msgstr ""
 msgid "Only an issued invoice can have a client link."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Only an ordinary invoice has one, not a correction, an advance or a settlement invoice."
+msgstr ""
+
 #: lib/firmowid/finances/changes/connect_salary.ex
 #, elixir-autogen, elixir-format
 msgid "Only an outgoing PLN transfer can pay a salary."
@@ -15845,6 +15886,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Preparing the file..."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Preparing the file…"
 msgstr ""
 
 #: lib/firmowid/billing/assistant_email.ex
@@ -19678,6 +19724,11 @@ msgstr ""
 msgid "The Owner accepts the amendment in the Service on behalf of the Customer. Until the amendment takes effect, the Owner may accept or refuse it and change that decision. Once accepted, the amendment applies to the Organization at once, also before the day it takes effect; a refusal before that day brings back the previous terms until then. A Customer who does not agree to the amendment may terminate the Agreement before it takes effect and then receives a refund of the fee for the unused part of the Billing Period. If the amendment has not been accepted by the day it takes effect, access to the Organization is suspended until the Owner accepts it or deletes the Account."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The PDF has the KSeF code your client can check the invoice with."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Privacy Policy provides information on the processing of personal data. It is not part of the Agreement."
@@ -20261,6 +20312,11 @@ msgstr ""
 msgid "The buyer's EU VAT number %{number} does not match the %{country} format. If it is wrong, fix the counterparty, cancel this invoice and issue a new one."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The buyer's EU VAT number is missing or has a wrong format."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "The buyer's NIP, PESEL and country do not change with a correction."
@@ -20718,6 +20774,11 @@ msgctxt "registration"
 msgid "The file has no valid signature or was changed after signing. Sign the downloaded request again and upload it once more."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The file is only for invoices without Polish VAT: services with reverse charge or goods at 0% (WDT)."
+msgstr ""
+
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "The file is still being uploaded."
@@ -20736,6 +20797,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "The file is too large."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The file states %{country}, from the buyer's address, as the country the goods were delivered to."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
@@ -20862,6 +20928,16 @@ msgstr ""
 msgid "The invoice goes to KSeF"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice has a correction, and the file would show the amounts from before it."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice has a third party."
+msgstr ""
+
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice has already been sent to KSeF"
@@ -20923,6 +20999,16 @@ msgstr ""
 msgid "The invoice is locked. Editing will be available once the submission to KSeF is finished."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is marked as already paid or settles other amounts."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is not marked as reverse charge."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is on its way to KSeF. Once KSeF accepts it, Firmowid will start looking for payments that may settle it."
@@ -20951,6 +21037,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice items were copied, but the counterparty details need fixing — complete the form."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice lacks a due date or a sale date, or the name or address of the seller or the buyer."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
@@ -21640,6 +21731,11 @@ msgstr ""
 msgid "The transfers indicate different settings than the saved ones –"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The unit “%{unit}” is not supported. The file takes hours and pieces."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "The uploaded file goes to OpenAI with the instruction to read the document number and gross amount, the route and times for a ticket, the place and dates for accommodation, and with the delegation's dates as context."
@@ -22054,6 +22150,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/document.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice has no document."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice has no e-invoice file"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex

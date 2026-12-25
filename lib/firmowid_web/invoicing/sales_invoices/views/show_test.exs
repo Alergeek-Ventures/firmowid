@@ -34,6 +34,40 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     refute has_element?(view, "#inv-id")
   end
 
+  test "downloads the e-invoice of an invoice for an EU company, or says why it has none", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    invoice = KsefTestHelpers.build_reverse_charge_invoice(org_id: admin.member.organization_id)
+    conn = log_in_user(conn, admin)
+    form = "#invoice-download-modal-sales-download-#{invoice.id}-form"
+    button = "#download-btn-sales-download-#{invoice.id}"
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    view |> form(form) |> render_change(%{download: %{file: "xml"}})
+
+    path = ~p"/sprzedazowe/#{invoice.id}/e-faktura"
+    assert has_element?(view, "#{button}[data-download-url='#{path}']:not([disabled])")
+
+    response = get(conn, path)
+    assert response(response, 200) =~ "<cbc:ID>#{invoice.invoice_number}</cbc:ID>"
+    assert response_content_type(response, :xml)
+
+    assert build_conn() |> log_in_user(admin_fixture()) |> get(path) |> response(404)
+
+    [item] = invoice.sales_invoice_items
+    Ash.Seed.update!(item, %{vat_rate: "23"})
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    view |> form(form) |> render_change(%{download: %{file: "xml"}})
+    assert has_element?(view, "#{button}[disabled]")
+    assert conn |> get(path) |> response(422)
+
+    Ash.Seed.update!(invoice, %{buyer_country: "US"})
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    refute has_element?(view, "#{form} input[type=radio]")
+  end
+
   test "opens a correction of an invoice issued outside KSeF on its own", %{conn: conn} do
     admin = admin_fixture()
     invoice = sales_invoice_fixture!(admin)
