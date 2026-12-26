@@ -811,7 +811,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             class="flex items-center justify-between"
           >
             <span>
-              {if @sales_invoice.is_paid_on_issue == true,
+              {if SalesInvoice.states_payment?(@sales_invoice),
                 do: "Otrzymana zapłata:",
                 else: "Razem do zapłaty:"}
             </span>
@@ -848,7 +848,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           class="flex items-center justify-between font-bold"
         >
           <span>
-            {if @sales_invoice.is_paid_on_issue == true,
+            {if SalesInvoice.states_payment?(@sales_invoice),
               do: "Otrzymana zapłata / Amount received:",
               else: "Razem do zapłaty / Total:"}
           </span>
@@ -1135,7 +1135,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           } />
         </div>
       <% end %>
-      <div :if={@sales_invoice.is_paid_on_issue == true}>
+      <div :if={SalesInvoice.states_payment?(@sales_invoice)}>
         {case @sales_invoice.invoice_type do
           :poland -> "Zapłacono:"
           :foreign -> "Zapłacono / Paid:"
@@ -1145,7 +1145,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           {@sales_invoice.payment_date |> Calendar.strftime("%d.%m.%Y")}
         </span>
       </div>
-      <div :if={@sales_invoice.is_paid_on_issue != true}>
+      <div :if={not SalesInvoice.states_payment?(@sales_invoice)}>
         {case @sales_invoice.invoice_type do
           :poland -> "Termin płatności:"
           :foreign -> "Termin płatności / Payment deadline:"

@@ -104,6 +104,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
       :third_parties,
       :buyer_display_name_label,
       :is_paid_on_issue,
+      :is_paid_advance_correction,
       :payment_date,
       sales_invoice_items: [:net_value, :vat_value, :gross_value]
     ])

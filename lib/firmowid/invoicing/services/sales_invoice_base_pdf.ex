@@ -145,6 +145,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceBasePdf do
       :amount,
       :amount_due,
       :is_paid_on_issue,
+      :is_paid_advance_correction,
       :payment_date,
       :settlement_entries,
       :third_parties,

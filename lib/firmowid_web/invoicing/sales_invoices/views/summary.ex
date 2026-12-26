@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
     :gross_value,
     :amount,
     :is_paid_on_issue,
+    :is_paid_advance_correction,
     :given_correction_shares,
     :payment_date,
     :third_parties,

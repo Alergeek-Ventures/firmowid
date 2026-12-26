@@ -29,6 +29,7 @@ defmodule FirmowidUI.Invoicing.Issuance do
   @invoice_loads [
     :buyer_id_type,
     :is_paid_on_issue,
+    :is_paid_advance_correction,
     :payment_date,
     :corrected_invoice,
     :net_value,

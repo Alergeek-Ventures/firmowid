@@ -16,6 +16,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     :gross_value,
     :amount,
     :amount_due,
+    :is_paid_on_issue,
+    :is_paid_advance_correction,
+    :payment_date,
     :corrected_invoice,
     sales_invoice_items: [:net_value, :vat_value, :gross_value]
   ]
@@ -57,6 +60,29 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     assert html =~ "15.01.2026"
     refute html =~ "Przed korektą"
     assert html =~ "Korekta (stawka 23)"
+  end
+
+  # Asking the buyer to pay an advance they already paid could make them pay it twice.
+  test "a paid correction of an advance prints the payment received instead of a payment term" do
+    correction =
+      standalone_correction!(
+        scope(),
+        %{ksef_invoice_kind: :kor_advance, due_date: ~D[2026-01-25]},
+        "20.00"
+      )
+
+    html =
+      render_component(&SalesInvoice.sales_invoice/1, %{
+        sales_invoice: correction,
+        show_vat: true,
+        firmowid_branding: false
+      })
+
+    assert html =~ "Otrzymana zapłata:"
+    assert html =~ "Zapłacono:"
+    refute html =~ "Razem do zapłaty"
+    refute html =~ "Termin płatności"
+    refute html =~ "25.01.2026"
   end
 
   defp render_correction(correction, reference) do
@@ -136,7 +162,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
 
   # A correction of invoices issued outside KSeF arrives with no invoice in Firmowid to point at,
   # and the differences it states per rate group as its lines.
-  defp standalone_correction!(scope) do
+  defp standalone_correction!(scope, attrs \\ %{}, unit_price \\ "-20.00") do
     %{
       invoice_number: "KZ/OUTSIDE/#{System.unique_integer([:positive])}",
       issue_date: ~D[2026-01-11],
@@ -162,11 +188,12 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
           name: "Korekta (stawka 23)",
           quantity: Decimal.new("1"),
           unit: "szt.",
-          unit_price: Decimal.new("-20.00"),
+          unit_price: Decimal.new(unit_price),
           vat_rate: "23"
         }
       ]
     }
+    |> Map.merge(attrs)
     |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
     |> load!(scope)
   end
