@@ -240,9 +240,11 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              [
                gettext("Public registers: VAT white list, KRS, CEIDG, GUS, VIES"),
                gettext(
-                 "when a user checks a company, when we save a counterparty, before an invoice is issued and weekly in the background"
+                 "when a user checks a company, or an account before paying, when we save a counterparty, before an invoice is issued and weekly in the background"
                ),
-               gettext("company numbers only (NIP, KRS, EU VAT number)")
+               gettext(
+                 "company numbers (NIP, KRS, EU VAT number) and, when an account is checked before paying, also that account's number (the VAT white list only)"
+               )
              ],
              [
                gettext("NBP and Open Exchange Rates"),

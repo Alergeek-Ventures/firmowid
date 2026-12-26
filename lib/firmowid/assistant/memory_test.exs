@@ -133,7 +133,7 @@ defmodule Firmowid.Assistant.MemoryTest do
   end
 
   test "a company that did not accept the current legal texts gets no notes", %{owner: owner} do
-    owner = without_terms_acceptance(owner)
+    owner = without_terms_acceptance(owner, nil)
     actor = Core.load_member(owner, owner.member.organization_id)
     scope = Scope.new!(actor, actor.member.organization_id)
     refute Memory.available?(actor)

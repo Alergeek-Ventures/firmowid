@@ -11,6 +11,7 @@ defmodule Firmowid.LLM do
 
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core.Organization
+  alias Firmowid.Core.Terms
   alias Firmowid.LLM.Telemetry
   alias Firmowid.SystemActor
 
@@ -69,12 +70,13 @@ defmodule Firmowid.LLM do
   @doc """
   The assistant's model and request options in `scope`: the most capable model on the plans
   with `:advanced_assistant`, and on the other plans a stronger model in the welcome period
-  than after it. Raises for a company that has not accepted the current legal texts, which
-  name OpenRouter and Anthropic: only a superuser can still start a turn there.
+  than after it. Raises for a company that has not accepted the legal texts that bind it
+  (`Firmowid.Core.Terms.accepted?/1`), which name OpenRouter and Anthropic: only a superuser
+  can still start a turn there.
   """
   @spec assistant_choice(Firmowid.Scope.t()) :: {String.t(), keyword()}
   def assistant_choice(%{actor: %{member: %{organization: organization}}, tenant: _tenant}) do
-    true = organization.terms_accepted?
+    true = Terms.accepted?(organization)
     feature = assistant_feature(organization)
     {model(feature), request_options(feature)}
   end

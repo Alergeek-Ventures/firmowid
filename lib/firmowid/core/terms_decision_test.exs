@@ -5,6 +5,7 @@ defmodule Firmowid.Core.TermsDecisionTest do
 
   alias Firmowid.Core
   alias Firmowid.Core.Terms
+  alias Firmowid.Core.TermsDecision
   alias Firmowid.Scope
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication
@@ -58,6 +59,83 @@ defmodule Firmowid.Core.TermsDecisionTest do
 
     conn = owner |> oauth_conn() |> Authenticate.call([])
     refute conn.halted
+  end
+
+  # Who works on which day, in the app, with an API key and over MCP alike.
+  for {who, announced, in_effect} <- [
+        {:accepted_previous, :works, :held},
+        {:registered_under_previous, :works, :held},
+        {:accepted_previous_and_refused_new, :works, :held},
+        {:accepted_new_only, :works, :works},
+        {:registered_under_new, :works, :works},
+        {:refused_previous, :held, :held},
+        {:accepted_neither, :held, :held}
+      ] do
+    test "#{who}: #{announced} once the new version is announced, #{in_effect} from its effective day" do
+      previous_day = Terms.binding_since(~D[2000-01-01])
+      owner = owner!(unquote(who))
+      key = api_key!(owner)
+
+      # Before the previous version took effect nobody was held.
+      assert access(owner, key, Date.add(previous_day, -1)) == :works
+      assert access(owner, key, previous_day) == unquote(announced)
+      assert access(owner, key, Date.add(Terms.effective_on(), -1)) == unquote(announced)
+      assert access(owner, key, Terms.effective_on()) == unquote(in_effect)
+      assert access(owner, key, Date.add(Terms.effective_on(), 30)) == unquote(in_effect)
+
+      # What the previous version allows (the assistant's model and memory) follows the same days.
+      pin_terms_today(Date.add(Terms.effective_on(), -1))
+      assert Terms.accepted?(organization(owner)) == (unquote(announced) == :works)
+    end
+  end
+
+  defp owner!(:registered_under_new), do: admin_fixture(%{plan: :przedsiebiorca})
+
+  defp owner!(:registered_under_previous), do: without_terms_acceptance(owner!(:registered_under_new))
+
+  defp owner!(:accepted_neither), do: without_terms_acceptance(owner!(:registered_under_new), nil)
+
+  defp owner!(:accepted_previous), do: decided!(owner!(:accepted_neither), Terms.previous_version(), :accepted)
+
+  defp owner!(:refused_previous), do: decided!(owner!(:accepted_neither), Terms.previous_version(), :rejected)
+
+  defp owner!(:accepted_new_only), do: decided!(owner!(:accepted_neither), Terms.version(), :accepted)
+
+  defp owner!(:accepted_previous_and_refused_new), do: decided!(owner!(:accepted_previous), Terms.version(), :rejected)
+
+  defp decided!(owner, version, decision) do
+    Ash.Seed.seed!(TermsDecision, %{
+      organization_id: owner.member.organization_id,
+      user_id: owner.id,
+      version: version,
+      decision: decision,
+      ip_address: "203.0.113.7"
+    })
+
+    owner
+  end
+
+  defp access(owner, key, day) do
+    pin_terms_today(day)
+
+    case {suspended?(owner), api_key_conn(key).halted, Authenticate.call(oauth_conn(owner), []).halted} do
+      {false, false, false} -> :works
+      {true, true, true} -> :held
+      mixed -> mixed
+    end
+  end
+
+  defp suspended?(owner), do: owner |> organization() |> Terms.suspended?()
+
+  defp organization(owner), do: Core.load_member(owner, owner.member.organization_id).member.organization
+
+  defp api_key!(owner) do
+    owner = Core.load_member(owner, owner.member.organization_id)
+
+    key =
+      Core.create_api_key!(%{name: "Skrypt"}, actor: owner, tenant: owner.member.organization_id)
+
+    key.__metadata__.plaintext_api_key
   end
 
   defp accepted?(actor, organization_id) do

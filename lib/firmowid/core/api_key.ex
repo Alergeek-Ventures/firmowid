@@ -77,9 +77,19 @@ defmodule Firmowid.Core.ApiKey do
       # From the day new legal texts take effect, a company whose owner has not accepted
       # them is suspended (see `Firmowid.Core.Terms`).
       prepare fn query, _context ->
-        if Terms.in_effect?(),
-          do: Ash.Query.filter(query, organization.terms_accepted?),
-          else: query
+        cond do
+          Terms.in_effect?() ->
+            Ash.Query.filter(query, organization.terms_accepted?)
+
+          Date.compare(Terms.today(), Terms.binding_since()) != :lt ->
+            Ash.Query.filter(
+              query,
+              organization.terms_accepted? or organization.previous_terms_accepted?
+            )
+
+          true ->
+            query
+        end
       end
     end
 

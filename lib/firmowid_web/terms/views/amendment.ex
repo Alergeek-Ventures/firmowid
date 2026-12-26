@@ -92,7 +92,11 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, summary: Amendment.summary(), date: Amendment.effective_date())
+    assigns =
+      assign(assigns,
+        changes: Amendment.changes(assigns.organization),
+        date: if(assigns.suspended?, do: Amendment.binding_since(), else: Amendment.effective_date())
+      )
 
     ~H"""
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
@@ -109,8 +113,10 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
           id="terms-amendment"
           class="mt-8 rounded-2xl border border-grey-300 bg-white p-5 sm:p-6"
         >
-          <h2 class="text-xl font-semibold text-grey-900">{@summary.title}</h2>
-          <p class="mt-1.5 text-sm text-grey-700">{@summary.body}</p>
+          <div :for={change <- @changes} class="not-first:mt-5">
+            <h2 class="text-xl font-semibold text-grey-900">{change.title}</h2>
+            <p class="mt-1.5 text-sm text-grey-700">{change.body}</p>
+          </div>
           <.document_links class="mt-4 text-sm" />
           <.decision_form
             :if={@owner?}
