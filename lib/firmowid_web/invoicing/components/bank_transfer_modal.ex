@@ -291,18 +291,15 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   end
 
   defp details(invoice, _amount) do
-    %{
-      amount: invoice.effective_amount,
-      title: CostInvoice.transfer_title(invoice),
-      account: invoice.effective_account_number,
+    invoice
+    |> CostInvoice.transfer_details()
+    |> Map.merge(%{
       swift: invoice.effective_account_swift,
       bank_name: nil,
       account_description: nil,
-      recipient: invoice.effective_seller,
       nip: invoice.effective_seller_nip,
-      address: invoice.effective_seller_address,
       ksef_number: invoice.ksef_number
-    }
+    })
   end
 
   # The invoice, then the bank, then the counterparty, each section opened by its logo.

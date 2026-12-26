@@ -31,7 +31,7 @@ defmodule Firmowid.Seeds.Bytecraft do
       name: "Kinga Nowak",
       phone: "+48 501 200 300",
       slack_url: "https://example.slack.com/team/U_KIRA_001",
-      bank_account_number: "PL61 1050 0099 7603 1234 5678 9012",
+      bank_account_number: "PL21 1050 0099 7603 1234 5678 0001",
       birthday: ~D[1991-11-07],
       correspondence_address: "ul. Marszałkowska 11/4, 00-624 Warszawa",
       residence_address: "ul. Marszałkowska 11/4, 00-624 Warszawa"
@@ -349,7 +349,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     pln =
       Helpers.seed_bank_account!(
         Map.merge(ing_base, %{
-          iban: "PL61105000997603123456789012",
+          iban: "PL97105000997603123456789012",
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead51",
           currency: "PLN",
           is_default: true
@@ -360,7 +360,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     eur =
       Helpers.seed_bank_account!(
         Map.merge(ing_base, %{
-          iban: "PL85105000997603123456789013",
+          iban: "PL70105000997603123456789013",
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead52",
           currency: "EUR",
           is_default: false
@@ -371,7 +371,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     usd =
       Helpers.seed_bank_account!(
         Map.merge(ing_base, %{
-          iban: "PL42105000997603123456789014",
+          iban: "PL43105000997603123456789014",
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead53",
           currency: "USD",
           is_default: false
@@ -382,7 +382,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     gbp =
       Helpers.seed_bank_account!(
         Map.merge(ing_base, %{
-          iban: "PL19105000997603123456789015",
+          iban: "PL16105000997603123456789015",
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead54",
           currency: "GBP",
           is_default: false
@@ -393,7 +393,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     thb =
       Helpers.seed_bank_account!(
         %{
-          iban: "PL73116022020000000512345678",
+          iban: "PL22116022020000000512345678",
           institution_id: "BANK_MILLENNIUM_BIGBPLPW",
           institution_name: "Bank Millennium",
           owner_name: "Biuro Cyfrowe sp. z o.o.",

@@ -38,6 +38,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.EntriesTable
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+  alias FirmowidWeb.Payments.Utilities.Navigation, as: PaymentsNavigation
   alias Phoenix.LiveView.JS
   alias Phoenix.Socket.Broadcast
 
@@ -280,6 +281,20 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
             icon_only
           />
         <% end %>
+        <%!-- Only beside the purchases, so that the bar of all invoices keeps its room. --%>
+        <.link
+          :if={@costs_visible? and @params.subfilter == :zakupowe}
+          id="payment-file-link"
+          navigate={PaymentsNavigation.invoices_path()}
+          kind="button"
+          variant="tertiary"
+          phx-hook="Tippy"
+          data-tippy-content={gettext("Payment file")}
+          class="relative max-md:hidden md:group-data-fold-download/toolbar:px-1.75! md:[&>svg]:size-5!"
+        >
+          <.figma_icon name="konta_bankowe" />
+          <span class="md:group-data-fold-download/toolbar:sr-only">{gettext("Payment file")}</span>
+        </.link>
         <%!-- The bar's actions sit closer together than page actions elsewhere. --%>
         <.page_actions
           :if={@can_issue? or @can_upload?}

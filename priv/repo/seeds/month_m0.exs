@@ -8,6 +8,9 @@ defmodule Firmowid.Seeds.MonthM0 do
 
   Unmatched cost invoice: OVH Cloud (current month).
 
+  Payment file: two invoices of Żółta Łąka, one with split payment, one without an account number,
+    and one in EUR (Musterhost).
+
   Regular supplier without an invoice this month: Acme, six monthly invoices before it.
 
   KSeF showcase invoices for Północny Kod (2 states):
@@ -50,6 +53,8 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_thb_fee(bytecraft, banks)
     seed_matched_ghostpet(bytecraft, banks, projects, cps, prefix)
     seed_unmatched_cost_invoice(bytecraft, prefix)
+    seed_payment_file_invoices(bytecraft, prefix)
+    seed_foreign_cost_invoice(bytecraft, prefix)
     seed_late_supplier(bytecraft)
     seed_ksef_scenarios(bytecraft, cps, prefix)
     seed_s08_current_month_invoice(bytecraft, prefix)
@@ -62,7 +67,7 @@ defmodule Firmowid.Seeds.MonthM0 do
       %{
         internal_transaction_id: "m0_taco_partial",
         creditor_name: "Biuro Cyfrowe sp. z o.o.",
-        creditor_account: "PL85105000997603123456789013",
+        creditor_account: "PL70105000997603123456789013",
         debtor_name: "TacoOverflow Inc.",
         debtor_account: "DE89370400440532013000",
         amount: Helpers.money!("EUR", 3_250.00),
@@ -77,7 +82,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: "OVH Cloud Sp. z o.o.",
         creditor_account: "PL50102013300000210201234567",
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL61105000997603123456789012",
+        debtor_account: "PL97105000997603123456789012",
         amount: Helpers.money!("PLN", -2_400.00),
         booking_date: Helpers.date_this_month(5),
         bank_account_id: banks.pln.id,
@@ -90,7 +95,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: "Regus Business Centre Sp. z o.o.",
         creditor_account: "PL15109024020000000134672891",
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL61105000997603123456789012",
+        debtor_account: "PL97105000997603123456789012",
         amount: Helpers.money!("PLN", -4_500.00),
         booking_date: Helpers.date_this_month(1),
         bank_account_id: banks.pln.id,
@@ -103,7 +108,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: "OpenCode GmbH",
         creditor_account: "DE44500105175407324931",
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL85105000997603123456789013",
+        debtor_account: "PL70105000997603123456789013",
         amount: Helpers.money!("EUR", -120.00),
         booking_date: Helpers.date_this_month(7),
         bank_account_id: banks.eur.id,
@@ -116,7 +121,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: "Biuro Plus Sp. z o.o.",
         creditor_account: "PL88109024020000000139876543",
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL61105000997603123456789012",
+        debtor_account: "PL97105000997603123456789012",
         amount: Helpers.money!("PLN", -550.00),
         booking_date: Helpers.date_this_month(8),
         bank_account_id: banks.pln.id,
@@ -129,7 +134,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: "ING Bank Śląski S.A.",
         creditor_account: "INTERNAL",
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL61105000997603123456789012",
+        debtor_account: "PL97105000997603123456789012",
         amount: Helpers.money!("PLN", -25.00),
         booking_date: Helpers.date_this_month(1),
         bank_account_id: banks.pln.id,
@@ -142,7 +147,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: "GitHub, Inc.",
         creditor_account: "N/A",
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL42105000997603123456789014",
+        debtor_account: "PL43105000997603123456789014",
         amount: Helpers.money!("USD", -250.00),
         booking_date: Helpers.date_this_month(3),
         bank_account_id: banks.usd.id,
@@ -166,7 +171,7 @@ defmodule Firmowid.Seeds.MonthM0 do
           creditor_name: "Bank Millennium S.A.",
           creditor_account: "INTERNAL",
           debtor_name: "Biuro Cyfrowe sp. z o.o.",
-          debtor_account: "PL73116022020000000512345678",
+          debtor_account: "PL22116022020000000512345678",
           amount: Helpers.money!("THB", -150.00),
           booking_date: Helpers.date_this_month(1),
           bank_account_id: banks.thb.id,
@@ -189,7 +194,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         %{
           internal_transaction_id: "m0_sale_ghostpet",
           creditor_name: "Biuro Cyfrowe sp. z o.o.",
-          creditor_account: "PL42105000997603123456789014",
+          creditor_account: "PL43105000997603123456789014",
           debtor_name: "GhostPet Inc.",
           debtor_account: "N/A",
           amount: Helpers.money!("USD", 3_400.00),
@@ -256,6 +261,76 @@ defmodule Firmowid.Seeds.MonthM0 do
       amount: Helpers.money!("PLN", -2_400.00),
       vat_amount: Helpers.vat_from_gross(2_400.00),
       description: "Serwery dedykowane — środowisko produkcyjne + staging",
+      skip_invoicing: false
+    })
+  end
+
+  # — Payment file: two transfers to one company, and one invoice for each reason to skip —
+  defp seed_payment_file_invoices(bytecraft, prefix) do
+    laka = %{
+      seller: "Żółta Łąka — Usługi Porządkowe Świętosława Źrebiec Sp. z o.o.",
+      seller_display_name: "Żółta Łąka",
+      seller_nip: "1111111111",
+      seller_address: "ul. Gęsia Szyja 7/12, 80-001 Gdańsk",
+      account_number: "81109010140000071219800001"
+    }
+
+    for {identifier, ksef_number, due_day, amount, attrs} <- [
+          {"FV/PORZADKI/#{prefix}/001", "1111111111-20260105-0A1B2C3D4E5F-01", 21, "1845.37", laka},
+          {"FV/PORZADKI/#{prefix}/002", "1111111111-20260106-0A1B2C3D4E5F-02", 28, "310.05", laka},
+          {"SP/#{prefix}", "2222222222-20260107-0A1B2C3D4E5F-03", 23, "18450.00",
+           %{
+             seller: "Stalbud Sp. z o.o.",
+             seller_display_name: "Stalbud",
+             seller_nip: "2222222222",
+             seller_address: "ul. Hutnicza 3, 41-200 Sosnowiec",
+             account_number: "46102010260000000099887766",
+             split_payment: true
+           }},
+          {"KW/#{prefix}", "3333333333-20260108-0A1B2C3D4E5F-04", 24, "246.00",
+           %{
+             seller: "Kwiaciarnia Pod Bzem",
+             seller_display_name: "Kwiaciarnia Pod Bzem",
+             seller_nip: "3333333333",
+             seller_address: "ul. Lipowa 5, 15-424 Białystok"
+           }}
+        ] do
+      gross = Decimal.new(amount)
+
+      Helpers.get_or_create_cost_invoice(
+        identifier,
+        bytecraft.id,
+        Map.merge(
+          %{
+            ksef_number: ksef_number,
+            ksef_downloaded_at: DateTime.utc_now(),
+            sale_date: Helpers.date_this_month(4),
+            issue_date: Helpers.date_this_month(6),
+            due_date: Helpers.date_this_month(due_day),
+            amount: Helpers.money!("PLN", Decimal.negate(gross)),
+            vat_amount: Helpers.vat_from_gross(Decimal.to_float(gross)),
+            description: "Faktura do paczki przelewów",
+            payment_method: :bank_transfer,
+            split_payment: false
+          },
+          attrs
+        )
+      )
+    end
+  end
+
+  defp seed_foreign_cost_invoice(bytecraft, prefix) do
+    Helpers.get_or_create_cost_invoice("MH-#{prefix}", bytecraft.id, %{
+      seller: "Musterhost GmbH",
+      seller_display_name: "Musterhost",
+      seller_country_code: "DE",
+      seller_address: "Musterstraße 1, 10115 Berlin",
+      account_number: "DE89370400440532013000",
+      sale_date: Helpers.date_this_month(3),
+      issue_date: Helpers.date_this_month(3),
+      due_date: Helpers.date_this_month(26),
+      amount: Helpers.money!("EUR", -89.00),
+      description: "Hosting kopii zapasowych",
       skip_invoicing: false
     })
   end

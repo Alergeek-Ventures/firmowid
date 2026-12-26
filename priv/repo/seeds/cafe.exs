@@ -29,7 +29,7 @@ defmodule Firmowid.Seeds.Cafe do
   @nip "6770012344"
   @org_name "Kawiarnia Ziarno"
   @address "ul. Józefa 12/1, 31-056 Kraków"
-  @iban "PL60114020040000300212345678"
+  @iban "PL11114020040000300212345678"
   @months_back 10
 
   # Café traffic by calendar month: winter is slow, summer is busy.

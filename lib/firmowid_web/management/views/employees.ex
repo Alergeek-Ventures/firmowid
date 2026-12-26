@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
   alias FirmowidWeb.Management.Utilities.Navigation
+  alias FirmowidWeb.Payments.Utilities.Navigation, as: PaymentsNavigation
   alias FirmowidWeb.Payroll.Components.MonthlyPayout
   alias FirmowidWeb.Payroll.Components.PayoutEstimates
   alias FirmowidWeb.Timetracker.Utilities.Navigation, as: TimetrackerNavigation
@@ -406,6 +407,15 @@ defmodule FirmowidWeb.Management.Views.Employees do
         class="max-md:hidden"
       >
         <.figma_icon name="invoice_1" /> {gettext("Payroll report")}
+      </.link>
+      <.link
+        kind="button"
+        variant="tertiary"
+        size="big"
+        navigate={PaymentsNavigation.payouts_path(@selected_date)}
+        class="max-md:hidden"
+      >
+        <.figma_icon name="konta_bankowe" /> {gettext("Payment file")}
       </.link>
       <.page_actions>
         <:action>

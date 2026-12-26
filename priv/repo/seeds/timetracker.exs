@@ -10,8 +10,12 @@ defmodule Firmowid.Seeds.Timetracker do
   - Sessions for M-0 (current month, open — no hours record)
   - Hours records for M-2 and M-1 (with placeholder blob attachments)
   - No hours records for M-0 (so the upload wizard is testable)
+  - Tax declarations and payroll facts for M-1, so the payouts of Kinga, Tomasz and Marek
+    are calculated in full (Marek has no bank account number)
   """
 
+  alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Payroll.MemberTaxDeclaration
   alias Firmowid.Payroll.UserEmploymentContract
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Timetracker.HoursRecord
@@ -36,6 +40,7 @@ defmodule Firmowid.Seeds.Timetracker do
     seed_sessions_m1(ctx)
     seed_sessions_m0(ctx)
     seed_hours_records(ctx)
+    seed_calculated_payouts(ctx)
   end
 
   # ---------------------------------------------------------------------------
@@ -149,29 +154,32 @@ defmodule Firmowid.Seeds.Timetracker do
   defp seed_salaries(ctx, contracts_by_user_id) do
     %{users: users, bytecraft: bytecraft} = ctx
 
+    # The rates cover the seeded months; Kinga's is the one after her raise.
+    since_m2 = DateTime.new!(Date.beginning_of_month(Helpers.months_ago(2)), ~T[00:00:00], "Etc/UTC")
+
     salary_data = [
-      {users.kira, Decimal.new("150.00")},
-      {users.tomek, Decimal.new("120.00")},
-      {users.sable, Decimal.new("100.00")},
-      {users.jules, Decimal.new("130.00")},
-      {users.maren, Decimal.new("110.00")}
+      {users.kira, Decimal.new("150.00"), DateTime.utc_now()},
+      {users.tomek, Decimal.new("120.00"), since_m2},
+      {users.sable, Decimal.new("100.00"), since_m2},
+      {users.jules, Decimal.new("130.00"), since_m2},
+      {users.maren, Decimal.new("110.00"), since_m2}
     ]
 
-    for {user, rate} <- salary_data do
-      get_or_create_salary(user.member.id, bytecraft.id, rate, Map.get(contracts_by_user_id, user.id))
+    for {user, rate, starts_at} <- salary_data do
+      get_or_create_salary(user.member.id, bytecraft.id, rate, starts_at, Map.get(contracts_by_user_id, user.id))
     end
 
     # Historical salary for Kinga — she got a raise from 120 to 150
     create_historical_salary(users.kira.member.id, bytecraft.id, Decimal.new("120.00"))
   end
 
-  defp get_or_create_salary(member_id, org_id, hourly_rate, employment_contract_id \\ nil) do
+  defp get_or_create_salary(member_id, org_id, hourly_rate, starts_at, employment_contract_id) do
     attrs =
       %{
         hourly_rate: hourly_rate,
         member_id: member_id,
         organization_id: org_id,
-        starts_at: DateTime.utc_now()
+        starts_at: starts_at
       }
       |> maybe_put_employment_contract_id(employment_contract_id)
 
@@ -376,6 +384,55 @@ defmodule Firmowid.Seeds.Timetracker do
           )
         end
       end
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Payouts calculated in full for M-1
+  # ---------------------------------------------------------------------------
+
+  defp seed_calculated_payouts(%{users: users, bytecraft: bytecraft}) do
+    month = Date.beginning_of_month(Helpers.months_ago(1))
+
+    for {user, gross} <- [{users.kira, "15000"}, {users.tomek, "9200"}, {users.maren, "8400"}] do
+      Ash.Seed.seed!(
+        MemberTaxDeclaration,
+        %{
+          member_id: user.member.id,
+          organization_id: bytecraft.id,
+          received_on: ~D[2023-09-01],
+          applies_from: ~D[2023-09-01],
+          tax_residency: :poland,
+          pit2: :one_twelfth,
+          employee_costs: :standard,
+          youth_relief: :waived,
+          pit0: :none,
+          tax_mode: :standard,
+          preferential: :none,
+          copyright_costs: false,
+          ppk: :none
+        },
+        tenant: bytecraft.id
+      )
+
+      Ash.Seed.seed!(
+        MemberPayrollInput,
+        %{
+          member_id: user.member.id,
+          organization_id: bytecraft.id,
+          salary_month: month,
+          payout_date: Helpers.date_this_month(10),
+          payout_date_basis: :planned,
+          gross: Decimal.new(gross),
+          prior_taxable_income: Decimal.new(0),
+          prior_social_base: Decimal.new(0),
+          prior_exempt_income: Decimal.new(0),
+          employer_ppk_income: Decimal.new(0),
+          single_payment: true,
+          standard_pay: true
+        },
+        tenant: bytecraft.id
+      )
     end
   end
 
