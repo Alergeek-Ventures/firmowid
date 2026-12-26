@@ -2,7 +2,7 @@
 title: "Jak połączyć Firmowid z KSeF: krok po kroku"
 description: "Połączenie Firmowida z KSeF Profilem Zaufanym, certyfikatem albo tokenem, ze zrzutem ekranu przy każdym kroku. Trwa kilka minut."
 published: 2026-11-18
-updated: 2026-12-26
+updated: 2026-12-27
 category: faktury-i-ksef
 ---
 
@@ -42,9 +42,7 @@ Na zakładce **Certyfikat KSeF**: wygeneruj w aplikacji KSeF certyfikat o przezn
 
 Na zakładce **Token**: wygeneruj w aplikacji KSeF token z uprawnieniami do wystawiania i przeglądania faktur, wklej go i kliknij **Połącz z KSeF**. Firmowid sprawdzi, czy NIP w tokenie zgadza się z NIP-em firmy.
 
-Token wygenerowany przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r., a wygenerowany od 1 stycznia do 30 września 2027 r. przez 90 dni ([rozporządzenie z 21 grudnia 2026 r., Dz.U. poz. 1771](https://dziennikustaw.gov.pl/DU/2026/1771)). Datę wygaśnięcia zobaczysz w ustawieniach. Token nie odnawia się sam, więc przełącz się wcześniej na Profil Zaufany albo certyfikat.
-
-Jeśli token powstał między 8 listopada a 31 grudnia 2026 r., zrób to w ciągu 90 dni od jego wygenerowania. [Specyfikacja API KSeF](https://github.com/CIRFMF/ksef-api/blob/main/open-api.json) podaje, że taki token działa tylko tyle, choć rozporządzenie mówi o 30 listopada 2027 r.
+Token wygenerowany przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r., a późniejszy przez 90 dni albo przez okres wybrany przy generowaniu, najwyżej 365 dni ([rozporządzenie z 21 grudnia 2026 r., Dz.U. poz. 1771](https://dziennikustaw.gov.pl/DU/2026/1771)). Datę wygaśnięcia zobaczysz w ustawieniach. Token nie odnawia się sam, więc przełącz się wcześniej na Profil Zaufany albo certyfikat.
 
 ![Zakładka „Token” z ostrzeżeniem, że token nie odnawia się sam](/images/guides/pomoc/ksef-5b-token.webp)
 
