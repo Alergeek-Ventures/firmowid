@@ -465,7 +465,9 @@ defmodule Firmowid.Finances do
                     "submitted hours, with no amount or date window. expected_amount is the hourly rate multiplied " <>
                     "by the logged hours rounded up, not a recorded payout. payout_estimates contains hypothetical " <>
                     "net payout alternatives. connected_transaction_id is the transfer " <>
-                    "assigned to that salary. Use it to find the right salary when suggestions miss it. Requires an " <>
+                    "assigned to that salary, and linked_automatically? says whether Firmowid linked it by itself; " <>
+                    "disconnect_transaction_salary undoes such a link and Firmowid does not repeat it. " <>
+                    "Use this tool to find the right salary when suggestions miss it. Requires an " <>
                     "administrator. Changes nothing."
     end
 
@@ -592,6 +594,7 @@ defmodule Firmowid.Finances do
       define :list_monthly_salaries, action: :monthly_salaries, args: [:month]
       define :connect_transaction_salary, action: :connect_salary
       define :disconnect_transaction_salary, action: :disconnect_salary
+      define :match_transaction_salaries, action: :match_salaries
       define :suggest_transaction_salaries, action: :salary_suggestions, args: [:transaction_id]
       define :connect_transaction_delegation, action: :connect_delegation
       define :disconnect_transaction_delegation, action: :disconnect_delegation

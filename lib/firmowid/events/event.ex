@@ -6,7 +6,7 @@ defmodule Firmowid.Events.Event do
 
   Stores action events for resources that opt into event tracking: bank
   account synchronizations, from which their sync status is derived, and
-  invoice to transaction matches.
+  the matches of transactions with invoices and salaries.
 
   This resource uses AshEvents for derivation only — not for replay.
   """
@@ -19,6 +19,7 @@ defmodule Firmowid.Events.Event do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
 
@@ -94,6 +95,12 @@ defmodule Firmowid.Events.Event do
                      resource in [^CostInvoice, ^SalesInvoice] and
                        action in [:disconnect_transactions, :disconnect_all_transactions]
                    )
+    end
+
+    # Automatic salary matching leaves alone the transfers a person unlinked from a salary, and
+    # tells the links people made from its own.
+    bypass [{SystemActorRole, roles: [:salary_matcher]}, action(:list)] do
+      authorize_if expr(resource == ^Transaction and action in [:connect_salary, :disconnect_salary])
     end
 
     # AshEvents writes events internally — they need bypass too

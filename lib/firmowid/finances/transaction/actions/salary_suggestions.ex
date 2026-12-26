@@ -210,15 +210,16 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
     member.id
   end
 
-  defp expected_salary_month(%Date{day: day} = date) when day <= 14 do
+  @doc "The month a transfer on this day most likely pays: until the 14th the previous one."
+  @spec expected_salary_month(Date.t()) :: Date.t()
+  def expected_salary_month(%Date{day: day} = date) when day <= 14 do
     date |> Date.beginning_of_month() |> Date.shift(month: -1)
   end
 
-  defp expected_salary_month(date), do: Date.beginning_of_month(date)
+  def expected_salary_month(date), do: Date.beginning_of_month(date)
 
   defp suggestion(%{member: member} = salary, month, amount, recipient) do
-    estimate = PayoutEstimates.closest(salary.payout_estimates, Money.new!(:PLN, amount))
-    expected_amount = if estimate, do: estimate.amount, else: salary.monthly_amount
+    {expected_amount, variant} = expected(salary, Money.new!(:PLN, amount))
     expected = Money.to_decimal(expected_amount)
     difference = Decimal.abs(Decimal.sub(amount, expected))
     tolerance = Decimal.max(@minimum_tolerance, Decimal.mult(expected, @relative_tolerance))
@@ -235,12 +236,26 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
            name: member.name || (member.user && to_string(member.user.email)) || "",
            month: month,
            expected_amount: expected_amount,
-           payout_variant: if(estimate, do: estimate.variant),
+           payout_variant: variant,
            difference: Money.new!(:PLN, difference)
          }}
       ]
     else
       []
+    end
+  end
+
+  # The closest estimate, or the gross when the transfer equals it: without a complete profile the
+  # estimates miss whoever is paid the whole gross, such as a student under 26.
+  defp expected(%{monthly_amount: gross, payout_estimates: estimates}, amount) do
+    case PayoutEstimates.closest(estimates, amount) do
+      nil ->
+        {gross, nil}
+
+      estimate ->
+        if Money.equal?(gross, amount) and not Money.equal?(estimate.amount, amount),
+          do: {gross, nil},
+          else: {estimate.amount, estimate.variant}
     end
   end
 

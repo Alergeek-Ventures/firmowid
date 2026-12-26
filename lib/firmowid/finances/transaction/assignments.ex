@@ -1,9 +1,28 @@
 defmodule Firmowid.Finances.Transaction.Assignments do
   @moduledoc "Assigning a bank transaction to a monthly salary, or to the advance or settlement of a business trip."
-  use Spark.Dsl.Fragment, of: Ash.Resource
+  use Spark.Dsl.Fragment, of: Ash.Resource, extensions: [AshEvents.Events]
 
   alias Firmowid.Finances.Transaction.Types
   alias Firmowid.Taxes.Changes.RecalculateForecasts
+
+  events do
+    # Tells who linked a salary and which transfer a person unlinked, never to replay them.
+    event_log Firmowid.Events.Event
+    only_actions [:connect_salary, :disconnect_salary]
+  end
+
+  signals_in do
+    from Firmowid.Finances.Signals do
+      on :bank_account_synced, :match_salaries_after_sync,
+        delivery:
+          {AshOban.Signals,
+           queue: :invoicing, unique: [keys: [:organization_id], states: [:available, :scheduled, :retryable]]}
+    end
+  end
+
+  code_interface do
+    define :match_salaries_after_sync, args: [:signal]
+  end
 
   actions do
     update :connect_salary do
@@ -20,10 +39,38 @@ defmodule Firmowid.Finances.Transaction.Assignments do
     update :disconnect_salary do
       description "Remove a monthly salary assignment without changing the bank transaction."
       accept []
+      # The event it records needs the action to run outside of an atomic update.
+      require_atomic? false
       change set_attribute(:salary_user_id, nil)
       change set_attribute(:salary_member_id, nil)
       change set_attribute(:salary_month, nil)
       change RecalculateForecasts
+    end
+
+    action :match_salaries do
+      description "Link the pending transfers that can only be one employee's salary, without asking anyone."
+
+      argument :booked_from, :date,
+        allow_nil?: false,
+        default: ~D[2027-01-01],
+        description: "Leaves older transfers to people. The default is when automatic matching started."
+
+      run Firmowid.Finances.Transaction.Actions.MatchSalaries
+    end
+
+    action :match_salaries_after_sync do
+      description "Links the certain salaries after a bank account sync."
+      argument :signal, Firmowid.Finances.Signals.BankAccountSynced, allow_nil?: false
+
+      run fn %{arguments: %{signal: %{organization_id: organization_id}}}, _context ->
+        Firmowid.Finances.match_transaction_salaries(
+          scope:
+            Firmowid.Scope.new!(
+              %Firmowid.SystemActor{org_id: organization_id, role: :salary_matcher},
+              organization_id
+            )
+        )
+      end
     end
 
     update :connect_delegation do

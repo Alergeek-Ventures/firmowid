@@ -9540,6 +9540,11 @@ msgstr ""
 msgid "Firmowid linked it with the invoice"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid linked this transfer to the salary below by itself. Not the right one? Unlink it."
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/decisions.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid no longer expects this payment."

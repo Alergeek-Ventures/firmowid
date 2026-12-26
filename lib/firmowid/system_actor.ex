@@ -31,6 +31,12 @@ defmodule Firmowid.SystemActor do
     invoices, bank accounts, the organization and the pairs people refused, connect/disconnect
     transaction links, and skip invoices.
 
+  - `:salary_matcher` — links the transfers of `org_id` that can only be one employee's salary (see
+    `Firmowid.Finances.Transaction.Actions.MatchSalaries`). Reads that organization's
+    transactions, cost invoices, members with their accounts and tax profiles, rates, contracts,
+    logged time, hours records and the transfers people unlinked from a salary; the only thing it
+    changes is the salary a transfer pays.
+
   - `:bank_sync` — synchronizes bank data from GoCardless. Can expire requisitions
     and upsert synced transactions.
 
@@ -203,6 +209,7 @@ defmodule Firmowid.SystemActor do
           | :sales_invoice_processor
           | :ksef_session
           | :invoice_matcher
+          | :salary_matcher
           | :bank_sync
           | :analysis_reader
           | :analysis_classifier

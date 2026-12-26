@@ -284,7 +284,12 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       authorize_if {ActorRole, role: :admin}
       authorize_if expr(member_id == ^actor([:member, :id]))
 
-      authorize_if {SystemActorRole, roles: [:document_blob_processor, :employment_contract_notifier]}
+      authorize_if {SystemActorRole,
+                    roles: [
+                      :document_blob_processor,
+                      :employment_contract_notifier,
+                      :salary_matcher
+                    ]}
     end
 
     policy action(:update) do

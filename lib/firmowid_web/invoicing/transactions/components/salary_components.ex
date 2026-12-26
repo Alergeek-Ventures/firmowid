@@ -102,9 +102,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
         <InvoicePage.complete_status :if={!@admin?} />
       </:action>
       <InvoicePage.panel_text>
-        {if @admin?,
-          do: gettext("This transfer was linked to the salary below. Not the right one? Unlink it."),
-          else: gettext("This transfer was linked to a salary.")}
+        {matched_text(@admin?, @transaction.salary_linked_automatically?)}
       </InvoicePage.panel_text>
       <div class="flex flex-col">
         <InvoicePage.detail_row
@@ -166,6 +164,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents do
     </InvoicePage.panel>
     """
   end
+
+  defp matched_text(true, true),
+    do: gettext("Firmowid linked this transfer to the salary below by itself. Not the right one? Unlink it.")
+
+  defp matched_text(true, _by_a_person_or_unknown),
+    do: gettext("This transfer was linked to the salary below. Not the right one? Unlink it.")
+
+  defp matched_text(false, _linked), do: gettext("This transfer was linked to a salary.")
 
   defp estimate_note, do: gettext("Estimate only — excludes employee declarations and earlier payments this year.")
 

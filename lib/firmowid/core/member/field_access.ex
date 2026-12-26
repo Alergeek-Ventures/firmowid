@@ -19,7 +19,12 @@ defmodule Firmowid.Core.Member.FieldAccess do
   ]
 
   # The same, plus the team presence and the welcome email, which show names.
-  @name_readers [:presence_reader, :tax_forecaster, :guidance_mailer | @personal_field_readers]
+  @name_readers [
+    :presence_reader,
+    :tax_forecaster,
+    :guidance_mailer,
+    :salary_matcher | @personal_field_readers
+  ]
 
   # The name, avatar and profile details carry the readers they had on the account:
   # the person, an organization admin, a superuser and the system actors that read
@@ -30,7 +35,7 @@ defmodule Firmowid.Core.Member.FieldAccess do
     field_policy :tax_profile do
       authorize_if expr(user_id == ^actor(:id))
       authorize_if OrganizationAdmin
-      authorize_if {SystemActorRole, roles: [:document_blob_processor]}
+      authorize_if {SystemActorRole, roles: [:document_blob_processor, :salary_matcher]}
     end
 
     field_policy [
@@ -38,7 +43,6 @@ defmodule Firmowid.Core.Member.FieldAccess do
       :avatar_blob_id,
       :phone,
       :slack_url,
-      :birthday,
       :birthday_visibility,
       :correspondence_address,
       :residence_address,
@@ -51,12 +55,21 @@ defmodule Firmowid.Core.Member.FieldAccess do
       authorize_if {SystemActorRole, roles: @personal_field_readers}
     end
 
+    # With the tax profile it sets the take-home pay a transfer is compared with.
+    field_policy :birthday do
+      authorize_if expr(user_id == ^actor(:id))
+      authorize_if OrganizationAdmin
+      authorize_if actor_attribute_equals(:system_role, :superuser)
+
+      authorize_if {SystemActorRole, roles: [:salary_matcher | @personal_field_readers]}
+    end
+
     field_policy :bank_account_number do
       authorize_if expr(user_id == ^actor(:id))
       authorize_if OrganizationAdmin
       authorize_if actor_attribute_equals(:system_role, :superuser)
 
-      authorize_if {SystemActorRole, roles: [:payout_recognizer | @personal_field_readers]}
+      authorize_if {SystemActorRole, roles: [:payout_recognizer, :salary_matcher | @personal_field_readers]}
     end
 
     # Not `display_name`: it falls back to the email.
