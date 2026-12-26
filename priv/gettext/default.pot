@@ -795,7 +795,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
-msgid "%{organization} is waiting for the new terms to be accepted"
+msgid "%{organization} is waiting for the changes to be accepted"
 msgstr ""
 
 #: lib/firmowid_web/terms/views/amendment.ex
@@ -3549,7 +3549,7 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
-msgid "Before you pay a supplier, you will check their account on the VAT white list. We ask for your acceptance, because to check it we will pass the account's number to the register, and questions in an AI app without a Firmowid account get short rules."
+msgid "Before you pay a supplier, you will check their account on the VAT white list, and we will pass that account's number to the register. There are also rules for questions from an AI app without a Firmowid account."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/seller_account_warning.ex
@@ -4373,6 +4373,17 @@ msgstr ""
 msgid "Changes to existing sessions"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Changes to the Privacy Policy"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Changes to the Privacy Policy from %{date}"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Changes to the list of Integrations and the list of sub-processors, and the addition of new features, take place on the terms described in §11, in the Data Processing Terms and in §17."
@@ -4911,7 +4922,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/controllers/decision.ex
 #, elixir-autogen, elixir-format
-msgid "Choose whether you accept the new terms."
+msgid "Choose whether you accept the changes."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -10776,7 +10787,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
-msgid "If you do not agree to the new terms, you can delete your account."
+msgid "If you do not agree to the changes, you can delete your account."
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
@@ -13582,16 +13593,6 @@ msgstr ""
 msgid "Never used"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
-#, elixir-autogen, elixir-format
-msgid "New Privacy Policy"
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "New Privacy Policy from %{date}"
-msgstr ""
-
 #: lib/firmowid/timetracker/leave_request_emails.ex
 #, elixir-autogen, elixir-format
 msgid "New absence request"
@@ -13708,11 +13709,6 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/session.ex
 #, elixir-autogen, elixir-format
 msgid "New task name"
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "New terms"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/settings.ex
@@ -15020,7 +15016,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/controllers/decision.ex
 #, elixir-autogen, elixir-format
-msgid "Only the owner of the company decides on the new terms."
+msgid "Only the owner of the company decides on the changes."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex

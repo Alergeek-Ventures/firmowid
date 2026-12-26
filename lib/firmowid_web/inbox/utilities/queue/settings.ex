@@ -49,7 +49,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
           permanent?: true,
           due_on: Terms.effective_on(),
           icon: "scroll-text",
-          title: gettext("New Privacy Policy"),
+          title: gettext("Changes to the Privacy Policy"),
           context: terms_context(decision),
           note: Amendment.without_acceptance(),
           person: nil,
@@ -69,7 +69,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
   defp terms_context(nil),
     do:
       gettext(
-        "Before you pay a supplier, you will check their account on the VAT white list. We ask for your acceptance, because to check it we will pass the account's number to the register, and questions in an AI app without a Firmowid account get short rules."
+        "Before you pay a supplier, you will check their account on the VAT white list, and we will pass that account's number to the register. There are also rules for questions from an AI app without a Firmowid account."
       )
 
   # Usage is counted only while a decision day is set. Nothing once the usage

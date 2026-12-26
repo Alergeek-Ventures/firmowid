@@ -6,9 +6,9 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
   `previous/0`, for an owner who has not accepted that one either.
 
   Three more texts are written by hand and name the change: the title and the sentence of the
-  inbox item in `FirmowidWeb.Inbox.Utilities.Queue.Settings`, and the heading of the amendment's
-  page. Change them with each version too. How to word an announcement is in the user-facing-text
-  skill, "Announcing a change of the terms".
+  inbox item in `FirmowidWeb.Inbox.Utilities.Queue.Settings`, and the heading and tab title
+  of the amendment's page. Change them with each version too. How to word an announcement is in
+  the user-facing-text skill, "Announcing a change of the terms".
   """
 
   use Gettext, backend: Firmowid.Gettext

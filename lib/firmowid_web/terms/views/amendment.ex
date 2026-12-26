@@ -39,7 +39,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
       {:ok,
        socket
        |> assign(
-         page_title: gettext("New terms"),
+         page_title: gettext("Changes to the Privacy Policy"),
          # A page of its own, without the app navigation.
          focused: true,
          no_padding: true,
@@ -134,7 +134,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
         </section>
 
         <p :if={@can_close?} class="mt-6 text-sm text-grey-700">
-          {gettext("If you do not agree to the new terms, you can delete your account.")}
+          {gettext("If you do not agree to the changes, you can delete your account.")}
           <.button
             id="terms-close-account"
             type="button"
@@ -186,10 +186,10 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
   defp heading(true, true, organization, _date),
     do: gettext("%{organization} is waiting for you to accept the changes", organization: organization)
 
-  defp heading(true, false, _organization, date), do: gettext("New Privacy Policy from %{date}", date: date)
+  defp heading(true, false, _organization, date), do: gettext("Changes to the Privacy Policy from %{date}", date: date)
 
   defp heading(false, true, organization, _date),
-    do: gettext("%{organization} is waiting for the new terms to be accepted", organization: organization)
+    do: gettext("%{organization} is waiting for the changes to be accepted", organization: organization)
 
   defp lead(true, true, _decision, _organization, date),
     do: gettext("Access has been paused since %{date}. Once you accept, it returns right away.", date: date)

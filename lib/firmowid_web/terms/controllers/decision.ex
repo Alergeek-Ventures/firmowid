@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Terms.Controllers.Decision do
   # nothing; the amendment's page shows the current changes.
   defp invalid(conn) do
     conn
-    |> LiveToast.put_toast(:error, gettext("Choose whether you accept the new terms."))
+    |> LiveToast.put_toast(:error, gettext("Choose whether you accept the changes."))
     |> redirect(to: Navigation.amendment_path())
   end
 
@@ -55,7 +55,7 @@ defmodule FirmowidWeb.Terms.Controllers.Decision do
         conn
         |> LiveToast.put_toast(
           :error,
-          gettext("Only the owner of the company decides on the new terms.")
+          gettext("Only the owner of the company decides on the changes.")
         )
         |> redirect(to: Navigation.amendment_path())
     end

@@ -155,7 +155,9 @@ not the clauses themselves, which stay precise.
 - Where the change is described, the first sentence says what the reader gains.
   Check the benefit at its official source and claim only what the feature gives.
 - Then the fact the change is about, plainly: what data goes where.
-- One or two sentences per place; the sentence does not repeat the title.
+- One or two short sentences per place; the sentence does not repeat the title.
+- One name for the matter in every state (heading, messages, errors): "the
+  changes", not "the new terms" in one place and "the policy" in another.
 - A deadline is a date, not a threat: do not write "accept to keep using
   Firmowid". What happens without acceptance is stated once, as a fact, beside
   the decision.
