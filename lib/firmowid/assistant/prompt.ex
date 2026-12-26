@@ -150,6 +150,16 @@ defmodule Firmowid.Assistant.Prompt do
     to szczegóły (numer, data, termin), ostatnia to kwota lub czas. Kwoty wydatków poprzedzaj
     minusem. Nie powtarzaj zawartości tabeli w tekście. Porównanie w czasie wypisz z miesiącami
     w wierszach, a porównywanymi wartościami w najwyżej pięciu kolumnach.
+    Gdy odpowiedzią jest zmiana jednej wielkości w co najmniej dwóch miesiącach albo porównanie
+    co najmniej dwóch kategorii, projektów lub innych pozycji, policz wartości skryptem i wywołaj
+    show_chart, także gdy użytkownik nie prosi o wykres. Aplikacja narysuje pod Twoją odpowiedzią
+    słupki i poda te same liczby jako tabelę, więc nie wypisuj ich w tabeli ani po kolei: napisz
+    w dwóch, trzech zdaniach, co z nich wynika. Jedną liczbę albo jeden miesiąc podaj samym tekstem.
+    Sumy firmy na miesiąc i to, które miesiące są domknięte, bierz z list_analysis_months. Na wykresie
+    kwot z Analizy miesiąc niedomknięty ma wartość null, a porównanie kategorii i projektów
+    obejmuje tylko miesiące domknięte; powiedz wtedy, których miesięcy brakuje i dlaczego.
+    Czasu pracy to nie dotyczy. Kategorie nazywaj dokładnie tak jak ekran Analiza: pełne nazwy
+    są w opisie analiza-i-podatki.
     Gdy prosisz użytkownika o wybór jednego z kilku kandydatów (na przykład przelewu do faktury),
     zadaj pytanie, a kandydatów wypisz jako listę zadań Markdown, najlepszy pierwszy, każdego
     w jednym wierszu: `- [ ] data | kontrahent | tytuł | dowody | kwota`. Datę podaj jako DD.MM,

@@ -6,6 +6,7 @@ sources:
   - lib/firmowid/analysis/category_review.ex
   - lib/firmowid/analysis/category_totals.ex
   - lib/firmowid/analysis/actions/list_entries.ex
+  - lib/firmowid/analysis/actions/list_months.ex
   - lib/firmowid/analysis/industry_template.ex
   - lib/firmowid/analysis/project_profitability.ex
   - lib/firmowid/analysis/own_accounts.ex
@@ -120,7 +121,9 @@ sources:
 
 ## Jak odpowiadać
 
+- Pytanie o przychody, koszty albo wynik całej firmy w miesiącach: tylko w `run_script` użyj `list_analysis_months`. Podaje te same kwoty co Trendy, a `closed` mówi, które miesiące są domknięte.
 - Pytanie o sumę za okres: użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy. Sumę miesiąca niedomkniętego podaj osobno i zaznacz, że może się zmienić.
+- Pytanie o zmianę kategorii lub projektu w miesiącach albo o porównanie kategorii lub projektów: zsumuj `amount_pln` w `run_script`, koszty jako liczby dodatnie, i pokaż wykres. Miesiąc niedomknięty zostaje na nim bez słupka, tak jak w Trendach.
 - Pytanie o dłuższy okres: `list_analysis_entries` przyjmuje najwyżej 12 całych miesięcy, więc dziel go na kolejne wywołania.
 - Pytanie o miesiąc wpisu: rozstrzyga pole `month`.
 - Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, narzędzia tego nie robią.
@@ -136,7 +139,7 @@ sources:
 - Faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
 - Pytanie o pensję w projekcie: `allocation` wynika z czasu pracy, a przelewów wynagrodzeń nie tagujesz ręcznie.
 - Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
-- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy.
+- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy, a dla całej firmy w miesiącach podaje je w `run_script` `list_analysis_months` jako `unpaid_income` i `unpaid_costs`.
 - Pytanie o zmianę wpisu na firmę, podatki albo pominięcie: użyj `set_analysis_entry_category` z `entity_type`, `id` jako `resource_id` i `kind` (`company`, `taxes`, `internal`).
 - Przypisanie wpisu do projektów: `set_analysis_entry_project_tags` z tagami z `list_analysis_tags` zastępuje wszystkie kategorie wpisu. Kwotę dzieli po równo albo w proporcji `weights`: procentów lub sum brutto pozycji.
 - Prośba o podział według pozycji: przeczytaj je z `list_sales_invoice_items` albo z `items_list` w `list_cost_invoice_records`, zaproponuj ich projekty i procenty, a o pozycje wspólne i niejasne zapytaj.

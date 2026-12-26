@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
   use FirmowidWeb, :html
 
   alias FirmowidUI.Components.Button
+  alias FirmowidWeb.Assistant.Components.Chart
   alias FirmowidWeb.Assistant.Components.Document
   alias FirmowidWeb.Assistant.Components.Invite
   alias FirmowidWeb.Assistant.Components.Invoice
@@ -128,6 +129,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
                     />
                 <% end %>
               <% end %>
+              <Chart.card :for={{id, chart} <- turn.charts} id={id} chart={chart} />
               <Invoice.card
                 :for={id <- turn.invoices}
                 :if={@invoices[id]}

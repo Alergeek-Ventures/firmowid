@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Analysis.CounterpartyCategory
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.Chart
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Conversation.Worker.Respond
   alias Firmowid.Assistant.InvoiceCard
@@ -376,6 +377,71 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
                "#assistant-pdf-sales[data-pdf-url^='/sprzedazowe/#{sales.id}/pdf']"
              )
     end
+  end
+
+  test "a chart shows the numbers of its call, and a call that would mislead shows none", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    {_tool, show} = Chart.tool()
+
+    chart = fn bars ->
+      %{
+        "title" => "Koszty w tym roku",
+        "kind" => "months",
+        "measure" => "costs",
+        "unit" => "PLN",
+        "bars" => for({label, value} <- bars, do: %{"label" => label, "value" => value})
+      }
+    end
+
+    calls = [
+      {"drawn", chart.([{"2026-01", 1200.5}, {"2026-02", 800}, {"2026-03", nil}])},
+      {"missing-month", chart.([{"2026-01", 1200.5}, {"2026-03", 800}])},
+      {"negative-costs", chart.([{"2026-01", -1200.5}, {"2026-02", -800}])},
+      {"no-value",
+       update_in(
+         chart.([{"2026-01", 1}, {"2026-02", 2}, {"2026-03", 3}]),
+         ["bars", Access.at(2)],
+         &Map.delete(&1, "value")
+       )},
+      {"one-number", chart.([{"2026-01", 1200.5}, {"2026-02", nil}])}
+    ]
+
+    seed_conversation(scope, owner, :idle, [
+      {:user, [%{"type" => "text", "text" => "Jak zmieniały się koszty w tym roku?"}]},
+      {:assistant,
+       for {id, arguments} <- calls do
+         %{
+           "type" => "tool_call",
+           "id" => id,
+           "name" => "show_chart",
+           "arguments" => Jason.encode!(arguments)
+         }
+       end},
+      {:tool,
+       for {id, arguments} <- calls do
+         {:ok, content} = show.(arguments, %{})
+         %{"type" => "tool_result", "id" => id, "name" => "show_chart", "content" => content}
+       end}
+    ])
+
+    assistant = open_assistant(conn, owner)
+
+    for {id, _arguments} <- calls do
+      assert has_element?(assistant, "#assistant-chart-#{id}") == (id == "drawn")
+    end
+
+    numbers =
+      assistant
+      |> element("#assistant-chart-drawn-numbers")
+      |> render()
+      |> String.replace("\u00A0", " ")
+
+    assert numbers =~ "1200,50 zł" or numbers =~ "1 200,50 zł"
+    assert numbers =~ "800,00 zł"
+    assert numbers =~ "Niedomknięty"
   end
 
   test "a malformed pending plan stays rejectable and cannot be approved",

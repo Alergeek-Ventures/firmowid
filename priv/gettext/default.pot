@@ -634,6 +634,7 @@ msgstr ""
 msgid "%{from} – %{to}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/chart.ex
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "%{hours} h"
@@ -2448,6 +2449,11 @@ msgstr ""
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Amount to pay"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Amount, %{currency}"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -6284,6 +6290,11 @@ msgstr ""
 msgid "Costs · %{period}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Costs, %{currency}"
+msgstr ""
+
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add the account."
@@ -8002,6 +8013,11 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Drag the .xml file"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Draw a chart"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/profile_tab.ex
@@ -10317,6 +10333,11 @@ msgstr ""
 msgid "Hide the Firmowid logo and link on invoices"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Hide the numbers"
+msgstr ""
+
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
 msgid "Hiding the Firmowid logo on invoices is available in the %{plan} plan."
@@ -10353,6 +10374,7 @@ msgstr ""
 msgid "Hourly rate"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/chart.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/management/views/project.html.heex
 #: lib/firmowid_web/management/views/projects.html.heex
@@ -10897,6 +10919,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Income · %{period}"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Income, %{currency}"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -13199,6 +13226,7 @@ msgid "Monday"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/monthly_results.ex
+#: lib/firmowid_web/assistant/components/chart.ex
 #, elixir-autogen, elixir-format
 msgid "Month"
 msgstr ""
@@ -13375,6 +13403,7 @@ msgstr ""
 msgid "NIP or tax ID"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/chart.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
@@ -14332,9 +14361,15 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #: lib/firmowid_web/analysis/components/monthly_results.ex
+#: lib/firmowid_web/assistant/components/chart.ex
 #, elixir-autogen, elixir-format
 msgctxt "month"
 msgid "Not closed"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Not closed yet, amounts may change: %{months}"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
@@ -17303,6 +17338,11 @@ msgstr ""
 msgid "Result %{amount}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Result, %{currency}"
+msgstr ""
+
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Results"
@@ -18697,6 +18737,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Show the company card"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/chart.ex
+#, elixir-autogen, elixir-format
+msgid "Show the numbers"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex

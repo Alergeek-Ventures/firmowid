@@ -144,6 +144,9 @@ defmodule Firmowid.AiTools do
     :list_expected_transaction_records,
     # Analysis, files and exchange rates: stored classifier and
     # counterparty categories, uploaded files and cached rates by date.
+    # The months give a script the figures and the closed months of the analysis screen, so what the
+    # assistant says and draws agrees with it.
+    :list_analysis_months,
     :list_counterparty_categories,
     :list_entry_categories,
     :list_entity_tags,

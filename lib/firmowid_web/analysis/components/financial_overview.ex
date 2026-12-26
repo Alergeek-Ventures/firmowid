@@ -8,13 +8,12 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
 
   Months are buttons sending `select-month` with the month's ISO date; a period
   over several years marks each first month of a year with the year.
-  Decimal amounts remain authoritative; bar lengths are only a float projection.
   """
   use FirmowidWeb, :html
 
   import FirmowidWeb.DesignSystem.Components.Badge
 
-  alias Firmowid.Cldr.Number
+  alias FirmowidWeb.Analysis.Components.Bars
 
   attr :summary, :map,
     required: true,
@@ -48,7 +47,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
       <ol
         :if={@chart != :empty}
         id="analysis-month-results"
-        style={"--loss-share: #{@chart.loss_share}%; --profit-share: #{@chart.profit_share}%; --chart-height: #{@chart.height}px; grid-template-columns: repeat(#{length(@chart.bars)}, minmax(0, 1fr))"}
+        style={"--chart-height: #{@chart.height}px; grid-template-columns: repeat(#{length(@chart.bars)}, minmax(0, 1fr))"}
         class="-my-2 grid h-(--chart-height) gap-0.5 @2xl:gap-2"
       >
         <li :for={bar <- @chart.bars} class="min-w-0">
@@ -67,20 +66,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
               bar.month == @selected_month && "bg-teal-100"
             ]}
           >
-            <span
-              class={[
-                "flex h-full flex-col-reverse",
-                @chart.loss_share > 0 && "pb-6.5"
-              ]}
-              aria-hidden="true"
-            >
-              <span class="relative shrink-0 grow-0 basis-(--loss-share)">
-                <.bar_mark :if={bar.mark && bar.mark.side == :loss} mark={bar.mark} />
-              </span>
-              <span class="relative shrink-0 grow-0 basis-(--profit-share) border-be border-grey-200">
-                <.bar_mark :if={bar.mark && bar.mark.side == :profit} mark={bar.mark} />
-              </span>
-            </span>
+            <Bars.column mark={bar.mark} scale={@chart.scale} />
             <span class={[
               "text-center text-xs @2xl:text-sm",
               bar_label_styles(bar, @selected_month)
@@ -95,31 +81,6 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
         </li>
       </ol>
     </section>
-    """
-  end
-
-  attr :mark, :map, required: true
-
-  # The rounded result sits at the bar's free end, above a profit and below a loss.
-  defp bar_mark(assigns) do
-    ~H"""
-    <span
-      style={"--bar: #{@mark.length}%"}
-      class={[
-        "absolute inset-x-0 mx-auto block h-(--bar) min-h-0.5 w-full max-w-8 motion-safe:transition-colors motion-safe:duration-150",
-        if(@mark.side == :loss,
-          do: "top-0 rounded-b-xs bg-brick-700 pointer-fine:group-hover:bg-brick-800",
-          else: "bottom-0 rounded-t-xs bg-teal-600 pointer-fine:group-hover:bg-teal-700"
-        )
-      ]}
-    >
-      <span class={[
-        "absolute inset-x-0 hidden text-center role-amount whitespace-nowrap @xl:block",
-        if(@mark.side == :loss, do: "-bottom-6.5 text-brick-700", else: "-top-6.5 text-grey-700")
-      ]}>
-        {@mark.label}
-      </span>
-    </span>
     """
   end
 
@@ -184,20 +145,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
        ) do
       :empty
     else
-      results = for %{closed?: true} = month <- months, do: month.totals.net_profit
-
-      max_profit =
-        results
-        |> Enum.filter(&Decimal.positive?/1)
-        |> Enum.reduce(Decimal.new(0), &Decimal.max/2)
-
-      max_loss =
-        results
-        |> Enum.filter(&Decimal.negative?/1)
-        |> Enum.map(&Decimal.abs/1)
-        |> Enum.reduce(Decimal.new(0), &Decimal.max/2)
-
-      range = Decimal.add(max_profit, max_loss)
+      scale = Bars.scale(for %{closed?: true} = month <- months, do: month.totals.net_profit)
       years? = months |> Enum.map(& &1.month.year) |> Enum.uniq() |> length() > 1
 
       bars =
@@ -205,7 +153,7 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
         |> Enum.with_index()
         |> Enum.map(fn {month, index} ->
           month
-          |> bar(max_profit, max_loss)
+          |> bar(scale)
           |> Map.merge(%{
             month: month.month,
             label: month_name(month.month),
@@ -216,9 +164,8 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
         end)
 
       %{
-        loss_share: percent(max_loss, range),
-        profit_share: percent(max_profit, range),
-        height: chart_height(max_loss, years?),
+        scale: scale,
+        height: chart_height(scale.max_loss, years?),
         bars: bars
       }
     end
@@ -231,16 +178,16 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
     229 + if(Decimal.positive?(max_loss), do: 26, else: 0) + if(years?, do: 16, else: 0)
   end
 
-  defp bar(%{closed?: false}, _max_profit, _max_loss), do: %{open?: true, empty?: true, mark: nil}
+  defp bar(%{closed?: false}, _scale), do: %{open?: true, empty?: true, mark: nil}
 
-  defp bar(month, max_profit, max_loss) do
+  defp bar(month, scale) do
     result = month.totals.net_profit
 
     %{
       open?: false,
       empty?: empty_month?(month) and not unpaid?(month, :income) and not unpaid?(month, :expenses),
       result: result,
-      mark: mark(result, max_profit, max_loss),
+      mark: Bars.mark(result, scale),
       rows:
         Enum.filter(
           [
@@ -256,31 +203,10 @@ defmodule FirmowidWeb.Analysis.Components.FinancialOverview do
     }
   end
 
-  defp mark(amount, max_profit, max_loss) do
-    label = Number.to_string!(amount, format: :short)
-
-    cond do
-      Decimal.negative?(amount) ->
-        %{side: :loss, length: percent(Decimal.abs(amount), max_loss), label: label}
-
-      Decimal.positive?(amount) ->
-        %{side: :profit, length: percent(amount, max_profit), label: label}
-
-      true ->
-        nil
-    end
-  end
-
   defp unpaid?(%{unpaid: %{} = unpaid}, side), do: Decimal.positive?(Map.fetch!(unpaid, side))
   defp unpaid?(_month, _side), do: false
 
   defp empty_month?(month), do: month.totals.income_categories == [] and month.totals.expense_categories == []
-
-  defp percent(amount, total) do
-    if Decimal.eq?(total, 0),
-      do: 0,
-      else: amount |> Decimal.div(total) |> Decimal.to_float() |> Kernel.*(100) |> Float.round(2)
-  end
 
   # Over several years each first month of a year shows it; the others keep its line, so bars stay level.
   defp year_label(false, _index, _month), do: nil
