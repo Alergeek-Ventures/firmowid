@@ -1,7 +1,0 @@
-{
-  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
-  "package-manager": "npm",
-  "low": true,
-  "report-type": "summary",
-  "show-found": false
-}
