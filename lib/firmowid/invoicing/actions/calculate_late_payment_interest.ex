@@ -10,10 +10,11 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
 
   alias Ash.Error.Action.InvalidArgument
   alias Firmowid.Currencies.NbpApiClient
-  alias Firmowid.Finances
+  alias Firmowid.Finances.BankDataGap
   alias Firmowid.Invoicing.LatePayment
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.LocalDate
+  alias Firmowid.Scope
 
   require Ash.Query
 
@@ -26,8 +27,7 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
 
     with {:ok, invoices} <- overdue_invoices(ids, today, opts),
          {computed, refused} = compute(invoices, today, medical_entity?),
-         {:ok, claims} <- add_compensation(computed),
-         {:ok, bank_accounts} <- bank_accounts(opts) do
+         {:ok, claims} <- add_compensation(computed) do
       found = MapSet.new(invoices, & &1.id)
 
       nothing_overdue =
@@ -41,7 +41,7 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
          total_interest: total(claims, :interest),
          total_compensation: total(claims, :compensation),
          not_calculated: refused ++ nothing_overdue,
-         bank_accounts: bank_accounts
+         bank_accounts: bank_accounts(%Scope{actor: context.actor, tenant: context.tenant})
        }}
     end
   end
@@ -159,19 +159,14 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
     })
   end
 
-  # When the bank data ends: a transfer made later may already have paid an invoice.
-  defp bank_accounts(opts) do
-    with {:ok, accounts} <-
-           Finances.list_bank_accounts([load: [:latest_successful_sync_at]] ++ opts) do
-      {:ok,
-       for(
-         account <- accounts,
-         account.currency == "PLN",
-         do: %{
-           name: account.name || account.institution_name,
-           last_synced_at: account.latest_successful_sync_at
-         }
-       )}
+  # When the bank data ends: a transfer made later may already have paid an invoice. Whether that is
+  # too long ago is told next to the answer over MCP and in the assistant's instructions (`BankDataGap`).
+  defp bank_accounts(scope) do
+    for account <- BankDataGap.connected_accounts(scope), account.currency == "PLN" do
+      %{
+        name: account.name || account.institution_name,
+        last_synced_at: account.latest_successful_sync_at
+      }
     end
   end
 

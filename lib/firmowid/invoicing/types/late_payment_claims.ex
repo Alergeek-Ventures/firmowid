@@ -93,7 +93,8 @@ defmodule Firmowid.Invoicing.Types.LatePaymentClaims do
         bank_accounts: [
           type: {:array, :map},
           allow_nil?: false,
-          description: "The company's PLN accounts and when each was last synced; empty for one that never was.",
+          description:
+            "The company's connected PLN accounts and when each was last synced; empty for one that never was.",
           constraints: [
             items: [
               fields: [name: [type: :string], last_synced_at: [type: :utc_datetime_usec]]

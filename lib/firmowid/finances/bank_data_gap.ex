@@ -4,9 +4,13 @@ defmodule Firmowid.Finances.BankDataGap do
   Firmowid has not fetched for one that never came: no bank is connected, a connection stopped, or
   the last successful synchronization is old. MCP adds the sentence to its answers about payments,
   the in-app assistant to its instructions.
+
+  A tool that tells by itself how fresh the bank data is takes the accounts and the rule from here, so
+  that one conversation never gets two answers.
   """
 
   alias Firmowid.Finances
+  alias Firmowid.Finances.BankAccount
   alias Firmowid.LocalDate
   alias Firmowid.Scope
 
@@ -20,13 +24,27 @@ defmodule Firmowid.Finances.BankDataGap do
   @spec notice(String.t(), Scope.t()) :: String.t() | nil
   def notice(settings_url, scope) do
     if Finances.can_list_transactions?(scope) and Finances.can_list_bank_accounts?(scope) do
-      [scope: scope, load: [:syncable?, :sync_stopped?, :latest_successful_sync_at]]
-      |> Finances.list_bank_accounts!()
-      # An account added by hand never synchronizes.
-      |> Enum.reject(&is_nil(&1.gocardless_id))
-      |> describe(settings_url)
+      scope |> connected_accounts() |> describe(settings_url)
     end
   end
+
+  @doc "Returns the accounts Firmowid fetches from a bank, ready for `gap?/2`; one added by hand never synchronizes."
+  @spec connected_accounts(Scope.t()) :: [BankAccount.t()]
+  def connected_accounts(scope) do
+    [scope: scope, load: [:syncable?, :sync_stopped?, :latest_successful_sync_at]]
+    |> Finances.list_bank_accounts!()
+    |> Enum.reject(&is_nil(&1.gocardless_id))
+  end
+
+  @doc "Tells whether recent transfers of a connected account are missing in Firmowid."
+  @spec gap?(BankAccount.t(), Date.t()) :: boolean()
+  def gap?(account, today \\ LocalDate.today())
+  def gap?(%{sync_stopped?: true}, _today), do: true
+  def gap?(%{suspended_by_plan_at: %DateTime{}}, _today), do: true
+  def gap?(%{latest_successful_sync_at: nil}, _today), do: true
+
+  def gap?(%{latest_successful_sync_at: synced_at}, today),
+    do: synced_at |> LocalDate.of() |> Date.before?(Date.add(today, -@fresh_days))
 
   defp describe([], settings_url) do
     "No bank is connected to Firmowid, so it does not know which transfers arrived or which invoices are paid. " <>
@@ -55,13 +73,6 @@ defmodule Firmowid.Finances.BankDataGap do
   defp where_to_check(settings_url), do: "An administrator checks the bank accounts at #{settings_url}."
 
   defp pln?(account), do: account.currency == "PLN"
-
-  defp gap?(%{sync_stopped?: true}), do: true
-  defp gap?(%{suspended_by_plan_at: %DateTime{}}), do: true
-  defp gap?(%{latest_successful_sync_at: nil}), do: true
-
-  defp gap?(%{latest_successful_sync_at: synced_at}),
-    do: DateTime.before?(synced_at, DateTime.shift(DateTime.utc_now(), day: -@fresh_days))
 
   # One bank often has an account per currency, all with the same reason.
   defp gaps(accounts) do

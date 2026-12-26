@@ -14,12 +14,16 @@ defmodule FirmowidMcp.BankDataTest do
   alias Firmowid.Finances.Requisition
   alias FirmowidMcp.Router
 
+  @tools ~w(list_transactions list_cost_invoices list_payables calculate_late_payment_interest
+            list_tax_payments)a
+
   setup do
     owner = admin_fixture(%{plan: :przedsiebiorca})
     organization_id = owner.member.organization_id
 
     # Not an administrator: the sync events themselves are hidden from this role.
     %{
+      owner: owner,
       organization_id: organization_id,
       accountant: user_in_org_fixture(organization_id, %{role: :accountant})
     }
@@ -94,6 +98,38 @@ defmodule FirmowidMcp.BankDataTest do
     refute text =~ "may already be paid"
   end
 
+  test "answers about interest and what to pay say it too, and one about taxes tells the gap by itself",
+       %{
+         owner: owner,
+         accountant: accountant,
+         organization_id: organization_id
+       } do
+    account =
+      bank_account_fixture_for_organization!(organization_id, %{
+        name: "Bank Testowy",
+        gocardless_id: "account"
+      })
+
+    notices = fn ->
+      [
+        notice(accountant, "list_payables"),
+        notice(accountant, "calculate_late_payment_interest", %{
+          "invoice_ids" => [Ash.UUIDv7.generate()]
+        })
+      ]
+    end
+
+    synced!(account, ~U[2026-01-10 12:00:00.000000Z])
+
+    for notice <- notices.(),
+        do: assert(notice =~ "(Bank Testowy PLN: last fetched on 2026-01-10)")
+
+    refute notice(owner, "list_tax_payments")
+
+    synced!(account, DateTime.utc_now())
+    assert notices.() == [nil, nil]
+  end
+
   defp synced!(account, occurred_at) do
     Ash.Seed.seed!(Event, %{
       organization_id: account.organization_id,
@@ -122,7 +158,7 @@ defmodule FirmowidMcp.BankDataTest do
       |> put_req_header("mcp-protocol-version", "2025-03-26")
       |> Ash.PlugHelpers.set_actor(user)
       |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
-      |> Router.call(Router.init(tools: [:list_transactions, :list_cost_invoices], mcp_resources: []))
+      |> Router.call(Router.init(tools: @tools, mcp_resources: []))
 
     assert %{"result" => %{"isError" => false, "content" => [_data | notice]} = result} =
              Jason.decode!(conn.resp_body)

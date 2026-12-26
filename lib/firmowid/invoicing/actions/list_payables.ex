@@ -10,7 +10,7 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
   """
   use Ash.Resource.Actions.Implementation
 
-  alias Firmowid.Finances
+  alias Firmowid.Finances.BankDataGap
   alias Firmowid.Finances.BatchTransfer
   alias Firmowid.Invoicing.CostInvoiceTransfers
   alias Firmowid.Ksef
@@ -39,7 +39,7 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
       |> Enum.reverse()
       |> Enum.split_with(&Date.before?(&1.due_on, first))
 
-    accounts = bank_accounts(scope)
+    accounts = BankDataGap.connected_accounts(scope)
 
     {:ok,
      %{
@@ -47,7 +47,7 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
        totals: totals(recent),
        older_unconfirmed_count: length(older),
        bank_connected: accounts != [],
-       bank_fetched_on: fetched_on(accounts),
+       bank_fetched_on: accounts |> paying(recent) |> fetched_on(),
        ksef_fetched_on: ksef_fetched_on(scope)
      }}
   end
@@ -104,13 +104,17 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
     |> Enum.map(fn {_currency, amounts} -> Enum.reduce(amounts, &Money.add!/2) end)
   end
 
-  defp bank_accounts(scope) do
-    [scope: scope, load: [:latest_successful_sync_at]]
-    |> Finances.list_bank_accounts!()
-    |> Enum.filter(& &1.gocardless_id)
+  # As in `BankDataGap`, an old account in a currency nobody asks about puts no other invoice in doubt.
+  defp paying(accounts, entries) do
+    currencies = ["PLN" | Enum.map(entries, &to_string(&1.transfer.amount.currency))]
+
+    case Enum.filter(accounts, &(&1.currency in currencies)) do
+      [] -> accounts
+      paying -> paying
+    end
   end
 
-  # The day until which every connected account is fetched.
+  # The day until which every one of the accounts is fetched.
   defp fetched_on([]), do: nil
 
   defp fetched_on(accounts) do

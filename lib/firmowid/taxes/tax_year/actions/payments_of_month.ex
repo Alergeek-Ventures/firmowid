@@ -6,7 +6,8 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
   (`Firmowid.Taxes.Forecast.LevyTransfers`).
 
   A missing transfer means "not paid" only as far as the bank was fetched, so the answer says until
-  when it was and turns to `:unknown` when a connected PLN account is behind.
+  when it was and turns to `:unknown` when a connected PLN account has a gap
+  (`Firmowid.Finances.BankDataGap`).
 
   A kind forecast from past payments alone, such as the ZUS of a limited company, leaves the forecast
   as soon as its transfer arrives, so a transfer of a period due in the month is told as a payment
@@ -17,6 +18,7 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
   alias Firmowid.Analysis
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Finances.BankDataGap
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -24,9 +26,6 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
   alias Firmowid.Taxes.Forecast.Expectations
   alias Firmowid.Taxes.Forecast.LevyTransfers
   alias Firmowid.Taxes.Forecast.Payments
-
-  # Accounts are fetched every two days (the schedule of `BankAccount`), so a third day is a delay.
-  @fetched_within_days 3
 
   @impl true
   def run(input, _opts, context) do
@@ -209,18 +208,17 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
 
   # Taxes and ZUS are paid in PLN.
   defp accounts(scope, today) do
-    accounts =
-      [scope: scope, load: [:latest_successful_sync_at]]
-      |> Finances.list_bank_accounts!()
-      |> Enum.filter(&(&1.gocardless_id && &1.currency == "PLN"))
-      |> Enum.map(&{&1.name || &1.institution_name || &1.iban, fetched_on(&1.latest_successful_sync_at)})
-
-    days = Enum.map(accounts, &elem(&1, 1))
-    since = Date.add(today, -@fetched_within_days)
+    accounts = scope |> BankDataGap.connected_accounts() |> Enum.filter(&(&1.currency == "PLN"))
+    days = Enum.map(accounts, &fetched_on(&1.latest_successful_sync_at))
 
     %{
       fetched_on: if(days != [] and nil not in days, do: Enum.min(days, Date)),
-      behind: for({name, day} <- accounts, day == nil or Date.before?(day, since), do: name)
+      behind:
+        for(
+          account <- accounts,
+          BankDataGap.gap?(account, today),
+          do: account.name || account.institution_name || account.iban
+        )
     }
   end
 

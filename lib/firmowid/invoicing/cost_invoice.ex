@@ -770,7 +770,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
                     bank_fetched_on: [
                       type: :date,
                       description:
-                        "The day until which every connected account is fetched; null when one never was or none is."
+                        "The day until which every connected account in PLN or a listed currency, or in any when there is none, is fetched; null when one never was or none is connected."
                     ],
                     ksef_fetched_on: [
                       type: :date,
