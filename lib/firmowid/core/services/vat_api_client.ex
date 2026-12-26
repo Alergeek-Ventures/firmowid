@@ -6,6 +6,7 @@ defmodule Firmowid.Core.Services.VatApiClient do
   """
 
   alias Firmowid.Core.Services.RegisterRateLimiter
+  alias Firmowid.LocalDate
 
   # The white list answers 400 also for other reasons, e.g. `WL-196` while its database is
   # being updated; only these codes mean the NIP itself is wrong.
@@ -46,6 +47,33 @@ defmodule Firmowid.Core.Services.VatApiClient do
     end
   end
 
+  @doc """
+  Asks whether the white list has a Polish account (26 digits) under a NIP today.
+
+  "NIE" means something only for an active VAT payer: an exempt one need not report the account, and
+  a NIP the register does not have gets "NIE" too, so ask `fetch_status/1` first. By the Ministry's
+  notice (https://podatki-arch.mf.gov.pl/komunikaty-techniczne/api-wykazu-podatnikow-vat) the check
+  recognizes virtual accounts and answers for exempt payers; neither was seen live. `request_id` is the register's confirmation number, which proves to the
+  tax office that the question was asked, and `answered_at` its time as the register writes it.
+  Specification 1.6.2: https://www.gov.pl/web/kas/api-wykazu-podatnikow-vat
+  """
+  @spec check_account(String.t(), String.t()) ::
+          {:ok, %{listed?: boolean(), request_id: String.t(), answered_at: String.t()}}
+          | {:error, term()}
+  def check_account(nip, account) do
+    case request(:mf_check, "api/check/nip/#{nip}/bank-account/#{account}", []) do
+      {:ok, %{"result" => %{"accountAssigned" => answer, "requestId" => id, "requestDateTime" => time}}}
+      when answer in ["TAK", "NIE"] ->
+        {:ok, %{listed?: answer == "TAK", request_id: id, answered_at: time}}
+
+      {:ok, _other_answer} ->
+        {:error, :unexpected_answer}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
   defp request(register, path, options) do
     with :ok <- RegisterRateLimiter.acquire(register), do: get(path, options)
   end
@@ -54,7 +82,8 @@ defmodule Firmowid.Core.Services.VatApiClient do
     options =
       [
         url: "https://wykazpodatnikowvat.mf.gov.pl/#{path}",
-        params: [date: Date.to_iso8601(Date.utc_today())],
+        # The register keeps a list for each day in Poland.
+        params: [date: Date.to_iso8601(LocalDate.today())],
         headers: %{"Accept" => "application/json"}
       ]
       |> Keyword.merge(Application.get_env(:firmowid, :nip_api_request_options, []))

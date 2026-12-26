@@ -86,6 +86,7 @@ config :firmowid, :register_cache, false
 config :firmowid, :register_rate_limits, %{
   ceidg: %{every_ms: 0, max_wait_ms: 0},
   gus: %{every_ms: 0, max_wait_ms: 0},
+  mf_check: %{per_day: 1_000_000},
   mf_search: %{per_day: 1_000_000},
   mf_status: %{per_day: 1_000_000}
 }

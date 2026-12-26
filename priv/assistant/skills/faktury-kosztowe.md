@@ -104,8 +104,7 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o pełny rekord faktury: w skrypcie `run_script` użyj `list_cost_invoice_records`, a nie narzędzia bezpośredniego `list_cost_invoices`.
-- Pytanie o pozycje i VAT: czytaj `items_list` oraz `vat_amount` z `list_cost_invoice_records`.
+- Pytanie o pełny rekord faktury: w skrypcie `run_script` użyj `list_cost_invoice_records`, a nie narzędzia bezpośredniego `list_cost_invoices`. Pozycje i VAT są w `items_list` i `vat_amount`.
 - Pytanie o netto: netto licz tylko dla PLN i wyłącznie przy obecnym `vat_amount`.
 - Pytanie o dane do przelewu: używaj `effective_account_number`, `effective_account_swift`, `effective_seller`, `effective_seller_nip` oraz `effective_seller_address`.
 - Pytanie o dane do przelewu z dokumentu: dodaj ostrzeżenie o weryfikacji wobec faktury, ponieważ pole `invoice_source` ma wtedy wartość `document`.
@@ -116,10 +115,9 @@ sources:
 - Pytanie o odznakę na stronie faktury: kolejność odznaki stawia `skip_invoicing` przed podpiętymi transakcjami.
 - Pytanie o przeterminowanie z filtra: węższy warunek z `overdue_on` wymaga kwoty ujemnej, przelewu bankowego, braku transakcji także na korektach, braku pominięcia oraz braku oczekiwania na historię.
 - Pytanie o kandydatów przelewu: okno rozstrzygają `issue_date` oraz `due_date`, a kwotę porównuje się po przeliczeniu na PLN.
-- Pytanie o sugestie przelewu: w skrypcie użyj wspólnego narzędzia odczytu `suggest_cost_invoice_transactions` z id faktury pierwotnej. Narzędzie działa też bezpośrednio.
-- Pytanie o podpięcie przelewu: narzędzie bezpośrednie `connect_cost_invoice_transactions` czeka na zatwierdzenie użytkownika.
-- Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy podane w argumencie `transaction_ids`. Jeden identyfikator w liście odpina jeden przelew.
-- Pytanie o odpięcie wszystkich przelewów: asystent nie ma narzędzia bezpośredniego odpowiednika ani narzędzia skryptowego do usunięcia wszystkich połączeń naraz.
+- Pytanie o sugestie przelewu: w skrypcie albo bezpośrednio użyj `suggest_cost_invoice_transactions` z id faktury pierwotnej.
+- Pytanie, czy można zapłacić albo czy konto jest właściwe: `check_payee` z `cost_invoice_id` albo z NIP-em i numerem konta. Wykaz musi znać konta tylko czynnych podatników VAT, więc brak potwierdzenia u innych nie znaczy, że konto jest złe.
+- Podpięcie przelewu: narzędzie bezpośrednie `connect_cost_invoice_transactions` czeka na zatwierdzenie użytkownika. Tak samo `disconnect_cost_invoice_transactions` odpina przelewy z `transaction_ids`; narzędzia do odpięcia wszystkich naraz nie ma.
 - Pytanie o plik nadal przetwarzany: w skrypcie użyj `list_processing_files` z `processing_target` równym `cost_invoice`.
 - Pytanie o stan pliku: w skrypcie użyj `list_files` z `processing_target` równym `cost_invoice`. Pole `processing_state` mówi, czy plik oczekuje, jest przetwarzany, zakończył przetwarzanie albo nie powiódł się. Połącz plik z fakturą przez `blob_id` faktury.
 - `list_files` pokazuje administratorowi wszystkie pliki organizacji. Członek organizacji widzi w nim własne pliki umów o pracę, więc brak pliku kosztowego na liście nie dowodzi, że plik nie istnieje.
