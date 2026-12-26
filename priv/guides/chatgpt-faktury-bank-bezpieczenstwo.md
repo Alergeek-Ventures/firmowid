@@ -82,13 +82,13 @@ Z tego samego powodu nie ma sensu podawać w rozmowie loginu, hasła ani kodów 
 
 Kontrolą nad tym, co opuszcza firmę. Plik PDF wklejony do rozmowy trafia do dostawcy AI w całości: z adresem kontrahenta, numerem rachunku, czasem z PESEL-em albo danymi pracownika. Zostaje w historii konta, często prywatnego, o którym firma nic nie wie.
 
-| Cecha               | Plik wklejony do rozmowy              | Połączenie przez plugin albo MCP                      |
-| ------------------- | ------------------------------------- | ----------------------------------------------------- |
-| zakres danych       | cały dokument                         | pola potrzebne do odpowiedzi na pytanie               |
-| numer PESEL nabywcy | trafia do rozmowy, jeśli jest w pliku | serwer go nie zwraca ani nie przyjmuje                |
-| kto ma dostęp       | każdy, kto ma plik                    | osoba z kontem w Firmowidzie, w granicach swojej roli |
-| aktualność          | stan z dnia zapisania pliku           | stan z chwili pytania                                 |
-| odebranie dostępu   | niemożliwe, kopia już jest u dostawcy | jedno kliknięcie w ustawieniach                       |
+| Cecha               | Plik wklejony do rozmowy              | Połączenie przez plugin albo MCP                                   |
+| ------------------- | ------------------------------------- | ------------------------------------------------------------------ |
+| zakres danych       | cały dokument                         | pola potrzebne do odpowiedzi na pytanie                            |
+| numer PESEL nabywcy | trafia do rozmowy, jeśli jest w pliku | narzędzia faktur nie zwracają ani nie przyjmują pola z tym numerem |
+| kto ma dostęp       | każdy, kto ma plik                    | osoba z kontem w Firmowidzie, w granicach swojej roli              |
+| aktualność          | stan z dnia zapisania pliku           | stan z chwili pytania                                              |
+| odebranie dostępu   | niemożliwe, kopia już jest u dostawcy | jedno kliknięcie w ustawieniach                                    |
 
 Serwer MCP Firmowida traktuje dane osób prywatnych ostrożniej niż reszta programu. Dlatego fakturę dla osoby prywatnej wystawia się w aplikacji. Do AI nie trafia też publiczny link do faktury, którym nabywca otwiera dokument bez logowania.
 
