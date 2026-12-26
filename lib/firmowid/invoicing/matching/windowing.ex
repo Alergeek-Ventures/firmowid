@@ -5,8 +5,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   The filter is intentionally permissive and is meant only as the first
   narrowing step before detailed matching. `index/1` groups pending
   transactions by booking month so a pass over many invoices does not scan them
-  all for every invoice, and `claim/2` keeps a transaction already taken by an
-  earlier invoice out of the later ones.
+  all for every invoice.
   """
 
   alias Firmowid.Currencies.Converter, as: Currencies
@@ -16,13 +15,12 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   alias Firmowid.Invoicing.Matching.RateDate
   alias Firmowid.Invoicing.SalesInvoice
 
-  defstruct by_month: %{}, claimed_ids: MapSet.new()
+  defstruct by_month: %{}
 
   @typep month :: {integer(), 1..12}
 
   @type t :: %__MODULE__{
-          by_month: %{month() => [{Transaction.t(), non_neg_integer()}]},
-          claimed_ids: MapSet.t(Ash.UUID.t())
+          by_month: %{month() => [{Transaction.t(), non_neg_integer()}]}
         }
 
   @doc """
@@ -42,12 +40,6 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
     %__MODULE__{by_month: by_month}
   end
 
-  @doc "Marks a transaction as taken, so the invoices that follow do not consider it."
-  @spec claim(t(), Ash.UUID.t()) :: t()
-  def claim(%__MODULE__{claimed_ids: claimed_ids} = index, transaction_id) do
-    %{index | claimed_ids: MapSet.put(claimed_ids, transaction_id)}
-  end
-
   @doc """
   Returns the first and the last booking date a payment of the invoice may have: 30 days
   before the issue date and 60 days after the due date. Without either date there is none.
@@ -63,8 +55,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   incoming for a sales invoice) booked within its `date_window/1`, whose amount
   in PLN is within 10% of the invoice's.
 
-  Takes a transaction list or an index built with `index/1`, whose claimed
-  transactions are skipped. Returns the candidates in their input order.
+  Takes a transaction list or an index built with `index/1`. Returns the candidates in their input order.
   """
   @spec pre_filter_invoice_transactions(
           CostInvoice.t() | SalesInvoice.t(),
@@ -94,7 +85,6 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
           month >= first_month,
           month <= last_month,
           {transaction, position} <- entries,
-          not MapSet.member?(index.claimed_ids, transaction.id),
           within_time_window?(past_cutoff, future_cutoff, transaction.booking_date),
           do: {position, transaction}
 
