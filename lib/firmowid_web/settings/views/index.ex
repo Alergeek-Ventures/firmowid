@@ -926,19 +926,6 @@ defmodule FirmowidWeb.Settings.Views.Index do
     {:noreply, redirect(socket, to: ~p"/auth/user/google")}
   end
 
-  def handle_event("replace_google_account", _params, socket) do
-    user = socket.assigns.current_user
-
-    case Core.unlink_google_account(user, scope: socket.assigns.ash_scope) do
-      {:ok, _updated_user} ->
-        {:noreply, redirect(socket, to: ~p"/auth/user/google")}
-
-      {:error, _error} ->
-        LiveToast.send_toast(:error, gettext("Could not change the Google account."))
-        {:noreply, socket}
-    end
-  end
-
   def handle_event("unlink_google_account", _params, socket) do
     user = socket.assigns.current_user
 

@@ -6238,11 +6238,6 @@ msgstr ""
 msgid "Could not cancel the business trip."
 msgstr ""
 
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Could not change the Google account."
-msgstr ""
-
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Could not change the billing month."
@@ -6262,6 +6257,11 @@ msgstr ""
 #: lib/firmowid_web/settings/controllers/stripe_app.ex
 #, elixir-autogen, elixir-format
 msgid "Could not connect Stripe. Try again."
+msgstr ""
+
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not connect this Google account. Choose one with the address %{email}."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex

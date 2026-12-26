@@ -22,6 +22,9 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   @google_failed "Logowanie Google nie powiodło się. Spróbuj ponownie."
   @google_password_account "Ten adres email ma już konto z hasłem. Aby zalogować się przez Google, najpierw zresetuj hasło."
 
+  @stable_google_sub "google-stable-sub"
+  @google_not_connected "Nie udało się połączyć tego konta Google."
+
   defmodule FakeGoogle do
     @moduledoc """
     Answers the strategy's requests to Google. The authorization step happens in
@@ -60,8 +63,9 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
         "aud" => "test-client-id",
         # Real Google subjects are stable per account and independent of the
         # current email, so the stand-in must be too: a changing subject would
-        # link a second identity instead of resolving the existing one.
-        "sub" => "google-stable-sub",
+        # link a second identity instead of resolving the existing one. A test
+        # of another Google account passes its own.
+        "sub" => Keyword.get(opts, :sub, "google-stable-sub"),
         "iat" => now,
         "exp" => now + 300,
         "nonce" => nonce,
@@ -111,8 +115,6 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
     %{user: user}
   end
 
-  @stable_google_sub "google-stable-sub"
-
   test "a sign-in remembers the browser, and still counts as fresh", %{conn: conn} do
     conn = google_sign_in(conn)
 
@@ -129,14 +131,103 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
              build_conn() |> put_req_cookie("remember_me", token) |> live(~p"/czasosledz")
   end
 
-  test "linking Google to a signed-in account does not start remembering the browser", %{
-    conn: conn,
-    user: user
-  } do
-    conn = conn |> log_in_user(user) |> google_sign_in()
+  describe "connecting Google in the settings" do
+    test "connects the account's own address and does not start remembering the browser", %{
+      conn: conn,
+      user: user
+    } do
+      conn = conn |> log_in_user(user) |> connect_google()
 
-    assert get_session(conn, :user_token)
-    refute Map.has_key?(conn.resp_cookies, "remember_me")
+      assert conn.assigns.current_user.id == user.id
+      assert get_session(conn, :user_token)
+      refute Map.has_key?(conn.resp_cookies, "remember_me")
+      assert linked_google_accounts(user) == [@stable_google_sub]
+    end
+
+    test "another Google account with the same address replaces the connected one", %{
+      conn: conn,
+      key: key,
+      user: user
+    } do
+      assert build_conn() |> google_sign_in() |> get_session(:user_token)
+
+      put_env(
+        :ash_authentication,
+        :http_adapter,
+        {FakeGoogle, key: key, email: String.upcase(to_string(user.email)), sub: "another-google-sub"}
+      )
+
+      conn = conn |> log_in_user(user) |> connect_google()
+
+      assert conn.assigns.current_user.id == user.id
+      assert linked_google_accounts(user) == ["another-google-sub"]
+    end
+
+    test "refuses an unknown address and one of another account alike, and keeps the connection",
+         %{
+           conn: conn,
+           key: key,
+           user: user
+         } do
+      assert build_conn() |> google_sign_in() |> get_session(:user_token)
+      unknown = unique_user_email()
+      other = Ash.Seed.update!(user_fixture(), %{confirmed_at: DateTime.utc_now()})
+
+      for email <- [unknown, to_string(other.email)] do
+        put_env(
+          :ash_authentication,
+          :http_adapter,
+          {FakeGoogle, key: key, email: email, sub: "another-google-sub"}
+        )
+
+        conn |> log_in_user(user) |> connect_google() |> assert_google_refused(user)
+      end
+
+      assert {:error, _not_found} = Core.get_user_by_email(unknown, authorize?: false)
+      assert linked_google_accounts(other) == []
+      assert linked_google_accounts(user) == [@stable_google_sub]
+    end
+
+    test "keeps the connection when connecting another Google account fails", %{
+      conn: conn,
+      key: key,
+      user: user
+    } do
+      assert build_conn() |> google_sign_in() |> get_session(:user_token)
+
+      # Google refuses an unconfirmed account, after the previous connection was removed.
+      user = Ash.Seed.update!(user, %{confirmed_at: nil})
+
+      put_env(
+        :ash_authentication,
+        :http_adapter,
+        {FakeGoogle, key: key, email: to_string(user.email), sub: "another-google-sub"}
+      )
+
+      conn = capture_conn(fn -> conn |> log_in_user(user) |> connect_google() end)
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) == @google_password_account
+      assert linked_google_accounts(user) == [@stable_google_sub]
+    end
+
+    # An account keeps its Google after a change of its address, which another account can then take.
+    test "refuses a Google account connected to another account, whatever its address", %{
+      conn: conn,
+      user: user
+    } do
+      other = Ash.Seed.update!(user_fixture(), %{confirmed_at: DateTime.utc_now()})
+
+      Ash.Seed.seed!(Core.UserIdentity, %{
+        user_id: other.id,
+        strategy: "google",
+        uid: @stable_google_sub
+      })
+
+      conn |> log_in_user(user) |> connect_google() |> assert_google_refused(user)
+
+      assert linked_google_accounts(user) == []
+      assert linked_google_accounts(other) == [@stable_google_sub]
+    end
   end
 
   test "a blocked account is not remembered", %{conn: conn, key: key} do
@@ -200,10 +291,9 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
 
     Core.update_organization_billing_plan!(organization, %{billing_plan: :no_plan}, authorize?: false)
 
-    conn = conn |> log_in_user(user_fixture()) |> google_sign_in()
+    user = user_fixture()
 
-    assert redirected_to(conn) == ~p"/zaloguj"
-    assert get_session(conn, :user_token)
+    conn |> log_in_user(user) |> connect_google() |> assert_google_refused(user)
   end
 
   test "a new Google account from the sign-up page is confirmed, accepted the terms, is remembered and ends in onboarding",
@@ -376,9 +466,34 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
 
   # Starts the sign-in from the Google button, then returns from Google with the
   # request's state, and its nonce as the code (see `FakeGoogle`).
-  defp google_sign_in(conn, page \\ :login) do
-    conn = start_google(conn, page)
+  defp google_sign_in(conn, page \\ :login), do: conn |> start_google(page) |> return_from_google()
 
+  # Clicks the Google button of the account settings, then returns from Google.
+  defp connect_google(conn) do
+    {:ok, view, _html} = live(conn, ~p"/ustawienia/konto")
+    view |> element("button[phx-click=link_google_account]") |> render_click()
+    assert_redirect(view, ~p"/auth/user/google")
+
+    conn |> get(~p"/auth/user/google") |> return_from_google()
+  end
+
+  # The visitor is still signed in to their own account and reads why nothing was connected.
+  defp assert_google_refused(conn, user) do
+    assert redirected_to(conn) == ~p"/ustawienia/konto"
+
+    {:ok, view, _html} = conn |> recycle() |> live(~p"/ustawienia/konto")
+    html = render(view)
+    assert html =~ @google_not_connected
+    assert html =~ to_string(user.email)
+  end
+
+  defp linked_google_accounts(user) do
+    user.id
+    |> Core.read_user_identity_for_strategy!("google", authorize?: false)
+    |> Enum.map(& &1.uid)
+  end
+
+  defp return_from_google(conn) do
     query =
       conn |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 

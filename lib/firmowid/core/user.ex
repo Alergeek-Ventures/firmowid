@@ -396,6 +396,7 @@ defmodule Firmowid.Core.User do
       end
 
       change MaybeGenerateTokenChange
+      change Firmowid.Core.User.Changes.ConnectGoogleToSignedInAccount
       change Firmowid.Core.User.Changes.RejectBlockedGoogleAccount
       change AshAuthentication.Strategy.OAuth2.IdentityChange
     end
