@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Firmowid.AiTools
   alias Firmowid.Core
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
@@ -554,11 +555,11 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
     )
   end
 
-  test "describes the MCP tools and the API-only one in OpenAPI", %{conn: conn} do
+  test "describes every operation of the API in OpenAPI", %{conn: conn} do
     %{"paths" => paths} = build_conn() |> get("/api/v1/openapi.json") |> json_response(200)
 
+    assert paths |> Map.keys() |> Enum.sort() == Enum.sort(Enum.map(AiTools.api(), &"/#{&1}"))
     assert %{"post" => %{"requestBody" => _body}} = paths["/issue_sales_invoice_from_api"]
-    assert Map.has_key?(paths, "/list_sales_invoices")
     assert conn |> call(:no_such_tool, %{}) |> json_response(404)
   end
 end

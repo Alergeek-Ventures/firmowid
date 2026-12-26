@@ -61,7 +61,8 @@ defmodule FirmowidWeb.Api.Utilities.OpenApi do
           }
         },
         "401" => error("A valid API key is required."),
-        "403" => error("The key's role does not allow the operation, or it takes personal keys only."),
+        "403" =>
+          error("The key's role or the company's plan does not allow the operation, or it takes personal keys only."),
         "422" => error("The operation failed, for example on invalid input; `message` says why.")
       }
     }
