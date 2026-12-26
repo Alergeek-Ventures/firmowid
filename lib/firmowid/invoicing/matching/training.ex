@@ -17,9 +17,12 @@ defmodule Firmowid.Invoicing.Matching.Training do
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.SystemActor
 
+  # Below it the model itself is in doubt, however low the wrong pairs score.
+  @lowest_threshold 0.95
+
   @type evaluation :: %{
           model: :in_use | :trained,
-          judged_by: :learned | :invoice | :newest | :checked,
+          judged_by: :learned | :invoice | :organization | :newest | :checked,
           kind: :all | :card | :cost | :sales,
           result: Evaluation.result()
         }
@@ -35,7 +38,8 @@ defmodule Firmowid.Invoicing.Matching.Training do
 
   @doc """
   Trains a model on the decisions of the organizations in `learn_from` and checks it on those of
-  `check_on`, which it never learns from. Other organizations the database may hold are not read.
+  `check_on`, which move no weight and can only raise the threshold. Other organizations the database
+  may hold are not read.
   """
   @spec run([Ash.UUID.t(), ...], [Ash.UUID.t()]) :: t()
   def run([_ | _] = learn_from, check_on) do
@@ -46,14 +50,24 @@ defmodule Firmowid.Invoicing.Matching.Training do
     features = features()
     model = Evaluation.fit(learned, features)
 
-    trained = [
-      invoice: Evaluation.held_out(learned, features, :invoice),
-      newest: Evaluation.held_out(learned, features, :time),
-      checked: Evaluation.judge(model, checked)
-    ]
+    # With one organization, nothing is left to fit a model that has not seen it.
+    by_organization =
+      if match?([_, _ | _], learn_from),
+        do: [organization: Evaluation.held_out(learned, features, :organization)],
+        else: []
+
+    trained =
+      [invoice: Evaluation.held_out(learned, features, :invoice)] ++
+        by_organization ++
+        [
+          newest: Evaluation.held_out(learned, features, :time),
+          checked: Evaluation.judge(model, checked)
+        ]
 
     judged = Keyword.values(trained)
-    threshold = Evaluation.safe_threshold(judged, RegressionPredictor.auto_match_threshold())
+
+    # The threshold in use says nothing about other weights, whose scores are on another scale.
+    threshold = Evaluation.safe_threshold(judged, @lowest_threshold)
     {newest, _score} = trained[:newest]
 
     models =

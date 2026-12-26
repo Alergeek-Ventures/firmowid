@@ -26,14 +26,16 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
           paid: non_neg_integer(),
           best_first: non_neg_integer(),
           proposed: {right :: non_neg_integer(), wrong :: non_neg_integer()},
-          linked: {right :: non_neg_integer(), wrong :: non_neg_integer()}
+          linked: {right :: non_neg_integer(), wrong :: non_neg_integer()},
+          worst: float() | nil
         }
 
   @doc """
-  Scores of a model fitted to other decisions. Folds by `:invoice` judge every decision once;
+  Scores of a model fitted to other decisions. Folds by `:invoice` and by `:organization` judge
+  every decision once, the latter by a model that has seen nothing of its company, so it needs two;
   `:time` fits the model to the older invoices and judges it by the newest, as it will be used.
   """
-  @spec held_out([Decisions.t()], [atom()], :invoice | :time) :: judged()
+  @spec held_out([Decisions.t()], [atom()], :invoice | :organization | :time) :: judged()
   def held_out(decisions, features, :time) do
     # Within each organization, so that a model is judged by companies it knows.
     {older, newest} =
@@ -45,15 +47,15 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
     older |> Enum.concat() |> fit(features) |> judge(Enum.concat(newest))
   end
 
-  def held_out(decisions, features, :invoice) do
+  def held_out(decisions, features, by) do
     models =
-      for fold <- decisions |> Enum.map(&fold/1) |> Enum.uniq(), into: %{} do
-        {fold, decisions |> Enum.reject(&(fold(&1) == fold)) |> fit(features)}
+      for fold <- decisions |> Enum.map(&fold(&1, by)) |> Enum.uniq(), into: %{} do
+        {fold, decisions |> Enum.reject(&(fold(&1, by) == fold)) |> fit(features)}
       end
 
     {decisions,
      fn decision, pair ->
-       LogisticRegression.probability(models[fold(decision)], pair.features)
+       LogisticRegression.probability(models[fold(decision, by)], pair.features)
      end}
   end
 
@@ -69,7 +71,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   end
 
   # The hash keeps an invoice in its fold from one run to another.
-  defp fold(decision), do: :erlang.phash2(decision.invoice_id, @folds)
+  defp fold(decision, :invoice), do: :erlang.phash2(decision.invoice_id, @folds)
+  defp fold(decision, :organization), do: decision.organization_id
 
   @doc "Fits a model to the pairs of the decisions."
   @spec fit([Decisions.t()], [atom()]) :: LogisticRegression.t()
@@ -102,8 +105,9 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   end
 
   @doc """
-  The threshold that links none of the wrong pairs at any of the scores, with a margin, and never
-  one below `lowest`: a few companies' decisions are too few to prove that less is safe.
+  The threshold that links none of the wrong pairs at any of the scores, with a margin, as a wrong
+  link costs more than a missing one. It is never below `lowest`, whatever the pairs: few wrong
+  ones prove little.
   """
   @spec safe_threshold([judged()], float()) :: float()
   def safe_threshold(judged, lowest) do
@@ -121,7 +125,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
 
   @doc """
   What a model does: whether the payment of a paid invoice comes first, whether what the inbox
-  proposes (from `proposal`) and what is linked without asking (from `automatic`) is right.
+  proposes (from `proposal`) and what is linked without asking (from `automatic`) is right, and the
+  highest score of a wrong pair that nothing but the threshold keeps from being linked.
   """
   @spec summary(judged(), %{proposal: float(), automatic: float()}) :: result()
   def summary({decisions, score}, thresholds) do
@@ -138,7 +143,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
       linked:
         right_and_wrong(scored, fn {score, pair} ->
           score >= thresholds.automatic and not pair.contradicted?
-        end)
+        end),
+      worst: with([{worst, _decision, _pair} | _] <- worst([{decisions, score}]), do: worst, else: (_ -> nil))
     }
   end
 

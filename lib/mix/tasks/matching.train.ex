@@ -10,8 +10,8 @@ defmodule Mix.Tasks.Matching.Train do
       mix matching.train --learn-from <id> --check-on <id> --database-url <url>
       mix matching.train --learn-from <id> --check-on <id> --database-url <url> --write
 
-  Both options name an organization and can repeat. The model learns nothing from those in
-  `--check-on`: they tell how it does in a company it has not seen. A database may hold companies
+  Both options name an organization and can repeat. Those in `--check-on` move no weight: they tell
+  how the model does in a company it has not seen, and can only raise the automatic threshold. A database may hold companies
   whose data nobody allowed to use, so none is taken by default.
 
   Without `--database-url` it reads the development database of this worktree. An environment
@@ -27,6 +27,7 @@ defmodule Mix.Tasks.Matching.Train do
 
   use Mix.Task
 
+  alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.Matching.Training
 
   @requirements ["app.config"]
@@ -77,18 +78,19 @@ defmodule Mix.Tasks.Matching.Train do
     Checked on: #{count(training.checked)}
 
     Held-out decisions, right/wrong. "Proposed" reaches the inbox, "linked" asks nobody.
+    "Worst wrong" is the highest score of a wrong pair, to compare with the threshold.
 
-    #{Enum.map_join(training.evaluations, "\n", &evaluation/1)}#{in_use_note(training.evaluations)}#{not_checked_note(training.checked)}
+    #{Enum.map_join(training.evaluations, "\n", &evaluation/1)}#{in_use_note(training.evaluations)}#{unseen_note(training.evaluations)}
 
     Weights of the trained model, on all decisions it learned from:
 
     #{weights(training.model)}
 
-    Automatic threshold: #{training.threshold}
+    Automatic threshold: #{training.threshold}, in use #{RegressionPredictor.auto_match_threshold()}#{lower_note(training.threshold)}
 
     Wrong pairs with the highest held-out scores (check that a person would call them wrong too):
 
-    #{Enum.map_join(training.worst, "\n", &worst/1)}\
+    #{Enum.map_join(training.worst, "\n", &worst(&1, training.checked))}\
     """
   end
 
@@ -98,10 +100,17 @@ defmodule Mix.Tasks.Matching.Train do
       else: "\n\nThe model in use weighs a feature that is gone, so compare with a report made before the change."
   end
 
-  defp not_checked_note([]),
-    do: "\n\nChecked on no other organization: how the model does in a company it has not seen is not measured."
+  defp lower_note(threshold) do
+    if threshold < RegressionPredictor.auto_match_threshold(),
+      do: "\nLower than the one in use: show the owner what both models link, right and wrong, before it ships.",
+      else: ""
+  end
 
-  defp not_checked_note(_checked), do: ""
+  defp unseen_note(evaluations) do
+    if Enum.any?(evaluations, &(&1.model == :trained and &1.judged_by in [:organization, :checked])),
+      do: "",
+      else: "\n\nHow the model does in a company it has not seen is not measured."
+  end
 
   defp count(decisions) do
     pairs = decisions |> Enum.map(&length(&1.pairs)) |> Enum.sum()
@@ -115,7 +124,7 @@ defmodule Mix.Tasks.Matching.Train do
       case evaluation do
         %{model: :in_use, judged_by: :learned} -> "in use"
         %{model: :in_use, judged_by: by} -> "in use, #{by}"
-        %{judged_by: :invoice} -> "trained, by invoice"
+        %{judged_by: by} when by in [:invoice, :organization] -> "trained, by #{by}"
         %{judged_by: by} -> "trained, #{by}"
       end
 
@@ -126,7 +135,8 @@ defmodule Mix.Tasks.Matching.Train do
       String.pad_trailing(to_string(evaluation.kind), 7) <>
       String.pad_trailing("best first #{result.best_first}/#{result.paid}", 24) <>
       String.pad_trailing("proposed #{proposed}/#{wrongly_proposed}", 20) <>
-      "linked #{linked}/#{wrongly_linked}"
+      String.pad_trailing("linked #{linked}/#{wrongly_linked}", 18) <>
+      if(result.worst, do: "worst wrong #{Float.round(result.worst, 4)}", else: "")
   end
 
   defp weights(model) do
@@ -138,8 +148,9 @@ defmodule Mix.Tasks.Matching.Train do
     end)
   end
 
-  defp worst({score, decision, pair}) do
+  defp worst({score, decision, pair}, checked) do
     "#{score |> Float.round(4) |> to_string() |> String.pad_trailing(7)} #{decision.kind} " <>
-      "invoice #{decision.invoice_id} transaction #{pair.transaction_id}"
+      "invoice #{decision.invoice_id} transaction #{pair.transaction_id}" <>
+      if(decision in checked, do: " (checked)", else: "")
   end
 end

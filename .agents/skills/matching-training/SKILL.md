@@ -37,9 +37,7 @@ the owner gives both:
 - **To learn from** (`--learn-from`): the weights, the bias and any choice of a
   feature made by looking at results.
 - **To check on** (`--check-on`): a company held out entirely, which tells how the
-  model does where it has not learned. The owner may also allow a check on an
-  anonymized copy; names and account numbers are replaced there, so the features
-  that compare them say less.
+  model does where it has not learned.
 
 A check can only stop a change or raise the threshold. Changing the features after
 a check and checking again is learning from it: do it once at most, and tell the
@@ -76,40 +74,52 @@ command works; their weights are worthless.
 1. Report first, without changing anything:
 
    ```bash
-   devenv shell -- mix matching.train --learn-from <id> --check-on <id> --database-url <url of the copy>
+   devenv shell -- mix matching.train --learn-from <id> --database-url <url of the copy>
    ```
 
    "By invoice" and "newest" (fitted to the older invoices, judged by the newest
-   fifth) tell how the model does in the companies it learned from, "checked" how it
-   does in one it has never seen. Without `--check-on` nothing tells that: say so to
-   the owner. The pull request never says which or how many companies were used.
+   fifth) tell how the model does in the companies it learned from. With two or more,
+   "by organization" fits it to the others and judges it by the one left out: that is
+   how it does in a company it has never seen.
 
 2. Open the listed wrong pairs in the copy. A pair that a person would call a match
    is a wrong label: find why `decisions.ex` produced it before you trust the
-   report. The threshold is the higher of the one in use and the worst pair's score
-   with a margin, so only one above the one in use comes from a pair.
+   report.
 3. For a new feature, compare the report with and without it. Keep the feature only
-   when it helps by invoice and in the newest decisions, and ask why it would hold
-   in any company. Decide that without `--check-on`; check once, at the end. Before
-   you remove or rename a feature, save the report: the model in use cannot score
-   without it.
-4. Write the weights with `--write`, then run the tests of
+   when it helps by invoice, by organization and in the newest decisions, and ask why
+   it would hold in any company. Before you remove or rename a feature, save the report: the model
+   in use cannot score without it.
+4. When the features are settled, run it once more with `--check-on <id>`. The rows
+   "checked" tell how the model does where it learned nothing. When neither they nor
+   "by organization" are there, tell the owner that nobody measured that. If the
+   checked company gets worse, drop the change. A listed wrong pair marked "checked"
+   may show a wrong label too, but correcting anything because of it is the one
+   round of learning from a check.
+5. Write the weights with the same command and `--write`: without `--check-on` the
+   threshold would ignore the checked company's wrong pairs. Then run the tests of
    `lib/firmowid/invoicing`. A test that fails shows a pair the model now decides
    differently: decide whether the test or the model is right.
 
 ## Before a weight changes
 
+- A wrong automatic link is the costly mistake: it spoils matching and is hard to
+  undo. A model that links one wrong pair in any split is not used to link, at most
+  to propose. When in doubt, link less.
 - "linked" shows no wrong pair by construction: the threshold is set above the
-  worst one, those of the checked companies included. What tells a good model is how many right pairs are still linked, and
-  a threshold above the one in use means that some wrong pair looks perfect: open it.
+  worst one, those of the checked companies included. What tells a good model is how
+  many right pairs are still linked at its own threshold, against the model in use at
+  its own, and how far "worst wrong" stays below each.
 - "best first", "proposed" and "linked" are not worse than those of the model in
   use, for each kind: `card`, `cost` and `sales`. The model in use may have learned
   from some of the same decisions, so its numbers flatter it.
 - Scores moved, so check what is compared with a fixed number:
   `RecommendationThresholds`, `@uploaded_invoice_link_threshold` in
   `invoice_matching.ex` and the prompt of `history_reconciliation.ex`.
-- The automatic threshold comes from the report, which never sets it below the one
-  in use. Do not lower it to link more.
+- The automatic threshold comes from the report: above the worst wrong pair, with a
+  margin. The one in use belongs to the old weights and tells nothing about new ones,
+  whose scores are on another scale. When the new one is lower, show the owner both
+  models side by side, each at its own threshold: right pairs linked, wrong pairs
+  linked and the worst wrong pair. Do not lower it by hand to link more.
 
 ## What never goes to the repository
 
@@ -117,4 +127,5 @@ It is public. The weights, the bias and the threshold may be committed. Never
 commit, or write in a pull request, a commit message or a task: the copy or any
 part of it, record ids, labelled pairs, the report, or counts and rates measured
 on production. The pull request says "evaluated on held-out real decisions,
-numbers shared privately", and the owner gets the numbers in the conversation.
+numbers shared privately", never which or how many companies were used, and the
+owner gets the numbers in the conversation.
