@@ -119,7 +119,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
                 @layout.hero || @landing.confirm || @landing.match != [] || @landing.timer ||
                   @landing.split
               }
-              class="relative m-0 mb-10 lg:mb-0"
+              class="relative m-0 mb-10 min-w-0 lg:mb-0"
             >
               <div
                 :if={@landing.confirm}

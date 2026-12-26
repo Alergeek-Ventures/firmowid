@@ -21,7 +21,10 @@ defmodule FirmowidWeb.Landing.Views.Guides do
   # Guides are read, not skimmed like the legal pages that share this shell:
   # from `lg` the text grows to 18 px and the column widens with it, so a line
   # keeps about 70 characters instead of 16 px text in a 690 px strip.
-  @reading_class "prose prose-neutral mx-auto w-full max-w-3xl px-6 pt-32 pb-20 lg:prose-lg lg:max-w-[50rem] lg:px-10"
+  # A long address in the sources wraps, so it does not widen a phone screen.
+  # TODO(design-review): now inline code is plain mono, as on the feature pages; alternative: the
+  # typography plugin's default, smaller bold mono between backticks.
+  @reading_class "prose prose-neutral mx-auto w-full max-w-3xl px-6 pt-32 pb-20 wrap-break-word prose-code:text-[1em] prose-code:[font-weight:inherit] prose-code:text-inherit prose-code:before:content-none prose-code:after:content-none lg:prose-lg lg:max-w-[50rem] lg:px-10"
 
   @impl true
   def mount(params, _session, socket) do
