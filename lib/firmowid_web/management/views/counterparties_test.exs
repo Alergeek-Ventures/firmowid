@@ -141,6 +141,8 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
 
     {:ok, card, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{unused.id}")
 
+    {:ok, edited_meanwhile, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{unused.id}/edycja")
+
     {:ok, list, _html} =
       card
       |> element("#delete-counterparty-modal button[phx-click='delete_counterparty']")
@@ -150,6 +152,9 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     assert has_element?(list, "#counterparties-list", "Acme Sp. z o.o.")
     refute has_element?(list, "#counterparties-list", "Beta S.A.")
     refute has_element?(list, "#counterparty-duplicates")
+
+    edited_meanwhile |> form("#counterparty-form") |> render_submit()
+    assert_redirect(edited_meanwhile, ~p"/zarzadzanie/kontrahenci")
   end
 
   test "new counterparty form fetches company data by NIP", %{conn: conn} do
