@@ -39,6 +39,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
   @type t :: %{
           optional(:decisions) => [decision()],
           optional(:date_range) => String.t(),
+          optional(:period) => {Date.t(), Date.t()},
           optional(:due_on) => Date.t() | nil,
           optional(:paid_on) => Date.t(),
           optional(:amount) => String.t(),

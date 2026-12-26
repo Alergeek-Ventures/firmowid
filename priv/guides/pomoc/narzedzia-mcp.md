@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "61 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "62 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 61 narzędzi: 30 czyta dane, 31 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 62 narzędzia: 31 czyta dane, 31 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -54,6 +54,14 @@ Adres zwrotny klienta musi być w HTTPS. Wyjątkiem jest adres lokalny (`localho
 Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin innych osób. `get_team_presence` pokazuje tylko dzisiejszy stan zespołu, bez godzin i powodów nieobecności.
 
 `create_leave_request` działa w planach Przedsiębiorca i Firma, w tańszych zwraca odmowę, a własne wnioski można przeglądać w każdym planie.
+
+## Co nowego i co czeka (1)
+
+| Narzędzie           | Typ    | Co robi                                                                                                                                                                                                                     | Rola       |
+| ------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `get_company_brief` | odczyt | podaje sprawy, które czekają w Skrzynce, faktury kosztowe i przelewy zapisane od wybranego dnia oraz godzinę ostatniego pobrania z banku i KSeF; bez spraw odłożonych i bez numerów kont; klucz firmy do API go nie dostaje | księgowość |
+
+Sprawy zespołu, ustawień i połączeń widzi w nim tylko administrator, tak jak w Skrzynce.
 
 ## Faktury, pro formy i kontrahenci (28)
 
@@ -126,7 +134,7 @@ Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekuj�
 | `set_analysis_entry_category`     | zapis  | przypisuje wpis do jednej z kategorii: Firma, Podatki albo pominięte w Analizie; zastępuje wcześniejsze przypisania                                                                                | księgowość   |
 | `set_analysis_entry_project_tags` | zapis  | przypisuje wpis do wybranych projektów i dzieli kwotę po równo albo według podanych proporcji; pusta lista usuwa przypisania                                                                       | księgowość   |
 
-KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i nie przyjmuje tokenów, certyfikatów ani haseł. Stan „połączone” nie mówi, kiedy ostatnio pobrano faktury.
+KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i nie przyjmuje tokenów, certyfikatów ani haseł. Stan „połączone” nie mówi, kiedy ostatnio pobrano faktury; podaje to `get_company_brief`.
 
 ## Podatki (3)
 
@@ -156,12 +164,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) oraz zgłoszenie problemu (`send_feedback`)            |
-| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                |
-| księgowość   | dodatkowo podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, przywracanie przelewów, przypisania w Analizie |
-| admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                      |
+| Rola         | Zakres                                                                                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) oraz zgłoszenie problemu (`send_feedback`)                                                  |
+| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                      |
+| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, przywracanie przelewów, przypisania w Analizie |
+| admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                            |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 

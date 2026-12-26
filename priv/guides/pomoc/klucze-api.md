@@ -33,13 +33,13 @@ Klucz działa do końca wybranego dnia według czasu polskiego. Kliknij **Utwór
 
 ### Klucz własny czy klucz firmy
 
-| Sprawa                      | Klucz własny (`firmowid_…`)                                | Klucz firmy (`firmowid_org_…`)                                    |
-| --------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| Kto tworzy                  | każdy członek firmy                                        | administrator                                                     |
-| Jako kto działa             | jako Ty, z Twoją aktualną rolą                             | jako osobne konto firmy, z rolą wybraną przy tworzeniu            |
-| Kiedy przestaje działać     | gdy odejdziesz z firmy, zmienisz hasło albo usuniesz konto | tylko po unieważnieniu albo po dacie ważności                     |
-| Czas pracy, urlopy i profil | tak, Twoje                                                 | nie, bo klucz firmy nie jest osobą                                |
-| Do czego się nadaje         | Twój skrypt albo arkusz                                    | sklep internetowy i inne programy, które mają działać bez przerwy |
+| Sprawa                                          | Klucz własny (`firmowid_…`)                                | Klucz firmy (`firmowid_org_…`)                                    |
+| ----------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| Kto tworzy                                      | każdy członek firmy                                        | administrator                                                     |
+| Jako kto działa                                 | jako Ty, z Twoją aktualną rolą                             | jako osobne konto firmy, z rolą wybraną przy tworzeniu            |
+| Kiedy przestaje działać                         | gdy odejdziesz z firmy, zmienisz hasło albo usuniesz konto | tylko po unieważnieniu albo po dacie ważności                     |
+| Czas pracy, urlopy, profil i sprawy ze Skrzynki | tak, Twoje                                                 | nie, bo klucz firmy nie jest osobą                                |
+| Do czego się nadaje                             | Twój skrypt albo arkusz                                    | sklep internetowy i inne programy, które mają działać bez przerwy |
 
 Przy kluczu firmy wybierasz jedną z ról: „Pracownik”, „Fakturowanie”, „Księgowość” albo „Admin”. Pod wybraną rolą widać, na co pozwala. Roli „wystawianie faktur” klucz firmy nie dostaje. Wybierz najniższą rolę, z którą program zadziała. Do samego czytania faktur wystarczy „Fakturowanie”, bo ta rola daje tylko podgląd.
 

@@ -29,7 +29,7 @@ defmodule FirmowidMcp.Invoicing do
     A missing KSeF connection prevents issuance, not read-only previews or saving complete drafts.
     Stored invoice data remains available without a KSeF connection: continue reading it if the user wants,
     and explain that it may be out of date. A connected status does not guarantee synchronization freshness;
-    the server does not currently track the time of the last successful synchronization.
+    get_company_brief tells accountants and administrators when KSeF and the bank were last fetched.
     Use list_sales_invoices and list_cost_invoices to read invoice data with filters and pagination.
     Use get_sales_invoice to read an invoice's items, effective correction chain and KSeF submission status.
 

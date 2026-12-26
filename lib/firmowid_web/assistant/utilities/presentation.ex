@@ -969,6 +969,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("skip_cost_invoice"), do: gettext("Skip the cost invoice in matching")
   defp tool_label("restore_cost_invoice"), do: gettext("Restore the skipped cost invoice")
   defp tool_label("delete_cost_invoice"), do: gettext("Delete the cost invoice")
+  defp tool_label("get_company_brief"), do: gettext("Check what is new and waiting")
   defp tool_label("list_inbox_overdue_costs"), do: gettext("Check overdue costs in the inbox")
   defp tool_label("skip_overdue_costs"), do: gettext("Skip overdue costs")
   defp tool_label("restore_skipped_costs"), do: gettext("Restore the skipped costs")

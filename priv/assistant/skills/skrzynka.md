@@ -2,6 +2,7 @@
 name: skrzynka
 description: "Skrzynka: co w niej czeka i dlaczego, sekcje, odkładanie i usuwanie spraw, stare koszty po terminie po imporcie z KSeF i ich pominięcie albo przywrócenie."
 sources:
+  - lib/firmowid/core/actions/get_company_brief.ex
   - lib/firmowid/core/inbox_snooze.ex
   - lib/firmowid/invoicing/inbox_costs.ex
   - lib/firmowid_web/inbox/utilities/queue.ex
@@ -46,6 +47,9 @@ sources:
 
 ## Jak odpowiadać
 
+- Pytanie administratora albo księgowości, co nowego w firmie albo co w niej czeka: od razu wywołaj `get_company_brief`, a gdy użytkownik mówi, od kiedy pyta, podaj ten dzień w `since`. Zacznij od spraw, które czekają, potem podaj, co doszło, a na końcu, z kiedy są dane z banku i KSeF. Nazwij najpilniejsze sprawy, a resztę podaj liczbą.
+- `get_company_brief` czyta tylko sprawy firmy. Gdy nic w nich nie czeka, dodaj, że własne sprawy użytkownika są w Skrzynce pod „Ty”.
+- W `new_transactions` pole `matched` liczy przelewy już rozliczone. Nie mówi, czy połączył je Firmowid, czy człowiek.
 - Pytanie o stare koszty po terminie w skrzynce: od razu wywołaj `list_inbox_overdue_costs`. Koszty z `arrived_overdue` trafiły do Firmowida ponad dwa tygodnie po terminie i tylko o nich mów, chyba że użytkownik pyta o inne.
 - Potem od razu wywołaj `skip_overdue_costs` raz, ze wszystkimi tymi kosztami. Wyjaśnienie dla użytkownika wpisz w `explanation`: aplikacja pokaże je jako Twoją wiadomość nad listą do zatwierdzenia, więc nie powtarzaj go ani listy poza nim.
 - W wyjaśnieniu napisz najwyżej cztery krótkie zdania w dwóch akapitach. W pierwszym: ile jest kosztów, z jakiego okresu, skąd się wzięły i że Firmowid nie ma połączonych z nimi przelewów, ale nie widzi płatności gotówką, z niepodłączonego konta ani starszych niż historia pobrana z banku. Nie twierdź, że są opłacone, nieopłacone ani że wyglądają na nieopłacone.

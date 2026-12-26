@@ -4542,6 +4542,11 @@ msgstr ""
 msgid "Check this before you issue the invoice: once the limit is exceeded, it should include VAT."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check what is new and waiting"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/nip.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -16782,7 +16787,7 @@ msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
-msgid "Reads the company's invoices, pro formas, clients, transfers, salaries, working time, leave and who works where"
+msgid "Reads the company's inbox, invoices, pro formas, clients, transfers, salaries, working time, leave and who works where"
 msgstr ""
 
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex

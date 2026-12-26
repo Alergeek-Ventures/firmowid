@@ -86,6 +86,7 @@ defmodule Firmowid.Core do
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Billing.Snapshot
   alias Firmowid.Core.ApiKey
+  alias Firmowid.Core.CompanyBrief
   alias Firmowid.Core.McpFeedback
   alias Firmowid.Core.Member
   alias Firmowid.Core.OauthAuthorizationCode
@@ -341,6 +342,23 @@ defmodule Firmowid.Core do
       ]
     end
 
+    tool :get_company_brief, CompanyBrief, :get do
+      annotations title: "Get what is new and waiting",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Answer what is new in the company and what needs the user: the matters waiting in the company's inbox " <>
+                    "(/skrzynka), the cost invoices and transfers that reached Firmowid since a day, and when the bank " <>
+                    "and KSeF were last fetched. Call it once for a morning or regular review instead of combining " <>
+                    "lists. Start with what waits, name the most urgent and give the count of the rest, and always " <>
+                    "say how fresh the data is. An administrator also gets the team's, settings' and connections' " <>
+                    "matters. What the company put aside in the inbox is left out, and so are the user's own matters, " <>
+                    "such as a contract to sign, which wait in the inbox under \"Ty\". For more than the few records " <>
+                    "named here use list_cost_invoices, with inserted_from for the new ones, or list_transactions, " <>
+                    "which filters by booking date only. Changes nothing. Requires an accountant or administrator."
+    end
+
     tool :list_api_keys, ApiKey, :list do
       annotations title: "List API keys",
                   read_only_hint: true,
@@ -550,6 +568,10 @@ defmodule Firmowid.Core do
       define :list_registered_companies, action: :by_nips, args: [:nips]
       define :register_company, action: :register
       define :look_up_company, action: :look_up, args: [:nip]
+    end
+
+    resource CompanyBrief do
+      define :get_company_brief, action: :get
     end
 
     resource Firmowid.Core.InboxSnooze do

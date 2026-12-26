@@ -20,6 +20,7 @@ defmodule Firmowid.AiTools do
     :create_leave_request,
     :update_profile,
     :get_shared_birthday,
+    :get_company_brief,
     :list_projects,
     :list_sales_invoices,
     :list_cost_invoices,
@@ -225,7 +226,8 @@ defmodule Firmowid.AiTools do
   @api_only [:issue_sales_invoice_from_api, :issue_pro_forma, :get_stripe_payment]
 
   # These act on the signed-in person's own time, workplace, leave and profile, or read the team
-  # of the person's company. A company API key belongs to no person, so it is not given them.
+  # or the inbox of the person's company. A company API key belongs to no person, so it is not
+  # given them.
   @personal [
     :list_sessions,
     :get_current_session,
@@ -238,7 +240,8 @@ defmodule Firmowid.AiTools do
     :list_leave_requests,
     :create_leave_request,
     :update_profile,
-    :get_shared_birthday
+    :get_shared_birthday,
+    :get_company_brief
   ]
 
   @doc "Returns the tools exposed by the MCP server."
