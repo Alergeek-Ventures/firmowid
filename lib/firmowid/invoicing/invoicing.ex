@@ -23,6 +23,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.StripeConnection
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Invoicing.StripeRefund
+  alias Firmowid.Invoicing.TransferCheck
   alias Firmowid.Ksef
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -744,6 +745,20 @@ defmodule Firmowid.Invoicing do
       ]
 
       load [:display_label]
+    end
+
+    tool :prepare_transfers, TransferCheck, :prepare do
+      annotations title: "Prepare transfer titles",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: true
+
+      description "Prepare the titles of bank transfers that pay invoices from Polish sellers, and check the KSeF number and the seller's VAT status. " <>
+                    "Use it when the user wants to pay an invoice or asks what to write as the transfer title. " <>
+                    "Read the details from the photo, the PDF or the user's words exactly; never make up or complete a number. " <>
+                    "Give transfer_title for each invoice ready to copy, then only what notes and payer_note say, in one sentence each. " <>
+                    "It does not check the bank account: say so when the user asks about it, and never say that the transfer is safe. " <>
+                    "It pays nothing and saves nothing."
     end
 
     tool :look_up_company, Counterparty, :look_up_company do
@@ -1615,6 +1630,10 @@ defmodule Firmowid.Invoicing do
   end
 
   resources do
+    resource TransferCheck do
+      define :prepare_transfers, action: :prepare, args: [:invoices]
+    end
+
     resource Firmowid.Invoicing.ItemSuggestions do
       define :get_item_suggestions, action: :current, not_found_error?: false
       define :generate_item_suggestions, action: :generate

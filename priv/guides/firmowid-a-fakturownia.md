@@ -80,7 +80,7 @@ Firmowid pracuje razem z biurem księgowym. Osoba z biura dostaje rolę „księ
 
 Fakturownia MCP działa w każdym planie bez dopłaty. Odpowiada na pytania o faktury, klientów i rozliczenia, ale faktury nie wystawi, nie zmieni ani nie usunie.
 
-Firmowid jest w katalogu ChatGPT jako oficjalny [plugin](/funkcje/chatgpt) od 27.11.2026. W Claude i Cursorze dodaje się konektor z adresem `https://firmowid.pl/mcp`. AI dostaje 68 narzędzi: faktury, przelewy, czas pracy, urlopy, Analizę i prognozę podatków. Fakturę ChatGPT pokazuje w oknie podglądu, a do KSeF trafia ona dopiero po kliknięciu „Potwierdź i wyślij do KSeF”. MCP działa w każdym planie, asystent AI w aplikacji od planu Przedsiębiorca.
+Firmowid jest w katalogu ChatGPT jako oficjalny [plugin](/funkcje/chatgpt) od 27.11.2026. W Claude i Cursorze dodaje się konektor z adresem `https://firmowid.pl/mcp`. AI dostaje 69 narzędzi: faktury, przelewy, czas pracy, urlopy, Analizę i prognozę podatków. Fakturę ChatGPT pokazuje w oknie podglądu, a do KSeF trafia ona dopiero po kliknięciu „Potwierdź i wyślij do KSeF”. MCP działa w każdym planie, asystent AI w aplikacji od planu Przedsiębiorca.
 
 ## Kiedy wybrać Fakturownię, a kiedy Firmowid?
 

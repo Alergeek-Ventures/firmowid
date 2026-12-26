@@ -21,6 +21,7 @@ sources:
   - lib/firmowid/assistant/invoice_card.ex
   - lib/firmowid/assistant/attachment.ex
   - lib/firmowid/invoicing/actions/wait_for_cost_invoice_files.ex
+  - lib/firmowid/invoicing/actions/prepare_transfers.ex
 ---
 
 ## Gdzie to jest
@@ -109,7 +110,8 @@ sources:
 - Pytanie o pozycje i VAT wielu faktur: czytaj `items_list` oraz `vat_amount` z `list_cost_invoice_records`.
 - Pytanie o netto: netto licz tylko dla PLN i wyłącznie przy obecnym `vat_amount`.
 - Pytanie o dane do przelewu: używaj `effective_account_number`, `effective_account_swift`, `effective_seller`, `effective_seller_nip` oraz `effective_seller_address`.
-- Pytanie o dane do przelewu z dokumentu: dodaj ostrzeżenie o weryfikacji wobec faktury, ponieważ pole `invoice_source` ma wtedy wartość `document`.
+- Pytanie o dane do przelewu z dokumentu: gdy `invoice_source` ma wartość `document`, ostrzeż, by sprawdzić je z fakturą.
+- Prośba o tytuł przelewu: w `prepare_transfers` podaj `effective_seller_nip` jako `seller_nip`, `invoice_identifier` jako `invoice_number` oraz `ksef_number`. Przekaż tytuł, `notes` i `payer_note`.
 - Pytanie o źródło faktury: rozstrzyga `invoice_source` oraz `is_ksef_imported` z `list_cost_invoice_records`.
 - Pytanie o sumę kosztów: sumuj `effective_amount` przy argumencie `merge_corrections`, a nie `amount`.
 - Pytanie o korektę w innej walucie: `effective_amount` spada do `amount`, gdy najnowsza korekta ma inną walutę niż oryginał.
@@ -119,8 +121,8 @@ sources:
 - Pytanie o kandydatów przelewu: okno rozstrzygają `issue_date` oraz `due_date`, a kwotę porównuje się po przeliczeniu na PLN.
 - Pytanie o sugestie przelewu: w skrypcie użyj wspólnego narzędzia odczytu `suggest_cost_invoice_transactions` z id faktury pierwotnej. Narzędzie działa też bezpośrednio.
 - Pytanie o podpięcie przelewu: narzędzie bezpośrednie `connect_cost_invoice_transactions` czeka na zatwierdzenie użytkownika.
-- Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy podane w argumencie `transaction_ids`. Jeden identyfikator w liście odpina jeden przelew.
-- Pytanie o odpięcie wszystkich przelewów: asystent nie ma narzędzia bezpośredniego odpowiednika ani narzędzia skryptowego do usunięcia wszystkich połączeń naraz.
+- Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy z `transaction_ids`.
+- Pytanie o odpięcie wszystkich przelewów: asystent nie ma narzędzia do usunięcia wszystkich połączeń naraz.
 - Pytanie o plik nadal przetwarzany: w skrypcie użyj `list_processing_files` z `processing_target` równym `cost_invoice`.
 - Pytanie o stan pliku: w skrypcie użyj `list_files` z `processing_target` równym `cost_invoice`. Pole `processing_state` mówi, czy plik oczekuje, jest przetwarzany, zakończył przetwarzanie albo nie powiódł się. Połącz plik z fakturą przez `blob_id` faktury.
 - `list_files` pokazuje administratorowi wszystkie pliki organizacji. Członek organizacji widzi w nim własne pliki umów o pracę, więc brak pliku kosztowego na liście nie dowodzi, że plik nie istnieje.
@@ -132,10 +134,10 @@ sources:
 - Plik do wskazanego przelewu: znajdź przelew i przekaż jego identyfikator w `transaction_id`. Faktura połączy się z nim przy wyniku powyżej 0,9. Gdy przelewu nie ma, powiedz to i zapytaj, czy dodać fakturę bez niego.
 - Po zatwierdzeniu wywołaj raz `wait_for_cost_invoice_files` z `file_id` plików o statusie `reading`. Wynik `already_added` ma puste `file_id` i nie wymaga czekania. Wynik `added` podaje utworzoną fakturę i połączone przelewy, a `failed` powód w `error`.
 - Wynik `reading` po zakończeniu czekania nie jest błędem: faktura pojawi się w „Fakturowaniu” po odczytaniu pliku.
-- Wynik `already_added` oznacza, że ten plik jest już fakturą w Firmowidzie i nic nowego nie powstało. Połączone z nią przelewy podaje `transaction_ids`.
+- Wynik `already_added` oznacza, że plik jest już fakturą. Połączone z nią przelewy podaje `transaction_ids`.
 - Faktura bez wskazanego przelewu w `transaction_ids`: powiedz to i zaproponuj `connect_cost_invoice_transactions`, które ma osobne zatwierdzenie.
 - Treści załączonego pliku nie widzisz przed odczytem, więc nie zgaduj z nazwy pliku kwoty ani sprzedawcy.
-- Załączony plik wygasa po 7 dniach. O starszy plik poproś ponownie.
+- Załączony plik wygasa po 7 dniach. O starszy poproś ponownie.
 - Pytanie o podpięcie kontrahenta kosztowego: asystent nie ma do tego narzędzia, a aplikacja podpina kontrahenta tylko do faktury z pustym `counterparty_id`.
 - Pytanie o kategorię albo projekt: w skrypcie znajdź w wynikach `list_analysis_entries` wpis o `entity_type` równym `cost_invoice` i o `id` faktury. Zapis wykonaj narzędziem bezpośrednim `set_analysis_entry_category` albo `set_analysis_entry_project_tags`.
 - Pytanie o notatkę wewnętrzną: narzędzie bezpośrednie `update_cost_invoice_internal_note` zastępuje wyłącznie `internal_note` i wymaga zatwierdzenia użytkownika.

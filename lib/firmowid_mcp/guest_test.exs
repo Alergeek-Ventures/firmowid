@@ -7,8 +7,13 @@ defmodule FirmowidMcp.GuestTest do
     Cachex.put(:ksef, :announcements, {:ok, []})
     on_exit(fn -> Cachex.del(:ksef, :announcements) end)
 
-    assert %{"result" => %{"tools" => [%{"name" => "get_ksef_outage_status"}]}} =
+    assert %{"result" => %{"tools" => tools}} =
              conn |> request("tools/list") |> json_response(200)
+
+    assert tools |> Enum.map(& &1["name"]) |> Enum.sort() == [
+             "get_ksef_outage_status",
+             "prepare_transfers"
+           ]
 
     assert %{"result" => %{"isError" => false, "structuredContent" => answer}} =
              conn

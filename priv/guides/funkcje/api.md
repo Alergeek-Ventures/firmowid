@@ -1,6 +1,6 @@
 ---
 title: "Program do faktur z KSeF z publicznym API"
-description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 64 operacje, OpenAPI, każdy plan."
+description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 65 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
 updated: 2026-12-26
 landing:
@@ -100,7 +100,7 @@ API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, stan połączenia z KSeF, ogłoszenia o awariach KSeF |
 | Pro formy                  | lista, szczegóły, wystawienie od razu bez potwierdzania, szkic faktury z pro formy                               |
-| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego                                                                   |
+| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego, tytuły przelewów                                                 |
 | Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie                                        |
 | Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                                                   |
 | Zespół                     | wnioski urlopowe, wynagrodzenia połączone z przelewami                                                           |
@@ -159,7 +159,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
 | Rodzaje kluczy       | osobisty i firmowy                                     |
 | Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
-| Operacje             | 64                                                     |
+| Operacje             | 65                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
 | Nabywca              | firma albo osoba prywatna                              |
 | Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |
