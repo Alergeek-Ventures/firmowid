@@ -2384,6 +2384,7 @@ msgid "Already settled"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/decisions.ex
+#: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Already settled."
 msgstr ""
@@ -5966,6 +5967,7 @@ msgid "Cookie settings"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invite.ex
+#: lib/firmowid_web/inbox/components/item_row.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
@@ -6005,6 +6007,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Copy identifier"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Copy reminder"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -22731,6 +22739,11 @@ msgstr ""
 msgid "This invoice is already settled."
 msgstr ""
 
+#: lib/firmowid/invoicing/actions/payment_reminder.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice is not waiting for an overdue payment."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice is settled. Below is the payment that paid it."
@@ -25640,6 +25653,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/views/floating.ex
 #, elixir-autogen, elixir-format
 msgid "Write a message first."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Write a payment reminder"
 msgstr ""
 
 #: lib/firmowid_web/management/views/employee.html.heex

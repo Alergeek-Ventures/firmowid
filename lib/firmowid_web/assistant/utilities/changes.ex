@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Error.Action.InvalidArgument
   alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Changes.InvalidChanges
   alias Ash.Error.Forbidden
@@ -29,6 +30,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CounterpartyThirdParty
@@ -105,6 +107,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_expected_transaction update_expected_transaction
               delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
+              create_sales_invoice_payment_reminder
               sync_bank_account_now add_cost_invoice_from_attachment read_cost_invoice_file_again
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
@@ -308,14 +311,23 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       if is_nil(invoice.invoice_number) do
         {:refused, [{:sales, id}], gettext("Only an issued invoice can have a client link.")}
       else
-        {references, linked?} = client_link(invoice, scope)
+        shared_link(invoice, scope)
+      end
+    end
+  end
 
-        link =
-          if linked?,
-            do: gettext("The existing link, shown in the chat"),
-            else: gettext("A new link. Anyone who has it opens the invoice without signing in.")
+  # The message has the link, so its card says what the link's own card does.
+  defp preview("create_sales_invoice_payment_reminder", %{"input" => %{"invoice_id" => id}}, scope) do
+    with {:ok, _invoice} <- read(:sales, id, scope) do
+      case PaymentReminder.overdue_invoice(id, scope) do
+        {:ok, invoice} ->
+          shared_link(invoice, scope)
 
-        {:ok, references, [change(gettext("Client link"), nil, link)]}
+        {:error, %InvalidArgument{message: reason}} ->
+          {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+
+        {:error, _error} ->
+          :error
       end
     end
   end
@@ -1061,6 +1073,17 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp skip_changeset("restore_sales_invoice", invoice, scope),
     do: Invoicing.changeset_to_restore_sales_invoice(invoice, scope: scope)
+
+  defp shared_link(invoice, scope) do
+    {references, linked?} = client_link(invoice, scope)
+
+    link =
+      if linked?,
+        do: gettext("The existing link, shown in the chat"),
+        else: gettext("A new link. Anyone who has it opens the invoice without signing in.")
+
+    {:ok, references, [change(gettext("Client link"), nil, link)]}
+  end
 
   # A correction shares the link of the invoice it corrects, so its card names that invoice too.
   defp client_link(invoice, scope) do

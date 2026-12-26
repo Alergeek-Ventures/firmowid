@@ -589,8 +589,8 @@ defmodule Firmowid.Invoicing do
 
       description "Return the public link where the client opens an issued sales invoice without signing in, only when " <>
                     "the user asks for it. It creates the link when there is none and otherwise returns the same one. " <>
-                    "An invoice and its corrections share one link. Give the user the url from the result; no other " <>
-                    "tool returns it."
+                    "An invoice and its corrections share one link. Give the user the url from the result; the tools " <>
+                    "that read invoices do not return it."
     end
 
     tool :revoke_sales_invoice_client_link, SalesInvoice, :revoke_client_link do
@@ -603,6 +603,20 @@ defmodule Firmowid.Invoicing do
       description "Turn off the public link of a sales invoice and its corrections, only when the user asks. It stops " <>
                     "working for everyone who has it, also in e-mails already sent; a link created later has another " <>
                     "address."
+    end
+
+    tool :create_sales_invoice_payment_reminder, SalesInvoice, :create_payment_reminder do
+      annotations title: "Write payment reminder",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Write the message that asks the client to pay an overdue sales invoice, when the user wants to " <>
+                    "remind the client. It is the text the inbox (/skrzynka) copies: the invoice, the amount, the " <>
+                    "account, the transfer title and the public link, which it creates when there is none. Nothing " <>
+                    "is sent: give the user the text from the result word for word to send on their own, as a Markdown " <>
+                    "quote with a hard line break after every line. Requires an accountant or administrator."
     end
 
     tool :send_sales_invoice_email, SalesInvoice, :send_email do
@@ -1668,6 +1682,11 @@ defmodule Firmowid.Invoicing do
       define :copy_sales_invoice_to_draft, action: :copy_to_draft
       define :create_sales_invoice_client_link, action: :create_client_link, args: [:invoice_id]
       define :revoke_sales_invoice_client_link, action: :revoke_client_link, args: [:invoice_id]
+
+      define :create_sales_invoice_payment_reminder,
+        action: :create_payment_reminder,
+        args: [:invoice_id]
+
       define :send_sales_invoice_email, action: :send_email, args: [:invoice_id, :recipient_email]
       define :settle_sales_invoice_history, action: :settle_history, args: [:skip]
 

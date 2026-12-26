@@ -31,7 +31,7 @@ defmodule Firmowid.Assistant.ToolsTest do
              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
              revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
-             skip_overdue_costs restore_skipped_costs)a
+             create_sales_invoice_payment_reminder skip_overdue_costs restore_skipped_costs)a
   # MCP has these too, beside the list that gives them their refs.
   @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs)a
   @admin_writes [:delete_cost_invoice]
@@ -327,6 +327,74 @@ defmodule Firmowid.Assistant.ToolsTest do
              run(issuer, :create_sales_invoice_client_link, %{
                "input" => %{"invoice_id" => draft.id}
              })
+  end
+
+  test "a payment reminder asks for what is still due, and only while an overdue invoice waits for it",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    ksef_number = "1234567890-20260105-0123456789AB-CD"
+    invoice = seed_overdue_invoice(scope, %{buyer_type: :company, ksef_number: ksef_number})
+
+    text = reminder(scope, invoice)
+    token = Invoicing.get_sales_invoice!(invoice.id, scope: scope).share_token
+
+    assert text =~ "za fakturę #{invoice.invoice_number}. Termin minął 15 stycznia 2026."
+    assert text =~ ~r/^Do zapłaty: 123,00\szł$/mu
+    assert text =~ "Numer konta: DE99123456781234567812"
+    assert text =~ "Tytuł przelewu: #{ksef_number}, #{invoice.invoice_number}\n"
+    assert text =~ "/faktura/#{token}"
+    assert text =~ "Jeśli płatność została już wysłana, prosimy pominąć tę wiadomość."
+
+    # A correction changes the amount and the account, but the client still pays the same invoice.
+    correction =
+      seed_overdue_invoice(scope, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        ksef_number: "1234567890-20260106-0123456789AB-CD",
+        seller_account_number: "PL61109010140000071219812874",
+        sales_invoice_items: [
+          base_item_attrs(%{organization_id: scope.tenant, unit_price: Decimal.new("50.00")})
+        ]
+      })
+
+    text = reminder(scope, invoice)
+    assert text =~ ~r/^Do zapłaty: 61,50\szł$/mu
+    assert text =~ "Numer konta: PL61109010140000071219812874"
+    refute text =~ "DE99123456781234567812"
+    assert text =~ "Tytuł przelewu: #{invoice.invoice_number}\n"
+    refute text =~ correction.invoice_number
+
+    foreign = seed_overdue_invoice(scope, %{buyer_country: "DE"})
+
+    assert reminder(scope, foreign) =~
+             "This is a reminder to pay invoice #{foreign.invoice_number}."
+
+    not_due = seed_overdue_invoice(scope, %{due_date: Date.add(Date.utc_today(), 14)})
+    skipped = seed_overdue_invoice(scope, %{skip_invoicing: true})
+    paid = seed_overdue_invoice(scope)
+
+    Invoicing.connect_sales_invoice_transactions!(paid, [seed_transaction(owner).id], scope: scope)
+
+    other = admin_fixture(%{plan: :przedsiebiorca})
+    other_scope = Scope.new!(other, other.member.organization_id)
+    of_another_company = seed_overdue_invoice(other_scope)
+
+    for {refused, owner_scope} <- [
+          {correction, scope},
+          {not_due, scope},
+          {skipped, scope},
+          {paid, scope},
+          {of_another_company, other_scope}
+        ] do
+      assert {:error, _reason} =
+               run(scope, :create_sales_invoice_payment_reminder, %{
+                 "input" => %{"invoice_id" => refused.id}
+               })
+
+      assert Invoicing.get_sales_invoice!(refused.id, scope: owner_scope).share_token == nil
+    end
   end
 
   test "a copied draft takes the corrected data and new dates, not the number or the payment", %{
@@ -732,6 +800,48 @@ defmodule Firmowid.Assistant.ToolsTest do
          do: {:ok, result}
   end
 
+  test "a payment reminder names the account the latest correction asks to pay to", %{
+    scope: scope
+  } do
+    correct = fn invoice, attributes ->
+      seed_overdue_invoice(
+        scope,
+        Map.merge(%{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id}, attributes)
+      )
+    end
+
+    in_cash = seed_overdue_invoice(scope, %{payment_method: :cash, seller_account_number: nil})
+    correct.(in_cash, %{seller_account_number: "PL61109010140000071219812874"})
+    text = reminder(scope, in_cash)
+    assert text =~ "Numer konta: PL61109010140000071219812874"
+    assert text =~ "Tytuł przelewu: #{in_cash.invoice_number}"
+
+    # A factor collects the payment, so the seller's account would be the wrong one.
+    factored = seed_overdue_invoice(scope)
+
+    correct.(factored, %{
+      third_parties: [
+        %{
+          organization_id: scope.tenant,
+          index: 0,
+          role: :factor,
+          account_number: "PL61109010140000071219812874"
+        }
+      ]
+    })
+
+    refute reminder(scope, factored) =~ "Numer konta"
+  end
+
+  defp reminder(scope, invoice) do
+    assert {:ok, result} =
+             run(scope, :create_sales_invoice_payment_reminder, %{
+               "input" => %{"invoice_id" => invoice.id}
+             })
+
+    Jason.decode!(result)["text"]
+  end
+
   defp status(transaction, scope) do
     Finances.get_transaction!(transaction.id, scope: scope, load: [:reconciliation_status]).reconciliation_status
   end
@@ -767,6 +877,18 @@ defmodule Firmowid.Assistant.ToolsTest do
         attributes
       )
     )
+  end
+
+  defp seed_overdue_invoice(scope, attributes \\ %{}) do
+    overdue = %{
+      buyer_country: "PL",
+      currency: "PLN",
+      issue_date: ~D[2026-01-05],
+      due_date: ~D[2026-01-15],
+      sales_invoice_items: [base_item_attrs(%{organization_id: scope.tenant})]
+    }
+
+    seed_sales_invoice(scope, base_invoice_attrs() |> Map.merge(overdue) |> Map.merge(attributes))
   end
 
   defp seed_cost_invoice(scope, attributes \\ %{}) do

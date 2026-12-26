@@ -112,7 +112,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     |> Enum.map(fn invoice ->
       case recommended[invoice.id] do
         nil ->
-          %{
+          Map.merge(overdue_action(invoice), %{
             id: "overdue-sales-#{invoice.id}",
             section: :today,
             category: :sales,
@@ -124,16 +124,20 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
             context: nil,
             person: counterparty_name(invoice),
             invoice: invoice_sheet(invoice, nil),
-            decisions: [skip_decision(invoice)],
-            action: gettext("Check"),
-            href: invoice_show_path(invoice)
-          }
+            decisions: [skip_decision(invoice)]
+          })
 
         transaction ->
           invoice |> match_item(transaction) |> Map.merge(overdue_match(invoice, transaction))
       end
     end)
   end
+
+  # A correction gets no reminder (`Firmowid.Invoicing.Actions.PaymentReminder`).
+  defp overdue_action(%{ksef_invoice_kind: kind} = invoice) when kind in [:vat, :settlement],
+    do: %{action: gettext("Copy reminder"), reminder: invoice.id}
+
+  defp overdue_action(invoice), do: %{action: gettext("Check"), href: invoice_show_path(invoice)}
 
   @cost_loads [
     :effective_due_date,

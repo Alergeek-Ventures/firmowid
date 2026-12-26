@@ -118,8 +118,31 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
           >
             {@item.action}
           </.link>
+          <%!-- Copies a message for the client to send on one's own; the row stays. --%>
           <.button
-            :if={!@decision and Map.has_key?(@item, :action) and not Map.has_key?(@item, :href)}
+            :if={Map.has_key?(@item, :reminder)}
+            id={"item-#{@item.id}-reminder"}
+            type="button"
+            size="small"
+            variant={button_variant(@item)}
+            class={[phone_size_styles(), grey_styles(@item)]}
+            aria-describedby={@described_by}
+            phx-hook="CopyToClipboard"
+            data-copy-event="copy_reminder"
+            data-copy-id={@item.id}
+          >
+            <span data-copy-label>{@item.action}</span>
+            <%!-- As wide as the label it replaces, so the row's columns stay in place. --%>
+            <span data-copy-done class="relative hidden">
+              <span class="invisible">{@item.action}</span>
+              <span class="absolute inset-0">{gettext("Copied")}</span>
+            </span>
+          </.button>
+          <.button
+            :if={
+              !@decision and Map.has_key?(@item, :action) and
+                not Enum.any?([:href, :reminder], &Map.has_key?(@item, &1))
+            }
             id={"item-#{@item.id}-open"}
             type="button"
             size="small"
