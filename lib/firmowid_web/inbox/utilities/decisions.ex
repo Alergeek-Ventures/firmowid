@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias Firmowid.Invoicing
   alias Firmowid.Payroll
   alias Firmowid.Payroll.Workers.EmployeeReminderWorker
+  alias Firmowid.Taxes
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
@@ -215,6 +216,23 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     end
   end
 
+  # A year saved meanwhile stays as it is. The settings are read and checked again, except against
+  # the transfers, which only the queue compares.
+  def take(%{action: :repeat_tax_year, record_id: year}, scope) do
+    year = String.to_integer(year)
+
+    with {:ok, nil} <- Taxes.get_tax_year(year + 1, scope: scope, not_found_error?: false),
+         {:ok, tax_year} <- Taxes.get_tax_year(year, scope: scope, load: [:legal_form, :partners]),
+         {:ok, _created} <- repeat_tax_year(tax_year, scope) do
+      {:done, gettext("Changes saved.")}
+    else
+      {:ok, _saved_meanwhile} -> {:settled, gettext("Already settled.")}
+      # Someone else saved the year since the check above.
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
   def take(%{action: :remind_about_contract, record_id: id}, scope), do: remind(:contract, id, scope)
 
   def take(%{action: :remind_about_payout_details, record_id: id}, scope), do: remind(:payout_details, id, scope)
@@ -247,6 +265,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   defp skip_invoice({:ok, _deleted_or_skipped}, _skip), do: {:settled, gettext("Already settled.")}
 
   defp skip_invoice({:error, error}, _skip), do: {:error, error}
+
+  defp repeat_tax_year(tax_year, scope) do
+    if Taxes.repeatable?(tax_year, scope),
+      do: tax_year |> Taxes.next_year_params() |> Taxes.create_tax_year(scope: scope),
+      else: {:error, :not_repeatable}
+  end
 
   defp remind(about, record_id, scope) do
     case Payroll.remind_employee(about, record_id, scope: scope) do
