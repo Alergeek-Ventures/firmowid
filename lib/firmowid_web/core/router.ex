@@ -462,6 +462,7 @@ defmodule FirmowidWeb.Core.Router do
         live "/development", Development.Views.Index, :index
         live "/development/skrzynka", Development.Views.InboxScenarios, :index
         live "/development/modale", Development.Views.Modals, :index
+        live "/development/toasty", Development.Views.Toasts, :index
       end
     end
   end

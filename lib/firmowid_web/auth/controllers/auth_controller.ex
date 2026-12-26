@@ -168,7 +168,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   defp maybe_capture_user_signed_in(_activity, _user, _visitor), do: :ok
 
   defp maybe_put_sign_in_toast(conn, {:password, :reset}),
-    do: LiveToast.put_toast(conn, :success, gettext("Password changed successfully"))
+    do: LiveToast.put_toast(conn, :success, gettext("The password has been changed."))
 
   defp maybe_put_sign_in_toast(conn, {:confirm, :confirm}),
     do: LiveToast.put_toast(conn, :success, gettext("Email address has been confirmed."))
@@ -486,7 +486,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     |> clear_session(:firmowid)
     |> Helpers.delete_all_remember_me_cookies(:firmowid)
     |> OnboardingDraftSession.forget()
-    |> LiveToast.put_toast(:notice, gettext("Signed out."))
+    |> LiveToast.put_toast(:success, gettext("Signed out."))
     |> redirect(to: ~p"/")
   end
 

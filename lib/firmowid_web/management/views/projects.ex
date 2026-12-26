@@ -63,7 +63,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
       {:noreply, assign_projects(socket)}
     else
       _ ->
-        {:noreply, put_flash(socket, :error, gettext("Could not restore the project"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not restore the project."))}
     end
   end
 

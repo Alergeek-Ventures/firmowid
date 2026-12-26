@@ -142,7 +142,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
         {:noreply,
          socket
          |> assign_reloaded_employee()
-         |> LiveToast.put_toast(:info, gettext("The business trip has been cancelled."))}
+         |> LiveToast.put_toast(:success, gettext("The business trip has been cancelled."))}
 
       {:error, _error} ->
         {:noreply,
@@ -163,7 +163,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
             do: push_patch(socket, to: Navigation.employee_path(socket.assigns.member.id)),
             else: socket
 
-        {:noreply, LiveToast.put_toast(socket, :info, gettext("The business trip has been deleted."))}
+        {:noreply, LiveToast.put_toast(socket, :success, gettext("The business trip has been deleted."))}
 
       {:error, _error} ->
         {:noreply,
@@ -177,14 +177,14 @@ defmodule FirmowidWeb.Management.Views.Employee do
     {:noreply,
      socket
      |> push_event("copy-to-clipboard", %{text: number})
-     |> LiveToast.put_toast(:success, gettext("Bank account number copied"))}
+     |> LiveToast.put_toast(:success, gettext("Bank account number copied."))}
   end
 
   def handle_event("copy-email", %{"email" => email}, socket) do
     {:noreply,
      socket
      |> push_event("copy-to-clipboard", %{text: email})
-     |> LiveToast.put_toast(:success, gettext("Email address copied"))}
+     |> LiveToast.put_toast(:success, gettext("Email address copied."))}
   end
 
   defp assign_reloaded_employee(socket, member \\ nil) do

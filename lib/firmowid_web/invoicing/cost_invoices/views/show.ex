@@ -113,7 +113,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     socket = assign(socket, :invoice, invoice)
 
     if invoice.skip_invoicing do
-      {:noreply, offer_next_cost(socket, :info, gettext("Invoice skipped"))}
+      {:noreply, offer_next_cost(socket, gettext("Invoice skipped."))}
     else
       {:noreply, withdraw_next_cost(socket)}
     end
@@ -130,7 +130,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
 
     {:noreply,
      socket
-     |> put_flash(:info, gettext("The invoice has been deleted."))
+     |> put_flash(:success, gettext("The invoice has been deleted."))
      |> push_navigate(to: socket.assigns.return_to || Navigation.invoices_list_path())}
   end
 
@@ -154,7 +154,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
          socket
          |> assign(:invoice, invoice)
          |> assign(:potential_transactions, potential_transactions)
-         |> offer_next_cost(:success, gettext("Payment matched."))}
+         |> offer_next_cost(gettext("Payment matched."))}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link the transaction."))}
@@ -216,7 +216,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
 
   # A settled invoice ends one step of going through the costs: the toast leads to the next one.
   # After the last cost there is nowhere to lead, so no toast shows.
-  defp offer_next_cost(socket, kind, message) do
+  defp offer_next_cost(socket, message) do
     case next_unmatched(socket.assigns.invoice, socket.assigns.ash_scope) do
       nil ->
         socket
@@ -225,14 +225,12 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         path = Navigation.cost_invoice_show_path(next, socket.assigns.return_to)
 
         toast =
-          LiveToast.send_toast(kind, message,
-            duration: 20_000,
+          LiveToast.send_toast(:success, message,
             action: fn assigns ->
               assigns = assign(assigns, :path, path)
 
               ~H"""
               <Toast.view_action navigate={@path} label={gettext("Next cost")} />
-              <Toast.close_button on_click={LiveToast.dismiss()} />
               """
             end
           )

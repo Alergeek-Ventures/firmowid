@@ -65,7 +65,7 @@ defmodule FirmowidWeb.Infrastructure.Components.BlobProcessingToasts do
   end
 
   def show_success_toast(%Blob{}, _) do
-    LiveToast.send_toast(:success, gettext("The file was uploaded successfully."))
+    LiveToast.send_toast(:success, gettext("The file has been uploaded."))
   end
 
   defp processing_failure_reason(%{"error_code" => "invalid_document"}), do: :invalid_document

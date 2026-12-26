@@ -68,7 +68,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       {:error, _error} ->
         {:noreply,
          socket
-         |> put_flash(:error, gettext("Could not load the counterparty"))
+         |> put_flash(:error, gettext("Could not load the counterparty."))
          |> push_navigate(to: return_path)}
     end
   end
@@ -82,7 +82,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         {:noreply, assign_counterparty_page(socket, counterparty)}
 
       {:error, _error} ->
-        {:noreply, put_flash(socket, :error, gettext("Could not archive the counterparty"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not archive the counterparty."))}
     end
   end
 
@@ -94,7 +94,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         {:noreply, assign_counterparty_page(socket, counterparty)}
 
       {:error, _error} ->
-        {:noreply, put_flash(socket, :error, gettext("Could not restore the counterparty"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not restore the counterparty."))}
     end
   end
 
@@ -105,7 +105,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       :ok ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The counterparty was deleted"))
+         |> put_flash(:success, gettext("The counterparty was deleted."))
          |> push_navigate(to: Navigation.counterparty_return_path(socket.assigns.params))}
 
       # An invoice or a project named it since the page was opened.
@@ -124,7 +124,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     {:noreply,
      socket
      |> push_event("copy-to-clipboard", %{text: value})
-     |> LiveToast.put_toast(:success, gettext("Identifier copied"))}
+     |> LiveToast.put_toast(:success, gettext("Identifier copied."))}
   end
 
   def handle_event("increase_invoice_limit", _params, socket) do

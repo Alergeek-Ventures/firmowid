@@ -149,7 +149,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       :ok ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The invoice has been deleted."))
+         |> put_flash(:success, gettext("The invoice has been deleted."))
          |> push_navigate(to: socket.assigns.return_to || Navigation.invoices_list_path())}
 
       {:error, _error} ->
@@ -178,7 +178,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       {:ok, correction} ->
         {:noreply,
          socket
-         |> put_flash(:info, cancellation_message(params["mode"]))
+         |> put_flash(:success, cancellation_message(params["mode"]))
          |> push_navigate(
            to:
              cancellation_target(
@@ -244,12 +244,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
        socket
        |> assign(:invoice, updated_invoice)
        |> push_event("copy-to-clipboard", %{text: url})
-       |> put_flash(:info, gettext("Link copied to the clipboard."))}
+       |> put_flash(:success, gettext("Link copied to the clipboard."))}
     else
       {:noreply,
        socket
        |> assign(:invoice, invoice)
-       |> put_flash(:info, gettext("The invoice link has been revoked."))}
+       |> put_flash(:success, gettext("The invoice link has been revoked."))}
     end
   end
 
@@ -264,7 +264,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     {:noreply,
      socket
      |> assign(:invoice, refresh_invoice(socket))
-     |> put_flash(:info, gettext("The invoice link has been revoked."))}
+     |> put_flash(:success, gettext("The invoice link has been revoked."))}
   end
 
   defp cancellation_message("cancel_and_new"),
@@ -345,9 +345,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
   def handle_info(_event, socket), do: {:noreply, socket}
 
-  defp ksef_status_flash(socket, :submitted), do: put_flash(socket, :info, gettext("The invoice was sent to KSeF."))
+  defp ksef_status_flash(socket, :submitted), do: put_flash(socket, :success, gettext("The invoice was sent to KSeF."))
 
-  defp ksef_status_flash(socket, :failed), do: put_flash(socket, :error, gettext("Sending to KSeF failed."))
+  defp ksef_status_flash(socket, :failed), do: put_flash(socket, :error, gettext("Could not send the invoice to KSeF."))
 
   defp ksef_status_flash(socket, _status), do: socket
 end

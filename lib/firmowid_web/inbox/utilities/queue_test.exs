@@ -190,7 +190,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     assert %{date_range: "30.11"} = find.(~D[2026-12-11])
     assert %{date_range: "30.11.2026", decisions: [skip]} = find.(~D[2030-01-11])
 
-    assert {:settled, _message} = Decisions.take(skip, scope)
+    assert {:done, _message} = Decisions.take(skip, scope)
     refute find.(~D[2030-01-11])
   end
 

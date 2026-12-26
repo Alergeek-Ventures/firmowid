@@ -99,7 +99,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   def cancel_rejected(socket) do
     Enum.reduce(socket.assigns.uploads.file.entries, socket, fn
       %{valid?: false} = entry, socket ->
-        LiveToast.send_toast(:error, entry.client_name, title: gettext("Failed to upload the file"))
+        LiveToast.send_toast(:error, entry.client_name, title: gettext("Could not upload the file"))
 
         LiveView.cancel_upload(socket, :file, entry.ref)
 
@@ -144,7 +144,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
         BlobProcessingToasts.show_failure_toast(blob)
 
       %{action: %{type: :destroy}, metadata: %{reason: :processing_failed}} ->
-        LiveToast.send_toast(:error, blob.original_filename, title: gettext("Failed to upload the file"))
+        LiveToast.send_toast(:error, blob.original_filename, title: gettext("Could not upload the file"))
 
       %{action: %{type: :destroy}, metadata: %{reason: :invalid_document}} ->
         LiveToast.send_toast(
@@ -168,7 +168,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   defp toast({:ok, {:existing_cost_invoice, cost_invoice}}) do
     LiveToast.send_toast(
       :info,
-      gettext("This invoice is already in the system"),
+      gettext("This invoice is already in the system."),
       title: gettext("Duplicate file"),
       action: fn assigns ->
         assigns = assign(assigns, :cost_invoice_id, cost_invoice.id)
@@ -181,15 +181,15 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   end
 
   defp toast({:ok, :blob_already_processing}) do
-    LiveToast.send_toast(:info, gettext("This file is already being processed"))
+    LiveToast.send_toast(:info, gettext("This file is already being processed."))
   end
 
   defp toast({:ok, :blob_reprocessing_started}) do
-    LiveToast.send_toast(:info, gettext("The file was added to the processing queue again"))
+    LiveToast.send_toast(:info, gettext("The file was added to the processing queue again."))
   end
 
   defp toast({:error, :blob_already_exists}) do
-    LiveToast.send_toast(:info, gettext("This invoice is already in the system"))
+    LiveToast.send_toast(:info, gettext("This invoice is already in the system."))
   end
 
   defp toast(_created_or_failed), do: nil

@@ -283,7 +283,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
         {:noreply, put_flash(socket, :error, Inputs.translate_error({message, Map.get(error, :vars, [])}))}
 
       _ ->
-        {:noreply, put_flash(socket, :error, gettext("Could not restore the employee"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not restore the employee."))}
     end
   end
 
@@ -323,7 +323,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
      socket
      |> push_event("copy-to-clipboard", %{text: invite_code})
      |> LiveToast.put_toast(
-       :info,
+       :success,
        gettext("The invitation code has been copied to the clipboard.")
      )}
   end
@@ -339,7 +339,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
     {:noreply,
      socket
      |> assign_invites()
-     |> LiveToast.put_toast(:info, gettext("The invitation has been deleted."))}
+     |> LiveToast.put_toast(:success, gettext("The invitation has been deleted."))}
   end
 
   def handle_event("open_update_role_modal", %{"member_id" => member_id}, socket) do
@@ -389,7 +389,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
     {:noreply,
      socket
      |> push_event("copy-to-clipboard", %{text: number})
-     |> LiveToast.put_toast(:success, gettext("Bank account number copied"))}
+     |> LiveToast.put_toast(:success, gettext("Bank account number copied."))}
   end
 
   attr :selected_date, Date, required: true

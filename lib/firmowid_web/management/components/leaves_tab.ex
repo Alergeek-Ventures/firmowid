@@ -282,7 +282,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
 
     case Timetracker.accept_leave_request(id, scope: scope) do
       {:ok, _} ->
-        LiveToast.send_toast(:info, gettext("The request has been approved."))
+        LiveToast.send_toast(:success, gettext("The request has been approved."))
 
         {:noreply,
          socket
@@ -302,7 +302,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
 
     case Timetracker.decline_leave_request(id, scope: scope) do
       {:ok, _} ->
-        LiveToast.send_toast(:info, gettext("The request has been rejected."))
+        LiveToast.send_toast(:success, gettext("The request has been rejected."))
 
         {:noreply,
          socket

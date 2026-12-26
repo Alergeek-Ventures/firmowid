@@ -435,7 +435,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
         {:noreply,
          socket
          |> LiveToast.put_toast(
-           :info,
+           :success,
            gettext("Saved. Whatever was switched off comes back with a higher plan.")
          )
          |> push_navigate(to: socket.assigns.app_path)}

@@ -617,7 +617,7 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
             OcrLimit.toast_refusal(err, entry.client_name)
           else
             Logger.warning("Upload failed", error_kind: ErrorKind.classify(err))
-            LiveToast.send_toast(:error, gettext("An error occurred while uploading the file."))
+            LiveToast.send_toast(:error, gettext("Could not upload the file."))
           end
       end
     end)

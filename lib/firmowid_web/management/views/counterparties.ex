@@ -87,7 +87,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
          {:ok, _counterparty} <- Invoicing.unarchive_counterparty(counterparty, %{}, scope: scope) do
       {:noreply, assign_counterparties(socket)}
     else
-      _ -> {:noreply, put_flash(socket, :error, gettext("Could not restore the counterparty"))}
+      _ -> {:noreply, put_flash(socket, :error, gettext("Could not restore the counterparty."))}
     end
   end
 

@@ -15,13 +15,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   @doc """
-  Takes the decision and tells what came of it, also when someone else settled the matter since the
-  page showed it. After `:put_aside` the matter is still open and the item waits aside for that many
-  days. `undo/3` takes back a `:skipped` one.
+  Takes the decision and tells what came of it: `:done`, or `:settled` when someone else settled the
+  matter since the page showed it. After `:put_aside` the matter is still open and the item waits aside
+  for that many days. `undo/3` takes back a `:skipped` one.
   """
   @spec take(Item.decision(), Ash.Scope.t()) ::
-          {:settled, String.t()}
-          | {:skipped, String.t()}
+          {:done | :settled | :skipped, String.t()}
           | {:put_aside, pos_integer(), String.t()}
           | {:error, term()}
   def take(%{action: action, record_id: id}, scope) when action in [:accept_leave_request, :decline_leave_request] do
@@ -64,7 +63,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
           # invoice taking it in that instant is not caught, as on the invoice page.
           {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
           {:error, error} -> {:error, error}
-          {:ok, _connected} -> {:settled, gettext("Payment matched.")}
+          {:ok, _connected} -> {:done, gettext("Payment matched.")}
         end
 
       {:ok, _matched_or_deleted} ->
@@ -94,7 +93,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
          [%{reconciliation_status: status}] when status != :matched <- transactions,
          {:ok, _fulfilled} <-
            Finances.connect_expected_transaction_transactions(expected, [transaction_id], scope: scope) do
-      {:settled, gettext("Payment matched.")}
+      {:done, gettext("Payment matched.")}
     else
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
       {:error, error} -> {:error, error}
@@ -107,7 +106,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     with {:ok, %{} = transaction} <-
            Finances.get_transaction(id, scope: scope, not_found_error?: false),
          {:ok, _skipped} <- Finances.skip_transaction_for_matching(transaction, scope: scope) do
-      {:settled, gettext("Transaction skipped")}
+      {:done, gettext("Transaction skipped.")}
     else
       {:ok, nil} -> {:settled, gettext("Already settled.")}
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
@@ -132,7 +131,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     with {:ok, %{sales_invoice_id: nil} = pro_forma} <-
            Invoicing.get_pro_forma(id, scope: scope, not_found_error?: false),
          :ok <- Invoicing.destroy_pro_forma(pro_forma, scope: scope) do
-      {:settled, gettext("The pro forma was deleted.")}
+      {:done, gettext("The pro forma was deleted.")}
     else
       {:ok, _deleted_or_invoiced} -> {:settled, gettext("Already settled.")}
       {:error, error} -> {:error, error}
@@ -144,7 +143,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     with {:ok, %{} = expected} <-
            Finances.get_expected_transaction(id, scope: scope, not_found_error?: false),
          :ok <- Finances.destroy_manual_expected_transaction(expected, scope: scope) do
-      {:settled, gettext("Firmowid no longer expects this payment.")}
+      {:done, gettext("Firmowid no longer expects this payment.")}
     else
       {:ok, nil} -> {:settled, gettext("Already settled.")}
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
@@ -201,11 +200,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
 
   defp decide_leave_request(:accept_leave_request, id, scope) do
     with {:ok, _accepted} <- Timetracker.accept_leave_request(id, scope: scope),
-         do: {:settled, gettext("The request has been approved.")}
+         do: {:done, gettext("The request has been approved.")}
   end
 
   defp decide_leave_request(:decline_leave_request, id, scope) do
     with {:ok, _declined} <- Timetracker.decline_leave_request(id, scope: scope),
-         do: {:settled, gettext("The request has been rejected.")}
+         do: {:done, gettext("The request has been rejected.")}
   end
 end

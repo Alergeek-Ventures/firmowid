@@ -4,7 +4,7 @@
 // FirmowidWeb.Landing.Views.PublicHooksTest fails when a public page renders a
 // hook missing from this list.
 
-import { createLiveToastHook } from "live_toast";
+import { LiveToast } from "./hooks/live_toast";
 import Popover from "./hooks/popover";
 import { CopyToClipboard } from "./hooks/copy_to_clipboard";
 import { CookieConsent } from "./hooks/cookie_consent";
@@ -18,7 +18,7 @@ import { initTelemetry } from "./telemetry";
 import { installLandingCtaTracking, installPosthogLogoutReset } from "./telemetry/posthog";
 
 startLiveSocket({
-  LiveToast: createLiveToastHook(),
+  LiveToast,
   Popover,
   CopyToClipboard,
   CookieConsent,

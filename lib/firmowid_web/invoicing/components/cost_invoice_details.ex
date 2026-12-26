@@ -757,7 +757,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
          )}
 
       {:error, _error} ->
-        LiveToast.send_toast(:error, gettext("Failed to save the comment"))
+        LiveToast.send_toast(:error, gettext("Could not save the comment."))
         {:noreply, socket}
     end
   end

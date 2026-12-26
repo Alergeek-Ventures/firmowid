@@ -21,7 +21,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
   """
   @spec notice(map()) :: Rendered.t()
   attr :id, :string, required: true
-  attr :kind, :atom, required: true, values: [:success, :notice, :error, :info]
+  attr :kind, :atom, required: true, values: [:success, :error, :info]
   attr :title, :string, default: nil
   attr :body, :any, required: true, doc: "text, or markup with a link in it"
   attr :dismiss, :string, default: nil, doc: "the event that closes the notice"
@@ -30,7 +30,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
 
   attr :on_white, :boolean,
     default: false,
-    doc: "an info notice inside a white frame keeps the grey of the toast; on the grey page it is white"
+    doc: "an info notice inside a white frame is grey; on the grey page it is white, as the toast"
 
   def notice(assigns) do
     assigns = assign(assigns, :close_label, gettext("Close"))
@@ -43,7 +43,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
         [
           "z-0!",
           notice_styles(@kind),
-          (@kind == :info and not @on_white) && "bg-white!",
+          (@kind == :info and @on_white) && "bg-grey-100!",
           # The flow's info glyph is black, unlike the toast's grey one (Figma).
           @kind == :info && "[&>span[aria-hidden]]:text-black"
         ]
@@ -57,6 +57,7 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
         icon={nil}
         flash={%{}}
         action={action(assigns)}
+        close={close(assigns)}
       />
     </div>
     """
@@ -69,11 +70,13 @@ defmodule FirmowidWeb.Onboarding.Components.Notice do
     fn _toast -> action_button(%{label: label, event: event}) end
   end
 
-  defp action(%{dismiss: event, close_label: label}) when is_binary(event) do
+  defp action(_assigns), do: nil
+
+  defp close(%{action_label: nil, dismiss: event, close_label: label}) when is_binary(event) do
     fn _toast -> close_button(%{label: label, event: event}) end
   end
 
-  defp action(_assigns), do: fn _toast -> nil end
+  defp close(_assigns), do: nil
 
   attr :label, :string, required: true
   attr :event, :string, required: true

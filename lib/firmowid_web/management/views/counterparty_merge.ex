@@ -68,7 +68,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
       {:ok, _counterparty} ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The counterparties were merged"))
+         |> put_flash(:success, gettext("The counterparties were merged."))
          |> push_navigate(to: Navigation.counterparty_path(kept.id, socket.assigns.params))}
 
       {:error, error} ->
@@ -81,7 +81,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
   # Someone may have changed either of them since the page was opened.
   defp error_message(%{errors: [%{field: :duplicate_id, message: message} | _rest]}), do: translate_error({message, []})
 
-  defp error_message(_error), do: gettext("Could not merge the counterparties")
+  defp error_message(_error), do: gettext("Could not merge the counterparties.")
 
   defp choose(socket, other_id, kept_id) do
     %{counterparty: counterparty, candidates: candidates} = socket.assigns
