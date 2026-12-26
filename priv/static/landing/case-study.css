@@ -29,6 +29,8 @@
 .hours__note{margin-top:16px;font-family:var(--hand);font-size:var(--fs-24);color:var(--ink);rotate:-2deg;transform-origin:left;transition:opacity .6s 1.6s}
 .hours__arrow{position:absolute;right:20px;bottom:-40px;width:58px;stroke:var(--r500);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:opacity .6s 1.8s}
 .js .hours:not(.in) .hours__note,.js .hours:not(.in) .hours__arrow{opacity:0}
+.js:has(.nav:target) .hours .hours__bar--before{width:100%;transition:none}.js:has(.nav:target) .hours .hours__bar--after{width:10%;transition:none}
+.js:has(.nav:target) .hours :is(.hours__note,.hours__arrow){opacity:1;transition:none}
 
 /* facts */
 .cs-facts{border-block:1px solid var(--r200);background:var(--g50)}
