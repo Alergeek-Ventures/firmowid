@@ -1,8 +1,7 @@
 defmodule Firmowid.Finances.BatchTransfer do
   @moduledoc """
-  One domestic transfer of a batch a company could import into its bank, or the reason it cannot be a
-  part of one. No file is written yet, only the list of what to pay reads it; the file and a batch of
-  payouts, which the payout reasons are for, are work in progress (FIR-432).
+  One domestic transfer of a batch that a company imports into its bank (`Firmowid.Finances.ElixirFile`),
+  or the reason it cannot be a part of one.
   """
 
   alias Firmowid.Core.Validations.ValidateIban
@@ -16,10 +15,13 @@ defmodule Firmowid.Finances.BatchTransfer do
 
   @typedoc """
   Why a transfer stays out of the file. The source gives its own reasons (a payout still to be
-  calculated, an invoice for split payment); the rest follow from the transfer itself.
+  calculated, an invoice for split payment or one listed twice); the rest follow from the transfer
+  itself.
   """
   @type skip_reason ::
           :split_payment
+          | :repeated
+          | :other_copy_paid
           | :already_paid
           | :payout_incomplete
           | :payout_unsupported

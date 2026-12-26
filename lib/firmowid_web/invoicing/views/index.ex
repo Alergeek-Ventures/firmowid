@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   import FirmowidUI.Components.Link
   import FirmowidWeb.Core.PubSubDebounce
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.MonthPicker
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
 
@@ -47,6 +48,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias FirmowidWeb.Invoicing.FormHelpers
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Search.Utilities.SearchIndex
+  alias FirmowidWeb.Transfers.Utilities.Navigation, as: TransfersNavigation
   alias Phoenix.LiveView.JS
   alias Phoenix.Socket.Broadcast
 
@@ -311,6 +313,24 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
             icon_only
           />
         <% end %>
+        <.link
+          :if={@costs_visible? and @params.filter == :invoices}
+          id="invoice-transfers-link"
+          navigate={TransfersNavigation.batch_path(:cost_invoices)}
+          kind="button"
+          variant="tertiary"
+          class="md:group-data-fold-download/toolbar:px-1.75!"
+          phx-hook="Tippy"
+          data-tippy-content={
+            gettext("One file with transfers for many cost invoices, to import into your bank")
+          }
+        >
+          <Lucideicons.landmark class="size-5" aria-hidden="true" />
+          <span class="md:group-data-fold-download/toolbar:sr-only">
+            {gettext("Transfer batch")}
+          </span>
+          <.badge class="md:group-data-fold-ksef-short/toolbar:hidden">BETA</.badge>
+        </.link>
         <%!-- The bar's actions sit closer together than page actions elsewhere. --%>
         <.page_actions
           :if={@can_issue? or @can_upload?}

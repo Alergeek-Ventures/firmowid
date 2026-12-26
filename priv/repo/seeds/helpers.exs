@@ -110,7 +110,7 @@ defmodule Firmowid.Seeds.Helpers do
       "seller_display_name" => "Biuro Cyfrowe sp. z o.o.",
       "seller_address" => "ul. Marszałkowska 11/4, 00-624 Warszawa",
       "seller_nip" => "6161525811",
-      "seller_account_number" => "PL61105000997603123456789012"
+      "seller_account_number" => "PL97105000997603123456789012"
     }
   end
 
