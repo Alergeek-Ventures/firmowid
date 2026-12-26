@@ -6,8 +6,10 @@ defmodule Firmowid.Taxes do
   """
   use Ash.Domain, extensions: [AshAi]
 
+  alias Ash.Resource.Info
   alias Firmowid.Taxes.Partner
   alias Firmowid.Taxes.TaxYear
+  alias Firmowid.Taxes.TaxYear.Changes.FitLegalForm
 
   # The partners argument is a plain map to the tools, so their descriptions list its fields.
   @partner_fields "Each partner: member_id (from list_members or list_tax_years), profit_share in percent, " <>
@@ -216,6 +218,38 @@ defmodule Firmowid.Taxes do
           DateTime.after?(suggestion.latest_transfer_at, tax_year.updated_at)
     end
   end
+
+  # ZUS reliefs with a time limit: a new year may begin after one has ended.
+  @temporary_reliefs [:start_relief, :preferential, :small_plus]
+
+  @doc """
+  Whether the year's settings can be saved unchanged for the next one: they still fit the company's
+  legal form and VAT status, and no partner uses a ZUS relief that ends after some time.
+  `tax_year` needs its partners and legal form loaded.
+  """
+  @spec repeatable?(TaxYear.t(), Ash.Scope.t()) :: boolean()
+  def repeatable?(tax_year, scope) do
+    changeset = changeset_to_create_tax_year(next_year_params(tax_year), scope: scope)
+
+    changeset.valid? and
+      FitLegalForm.partners_error(tax_year.legal_form, tax_year.partners) == nil and
+      not Enum.any?(tax_year.partners, &(&1.social_insurance in @temporary_reliefs))
+  end
+
+  @doc """
+  The year's settings and partners as the parameters of `create_tax_year/2` for the next year.
+  """
+  @spec next_year_params(TaxYear.t()) :: map()
+  def next_year_params(tax_year) do
+    tax_year
+    |> Map.take(accepted(TaxYear))
+    |> Map.merge(%{
+      year: tax_year.year + 1,
+      partners: Enum.map(tax_year.partners, &Map.take(&1, accepted(Partner)))
+    })
+  end
+
+  defp accepted(resource), do: Info.action(resource, :create).accept
 
   # A rate is a decimal, and 12 and 12.0 are the same one.
   defp same_value?(%Decimal{} = saved, %Decimal{} = suggested), do: Decimal.eq?(saved, suggested)

@@ -91,9 +91,10 @@ defmodule Firmowid.Seeds.Cafe do
       org = seed_organization(kira)
       admin = Helpers.seed_member!(kira.id, org.id, :admin, %{name: "Kinga Nowak"})
 
+      # Only last year's: the inbox then offers to keep the same settings this year.
       Helpers.seed_tax_year!(
         org.id,
-        %{vat_period: :quarterly},
+        %{year: Helpers.today().year - 1, vat_period: :quarterly},
         [
           %{
             member_id: admin.id,

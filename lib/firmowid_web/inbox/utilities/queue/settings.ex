@@ -145,16 +145,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
 
     cond do
       is_nil(tax_year) ->
-        [
-          tax_profile_item(
-            "tax-profile-#{year}-missing",
-            gettext("Fill in taxes and ZUS for %{year}", year: year),
-            gettext(
-              "Without the legal form and how the company is taxed we cannot calculate the payments to the tax office and ZUS."
-            ),
-            gettext("Fill in")
-          )
-        ]
+        [missing_tax_year_item(year, repeatable_tax_year(year - 1, organization, scope))]
 
       suggestions = pending_tax_suggestions(year, tax_year, organization, scope) ->
         differences = TaxSettings.differences(suggestions, tax_year)
@@ -171,6 +162,61 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
 
       true ->
         []
+    end
+  end
+
+  defp missing_tax_year_item(year, nil) do
+    tax_profile_item(
+      "tax-profile-#{year}-missing",
+      gettext("Fill in taxes and ZUS for %{year}", year: year),
+      gettext(
+        "Without the legal form and how the company is taxed we cannot calculate the payments to the tax office and ZUS."
+      ),
+      gettext("Fill in")
+    )
+  end
+
+  # The open row lists what the button saves for the new year.
+  defp missing_tax_year_item(year, previous) do
+    %{
+      id: "tax-profile-#{year}-missing",
+      section: :today,
+      category: :settings,
+      permanent?: true,
+      icon: "clipboard-list",
+      title: gettext("Fill in taxes and ZUS for %{year}", year: year),
+      context: nil,
+      person: nil,
+      facts: TaxSettings.facts(previous),
+      page: %{label: gettext("Change"), href: tax_card_path()},
+      decisions: [
+        %{
+          action: :repeat_tax_year,
+          record_id: to_string(previous.year),
+          label: gettext("Keep as in %{year}", year: previous.year),
+          primary?: true
+        }
+      ]
+    }
+  end
+
+  # The year, when its settings may hold for the next one too: transfers that contradict them, of
+  # that year or already of the next, call for a look at the card.
+  defp repeatable_tax_year(year, organization, scope) do
+    with [tax_year] <-
+           Taxes.list_tax_years!(%{year: year},
+             scope: scope,
+             load: [:legal_form, partners: [member: [:display_name]]]
+           ),
+         true <- Taxes.repeatable?(tax_year, scope),
+         false <-
+           Enum.any?(
+             [year, year + 1],
+             &pending_tax_suggestions(&1, tax_year, organization, scope)
+           ) do
+      tax_year
+    else
+      _missing_or_to_check -> nil
     end
   end
 
@@ -205,9 +251,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
       person: nil,
       action: action,
       differences: differences,
-      href: SettingsNavigation.canonical_path(:organization) <> "#podatki"
+      href: tax_card_path()
     }
   end
+
+  defp tax_card_path, do: SettingsNavigation.canonical_path(:organization) <> "#podatki"
 
   defp vat_id_items(scope) do
     %{vat_id_statuses: [:invalid, :inactive, :closed]}
