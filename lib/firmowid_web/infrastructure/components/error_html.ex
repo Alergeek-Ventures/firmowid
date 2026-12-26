@@ -31,6 +31,30 @@ defmodule FirmowidWeb.Infrastructure.Components.ErrorHtml do
     """
   end
 
+  # Shown by the cost invoice's PDF address; needs `invoice_path`.
+  def render("missing_invoice_file.html", assigns) do
+    ~H"""
+    <div class="flex h-full flex-col bg-grey-100">
+      <.navbar class="sticky inset-x-0 top-0 z-50 py-4">
+        <.navbar_logo navigate={~p"/"} />
+      </.navbar>
+      <main class="flex flex-1 items-center justify-center p-8">
+        <div class="max-w-md text-center">
+          <h1 class="mb-2 text-xl font-bold">
+            {gettext("The file of this invoice is unavailable.")}
+          </h1>
+          <p class="mb-6 text-sm text-grey-600">
+            {gettext("The invoice itself and its details are still in Firmowid.")}
+          </p>
+          <.link kind="unstyled" navigate={@invoice_path} class="text-sm underline">
+            {gettext("Go to the invoice")}
+          </.link>
+        </div>
+      </main>
+    </div>
+    """
+  end
+
   def render("500.html", assigns) do
     ~H"""
     <div class="flex h-full flex-col bg-grey-100">

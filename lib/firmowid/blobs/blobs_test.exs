@@ -8,6 +8,7 @@ defmodule Firmowid.Blobs.BlobsTest do
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.S3Client
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker.HoursRecord
@@ -100,6 +101,27 @@ defmodule Firmowid.Blobs.BlobsTest do
       assert_raise Ash.Error.Invalid, fn ->
         Blobs.get_blob!(blob.id, scope: scope)
       end
+
+      assert {:ok, false} = S3Client.object_exists?(blob.blob_path)
+    end
+
+    test "keeps the S3 object when the surrounding transaction rolls back", %{scope: scope} do
+      {:ok, path} = Briefly.create()
+      File.write!(path, "keep me")
+
+      {:ok, blob} = Blobs.create_blob(path, "text/plain", "keep-me.txt", scope: scope)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert {:error, :later_step_failed} =
+                 Repo.transaction(fn ->
+                   :ok = Blobs.destroy_blob(blob, scope: scope)
+                   Repo.rollback(:later_step_failed)
+                 end)
+
+        assert %{success: 0} = Oban.drain_queue(queue: :document_blobs, with_scheduled: true)
+        assert Blobs.get_blob!(blob.id, scope: scope)
+        assert {:ok, true} = S3Client.object_exists?(blob.blob_path)
+      end)
     end
   end
 

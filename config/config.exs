@@ -198,7 +198,8 @@ config :firmowid, Oban,
        {"0 9 * * *", Firmowid.Billing.Workers.PlanLimitsWorker, args: %{}},
        {"0 10 * * 1-5", Firmowid.Guidance.Workers.Dispatcher, args: %{}},
        {"0 3 * * *", Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker, args: %{}},
-       {"10 3 * * *", Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker, args: %{}}
+       {"10 3 * * *", Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker, args: %{}},
+       {"0 5 * * 0", Firmowid.Blobs.Workers.CheckStoredFilesWorker, args: %{}}
      ]}
   ]
 

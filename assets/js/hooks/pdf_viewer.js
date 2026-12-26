@@ -17,20 +17,42 @@ export const PDFViewer = {
       return;
     }
 
-    const errorMessage = this.el.querySelector("[data-pdf-error]");
+    const errorMessage = findErrorMessage(this.el);
 
     try {
       await renderPdf(this.el, this.el.getAttribute("data-pdf-url"));
       this.loaded = true;
     } catch (error) {
       console.error("Error rendering PDF:", error);
-      if (errorMessage) {
-        errorMessage.hidden = false;
-        this.el.replaceChildren(errorMessage);
-      }
+      showErrorMessage(this.el, errorMessage);
     }
   },
 };
+
+/** Shows the viewer's message in place of a photo that did not load. */
+export const PhotoViewer = {
+  mounted() {
+    const photo = this.el.querySelector("img");
+    const showError = () => showErrorMessage(this.el, findErrorMessage(this.el));
+
+    // The photo may have failed before the hook mounted.
+    if (photo.complete && photo.naturalWidth === 0) showError();
+    else photo.addEventListener("error", showError, { once: true });
+  },
+};
+
+/** The hidden message the server renders in the viewer. Find it before rendering, which clears the viewer. */
+export function findErrorMessage(container) {
+  return container.querySelector("[data-pdf-error]");
+}
+
+/** Shows only the message from `findErrorMessage`, in place of the document. */
+export function showErrorMessage(container, errorMessage) {
+  if (errorMessage) {
+    errorMessage.hidden = false;
+    container.replaceChildren(errorMessage);
+  }
+}
 
 /** Renders every page of the PDF at `pdfPath` as canvases filling `container`'s width. */
 export async function renderPdf(container, pdfPath) {

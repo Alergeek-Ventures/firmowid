@@ -10203,6 +10203,7 @@ msgctxt "registration"
 msgid "Go to the bank"
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/error_html.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Go to the invoice"
@@ -21360,6 +21361,12 @@ msgstr ""
 msgid "The file is too large."
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/error_html.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The file of this invoice is unavailable."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "The file states %{country}, from the buyer's address, as the country the goods were delivered to."
@@ -21599,6 +21606,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice items were copied, but the counterparty details need fixing — complete the form."
+msgstr ""
+
+#: lib/firmowid_web/infrastructure/components/error_html.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice itself and its details are still in Firmowid."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex

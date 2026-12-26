@@ -6,6 +6,7 @@ defmodule Firmowid.S3Client do
 
     * upload file from local path
     * upload binary payload
+    * check whether an object exists
     * delete object
     * delete all objects belonging to an organization
     * generate presigned GET URL
@@ -51,6 +52,19 @@ defmodule Firmowid.S3Client do
   def get_object(object_key) do
     case Req.get(req(), url: s3_url(bucket(), object_key), decode_body: false) do
       {:ok, %Req.Response{status: 200, body: body}} -> {:ok, body}
+      {:ok, %Req.Response{status: status}} -> {:error, {:http_status, status}}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc """
+  Tells whether the configured S3 bucket holds an object, without downloading it.
+  """
+  @spec object_exists?(object_key()) :: {:ok, boolean()} | {:error, term()}
+  def object_exists?(object_key) do
+    case Req.head(req(), url: s3_url(bucket(), object_key)) do
+      {:ok, %Req.Response{status: 200}} -> {:ok, true}
+      {:ok, %Req.Response{status: 404}} -> {:ok, false}
       {:ok, %Req.Response{status: status}} -> {:error, {:http_status, status}}
       {:error, reason} -> {:error, reason}
     end
