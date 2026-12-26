@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Api.Utilities.OpenApi do
         "title" => "Firmowid API",
         "version" => "1",
         "description" =>
-          "The operations of the Firmowid MCP server, called with an API key from the \"API keys\" settings page. " <>
+          "Operations shared with the Firmowid MCP server and a few for programs only, called with an API key from the \"API keys\" settings page. " <>
             "A key works in its company with its role, so it may call only the operations that role allows."
       },
       "servers" => [%{"url" => base_url <> "/api/v1"}],

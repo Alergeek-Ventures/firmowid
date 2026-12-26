@@ -1,10 +1,10 @@
 defmodule Firmowid.Invoicing.InboxCosts do
   @moduledoc """
-  The overdue costs waiting in the company's inbox, as the assistant goes through them with the
-  user: which they are, skipping them as settled outside Firmowid and restoring them. It is the
-  skipping of the invoice's own page (`:skip_for_matching`), done for many invoices at once.
+  The overdue costs waiting in the company's inbox, as the assistant or an AI client connected over
+  MCP goes through them with the user: which they are, skipping them as settled outside Firmowid and
+  restoring them. It is the skipping of the invoice's own page (`:skip_for_matching`), done for many invoices at once.
 
-  The costs come from the inbox itself, so the assistant speaks of the ones the user sees. A cost
+  The costs come from the inbox itself, so the conversation is about the ones the user sees. A cost
   with a transfer that fits it is not among them: the inbox asks to confirm that transfer instead.
   """
 
@@ -63,8 +63,7 @@ defmodule Firmowid.Invoicing.InboxCosts do
 
   defp outcome(0, _left), do: "Nothing was skipped: none of these costs waits in the inbox to be paid any more."
 
-  defp outcome(skipped, 0),
-    do: "Done after the user's approval. Costs skipped: #{skipped}. restore_skipped_costs undoes it."
+  defp outcome(skipped, 0), do: "Done. Costs skipped: #{skipped}. restore_skipped_costs undoes it."
 
   defp outcome(skipped, left) do
     outcome(skipped, 0) <>

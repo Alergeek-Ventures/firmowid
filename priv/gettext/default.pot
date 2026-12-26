@@ -19021,6 +19021,11 @@ msgstr ""
 msgid "Skipped in matching"
 msgstr ""
 
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#, elixir-autogen, elixir-format
+msgid "Skips costs paid outside the connected bank accounts"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Slack"

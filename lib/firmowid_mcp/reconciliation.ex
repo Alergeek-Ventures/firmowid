@@ -22,6 +22,13 @@ defmodule FirmowidMcp.Reconciliation do
     connect_expected_transaction_transactions instead of skipping it. Disconnect tools remove only a wrong connection,
     never the documents or transactions. Connecting invoices requires an accountant or administrator; salary suggestions
     and assignments require an administrator.
+    A cost paid in cash, by card or from an account not connected to Firmowid never gets a transfer and stays overdue.
+    When the user says that costs were paid this way, find them with list_inbox_overdue_costs, name each one's seller,
+    number and amount and their total, and once the user agrees, skip them with skip_overdue_costs. A cost missing
+    from that list may have a bank transfer that fits it, so check it with suggest_cost_invoice_transactions and
+    propose connecting that transfer instead; when there is none, for example for a cost not due yet, use
+    skip_cost_invoice. Skip only what the user says is paid: a skipped cost leaves the inbox, so a debt skipped by
+    mistake is easy to miss. Say that skipping can be undone, with restore_skipped_costs or restore_cost_invoice.
     """
   end
 end

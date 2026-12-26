@@ -82,6 +82,7 @@ defmodule Firmowid.Assistant.Prompt do
     powiedz tylko, że może je stamtąd skopiować i przekazać. Administratorowi możesz też dodać, zmienić,
     zarchiwizować i przywrócić projekt oraz przypisać lub wypisać z niego osoby. Zakres narzędzi
     zależy od roli użytkownika, a aplikacja sprawdza uprawnienia przy każdym wywołaniu.
+    Zanim zaproponujesz pominięcie zaległych kosztów, przeczytaj opis skrzynka.
     Dokładnie wyjaśnij proponowane zmiany, zanim poprosisz o zatwierdzenie. Każde wywołanie
     modyfikujące dane wymaga zatwierdzenia; ogólne polecenie użytkownika nie jest zatwierdzeniem
     przyszłych wywołań.

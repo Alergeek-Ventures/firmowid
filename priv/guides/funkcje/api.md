@@ -2,7 +2,7 @@
 title: "Program do faktur z KSeF z publicznym API"
 description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 55 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
-updated: 2026-12-25
+updated: 2026-12-26
 landing:
   kicker: "Funkcje · API"
   note: "klucz zamiast logowania"
@@ -94,7 +94,7 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 ## Co zrobisz przez API
 
-API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, oraz wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
+API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, dodawaniem pliku z rozmowy i zgłaszaniem problemu, oraz wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
 
 | Obszar                     | Przykładowe operacje                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------ |
@@ -200,7 +200,7 @@ Unieważnij go w ustawieniach. Przestaje działać od razu, a w jego miejsce two
 
 ### Czy API to to samo co MCP?
 
-Operacje są te same. Przez MCP korzysta z nich asystent AI, na przykład Claude albo ChatGPT, a fakturę zatwierdzasz sam. Przez API korzysta z nich Twój program, bez potwierdzania.
+Operacje są prawie te same. Przez MCP korzysta z nich asystent AI, na przykład Claude albo ChatGPT, a fakturę zatwierdzasz sam. Przez API korzysta z nich Twój program, bez potwierdzania.
 
 ### Czy mogę korzystać z API na własnym serwerze?
 

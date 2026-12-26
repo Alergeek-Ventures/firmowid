@@ -8,6 +8,9 @@ defmodule Firmowid.Seeds.MonthM0 do
 
   Unmatched cost invoice: OVH Cloud (current month).
 
+  Overdue costs without a transfer, to skip in a conversation as paid elsewhere: three of
+    Hurtownia Przykład and one of Serwis Drukarek.
+
   Regular supplier without an invoice this month: Acme, six monthly invoices before it.
 
   Unpaid three days past their due dates, without a transfer, for the inbox: a cost invoice from
@@ -53,6 +56,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_thb_fee(bytecraft, banks)
     seed_matched_ghostpet(bytecraft, banks, projects, cps, prefix)
     seed_unmatched_cost_invoice(bytecraft, prefix)
+    seed_costs_paid_elsewhere(bytecraft)
     seed_late_supplier(bytecraft)
     seed_unpaid_invoices(bytecraft, cps, prefix)
     seed_ksef_scenarios(bytecraft, cps, prefix)
@@ -262,6 +266,34 @@ defmodule Firmowid.Seeds.MonthM0 do
       description: "Serwery dedykowane — środowisko produkcyjne + staging",
       skip_invoicing: false
     })
+  end
+
+  # — Overdue costs paid in cash —
+  # Counted from today, so they are overdue on whichever day the database is seeded.
+  defp seed_costs_paid_elsewhere(bytecraft) do
+    for {number, seller, days_overdue, amount, description} <- [
+          {"HP/101", "Hurtownia Przykład", 24, 410.00, "Papier i segregatory"},
+          {"HP/117", "Hurtownia Przykład", 17, 615.00, "Krzesło biurowe"},
+          {"HP/123", "Hurtownia Przykład", 10, 215.00, "Kawa i środki czystości"},
+          {"SD/58", "Serwis Drukarek", 12, 307.50, "Naprawa drukarki"}
+        ] do
+      due_date = Date.add(Helpers.today(), -days_overdue)
+      issue_date = Date.add(due_date, -7)
+
+      Helpers.get_or_create_cost_invoice(number, bytecraft.id, %{
+        seller: seller <> " Sp. z o.o.",
+        seller_display_name: seller,
+        seller_address: "ul. Przykładowa 2, 00-001 Warszawa",
+        sale_date: issue_date,
+        issue_date: issue_date,
+        due_date: due_date,
+        amount: Helpers.money!("PLN", -amount),
+        vat_amount: Helpers.vat_from_gross(amount),
+        description: description,
+        payment_method: :bank_transfer,
+        skip_invoicing: false
+      })
+    end
   end
 
   # — Regular supplier whose invoice is late —

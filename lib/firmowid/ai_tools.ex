@@ -70,6 +70,17 @@ defmodule Firmowid.AiTools do
   # team cannot see its conversation; the assistant's conversations are stored in Firmowid, and an
   # API integration's developer reports problems themselves.
   @mcp_only [:add_cost_invoice_from_file, :send_feedback]
+  # Costs paid outside the connected bank accounts, which only the user knows of, so they are told in a
+  # conversation and not over the API. The assistant asks on its approval card; an AI client on MCP may
+  # be set not to ask, which is acceptable here: nothing leaves the company and a skip can be undone.
+  @assistant_and_mcp [
+    :list_inbox_overdue_costs,
+    :skip_overdue_costs,
+    :restore_skipped_costs,
+    :skip_cost_invoice,
+    :restore_cost_invoice
+  ]
+
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
   # wait_for_cost_invoice_files tells the assistant what an attached file became.
@@ -85,13 +96,7 @@ defmodule Firmowid.AiTools do
     :create_expected_transaction,
     :update_expected_transaction,
     :delete_expected_transaction,
-    :skip_cost_invoice,
-    :restore_cost_invoice,
     :delete_cost_invoice,
-    # The list gives the refs the other two take, and only the assistant speaks of the inbox.
-    :list_inbox_overdue_costs,
-    :skip_overdue_costs,
-    :restore_skipped_costs,
     :add_cost_invoice_from_attachment,
     :skip_sales_invoice,
     :restore_sales_invoice,
@@ -238,11 +243,11 @@ defmodule Firmowid.AiTools do
 
   @doc "Returns the tools exposed by the MCP server."
   @spec mcp() :: [atom()]
-  def mcp, do: @shared ++ @mcp_only
+  def mcp, do: @shared ++ @assistant_and_mcp ++ @mcp_only
 
   @doc "Returns the tools exposed to the in-app assistant."
   @spec assistant() :: [atom()]
-  def assistant, do: @shared ++ @assistant_only
+  def assistant, do: @shared ++ @assistant_and_mcp ++ @assistant_only
 
   @doc "Returns the tools the in-app assistant's scripts may call; they run only the read-only ones."
   @spec script() :: [atom()]
