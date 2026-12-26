@@ -69,6 +69,10 @@ defmodule Firmowid.Core do
   grant) hold only their company, their person's account and grants, and wait only
   for those grants and for the company's deletion.
 
+  Numbering a sales invoice takes the company's issuance lock (an advisory one, see
+  `Firmowid.Invoicing.Changes.LockIssuance`) right after the hold on the company's row,
+  before it locks the invoice or references any other row.
+
   What deleting a company removes besides these rows
   (`Firmowid.Core.OrganizationCleanup.remove_dependents/1` and the cascade:
   invoices, payments and the like) needs no place in the list: every write in the

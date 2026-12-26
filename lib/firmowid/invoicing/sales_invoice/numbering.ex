@@ -6,6 +6,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Numbering do
 
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.NumberFormat
+  alias Firmowid.Repo
 
   require Ash.Query
 
@@ -29,6 +30,19 @@ defmodule Firmowid.Invoicing.SalesInvoice.Numbering do
     SP SPOLKA Z OO O OGRANICZONA ODPOWIEDZIALNOSCIA SA AKCYJNA SK SKA SPK SJ JAWNA
     KOMANDYTOWA KOMANDYTOWO PARTNERSKA SPP SC CYWILNA
   )
+
+  @doc """
+  Makes the organization's issuances run one at a time until the current transaction ends, so
+  a number found free, or the next one, stays so until its invoice is saved.
+  """
+  @spec lock_issuance(Ash.UUID.t()) :: :ok
+  def lock_issuance(organization_id) do
+    Repo.query!("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+      "sales_invoice_issuance:#{organization_id}"
+    ])
+
+    :ok
+  end
 
   @doc """
   Derives uppercase ASCII initials from an organization name, used as the

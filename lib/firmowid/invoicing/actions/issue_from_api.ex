@@ -3,12 +3,12 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
   Issues an invoice for another system's order through the `:issue` action, or returns the
   invoice the order already has.
 
-  API issuances of one organization run one at a time: each holds a lock on the organization
-  for its transaction, so two requests for the same order cannot both find no invoice, and two
-  orders cannot take the same next number. An invoice issued in the app at the same moment
-  does not take the lock; if it takes the number first, the request fails on the duplicate
-  number and its retry gets the next one. The invoice is numbered in the requested sequence
-  and dated today, like every issued invoice.
+  API issuances of one organization run one at a time: each holds the organization's issuance
+  lock (`Numbering.lock_issuance/1`) for its transaction, so two requests for the same order
+  cannot both find no invoice, and two orders cannot take the same next number. An invoice issued
+  in the app takes the same lock just before it is saved, so the request waits for it and gets the
+  number after it. The invoice is numbered in the requested sequence and dated today, like every
+  issued invoice.
 
   It runs as the caller, so the role of the API key's member or company account decides, as for
   `:issue` itself.
@@ -16,7 +16,6 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
 
   use Ash.Resource.Actions.Implementation
 
-  alias Ecto.Adapters.SQL
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.SalesInvoice
@@ -24,7 +23,6 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Ksef.VatRate
   alias Firmowid.LocalDate
-  alias Firmowid.Repo
 
   @buyer_fields [
     :buyer_type,
@@ -62,8 +60,9 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
     opts = Ash.Context.to_opts(context)
     external_id = input.arguments.external_id
 
-    with :ok <- lock_issuance(context.tenant),
-         {:ok, invoice} <- find_or_issue(external_id, input.arguments, opts) do
+    :ok = Numbering.lock_issuance(context.tenant)
+
+    with {:ok, invoice} <- find_or_issue(external_id, input.arguments, opts) do
       # The caller learns the amount and the KSeF status of a new and of an earlier invoice alike.
       Ash.load(invoice, @result_load, opts)
     end
@@ -78,14 +77,6 @@ defmodule Firmowid.Invoicing.Actions.IssueFromApi do
       {:ok, nil} -> issue(arguments, opts)
       {:error, error} -> {:error, error}
     end
-  end
-
-  defp lock_issuance(organization_id) do
-    lock_key = "sales_invoice_issuance:#{organization_id}"
-
-    with {:ok, _result} <-
-           SQL.query(Repo, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [lock_key]),
-         do: :ok
   end
 
   defp issue(arguments, opts) do

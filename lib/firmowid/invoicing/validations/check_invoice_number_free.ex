@@ -5,6 +5,11 @@ defmodule Firmowid.Invoicing.Validations.CheckInvoiceNumberFree do
   KSeF rejects a repeated number only when the document kind repeats too, so `invoice_number_per_org`
   lets a number repeat across kinds and the import records such documents. An invoice Firmowid
   issues keeps numbering the whole organization, as it did when the number alone was unique.
+
+  No index stops two kinds issued at the same moment, so every action that numbers an invoice runs
+  the check twice: first with its other validations, then with `before_action?: true`, inside the
+  transaction that `Changes.LockIssuance` made wait for the organization's other issuances. An
+  import from KSeF takes no lock.
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
