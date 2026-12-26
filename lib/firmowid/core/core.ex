@@ -288,7 +288,10 @@ defmodule Firmowid.Core do
                     "is_cash_account is only the method the last domestic invoice used, offered as the starting " <>
                     "choice on the next one. hide_firmowid_branding is the company's choice but applies only on " <>
                     "plans that include unbranded invoices. payment_reminders_enabled controls the weekly reminders " <>
-                    "about overdue invoices sent by email. invoice_number_example, individual_invoice_number_example and " <>
+                    "about overdue invoices sent by email. ksef_invoice_emails_enabled is whether the company wants the " <>
+                    "emails to its administrators about new cost invoices from KSeF; none are sent when it is false. " <>
+                    "ksef_invoice_emails? is whether its plan or welcome period includes them; without it only one " <>
+                    "last email goes out after the welcome period. invoice_number_example, individual_invoice_number_example and " <>
                     "stripe_invoice_number_example are sample numbers showing the format suggested for new invoices, nil " <>
                     "to continue the latest one's. plan_granted? true means a paid plan set by hand rather " <>
                     "than bought, plan_limit_decision_on is nil while usage fits the plan, and owner_id joins to " <>
@@ -312,6 +315,7 @@ defmodule Firmowid.Core do
         :plan_limit_free_month_used_at,
         :hide_firmowid_branding,
         :payment_reminders_enabled,
+        :ksef_invoice_emails_enabled,
         :invoice_email,
         :invoice_number_example,
         :separate_individual_numbering,
@@ -435,6 +439,10 @@ defmodule Firmowid.Core do
       define :set_organization_payment_reminders,
         action: :set_payment_reminders,
         args: [:payment_reminders_enabled]
+
+      define :set_organization_ksef_invoice_emails,
+        action: :set_ksef_invoice_emails,
+        args: [:ksef_invoice_emails_enabled]
 
       define :set_organization_invoice_numbering, action: :set_invoice_numbering
 

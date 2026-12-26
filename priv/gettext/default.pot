@@ -2145,6 +2145,12 @@ msgstr ""
 msgid "Adds cost invoices from files you share in the conversation"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/company_tab.ex
+#, elixir-autogen, elixir-format
+msgctxt "company settings"
+msgid "Administrators get them Monday to Friday, at most twice a day. When they are off, invoices still download to Firmowid."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
@@ -8347,6 +8353,7 @@ msgid "Email, password, company name. Start with the free plan. No card required
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
+#: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Emails about new purchase invoices in KSeF"
 msgstr ""

@@ -62,6 +62,9 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
   require Logger
 
+  # The company page shows the switch of the emails about KSeF invoices only on a plan with them.
+  @organization_load [:ksef_invoice_emails?, avatar_blob: [:url]]
+
   defp form_basic_info_form(organization, scope) do
     organization
     |> AshPhoenix.Form.for_update(:update_basic_info,
@@ -175,7 +178,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
        max_file_size: 10_000_000,
        auto_upload: true
      )
-     |> assign(:current_org, Ash.load!(current_org, [avatar_blob: [:url]], scope: scope))
+     |> assign(:current_org, Ash.load!(current_org, @organization_load, scope: scope))
      |> assign(:main_class, "bg-white")}
   end
 
@@ -362,7 +365,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
     case Core.update_organization_avatar(current_org, %{avatar_blob_id: blob_id}, scope: socket.assigns.ash_scope) do
       {:ok, updated} ->
         updated_with_avatar =
-          Ash.load!(updated, [avatar_blob: [:url]], scope: socket.assigns.ash_scope)
+          Ash.load!(updated, @organization_load, scope: socket.assigns.ash_scope)
 
         LiveToast.send_toast(:info, gettext("The picture has been updated."))
 
@@ -622,7 +625,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
         # Read anew: the form holds the organization as it was at mount, which keeps
         # stale the register check that arrived meanwhile.
         updated_with_avatar =
-          Core.get_organization!(updated_org.id, scope: scope, load: [avatar_blob: [:url]])
+          Core.get_organization!(updated_org.id, scope: scope, load: @organization_load)
 
         # The details are edited in place, so nothing else confirms the save. The sidebar
         # counts a contradiction with the registers, which the VAT payer setting decides.
@@ -671,6 +674,30 @@ defmodule FirmowidWeb.Settings.Views.Index do
          assign(socket, :current_org, %{
            organization
            | payment_reminders_enabled: updated.payment_reminders_enabled
+         })}
+
+      {:error, _error} ->
+        LiveToast.send_toast(
+          :error,
+          gettext("Could not save the changes. Refresh the page and try again.")
+        )
+
+        {:noreply, socket}
+    end
+  end
+
+  # The invoices card saves the emails about new invoices from KSeF at once.
+  def handle_event("set_ksef_invoice_emails", %{"ksef_invoice_emails" => %{"enabled" => enabled}}, socket) do
+    %{current_org: organization, ash_scope: scope} = socket.assigns
+
+    case Core.set_organization_ksef_invoice_emails(organization, enabled == "true", scope: scope) do
+      {:ok, updated} ->
+        LiveToast.send_toast(:success, gettext("Changes saved"))
+
+        {:noreply,
+         assign(socket, :current_org, %{
+           organization
+           | ksef_invoice_emails_enabled: updated.ksef_invoice_emails_enabled
          })}
 
       {:error, _error} ->

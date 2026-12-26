@@ -322,14 +322,14 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     start_welcome_period!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
     seed_ksef_credential!(organization_id)
 
-    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-LAST")
+    assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-LAST")
     assert %DateTime{} = latest_digest!(organization_id).delivered_at
 
     assert_email_sent(fn email ->
       email.to == [{"", to_string(admin.email)}] and email.text_body =~ "To ostatni taki mail"
     end)
 
-    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-FREE")
+    assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-FREE")
 
     # Jobs run inline in tests, so a queued email would have been delivered by now.
     assert [_unsent] = Enum.filter(list_digests(organization_id), &is_nil(&1.delivered_at))
@@ -343,14 +343,14 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     seed_ksef_credential!(organization_id)
 
     Oban.Testing.with_testing_mode(:manual, fn ->
-      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-LAST-WAITING")
-      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-NEXT")
+      assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-LAST-WAITING")
+      assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-NEXT")
       Oban.drain_queue(queue: :default)
 
       assert [email] = received_emails()
       assert email.text_body =~ "To ostatni taki mail"
 
-      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-AFTER")
+      assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-AFTER")
       Oban.drain_queue(queue: :default)
       assert [] == received_emails()
     end)
@@ -366,7 +366,7 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     seed_ksef_credential!(organization_id)
 
     Oban.Testing.with_testing_mode(:manual, fn ->
-      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-PARTIAL")
+      assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-PARTIAL")
 
       Swoosh.Adapters.Test.fail_next_delivery(:timeout)
 
@@ -385,13 +385,39 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     start_welcome_period!(organization_id, DateTime.shift(DateTime.utc_now(), day: -59))
     seed_ksef_credential!(organization_id)
 
-    assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-WELCOME")
+    assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-WELCOME")
 
     assert %DateTime{} = latest_digest!(organization_id).delivered_at
 
     assert_email_sent(fn email ->
       email.to == [{"", to_string(admin.email)}] and
         not (email.text_body =~ "To ostatni taki mail")
+    end)
+  end
+
+  test "a company that turned the emails off gets none, and only new invoices once they are on again" do
+    admin = admin_fixture(%{plan: :mini})
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+    seed_ksef_credential!(organization_id)
+
+    organization_id
+    |> Firmowid.Core.get_organization!(scope: scope)
+    |> Firmowid.Core.set_organization_ksef_invoice_emails!(false, scope: scope)
+
+    assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-OFF")
+    assert latest_digest!(organization_id).delivered_at == nil
+    refute_email_sent()
+
+    organization_id
+    |> Firmowid.Core.get_organization!(scope: scope)
+    |> Firmowid.Core.set_organization_ksef_invoice_emails!(true, scope: scope)
+
+    assert {:ok, 1} = create_digest_with_invoice(organization_id, "CI-KSEF-ON")
+
+    assert_email_sent(fn email ->
+      email.to == [{"", to_string(admin.email)}] and email.text_body =~ "CI-KSEF-ON" and
+        not (email.text_body =~ "CI-KSEF-OFF")
     end)
   end
 
@@ -573,7 +599,7 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     |> Ash.Seed.update!(%{welcome_period_started_at: started_at})
   end
 
-  defp create_free_plan_digest(organization_id, invoice_identifier) do
+  defp create_digest_with_invoice(organization_id, invoice_identifier) do
     drain_swoosh_email_messages()
 
     insert_cost_invoice!(organization_id, %{

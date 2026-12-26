@@ -72,6 +72,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         :if={@section == :organization}
         current_org={@current_org}
         current_user={@current_user}
+        ksef_connected?={not is_nil(@ksef_credential)}
       />
 
       <.live_component
@@ -269,9 +270,11 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
 
   attr :current_org, :map, required: true
   attr :current_user, :map, required: true
+  attr :ksef_connected?, :boolean, required: true
 
   # Saved at once, like the legal form: the switches are the whole card. On a plan without a
-  # feature its switch stays in place, off and disabled, with the plan that has it.
+  # feature its switch stays in place, off and disabled, with the plan that has it. Only the
+  # KSeF emails' switch hides: it is for the companies that would get them.
   defp invoice_branding_section(assigns) do
     assigns =
       assigns
@@ -297,6 +300,12 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         )[
           :enabled
         ]
+      )
+      |> assign(
+        :ksef_emails,
+        to_form(%{"enabled" => assigns.current_org.ksef_invoice_emails_enabled},
+          as: :ksef_invoice_emails
+        )[:enabled]
       )
 
     ~H"""
@@ -352,6 +361,26 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           current_org={@current_org}
           current_user={@current_user}
         />
+      </form>
+      <%!-- Not replayed on reconnect, like the forms above. --%>
+      <form
+        :if={@ksef_connected? and @current_org.ksef_invoice_emails?}
+        id="ksef-invoice-emails-form"
+        phx-change="set_ksef_invoice_emails"
+        phx-auto-recover="ignore"
+        class="flex flex-col gap-2"
+      >
+        <.switch
+          field={@ksef_emails}
+          label={gettext("Emails about new purchase invoices in KSeF")}
+          color="teal"
+        />
+        <p class="text-sm role-secondary">
+          {pgettext(
+            "company settings",
+            "Administrators get them Monday to Friday, at most twice a day. When they are off, invoices still download to Firmowid."
+          )}
+        </p>
       </form>
     </section>
     """

@@ -261,6 +261,11 @@ defmodule Firmowid.Core.Organization do
       accept [:payment_reminders_enabled]
     end
 
+    update :set_ksef_invoice_emails do
+      description "Choose whether the company's administrators get emails about new cost invoices from KSeF."
+      accept [:ksef_invoice_emails_enabled]
+    end
+
     update :set_invoice_numbering do
       description "Choose the format of the numbers suggested for new invoices, by a sample number, and whether private persons have their own."
       require_atomic? false
@@ -408,7 +413,7 @@ defmodule Firmowid.Core.Organization do
     end
 
     policy [
-      action([:set_payment_reminders, :set_invoice_numbering]),
+      action([:set_payment_reminders, :set_ksef_invoice_emails, :set_invoice_numbering]),
       {ActorRole, role: :admin}
     ] do
       authorize_if expr(id == ^actor([:member, :organization_id]))
@@ -526,6 +531,14 @@ defmodule Firmowid.Core.Organization do
       allow_nil?: false,
       default: true,
       description: "Whether clients get a reminder every week about the company's overdue invoices sent by e-mail."
+
+    # The company's choice, apart from whether its plan has these emails (`ksef_invoice_emails?`);
+    # `SendKsefInvoiceDigestWorker` applies it.
+    attribute :ksef_invoice_emails_enabled, :boolean,
+      public?: true,
+      allow_nil?: false,
+      default: true,
+      description: "Whether the company's administrators want the emails about new cost invoices from KSeF."
 
     attribute :invoice_email, :string,
       public?: true,
