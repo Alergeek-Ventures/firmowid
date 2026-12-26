@@ -3168,6 +3168,87 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert [%{ksef_number: ^ksef_number, reason: "ksef_vat: " <> _}] = skipped
   end
 
+  # A line priced in gross (art. 106e ust. 7) states a gross discount too (P_10): 2 x 123.00 - 24.60
+  # is its P_11A. Firmowid keeps a net price and discount, 100.00 and 20.00, beside the stated gross.
+  # The second line is discounted whole, at a price and a discount that do not divide by 1.23.
+  test "imports a gross-priced line with a discount and its correction", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    original = "KSEF-GROSSDISC-#{suffix}"
+    discounted = gross_row_xml("A", "2", "123.00", "24.60", "221.40")
+    free = gross_row_xml("B", "3", "33.33", "99.99", "0.00")
+
+    [
+      {original,
+       sales_invoice_xml("GROSSDISC/#{suffix}",
+         rows: discounted <> free,
+         totals: {"180.00", "41.40"},
+         gross_total: "221.40"
+       )},
+      {"KSEF-GROSSDISCKOR-#{suffix}",
+       sales_invoice_xml("GROSSDISCKOR/#{suffix}",
+         kind: "KOR",
+         corrects: original,
+         rows:
+           String.replace(discounted, "</FaWiersz>", "<StanPrzed>1</StanPrzed></FaWiersz>") <>
+             gross_row_xml("A", "2", "123.00", "49.20", "196.80"),
+         totals: {"-20.00", "-4.60"},
+         gross_total: "-24.60"
+       )}
+    ]
+    |> Enum.with_index(fn {ksef_number, xml}, index ->
+      %{ksef_number: ksef_number, xml: xml, permanent_storage_date: "2026-03-08T09:0#{index}:00Z"}
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    amounts =
+      SalesInvoice
+      |> Ash.Query.load(sales_invoice_items: [:net_value, :gross_value])
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+      |> Map.new(fn invoice ->
+        {invoice.invoice_number,
+         for item <- Enum.sort_by(invoice.sales_invoice_items, & &1.index) do
+           Enum.map(
+             [item.unit_price, item.discount, item.net_value, item.gross_value],
+             &(&1 |> Decimal.round(2) |> Decimal.to_string())
+           )
+         end}
+      end)
+
+    free = ["27.10", "81.29", "0.00", "0.00"]
+
+    assert amounts["GROSSDISC/#{suffix}"] == [["100.00", "20.00", "180.00", "221.40"], free]
+    assert amounts["GROSSDISCKOR/#{suffix}"] == [["100.00", "40.00", "160.00", "196.80"], free]
+  end
+
+  # The net discount of a line given away does not divide, so its price must be rounded up.
+  test "adds units to a gross-priced line discounted whole", %{organization_id: organization_id} do
+    original = "KSEF-GROSSFREE-#{System.unique_integer([:positive])}"
+
+    opts = [
+      rows: gross_row_xml("B", "3", "33.33", "99.99", "0.00"),
+      totals: {"0.00", "0.00"},
+      gross_total: "0.00"
+    ]
+
+    [
+      {original, sales_invoice_xml("GROSSFREE/1", opts)},
+      {original <> "-KOR", sales_invoice_xml("GROSSFREE/KOR/1", [kind: "KOR", corrects: original] ++ opts)}
+    ]
+    |> Enum.with_index(fn {ksef_number, xml}, index ->
+      %{ksef_number: ksef_number, xml: xml, permanent_storage_date: "2026-03-08T09:0#{index}:00Z"}
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+  end
+
   # A gross-priced document rounds each line's VAT from its gross: 1.25 x 23/123 is 0.2337, 0.23 a
   # line, so P_14_1 is 0.46 while the lines' unrounded sum rounds to 0.47; the nets they leave,
   # 1.02 each, sum to P_13_1. Keeping the rounded VAT makes the group and its 1.98 PLN, P_14_1W,
@@ -3677,6 +3758,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       </FaWiersz>
       """
     end)
+  end
+
+  # A line priced in gross (P_9B) with a discount (P_10), as other software states it.
+  defp gross_row_xml(name, quantity, price, discount, gross) do
+    "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>#{name}</P_7><P_8A>szt.</P_8A>" <>
+      "<P_8B>#{quantity}</P_8B><P_9B>#{price}</P_9B><P_10>#{discount}</P_10>" <>
+      "<P_11A>#{gross}</P_11A><P_12>23</P_12></FaWiersz>"
   end
 
   # P_14_1 is the 23% group's VAT rounded to the grosz; for a correction, the change between
