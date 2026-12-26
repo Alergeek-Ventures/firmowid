@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias Firmowid.Ksef
   alias FirmowidWeb.Analysis.Utilities.CategoryColors
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Core.Toast
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
   alias FirmowidWeb.Infrastructure.Components.UploadBadge
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -370,6 +371,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         return_to={Navigation.invoicing_index_path(@params)}
         can_write_invoicing={can_write_invoicing?(@current_user)}
         matching_visible={@matching_visible?}
+        scope={@ash_scope}
         projects={@projects_column}
         projects_loaded_at={@projects_loaded_at}
         expanded_group_ids={@expanded_group_ids}
@@ -492,6 +494,62 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   def handle_event("toggle-skip-invoicing", %{"id" => id, "type" => type}, socket) do
     socket = do_toggle_skip(socket, id, type)
     {:noreply, socket}
+  end
+
+  # The user says the transaction paid another invoice; the toast takes back this very step.
+  def handle_event("unlink-match", %{"id" => id}, socket) do
+    scope = socket.assigns.ash_scope
+
+    transaction =
+      Finances.get_transaction!(id, load: [:cost_invoices, :sales_invoices], scope: scope)
+
+    undo =
+      JS.push("relink-match",
+        value: %{
+          id: id,
+          cost: Enum.map(transaction.cost_invoices, & &1.id),
+          sales: Enum.map(transaction.sales_invoices, & &1.id)
+        }
+      )
+
+    case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
+      {:ok, _transaction} ->
+        LiveToast.send_toast(
+          :info,
+          gettext("Unlinked. The transaction waits for its invoice again."),
+          duration: 10_000,
+          action: fn assigns ->
+            assigns = assign(assigns, :undo, undo)
+
+            ~H"""
+            <Toast.undo_action on_click={@undo} />
+            """
+          end
+        )
+
+        {:noreply, refetch_invoicing_entries(socket)}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to unlink the invoices"))}
+    end
+  end
+
+  def handle_event("relink-match", %{"id" => id, "cost" => cost, "sales" => sales}, socket) do
+    scope = socket.assigns.ash_scope
+    invoices = Enum.map(cost, &{:cost, &1}) ++ Enum.map(sales, &{:sales, &1})
+
+    # Something was linked meanwhile: the unlinking is no longer the last word.
+    with %{cost_invoices: [], sales_invoices: []} <-
+           Finances.get_transaction!(id, load: [:cost_invoices, :sales_invoices], scope: scope),
+         {:ok, _invoices} <- Invoicing.connect_transaction_to_invoices(id, invoices, scope) do
+      {:noreply, refetch_invoicing_entries(socket)}
+    else
+      %Transaction{} ->
+        {:noreply, refetch_invoicing_entries(socket)}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
+    end
   end
 
   # A group, or an invoice with its documents, opens and closes on the server: its rows exist only
