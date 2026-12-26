@@ -96,7 +96,13 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigest do
 
     read :read_for_delivery do
       description "Load a digest with all data required for email delivery."
-      prepare build(load: [:organization, :cost_invoices])
+
+      prepare build(
+                load: [
+                  :cost_invoices,
+                  organization: [:ksef_invoice_emails?, :welcome_period_ends_at]
+                ]
+              )
     end
 
     create :create_digest do
