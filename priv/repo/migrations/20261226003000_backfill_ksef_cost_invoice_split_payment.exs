@@ -1,20 +1,14 @@
 defmodule Firmowid.Repo.Migrations.BackfillKsefCostInvoiceSplitPayment do
   @moduledoc """
-  Queues `Firmowid.Ksef.Workers.BackfillCostInvoiceSplitPaymentWorker`, which reads whether KSeF cost
-  invoices imported so far require split payment. The job waits five minutes, so that only the
-  deployed release, which knows the worker, runs it. A database without such invoices gets no job.
+  Used to enqueue the one-off job that filled, from the stored invoice XML, the split payment mark,
+  what was paid before the issue and the factor's account of KSeF cost invoices imported before
+  those columns existed. The job ran in production on 2026-12-26 and its worker is removed, so the
+  migration now does nothing: enqueuing would leave a job no worker can run.
   """
 
   use Ecto.Migration
 
-  def up do
-    execute("""
-    INSERT INTO oban.oban_jobs (state, queue, worker, args, max_attempts, scheduled_at)
-    SELECT 'scheduled', 'cost_invoices', 'Firmowid.Ksef.Workers.BackfillCostInvoiceSplitPaymentWorker',
-      '{}', 3, now() + interval '5 minutes'
-    WHERE EXISTS (SELECT 1 FROM cost_invoices WHERE ksef_number IS NOT NULL)
-    """)
-  end
+  def up, do: :ok
 
   def down, do: :ok
 end
