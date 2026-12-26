@@ -1,8 +1,13 @@
 defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
   @moduledoc """
-  Delivers a persisted KSeF invoice digest to all active organization admins.
+  Delivers a persisted KSeF invoice digest to all active organization admins, or to those
+  in `admin_user_ids`.
 
-  The digest is marked as delivered only when every recipient email succeeds.
+  The digest is marked as delivered once any of them got the email, and a new job, committed
+  with that mark, tries only the ones it could not reach. When nobody got it the action fails.
+
+  Resend sends one email per digest and admin within 24 hours, so a retry after it accepted
+  an email whose answer was lost does not send it again.
   """
   use Ash.Resource.Change
 
@@ -11,6 +16,7 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.Digests.Email
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Workers.SendKsefInvoiceDigestWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -69,18 +75,23 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
           invoice_summaries =
             build_invoice_summaries(digest.cost_invoices, hd(admins), digest.organization_id)
 
-          case deliver_to_admins(admins, digest, invoice_summaries) do
-            :ok ->
-              Ash.Changeset.force_change_attribute(changeset, :delivered_at, DateTime.utc_now())
+          failures = deliver_to_admins(admins, digest, invoice_summaries)
 
-            {:error, failures} ->
-              Ash.Changeset.add_error(
-                changeset,
-                InvalidAttribute.exception(
-                  field: :delivered_at,
-                  message: Enum.map_join(failures, "; ", &format_failure/1)
-                )
+          if length(failures) == length(admins) do
+            Ash.Changeset.add_error(
+              changeset,
+              InvalidAttribute.exception(
+                field: :delivered_at,
+                message: Enum.map_join(failures, "; ", &format_failure/1)
               )
+            )
+          else
+            changeset
+            |> Ash.Changeset.force_change_attribute(
+              :delivered_at,
+              digest.delivered_at || DateTime.utc_now()
+            )
+            |> retry_failures(failures)
           end
       end
     end)
@@ -108,22 +119,41 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
   end
 
   defp deliver_to_admins(admins, digest, invoice_summaries) do
-    failures =
-      admins
-      |> Enum.map(fn admin ->
-        case Email.deliver_ksef_invoice_digest(admin, digest.cost_invoices,
-               invoice_summaries: invoice_summaries,
-               # A digest sent without the emails is the last one after the welcome period.
-               welcome_period_ended?: not digest.organization.ksef_invoice_emails?,
-               locale: admin.locale
-             ) do
-          {:ok, _email} -> nil
-          {:error, reason} -> {admin.id, ErrorKind.classify(reason)}
-        end
-      end)
-      |> Enum.reject(&is_nil/1)
+    admins
+    |> Enum.map(fn admin ->
+      case Email.deliver_ksef_invoice_digest(admin, digest.cost_invoices,
+             invoice_summaries: invoice_summaries,
+             # A digest sent without the emails is the last one after the welcome period.
+             welcome_period_ended?: not digest.organization.ksef_invoice_emails?,
+             locale: admin.locale,
+             idempotency_key: "ksef-invoice-digest-#{digest.id}-#{admin.id}"
+           ) do
+        {:ok, _email} -> nil
+        # Resend keeps a key only for an email it accepted: this admin got the digest, and
+        # what it says about transfers has changed since.
+        {:error, {409, %{"name" => "invalid_idempotent_request"}}} -> nil
+        {:error, reason} -> {admin.id, ErrorKind.classify(reason)}
+      end
+    end)
+    |> Enum.reject(&is_nil/1)
+  end
 
-    if failures == [], do: :ok, else: {:error, failures}
+  defp retry_failures(changeset, []), do: changeset
+
+  defp retry_failures(changeset, failures) do
+    Ash.Changeset.after_action(changeset, fn _changeset, digest ->
+      Logger.warning("KSeF digest #{digest.id} did not reach #{Enum.map_join(failures, "; ", &format_failure/1)}")
+
+      %{
+        "digest_id" => digest.id,
+        "organization_id" => digest.organization_id,
+        "admin_user_ids" => Enum.map(failures, fn {admin_id, _reason_kind} -> admin_id end)
+      }
+      |> SendKsefInvoiceDigestWorker.new()
+      |> Firmowid.Oban.insert!(skip_organization_id: true)
+
+      {:ok, digest}
+    end)
   end
 
   defp build_invoice_summaries(invoices, admin, organization_id) do

@@ -6,9 +6,10 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
 
   The email about a digest goes to organizations with `ksef_invoice_emails?`: the
   plans with `:ksef_invoice_emails` and every plan in its first 60 days. The first
-  digest after those 60 days goes out once more, as the last one. Other
-  organizations still get the digest, unsent, so buying a plan later does not
-  email them every invoice received until then.
+  digest after those 60 days goes out once more, as the last one; the worker that
+  sends it knows whether the last one went out already. Other organizations still get
+  the digest, unsent, so buying a plan later does not email them every invoice received
+  until then.
   """
   use Ash.Resource.Actions.Implementation
 
@@ -24,6 +25,10 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
 
   require Ash.Query
   require Logger
+
+  # One email at a time once the emails end: while an earlier one waits, is being sent or is
+  # retried, nobody can tell yet whether the last one went out.
+  @one_per_organization [keys: [:organization_id], period: :infinity, states: :incomplete]
 
   # A digest announces invoices that newly appeared in KSeF. One stored there earlier and imported
   # only now, when a company connects KSeF or an import reaches back into its history, is not news.
@@ -46,15 +51,11 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
     cross_tenant_actor = %SystemActor{org_id: nil, role: :cross_tenant_reader}
 
     created_count =
-      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?, :welcome_period_ends_at]]
+      [actor: cross_tenant_actor, load: [:ksef_invoice_emails?]]
       |> Firmowid.Core.list_organizations!()
       |> filter_organizations(organization_ids)
       |> Enum.reduce(0, fn organization, acc ->
-        case create_digest_for_organization(
-               organization,
-               run_started_at,
-               enqueue_send? and email_digest?(organization)
-             ) do
+        case create_digest_for_organization(organization, run_started_at, enqueue_send?) do
           :created -> acc + 1
           :skipped -> acc
         end
@@ -85,11 +86,11 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
                actor
              ) do
           {:ok, %KsefInvoiceDigest{} = digest} ->
-            maybe_enqueue_send(digest, enqueue_send?, actor)
+            maybe_enqueue_send(digest, enqueue_send?, organization)
             :created
 
           {:ok, %KsefInvoiceDigest{} = digest, _notifications} ->
-            maybe_enqueue_send(digest, enqueue_send?, actor)
+            maybe_enqueue_send(digest, enqueue_send?, organization)
             :created
 
           {:error, error} ->
@@ -111,27 +112,18 @@ defmodule Firmowid.Invoicing.Actions.CreateScheduledKsefInvoiceDigests do
     end
   end
 
-  defp email_digest?(%{ksef_invoice_emails?: true}), do: true
+  defp maybe_enqueue_send(%KsefInvoiceDigest{} = digest, true, organization) do
+    opts = if organization.ksef_invoice_emails?, do: [], else: [unique: @one_per_organization]
 
-  # Without the emails, one digest after the welcome period still goes out to say it was the last.
-  defp email_digest?(organization) do
-    actor = %SystemActor{org_id: organization.id, role: :ksef_digest}
-
-    not (KsefInvoiceDigest
-         |> Ash.Query.filter(delivered_at >= ^organization.welcome_period_ends_at)
-         |> Ash.exists?(tenant: organization.id, actor: actor))
-  end
-
-  defp maybe_enqueue_send(%KsefInvoiceDigest{} = digest, true, actor) do
     %{
       "digest_id" => digest.id,
-      "organization_id" => actor.org_id
+      "organization_id" => organization.id
     }
-    |> SendKsefInvoiceDigestWorker.new()
+    |> SendKsefInvoiceDigestWorker.new(opts)
     |> Oban.insert!(skip_organization_id: true)
   end
 
-  defp maybe_enqueue_send(_digest, false, _actor), do: :ok
+  defp maybe_enqueue_send(_digest, false, _organization), do: :ok
 
   defp create_digest_for_invoices(organization, invoice_ids, actor) do
     KsefInvoiceDigest.create_digest(

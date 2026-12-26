@@ -2,6 +2,7 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
   @moduledoc false
   use Firmowid.DataCase
 
+  import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Swoosh.TestAssertions
 
@@ -335,6 +336,49 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     refute_email_sent()
   end
 
+  test "a digest created while the last email is still waiting to go out does not send another" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    start_welcome_period!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
+    seed_ksef_credential!(organization_id)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-LAST-WAITING")
+      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-NEXT")
+      Oban.drain_queue(queue: :default)
+
+      assert [email] = received_emails()
+      assert email.text_body =~ "To ostatni taki mail"
+
+      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-AFTER")
+      Oban.drain_queue(queue: :default)
+      assert [] == received_emails()
+    end)
+
+    assert length(list_digests(organization_id)) == 3
+  end
+
+  test "a digest that did not reach one admin is retried for that admin only" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    other_admin = admin_fixture(%{organization_id: organization_id})
+    start_welcome_period!(organization_id, DateTime.shift(DateTime.utc_now(), day: -61))
+    seed_ksef_credential!(organization_id)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:ok, 1} = create_free_plan_digest(organization_id, "CI-KSEF-PARTIAL")
+
+      Swoosh.Adapters.Test.fail_next_delivery(:timeout)
+
+      capture_log(fn ->
+        Oban.drain_queue(queue: :default, with_recursion: true, with_scheduled: true)
+      end)
+    end)
+
+    assert Enum.sort(Enum.map(received_emails(), & &1.to)) ==
+             Enum.sort(for user <- [admin, other_admin], do: [{"", to_string(user.email)}])
+  end
+
   test "the Free plan gets the email in its first 60 days" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -400,6 +444,14 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
       auth_type: :token,
       credentials: "token-#{System.unique_integer([:positive])}"
     })
+  end
+
+  defp received_emails do
+    receive do
+      {:email, email} -> [email | received_emails()]
+    after
+      0 -> []
+    end
   end
 
   defp drain_swoosh_email_messages do

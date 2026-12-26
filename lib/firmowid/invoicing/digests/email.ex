@@ -31,6 +31,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
     invoice_summaries = Keyword.get(opts, :invoice_summaries, %{})
     welcome_period_ended? = Keyword.get(opts, :welcome_period_ended?, false)
     lang = recipient_lang(Keyword.get(opts, :locale))
+    idempotency_key = Keyword.get(opts, :idempotency_key)
 
     email =
       Gettext.with_locale(Firmowid.Gettext, lang, fn ->
@@ -40,6 +41,7 @@ defmodule Firmowid.Invoicing.Digests.Email do
         |> subject(digest_subject(length(invoices)))
         |> html_body(html_email(invoices, invoice_summaries, welcome_period_ended?, lang))
         |> text_body(text_email(invoices, invoice_summaries, welcome_period_ended?))
+        |> put_provider_option(:idempotency_key, idempotency_key)
       end)
 
     with {:ok, _metadata} <- Mailer.deliver(email) do
