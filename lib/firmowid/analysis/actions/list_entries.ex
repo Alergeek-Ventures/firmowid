@@ -144,7 +144,7 @@ defmodule Firmowid.Analysis.Actions.ListEntries do
 
   # The same cent allocation as the totals, so per-project sums match the dashboard.
   defp allocation(review, tags) do
-    # The shares are positive and take the entry's sign: a standalone correction can lower income.
+    # The shares are positive and take the entry's sign: a sales document can lower income.
     negative? = review |> signed() |> Decimal.negative?()
 
     review.amount

@@ -135,6 +135,35 @@ defmodule Firmowid.Analysis.AnalysisTest do
     assert Decimal.equal?(march.totals.total_income, Decimal.new("246.00"))
   end
 
+  test "a settlement invoice whose advance exceeds it lowers income by the refund" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    advance =
+      seed_sales_invoice!(organization_id, "ZAL/1/2026", Decimal.new("300"), :advance, skip_invoicing: true)
+
+    settlement =
+      seed_sales_invoice!(organization_id, "ROZ/1/2026", Decimal.new("200"), :settlement, skip_invoicing: true)
+
+    Ash.Seed.seed!(SalesInvoiceSettlementEntry, %{
+      sales_invoice_id: settlement.id,
+      advance_invoice_id: advance.id,
+      organization_id: organization_id,
+      index: 0,
+      kind: :deduction,
+      amount: Decimal.new("369.00"),
+      reason: "Zaliczka nr ZAL/1/2026"
+    })
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    # The advance's 369.00 less the 123.00 owed back is the order's 246.00 gross.
+    assert Decimal.equal?(march.totals.total_income, Decimal.new("246.00"))
+    assert Decimal.equal?(march.totals.total_expenses, Decimal.new("0"))
+  end
+
   defp seed_sales_invoice!(organization_id, invoice_number, unit_price, kind \\ :vat, opts \\ []) do
     attrs = %{
       invoice_number: invoice_number,
