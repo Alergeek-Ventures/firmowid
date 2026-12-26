@@ -160,6 +160,24 @@ from that family.
 - It does not cover text that is not about costs (buying a Firmowid plan) or
   verbatim quotes and titles of external sources.
 
+## Announcing a change of the terms
+
+A recorded decision: announcements of changes to the terms of service and the
+privacy policy are written in the language of benefits and concisely. It covers
+the inbox item, the summary of changes, the acceptance page and the page of a
+held company (`FirmowidWeb.Terms`, `FirmowidWeb.Inbox.Utilities.Queue.Settings`),
+not the clauses themselves, which stay precise.
+
+- Where the change is described, the first sentence says what the reader gains.
+  Check the benefit at its official source and claim only what the feature gives.
+- Then the fact the change is about, plainly: what data goes where.
+- One or two sentences per place; the sentence does not repeat the title.
+- A deadline is a date, not a threat: do not write "accept to keep using
+  Firmowid". What happens without acceptance is stated once, as a fact, beside
+  the decision.
+- Compare every sentence with the clause it announces: it may be shorter, never
+  untrue or vaguer.
+
 ## Translation review
 
 Scale the review with what a wrong translation costs, the same test as

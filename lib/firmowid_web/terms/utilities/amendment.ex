@@ -5,8 +5,10 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
   version its changes replace `current/0`, and those of the version before move to
   `previous/0`, for an owner who has not accepted that one either.
 
-  The sentence of the inbox item is written by hand apart from these, in `terms_context/1` of
-  `FirmowidWeb.Inbox.Utilities.Queue.Settings`: change it with each version too.
+  Three more texts are written by hand and name the change: the title and the sentence of the
+  inbox item in `FirmowidWeb.Inbox.Utilities.Queue.Settings`, and the heading of the amendment's
+  page. Change them with each version too. How to word an announcement is in the user-facing-text
+  skill, "Announcing a change of the terms".
   """
 
   use Gettext, backend: Firmowid.Gettext
@@ -26,17 +28,17 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
   defp current do
     [
       %{
-        title: gettext("Checking an account before you pay"),
+        title: gettext("Check a supplier's account before you pay"),
         body:
           gettext(
-            "When you check an account in Firmowid before paying, we will ask the VAT white list about it. The list will then also receive that account's number."
+            "In transactions above PLN 15,000, a transfer to an account on the VAT white list lowers the risk that you answer for the supplier's unpaid VAT. To check it, we will pass that account's number to the register."
           )
       },
       %{
-        title: gettext("AI tools without an account"),
+        title: gettext("Questions in an AI app without a Firmowid account"),
         body:
           gettext(
-            "Once they are available, anyone will be able to ask Firmowid through an AI app without signing up, and we will not store what they ask."
+            "Once we turn it on, you will be able to check a company by its NIP this way, for example. We will not store the content of questions and answers."
           )
       }
     ]
@@ -52,6 +54,15 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
           )
       }
     ]
+  end
+
+  @doc "What happens without an acceptance, told once beside the decision."
+  @spec without_acceptance() :: String.t()
+  def without_acceptance do
+    gettext(
+      "Without acceptance, the company's access will be paused from %{date} and will return as soon as you accept.",
+      date: effective_date()
+    )
   end
 
   @doc "The day the current version takes effect, as the texts name it: \"14 stycznia 2027\"."
