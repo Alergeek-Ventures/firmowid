@@ -3,7 +3,7 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
   Tells the organization's open pages that something the inbox shows changed: the team's requests,
   trips, contracts and salaries, invoices, pro formas, transfers, expected payments, Stripe payments
   and refunds, the bank, KSeF and Stripe connections, the company's own settings, tax settings, its
-  decision on new terms, counterparties, a work session, where a member works today or an item the
+  decision on new terms, counterparties, a cost invoice file that could not be read, a work session, where a member works today or an item the
   company put aside.
 
   Resources list it in `simple_notifiers`; the kind of change follows from the
@@ -17,11 +17,13 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
   use Ash.Notifier
 
   alias Ash.Notifier.Notification
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Core.Organization
 
   @type kind :: :company | :presence
 
   @company [
+    Blob,
     Firmowid.Core.InboxSnooze,
     Firmowid.Core.Member,
     Organization,
@@ -46,6 +48,15 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
     Firmowid.Timetracker.HoursRecord,
     Firmowid.Timetracker.LeaveRequest
   ]
+  # The changes of a file that bring it into the inbox or take it out; its other ones happen on
+  # every upload and read, whose invoice announces itself.
+  @file_changes [
+    :mark_processing_failed,
+    :mark_processing_pending,
+    :read_again,
+    :discard_unread_cost_file,
+    :cleanup_failed_document_blob
+  ]
   @presence [Firmowid.Timetracker.Session, Firmowid.Timetracker.DayWorkplace]
 
   @kinds Map.new(Enum.map(@company, &{&1, :company}) ++ Enum.map(@presence, &{&1, :presence}))
@@ -63,6 +74,9 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
   @impl true
   @spec notify(Notification.t()) :: :ok
   def notify(%Notification{resource: Organization = resource, data: %{id: id}}), do: announce(resource, id)
+
+  def notify(%Notification{resource: Blob, action: %{name: name}, data: data})
+      when name not in @file_changes or data.processing_target != :cost_invoice, do: :ok
 
   def notify(%Notification{resource: resource, data: %{organization_id: organization_id}})
       when is_binary(organization_id) and is_map_key(@kinds, resource), do: announce(resource, organization_id)

@@ -7,11 +7,15 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
   import FirmowidUI.Components.Link
   import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
-  import FirmowidWeb.Inbox.Components.ItemActions, only: [leave: 2, leave: 3, snooze_menu: 1]
+
+  import FirmowidWeb.Inbox.Components.ItemActions,
+    only: [better_file_button: 1, leave: 2, leave: 3, snooze_menu: 1]
+
   import FirmowidWeb.Invoicing.Components.SellerAccountWarning, only: [seller_account_warning: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.TimeFormatter
+  alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Settings.Components.TaxDifferences
   alias FirmowidWeb.Settings.Utilities.TaxSettings
   alias FirmowidWeb.Terms.Components.Amendment
@@ -136,6 +140,12 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
               >
                 {@item.page.label}
               </.link>
+              <%!-- In the row unless a decision takes its place. --%>
+              <.better_file_button
+                :if={Map.has_key?(@item, :better_file_for) and Queue.primary_decision(@item) != nil}
+                item={@item}
+                variant="outline"
+              />
               <.button
                 :for={decision <- @others}
                 id={"item-#{@item.id}-#{decision.action}"}

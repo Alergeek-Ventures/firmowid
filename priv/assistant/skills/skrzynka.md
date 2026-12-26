@@ -1,12 +1,14 @@
 ---
 name: skrzynka
-description: "Skrzynka: co w niej czeka i dlaczego, sekcje, odkładanie i usuwanie spraw, stare koszty po terminie po imporcie z KSeF i ich pominięcie albo przywrócenie."
+description: "Skrzynka: co w niej czeka i dlaczego, sekcje, odkładanie i usuwanie spraw, stare koszty po terminie po imporcie z KSeF i ich pominięcie albo przywrócenie, pliki kosztów, których nie udało się odczytać."
 sources:
   - lib/firmowid/core/actions/get_company_brief.ex
   - lib/firmowid/core/inbox_snooze.ex
   - lib/firmowid/invoicing/inbox_costs.ex
   - lib/firmowid_web/inbox/utilities/queue.ex
   - lib/firmowid_web/inbox/utilities/queue/books.ex
+  - lib/firmowid_web/inbox/utilities/queue/unread_files.ex
+  - lib/firmowid/blobs/blob/unread_cost_files.ex
   - lib/firmowid_web/inbox/utilities/queue/item.ex
   - lib/firmowid_web/inbox/utilities/company_queue.ex
   - lib/firmowid_web/inbox/components/item_actions.ex
@@ -16,9 +18,9 @@ sources:
 ## Gdzie to jest
 
 - Skrzynka jest na stronie „Skrzynka” (/skrzynka) i zbiera sprawy, które czekają na decyzję.
-- Sekcja „Do naprawy” pokazuje to, co przestało działać, „Dziś i po terminie” to, co pilne, a „Najbliższe dni” to, co ma termin w ciągu tygodnia.
+- Sekcja „Do naprawy” pokazuje to, co przestało działać albo się nie udało, „Dziś i po terminie” to, co pilne, a „Najbliższe dni” to, co ma termin w ciągu tygodnia.
 - Sekcja „Zamknięcie” z nazwą miesiąca zbiera sprawy potrzebne do zamknięcia tego miesiąca, a „Informacje” to, co wystarczy przeczytać.
-- Kliknięcie wiersza otwiera szczegóły sprawy i przycisk „Odłóż”. Nie da się odłożyć spraw, które trzeba naprawić albo ustawić, na przykład zerwanego połączenia z bankiem.
+- Kliknięcie wiersza otwiera szczegóły sprawy i przycisk „Odłóż”. Większości spraw, które trzeba naprawić albo ustawić, na przykład zerwanego połączenia z bankiem, nie da się odłożyć. Plik, którego nie udało się odczytać, można.
 - Koszty i przelewy firmy widzą w skrzynce role „księgowość” i „admin”.
 
 ## Koszty w skrzynce
@@ -30,6 +32,14 @@ sources:
 - Koszt, do którego pasuje przelew, ma w skrzynce osobną sprawę: potwierdzenie tego przelewu.
 - Koszt opłacony poza Firmowidem trzeba pominąć. Faktura znika wtedy ze skrzynki, dostaje status „Pominięta”, wchodzi do kosztów w analizie, a Firmowid nie szuka już do niej przelewu.
 - Pominięcie cofniesz przyciskiem „Cofnij pominięcie” na stronie faktury albo z asystentem. Nieopłacona faktura po terminie wraca wtedy do skrzynki.
+
+## Pliki, których nie udało się odczytać
+
+- Plik wgrany jako koszt, którego Firmowid nie odczytał, czeka w sekcji „Do naprawy” z nazwą i powodem. Dopóki tam jest, kosztu z tego pliku nie ma w Firmowidzie.
+- „Odczytaj ponownie” wysyła ten sam plik do odczytu jeszcze raz. „Dodaj lepszy plik” zastępuje go nowym. Po każdym z nich sprawa znika, a gdy odczyt znów się nie uda, wraca.
+- Po 14 dniach od nieudanego odczytu aplikacja usuwa plik i sprawę.
+- Plik faktury, która jest już w Firmowidzie, nie tworzy sprawy.
+- Lepszy plik wgrany w innym miejscu, na przykład w „Fakturowaniu”, nie usuwa starej sprawy. Wtedy wystarczy „Usuń powiadomienie”.
 
 ## Odkładanie i usuwanie
 
@@ -62,3 +72,6 @@ sources:
 - W obu potwierdzeniach nie pisz o sobie w czasie przeszłym („pominąłem”, „przywróciłam”), tylko bezosobowo: „Pominięto 12 kosztów”, „Przywrócono 12 kosztów”.
 - Prośba o przywrócenie: wywołaj `restore_skipped_costs` z tymi samymi `ref`, a gdy nie ma ich w rozmowie, znajdź je przez `list_inbox_overdue_costs` z `state` równym `skipped`. Ta lista zawiera też faktury pominięte ręcznie albo przez samą aplikację, więc wybierz z niej tylko te, o które chodzi użytkownikowi, na przykład po dniu w `last_changed_on`. Gdy nie wiadomo które, zapytaj.
 - Pojedynczą fakturę spoza tej listy pomija `skip_cost_invoice`.
+- Pytanie o nieodczytane pliki: wywołaj `list_unread_cost_invoice_files` i wymień każdy plik z nazwą, powodem po polsku i tym, co z nim zrobić. Powód podaje `unread_reason`. Samo pytanie nie jest prośbą o ponowny odczyt.
+- Powód „Could not process the file.” oznacza przerwany odczyt: zapytaj, czy odczytać plik ponownie, i dopiero po zgodzie wywołaj `read_cost_invoice_file_again`. Potem wywołaj raz `wait_for_cost_invoice_files` z `id` tego pliku i powiedz, jaka faktura powstała albo że odczyt znów się nie udał.
+- Każdy inny powód dotyczy samego pliku: poproś o wyraźniejsze zdjęcie albo oryginalny PDF. Gdy użytkownik go załączy, wywołaj `add_cost_invoice_from_attachment` z `replaces_file_id` równym `id` starego pliku. Ponowny odczyt tego samego pliku zaproponuj tylko na prośbę.

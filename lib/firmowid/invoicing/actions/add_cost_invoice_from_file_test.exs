@@ -10,9 +10,11 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFileTest do
   import Firmowid.FinancesFixtures
   import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Repo
   alias FirmowidMcp.Router
 
   @pdf "%PDF-1.4 cost invoice from the conversation"
@@ -34,6 +36,7 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFileTest do
     assert tool["inputSchema"]["properties"]["file"]["required"] == ["download_url", "file_id"]
 
     assert Map.keys(tool["inputSchema"]["properties"]["input"]["properties"]) == [
+             "replaces_file_id",
              "transaction_id"
            ]
 
@@ -55,6 +58,45 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFileTest do
              Invoicing.list_cost_invoices!(%{}, load: [:transactions], scope: scope)
 
     assert linked_id == transaction.id
+  end
+
+  test "a better file takes the place of one that could not be read, and its transfer" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    transaction = transfer!(admin)
+    stub_openai_cost_invoice_extraction()
+    Req.Test.stub(:cost_invoice_file, &Plug.Conn.send_resp(&1, 200, @pdf))
+
+    unread =
+      Ash.Seed.seed!(Blob, %{
+        organization_id: organization_id,
+        blob_path: "#{organization_id}/blurred.pdf",
+        blob_checksum: "blurred",
+        original_filename: "blurred.pdf",
+        processing_target: :cost_invoice,
+        processing_state: :failed,
+        processing_metadata: %{
+          "error_code" => "invalid_document",
+          "transaction_id" => transaction.id
+        }
+      })
+
+    assert %{"isError" => false} =
+             call(admin, "tools/call", %{
+               "name" => "add_cost_invoice_from_file",
+               "arguments" => %{
+                 "file" => file("https://1.1.1.1/file_1"),
+                 "input" => %{"replaces_file_id" => unread.id}
+               }
+             })
+
+    scope = InvoiceMatching.matcher_scope(organization_id)
+
+    assert [%{transactions: [%{id: linked_id}]}] =
+             Invoicing.list_cost_invoices!(%{}, load: [:transactions], scope: scope)
+
+    assert linked_id == transaction.id
+    refute Repo.get(Blob, unread.id, skip_organization_id: true)
   end
 
   test "refuses a plain or internal address before reaching it" do

@@ -1033,6 +1033,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("add_cost_invoice_from_attachment"), do: gettext("Add a cost invoice from the file")
 
   defp tool_label("wait_for_cost_invoice_files"), do: gettext("Read the invoice file")
+
+  defp tool_label("list_unread_cost_invoice_files"), do: gettext("Check the files that could not be read")
+
+  defp tool_label("read_cost_invoice_file_again"), do: gettext("Read the invoice file again")
   defp tool_label("list_monthly_salaries"), do: gettext("Search monthly salaries")
   defp tool_label("suggest_transaction_salaries"), do: gettext("Find a matching salary")
   defp tool_label("list_counterparties"), do: gettext("Search counterparties")

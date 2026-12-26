@@ -698,6 +698,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
 
       argument :transaction_id, :uuid, description: "The bank transaction this invoice pays, when the user names one."
 
+      argument :replaces_file_id, :uuid,
+        description:
+          "When this file stands in for one from list_unread_cost_invoice_files, that one's id; it is then deleted."
+
       run Firmowid.Invoicing.Actions.AddCostInvoiceFromFile
     end
 

@@ -35,7 +35,7 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceFile do
 
   @doc """
   Stores the file and starts reading it, or finds the invoice it already is. Takes a `scope` and
-  optionally a `transaction_id`.
+  optionally a `transaction_id` and the id of a file that could not be read and that this one `replaces`.
   """
   @spec add(binary(), String.t(), String.t() | nil, keyword()) ::
           {:ok, {:reading, blob_id :: String.t()} | {:already_added, cost_invoice_id :: String.t()}}
@@ -55,6 +55,7 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceFile do
         path
         |> Blobs.create_or_retry_cost_invoice_blob(content_type, named(file_name, content_type),
           scope: scope,
+          replaces: opts[:replaces],
           processing_metadata: if(transaction_id, do: %{"transaction_id" => transaction_id}, else: %{})
         )
         |> result(transaction_id, fn ->

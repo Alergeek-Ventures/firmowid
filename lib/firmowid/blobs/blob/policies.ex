@@ -87,6 +87,11 @@ defmodule Firmowid.Blobs.Blob.Policies do
                    )
     end
 
+    policy action(:list_unread_cost_files) do
+      description "The roles that read cost invoices see the files that could not be read, as in :read."
+      authorize_if expr(^actor([:member, :role]) in [:invoicing, :accountant])
+    end
+
     # Other system actors: no access
     policy Firmowid.Checks.IsSystemActor do
       forbid_if always()
@@ -110,6 +115,11 @@ defmodule Firmowid.Blobs.Blob.Policies do
     policy action(:mark_processing_pending) do
       description "The roles that add cost invoices have a cost invoice file that failed read again."
       forbid_unless expr(processing_target == :cost_invoice)
+      authorize_if {AtLeastRole, role: :accountant}
+    end
+
+    policy action([:read_again, :discard_unread_cost_file]) do
+      description "The roles that add cost invoices settle the files that could not be read."
       authorize_if {AtLeastRole, role: :accountant}
     end
 

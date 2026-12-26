@@ -2,8 +2,7 @@ defmodule Firmowid.Blobs.Preparations.OcrDocumentsThisMonth do
   @moduledoc """
   Narrows a blob query to the documents sent to OCR in the current billing month:
   a processing target other than `:none`, created this calendar month in
-  Europe/Warsaw. A failed blob is deleted after an hour and does not count; it
-  counts again once it is run again.
+  Europe/Warsaw. A failed blob does not count; it counts again once it is run again.
   """
   use Ash.Resource.Preparation
 

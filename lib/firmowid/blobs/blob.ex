@@ -10,9 +10,12 @@ defmodule Firmowid.Blobs.Blob do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshOban, AshStateMachine],
     notifiers: [Ash.Notifier.PubSub],
-    fragments: [Firmowid.Blobs.Blob.Persistence, Firmowid.Blobs.Blob.Policies]
-
-  use Gettext, backend: Firmowid.Gettext
+    fragments: [
+      Firmowid.Blobs.Blob.Persistence,
+      Firmowid.Blobs.Blob.Policies,
+      Firmowid.Blobs.Blob.UnreadCostFiles
+    ],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias Firmowid.Blobs.Changes.DeleteFromS3
   alias Firmowid.Blobs.Changes.ProcessDocumentBlob
@@ -41,8 +44,10 @@ defmodule Firmowid.Blobs.Blob do
         read_action :read_global
 
         where expr(
-                processing_target != :none and processing_state == :failed and
-                  inserted_at < ago(1, "hour")
+                processing_state == :failed and
+                  ((processing_target == :employment_contract and inserted_at < ago(1, :hour)) or
+                     (processing_target == :cost_invoice and updated_at < ago(14, :day) and
+                        not exists(cost_invoices, true)))
               )
 
         scheduler_cron "0 * * * *"
@@ -100,6 +105,7 @@ defmodule Firmowid.Blobs.Blob do
         from: [:pending, :processing, :succeeded, :failed],
         to: :pending
 
+      transition :read_again, from: :failed, to: :pending
       transition :mark_processing_succeeded, from: [:processing, :succeeded], to: :succeeded
       transition :mark_processing_failed, from: [:processing, :failed], to: :failed
     end
@@ -236,23 +242,7 @@ defmodule Firmowid.Blobs.Blob do
       argument :unreadable_fields, {:array, :string}
       change transition_state(:failed)
 
-      change fn changeset, _context ->
-        metadata =
-          Map.reject(
-            %{
-              error: Ash.Changeset.get_argument(changeset, :error) || "unknown_error",
-              error_code: Ash.Changeset.get_argument(changeset, :error_code) || "processing_failed",
-              error_message:
-                Ash.Changeset.get_argument(changeset, :error_message) ||
-                  gettext_noop("Could not process the file."),
-              cost_invoice_id: Ash.Changeset.get_argument(changeset, :cost_invoice_id),
-              unreadable_fields: Ash.Changeset.get_argument(changeset, :unreadable_fields)
-            },
-            fn {_key, value} -> is_nil(value) end
-          )
-
-        Ash.Changeset.force_change_attribute(changeset, :processing_metadata, metadata)
-      end
+      change Firmowid.Blobs.Changes.StoreFailure
     end
 
     update :process_document_blob do
@@ -291,7 +281,7 @@ defmodule Firmowid.Blobs.Blob do
     end
 
     destroy :cleanup_failed_document_blob do
-      description "Scheduled trigger — deletes failed cost-invoice blobs older than 1 hour."
+      description "Scheduled trigger — deletes a cost invoice file 14 days after it failed, an employee document after an hour."
       require_atomic? false
 
       change DeleteFromS3

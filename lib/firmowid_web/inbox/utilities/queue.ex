@@ -28,18 +28,20 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers
   alias FirmowidWeb.Inbox.Utilities.Queue.Settings
   alias FirmowidWeb.Inbox.Utilities.Queue.Team
+  alias FirmowidWeb.Inbox.Utilities.Queue.UnreadFiles
 
   @sections [:fix, :today, :soon, :month, :info]
   @categories [:sales, :transactions, :payments, :team, :settings]
 
   @doc """
   Items of one layer: the company's (`:company`) or the member's own (`:me`).
-  Connections, settings and the team's requests are for admins; books and suppliers' late invoices
-  are for admins and accountants. Every role can see their own actionable items.
+  Connections, settings and the team's requests are for admins; files that could not be read,
+  books and suppliers' late invoices are for admins and accountants. Every role can see their own actionable items.
   """
   @spec items(:company | :me, Ash.Scope.t(), Organization.t(), Date.t()) :: [Item.t()]
   def items(:company, %{actor: %{member: %{role: :admin}}} = scope, organization, today) do
     Connections.items(scope, today) ++
+      UnreadFiles.items(scope) ++
       Settings.items(scope, organization, today) ++
       Team.company_items(scope, today) ++
       Books.items(scope, today) ++
@@ -47,7 +49,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   end
 
   def items(:company, %{actor: %{member: %{role: :accountant}}} = scope, _organization, today),
-    do: Books.items(scope, today) ++ LateSuppliers.items(scope, today)
+    do: UnreadFiles.items(scope) ++ Books.items(scope, today) ++ LateSuppliers.items(scope, today)
 
   def items(:company, _scope, _organization, _today), do: []
   def items(:me, scope, _organization, today), do: Team.personal_items(scope, today)

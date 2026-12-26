@@ -3,6 +3,7 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Error.Invalid
   alias Firmowid.Blobs.Blob
   alias Firmowid.Degradation
   alias Firmowid.S3Client
@@ -125,6 +126,10 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
     }
   end
 
+  # The file gave data no cost invoice accepts, and reading it again gives the same.
+  defp failure(%Invalid{} = error, %{processing_target: :cost_invoice} = blob),
+    do: %{failure(:invalid_document, blob) | error: inspect(error)}
+
   defp failure(reason, _blob) do
     %{
       error: inspect(reason),
@@ -134,7 +139,7 @@ defmodule Firmowid.Blobs.Changes.ProcessDocumentBlob do
   end
 
   # Data read from the document that its record refuses, such as a date that does not exist.
-  defp unusable_document?(%Ash.Error.Invalid{}), do: true
+  defp unusable_document?(%Invalid{}), do: true
   defp unusable_document?({:invalid_date, _field}), do: true
   defp unusable_document?(_reason), do: false
 

@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   import Phoenix.LiveViewTest
 
   alias Ash.Error.Forbidden
+  alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core.UserRole
   alias Firmowid.Finances.ExpectedTransaction
@@ -502,6 +503,66 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
       do: open_item(view, "overdue-cost-#{invoice.id}")
 
     view |> element("#item-overdue-cost-#{invoice.id}") |> render()
+  end
+
+  test "a cost invoice file that could not be read is read again or replaced from its row", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+
+    seed = fn name, error_code ->
+      Ash.Seed.seed!(Blob, %{
+        organization_id: organization_id,
+        blob_path: "#{organization_id}/#{name}",
+        blob_checksum: name,
+        original_filename: name,
+        processing_target: :cost_invoice,
+        processing_state: :failed,
+        processing_metadata: %{
+          "error_code" => error_code,
+          "error_message" => "Could not process the file."
+        }
+      })
+    end
+
+    blurred = seed.("rozmazany.pdf", "invalid_document")
+    broken_off = seed.("przerwany.pdf", "processing_failed")
+    id = &"unread-file-#{&1.id}-#{DateTime.to_unix(&1.updated_at)}"
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+
+    # What may help is the row's button; the other way waits in the opened row.
+    assert has_element?(view, "#item-#{id.(blurred)}", "rozmazany.pdf")
+    refute has_element?(view, "#item-#{id.(blurred)}-read_file_again")
+    assert has_element?(view, "#item-#{id.(broken_off)}-read_file_again")
+    refute has_element?(view, "#item-#{id.(broken_off)}-better-file")
+    open_item(view, id.(blurred))
+    assert has_element?(view, "#item-#{id.(blurred)}-panel #item-#{id.(blurred)}-read_file_again")
+
+    view |> element("#item-#{id.(blurred)}-better-file") |> render_click()
+
+    file =
+      file_input(view, "#inbox-better-file-form", :better_file, [
+        %{name: "ostry.pdf", content: "a sharper scan", type: "application/pdf"}
+      ])
+
+    view |> element("#inbox-better-file-form") |> render_change(%{"_target" => ["better_file"]})
+    # The picker of another row, opened while the file is being sent, does not move it there.
+    render_hook(view, "choose_better_file", %{"id" => id.(broken_off)})
+    render_upload(file, "ostry.pdf")
+
+    render_hook(view, "decide_item", %{"id" => id.(broken_off), "decision" => "read_file_again"})
+
+    # Both failed again, as no OpenAI answers in tests: each file has one row, the better one in place of the old.
+    names =
+      [actor: admin, tenant: organization_id]
+      |> Blobs.list_unread_cost_files!()
+      |> Enum.map(& &1.original_filename)
+
+    assert Enum.sort(names) == ["ostry.pdf", "przerwany.pdf"]
+    refute has_element?(view, "#inbox-queue", "rozmazany.pdf")
+    assert has_element?(view, "#inbox-queue", "ostry.pdf")
   end
 
   defp open_item(view, id), do: view |> element("#item-#{id}-toggle") |> render_click()
