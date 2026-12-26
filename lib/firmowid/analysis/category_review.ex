@@ -212,10 +212,12 @@ defmodule Firmowid.Analysis.CategoryReview do
   end
 
   # A counterparty merged from two, or known under a brand, has invoices under several names,
-  # which may state no NIP.
+  # which may state no NIP. An invoice without a name joins none of them.
   defp saved_names(entries) do
     for %{counterparty_id: id} = entry when id != nil <- entries,
-        do: {{entry.side, {:saved, id}}, key(entry.name), :written}
+        key = key(entry.name),
+        key != "",
+        do: {{entry.side, {:saved, id}}, key, :written}
   end
 
   # Invoices write a NIP with or without separators and the Polish prefix.

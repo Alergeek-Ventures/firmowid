@@ -22,6 +22,7 @@ defmodule Firmowid.Invoicing.Changes.MergeDuplicate do
   @tax_id_fields ~w(tax_id normalized_tax_id country vat_id_status vat_id_checked_at nip_registers)a
   @other_number_fields ~w(internal_id pesel)a
   @detail_fields ~w(krs regon email phone address description website_domain)a
+  @mail_fields ~w(is_different_mail_address mail_address mail_country)a
 
   @doc "The numbers that identify a counterparty, with the fields that go with them."
   @spec number_fields() :: [atom()]
@@ -39,8 +40,7 @@ defmodule Firmowid.Invoicing.Changes.MergeDuplicate do
       one.type != other.type ->
         {:error, gettext_noop("A company and a private individual cannot be merged.")}
 
-      (company_number?(one) and company_number?(other)) or
-          (one.pesel != nil and other.pesel != nil) ->
+      numbered?(one) and numbered?(other) ->
         {:error, gettext_noop("Both counterparties have their own number, so they are two different clients.")}
 
       true ->
@@ -48,8 +48,9 @@ defmodule Firmowid.Invoicing.Changes.MergeDuplicate do
     end
   end
 
-  # An internal ID names a unit of another firm, so it differs from any NIP.
-  defp company_number?(counterparty), do: counterparty.tax_id != nil or counterparty.internal_id != nil
+  @doc "Whether the counterparty has a number that tells it from any other."
+  @spec numbered?(Counterparty.t()) :: boolean()
+  def numbered?(counterparty), do: Enum.any?([counterparty.tax_id, counterparty.internal_id, counterparty.pesel])
 
   @doc "What the counterparty that stays takes over from the duplicate: its numbers and the details it lacks itself."
   @spec taken_over(Counterparty.t(), Counterparty.t()) :: map()
@@ -62,9 +63,13 @@ defmodule Firmowid.Invoicing.Changes.MergeDuplicate do
           into: %{},
           do: {field, value}
 
-    if duplicate.tax_id,
-      do: Map.merge(details, Map.take(duplicate, @tax_id_fields)),
-      else: details
+    details
+    |> Map.merge(if duplicate.tax_id, do: Map.take(duplicate, @tax_id_fields), else: %{})
+    |> Map.merge(
+      if duplicate.is_different_mail_address and !kept.is_different_mail_address,
+        do: Map.take(duplicate, @mail_fields),
+        else: %{}
+    )
   end
 
   @impl true

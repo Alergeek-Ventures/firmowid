@@ -147,10 +147,10 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   """
   @spec duplicate_pairs([Counterparty.t()]) :: [{Counterparty.t(), Counterparty.t()}]
   def duplicate_pairs(counterparties) do
-    named = Enum.map(counterparties, &{&1, saved_names(&1)})
-
     {numbered, unnumbered} =
-      Enum.split_with(named, fn {counterparty, _names} -> counterparty.tax_id end)
+      counterparties
+      |> Enum.map(&{&1, saved_names(&1)})
+      |> Enum.split_with(fn {counterparty, _names} -> MergeDuplicate.numbered?(counterparty) end)
 
     among_unnumbered =
       for {one, index} <- Enum.with_index(unnumbered),
@@ -159,18 +159,21 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
 
     pairs = for(one <- numbered, other <- unnumbered, do: {one, other}) ++ among_unnumbered
 
-    for {{one, names}, {other, other_names}} <- pairs,
-        Enum.any?(other_names, &same_client_name?(&1, names, one.type)),
-        MergeDuplicate.check(one, other) == :ok,
+    for {{one, _names} = named, {other, _other_names} = other_named} <- pairs,
+        one_client?(named, other_named),
         do: {one, other}
   end
 
-  @doc "Those of the counterparties that `duplicate_pairs/1` pairs with the given one, which is among them."
+  @doc "Those of the counterparties that `duplicate_pairs/1` would pair with the given one."
   @spec duplicates_among(Counterparty.t(), [Counterparty.t()]) :: [Counterparty.t()]
-  def duplicates_among(%{id: id}, counterparties) do
-    for {one, other} <- duplicate_pairs(counterparties), id in [one.id, other.id] do
-      if one.id == id, do: other, else: one
-    end
+  def duplicates_among(counterparty, counterparties) do
+    named = {counterparty, saved_names(counterparty)}
+    Enum.filter(counterparties, &one_client?(named, {&1, saved_names(&1)}))
+  end
+
+  defp one_client?({one, names}, {other, other_names}) do
+    MergeDuplicate.check(one, other) == :ok and
+      Enum.any?(other_names, &same_client_name?(&1, names, one.type))
   end
 
   # People often differ by one letter (Kowalski and Kowalska), and units by a number ("Szkoła nr 5"

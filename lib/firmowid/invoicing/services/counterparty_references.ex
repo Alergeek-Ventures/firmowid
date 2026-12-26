@@ -57,40 +57,29 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
   # between the two would make it its own third party.
   defp move_relations(organization_id, id, kept_id) do
     relations =
-      from(r in CounterpartyThirdParty,
-        as: :relation,
-        where: r.organization_id == ^organization_id
-      )
+      from(r in CounterpartyThirdParty, where: r.organization_id == ^organization_id)
 
     relations
     |> where([r], r.buyer_id in ^[id, kept_id] and r.party_id in ^[id, kept_id])
     |> Repo.delete_all()
 
-    relations
-    |> where([r], r.buyer_id == ^id)
-    |> where(
-      [r],
-      exists(
-        from k in CounterpartyThirdParty,
-          where:
-            k.buyer_id == ^kept_id and k.party_id == parent_as(:relation).party_id and
-              k.role == parent_as(:relation).role
-      )
-    )
-    |> Repo.delete_all()
+    for {end_field, other_field} <- [buyer_id: :party_id, party_id: :buyer_id] do
+      repeated =
+        relations
+        |> where([r], field(r, ^end_field) == ^id)
+        |> join(:inner, [r], k in CounterpartyThirdParty,
+          on:
+            k.organization_id == r.organization_id and field(k, ^end_field) == ^kept_id and
+              field(k, ^other_field) == field(r, ^other_field) and k.role == r.role
+        )
 
-    relations
-    |> where([r], r.party_id == ^id)
-    |> where(
-      [r],
-      exists(
-        from k in CounterpartyThirdParty,
-          where:
-            k.party_id == ^kept_id and k.buyer_id == parent_as(:relation).buyer_id and
-              k.role == parent_as(:relation).role
-      )
-    )
-    |> Repo.delete_all()
+      # The wizard keeps suggesting a party that either of them had by default.
+      default = repeated |> where([r], r.is_default) |> select([_r, k], k.id) |> Repo.all()
+      relations |> where([r], r.id in ^default) |> Repo.update_all(set: [is_default: true])
+
+      dropped = repeated |> select([r], r.id) |> Repo.all()
+      relations |> where([r], r.id in ^dropped) |> Repo.delete_all()
+    end
 
     relations |> where(buyer_id: ^id) |> Repo.update_all(set: [buyer_id: kept_id])
     relations |> where(party_id: ^id) |> Repo.update_all(set: [party_id: kept_id])

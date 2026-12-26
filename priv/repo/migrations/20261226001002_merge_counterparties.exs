@@ -15,7 +15,7 @@ defmodule Firmowid.Repo.Migrations.MergeCounterparties do
             name: "counterparties_merged_into_id_fkey",
             type: :uuid,
             prefix: "public",
-            on_delete: :nilify_all
+            on_delete: :delete_all
           )
     end
 

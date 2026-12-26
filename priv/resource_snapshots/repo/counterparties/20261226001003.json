@@ -358,7 +358,7 @@
           "strategy": "attribute"
         },
         "name": "counterparties_merged_into_id_fkey",
-        "on_delete": "nilify",
+        "on_delete": "delete",
         "on_update": null,
         "primary_key?": true,
         "schema": "public",

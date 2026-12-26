@@ -4,7 +4,9 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
   stays, and deleting an unused one.
 
   A merged duplicate gives its invoices, projects and numbers to the counterparty that stays and is
-  archived with `merged_into` naming it. A merge cannot be undone, so it is never restored.
+  archived with `merged_into` naming it. A merge cannot be undone, so it is never restored. The
+  actions filter on `merged_into_id` as well as validate it, because the caller may have read the
+  counterparty before the merge.
   """
   use Spark.Dsl.Fragment, of: Ash.Resource
   use Gettext, backend: Firmowid.Gettext
@@ -19,6 +21,7 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
       accept []
       require_atomic? false
 
+      change filter(expr(is_nil(merged_into_id)))
       change set_attribute(:archived_at, &Date.utc_today/0)
     end
 
@@ -30,6 +33,7 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
       validate absent(:merged_into_id),
         message: gettext_noop("This counterparty was merged into another one, so it cannot be restored.")
 
+      change filter(expr(is_nil(merged_into_id)))
       change set_attribute(:archived_at, nil)
     end
 
@@ -74,6 +78,8 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
                gettext_noop("A counterparty with invoices or projects cannot be deleted. Archive it or merge it instead.")},
           else: :ok
       end
+
+      change filter(expr(is_nil(merged_into_id)))
 
       change before_action(fn changeset, _context ->
                CounterpartyReferences.clear(changeset.data)

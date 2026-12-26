@@ -36,7 +36,11 @@ defmodule Firmowid.Invoicing.Changes.SaveTypedBuyer do
              Keyword.put(opts, :query, same_buyer(buyer))
            ),
          {:ok, counterparty} <- first_or_create(saved, buyer, opts) do
-      Ash.Changeset.force_change_attribute(changeset, :counterparty_id, counterparty.id)
+      Ash.Changeset.force_change_attribute(
+        changeset,
+        :counterparty_id,
+        Counterparty.current_id(counterparty)
+      )
     else
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
