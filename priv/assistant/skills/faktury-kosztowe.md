@@ -123,6 +123,7 @@ sources:
 - Pytanie o podpięcie przelewu: narzędzie bezpośrednie `connect_cost_invoice_transactions` czeka na zatwierdzenie użytkownika.
 - Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy z `transaction_ids`.
 - Pytanie o odpięcie wszystkich przelewów: asystent nie ma narzędzia do usunięcia wszystkich połączeń naraz.
+- Pytanie, co zapłacić dostawcom: użyj `list_payables`, tytuły przelewów są w wyniku. Po terminie mów „niepotwierdzone”, nie „zaległe”.
 - Pytanie o plik nadal przetwarzany: w skrypcie użyj `list_processing_files` z `processing_target` równym `cost_invoice`.
 - Pytanie o stan pliku: w skrypcie użyj `list_files` z `processing_target` równym `cost_invoice`. Pole `processing_state` mówi, czy plik oczekuje, jest przetwarzany, zakończył przetwarzanie albo nie powiódł się. Połącz plik z fakturą przez `blob_id` faktury.
 - `list_files` pokazuje administratorowi wszystkie pliki organizacji. Członek organizacji widzi w nim własne pliki umów o pracę, więc brak pliku kosztowego na liście nie dowodzi, że plik nie istnieje.

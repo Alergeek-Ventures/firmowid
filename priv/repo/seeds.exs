@@ -8,6 +8,7 @@
 #   seeds/month_m1.exs   — 1 month ago: fully matched revenue, costs, THB, tags
 #   seeds/month_m0.exs   — current month: unmatched transactions, KSeF showcase, 1 matched entry
 #   seeds/timetracker.exs — salaries, time tracking sessions, hours records, leave requests
+#   seeds/transfers.exs  — cost invoices to pay by transfer
 #   seeds/delegations.exs — example business trips and settlement expenses
 #   seeds/voidstack.exs  — VoidStack Labs evil org for authorization testing
 #   seeds/cafe.exs       — Kawiarnia Ziarno: small café with 10 months of unclassified data
@@ -28,6 +29,7 @@ alias Firmowid.Seeds.MonthM2
 alias Firmowid.Seeds.SalaryMatching
 alias Firmowid.Seeds.Taxes
 alias Firmowid.Seeds.Timetracker, as: TimetrackerSeeds
+alias Firmowid.Seeds.Transfers
 alias Firmowid.Seeds.Voidstack
 
 require Ash.Query
@@ -38,7 +40,7 @@ Logger.configure(level: :info)
 seeds_dir = Path.join(__DIR__, "seeds")
 
 for file <-
-      ~w(helpers bytecraft month_m2 month_m1 month_m0 timetracker salary_matching delegations voidstack cafe taxes) do
+      ~w(helpers bytecraft month_m2 month_m1 month_m0 timetracker salary_matching transfers delegations voidstack cafe taxes) do
   Code.require_file("#{file}.exs", seeds_dir)
 end
 
@@ -61,6 +63,7 @@ else
   # — Timetracker: employment contracts, salaries, sessions, hours records —
   TimetrackerSeeds.seed!(ctx)
   SalaryMatching.seed!(ctx)
+  Transfers.seed!(ctx)
 
   # — Example delegations for the primary employee —
   Delegations.seed!(ctx)

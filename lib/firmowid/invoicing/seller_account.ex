@@ -37,8 +37,8 @@ defmodule Firmowid.Invoicing.SellerAccount do
 
   Only a valid NIP identifies the seller, so an invoice without one, without an account or
   without an issue date has no change, and neither does the seller's first invoice with an
-  account. Needs `effective_seller_nip` and `effective_account_number` loaded, and reads the
-  history of all the sellers in one query.
+  account, unless a correction gives it another one. Needs `effective_seller_nip` and
+  `effective_account_number` loaded, and reads the history of all the sellers in one query.
   """
   @spec changes([CostInvoice.t()], Scope.t()) :: %{Ash.UUID.t() => change()}
   def changes(invoices, scope) do
@@ -53,7 +53,7 @@ defmodule Firmowid.Invoicing.SellerAccount do
     for {invoice, nip, account} <- compared,
         earlier =
           Enum.filter(history[nip] || [], &Date.before?(&1.issue_date, invoice.issue_date)),
-        change = change(invoice, account, earlier),
+        change = change(invoice, account, earlier) || corrected_account(invoice, account, earlier),
         into: %{},
         do: {invoice.id, change}
   end
@@ -74,6 +74,15 @@ defmodule Firmowid.Invoicing.SellerAccount do
         end
     end
   end
+
+  # A correction may give another account than the invoice it corrects. With no earlier invoice of the
+  # seller, that invoice is the only one to compare with.
+  defp corrected_account(invoice, account, []) do
+    if AccountNumber.key(invoice.account_number) not in [nil, account],
+      do: change_from(invoice, account, nil)
+  end
+
+  defp corrected_account(_invoice, _account, _earlier), do: nil
 
   defp change_from(nil, _account, _unpaid_since), do: nil
 

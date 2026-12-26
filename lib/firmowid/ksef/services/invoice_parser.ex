@@ -37,7 +37,8 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
         sale_period_end: tns_xpath(~x"/Faktura/Fa/OkresFa/P_6_Do/text()"os),
         advance_payments: [
           tns_xpath(~x"/Faktura/Fa/ZaliczkaCzesciowa"l),
-          payment_date: tns_xpath(~x"./P_6Z/text()"os)
+          payment_date: tns_xpath(~x"./P_6Z/text()"os),
+          amount: tns_xpath(~x"./P_15Z/text()"s)
         ],
         invoice_identifier: tns_xpath(~x"/Faktura/Fa/P_2/text()"s),
         total_amount: tns_xpath(~x"/Faktura/Fa/P_15/text()"s),
@@ -61,9 +62,18 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
         ],
         due_date: tns_xpath(~x"/Faktura/Fa/Platnosc/TerminPlatnosci/Termin/text()"os),
         payment_method: tns_xpath(~x"/Faktura/Fa/Platnosc/FormaPlatnosci/text()"os),
+        split_payment: tns_xpath(~x"/Faktura/Fa/Adnotacje/P_18A/text()"os),
         # Platnosc may list several accounts: read the first one, its number with its SWIFT code.
         account_number: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy[1]/NrRB/text()"os),
         account_swift: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy[1]/SWIFT/text()"os),
+        factor_account_number: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowyFaktora[1]/NrRB/text()"os),
+        factor_account_swift: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowyFaktora[1]/SWIFT/text()"os),
+        paid_mark: tns_xpath(~x"/Faktura/Fa/Platnosc/Zaplacono/text()"os),
+        paid_in_parts_mark: tns_xpath(~x"/Faktura/Fa/Platnosc/ZnacznikZaplatyCzesciowej/text()"os),
+        paid_parts: [
+          tns_xpath(~x"/Faktura/Fa/Platnosc/ZaplataCzesciowa"l),
+          amount: tns_xpath(~x"./KwotaZaplatyCzesciowej/text()"s)
+        ],
         items_list: [
           tns_xpath(~x"/Faktura/Fa/FaWiersz"l),
           name: tns_xpath(~x"./P_7/text()"os),
@@ -90,6 +100,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
       |> Map.update!(:total_amount, &parse_decimal/1)
       |> Map.update!(:invoice_type, &parse_invoice_type/1)
       |> Map.update!(:payment_method, &parse_payment_method/1)
+      |> Map.update!(:split_payment, &parse_choice/1)
 
     attrs =
       attrs
@@ -97,6 +108,8 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
       |> put_due_date()
       |> put_vat_amount()
       |> put_amount()
+      |> put_paid_before_issue()
+      |> put_payee_account()
       |> put_order_items()
 
     {:ok, attrs}
@@ -123,7 +136,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
 
   defp put_sale_date(attrs), do: drop_sale_date_sources(attrs)
 
-  defp drop_sale_date_sources(attrs), do: Map.drop(attrs, [:sale_date_lines, :sale_period_end, :advance_payments])
+  defp drop_sale_date_sources(attrs), do: Map.drop(attrs, [:sale_date_lines, :sale_period_end])
 
   defp sale_date_from_document(attrs) do
     line_dates =
@@ -195,6 +208,60 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
     |> Map.put(:amount, Money.new!(currency, amount_due))
   end
 
+  # What the seller says was paid before the invoice was issued. Zaplacono is 1 when that is all of it;
+  # otherwise ZnacznikZaplatyCzesciowej is 2 for all of it in parts and 1 for a part, whose amounts are
+  # in ZaplataCzesciowa. No mark says that nothing was, unless the invoice documents advances received
+  # (ZaliczkaCzesciowa), which are a part of P_15. These elements and RachunekBankowyFaktora are in the
+  # FA(3) schema (lib/firmowid/ksef/fixtures/fa3/schemat.xsd); table 52 describes Platnosc in
+  # https://ksef.podatki.gov.pl/media/nuclnu0w/broszura-informacyjna-dotyczaca-struktury-logicznej-fa-3.pdf
+  defp put_paid_before_issue(attrs) do
+    paid =
+      cond do
+        attrs.paid_mark == "1" or attrs.paid_in_parts_mark == "2" ->
+          Money.to_decimal(attrs.amount)
+
+        attrs.paid_in_parts_mark == "1" ->
+          sum_amounts(attrs.paid_parts)
+
+        attrs.advance_payments != [] ->
+          sum_amounts(attrs.advance_payments)
+
+        # The day an advance invoice states is that of the payment it documents.
+        attrs.invoice_type == :zal and Date.before?(attrs.sale_date, attrs.issue_date) ->
+          Money.to_decimal(attrs.amount)
+
+        true ->
+          Decimal.new(0)
+      end
+
+    attrs
+    |> Map.drop([:paid_mark, :paid_in_parts_mark, :paid_parts, :advance_payments])
+    |> Map.put(:paid_before_issue, paid)
+  end
+
+  # An invoice the seller sold to a factor is paid to the factor's account, also when it states both.
+  defp put_payee_account(%{factor_account_number: factor} = attrs) do
+    payee =
+      cond do
+        factor ->
+          %{
+            account_number: factor,
+            account_swift: attrs.factor_account_swift,
+            account_is_factors: true
+          }
+
+        attrs.account_number ->
+          %{account_is_factors: false}
+
+        true ->
+          %{account_is_factors: nil}
+      end
+
+    attrs
+    |> Map.drop([:factor_account_number, :factor_account_swift])
+    |> Map.merge(payee)
+  end
+
   # An advance invoice lists what was ordered in Zamowienie and has no invoice rows.
   defp put_order_items(%{items_list: [], order_items: order_items} = attrs),
     do: attrs |> Map.delete(:order_items) |> Map.put(:items_list, order_items)
@@ -227,6 +294,11 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
   defp parse_payment_method(code) do
     raise ArgumentError, "Unknown FA(3) payment method code: #{inspect(code)}"
   end
+
+  # The schema's TWybor1_2: 1 is yes and 2 is no.
+  defp parse_choice(nil), do: nil
+  defp parse_choice("1"), do: true
+  defp parse_choice("2"), do: false
 
   defp trim_fields(map) do
     Map.new(map, fn

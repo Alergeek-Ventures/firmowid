@@ -27,6 +27,12 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   - VAT amount should be the document's total Polish VAT in PLN ("Kwota VAT", "Podatek VAT"); a foreign-currency
     invoice states it converted to PLN. Use 0 when the document charges no Polish VAT (exempt, reverse charge,
     a foreign seller) and leave it out when the VAT cannot be read
+  - account_number is the account to pay to; when the document says to pay a factoring company, it is that company's
+    and account_is_factors is true, otherwise false
+  - paid is true when the document says that it is already paid in full ("Zapłacono", "Paid", a receipt for a card or
+    cash payment), and false when it says nothing about it
+  - split_payment is true when the document says "mechanizm podzielonej płatności" (or "split payment",
+    "MPP") as a rule for paying it, and false when it says nothing about it
   - If the document is not an invoice, receipt, or bill (e.g., it's a contract, report, or unrelated document), set document_type to "invalid"
   """
 
@@ -34,7 +40,8 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   An earlier reading of this cost invoice, receipt, or bill gave values that fail their checksum.
   Read the requested values again, character by character, exactly as printed.
 
-  - account_number: the seller's bank account to pay to. A Polish account has 26 digits, often
+  - account_number: the bank account to pay to: a factoring company's when the document says to pay one,
+    otherwise the seller's. A Polish account has 26 digits, often
     written with the PL prefix and in groups of four
   - seller_nip: the seller's tax identifier ("Sprzedawca"), never the buyer's ("Nabywca")
   - Return null for a value the document does not print
@@ -56,6 +63,9 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
       currency: %{type: ["string", "null"]},
       invoice_identifier: %{type: ["string", "null"]},
       account_number: %{type: ["string", "null"]},
+      account_is_factors: %{type: ["boolean", "null"]},
+      split_payment: %{type: ["boolean", "null"]},
+      paid: %{type: ["boolean", "null"]},
       items_list: %{
         type: ["array", "null"],
         items: %{
@@ -72,7 +82,9 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
     },
     required: ~w(
       document_type sale_date issue_date due_date seller seller_nip seller_address ksef_number
-      total_amount vat_amount currency invoice_identifier account_number items_list
+      total_amount vat_amount currency invoice_identifier account_number account_is_factors
+      split_payment paid
+      items_list
     ),
     additionalProperties: false
   }
@@ -216,7 +228,13 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
       |> Map.delete("document_type")
       |> Map.delete("total_amount")
       |> Map.delete("currency")
+      |> Map.delete("paid")
       |> Map.put("amount", extracted_amount(extracted_metadata))
+      |> Map.put(
+        "account_is_factors",
+        extracted_metadata["account_number"] && extracted_metadata["account_is_factors"]
+      )
+      |> Map.put("paid_before_issue", paid_before_issue(extracted_metadata))
       |> Map.put("organization_id", blob.organization_id)
       |> Map.put("blob_id", blob.id)
 
@@ -256,6 +274,11 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   defp extracted_amount(%{"currency" => currency, "total_amount" => total_amount}) do
     Money.new!(currency, total_amount |> decimal_amount() |> Decimal.negate())
   end
+
+  defp paid_before_issue(%{"paid" => true, "total_amount" => total_amount}), do: decimal_amount(total_amount)
+
+  defp paid_before_issue(%{"paid" => false}), do: Decimal.new(0)
+  defp paid_before_issue(_not_read), do: nil
 
   defp decimal_amount(%Decimal{} = amount), do: amount
   defp decimal_amount(amount) when is_float(amount), do: Decimal.from_float(amount)

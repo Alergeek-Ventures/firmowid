@@ -24,6 +24,7 @@ defmodule Firmowid.AiTools do
     :list_projects,
     :list_sales_invoices,
     :list_cost_invoices,
+    :list_payables,
     :get_sales_invoice,
     :get_cost_invoice,
     :preview_sales_invoice,

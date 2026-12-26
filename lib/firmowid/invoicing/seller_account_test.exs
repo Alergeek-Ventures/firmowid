@@ -77,6 +77,32 @@ defmodule Firmowid.Invoicing.SellerAccountTest do
     assert SellerAccount.changes([next], scope) == %{}
   end
 
+  test "a correction with another account is announced when the seller has no earlier invoice", %{
+    scope: scope
+  } do
+    number = "1234563218-20260110-AAAAAA-01"
+    original = invoice!(scope, ~D[2026-01-10], @known, ksef_number: number)
+
+    correction = [
+      original_invoice_ksef_number: number,
+      ksef_permanent_storage_date: ~U[2026-01-12 10:00:00Z]
+    ]
+
+    invoice!(scope, ~D[2026-01-12], @new, correction)
+
+    original =
+      Ash.load!(original, [:effective_seller_nip, :effective_account_number], scope: scope)
+
+    assert SellerAccount.changes([original], scope) == %{
+             original.id => %{
+               account: @new,
+               previous_account: @known,
+               previous_on: ~D[2026-01-10],
+               unpaid_since: nil
+             }
+           }
+  end
+
   test "each seller is compared with their own invoices only", %{scope: scope} do
     invoice!(scope, ~D[2026-01-10], @known)
     invoice!(scope, ~D[2026-01-10], @new, seller_nip: "5260250274")
