@@ -10,11 +10,11 @@ defmodule Firmowid.Assistant.Actions.Respond do
   alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Assistant.Memory
   alias Firmowid.Assistant.Prompt
-  alias Firmowid.Assistant.Telemetry
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Assistant.Transcript
   alias Firmowid.Core
   alias Firmowid.LLM
+  alias Firmowid.LLM.Telemetry
   alias ReqLLM.Message.ContentPart
 
   @doc "Runs the selected turn and returns its terminal conversation or the stream error."
@@ -71,7 +71,14 @@ defmodule Firmowid.Assistant.Actions.Respond do
         approve_tool_call: fn call, _context -> approve(call, tools, remembers?) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
         approvals: ToolPolicy.approvals(conversation.approvals),
-        req_llm_opts: Telemetry.request_options(conversation, scope) ++ llm_opts,
+        # The per-turn attribution (user, organization, conversation, trace) is a telemetry
+        # concern of this action, on top of the model and options `assistant_choice/1` picks.
+        req_llm_opts:
+          Keyword.put(
+            llm_opts,
+            :telemetry,
+            Telemetry.marker(:assistant, Telemetry.assistant_attribution(conversation, scope))
+          ),
         max_iterations: 20
       )
       |> Enum.reduce_while(

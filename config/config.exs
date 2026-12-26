@@ -133,7 +133,13 @@ config :firmowid, Firmowid.LLM,
     basic_assistant: [
       model: "openai/gpt-6-luna",
       fallbacks: ["anthropic/claude-haiku-5.5"]
-    ]
+    ],
+    cost_description: [model: "openai/gpt-6-luna"],
+    counterparty_cleanup: [model: "openai/gpt-6-luna"],
+    counterparty_website: [model: "openai/gpt-6-luna"],
+    history_reconciliation: [model: "openai/gpt-6-luna"],
+    item_suggestions: [model: "openai/gpt-6-luna"],
+    seller_name: [model: "openai/gpt-6-luna"]
   ]
 
 # local mailer uses /mailbox route

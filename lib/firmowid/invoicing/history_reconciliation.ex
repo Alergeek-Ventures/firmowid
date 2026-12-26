@@ -42,19 +42,17 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   Give the reason in one short sentence in Polish.
   """
 
-  @response_format %{
-    type: "json_schema",
-    name: "history_reconciliation",
-    strict: true,
-    schema: %{
-      type: "object",
-      properties: %{
-        candidate: %{type: "integer", description: "The number of the paying transaction, or 0."},
-        reason: %{type: "string"}
+  @schema %{
+    "type" => "object",
+    "properties" => %{
+      "candidate" => %{
+        "type" => "integer",
+        "description" => "The number of the paying transaction, or 0."
       },
-      required: ["candidate", "reason"],
-      additionalProperties: false
-    }
+      "reason" => %{"type" => "string"}
+    },
+    "required" => ["candidate", "reason"],
+    "additionalProperties" => false
   }
 
   @doc """
@@ -148,7 +146,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
           scope
         )
       else
-        case choose(invoice, candidates) do
+        case choose(invoice, candidates, scope.tenant) do
           {transaction, reason} ->
             link(
               invoice,
@@ -197,14 +195,20 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
     |> Enum.take(@candidates)
   end
 
-  defp choose(invoice, candidates) do
-    format =
+  defp choose(invoice, candidates, organization_id) do
+    schema =
       put_in(
-        @response_format.schema.properties.candidate[:enum],
+        @schema["properties"]["candidate"]["enum"],
         Enum.to_list(0..length(candidates))
       )
 
-    case OpenAIStructuredResponse.request!(@instructions, prompt(invoice, candidates), format, []) do
+    case OpenAIStructuredResponse.request!(
+           :history_reconciliation,
+           @instructions,
+           prompt(invoice, candidates),
+           schema,
+           attribution: %{organization_id: organization_id}
+         ) do
       %{"candidate" => 0} ->
         nil
 
