@@ -2,7 +2,7 @@
 title: "Jak połączyć Firmowid z KSeF: krok po kroku"
 description: "Połączenie Firmowida z KSeF Profilem Zaufanym, certyfikatem albo tokenem, ze zrzutem ekranu przy każdym kroku. Trwa kilka minut."
 published: 2026-11-18
-updated: 2026-12-14
+updated: 2026-12-26
 category: faktury-i-ksef
 ---
 
@@ -38,11 +38,15 @@ Na zakładce **Certyfikat KSeF**: wygeneruj w aplikacji KSeF certyfikat o przezn
 
 ![Zakładka „Certyfikat KSeF”](/images/guides/pomoc/ksef-5a-certyfikat.webp)
 
-## Sposób C: token (tylko do 1 stycznia 2027 r.)
+## Sposób C: token
 
-Na zakładce **Token**: wygeneruj w aplikacji KSeF token z uprawnieniami do wystawiania i przeglądania faktur, wklej go i kliknij **Połącz z KSeF**. Firmowid sprawdzi, czy NIP w tokenie zgadza się z NIP-em firmy. Obecne przepisy pozwalają używać tokenów do końca 2026 r., a projekt nowelizacji wydłuża działanie już wydanych tokenów do 30 listopada 2027 r. Firmowid traktuje na razie połączenie tokenem jako ważne do 1 stycznia 2027 r., więc przed tą datą najlepiej przełączyć się na Profil Zaufany albo certyfikat.
+Na zakładce **Token**: wygeneruj w aplikacji KSeF token z uprawnieniami do wystawiania i przeglądania faktur, wklej go i kliknij **Połącz z KSeF**. Firmowid sprawdzi, czy NIP w tokenie zgadza się z NIP-em firmy.
 
-![Zakładka „Token” z ostrzeżeniem o wygaszaniu metody](/images/guides/pomoc/ksef-5b-token.webp)
+Token wygenerowany przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r., a wygenerowany od 1 stycznia do 30 września 2027 r. przez 90 dni ([rozporządzenie z 21 grudnia 2026 r., Dz.U. poz. 1771](https://dziennikustaw.gov.pl/DU/2026/1771)). Datę wygaśnięcia zobaczysz w ustawieniach. Token nie odnawia się sam, więc przełącz się wcześniej na Profil Zaufany albo certyfikat.
+
+Jeśli token powstał między 8 listopada a 31 grudnia 2026 r., zrób to w ciągu 90 dni od jego wygenerowania. [Specyfikacja API KSeF](https://github.com/CIRFMF/ksef-api/blob/main/open-api.json) podaje, że taki token działa tylko tyle, choć rozporządzenie mówi o 30 listopada 2027 r.
+
+![Zakładka „Token” z ostrzeżeniem, że token nie odnawia się sam](/images/guides/pomoc/ksef-5b-token.webp)
 
 ## Krok 5. Sprawdź, czy działa
 
