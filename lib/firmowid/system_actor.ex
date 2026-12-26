@@ -31,8 +31,8 @@ defmodule Firmowid.SystemActor do
     invoices, bank accounts, the organization and the pairs people refused, connect/disconnect
     transaction links, and skip invoices.
 
-  - `:bank_sync` — synchronizes bank data from GoCardless. Can expire requisitions
-    and upsert synced transactions.
+  - `:bank_sync` — synchronizes bank data from GoCardless. Can expire requisitions,
+    read and upsert bank accounts, and upsert synced transactions.
 
   - `:analysis_reader` — performs organization-wide read-only financial analysis
     across invoices and transactions, and lists sessions to split pinned salaries
