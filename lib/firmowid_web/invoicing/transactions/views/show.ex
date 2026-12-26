@@ -232,7 +232,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
         {:noreply, offer_undo(socket, linked)}
 
       {:error, _error} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to unlink the invoices"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not unlink the invoices."))}
     end
   end
 
@@ -522,13 +522,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       assign(socket, :unlinked_invoices, nil)
     else
       LiveToast.send_toast(
-        :info,
+        :success,
         ngettext(
           "Invoice unlinked. You can still undo this if you like.",
           "Invoices unlinked. You can still undo this if you like.",
           length(linked)
         ),
-        duration: 10_000,
         action: fn assigns ->
           ~H"""
           <Toast.undo_action on_click={JS.push("undo_unlink")} />

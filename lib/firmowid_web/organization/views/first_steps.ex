@@ -1469,7 +1469,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
          LiveToast.put_toast(
            socket,
            :error,
-           gettext("An error occurred while connecting the bank account. Try again.")
+           gettext("Could not connect the bank account. Try again.")
          )}
     end
   end

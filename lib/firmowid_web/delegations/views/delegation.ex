@@ -101,7 +101,7 @@ defmodule FirmowidWeb.Delegations.Views.Delegation do
       [{:ok, _delegation}] ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The settlement has been sent for review."))
+         |> put_flash(:success, gettext("The settlement has been sent for review."))
          |> push_navigate(to: ~p"/ustawienia/profil")}
 
       [] ->

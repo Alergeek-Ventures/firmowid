@@ -18,17 +18,17 @@ defmodule FirmowidWeb.Billing.Controllers.CheckoutReturn do
     case Billing.complete_subscription_checkout(session_id, scope: conn.assigns.ash_scope) do
       {:ok, true} ->
         conn
-        |> LiveToast.put_toast(:info, gettext("The plan is on."))
+        |> LiveToast.put_toast(:success, gettext("The plan is on."))
         |> redirect(to: UserAuth.signed_in_path(conn))
 
       {:ok, false} ->
         conn
-        |> LiveToast.put_toast(:info, gettext("Stripe has not confirmed the purchase yet"))
+        |> LiveToast.put_toast(:info, gettext("Stripe has not confirmed the purchase yet."))
         |> redirect(to: Navigation.plan_limit_path())
 
       {:error, _error} ->
         conn
-        |> LiveToast.put_toast(:error, gettext("The purchase was not completed"))
+        |> LiveToast.put_toast(:error, gettext("The purchase was not completed."))
         |> redirect(to: Navigation.plan_limit_path())
     end
   end

@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
       nil ->
         {:halt,
          socket
-         |> LiveToast.put_toast(:notice, gettext("You must log in."))
+         |> LiveToast.put_toast(:info, gettext("You must log in."))
          |> redirect(to: ~p"/zaloguj")}
 
       {%{member: nil}, _organizations} ->

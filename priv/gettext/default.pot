@@ -2584,33 +2584,6 @@ msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "An error occurred while changing the account name."
-msgstr ""
-
-#: lib/firmowid_web/bank_sync/views/create.ex
-#: lib/firmowid_web/onboarding/views/bank.ex
-#: lib/firmowid_web/organization/views/first_steps.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while connecting the bank account. Try again."
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while deleting the account"
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while deleting the bank account."
-msgstr ""
-
-#: lib/firmowid_ui/ksef/connection.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while disconnecting from KSeF."
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
 msgid "An error occurred while disconnecting the Google account."
 msgstr ""
 
@@ -2619,36 +2592,6 @@ msgstr ""
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "An error occurred while generating the KSeF certificate."
-msgstr ""
-
-#: lib/firmowid_web/hours_record/components/upload_form.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while saving the file."
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while sending the file."
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while setting the bank account as the default."
-msgstr ""
-
-#: lib/firmowid_web/settings/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while updating the picture."
-msgstr ""
-
-#: lib/firmowid_web/timetracker/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while updating the session."
-msgstr ""
-
-#: lib/firmowid_web/documents/components/documents_section.ex
-#, elixir-autogen, elixir-format
-msgid "An error occurred while uploading the file."
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_settlement_entries.ex
@@ -2700,16 +2643,6 @@ msgstr ""
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "An unexpected error occurred while sending to KSeF"
-msgstr ""
-
-#: lib/firmowid_web/timetracker/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An unexpected error occurred."
-msgstr ""
-
-#: lib/firmowid_web/timetracker/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "An unexpected error occurred. Try again."
 msgstr ""
 
 #: lib/firmowid_web/analysis/views/dashboard.ex
@@ -3259,7 +3192,7 @@ msgstr ""
 
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
-msgid "Attempting to reconnect"
+msgid "Attempting to reconnect."
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
@@ -3474,7 +3407,7 @@ msgstr ""
 #: lib/firmowid_web/management/views/employee.ex
 #: lib/firmowid_web/management/views/employees.ex
 #, elixir-autogen, elixir-format
-msgid "Bank account number copied"
+msgid "Bank account number copied."
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/navigation.ex
@@ -4406,12 +4339,17 @@ msgid "Changes only on this invoice"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
+#, elixir-autogen, elixir-format
+msgid "Changes saved"
+msgstr ""
+
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/settings/components/invoice_numbering.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Changes saved"
+msgid "Changes saved."
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -6345,7 +6283,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
-msgid "Could not archive the counterparty"
+msgid "Could not archive the counterparty."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -6358,6 +6296,11 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not cancel the business trip."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not change the account name."
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -6379,6 +6322,13 @@ msgstr ""
 #: lib/firmowid_web/settings/controllers/stripe_app.ex
 #, elixir-autogen, elixir-format
 msgid "Could not connect Stripe. Try again."
+msgstr ""
+
+#: lib/firmowid_web/bank_sync/views/create.ex
+#: lib/firmowid_web/onboarding/views/bank.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
+#, elixir-autogen, elixir-format
+msgid "Could not connect the bank account. Try again."
 msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
@@ -6409,6 +6359,16 @@ msgstr ""
 msgid "Could not create the key."
 msgstr ""
 
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not delete the account."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not delete the bank account."
+msgstr ""
+
 #: lib/firmowid_web/management/views/employee.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
@@ -6432,12 +6392,17 @@ msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Could not delete the session"
+msgid "Could not delete the session."
 msgstr ""
 
 #: lib/firmowid/delegations/validations/foreign_currency_settlement_complete.ex
 #, elixir-autogen, elixir-format
 msgid "Could not determine the NBP exchange rate."
+msgstr ""
+
+#: lib/firmowid_ui/ksef/connection.ex
+#, elixir-autogen, elixir-format
+msgid "Could not disconnect from KSeF."
 msgstr ""
 
 #: lib/firmowid/core/user.ex
@@ -6469,7 +6434,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/project.ex
 #, elixir-autogen, elixir-format
-msgid "Could not download the report"
+msgid "Could not download the report."
 msgstr ""
 
 #: lib/firmowid_web/hours_record/components/upload_form.ex
@@ -6560,20 +6525,20 @@ msgstr ""
 msgid "Could not link this transaction to the invoice."
 msgstr ""
 
-#: lib/firmowid_web/management/views/counterparty.ex
-#: lib/firmowid_web/management/views/counterparty_form.ex
-#, elixir-autogen, elixir-format
-msgid "Could not load the counterparty"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "Could not load the counterparty details. Try again."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#: lib/firmowid_web/management/views/counterparty_form.ex
+#, elixir-autogen, elixir-format
+msgid "Could not load the counterparty."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
-msgid "Could not merge the counterparties"
+msgid "Could not merge the counterparties."
 msgstr ""
 
 #: lib/firmowid_web/management/components/leaves_tab.ex
@@ -6620,18 +6585,18 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparties.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
-msgid "Could not restore the counterparty"
+msgid "Could not restore the counterparty."
 msgstr ""
 
 #: lib/firmowid_web/management/views/employees.ex
 #, elixir-autogen, elixir-format
-msgid "Could not restore the employee"
+msgid "Could not restore the employee."
 msgstr ""
 
 #: lib/firmowid_web/management/views/project.ex
 #: lib/firmowid_web/management/views/projects.ex
 #, elixir-autogen, elixir-format
-msgid "Could not restore the project"
+msgid "Could not restore the project."
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
@@ -6664,11 +6629,18 @@ msgstr ""
 msgid "Could not save the business trip order. Check the details and whether it has already been signed."
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/infrastructure/utilities/form_error_reporter.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
 #: lib/firmowid_web/settings/views/index.ex
+#: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not save the changes. Refresh the page and try again."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Could not save the comment."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
@@ -6684,6 +6656,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/projects_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Could not save the decision. The request may already have been reviewed."
+msgstr ""
+
+#: lib/firmowid_web/hours_record/components/upload_form.ex
+#, elixir-autogen, elixir-format
+msgid "Could not save the file."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
@@ -6712,6 +6689,11 @@ msgstr ""
 msgid "Could not send the email. Try again."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Could not send the invoice to KSeF."
+msgstr ""
+
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not send the password reset instructions. Try again."
@@ -6725,6 +6707,11 @@ msgstr ""
 #: lib/firmowid_web/support/components/form.ex
 #, elixir-autogen, elixir-format
 msgid "Could not send your request. Please try again."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not set the default bank account."
 msgstr ""
 
 #: lib/firmowid/ksef/validations/validate_uploaded_certificate.ex
@@ -6754,6 +6741,12 @@ msgstr ""
 msgid "Could not submit the request. Enter a reason (up to 2000 characters). If a request already exists, refresh the page."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/views/show.ex
+#: lib/firmowid_web/invoicing/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not unlink the invoices."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
@@ -6777,6 +6770,11 @@ msgstr ""
 msgid "Could not update categories."
 msgstr ""
 
+#: lib/firmowid_web/settings/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Could not update the picture."
+msgstr ""
+
 #: lib/firmowid_web/management/views/employees.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update the rates: %{error}"
@@ -6784,7 +6782,7 @@ msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Could not update the session"
+msgid "Could not update the session."
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
@@ -6794,6 +6792,7 @@ msgstr ""
 
 #: lib/firmowid_web/hours_record/components/upload_form.ex
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #: lib/firmowid_web/management/views/employee.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
@@ -6801,6 +6800,8 @@ msgid "Could not upload the file"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
+#: lib/firmowid_web/documents/components/documents_section.ex
+#: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not upload the file."
 msgstr ""
@@ -6839,7 +6840,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
-msgid "Counterparty %{name} created"
+msgid "Counterparty %{name} created."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
@@ -8314,7 +8315,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/employee.ex
 #, elixir-autogen, elixir-format
-msgid "Email address copied"
+msgid "Email address copied."
 msgstr ""
 
 #: lib/firmowid_web/auth/controllers/auth_controller.ex
@@ -8768,12 +8769,6 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
-#: lib/firmowid_web/core/toast.ex
-#, elixir-autogen, elixir-format
-msgctxt "toast title"
-msgid "Error"
-msgstr ""
-
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Error monitoring (Sentry)."
@@ -9018,26 +9013,10 @@ msgstr ""
 msgid "Factor"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "Failed to save the comment"
-msgstr ""
-
 #: lib/firmowid/invoicing/services/sales_invoice_email_sender.ex
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Failed to send the email message"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/transactions/views/show.ex
-#: lib/firmowid_web/invoicing/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "Failed to unlink the invoices"
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
-#, elixir-autogen, elixir-format
-msgid "Failed to upload the file"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex
@@ -10263,7 +10242,7 @@ msgstr ""
 
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
-msgid "Hang in there while we get back on track"
+msgid "Hang in there while we get back on track."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
@@ -10653,7 +10632,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
-msgid "Identifier copied"
+msgid "Identifier copied."
 msgstr ""
 
 #: lib/firmowid_web/management/views/projects.ex
@@ -10982,12 +10961,6 @@ msgstr ""
 msgid "Industry: %{industry}."
 msgstr ""
 
-#: lib/firmowid_web/core/toast.ex
-#, elixir-autogen, elixir-format
-msgctxt "toast title"
-msgid "Information"
-msgstr ""
-
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Information"
@@ -11115,6 +11088,7 @@ msgstr ""
 msgid "Invalid currency code"
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #: lib/firmowid_web/management/views/employee.ex
@@ -11296,7 +11270,6 @@ msgid "Invoice matched with a transaction"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/shared_page/not_found.html.heex
-#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice not found"
 msgstr ""
@@ -11306,7 +11279,9 @@ msgstr ""
 msgid "Invoice not found — Firmowid"
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice not found."
 msgstr ""
@@ -11362,6 +11337,7 @@ msgid "Invoice sent to KSeF"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/decisions.ex
+#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice skipped."
 msgstr ""
@@ -11395,6 +11371,7 @@ msgid_plural "Invoices unlinked. You can still undo this if you like."
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice uploaded"
@@ -11501,7 +11478,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
-msgid "Invoices linked to %{name}"
+msgid "Invoices linked to %{name}."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -11981,9 +11958,10 @@ msgstr ""
 msgid "Item %{number}: unit"
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Item is back in the inbox"
+msgid "Item is back in the inbox."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/expense.ex
@@ -11993,12 +11971,12 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Item put aside until %{date}"
+msgid "Item put aside until %{date}."
 msgstr ""
 
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Item removed"
+msgid "Item removed."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -13752,6 +13730,12 @@ msgstr ""
 msgid "Next attempt"
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
+#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Next cost"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Next numbers, at two invoices a month:"
@@ -14584,12 +14568,6 @@ msgstr ""
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing will be switched off."
-msgstr ""
-
-#: lib/firmowid_web/core/toast.ex
-#, elixir-autogen, elixir-format
-msgctxt "toast title"
-msgid "Notice"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -15722,11 +15700,6 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/firmowid_web/auth/controllers/auth_controller.ex
-#, elixir-autogen, elixir-format
-msgid "Password changed successfully"
-msgstr ""
-
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Password set when generating the key"
@@ -15855,7 +15828,9 @@ msgstr ""
 msgid "Payment due: %{date}"
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/inbox/utilities/decisions.ex
+#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Payment matched."
 msgstr ""
@@ -18274,11 +18249,6 @@ msgstr ""
 msgid "Sending to KSeF failed"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
-#, elixir-autogen, elixir-format
-msgid "Sending to KSeF failed."
-msgstr ""
-
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/auth/views/forgot_password.ex
 #: lib/firmowid_web/auth/views/login.ex
@@ -18408,7 +18378,7 @@ msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "Session split off into a new task"
+msgid "Session split off into a new task."
 msgstr ""
 
 #: lib/firmowid_web/hours_record/views/index.html.heex
@@ -19136,7 +19106,7 @@ msgstr ""
 
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
-msgid "Something went wrong!"
+msgid "Something went wrong"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
@@ -19419,7 +19389,7 @@ msgstr ""
 
 #: lib/firmowid_web/billing/controllers/checkout_return.ex
 #, elixir-autogen, elixir-format
-msgid "Stripe has not confirmed the purchase yet"
+msgid "Stripe has not confirmed the purchase yet."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -19549,12 +19519,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Subscription:"
-msgstr ""
-
-#: lib/firmowid_web/core/toast.ex
-#, elixir-autogen, elixir-format
-msgctxt "toast title"
-msgid "Success"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -20702,7 +20666,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
-msgid "The business trip has been approved successfully!"
+msgid "The business trip has been approved."
 msgstr ""
 
 #: lib/firmowid_web/management/views/employee.ex
@@ -20902,7 +20866,7 @@ msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "The contract has been signed successfully."
+msgid "The contract has been signed."
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -20977,7 +20941,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
-msgid "The counterparties were merged"
+msgid "The counterparties were merged."
 msgstr ""
 
 #: lib/firmowid/invoicing/counterparty_third_party.ex
@@ -21019,7 +20983,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
-msgid "The counterparty was deleted"
+msgid "The counterparty was deleted."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -21182,6 +21146,7 @@ msgstr ""
 msgid "The fields already hold the values from the transfers, confirm to save them."
 msgstr ""
 
+#: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "The file %{filename} does not contain the required data. Make sure you are uploading an invoice, receipt or bill."
@@ -21228,6 +21193,11 @@ msgstr ""
 msgid "The file has been sent."
 msgstr ""
 
+#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
+#, elixir-autogen, elixir-format
+msgid "The file has been uploaded."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -21266,12 +21236,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
-msgid "The file was added to the processing queue again"
-msgstr ""
-
-#: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
-#, elixir-autogen, elixir-format
-msgid "The file was uploaded successfully."
+msgid "The file was added to the processing queue again."
 msgstr ""
 
 #: lib/firmowid_web/documents/components/documents_section.ex
@@ -21279,10 +21244,15 @@ msgstr ""
 msgid "The file was uploaded."
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
 #: lib/firmowid_web/infrastructure/components/upload_badge.ex
 #, elixir-autogen, elixir-format
 msgid "The files are being processed and will be available in Firmowid in a few moments"
+msgstr ""
+
+#: lib/firmowid_web/development/views/toasts.ex
+#: lib/firmowid_web/inbox/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "The files are being processed and will be available in Firmowid in a few moments."
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
@@ -21742,9 +21712,10 @@ msgstr ""
 msgid "The partners' profit shares must add up to 100%."
 msgstr ""
 
+#: lib/firmowid_web/auth/controllers/auth_controller.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
-msgid "The password has been changed successfully."
+msgid "The password has been changed."
 msgstr ""
 
 #: lib/firmowid_web/auth/views/registration.ex
@@ -21931,7 +21902,7 @@ msgstr ""
 
 #: lib/firmowid_web/billing/controllers/checkout_return.ex
 #, elixir-autogen, elixir-format
-msgid "The purchase was not completed"
+msgid "The purchase was not completed."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -22640,7 +22611,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
-msgid "This file is already being processed"
+msgid "This file is already being processed."
 msgstr ""
 
 #: lib/firmowid_web/settings/views/index.ex
@@ -22695,7 +22666,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
-msgid "This invoice is already in the system"
+msgid "This invoice is already in the system."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -23405,10 +23376,14 @@ msgstr ""
 msgid "Transaction amount"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Transaction skipped"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "Transaction skipped."
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/navigation.ex

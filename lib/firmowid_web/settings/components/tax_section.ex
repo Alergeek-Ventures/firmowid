@@ -64,7 +64,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
   def handle_event("save", %{"tax_year" => params}, socket) do
     case AshPhoenix.Form.submit(socket.assigns.form, params: params) do
       {:ok, _tax_year} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
         # The inbox counts a missing tax profile, so its badge follows the save.
         send_update(SidebarNav, id: SidebarNav.id(), refresh: true)
         {:noreply, load_year(socket, socket.assigns.year)}

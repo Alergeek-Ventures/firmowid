@@ -40,14 +40,21 @@
   <div class="mx-auto flex size-full flex-1 flex-col">
     <LiveToast.toast_group
       flash={@flash}
-      kinds={[:info, :error, :success, :notice]}
+      kinds={[:info, :error, :success]}
       connected={assigns[:socket] != nil}
       toasts_sync={assigns[:toasts_sync]}
       toast_class_fn={&FirmowidWeb.Core.Toast.toast_class_fn/1}
       group_class_fn={&FirmowidWeb.Core.Toast.group_class_fn/1}
       toast_component_fn={&FirmowidWeb.Core.Toast.toast_content/1}
       connection_notifications={FirmowidWeb.Core.Toast.connection_notifications()}
-    />
+    >
+      <:client_error :let={notice}>
+        <FirmowidWeb.Core.Toast.connection_notice {notice} />
+      </:client_error>
+      <:server_error :let={notice}>
+        <FirmowidWeb.Core.Toast.connection_notice {notice} />
+      </:server_error>
+    </LiveToast.toast_group>
     {@inner_content}
   </div>
 </main>

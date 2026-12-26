@@ -387,11 +387,11 @@ defmodule FirmowidWeb.HoursRecord.Components.UploadForm do
 
       case result do
         {:error, error} ->
-          LiveToast.send_toast(:error, gettext("An error occurred while saving the file."))
+          LiveToast.send_toast(:error, gettext("Could not save the file."))
           {:ok, {:error, error}}
 
         {:ok, hours_record} ->
-          LiveToast.send_toast(:info, gettext("The file has been saved."))
+          LiveToast.send_toast(:success, gettext("The file has been saved."))
           {:ok, {:ok, hours_record}}
       end
     end)

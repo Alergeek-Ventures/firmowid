@@ -246,7 +246,7 @@ defmodule FirmowidUI.Ksef.Connection do
   defp do_handle_event("disconnect_ksef", _params, socket, scope) do
     case Ksef.unauthenticate(scope) do
       {:ok, _} ->
-        LiveToast.send_toast(:info, gettext("Disconnected from KSeF."))
+        LiveToast.send_toast(:success, gettext("Disconnected from KSeF."))
 
         {:noreply,
          socket
@@ -257,7 +257,7 @@ defmodule FirmowidUI.Ksef.Connection do
          |> assign(:ksef_failure, nil)}
 
       {:error, _} ->
-        LiveToast.send_toast(:error, gettext("An error occurred while disconnecting from KSeF."))
+        LiveToast.send_toast(:error, gettext("Could not disconnect from KSeF."))
         {:noreply, socket}
     end
   end

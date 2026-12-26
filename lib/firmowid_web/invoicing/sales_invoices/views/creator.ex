@@ -1114,7 +1114,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       {:ok, invoice} ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The invoice was saved as a draft."))
+         |> put_flash(:success, gettext("The invoice was saved as a draft."))
          |> redirect(to: Navigation.sales_invoice_show_path(invoice))}
 
       {:error, error} ->
@@ -1149,7 +1149,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
            WizardState.issue_pro_forma(draft.id, number, %{should_send_email: should_send_email}, scope: scope) do
       {:noreply,
        socket
-       |> put_flash(:info, gettext("The pro forma was issued."))
+       |> put_flash(:success, gettext("The pro forma was issued."))
        |> push_navigate(to: Navigation.pro_forma_show_path(pro_forma))}
     else
       {:error, :missing_invoice_number} ->

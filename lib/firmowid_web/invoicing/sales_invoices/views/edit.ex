@@ -135,7 +135,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
       is_nil(invoice) ->
         {:ok,
          socket
-         |> put_flash(:error, gettext("Invoice not found"))
+         |> put_flash(:error, gettext("Invoice not found."))
          |> push_navigate(to: Navigation.sales_invoice_creator_path())}
 
       SubmissionInfo.editing_blocked?(invoice, SubmissionInfo.for_invoice(invoice)) ->
@@ -655,7 +655,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
           {:noreply,
            socket
            |> push_event("unsaved-changed", %{value: false})
-           |> put_flash(:info, gettext("The invoice draft was saved."))
+           |> put_flash(:success, gettext("The invoice draft was saved."))
            |> push_navigate(to: Navigation.sales_invoice_show_path(invoice, socket.assigns.return_to))}
 
         {:error, form} ->

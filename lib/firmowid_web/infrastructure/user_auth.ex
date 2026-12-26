@@ -278,7 +278,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
       is_nil(user) ->
         conn
         |> maybe_store_return_to()
-        |> LiveToast.put_toast(:notice, gettext("You must log in."))
+        |> LiveToast.put_toast(:info, gettext("You must log in."))
         |> redirect(to: ~p"/zaloguj")
         |> halt()
 
@@ -344,7 +344,7 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
       nil ->
         conn
         |> maybe_store_return_to()
-        |> LiveToast.put_toast(:notice, gettext("You must log in to access this page."))
+        |> LiveToast.put_toast(:info, gettext("You must log in to access this page."))
         |> redirect(to: ~p"/zaloguj")
         |> halt()
 

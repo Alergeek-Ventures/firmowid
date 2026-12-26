@@ -350,7 +350,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
         updated_with_avatar =
           Ash.load!(updated, [avatar_blob: [:url]], scope: socket.assigns.ash_scope)
 
-        LiveToast.send_toast(:info, gettext("The picture has been updated."))
+        LiveToast.send_toast(:success, gettext("The picture has been updated."))
 
         {:noreply, assign(socket, :current_user, %{current_user | member: updated_with_avatar})}
 
@@ -367,7 +367,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
         updated_with_avatar =
           Ash.load!(updated, @organization_load, scope: socket.assigns.ash_scope)
 
-        LiveToast.send_toast(:info, gettext("The picture has been updated."))
+        LiveToast.send_toast(:success, gettext("The picture has been updated."))
 
         {:noreply,
          socket
@@ -417,7 +417,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
           OcrLimit.toast_refusal(err, entry.client_name)
         else
           Logger.warning("Employment contract upload failed", error_kind: ErrorKind.classify(err))
-          LiveToast.send_toast(:error, gettext("An error occurred while sending the file."))
+          LiveToast.send_toast(:error, gettext("Could not upload the file."))
         end
     end
 
@@ -451,7 +451,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
       {:error, err} ->
         Logger.warning("Avatar upload failed", error_kind: ErrorKind.classify(err))
-        LiveToast.send_toast(:error, gettext("An error occurred while updating the picture."))
+        LiveToast.send_toast(:error, gettext("Could not update the picture."))
         {:noreply, socket}
     end
   end
@@ -494,7 +494,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
          |> push_navigate(to: Navigation.canonical_path(:account))}
 
       {:error, error} ->
-        LiveToast.send_toast(:error, gettext("An error occurred while deleting the account"))
+        LiveToast.send_toast(:error, gettext("Could not delete the account."))
 
         Logger.error("Failed to delete user account",
           error_kind: ErrorKind.classify(error)
@@ -552,7 +552,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   def handle_event("cancel_delegation", %{"id" => id}, socket) do
     case Delegations.cancel_delegation(id, scope: socket.assigns.ash_scope) do
       {:ok, _delegation} ->
-        LiveToast.send_toast(:info, gettext("The business trip has been cancelled."))
+        LiveToast.send_toast(:success, gettext("The business trip has been cancelled."))
         {:noreply, assign_delegations(socket)}
 
       {:error, _error} ->
@@ -564,7 +564,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   def handle_event("delete_delegation", %{"id" => id}, socket) do
     case Delegations.destroy_delegation(id, scope: socket.assigns.ash_scope) do
       :ok ->
-        LiveToast.send_toast(:info, gettext("The business trip has been deleted."))
+        LiveToast.send_toast(:success, gettext("The business trip has been deleted."))
         {:noreply, assign_delegations(socket)}
 
       {:error, _error} ->
@@ -579,14 +579,14 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Finances.destroy_bank_account(bank_account, scope: scope) do
       :ok ->
-        LiveToast.send_toast(:info, gettext("The bank account has been deleted."))
+        LiveToast.send_toast(:success, gettext("The bank account has been deleted."))
 
         {:noreply, assign_bank_accounts(socket)}
 
       {:error, _} ->
         LiveToast.send_toast(
           :error,
-          gettext("An error occurred while deleting the bank account.")
+          gettext("Could not delete the bank account.")
         )
 
         {:noreply, socket}
@@ -605,7 +605,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
       {:error, _} ->
         LiveToast.send_toast(
           :error,
-          gettext("An error occurred while setting the bank account as the default.")
+          gettext("Could not set the default bank account.")
         )
 
         {:noreply, socket}
@@ -629,7 +629,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
         # The details are edited in place, so nothing else confirms the save. The sidebar
         # counts a contradiction with the registers, which the VAT payer setting decides.
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
         send_update(SidebarNav, id: SidebarNav.id(), refresh: true)
 
         {:noreply,
@@ -668,7 +668,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Core.set_organization_payment_reminders(organization, enabled == "true", scope: scope) do
       {:ok, updated} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
 
         {:noreply,
          assign(socket, :current_org, %{
@@ -692,7 +692,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Core.set_organization_ksef_invoice_emails(organization, enabled == "true", scope: scope) do
       {:ok, updated} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
 
         {:noreply,
          assign(socket, :current_org, %{
@@ -716,7 +716,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Core.set_user_guidance_emails(user, enabled == "true", scope: scope) do
       {:ok, updated} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
 
         {:noreply,
          assign(socket, :current_user, %{
@@ -740,7 +740,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Core.update_organization_invoice_branding(organization, hide == "true", scope: scope) do
       {:ok, updated} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
 
         {:noreply,
          assign(socket, :current_org, %{
@@ -862,7 +862,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Finances.create_manual_bank_account(attrs, scope: scope) do
       {:ok, _} ->
-        LiveToast.send_toast(:info, gettext("The account has been added."))
+        LiveToast.send_toast(:success, gettext("The account has been added."))
 
         {:noreply, assign_bank_accounts(socket)}
 
@@ -941,7 +941,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
       {:ok, _user} ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The password has been changed successfully."))
+         |> put_flash(:success, gettext("The password has been changed."))
          |> push_navigate(to: Navigation.canonical_path(:account))}
 
       {:error, form} ->
@@ -958,7 +958,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
     case Core.unlink_google_account(user, scope: socket.assigns.ash_scope) do
       {:ok, updated_user} ->
-        LiveToast.send_toast(:info, gettext("The Google account has been disconnected."))
+        LiveToast.send_toast(:success, gettext("The Google account has been disconnected."))
         {:noreply, assign(socket, :current_user, updated_user)}
 
       {:error, error} ->
@@ -1126,7 +1126,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
                 )}
              end) do
           {:ok, _contract} ->
-            LiveToast.send_toast(:success, gettext("The contract has been signed successfully."))
+            LiveToast.send_toast(:success, gettext("The contract has been signed."))
 
             current_user =
               Core.get_user!(socket.assigns.current_user.id,
@@ -1191,7 +1191,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   defp rename_bank_account(bank_account, name, scope, socket) do
     case Finances.update_bank_account(bank_account, %{name: name}, scope: scope) do
       {:ok, _} ->
-        LiveToast.send_toast(:info, gettext("The account name has been changed."))
+        LiveToast.send_toast(:success, gettext("The account name has been changed."))
 
         {:noreply,
          socket
@@ -1204,7 +1204,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
       {:error, _} ->
         LiveToast.send_toast(
           :error,
-          gettext("An error occurred while changing the account name.")
+          gettext("Could not change the account name.")
         )
 
         {:noreply, socket}

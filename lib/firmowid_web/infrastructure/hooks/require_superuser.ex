@@ -31,7 +31,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireSuperuser do
   def on_mount(:default, _params, _session, socket) do
     {:halt,
      socket
-     |> LiveToast.put_toast(:notice, gettext("You must log in."))
+     |> LiveToast.put_toast(:info, gettext("You must log in."))
      |> redirect(to: ~p"/zaloguj")}
   end
 

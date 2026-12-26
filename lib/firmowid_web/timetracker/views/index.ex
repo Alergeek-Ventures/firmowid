@@ -456,7 +456,11 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         {:noreply, socket}
 
       {:error, _other} ->
-        LiveToast.send_toast(:error, gettext("An unexpected error occurred."))
+        LiveToast.send_toast(
+          :error,
+          gettext("Could not save the changes. Refresh the page and try again.")
+        )
+
         {:noreply, socket}
     end
   end
@@ -592,7 +596,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         if overlap_error?(error) do
           LiveToast.send_toast(:error, gettext("The session overlaps another session."))
         else
-          LiveToast.send_toast(:error, gettext("An error occurred while updating the session."))
+          LiveToast.send_toast(:error, gettext("Could not update the session."))
         end
 
       %Invalid{errors: errors} ->
@@ -610,7 +614,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         )
 
       _other ->
-        LiveToast.send_toast(:error, gettext("An error occurred while updating the session."))
+        LiveToast.send_toast(:error, gettext("Could not update the session."))
     end
   end
 
@@ -700,8 +704,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
           end)
 
         if run_session_updates(updates, socket) == :ok do
-          LiveToast.send_toast(:success, gettext("Session split off into a new task"),
-            duration: 6000,
+          LiveToast.send_toast(:success, gettext("Session split off into a new task."),
             action: fn assigns ->
               assigns =
                 assign(assigns, :value, %{
@@ -934,7 +937,11 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         {:noreply, assign_sessions(socket)}
 
       {:error, _} ->
-        LiveToast.send_toast(:error, gettext("An unexpected error occurred. Try again."))
+        LiveToast.send_toast(
+          :error,
+          gettext("Could not save the changes. Refresh the page and try again.")
+        )
+
         {:noreply, assign_sessions(socket)}
     end
   end
@@ -967,7 +974,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         {:noreply, assign_sessions(socket)}
 
       {:error, _error} ->
-        LiveToast.send_toast(:error, gettext("Could not delete the session"))
+        LiveToast.send_toast(:error, gettext("Could not delete the session."))
         {:noreply, socket}
     end
   end
@@ -1050,13 +1057,13 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         if overlap_error?(error) do
           LiveToast.send_toast(:error, gettext("The session overlaps another session."))
         else
-          LiveToast.send_toast(:error, gettext("Could not update the session"))
+          LiveToast.send_toast(:error, gettext("Could not update the session."))
         end
 
         {:noreply, socket}
 
       {:error, _} ->
-        LiveToast.send_toast(:error, gettext("Could not update the session"))
+        LiveToast.send_toast(:error, gettext("Could not update the session."))
         {:noreply, socket}
     end
   end

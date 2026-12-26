@@ -181,7 +181,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
            Enum.any?(CostInvoiceUpload.consume(socket, entries), &match?({:ok, %Blob{}}, &1)) do
       LiveToast.send_toast(
         :info,
-        gettext("The files are being processed and will be available in Firmowid in a few moments")
+        gettext("The files are being processed and will be available in Firmowid in a few moments.")
       )
     end
 
@@ -450,7 +450,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         case Decisions.take(decision, socket.assigns.ash_scope) do
           {:put_aside, days, message} ->
             Core.snooze_inbox_item!(id, days, scope: socket.assigns.ash_scope)
-            LiveToast.send_toast(:info, message)
+            LiveToast.send_toast(:success, message)
+            refresh_queue(socket)
+
+          {:done, message} ->
+            LiveToast.send_toast(:success, message)
             refresh_queue(socket)
 
           {:settled, message} ->
@@ -558,31 +562,28 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   @doc """
   Toast after putting an item aside until a day, or after removing it for good
-  without `days` (red and longer, like `removed_toast/2`).
+  without `days`.
   """
   @spec put_aside_toast(String.t(), pos_integer() | nil, Date.t()) :: String.t()
-  def put_aside_toast(id, nil, _today), do: undo_toast(gettext("Item removed"), %{id: id}, :error, 10_000)
+  def put_aside_toast(id, nil, _today), do: undo_toast(gettext("Item removed."), %{id: id})
 
   def put_aside_toast(id, days, today),
     do:
-      undo_toast(gettext("Item put aside until %{date}", date: Queue.short_date(Date.add(today, days), today)), %{id: id})
+      undo_toast(gettext("Item put aside until %{date}.", date: Queue.short_date(Date.add(today, days), today)), %{id: id})
 
   @doc "Toast after bringing back an item that was aside for `days` more."
   @spec restored_toast(String.t(), String.t()) :: String.t()
-  def restored_toast(id, days), do: undo_toast(gettext("Item is back in the inbox"), %{id: id, days: days})
+  def restored_toast(id, days), do: undo_toast(gettext("Item is back in the inbox."), %{id: id, days: days})
 
   @doc """
-  Toast after removing for good an item that was aside for `days` more: red,
-  and it stays longer, as only its undo can bring the item back.
+  Toast after removing for good an item that was aside for `days` more.
   """
   @spec removed_toast(String.t(), String.t()) :: String.t()
-  def removed_toast(id, days), do: undo_toast(gettext("Item removed"), %{id: id, days: days}, :error, 10_000)
+  def removed_toast(id, days), do: undo_toast(gettext("Item removed."), %{id: id, days: days})
 
   # The undo goes back through the page (`undo_item`) and closes the toast.
-  # LiveToast shows a toast for 6 seconds unless told otherwise.
-  defp undo_toast(message, value, kind \\ :info, duration \\ nil) do
-    LiveToast.send_toast(kind, message,
-      duration: duration,
+  defp undo_toast(message, value) do
+    LiveToast.send_toast(:success, message,
       action: fn assigns ->
         assigns = assign(assigns, :value, value)
 

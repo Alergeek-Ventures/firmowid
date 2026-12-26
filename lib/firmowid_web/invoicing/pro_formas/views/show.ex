@@ -345,7 +345,7 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Views.Show do
       :ok ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The pro forma was deleted."))
+         |> put_flash(:success, gettext("The pro forma was deleted."))
          |> push_navigate(to: socket.assigns.return_to || Navigation.invoices_list_path())}
 
       {:error, error} ->

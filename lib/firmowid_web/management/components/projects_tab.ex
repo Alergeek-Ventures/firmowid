@@ -135,7 +135,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
     with {:ok, record} <- HoursRecord.get(id, scope: scope),
          true <- record.member_id == socket.assigns.member.id,
          {:ok, _record} <- HoursRecord.review_change_request(record, decision, scope: scope) do
-      LiveToast.send_toast(:info, gettext("The request decision has been saved."))
+      LiveToast.send_toast(:success, gettext("The request decision has been saved."))
       {:noreply, assign_hours_records(socket)}
     else
       _error ->

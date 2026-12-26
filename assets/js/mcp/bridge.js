@@ -1,7 +1,7 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
-import { createLiveToastHook } from "live_toast";
+import { LiveToast } from "../hooks/live_toast";
 import tippy from "tippy.js";
 import { UIHooks } from "../ui/hooks";
 import { Timer } from "../hooks/timer";
@@ -131,7 +131,7 @@ function mount(result) {
   root.innerHTML = data.html;
   if (!liveSocket) {
     liveSocket = new LiveSocket(data.socket_url, Socket, {
-      hooks: { ...UIHooks, Timer, Tippy, McpContext, McpFullscreen, LiveToast: createLiveToastHook() },
+      hooks: { ...UIHooks, Timer, Tippy, McpContext, McpFullscreen, LiveToast },
     });
   }
   report();

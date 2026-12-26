@@ -49,7 +49,7 @@ defmodule FirmowidWeb.Management.Views.Project do
   end
 
   def handle_event("pdf-download-error", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Could not download the report"))}
+    {:noreply, put_flash(socket, :error, gettext("Could not download the report."))}
   end
 
   def handle_event("toggle-user", %{"id" => user_id}, socket) do
@@ -108,7 +108,7 @@ defmodule FirmowidWeb.Management.Views.Project do
         {:noreply, socket}
 
       {:error, _error} ->
-        {:noreply, put_flash(socket, :error, gettext("Could not restore the project"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not restore the project."))}
     end
   end
 
@@ -120,7 +120,7 @@ defmodule FirmowidWeb.Management.Views.Project do
       :ok ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The project has been deleted."))
+         |> put_flash(:success, gettext("The project has been deleted."))
          |> push_navigate(to: Navigation.projects_path(:index, %{miesiac: socket.assigns.selected_date}))}
 
       {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _]}} ->

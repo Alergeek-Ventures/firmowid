@@ -294,11 +294,9 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
     |> CounterpartyCategory.confirm(scope: scope)
   end
 
-  # Shown for 10 seconds, like the inbox's removal, so a mistaken click can still be
-  # taken back; its undo comes back through `undo-category`.
+  # A mistaken click can still be taken back; the undo comes back through `undo-category`.
   defp undo_toast(token, message) do
-    LiveToast.send_toast(:info, message,
-      duration: 10_000,
+    LiveToast.send_toast(:success, message,
       action: fn assigns ->
         assigns = assign(assigns, :token, token)
 

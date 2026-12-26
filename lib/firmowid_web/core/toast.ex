@@ -16,17 +16,14 @@ defmodule FirmowidWeb.Core.Toast do
   @doc """
   Generates CSS classes for flash/toast messages based on the assigns.
 
-  Two layouts, as Figma's "Toast" component (General components, Toasty
-  [DESIGN.md]) measures them: a message with an action (Undo) sits on one
-  centred line, 52px tall at least; a message with a title starts at the top,
-  76px tall at least. LiveToast's own close button is hidden: `toast_content/1`
-  renders the one from the design, and only when there is no action.
+  Every toast has one layout: 16px of padding around lines of 20px, with the icon
+  and the close button on the first of them, so a one-line toast is 52px tall.
+  LiveToast's own close button is hidden: `toast_content/1` renders ours.
   """
   def toast_class_fn(assigns) do
     [
       # base classes
-      "group/toast z-100 pointer-events-auto relative w-full min-h-13 items-center gap-3 origin-center overflow-hidden rounded-sm border border-grey-700/10 px-4 py-3 shadow-small col-start-1 col-end-1 row-start-1 row-end-2",
-      "has-[[data-part=title]]:min-h-19 has-[[data-part=title]]:items-start has-[[data-part=title]]:py-4",
+      "group/toast z-100 pointer-events-auto relative w-full items-start gap-3 origin-center overflow-hidden rounded-sm border border-grey-700/10 p-4 shadow-small col-start-1 col-end-1 row-start-1 row-end-2",
       "[&>button:not([data-part])]:hidden",
       # keep compositing stable while live_toast animates transform/opacity
       "will-change-transform backface-hidden",
@@ -34,8 +31,7 @@ defmodule FirmowidWeb.Core.Toast do
       if(assigns[:rest][:hidden] == true, do: "hidden", else: "flex"),
       # override styles per severity
       assigns[:kind] == :success && "bg-moss-200 text-moss-700",
-      assigns[:kind] == :notice && "bg-teal-200 text-teal-800",
-      assigns[:kind] == :info && "bg-grey-100 text-black",
+      assigns[:kind] == :info && "bg-white text-black",
       assigns[:kind] == :error && "!text-brick-700 !bg-brick-200"
     ]
   end
@@ -58,68 +54,64 @@ defmodule FirmowidWeb.Core.Toast do
   end
 
   @doc """
-  Renders toast content: the icon of its kind, an optional title, the message,
-  and either its action or a close button.
+  Renders toast content: the icon of its kind, the message under an optional title,
+  an optional action and the close button.
 
-  LiveToast titles a flash with its capitalised kind, such as "Error", and offers no way to
-  translate it. Toasts sent with `LiveToast.send_toast/3` keep the title they were given.
+  The action stays on the line of a short message and drops under a longer one.
+  LiveToast titles a flash with its capitalised kind, such as "Error": the icon and the colour
+  already say that, so a flash shows only its message, as every other toast.
   An action is offered only when there is something to do with the message, such as
   `undo_action/1` after a step that can be undone.
+
+  A notice placed in a page passes its own `close`, a function like `action`, or `nil` for none.
   """
   @spec toast_content(map()) :: Rendered.t()
   def toast_content(assigns) do
+    flash? = Phoenix.Flash.get(assigns.flash, assigns.kind) != nil
+
     assigns =
       assign(assigns,
-        flash?: Phoenix.Flash.get(assigns.flash, assigns.kind) != nil,
+        flash?: flash?,
+        title: if(flash?, do: nil, else: assigns.title),
+        close: Map.get(assigns, :close, &close_button/1),
         # Info's icon is grey; every other one takes the colour of its text.
-        icon_class: if(assigns.kind == :info, do: "flex shrink-0 text-grey-700", else: "flex shrink-0")
+        icon_class: if(assigns.kind == :info, do: "text-grey-700")
       )
 
     ~H"""
-    <%!-- Next to a title the icon drops 2px to sit on its line. --%>
-    <span class={[@title && "pt-0.5", @icon_class]} aria-hidden="true">
+    <span class={["flex h-5 shrink-0 items-center", @icon_class]} aria-hidden="true">
       <%= if @icon do %>
         {@icon.(assigns)}
       <% else %>
         <.kind_icon kind={@kind} />
       <% end %>
     </span>
-    <div class="flex min-w-0 grow flex-col gap-1">
-      <p :if={@title} data-part="title" class="text-sm font-medium in-data-invoice-screen:leading-4.5">
-        {if @flash?, do: flash_title(@kind), else: @title}
-      </p>
-      <p class="text-sm in-data-invoice-screen:leading-[1.35]">{@body}</p>
-    </div>
-    {@action && @action.(assigns)}
-    <.close_button
-      :if={!@action}
-      on_click={
-        if @flash?,
-          do:
-            JS.dispatch("flash-leave", to: "##{@id}")
-            |> JS.push("lv:clear-flash", value: %{key: @kind}),
-          else: LiveToast.dismiss()
-      }
-    />
+    <span class="flex min-w-0 grow flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span class="flex max-w-full grow flex-col gap-1 text-sm in-data-invoice-screen:leading-5">
+        <span :if={@title} data-part="title" class="font-medium">{@title}</span>
+        <span data-part="body" class="wrap-break-word">{@body}</span>
+      </span>
+      {@action && @action.(assigns)}
+    </span>
+    {@close && @close.(assigns)}
     """
   end
 
-  @doc """
-  The cross that closes a toast. `toast_content/1` renders it when there is no
-  action; a toast that stays long renders it after its action.
-  """
-  attr :on_click, JS, required: true, doc: "`LiveToast.dismiss()`, unless the toast is a flash"
-
-  @spec close_button(map()) :: Rendered.t()
-  def close_button(assigns) do
+  defp close_button(assigns) do
     ~H"""
     <.button
       type="button"
       variant="unstyled"
       data-part="close"
       aria-label={gettext("Close")}
-      phx-click={@on_click}
-      class="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm"
+      phx-click={
+        if @flash?,
+          do:
+            JS.dispatch("flash-leave", to: "##{@id}")
+            |> JS.push("lv:clear-flash", value: %{key: @kind}),
+          else: LiveToast.dismiss()
+      }
+      class="relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm after:absolute after:-inset-3 after:content-['']"
     >
       <Lucideicons.x class="size-4" aria-hidden="true" />
     </.button>
@@ -128,7 +120,7 @@ defmodule FirmowidWeb.Core.Toast do
 
   @doc """
   The action of a toast after a step that can be undone: "Undo" with the return
-  arrow. Toasts of other steps have no action.
+  arrow.
   """
   attr :on_click, JS,
     required: true,
@@ -175,7 +167,7 @@ defmodule FirmowidWeb.Core.Toast do
   @spec view_action(map()) :: Rendered.t()
   def view_action(assigns) do
     ~H"""
-    <.link kind="text" size="small" navigate={@navigate} class="shrink-0">
+    <.link kind="text" size="small" navigate={@navigate} data-part="action" class="shrink-0">
       {@label || gettext("View")}<Lucideicons.chevron_right aria-hidden="true" />
     </.link>
     """
@@ -187,7 +179,6 @@ defmodule FirmowidWeb.Core.Toast do
   # 16px grid.
   defp kind_icon(%{kind: :success} = assigns), do: ~H'<Lucideicons.circle_check_big class="size-4" />'
 
-  defp kind_icon(%{kind: :notice} = assigns), do: ~H'<Lucideicons.inbox class="size-4" />'
   defp kind_icon(%{kind: :error} = assigns), do: ~H'<Lucideicons.circle_alert class="size-4" />'
 
   defp kind_icon(assigns) do
@@ -207,13 +198,32 @@ defmodule FirmowidWeb.Core.Toast do
     """
   end
 
-  defp flash_title(:info), do: pgettext("toast title", "Information")
-  defp flash_title(:error), do: pgettext("toast title", "Error")
-  defp flash_title(:success), do: pgettext("toast title", "Success")
-  defp flash_title(:notice), do: pgettext("toast title", "Notice")
+  @doc """
+  A lost-connection notice in the layout of the other toasts, without a close button:
+  it goes when the connection is back. LiveToast puts it inside a paragraph, which is why
+  `toast_content/1` is built of spans.
+  """
+  @spec connection_notice(map()) :: Rendered.t()
+  def connection_notice(assigns) do
+    ~H"""
+    <span class="flex items-start gap-3">
+      <.toast_content
+        id={@id}
+        kind={@kind}
+        title={@heading}
+        body={@body}
+        icon={nil}
+        flash={%{}}
+        action={nil}
+        close={nil}
+      />
+    </span>
+    """
+  end
 
   @doc """
   Returns translated copy for LiveToast's lost-connection notices.
+  `connection_notice/1` renders the `heading`; LiveToast would render a `title` itself.
 
   LiveToast translates its own copy only through a separate `live_toast` Gettext domain that
   our extraction and Accent catalog do not cover.
@@ -222,12 +232,14 @@ defmodule FirmowidWeb.Core.Toast do
   def connection_notifications do
     %{
       client_error: %{
-        title: gettext("We can't find the internet"),
-        body: gettext("Attempting to reconnect")
+        title: nil,
+        heading: gettext("We can't find the internet"),
+        body: gettext("Attempting to reconnect.")
       },
       server_error: %{
-        title: gettext("Something went wrong!"),
-        body: gettext("Hang in there while we get back on track")
+        title: nil,
+        heading: gettext("Something went wrong"),
+        body: gettext("Hang in there while we get back on track.")
       }
     }
   end

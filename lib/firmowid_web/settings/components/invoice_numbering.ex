@@ -40,7 +40,7 @@ defmodule FirmowidWeb.Settings.Components.InvoiceNumbering do
   def handle_event("save", %{"numbering" => params}, socket) do
     case AshPhoenix.Form.submit(socket.assigns.form.source, params: params) do
       {:ok, organization} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
         {:noreply, assign_form(socket, organization)}
 
       {:error, form} ->

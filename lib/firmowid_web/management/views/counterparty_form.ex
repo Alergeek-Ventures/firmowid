@@ -71,7 +71,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
       {:error, _error} ->
         {:ok,
          socket
-         |> put_flash(:error, gettext("Could not load the counterparty"))
+         |> put_flash(:error, gettext("Could not load the counterparty."))
          |> redirect_to_counterparties(params)}
     end
   end

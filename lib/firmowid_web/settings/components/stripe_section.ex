@@ -93,7 +93,7 @@ defmodule FirmowidWeb.Settings.Components.StripeSection do
   def handle_event("save_numbering", %{"numbering" => params}, socket) do
     case AshPhoenix.Form.submit(socket.assigns.numbering_form.source, params: params) do
       {:ok, organization} ->
-        LiveToast.send_toast(:success, gettext("Changes saved"))
+        LiveToast.send_toast(:success, gettext("Changes saved."))
         {:noreply, assign_numbering(socket, organization)}
 
       {:error, form} ->

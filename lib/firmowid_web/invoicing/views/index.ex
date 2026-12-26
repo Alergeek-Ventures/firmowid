@@ -516,9 +516,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
       {:ok, _transaction} ->
         LiveToast.send_toast(
-          :info,
+          :success,
           gettext("Unlinked. The transaction waits for its invoice again."),
-          duration: 10_000,
           action: fn assigns ->
             assigns = assign(assigns, :undo, undo)
 
@@ -531,7 +530,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         {:noreply, refetch_invoicing_entries(socket)}
 
       {:error, _error} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed to unlink the invoices"))}
+        {:noreply, put_flash(socket, :error, gettext("Could not unlink the invoices."))}
     end
   end
 

@@ -142,7 +142,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
          |> unskip(group.key)
          |> LiveToast.put_toast(
            :success,
-           gettext("Invoices linked to %{name}", name: group.match.counterparty.display_label)
+           gettext("Invoices linked to %{name}.", name: group.match.counterparty.display_label)
          )}
 
       {:error, error} ->
@@ -173,7 +173,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartySuggestions do
          |> unskip(group.key)
          |> LiveToast.put_toast(
            :success,
-           gettext("Counterparty %{name} created", name: counterparty.display_name)
+           gettext("Counterparty %{name} created.", name: counterparty.display_name)
          )}
 
       {:error, error} ->

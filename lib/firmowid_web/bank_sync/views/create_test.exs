@@ -146,7 +146,7 @@ defmodule FirmowidWeb.BankSync.Views.CreateTest do
         |> ExUnit.CaptureLog.with_log()
         |> elem(0)
 
-      assert rendered =~ "Wystąpił błąd podczas łączenia konta bankowego. Spróbuj ponownie."
+      assert rendered =~ "Nie udało się połączyć konta bankowego. Spróbuj ponownie."
     end
   end
 

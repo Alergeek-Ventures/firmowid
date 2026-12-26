@@ -28,7 +28,7 @@ defmodule FirmowidWeb.Organization.Views.FirstStepsTest do
     {rendered, _log} =
       ExUnit.CaptureLog.with_log(fn -> view |> element("#institution-N26") |> render_click() end)
 
-    assert rendered =~ "Wystąpił błąd podczas łączenia konta bankowego. Spróbuj ponownie."
+    assert rendered =~ "Nie udało się połączyć konta bankowego. Spróbuj ponownie."
     assert has_element?(view, "#institution-N26")
   end
 end

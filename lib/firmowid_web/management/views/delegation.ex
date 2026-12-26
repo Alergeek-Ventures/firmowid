@@ -206,7 +206,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       [{:ok, _delegation}] ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The business trip has been approved successfully!"))
+         |> put_flash(:success, gettext("The business trip has been approved."))
          |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       # The order was corrected after it was generated, so reload it to generate and sign it again.
@@ -250,7 +250,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       {:ok, _delegation} ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The business trip has been rejected."))
+         |> put_flash(:success, gettext("The business trip has been rejected."))
          |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       {:error, _error} ->
@@ -267,7 +267,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
       {:ok, _delegation} ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("The settlement has been approved."))
+         |> put_flash(:success, gettext("The settlement has been approved."))
          |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
 
       # The employee has submitted the settlement again, so reload the page with the new one.
@@ -759,7 +759,7 @@ defmodule FirmowidWeb.Management.Views.Delegation do
         {:noreply,
          socket
          |> put_flash(
-           :info,
+           :success,
            gettext("The settlement has been returned to the employee for correction.")
          )
          |> push_navigate(to: Navigation.employee_delegations_path(socket.assigns.member.id))}
