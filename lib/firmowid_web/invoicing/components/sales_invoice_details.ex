@@ -1182,13 +1182,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp payment_state(invoice, submission_info, cancelled?, matching_visible?),
     do: settled_state(invoice, cancelled?, matching_visible?) || open_state(invoice, submission_info)
 
-  defp paid_on_issue?(invoice), do: invoice.is_paid_on_issue or invoice.is_paid_advance_correction
-
   defp settled_state(invoice, cancelled?, matching_visible?) do
     cond do
       invoice.is_draft -> :draft
       cancelled? -> :cancelled
-      paid_on_issue?(invoice) -> :paid_on_issue
+      SalesInvoice.states_payment?(invoice) -> :paid_on_issue
       not matching_visible? -> nil
       invoice.skip_invoicing -> :skipped
       invoice.transactions != [] -> :matched
@@ -1361,7 +1359,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
     assign(socket,
       payment_state: state,
-      paid_on_issue?: paid_on_issue?(invoice),
+      paid_on_issue?: SalesInvoice.states_payment?(invoice),
       status: status(state),
       open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
     )

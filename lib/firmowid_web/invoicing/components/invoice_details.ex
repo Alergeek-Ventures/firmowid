@@ -248,8 +248,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
   attr :lang, :atom, default: :pl
 
   def sales_invoice_metadata(assigns) do
-    paid? = assigns.invoice.is_paid_on_issue == true
-    # An advance invoice's sale date is its payment date; a VAT invoice paid on issue shows both.
+    paid? = SalesInvoice.states_payment?(assigns.invoice)
+    # An advance invoice's sale date is its payment date; other paid documents show both.
     advance? = assigns.invoice.ksef_invoice_kind == :advance
 
     labels =

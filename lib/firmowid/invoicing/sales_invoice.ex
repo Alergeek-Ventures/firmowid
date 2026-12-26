@@ -2530,6 +2530,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   defp shares?(_invoice), do: false
 
   @doc """
+  Whether the document records a payment already received, so it states the payment date where
+  others state what is due and when: an invoice paid on issue or a paid correction of an advance.
+
+  Callers load `:is_paid_on_issue` and, for a saved invoice, `:is_paid_advance_correction`;
+  Firmowid issues no correction of an advance, so a preview never is one.
+  """
+  @spec states_payment?(map()) :: boolean()
+  def states_payment?(invoice),
+    do: invoice.is_paid_on_issue == true or Map.get(invoice, :is_paid_advance_correction) == true
+
+  @doc """
   The filter selecting a correction of an invoice issued outside KSeF, standing on its own.
 
   Splice it into an expr() to select or exclude such corrections in a query.
