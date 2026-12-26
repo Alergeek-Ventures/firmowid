@@ -359,6 +359,8 @@ Commit messages są walidowane w GitHub Actions zgodnie z konfiguracją `@commit
 - dla `pull_request`: sprawdzany jest cały zakres commitów PR (`base..head`)
 - merge commit-y są blokowane w CI
 
+Te same reguły sprawdza przed wypchnięciem hook `pre-push` z `.githooks`. Włącza go wejście do devenv.
+
 Jeśli CI odrzuci commit, popraw wiadomość (`git commit --amend`) albo przepisz historię gałęzi przed ponownym push.
 
 ### Polityka migracji (Ash/AshPostgres)
