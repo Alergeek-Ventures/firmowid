@@ -4,7 +4,9 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias FirmowidMcp.Invoicing.Privacy
   alias FirmowidMcp.Router
 
   for selector <- [
@@ -124,6 +126,42 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
 
     assert conn.resp_body =~ foreign.id
     refute conn.resp_body =~ "12345678911"
+  end
+
+  test "a cost invoice never returns a personal number, in the tax number or in a text" do
+    user = user_fixture(%{role: :invoicing, plan: :przedsiebiorca})
+
+    invoice =
+      Ash.Seed.seed!(CostInvoice, %{
+        organization_id: user.member.organization_id,
+        issue_date: Date.utc_today(),
+        amount: Money.new!(:PLN, -100),
+        seller: "Jan Kowalski PESEL44051401458",
+        seller_nip: "440514-01458",
+        description: "Umowa, PESEL 44051401458, ١١١١١١١١١١١",
+        items_list: [%{"name" => "Usługa (44051401458), zamówienie 99999999999", "quantity" => 1}]
+      })
+
+    conn =
+      :post
+      |> Plug.Test.conn("/", %{
+        "jsonrpc" => "2.0",
+        "id" => "cost",
+        "method" => "tools/call",
+        "params" => %{"name" => "get_cost_invoice", "arguments" => %{"id" => invoice.id}}
+      })
+      |> put_req_header("mcp-protocol-version", "2025-06-18")
+      |> Ash.PlugHelpers.set_actor(user)
+      |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
+      |> Router.call(Router.init(tools: [:get_cost_invoice], mcp_resources: []))
+
+    assert conn.resp_body =~ "zamówienie 99999999999"
+    refute conn.resp_body =~ "44051401458"
+    refute conn.resp_body =~ "440514-01458"
+
+    # Sent back in a write, the placeholder would erase the number in the stored text.
+    note = %{"input" => %{"internal_note" => "Umowa [personal number hidden], opłacona"}}
+    assert {:error, "Nothing was saved." <> _} = Privacy.validate_arguments(nil, note, %{})
   end
 
   test "get_sales_invoice never returns the token of the invoice's public link" do
