@@ -551,6 +551,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   defp reload_transaction(id, scope) do
     Finances.get_transaction!(id,
       load: [
+        :salary_linked_automatically?,
         {:salary_member, [:user, :display_name]},
         {:delegation, [:expenses, member: [:user, :display_name]]}
         | transaction_loads(id)

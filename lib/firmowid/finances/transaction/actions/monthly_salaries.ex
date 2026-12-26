@@ -30,10 +30,10 @@ defmodule Firmowid.Finances.Transaction.Actions.MonthlySalaries do
       |> Timetracker.list_hours_records!(load: [:member], scope: scope)
       |> Enum.group_by(& &1.member_id, & &1.submission_status)
 
-    transaction_ids =
+    transactions =
       %{salary_month: month}
-      |> Finances.list_transactions!(scope: scope)
-      |> Map.new(&{&1.salary_member_id, &1.id})
+      |> Finances.list_transactions!(load: [:salary_linked_automatically?], scope: scope)
+      |> Map.new(&{&1.salary_member_id, &1})
 
     %{active_at: Date.end_of_month(month)}
     |> Map.merge(filter)
@@ -44,6 +44,8 @@ defmodule Firmowid.Finances.Transaction.Actions.MonthlySalaries do
     # An archived membership still counts for the months it worked.
     |> Enum.reject(&(not Payroll.paid_in_month?(&1.member, month)))
     |> Enum.map(fn %{member: member} = salary ->
+      transaction = transactions[member.id]
+
       %{
         member_id: member.id,
         user_id: member.user_id,
@@ -53,7 +55,8 @@ defmodule Firmowid.Finances.Transaction.Actions.MonthlySalaries do
         expected_amount: salary.monthly_amount,
         payout_estimates: salary.payout_estimates,
         hours_submission_status: hours_status(Map.get(hours_statuses, member.id, [])),
-        connected_transaction_id: Map.get(transaction_ids, member.id)
+        connected_transaction_id: transaction && transaction.id,
+        linked_automatically?: transaction && transaction.salary_linked_automatically?
       }
     end)
     |> Enum.filter(&(is_nil(query) or String.contains?(normalize(&1.name), query)))

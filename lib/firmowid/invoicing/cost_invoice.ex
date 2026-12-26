@@ -1034,6 +1034,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
             roles: [
               :ksef_session,
               :invoice_matcher,
+              :salary_matcher,
               :analysis_reader,
               :ksef_digest,
               :billing_snapshotter,

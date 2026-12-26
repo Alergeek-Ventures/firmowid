@@ -42,6 +42,12 @@ defmodule Firmowid.Finances.Transaction.Types.MonthlySalary do
         connected_transaction_id: [
           type: :uuid,
           description: "Transfer assigned to this salary, null when unpaid."
+        ],
+        linked_automatically?: [
+          type: :boolean,
+          description:
+            "Whether Firmowid linked that transfer by itself, false when a person did. Null when unpaid or when it " <>
+              "is not known who linked it."
         ]
       ]
     ]

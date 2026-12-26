@@ -1,7 +1,7 @@
 defmodule Firmowid.Events do
   @moduledoc """
-  Ash domain for the centralized event log: bank account synchronizations and
-  invoice to transaction matches.
+  Ash domain for the centralized event log: bank account synchronizations and the
+  matches of transactions with invoices and salaries.
   """
   use Ash.Domain, extensions: [AshAi]
 
@@ -54,14 +54,14 @@ defmodule Firmowid.Events do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "List when bank accounts were synchronized and when invoices were connected to or disconnected from transactions. " <>
-                    "record_id is the bank account or the invoice. resource is its kind: " <>
-                    "Elixir.Firmowid.Finances.BankAccount, Elixir.Firmowid.Invoicing.CostInvoice or " <>
-                    "Elixir.Firmowid.Invoicing.SalesInvoice. action is what happened: sync_from_gocardless, " <>
+      description "List when bank accounts were synchronized and when transactions were connected to or disconnected from invoices and salaries. " <>
+                    "record_id is the bank account, the invoice or, for a salary, the transaction. resource is its kind: " <>
+                    "Elixir.Firmowid.Finances.BankAccount, Elixir.Firmowid.Invoicing.CostInvoice, " <>
+                    "Elixir.Firmowid.Invoicing.SalesInvoice or Elixir.Firmowid.Finances.Transaction. action is what happened: sync_from_gocardless, " <>
                     "mark_sync_failed when every attempt of a synchronization failed, connect_transactions, " <>
-                    "disconnect_transactions or disconnect_all_transactions. " <>
+                    "disconnect_transactions, disconnect_all_transactions, connect_salary or disconnect_salary. " <>
                     "Firmowid records no other changes here and not who made them, so an empty result does not " <>
-                    "mean that nothing changed. Only an administrator sees the synchronizations."
+                    "mean that nothing changed. Only an administrator sees the synchronizations and the salaries."
 
       select [:id, :record_id, :resource, :action, :occurred_at]
     end
