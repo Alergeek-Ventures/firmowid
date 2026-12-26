@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Terms.Components.Amendment do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Core.Terms
   alias FirmowidWeb.Terms.Utilities.Navigation
   alias Phoenix.LiveView.Rendered
 
@@ -38,7 +39,8 @@ defmodule FirmowidWeb.Terms.Components.Amendment do
 
   @doc """
   The owner's decision: accepting, and refusing while the version is not in effect
-  yet. Each choice the owner can still make is a button.
+  yet. Each choice the owner can still make is a button. The form names the version whose
+  changes are shown beside it, so a page left open cannot decide on a later one.
   """
   @spec decision_form(map()) :: Rendered.t()
   attr :id, :string, required: true
@@ -55,6 +57,7 @@ defmodule FirmowidWeb.Terms.Components.Amendment do
       method="post"
       class={["flex flex-wrap items-center gap-2", @class]}
     >
+      <input type="hidden" name="wersja" value={Terms.version()} />
       <.button
         :if={:accepted in @choices}
         id={"#{@id}-accept"}
