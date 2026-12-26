@@ -30,6 +30,13 @@ defmodule Firmowid.Invoicing.Matching.Training.DecisionsTest do
     skipped =
       payment!(bank_account, 7, %{skip_invoicing: true, updated_at: ~U[2026-01-13 10:00:00Z]})
 
+    # A salary's transfer never pays an invoice, whenever it was assigned.
+    salary =
+      payment!(bank_account, 8, %{
+        salary_month: ~D[2026-01-01],
+        updated_at: ~U[2026-01-13 10:00:00Z]
+      })
+
     connect =
       &Invoicing.connect_cost_invoice_transactions!(&1, Enum.map(&2, fn t -> t.id end), &3)
 
@@ -52,9 +59,26 @@ defmodule Firmowid.Invoicing.Matching.Training.DecisionsTest do
     assert id == other.id
 
     matches = Map.new(decisions[paid.id], &{&1.transaction_id, &1.match?})
-    assert %{payment.id => true, other.id => false} == Map.take(matches, [payment.id, other.id])
+
+    assert %{payment.id => true, other.id => false, salary.id => false} ==
+             Map.take(matches, [payment.id, other.id, salary.id])
+
     refute is_map_key(matches, skipped.id)
     assert matches |> Map.values() |> Enum.count(& &1) == 1
+  end
+
+  # Matching meets such a pair when a payment comes before its invoice.
+  test "judges the payment against the other invoices that waited for one" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    bank_account = bank_account_fixture!(admin)
+    [paid, waiting] = for n <- 1..2, do: invoice!(organization_id, n)
+    payment = payment!(bank_account, 1)
+
+    Invoicing.connect_cost_invoice_transactions!(paid, [payment.id], scope: %Scope{actor: admin, tenant: organization_id})
+
+    assert [%{wrong_pairs: [%{match?: false} = pair]}] = Decisions.load(organization_id)
+    assert {pair.invoice_id, pair.transaction_id} == {waiting.id, payment.id}
   end
 
   defp invoice!(organization_id, number) do

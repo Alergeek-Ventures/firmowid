@@ -84,7 +84,10 @@ command works; their weights are worthless.
 
 2. Open the listed wrong pairs in the copy. A pair that a person would call a match
    is a wrong label: find why `decisions.ex` produced it before you trust the
-   report.
+   report. A copy of the same invoice or transfer is one no model can tell apart.
+   "Unsafe" counts the wrong pairs above the threshold. They are linked whenever the
+   right pair is not there yet, although "linked" shows none: tell the owner what
+   they are, also for the model in use.
 3. For a new feature, compare the report with and without it. Keep the feature only
    when it helps by invoice, in the newest decisions and by organization, if the
    report has it, and ask why it would hold in any company. Before you remove or

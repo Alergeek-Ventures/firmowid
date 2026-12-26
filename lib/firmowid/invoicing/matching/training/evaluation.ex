@@ -27,7 +27,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
           best_first: non_neg_integer(),
           proposed: {right :: non_neg_integer(), wrong :: non_neg_integer()},
           linked: {right :: non_neg_integer(), wrong :: non_neg_integer()},
-          worst: float() | nil
+          worst: float() | nil,
+          unsafe: non_neg_integer()
         }
 
   @doc """
@@ -98,14 +99,14 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
     wrong =
       for {decisions, score} <- judged,
           decision <- decisions,
-          pair <- decision.pairs,
+          pair <- decision.pairs ++ decision.wrong_pairs,
           not pair.match? and not pair.contradicted?,
           do: {score.(decision, pair), decision, pair}
 
     # Each pair once, at its highest score.
     wrong
     |> Enum.sort_by(&elem(&1, 0), :desc)
-    |> Enum.uniq_by(fn {_score, decision, pair} -> {decision.invoice_id, pair.transaction_id} end)
+    |> Enum.uniq_by(fn {_score, decision, pair} -> {pair.invoice_id, pair.transaction_id} end)
   end
 
   @doc """
@@ -130,10 +131,14 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   @doc """
   What a model does: whether the payment of a paid invoice comes first, whether what the inbox
   proposes (from `proposal`) and what is linked without asking (from `automatic`) is right, and the
-  highest score of a wrong pair that nothing but the threshold keeps from being linked.
+  highest score of a wrong pair that nothing but the threshold keeps from being linked. `unsafe`
+  counts those above it: matching links the best pair it has at once, so such a pair is linked when
+  the right one comes later or never, which a right pair with a higher score hides in `linked`.
   """
   @spec summary(judged(), %{proposal: float(), automatic: float()}) :: result()
   def summary({decisions, score}, thresholds) do
+    wrong = for {score, _decision, _pair} <- worst([{decisions, score}]), do: score
+
     scored =
       Enum.map(decisions, fn decision -> Enum.map(decision.pairs, &{score.(decision, &1), &1}) end)
 
@@ -148,11 +153,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
         right_and_wrong(scored, fn {score, pair} ->
           score >= thresholds.automatic and not pair.contradicted?
         end),
-      worst:
-        case worst([{decisions, score}]) do
-          [{worst, _decision, _pair} | _] -> worst
-          _ -> nil
-        end
+      worst: List.first(wrong),
+      unsafe: Enum.count(wrong, &(&1 >= thresholds.automatic))
     }
   end
 

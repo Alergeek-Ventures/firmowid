@@ -8,12 +8,17 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   linked: automatic matching sees no others, and an easier or a harder choice would teach the model
   something else. A pair a person refused (`Refusals`) is not a match either.
 
+  The payment was not for the other invoices that waited for one like it. Matching meets those pairs
+  when a payment comes before its invoice, so they judge a model and its threshold too. They are
+  apart, as `wrong_pairs`: they answer another invoice's question.
+
   Left out: an invoice paid in parts and a transfer for several invoices, whose amounts do not
   agree, and the links a language model made at a history import, which are guesses too.
   """
 
   alias Firmowid.Events
   alias Firmowid.Finances
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
@@ -28,25 +33,25 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   require Ash.Query
 
   @enforce_keys [:organization_id, :invoice_id, :issued_on, :kind, :pairs]
-  defstruct [:organization_id, :invoice_id, :issued_on, :kind, :pairs]
+  defstruct [:organization_id, :invoice_id, :issued_on, :kind, :pairs, wrong_pairs: []]
 
-  @typedoc """
-  One invoice with the transactions it could be linked to. `contradicted?` tells that `Certainty`
-  links the pair at no score.
-  """
+  @typedoc "`contradicted?` tells that `Certainty` links the pair at no score."
+  @type pair :: %{
+          invoice_id: Ash.UUID.t(),
+          transaction_id: Ash.UUID.t(),
+          features: %ParametrizedResult{},
+          match?: boolean(),
+          contradicted?: boolean()
+        }
+
+  @typedoc "One invoice with the transactions it could be linked to."
   @type t :: %__MODULE__{
           organization_id: Ash.UUID.t(),
           invoice_id: Ash.UUID.t(),
           issued_on: Date.t(),
           kind: :card | :cost | :sales,
-          pairs: [
-            %{
-              transaction_id: Ash.UUID.t(),
-              features: %ParametrizedResult{},
-              match?: boolean(),
-              contradicted?: boolean()
-            }
-          ]
+          pairs: [pair()],
+          wrong_pairs: [pair()]
         }
 
   @doc "Whether the decision tells which transaction paid the invoice, not only which did not."
@@ -59,17 +64,18 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
     scope = InvoiceMatching.matcher_scope(organization_id)
     invoices = invoices(scope)
     links = links(scope)
+    transactions = transactions(scope)
 
     context = %{
       links: Enum.group_by(links, & &1.invoice_id),
       guessed: guessed(invoices, scope),
       invoices_paid: Enum.frequencies_by(links, & &1.transaction_id),
-      linked_at:
-        links
-        |> Enum.group_by(& &1.transaction_id, & &1.at)
-        |> Map.new(fn {id, times} -> {id, Enum.min(times, DateTime)} end),
+      invoices: invoices,
+      # The same ids name an invoice or a transaction, never both.
+      linked_at: Map.merge(linked_at(links, :invoice_id), linked_at(links, :transaction_id)),
       refusals: Refusals.load(invoices, scope),
-      transactions: Windowing.index(transactions(scope))
+      all_transactions: transactions,
+      transactions: Windowing.index(transactions)
     }
 
     for invoice <- invoices,
@@ -80,7 +86,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
         invoice_id: invoice.id,
         issued_on: invoice.issue_date,
         kind: kind(invoice),
-        pairs: pairs
+        pairs: pairs,
+        wrong_pairs: other_invoices(pairs, Map.get(context.links, invoice.id, []), context)
       }
     end
   end
@@ -110,8 +117,28 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
 
   defp pairs(_invoice, _paid_in_parts, _context), do: []
 
+  defp other_invoices([_ | _], [%{invoice_id: id, transaction_id: paid_by, at: at}], context) do
+    [payment] =
+      for transaction <- context.all_transactions, transaction.id == paid_by, do: transaction
+
+    for other <- context.invoices,
+        other.id != id,
+        pending?(other, at, context.linked_at),
+        [_payment] <- [Windowing.pre_filter_invoice_transactions(other, [payment])],
+        do: pair(other, payment, false)
+  end
+
+  defp other_invoices(_pairs, _links, _context), do: []
+
+  defp linked_at(links, key) do
+    links
+    |> Enum.group_by(&Map.fetch!(&1, key), & &1.at)
+    |> Map.new(fn {id, times} -> {id, Enum.min(times, DateTime)} end)
+  end
+
   defp pair(invoice, transaction, match?) do
     %{
+      invoice_id: invoice.id,
       transaction_id: transaction.id,
       features: ParametrizedResult.generate_parametrized_result(invoice, transaction),
       match?: match?,
@@ -119,20 +146,22 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
     }
   end
 
-  # Whether the transaction waited for its invoice at that moment.
-  defp pending?(transaction, at, linked_at) do
-    taken_at = linked_at[transaction.id]
+  # Whether the invoice or the transaction waited for its other side at that moment.
+  defp pending?(record, at, linked_at) do
+    taken_at = linked_at[record.id]
 
-    not DateTime.after?(transaction.inserted_at, at) and
+    not DateTime.after?(record.inserted_at, at) and
       not (taken_at != nil and DateTime.before?(taken_at, at)) and
-      not (settled_without_invoice?(transaction) and DateTime.before?(transaction.updated_at, at))
+      not (settled_otherwise?(record) and DateTime.before?(record.updated_at, at))
   end
 
   # When that happened is not recorded, only that it was no later than the last change. One changed
   # since stays among the wrong pairs, which it is in any case. A salary's transfer always stays: it
   # waited too until somebody assigned it, and linking it to an invoice is the mistake to rule out.
-  defp settled_without_invoice?(transaction),
+  defp settled_otherwise?(%Transaction{} = transaction),
     do: transaction.skip_invoicing or transaction.delegation_id != nil
+
+  defp settled_otherwise?(invoice), do: invoice.skip_invoicing
 
   defp kind(%SalesInvoice{}), do: :sales
   defp kind(%CostInvoice{payment_method: method}) when method in [:card, :mobile], do: :card

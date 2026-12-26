@@ -78,6 +78,7 @@ defmodule Mix.Tasks.Matching.Train do
     Checked on: #{count(training.checked)}
 
     Held-out decisions, right/wrong. "Proposed" reaches the inbox, "linked" asks nobody.
+    "Unsafe" counts the wrong pairs above the automatic threshold: linked when the right one was not there yet.
     "Worst wrong" is the highest score of a wrong pair, to compare with the threshold.
 
     #{Enum.map_join(training.evaluations, "\n", &evaluation/1)}#{in_use_note(training.evaluations)}#{unseen_note(training.evaluations)}
@@ -116,7 +117,7 @@ defmodule Mix.Tasks.Matching.Train do
   end
 
   defp count(decisions) do
-    pairs = decisions |> Enum.map(&length(&1.pairs)) |> Enum.sum()
+    pairs = decisions |> Enum.map(&length(&1.pairs ++ &1.wrong_pairs)) |> Enum.sum()
     organizations = decisions |> Enum.uniq_by(& &1.organization_id) |> length()
 
     "#{organizations} organizations, #{length(decisions)} invoices, #{pairs} pairs"
@@ -139,6 +140,7 @@ defmodule Mix.Tasks.Matching.Train do
       String.pad_trailing("best first #{result.best_first}/#{result.paid}", 24) <>
       String.pad_trailing("proposed #{proposed}/#{wrongly_proposed}", 20) <>
       String.pad_trailing("linked #{linked}/#{wrongly_linked}", 18) <>
+      String.pad_trailing("unsafe #{result.unsafe}", 12) <>
       if(result.worst, do: "worst wrong #{Float.round(result.worst, 6)}", else: "")
   end
 
@@ -153,7 +155,7 @@ defmodule Mix.Tasks.Matching.Train do
 
   defp worst({score, decision, pair}, checked) do
     "#{score |> Float.round(6) |> to_string() |> String.pad_trailing(9)} #{decision.kind} " <>
-      "invoice #{decision.invoice_id} transaction #{pair.transaction_id}" <>
+      "invoice #{pair.invoice_id} transaction #{pair.transaction_id}" <>
       if(decision in checked, do: " (checked)", else: "")
   end
 end
