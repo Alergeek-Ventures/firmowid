@@ -47,6 +47,8 @@ what another package blocks does not appear. Do not pick versions by hand.
    - `waiting` names what was left as it was (Hex or an npm directory), because an
      update there would bring a release that is too young. It comes back by itself.
    - The script failed, or 0 changes: `git restore .`, then step 8.
+   - npm sometimes moves packages inside a `package-lock.json` without changing a
+     version. Commit that with the rest, or it comes back in every run.
 3. **Read the changelogs** of new minor and major versions of direct
    dependencies, and check with `rg` whether we use what changed.
 4. **Check**, inside `devenv shell`, one heavy command at a time:
@@ -59,9 +61,9 @@ what another package blocks does not appear. Do not pick versions by hand.
      `npx ray build -o /tmp/ray` there;
    - when `e2e/` changed: `npm ci --ignore-scripts` and `npx e2e list` there;
    - when Hex or `assets/` changed: `mix dev.down` and `mix dev.up`, so that the
-     application runs the new packages. In the browser sign in with the seed
-     account and open the invoice list, a sales and a cost invoice and the
-     assistant.
+     application runs the new packages. Then run `scripts/deps_smoke.py`; its
+     header has the command, which also brings a browser. It opens the main views
+     and fails on their errors. Look at its screenshots too, with the `read` tool.
 5. **Commit and open the pull request.** `fix(deps): …` when `fixes` is not empty,
    otherwise `chore(deps): …`. No line of the message is longer than 100
    characters. The description lists the direct changes, majors, exceptions from
@@ -85,8 +87,9 @@ what another package blocks does not appear. Do not pick versions by hand.
 7. **Verify the deploy** with the deploy-check skill. Close Dependabot pull
    requests the merge made pointless, with a comment.
 8. **Leave the checkout** on `git switch --detach origin/main`, clean, with
-   `mix dev.down` done and the branch deleted. The automation reads a branch or
-   uncommitted changes here as a run in progress.
+   `mix dev.down` done and nothing left in the stash. The local branch can stay.
+   The automation reads a checked-out branch or uncommitted changes here as a run
+   in progress.
 
 ## When an update does not work
 
