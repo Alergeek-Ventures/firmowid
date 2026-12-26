@@ -1,0 +1,114 @@
+defmodule Firmowid.Invoicing.NeverInvoicedTest do
+  @moduledoc false
+  use Firmowid.DataCase
+
+  import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
+
+  alias Firmowid.Core
+  alias Firmowid.Finances
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.NeverInvoiced
+  alias Firmowid.LocalDate
+  alias Firmowid.Scope
+
+  setup do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+
+    %{
+      scope: %Scope{actor: admin, tenant: organization_id},
+      matcher: InvoiceMatching.matcher_scope(organization_id),
+      bank_account: bank_account_fixture!(admin)
+    }
+  end
+
+  # A skipped transfer counts as a cost, so Firmowid does it only as people did, until one objects.
+  test "skips a payee's transfers after three answers, until a person restores one", context do
+    [first, second, third, fourth, fifth] = for _ <- 1..5, do: transfer!(context, "Zen Parking")
+    other = transfer!(context, "Acme Sp. z o.o.")
+
+    for transfer <- [first, second] do
+      Finances.skip_transaction_for_matching!(transfer, scope: context.scope)
+    end
+
+    refute NeverInvoiced.answered?(second, context.matcher)
+
+    recent = transfer!(context, "Zen Parking", LocalDate.today())
+    Finances.skip_transaction_for_matching!(third, scope: context.scope)
+
+    assert NeverInvoiced.answered?(third, context.matcher)
+
+    assert status(context, [fourth, fifth, other, recent]) == [
+             :skipped,
+             :skipped,
+             :pending,
+             :pending
+           ]
+
+    fourth
+    |> Ash.reload!(scope: context.scope)
+    |> Finances.restore_transaction_for_matching!(scope: context.scope)
+
+    next = transfer!(context, "ZEN PARKING")
+
+    NeverInvoiced.skip(context.matcher)
+    assert status(context, [fourth, next]) == [:pending, :pending]
+  end
+
+  test "keeps asking about a payee whose invoice exists", context do
+    skip_three!(context, "MYJNIA BABELEK SP Z O O WARSZAWA")
+    next = transfer!(context, "MYJNIA BABELEK SP Z O O WARSZAWA")
+
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: "Myjnia Bąbelek Sp. z o.o.",
+      invoice_identifier: "FV/1/2026",
+      sale_date: ~D[2026-01-10],
+      issue_date: ~D[2026-01-10],
+      due_date: ~D[2026-01-24],
+      amount: Money.new!("PLN", "-500.00"),
+      organization_id: context.scope.tenant
+    })
+
+    NeverInvoiced.skip(context.matcher)
+    assert status(context, [next]) == [:pending]
+  end
+
+  # Skipping a payout or a transfer between own accounts would keep it from being assigned.
+  test "learns nothing from transfers to the company itself", context do
+    name = Core.get_organization!(context.scope.tenant, scope: context.scope).name
+    skip_three!(context, name)
+    next = transfer!(context, name)
+
+    NeverInvoiced.skip(context.matcher)
+    assert status(context, [next]) == [:pending]
+  end
+
+  defp skip_three!(context, payee) do
+    for _ <- 1..3 do
+      context |> transfer!(payee) |> Finances.skip_transaction_for_matching!(scope: context.scope)
+    end
+  end
+
+  defp status(%{scope: scope}, transfers) do
+    for transfer <- transfers,
+        do: Ash.load!(transfer, [:reconciliation_status], scope: scope).reconciliation_status
+  end
+
+  defp transfer!(%{bank_account: bank_account}, payee, date \\ ~D[2026-01-12]) do
+    id = Ash.UUID.generate()
+
+    Ash.Seed.seed!(Transaction, %{
+      transaction_id: id,
+      internal_transaction_id: id,
+      creditor_name: payee,
+      amount: Money.new!("PLN", "-30.00"),
+      booking_date: date,
+      value_date: date,
+      bank_account_id: bank_account.id,
+      organization_id: bank_account.organization_id
+    })
+  end
+end

@@ -8,18 +8,17 @@ defmodule Firmowid.Finances.Transaction do
     fragments: [
       Firmowid.Finances.Transaction.Assignments,
       Firmowid.Finances.Transaction.Policies,
+      Firmowid.Finances.Transaction.Skipping,
       Firmowid.Finances.Transaction.Calculations
     ]
 
   alias AshMoney.Types.Money
   alias Firmowid.Finances.Transaction.Types
-  alias Firmowid.Finances.Transaction.Validations.NotMatched
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Preparations.ParadeDBSearch
   alias Firmowid.Resource
-  alias Firmowid.Taxes.Changes.RecalculateForecasts
 
   require Resource
 
@@ -203,34 +202,6 @@ defmodule Firmowid.Finances.Transaction do
       accept [:internal_note]
     end
 
-    update :set_skip_invoicing do
-      description "Set whether this transaction should be skipped during matching and invoicing."
-      primary? true
-      accept [:skip_invoicing]
-      change filter(expr(invoice_matchable?))
-      change RecalculateForecasts
-    end
-
-    update :skip_for_matching do
-      description "Exclude a pending transaction from matching; a skipped one stays unchanged."
-      accept []
-      require_atomic? false
-      validate NotMatched
-      change set_attribute(:skip_invoicing, true)
-      change filter(expr(reconciliation_status != :matched))
-      change RecalculateForecasts
-    end
-
-    update :restore_for_matching do
-      description "Return a skipped transaction to pending matching; a pending one stays unchanged."
-      accept []
-      require_atomic? false
-      validate NotMatched
-      change set_attribute(:skip_invoicing, false)
-      change filter(expr(reconciliation_status != :matched))
-      change RecalculateForecasts
-    end
-
     action :invoice_suggestions, {:array, Types.InvoiceSuggestion} do
       description "Score unresolved invoices against a pending transaction, best match first."
 
@@ -323,6 +294,16 @@ defmodule Firmowid.Finances.Transaction do
 
     # Firmowid data
     attribute :skip_invoicing, :boolean, public?: true, default: false
+
+    attribute :auto_skipped, :boolean do
+      public? true
+      allow_nil? false
+      default false
+
+      description "Whether Firmowid skipped this transfer on its own, as people skipped earlier ones to its payee. " <>
+                    "It stays true when a person restores the transfer, which tells Firmowid to ask about the payee again."
+    end
+
     attribute :internal_note, :string, constraints: [max_length: 10_000]
 
     attribute :salary_month, :date, description: "First day of the salary month this transfer pays."

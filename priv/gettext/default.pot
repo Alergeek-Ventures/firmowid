@@ -9575,6 +9575,11 @@ msgstr ""
 msgid "Firmowid sends it to KSeF by %{date}."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid skipped this transfer on its own, as earlier ones to %{name} were skipped too."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid sorts costs and income into categories, shown as these bars. Check the counterparties whose category it is unsure about."
@@ -23528,6 +23533,11 @@ msgstr ""
 msgid "Transaction skipped."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "Transaction skipped. From now on Firmowid skips transfers to %{name} on its own."
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/navigation.ex
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
@@ -23959,6 +23969,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Undo this if you do have one."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Undo this if you do have one. Firmowid will ask about new ones again."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
