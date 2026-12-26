@@ -239,6 +239,20 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
       assert {:ok, attrs} = InvoiceParser.parse(xml)
       assert attrs.account_number == "PL61109010140000071219812874"
       assert is_nil(attrs.account_swift)
+
+      # Whether split payment is required (P_18A), and unknown when the document does not say.
+      assert is_nil(attrs.split_payment)
+
+      for {code, required?} <- [{"1", true}, {"2", false}] do
+        noted =
+          String.replace(
+            xml,
+            "<Platnosc>",
+            "<Adnotacje><P_18A>#{code}</P_18A></Adnotacje><Platnosc>"
+          )
+
+        assert {:ok, %{split_payment: ^required?}} = InvoiceParser.parse(noted)
+      end
     end
 
     @tag capture_log: true

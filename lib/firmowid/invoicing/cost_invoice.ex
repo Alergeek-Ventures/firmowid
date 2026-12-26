@@ -482,6 +482,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
         :invoice_type,
         :original_invoice_ksef_number,
         :payment_method,
+        :split_payment,
         :internal_note,
         :vat_amount
       ]
@@ -927,6 +928,12 @@ defmodule Firmowid.Invoicing.CostInvoice do
       public?: true,
       constraints: [one_of: ~w(cash card voucher check loan bank_transfer mobile)a]
 
+    attribute :split_payment, :boolean,
+      public?: true,
+      description:
+        "Whether the KSeF document requires split payment (mechanizm podzielonej płatności, P_18A). " <>
+          "Nil when it was not read from the document."
+
     attribute :blob_id, :uuid, public?: true
 
     Resource.firmowid_timestamps()
@@ -1200,6 +1207,28 @@ defmodule Firmowid.Invoicing.CostInvoice do
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(", ")
     |> String.slice(0, 140)
+  end
+
+  @doc """
+  Returns what a transfer paying the invoice states: the one source of the copied transfer
+  details and of the payment file. Needs `effective_amount`, `effective_account_number`,
+  `effective_seller` and `effective_seller_address` loaded.
+  """
+  @spec transfer_details(t() | map()) :: %{
+          amount: Money.t(),
+          title: String.t(),
+          account: String.t() | nil,
+          recipient: String.t() | nil,
+          address: String.t() | nil
+        }
+  def transfer_details(invoice) do
+    %{
+      amount: Money.abs(invoice.effective_amount),
+      title: transfer_title(invoice),
+      account: invoice.effective_account_number,
+      recipient: invoice.effective_seller,
+      address: invoice.effective_seller_address
+    }
   end
 
   @doc "Returns the authorized root invoice and all descendants, rejecting incomplete or cyclic families."

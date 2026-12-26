@@ -61,6 +61,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
         ],
         due_date: tns_xpath(~x"/Faktura/Fa/Platnosc/TerminPlatnosci/Termin/text()"os),
         payment_method: tns_xpath(~x"/Faktura/Fa/Platnosc/FormaPlatnosci/text()"os),
+        split_payment: tns_xpath(~x"/Faktura/Fa/Adnotacje/P_18A/text()"os),
         # Platnosc may list several accounts: read the first one, its number with its SWIFT code.
         account_number: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy[1]/NrRB/text()"os),
         account_swift: tns_xpath(~x"/Faktura/Fa/Platnosc/RachunekBankowy[1]/SWIFT/text()"os),
@@ -90,6 +91,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
       |> Map.update!(:total_amount, &parse_decimal/1)
       |> Map.update!(:invoice_type, &parse_invoice_type/1)
       |> Map.update!(:payment_method, &parse_payment_method/1)
+      |> Map.update!(:split_payment, &parse_split_payment/1)
 
     attrs =
       attrs
@@ -227,6 +229,11 @@ defmodule Firmowid.Ksef.Services.InvoiceParser do
   defp parse_payment_method(code) do
     raise ArgumentError, "Unknown FA(3) payment method code: #{inspect(code)}"
   end
+
+  # P_18A: 1 requires split payment, 2 does not.
+  defp parse_split_payment("1"), do: true
+  defp parse_split_payment("2"), do: false
+  defp parse_split_payment(_missing), do: nil
 
   defp trim_fields(map) do
     Map.new(map, fn
