@@ -11,11 +11,13 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   alias Ash.Notifier.Notification
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Invoicing.InvoiceMatching
   alias FirmowidWeb.Billing.Utilities.OcrLimit
   alias FirmowidWeb.Infrastructure.Components.BlobProcessingToasts
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.LiveView
   alias Phoenix.LiveView.Rendered
+  alias Phoenix.LiveView.UploadEntry
 
   @doc """
   What `Phoenix.LiveView.allow_upload/3` accepts as a cost invoice: a PDF or an
@@ -91,17 +93,17 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   end
 
   @doc """
-  Drops each file of the `:file` upload that was rejected (too large or of a
+  Drops each file of the upload that was rejected (too large or of a
   wrong type) with a toast: left in place, it would hold back the files chosen
   after it.
   """
-  @spec cancel_rejected(LiveView.Socket.t()) :: LiveView.Socket.t()
-  def cancel_rejected(socket) do
-    Enum.reduce(socket.assigns.uploads.file.entries, socket, fn
+  @spec cancel_rejected(LiveView.Socket.t(), atom()) :: LiveView.Socket.t()
+  def cancel_rejected(socket, name \\ :file) do
+    Enum.reduce(socket.assigns.uploads[name].entries, socket, fn
       %{valid?: false} = entry, socket ->
         LiveToast.send_toast(:error, entry.client_name, title: gettext("Could not upload the file"))
 
-        LiveView.cancel_upload(socket, :file, entry.ref)
+        LiveView.cancel_upload(socket, name, entry.ref)
 
       _entry, socket ->
         socket
@@ -113,7 +115,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
   `Firmowid.Blobs.create_or_retry_cost_invoice_blob/4` reports it. New blobs
   carry `processing_metadata`.
   """
-  @spec consume(LiveView.Socket.t(), [Phoenix.LiveView.UploadEntry.t()], map()) :: [term()]
+  @spec consume(LiveView.Socket.t(), [UploadEntry.t()], map()) :: [term()]
   def consume(socket, entries, processing_metadata \\ %{}) do
     scope = socket.assigns.ash_scope
 
@@ -130,6 +132,29 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
         {:ok, result}
       end)
     end
+  end
+
+  @doc """
+  The same as `consume/3` for files added to a transaction, which takes the invoice when they match.
+  A file already read into a pending invoice gets the same chance to join it as a new one.
+  """
+  @spec consume_for_transaction(
+          LiveView.Socket.t(),
+          [UploadEntry.t()],
+          Ash.UUID.t()
+        ) :: [term()]
+  def consume_for_transaction(socket, entries, transaction_id) do
+    results = consume(socket, entries, %{"transaction_id" => transaction_id})
+
+    for {:ok, {:existing_cost_invoice, cost_invoice}} <- results do
+      InvoiceMatching.match_cost_invoice_to_transaction(
+        cost_invoice.id,
+        transaction_id,
+        InvoiceMatching.matcher_scope(cost_invoice.organization_id)
+      )
+    end
+
+    results
   end
 
   @doc """

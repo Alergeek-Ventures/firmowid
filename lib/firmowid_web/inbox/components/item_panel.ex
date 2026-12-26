@@ -23,11 +23,23 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
   attr :item, :map, required: true
   attr :today, Date, required: true
 
+  attr :upload, :map,
+    default: nil,
+    doc:
+      "adds the invoice of the item's transfer: the selector of the page's file `input`, whether the transfer's file is still sent or read (`reading?`) and whether another transfer's file is being sent (`disabled?`)"
+
   def item_panel(assigns) do
+    {connect, others} =
+      assigns.item
+      |> Map.get(:decisions, [])
+      |> Enum.reject(& &1.primary?)
+      |> Enum.split_with(&(&1.action == :confirm_match))
+
     assigns =
       assign(assigns,
         facts: concerned(assigns.item) ++ Map.get(assigns.item, :facts, []),
-        others: assigns.item |> Map.get(:decisions, []) |> Enum.reject(& &1.primary?)
+        connect: connect,
+        others: others
       )
 
     # What cannot be put aside may leave nothing else to do here.
@@ -35,7 +47,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
       assign(
         assigns,
         :actions?,
-        assigns.others != [] or !assigns.item[:permanent?] or
+        assigns.others != [] or assigns.upload != nil or !assigns.item[:permanent?] or
           Enum.any?([:page, :not_this, :terms_amendment], &Map.has_key?(assigns.item, &1))
       )
 
@@ -73,7 +85,10 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
               <% end %>
             </p>
             <Amendment.document_links :if={Map.has_key?(@item, :terms_amendment)} class="text-sm" />
-            <p :if={@item[:note]} class="max-w-prose text-sm role-secondary">{@item.note}</p>
+            <%!-- What to do without an invoice no longer concerns a transfer with one to connect. --%>
+            <p :if={@item[:note] && @connect == []} class="max-w-prose text-sm role-secondary">
+              {@item.note}
+            </p>
             <div :if={@actions?} class="flex flex-wrap items-center gap-2">
               <%!-- The owner's decision on new legal texts is posted, so its record gets the address. --%>
               <Amendment.decision_form
@@ -81,6 +96,24 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
                 id={"item-#{@item.id}-decision"}
                 choices={@item.terms_amendment}
                 button_class={phone_size_styles()}
+              />
+              <.button
+                :for={decision <- @connect}
+                id={"item-#{@item.id}-#{decision.action}"}
+                type="button"
+                size="small"
+                variant="tertiary"
+                class={phone_size_styles()}
+                phx-click={leave(@item.id, "decide_item", %{decision: decision.action})}
+              >
+                {decision.label}
+              </.button>
+              <.invoice_upload
+                :if={@upload}
+                id={"item-#{@item.id}-upload"}
+                transaction_id={@item.invoice_for}
+                upload={@upload}
+                variant={if @item[:invoice], do: "outline", else: "tertiary"}
               />
               <.button
                 :if={@item[:not_this]}
@@ -129,6 +162,40 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
     do: [%{label: gettext("Person"), value: person}]
 
   defp concerned(_item), do: []
+
+  attr :id, :string, required: true
+  attr :transaction_id, :string, required: true
+  attr :upload, :map, required: true
+  attr :variant, :string, required: true
+
+  defp invoice_upload(assigns) do
+    ~H"""
+    <.button
+      :if={!@upload.reading?}
+      id={@id}
+      type="button"
+      size="small"
+      variant={@variant}
+      class={phone_size_styles()}
+      disabled={@upload.disabled?}
+      phx-click={
+        "choose_invoice"
+        |> JS.push(value: %{transaction_id: @transaction_id})
+        |> JS.dispatch("click", to: @upload.input)
+      }
+    >
+      {gettext("Add invoice")}
+    </.button>
+    <p
+      :if={@upload.reading?}
+      role="status"
+      class="flex h-7.5 items-center gap-1.5 pr-1.75 text-sm role-secondary max-md:h-12"
+    >
+      <Lucideicons.loader_circle class="size-4 motion-safe:animate-spin" aria-hidden="true" />
+      {gettext("Reading the file…")}
+    </p>
+    """
+  end
 
   attr :id, :string, required: true
   attr :fact, :map, required: true

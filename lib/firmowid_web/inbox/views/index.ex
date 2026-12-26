@@ -22,7 +22,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   Under the company's queue sit the actions the organization does most often
   (`FirmowidWeb.Inbox.Utilities.Shortcuts`); a cost invoice from outside KSeF
-  is uploaded right from its tile.
+  is uploaded right from its tile. The invoice a transfer misses is added in the transfer's open
+  row, which then tells what was read (`FirmowidWeb.Inbox.Utilities.Queue.AddedInvoices`).
   """
   use FirmowidWeb, :live_view
 
@@ -50,6 +51,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias Ash.Notifier.Notification
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Finances
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker.DayWorkplace
@@ -64,6 +66,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias FirmowidWeb.Inbox.Utilities.Decisions
   alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Inbox.Utilities.Queue
+  alias FirmowidWeb.Inbox.Utilities.Queue.AddedInvoices
   alias FirmowidWeb.Inbox.Utilities.Shortcuts
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias Phoenix.Socket.Broadcast
@@ -96,7 +99,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
        expanded: MapSet.new(),
        group_shown: @group_page,
        showing_put_aside: false,
-       swapped: false
+       swapped: false,
+       # The transfer whose invoice is being chosen or sent, those whose files sent from here are being read,
+       # and the files added to transfers: those being read and all this page knows of
+       # (`t:AddedInvoices.files/0`).
+       adding_to: nil,
+       awaited: MapSet.new(),
+       reading: %{},
+       added: %{}
      )
      |> allow_cost_invoice_upload()}
   end
@@ -147,8 +157,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       else: {:noreply, socket}
   end
 
-  # The upload tile is offered to the members who may add cost invoices; they
-  # also see on it the files still on their way and hear when one could not
+  # The upload tile and the upload in a transfer's row are offered to the members who may add cost
+  # invoices; they also see on the tile the files still on their way and hear when one could not
   # be read.
   defp allow_cost_invoice_upload(socket) do
     if Ash.can?({CostInvoice, :create}, socket.assigns.current_user) do
@@ -162,6 +172,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         :file,
         [progress: guard_upload_progress(&handle_progress/3, :ash_scope)] ++
           CostInvoiceUpload.upload_options()
+      )
+      |> allow_upload(
+        :transfer_invoice,
+        [progress: guard_upload_progress(&handle_progress/3, :ash_scope)] ++
+          Keyword.put(CostInvoiceUpload.upload_options(), :max_entries, 1)
       )
       |> CostInvoiceUpload.assign_counts()
     else
@@ -188,11 +203,40 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     {:noreply, CostInvoiceUpload.assign_counts(socket)}
   end
 
+  defp handle_progress(:transfer_invoice, _entry, socket) do
+    case uploaded_entries(socket, :transfer_invoice) do
+      {[_ | _] = entries, []} ->
+        transaction_id = socket.assigns.adding_to
+
+        files =
+          socket
+          |> CostInvoiceUpload.consume_for_transaction(entries, transaction_id)
+          |> Enum.flat_map(fn
+            {:ok, %Blob{id: id}} -> [id]
+            {:ok, {:existing_cost_invoice, %{blob_id: id}}} -> [id]
+            _read_already_or_failed -> []
+          end)
+
+        socket
+        |> remember_files(%{transaction_id => files})
+        |> update(:awaited, &MapSet.put(&1, transaction_id))
+        |> refresh_queue()
+
+      _in_progress ->
+        {:noreply, socket}
+    end
+  end
+
   # A file was sent, read or could not be read.
   @impl true
   def handle_info(%Broadcast{payload: %Notification{} = notification}, socket) do
     CostInvoiceUpload.toast_failure(notification)
-    {:noreply, CostInvoiceUpload.assign_counts(socket)}
+    socket = CostInvoiceUpload.assign_counts(socket)
+
+    case notification.data do
+      %Blob{processing_target: :cost_invoice} -> {:noreply, follow_files(socket)}
+      _other_file -> {:noreply, socket}
+    end
   end
 
   # Something the inbox shows changed elsewhere (see `FirmowidWeb.Inbox.Hooks.LiveQueue`).
@@ -201,6 +245,42 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # Overdue invoices and expiring connections change with time alone (see
   # `FirmowidWeb.Inbox.Hooks.LiveQueue`).
   def handle_info(:inbox_tick, socket), do: {:noreply, reload(socket)}
+
+  # Once a transfer's file is read, its item leaves with the invoice or asks about it.
+  defp follow_files(%{assigns: %{reading: before}} = socket) do
+    socket = assign_reading(socket)
+
+    if Enum.all?(Map.keys(before), &is_map_key(socket.assigns.reading, &1)) do
+      socket
+    else
+      {:noreply, socket} = refresh_queue(socket)
+      socket
+    end
+  end
+
+  # Tells whoever added a file that its transfer left the inbox with the invoice.
+  defp tell_matched(socket) do
+    {awaited, read} =
+      Enum.split_with(socket.assigns.awaited, &is_map_key(socket.assigns.reading, &1))
+
+    if read != [] and
+         Finances.list_transactions!(%{ids: read, reconciliation: :matched},
+           scope: socket.assigns.ash_scope
+         ) != [],
+       do: LiveToast.send_toast(:success, gettext("Payment matched."))
+
+    assign(socket, :awaited, MapSet.new(awaited))
+  end
+
+  defp assign_reading(%{assigns: %{uploads: %{transfer_invoice: _upload}}} = socket) do
+    reading = AddedInvoices.reading(socket.assigns.ash_scope)
+    socket |> assign(:reading, reading) |> remember_files(reading)
+  end
+
+  defp assign_reading(socket), do: socket
+
+  defp remember_files(socket, files),
+    do: update(socket, :added, &Map.merge(&1, files, fn _id, known, new -> Enum.uniq(new ++ known) end))
 
   defp toggle(set, value), do: if(value in set, do: MapSet.delete(set, value), else: MapSet.put(set, value))
 
@@ -292,6 +372,17 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     LiveQueue.forget_company_changes()
 
     %{items: items, put_aside: put_aside} = build(socket)
+
+    # Read before the invoices, so that a file done in between is only shown as still being read.
+    socket = socket |> assign_reading() |> tell_matched()
+
+    items =
+      AddedInvoices.offer(
+        items,
+        Map.drop(socket.assigns.added, Map.keys(socket.assigns.reading)),
+        socket.assigns.ash_scope
+      )
+
     all_items = items ++ Enum.map(put_aside, fn {item, _snooze} -> item end)
 
     # Items hidden for good are not listed anywhere. The ids are kept across reloads, so a toast
@@ -372,6 +463,23 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     socket = CostInvoiceUpload.cancel_rejected(socket)
 
     {:noreply, CostInvoiceUpload.assign_counts(socket)}
+  end
+
+  def handle_event("choose_invoice", %{"transaction_id" => id}, socket), do: {:noreply, assign(socket, :adding_to, id)}
+
+  # The file uploads on its own, as above. A transfer settled while the file was being chosen takes
+  # none.
+  def handle_event("add_invoice", _params, %{assigns: %{adding_to: id}} = socket) do
+    if Enum.any?(socket.assigns.items, &(is_map_key(&1, :invoice_for) and &1.invoice_for == id)) do
+      {:noreply, CostInvoiceUpload.cancel_rejected(socket, :transfer_invoice)}
+    else
+      {:noreply,
+       Enum.reduce(
+         socket.assigns.uploads.transfer_invoice.entries,
+         socket,
+         &cancel_upload(&2, :transfer_invoice, &1.ref)
+       )}
+    end
   end
 
   # Without `days` the item is put aside for good.
@@ -681,6 +789,16 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       data-layer-dissolve
       class="@container flex w-full flex-col gap-6 px-4 py-6 max-md:pt-3 max-md:pb-24 md:px-10 md:py-8"
     >
+      <%!-- Outside the row whose button opens it, so that closing the row does not stop the file. --%>
+      <form
+        :if={assigns[:uploads][:transfer_invoice]}
+        id="inbox-add-invoice"
+        class="hidden"
+        phx-change="add_invoice"
+        phx-submit="add_invoice"
+      >
+        <.live_file_input upload={@uploads.transfer_invoice} />
+      </form>
       <%!-- Too narrow for both, the search and the assistant drop under the title. On phones
            (Figma "Podgląd 390") the date and the title sit beside 48px buttons for the items
            put aside and the search, level with the title's foot and 4px from the edge; the assistant waits in
@@ -964,8 +1082,30 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     end
   end
 
-  defp row(item, assigns),
-    do: %{id: item.id, item: item, open?: item.id == assigns.open, fresh?: item.id in assigns.fresh}
+  defp row(item, assigns) do
+    open? = item.id == assigns.open
+
+    %{
+      id: item.id,
+      item: item,
+      open?: open?,
+      fresh?: item.id in assigns.fresh,
+      upload: if(open?, do: invoice_upload(item, assigns))
+    }
+  end
+
+  # The upload in the open row of a transfer without an invoice, for those who may add one.
+  defp invoice_upload(%{invoice_for: id}, %{uploads: %{transfer_invoice: config}} = assigns) do
+    sending? = Enum.any?(config.entries, &(&1.valid? and not &1.done?))
+
+    %{
+      input: "##{config.ref}",
+      reading?: is_map_key(assigns.reading, id) or (sending? and assigns.adding_to == id),
+      disabled?: sending?
+    }
+  end
+
+  defp invoice_upload(_item, _assigns), do: nil
 
   defp group(id, items, assigns) do
     # The assistant answers for the whole group, not for the items a search left of it.

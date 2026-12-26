@@ -8,12 +8,14 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   import Phoenix.LiveViewTest
 
   alias Ash.Error.Forbidden
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Core.UserRole
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
   alias Firmowid.Timetracker
   alias FirmowidWeb.Inbox.Utilities.Decisions
 
@@ -260,6 +262,84 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
              Decisions.take(%{action: :skip_cost_invoice, record_id: cost.id}, scope)
 
     refute Invoicing.get_cost_invoice!(cost.id, scope: scope).skip_invoicing
+  end
+
+  test "the invoice of a transfer is added in its row, which asks about one that did not match by itself",
+       %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+    booked_on = Date.shift(Firmowid.LocalDate.today(), month: -2)
+
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-420.00"),
+        creditor_name: "Sklep Foto Przykład",
+        booking_date: booked_on,
+        value_date: booked_on
+      })
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    item = "#item-missing-invoice-#{transaction.id}"
+    open_item(view, "missing-invoice-#{transaction.id}")
+    assert has_element?(view, "#{item}-upload", "Dodaj fakturę")
+
+    # The reading only waits in the queue here. Oban takes the testing mode from the process that
+    # queues the job, the page's, and from the ones that called it.
+    :sys.replace_state(view.pid, fn state ->
+      Process.put(:oban_testing, :manual)
+      state
+    end)
+
+    file = %{
+      name: "faktura.pdf",
+      type: "application/pdf",
+      content: String.pad_trailing("%PDF-1.4 #{System.unique_integer()}", 100)
+    }
+
+    form = "#inbox-add-invoice"
+    view |> element("#{item}-upload") |> render_click()
+    input = file_input(view, form, :transfer_invoice, [file])
+    view |> form(form) |> render_change(input)
+
+    # The file is sent also after its row was closed.
+    render_upload(input, file.name, 40)
+    render_click(view, "toggle_item", %{"id" => "missing-invoice-#{transaction.id}"})
+    open_item(view, "missing-invoice-#{transaction.id}")
+    Oban.Testing.with_testing_mode(:manual, fn -> render_upload(input, file.name, 60) end)
+    assert has_element?(view, "#{item} [role=status]")
+    refute has_element?(view, "#{item}-upload")
+
+    assert [%{processing_metadata: %{"transaction_id" => added_to}} = blob] =
+             Blob.list_processing!(:cost_invoice, nil, scope: scope)
+
+    assert added_to == transaction.id
+
+    invoice =
+      seed_cost_invoice!(organization_id, "FV/9/2026", booked_on, "-300.00", %{blob_id: blob.id})
+
+    processor = [
+      scope: %Scope{
+        actor: %SystemActor{org_id: organization_id, role: :document_blob_processor},
+        tenant: organization_id
+      }
+    ]
+
+    blob |> Blob.mark_processing!(processor) |> Blob.mark_processing_succeeded!(processor)
+
+    assert has_element?(view, item, "Faktura FV/9/2026")
+    assert has_element?(view, "#{item}-panel button", "Połącz")
+    assert transactions_of(invoice, scope) == []
+
+    render_click(view, "decide_item", %{
+      "id" => "missing-invoice-#{transaction.id}",
+      "decision" => "confirm_match"
+    })
+
+    assert transactions_of(invoice, scope) == [transaction.id]
+    refute has_element?(view, item)
   end
 
   test "costs that arrived long overdue share a row, which asks the assistant about them and opens them to pay",

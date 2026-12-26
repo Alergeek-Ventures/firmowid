@@ -49,6 +49,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:invoice) => invoice(),
           optional(:note) => String.t() | nil,
           optional(:account_warning) => %{change: SellerAccount.change(), read_from_document?: boolean()} | nil,
+          optional(:invoice_for) => transaction_id :: String.t(),
           optional(:not_this) => String.t(),
           optional(:permanent?) => boolean(),
           optional(:page) => %{label: String.t(), href: String.t()},

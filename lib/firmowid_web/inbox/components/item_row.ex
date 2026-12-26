@@ -30,6 +30,8 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   attr :open?, :boolean, default: false
   attr :fresh, :boolean, default: false, doc: "arrived while the page was open; it lights up once"
 
+  attr :upload, :map, default: nil, doc: "see `ItemPanel.item_panel/1`"
+
   attr :today, Date,
     required: true,
     doc: "the organization's today, for the deadline and the days the menu puts it aside until"
@@ -126,7 +128,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
           </.button>
         </:action>
       </.row>
-      <.item_panel :if={@open?} item={@item} today={@today} />
+      <.item_panel :if={@open?} item={@item} upload={@upload} today={@today} />
     </article>
     """
   end
