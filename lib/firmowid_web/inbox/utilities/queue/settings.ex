@@ -49,8 +49,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
           permanent?: true,
           due_on: Terms.effective_on(),
           icon: "scroll-text",
-          title: gettext("New terms from %{date}", date: Amendment.effective_date()),
+          title: gettext("Changes to the Privacy Policy"),
           context: terms_context(decision),
+          note: Amendment.without_acceptance(),
           person: nil,
           action: gettext("Choose"),
           terms_amendment: if(decision == :rejected, do: [:accepted], else: [:accepted, :rejected])
@@ -63,13 +64,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
 
   defp terms_items(_scope, _organization, _today), do: []
 
-  defp terms_context(:rejected),
-    do: gettext("You did not accept them. From that day, working in Firmowid will require accepting them.")
+  defp terms_context(:rejected), do: gettext("Not accepted for now. You can accept the changes at any time.")
 
   defp terms_context(nil),
     do:
       gettext(
-        "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
+        "Before you pay a supplier, you will check their account on the VAT white list, and we will pass that account's number to the register. There are also rules for questions from an AI app without a Firmowid account."
       )
 
   # Usage is counted only while a decision day is set. Nothing once the usage

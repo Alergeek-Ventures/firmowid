@@ -58,7 +58,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
           {:ol,
            [
              gettext(
-               "We are the controller of the data of people who: visit the website, have an account in Firmowid, buy a plan, write to us or report illegal content. Sections §3 to §11 concern this."
+               "We are the controller of the data of people who: visit the website, have an account in Firmowid, use the AI tools without an account, buy a plan, write to us or report illegal content. Sections §3 to §11 concern this."
              ),
              gettext(
                "We are the processor of the data that a company using Firmowid enters into the application: data of its counterparties, employees, collaborators and people shown in documents and transfers. That company is the controller of this data. We process it only on its instructions, on the basis of the Data Processing Terms, which are an annex to the Terms of Service."
@@ -105,6 +105,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              {:lead, gettext("Error reports."),
               gettext(
                 "We always send error reports from the server and from the browser to Sentry, regardless of your choice in the banner, with the internal user and company number. Sentry does not store the IP address, but it does store the country and city, determined from the address of our server or Cloudflare, not from yours. Once you accept analytics, the report also includes a short recording of the moment around the error, with the text masked. Purpose: operation and security of the service. Basis: our legitimate interest (point f), and for the recording, consent (point a)."
+              )},
+             {:lead, gettext("AI tools without an account."),
+              gettext(
+                "When you ask Firmowid through an AI app without an account, we receive what the app passes in the request (e.g. a NIP, invoice number, KSeF number, issue date) and the IP address it connects from. We do not store the content of requests and answers and do not use it for analytics. To limit abuse, we count requests per IP address; that count lives only in the server's memory, for a quarter of an hour or so at most. As with any visit, our server's error log and Cloudflare may record the IP address and the address of the request (§8 gives the periods). We send only the NIP to the VAT white list. Purpose: answering the question and protection against abuse. Basis: our legitimate interest (point f)."
               )},
              {:lead, gettext("Contact and support."),
               gettext(
@@ -240,9 +244,11 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              [
                gettext("Public registers: VAT white list, KRS, CEIDG, GUS, VIES"),
                gettext(
-                 "when a user checks a company, when we save a counterparty, before an invoice is issued and weekly in the background"
+                 "when a user checks a company, or an account before paying, when someone without an account asks about a company, when we save a counterparty, before an invoice is issued and weekly in the background"
                ),
-               gettext("company numbers only (NIP, KRS, EU VAT number)")
+               gettext(
+                 "company numbers (NIP, KRS, EU VAT number) and, when an account is checked before paying, also that account's number (the VAT white list only)"
+               )
              ],
              [
                gettext("NBP and Open Exchange Rates"),
@@ -267,8 +273,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
              ],
              [
                gettext("Provider of the AI app chosen by the user, e.g. OpenAI (ChatGPT), Anthropic (Claude), Cursor"),
-               gettext("when a user connects an AI app via MCP"),
-               gettext("results of the tools the app uses, within the user's permissions")
+               gettext("when a user connects an AI app via MCP, or someone asks through it without an account"),
+               gettext(
+                 "results of the tools the app uses, within the user's permissions; for a question asked without an account, only the answer to it, with no data stored in Firmowid"
+               )
              ],
              [
                gettext("A program to which someone has given an API key"),
@@ -334,6 +342,22 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                gettext("90 days")
              ],
              [gettext("Technical logs (Sentry)"), gettext("30 days")],
+             [
+               gettext(
+                 "Server error log (IP address, address of the request, browser identification; written when a request fails)"
+               ),
+               gettext("up to 30 days")
+             ],
+             [
+               gettext("Cloudflare (IP address and address of the request, for traffic statistics and protection)"),
+               gettext("up to 31 days")
+             ],
+             [
+               gettext("Requests to the AI tools without an account"),
+               gettext(
+                 "we do not keep the content; the count of requests per IP address in the server's memory, for a quarter of an hour or so at most"
+               )
+             ],
              [
                gettext("Analytics events, including anonymous ones (PostHog)"),
                gettext("7 years")

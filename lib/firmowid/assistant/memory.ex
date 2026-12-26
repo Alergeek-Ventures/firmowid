@@ -13,6 +13,7 @@ defmodule Firmowid.Assistant.Memory do
   alias Firmowid.Assistant.Note
   alias Firmowid.Assistant.Telemetry
   alias Firmowid.Core
+  alias Firmowid.Core.Terms
   alias Firmowid.Core.User
   alias Firmowid.LLM
   alias Firmowid.LocalDate
@@ -32,12 +33,12 @@ defmodule Firmowid.Assistant.Memory do
 
   @doc """
   Whether the assistant remembers the actor's conversations. Not before the company accepted the
-  current legal texts, which are the first to describe the notes, and never for a superuser
+  legal texts that bind it since 29 December 2026, the first to describe the notes, and never for a superuser
   signed in as the user: the notes are the user's alone.
   """
   @spec available?(User.t()) :: boolean()
-  def available?(%User{member: %{organization: %{terms_accepted?: accepted?}}} = actor) when is_boolean(accepted?),
-    do: accepted? and is_nil(Core.impersonator_id(actor))
+  def available?(%User{member: %{organization: organization}} = actor),
+    do: Terms.accepted?(organization) and is_nil(Core.impersonator_id(actor))
 
   @doc "The user's open notes and summaries, newest first: together they cover everything noted."
   @spec notes(Scope.t()) :: [Note.t()]

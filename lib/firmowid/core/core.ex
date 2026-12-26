@@ -692,7 +692,7 @@ defmodule Firmowid.Core do
 
     Member.list_active!(id,
       actor: actor,
-      load: [organization: [:terms_accepted?, :in_welcome_period?]]
+      load: [organization: [:terms_accepted?, :previous_terms_accepted?, :in_welcome_period?]]
     )
   end
 

@@ -802,7 +802,12 @@ msgstr ""
 
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
-msgid "%{organization} is waiting for the new terms to be accepted"
+msgid "%{organization} is waiting for the changes to be accepted"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "%{organization} is waiting for you to accept the changes"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/company_calendar.ex
@@ -1485,6 +1490,11 @@ msgstr ""
 msgid "AI score: %{percent}% confidence"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "AI tools without an account."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "API calls are executed without additional confirmation, including issuing an invoice. The Customer is responsible for the correctness of the system that calls the API."
@@ -1564,16 +1574,6 @@ msgstr ""
 msgid "Accept request"
 msgstr ""
 
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "Accept the new terms to keep working in %{organization}"
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "Accept them on behalf of %{organization} by %{date} to keep using Firmowid."
-msgstr ""
-
 #: lib/firmowid_web/inbox/components/company_calendar.ex
 #, elixir-autogen, elixir-format
 msgid "Accepted absence"
@@ -1589,9 +1589,19 @@ msgstr ""
 msgid "Access data"
 msgstr ""
 
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Access has been paused since %{date}. Once you accept, it returns right away."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Access is limited to authorized persons bound by confidentiality. They do not change Customer Data without the Customer's instruction, except for actions necessary to fix a failure."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Access is paused until the company's owner accepts the changes. Then you work as before."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -3565,6 +3575,11 @@ msgstr ""
 msgid "Before you make a choice in the banner, the browser sends anonymous events, without cookies, with a random identifier that is not stored. On the registration and sign-in pages, our server also sends anonymous events, unless analytics has been rejected. After you click “Accept”, we store analytics cookies and link browser events to the account. After you click “Reject”, the browser sends nothing. Basis: before the choice, our legitimate interest (point f); after acceptance, consent (point a). You may withdraw consent at any time."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Before you pay a supplier, you will check their account on the VAT white list, and we will pass that account's number to the register. There are also rules for questions from an AI app without a Firmowid account."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/seller_account_warning.ex
 #, elixir-autogen, elixir-format
 msgid "Before you pay, call the seller on a number you know from working with them before and ask whether they have changed their account. Do not use the phone number or e-mail address from this invoice or from the message it came in."
@@ -4391,6 +4406,17 @@ msgstr ""
 msgid "Changes to existing sessions"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Changes to the Privacy Policy"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Changes to the Privacy Policy from %{date}"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Changes to the list of Integrations and the list of sub-processors, and the addition of new features, take place on the terms described in §11, in the Data Processing Terms and in §17."
@@ -4482,6 +4508,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Check"
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Check a supplier's account before you pay"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
@@ -4959,7 +4990,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/controllers/decision.ex
 #, elixir-autogen, elixir-format
-msgid "Choose whether you accept the new terms."
+msgid "Choose whether you accept the changes."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -5125,6 +5156,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Closing the account"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Cloudflare (IP address and address of the request, for traffic statistics and protection)"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -8243,7 +8279,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties."
+msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties. When a user checks an account before paying, the VAT white list also receives that account's number."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegations_list.ex
@@ -10832,7 +10868,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
-msgid "If you do not agree to the new terms, you can delete your account."
+msgid "If you do not agree to the changes, you can delete your account."
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
@@ -10917,6 +10953,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "workplace"
 msgid "In the office"
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "In transactions above PLN 15,000, a transfer to an account on the VAT white list lowers the risk that you answer for the supplier's unpaid VAT. To check it, we will pass that account's number to the register."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
@@ -13756,22 +13797,6 @@ msgstr ""
 msgid "New task name"
 msgstr ""
 
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "New terms"
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "New terms apply since %{date}. You will be back to work once the company's owner accepts them."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "New terms from %{date}"
-msgstr ""
-
 #: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #, elixir-autogen, elixir-format
 msgid "New transactions suggest different settings than the saved ones."
@@ -14449,6 +14474,12 @@ msgctxt "NIP status"
 msgid "Not a VAT payer"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Not accepted for now. You can accept the changes at any time."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Not applied"
@@ -14876,6 +14907,11 @@ msgstr ""
 
 #: lib/firmowid_web/terms/utilities/amendment.ex
 #, elixir-autogen, elixir-format
+msgid "Once we turn it on, you will be able to check a company by its NIP this way, for example. We will not store the content of questions and answers."
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
 msgid "Once you accept, the assistant moves to Claude models by Anthropic, through OpenRouter, and will remember your earlier conversations. Your data is not used to train models."
 msgstr ""
 
@@ -15077,7 +15113,7 @@ msgstr ""
 
 #: lib/firmowid_web/terms/controllers/decision.ex
 #, elixir-autogen, elixir-format
-msgid "Only the owner of the company decides on the new terms."
+msgid "Only the owner of the company decides on the changes."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -16798,6 +16834,11 @@ msgstr ""
 msgid "Questions for the assistant"
 msgstr ""
 
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Questions in an AI app without a Firmowid account"
+msgstr ""
+
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Quick check"
@@ -17358,6 +17399,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/leaves_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Requests awaiting approval"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Requests to the AI tools without an account"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
@@ -18161,6 +18207,11 @@ msgstr ""
 msgid "See the subscription"
 msgstr ""
 
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "See what changes and decide on behalf of %{organization}."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "See what the Free plan includes"
@@ -18465,6 +18516,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "month name in a date"
 msgid "September"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Server error log (IP address, address of the request, browser identification; written when a request fails)"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -20004,6 +20060,11 @@ msgctxt "weekday abbreviation"
 msgid "Th"
 msgstr ""
 
+#: lib/firmowid_web/terms/controllers/decision.ex
+#, elixir-autogen, elixir-format
+msgid "Thank you. The changes are accepted on behalf of %{organization}."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "The AI app provider and the program with an API key do not process data on our behalf. What they do with the data is determined by the terms the user accepted with them or by the decision of whoever handed over the key."
@@ -20659,11 +20720,6 @@ msgstr ""
 msgid "The assistant is available in the %{plan} plan."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
-#, elixir-autogen, elixir-format
-msgid "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
-msgstr ""
-
 #: lib/firmowid_web/terms/utilities/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant on Claude, with memory"
@@ -20878,6 +20934,11 @@ msgstr[1] ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The change applies to the next payments. Issued invoices stay as they are."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "The changes are accepted on behalf of %{organization}. You can change your decision before %{date}."
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -22474,11 +22535,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "These services work in the background; you do not connect them."
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "They apply since %{date}. Once you accept them, you and your team can get right back to work."
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
@@ -24637,7 +24693,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "We are the controller of the data of people who: visit the website, have an account in Firmowid, buy a plan, write to us or report illegal content. Sections §3 to §11 concern this."
+msgid "We are the controller of the data of people who: visit the website, have an account in Firmowid, use the AI tools without an account, buy a plan, write to us or report illegal content. Sections §3 to §11 concern this."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -25312,6 +25368,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "When you ask Firmowid through an AI app without an account, we receive what the app passes in the request (e.g. a NIP, invoice number, KSeF number, issue date) and the IP address it connects from. We do not store the content of requests and answers and do not use it for analytics. To limit abuse, we count requests per IP address; that count lives only in the server's memory, for a quarter of an hour or so at most. As with any visit, our server's error log and Cloudflare may record the IP address and the address of the request (§8 gives the periods). We send only the NIP to the VAT white list. Purpose: answering the question and protection against abuse. Basis: our legitimate interest (point f)."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "When you connect Firmowid to an AI app or an integration, the data goes to the provider you chose, under its terms. This may mean a transfer outside the EEA."
 msgstr ""
 
@@ -25598,6 +25659,11 @@ msgstr ""
 msgid "Without a credit note, Stripe does not say which lines the refund covers. Correct the invoice by hand."
 msgstr ""
 
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Without acceptance, the company's access will be paused from %{date} and will return as soon as you accept."
+msgstr ""
+
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "Without activity"
@@ -25825,16 +25891,6 @@ msgstr ""
 msgid "You"
 msgstr ""
 
-#: lib/firmowid_web/terms/controllers/decision.ex
-#, elixir-autogen, elixir-format
-msgid "You accepted the new terms on behalf of %{organization}. Thank you."
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "You accepted them, so they already apply to %{organization}. You can change your decision until %{date}."
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgid "You added a file containing a cost invoice. To confirm it has been paid, we will assign the matching transaction from your account - or click 'skip' to indicate it was paid another way (e.g. in cash)"
@@ -26009,21 +26065,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "You connect these yourself; none of them works until you do. KSeF, the bank account and Stripe are connected by an administrator of the company; an AI app is connected by the person who uses it; any member can create a personal API key, and an administrator a company key."
-msgstr ""
-
-#: lib/firmowid_web/terms/controllers/decision.ex
-#, elixir-autogen, elixir-format
-msgid "You did not accept the new terms. From %{date}, working in Firmowid will require accepting them; you can change your decision until then."
-msgstr ""
-
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "You did not accept them. From %{date}, working in Firmowid will require accepting them."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
-#, elixir-autogen, elixir-format
-msgid "You did not accept them. From that day, working in Firmowid will require accepting them."
 msgstr ""
 
 #: lib/firmowid_web/organization/controllers/switch.ex
@@ -26384,6 +26425,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Your data on your server."
+msgstr ""
+
+#: lib/firmowid_web/terms/controllers/decision.ex
+#, elixir-autogen, elixir-format
+msgid "Your decision is saved. You can accept the changes at any time."
 msgstr ""
 
 #: lib/firmowid/delegations/delegation_emails.ex
@@ -26995,7 +27041,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "company numbers only (NIP, KRS, EU VAT number)"
+msgid "company numbers (NIP, KRS, EU VAT number) and, when an account is checked before paying, also that account's number (the VAT white list only)"
 msgstr ""
 
 #: lib/firmowid_web/organization/components/company_card.ex
@@ -28116,7 +28162,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "results of the tools the app uses, within the user's permissions"
+msgid "results of the tools the app uses, within the user's permissions; for a question asked without an account, only the answer to it, with no data stored in Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -28604,7 +28650,17 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "up to 30 days"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "up to 30 days from the deletion of the source data"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "up to 31 days"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -28658,6 +28714,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "we do not keep the content; the count of requests per IP address in the server's memory, for a quarter of an hour or so at most"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "we read payments, refunds and buyer data from it; we change nothing there"
 msgstr ""
 
@@ -28668,7 +28729,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "when a user checks a company, when we save a counterparty, before an invoice is issued and weekly in the background"
+msgid "when a user checks a company, or an account before paying, when someone without an account asks about a company, when we save a counterparty, before an invoice is issued and weekly in the background"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -28678,7 +28739,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "when a user connects an AI app via MCP"
+msgid "when a user connects an AI app via MCP, or someone asks through it without an account"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex

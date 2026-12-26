@@ -10,6 +10,7 @@ defmodule Firmowid.LLM do
   """
 
   alias Firmowid.Billing.PlanCatalog
+  alias Firmowid.Core.Terms
 
   @typedoc "An AI feature with its own entry in the configuration."
   @type feature :: :assistant | :welcome_assistant | :basic_assistant
@@ -37,19 +38,15 @@ defmodule Firmowid.LLM do
 
   @doc """
   The assistant's model and request options in `scope`, through OpenRouter once the company
-  has accepted the current legal texts, which name OpenRouter and Anthropic: the most capable
+  has accepted the legal texts that bind it (`Firmowid.Core.Terms.accepted?/1`), which name OpenRouter and Anthropic: the most capable
   model on the plans with `:advanced_assistant`, and on the other plans a stronger model in the
   welcome period than after it. Until the acceptance it is the previous direct OpenAI model.
   Once the version is in effect a company without acceptance is suspended, so the OpenAI
   branch can go.
   """
   @spec assistant_choice(Firmowid.Scope.t()) :: {String.t(), keyword()}
-  def assistant_choice(%{
-        actor: %{member: %{organization: %{terms_accepted?: accepted?} = organization}},
-        tenant: _tenant
-      })
-      when is_boolean(accepted?) do
-    if accepted? do
+  def assistant_choice(%{actor: %{member: %{organization: organization}}, tenant: _tenant}) do
+    if Terms.accepted?(organization) do
       feature = assistant_feature(organization)
       {model(feature), request_options(feature)}
     else

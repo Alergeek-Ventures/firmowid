@@ -71,7 +71,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   @doc """
   Groups items into sections. Within a section the longest overdue and the nearest deadlines come
   first, then the items without one, by category where that is equal. Today's section opens with
-  what a click settles; the month's goes by category alone.
+  what a click settles; the month's goes by category alone. New terms open their section: the item is
+  how the owner learns of them, so a long section must not fold it away.
   """
   @spec by_section([Item.t()]) :: [{Item.section(), [Item.t()]}]
   def by_section(items) do
@@ -88,8 +89,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
     case item.section do
       :today -> {if(primary_decision(item), do: 0, else: 1), due, category, item.id}
-      :soon -> {0, due, category, item.id}
-      _section -> {0, 0, category, 0}
+      :soon -> {if(item[:terms_amendment], do: 0, else: 1), due, category, item.id}
+      _section -> {if(item[:terms_amendment], do: 0, else: 1), 0, category, 0}
     end
   end
 

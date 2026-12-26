@@ -35,11 +35,11 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
     suspended? = Core.terms_suspended?(user, organization)
     app_path = UserAuth.signed_in_path_for_user(user, scope.tenant)
 
-    if suspended? or (owner? and not Terms.in_effect?()) do
+    if suspended? or (owner? and free_to_decide?(organization)) do
       {:ok,
        socket
        |> assign(
-         page_title: gettext("New terms"),
+         page_title: gettext("Changes to the Privacy Policy"),
          # A page of its own, without the app navigation.
          focused: true,
          no_padding: true,
@@ -63,6 +63,10 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
       {:ok, push_navigate(socket, to: app_path)}
     end
   end
+
+  # Refusing would hold a company that did not accept the previous version at once, so its owner
+  # is not offered a change of mind after accepting.
+  defp free_to_decide?(organization), do: organization.previous_terms_accepted? and not Terms.in_effect?()
 
   # Only the owner held here may delete their account instead of accepting, never a
   # superuser working as them.
@@ -92,7 +96,11 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, summary: Amendment.summary(), date: Amendment.effective_date())
+    assigns =
+      assign(assigns,
+        changes: Amendment.changes(assigns.organization),
+        date: if(assigns.suspended?, do: Amendment.binding_since(), else: Amendment.effective_date())
+      )
 
     ~H"""
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pb-8 sm:px-8 lg:px-20 lg:pb-10">
@@ -109,9 +117,14 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
           id="terms-amendment"
           class="mt-8 rounded-2xl border border-grey-300 bg-white p-5 sm:p-6"
         >
-          <h2 class="text-xl font-semibold text-grey-900">{@summary.title}</h2>
-          <p class="mt-1.5 text-sm text-grey-700">{@summary.body}</p>
+          <div :for={change <- @changes} class="not-first:mt-5">
+            <h2 class="text-xl font-semibold text-grey-900">{change.title}</h2>
+            <p class="mt-1.5 text-sm text-grey-700">{change.body}</p>
+          </div>
           <.document_links class="mt-4 text-sm" />
+          <p :if={not @suspended? and @decision != :accepted} class="mt-6 text-sm text-grey-700">
+            {Amendment.without_acceptance()}
+          </p>
           <.decision_form
             :if={@owner?}
             id="terms-decision"
@@ -121,7 +134,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
         </section>
 
         <p :if={@can_close?} class="mt-6 text-sm text-grey-700">
-          {gettext("If you do not agree to the new terms, you can delete your account.")}
+          {gettext("If you do not agree to the changes, you can delete your account.")}
           <.button
             id="terms-close-account"
             type="button"
@@ -171,37 +184,29 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
   defp choices(false, nil), do: [:accepted, :rejected]
 
   defp heading(true, true, organization, _date),
-    do: gettext("Accept the new terms to keep working in %{organization}", organization: organization)
+    do: gettext("%{organization} is waiting for you to accept the changes", organization: organization)
 
-  defp heading(true, false, _organization, date), do: gettext("New terms from %{date}", date: date)
+  defp heading(true, false, _organization, date), do: gettext("Changes to the Privacy Policy from %{date}", date: date)
 
   defp heading(false, true, organization, _date),
-    do: gettext("%{organization} is waiting for the new terms to be accepted", organization: organization)
+    do: gettext("%{organization} is waiting for the changes to be accepted", organization: organization)
 
   defp lead(true, true, _decision, _organization, date),
-    do:
-      gettext("They apply since %{date}. Once you accept them, you and your team can get right back to work.", date: date)
+    do: gettext("Access has been paused since %{date}. Once you accept, it returns right away.", date: date)
 
   defp lead(true, false, :accepted, organization, date),
     do:
-      gettext("You accepted them, so they already apply to %{organization}. You can change your decision until %{date}.",
+      gettext("The changes are accepted on behalf of %{organization}. You can change your decision before %{date}.",
         organization: organization,
         date: date
       )
 
-  defp lead(true, false, :rejected, _organization, date),
-    do: gettext("You did not accept them. From %{date}, working in Firmowid will require accepting them.", date: date)
+  defp lead(true, false, :rejected, _organization, _date),
+    do: gettext("Not accepted for now. You can accept the changes at any time.")
 
-  defp lead(true, false, nil, organization, date),
-    do:
-      gettext("Accept them on behalf of %{organization} by %{date} to keep using Firmowid.",
-        organization: organization,
-        date: date
-      )
+  defp lead(true, false, nil, organization, _date),
+    do: gettext("See what changes and decide on behalf of %{organization}.", organization: organization)
 
-  defp lead(false, true, _decision, _organization, date),
-    do:
-      gettext("New terms apply since %{date}. You will be back to work once the company's owner accepts them.",
-        date: date
-      )
+  defp lead(false, true, _decision, _organization, _date),
+    do: gettext("Access is paused until the company's owner accepts the changes. Then you work as before.")
 end

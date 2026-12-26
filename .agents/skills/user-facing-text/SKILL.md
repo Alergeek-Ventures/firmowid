@@ -144,6 +144,26 @@ exist, otherwise the term Ukrainian sources use for the Polish institution.
 Record each new term with its source link in the PR and reuse what Accent
 already has.
 
+## Announcing a change of the terms
+
+A recorded decision: announcements of changes to the terms of service and the
+privacy policy are written in the language of benefits and concisely. It covers
+the inbox item, the summary of changes, the acceptance page and the page of a
+held company (`FirmowidWeb.Terms`, `FirmowidWeb.Inbox.Utilities.Queue.Settings`),
+not the clauses themselves, which stay precise.
+
+- Where the change is described, the first sentence says what the reader gains.
+  Check the benefit at its official source and claim only what the feature gives.
+- Then the fact the change is about, plainly: what data goes where.
+- One or two short sentences per place; the sentence does not repeat the title.
+- One name for the matter in every state (heading, messages, errors): "the
+  changes", not "the new terms" in one place and "the policy" in another.
+- A deadline is a date, not a threat: do not write "accept to keep using
+  Firmowid". What happens without acceptance is stated once, as a fact, beside
+  the decision.
+- Compare every sentence with the clause it announces: it may be shorter, never
+  untrue or vaguer.
+
 ## Translation review
 
 Scale the review with what a wrong translation costs, the same test as

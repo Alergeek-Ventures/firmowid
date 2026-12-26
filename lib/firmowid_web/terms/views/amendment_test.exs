@@ -37,4 +37,24 @@ defmodule FirmowidWeb.Terms.Views.AmendmentTest do
 
     assert {:ok, _view, _html} = conn |> recycle() |> live(~p"/skrzynka")
   end
+
+  test "an owner who accepted only the new version is not offered to refuse it, which would hold the company at once" do
+    pin_terms_today(Date.add(Terms.effective_on(), -1))
+    owner = without_terms_acceptance(admin_fixture(), nil)
+
+    assert {:ok, view, _html} = build_conn() |> log_in_user(owner) |> live(~p"/zmiana-regulaminu")
+    refute has_element?(view, "#terms-decision-reject")
+
+    build_conn()
+    |> log_in_user(owner)
+    |> post(~p"/zmiana-regulaminu/decyzja", %{
+      "decyzja" => "akceptuje",
+      "wersja" => Terms.version()
+    })
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             build_conn() |> log_in_user(owner) |> live(~p"/zmiana-regulaminu")
+
+    refute to == ~p"/zmiana-regulaminu"
+  end
 end
