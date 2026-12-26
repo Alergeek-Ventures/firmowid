@@ -26494,6 +26494,11 @@ msgid_plural "and %{count} more items"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "annex 15"
+msgstr ""
+
 #: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "another correction of this invoice was saved in KSeF in the same second"

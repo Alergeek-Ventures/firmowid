@@ -2085,7 +2085,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         )
 
       # The goods and services group is a KSeF code (GTU_01 to GTU_13), shown as it is sent.
-      if item.gtu, do: "#{line} · #{item.gtu}", else: line
+      [line, item.gtu, item.annex_15 && gettext("annex 15")]
+      |> Enum.filter(& &1)
+      |> Enum.join(" · ")
     end)
   end
 end
