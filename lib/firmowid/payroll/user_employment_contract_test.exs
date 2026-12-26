@@ -198,6 +198,39 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
     end
   end
 
+  describe "nightly activation" do
+    test "activates due signed contracts of every organization and emails nobody", %{
+      employee: employee,
+      processor_scope: processor_scope
+    } do
+      other_employee = user_in_org_fixture(admin_fixture().member.organization_id)
+      other_scope = processor_scope(other_employee.member.organization_id)
+      today = Date.utc_today()
+
+      due_today = contract_with_status!(employee, processor_scope, :signed, today)
+      overdue = contract_with_status!(other_employee, other_scope, :signed, Date.add(today, -40))
+      upcoming = contract_with_status!(employee, processor_scope, :signed, Date.add(today, 1))
+
+      unsigned =
+        contract_with_status!(employee, processor_scope, :pending_signature, Date.add(today, -1))
+
+      AuthEmailHelpers.drain_sent_emails()
+
+      AshOban.schedule_and_run_triggers({UserEmploymentContract, :activate_signed_contracts})
+
+      assert Ash.reload!(due_today, scope: processor_scope).status == :active
+      assert Ash.reload!(overdue, scope: other_scope).status == :active
+      assert Ash.reload!(upcoming, scope: processor_scope).status == :signed
+      assert Ash.reload!(unsigned, scope: processor_scope).status == :pending_signature
+      refute_email_sent()
+    end
+
+    test "refuses the read across organizations to everyone else", %{admin_scope: admin_scope} do
+      assert {:error, %Forbidden{}} = UserEmploymentContract.read_global(scope: admin_scope)
+      assert {:error, %Forbidden{}} = UserEmploymentContract.read_global(actor: nil)
+    end
+  end
+
   describe "email notifications" do
     test "submit_signed enqueues admin notification job", %{
       employee: employee,
@@ -342,6 +375,13 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
     attrs = Map.merge(defaults, attrs)
 
     Payroll.create_employment_contract!(attrs, scope: processor_scope)
+  end
+
+  # Creating a signed contract that already started activates it at once.
+  defp contract_with_status!(employee, processor_scope, status, starts_at) do
+    employee
+    |> contract_fixture!(processor_scope, %{starts_at: Date.add(starts_at, 100), status: status})
+    |> Ash.Seed.update!(%{starts_at: starts_at})
   end
 
   defp blob_fixture!(organization_id) do
