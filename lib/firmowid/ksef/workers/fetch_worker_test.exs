@@ -838,6 +838,58 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
            )
   end
 
+  test "settles a settlement invoice its advance covers in full, leaving nothing to match", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    # Recent, so the reconciliation the import queues does not skip it as history.
+    issue_date = Date.to_iso8601(Firmowid.LocalDate.today())
+    advance_ksef_number = "KSEF-ZAL-ROZ-FULL-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-FULL-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml:
+                     sales_invoice_xml("ZAL-ROZ-FULL/#{suffix}",
+                       kind: "ZAL",
+                       issue_date: issue_date,
+                       lines: [{"Zaliczka", "100.00", false}]
+                     ),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: settlement_ksef_number,
+                   xml:
+                     sales_invoice_xml("ROZ-FULL/#{suffix}",
+                       kind: "ROZ",
+                       issue_date: issue_date,
+                       totals: {Decimal.new("0.00"), Decimal.new("0.00")},
+                       gross_total: Decimal.new("0.00"),
+                       advances_xml:
+                         "<FakturaZaliczkowa><NrKSeFFaZaliczkowej>#{advance_ksef_number}</NrKSeFFaZaliczkowej></FakturaZaliczkowa>"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+    settlement = imported_invoice(settlement_ksef_number, organization_id)
+
+    matched = Invoicing.list_sales_invoices!(%{reconciliation: :matched}, scope: scope)
+    assert settlement.id in Enum.map(matched, & &1.id)
+
+    # Skipping it by hand still wins.
+    skipped = Ash.Seed.update!(settlement, %{skip_invoicing: true}, tenant: organization_id)
+
+    assert %{reconciliation_status: :skipped} =
+             Ash.load!(skipped, :reconciliation_status, scope: scope)
+  end
+
   # An advance invoice may be corrected before a settlement invoice settles it, as a settlement of a
   # lower order does, and then settles the advance the correction leaves.
   test "settles a corrected advance at the amount the correction leaves", %{

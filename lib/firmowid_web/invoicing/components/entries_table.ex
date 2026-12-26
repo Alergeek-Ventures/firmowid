@@ -1174,6 +1174,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         %Transaction{cost_invoices: [], sales_invoices: []} ->
           nil
 
+        %SalesInvoice{is_settled_by_advances: true} ->
+          gettext("The advances covered the full amount, so nothing is left to pay.")
+
         _ ->
           gettext(
             "The transaction and the document were matched - this means the invoice is paid and ready to be booked."
@@ -1337,6 +1340,18 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp render_cell(%{invoicing_entry: %SalesInvoice{is_paid_advance_correction: true}, column: "due_date"} = assigns) do
     ~H"""
     {gettext("Paid")}
+    """
+  end
+
+  # A skipped invoice keeps its term. The skip is a forbidden field for a member without matching.
+  defp render_cell(
+         %{invoicing_entry: %SalesInvoice{is_settled_by_advances: true, skip_invoicing: skipped}, column: "due_date"} =
+           assigns
+       )
+       when skipped != true do
+    ~H"""
+    <%!-- Two lines where the date columns are narrow, like the counterparty beside it. --%>
+    <span class="block md:max-xl:whitespace-normal">{gettext("Paid by advances")}</span>
     """
   end
 

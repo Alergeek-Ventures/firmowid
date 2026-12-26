@@ -19,10 +19,16 @@ defmodule Firmowid.Invoicing.Calculations.CooperationValue do
       (Ash.Context.to_opts(context) ++
          [
            query: [filter: [effective_counterparty_id: [in: ids]]],
-           load: [:effective_counterparty_id, :effective_amount, :reconciliation_status]
+           load: [
+             :effective_counterparty_id,
+             :effective_amount,
+             :reconciliation_status,
+             :is_settled_by_advances
+           ]
          ])
       |> SalesInvoice.list!()
-      |> Enum.filter(&(&1.reconciliation_status == :matched))
+      # Its advance invoices already count the whole amount of an invoice they settled.
+      |> Enum.filter(&(&1.reconciliation_status == :matched and not &1.is_settled_by_advances))
       |> Enum.group_by(& &1.effective_counterparty_id)
 
     Enum.map(counterparties, &total(Map.get(invoices, &1.id, [])))

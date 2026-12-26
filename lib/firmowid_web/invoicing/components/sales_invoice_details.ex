@@ -58,6 +58,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :is_draft,
           :is_paid_on_issue,
           :is_paid_advance_correction,
+          :is_settled_by_advances,
           :payment_date,
           :reconciliation_status,
           :is_correctable,
@@ -356,23 +357,20 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               }
             />
           </InvoicePage.summary_item>
-          <%= if @paid_on_issue? do %>
-            <InvoicePage.summary_item label={gettext("Payment date")}>
-              <InvoicePage.summary_value id="payment-date" value={@invoice.payment_date} />
-            </InvoicePage.summary_item>
-          <% else %>
-            <InvoicePage.summary_item label={gettext("Payment due date")}>
-              <InvoicePage.summary_value
-                id="due-date"
-                value={@invoice.effective_due_date}
-                note={
-                  if(@open?,
-                    do: InvoicePage.days_note(@invoice.effective_due_date, LocalDate.today())
-                  )
-                }
-              />
-            </InvoicePage.summary_item>
-          <% end %>
+          <InvoicePage.summary_item :if={@paid_on_issue?} label={gettext("Payment date")}>
+            <InvoicePage.summary_value id="payment-date" value={@invoice.payment_date} />
+          </InvoicePage.summary_item>
+          <InvoicePage.summary_item :if={@has_payment_term?} label={gettext("Payment due date")}>
+            <InvoicePage.summary_value
+              id="due-date"
+              value={@invoice.effective_due_date}
+              note={
+                if(@open?,
+                  do: InvoicePage.days_note(@invoice.effective_due_date, LocalDate.today())
+                )
+              }
+            />
+          </InvoicePage.summary_item>
           <InvoicePage.summary_item :if={@category} label={gettext("Category")}>
             <InvoicePage.category_value resolution={@category} />
           </InvoicePage.summary_item>
@@ -856,7 +854,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   label={gettext("Payment method")}
                   value={InvoicePage.payment_method_label(@invoice.payment_method)}
                   note={
-                    if(not @paid_on_issue?,
+                    if(@has_payment_term?,
                       do:
                         InvoicePage.payment_term_note(
                           @invoice.issue_date,
@@ -995,6 +993,21 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         />
         <InvoicePage.detail_row label={gettext("Amount")} value={@invoice.effective_amount} />
       </div>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(%{state: :settled_by_advances} = assigns) do
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Payment")}
+    >
+      <InvoicePage.panel_text>
+        {gettext("The advances covered the full amount, so nothing is left to pay.")}
+      </InvoicePage.panel_text>
     </InvoicePage.panel>
     """
   end
@@ -1182,14 +1195,15 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp payment_state(invoice, submission_info, cancelled?, matching_visible?),
     do: settled_state(invoice, cancelled?, matching_visible?) || open_state(invoice, submission_info)
 
-  defp settled_state(invoice, cancelled?, matching_visible?) do
+  defp settled_state(%{is_draft: true}, _cancelled?, _matching_visible?), do: :draft
+  defp settled_state(_invoice, true, _matching_visible?), do: :cancelled
+
+  defp settled_state(invoice, _cancelled?, matching_visible?) do
     cond do
-      invoice.is_draft -> :draft
-      cancelled? -> :cancelled
       SalesInvoice.states_payment?(invoice) -> :paid_on_issue
-      not matching_visible? -> nil
-      invoice.skip_invoicing -> :skipped
-      invoice.transactions != [] -> :matched
+      matching_visible? and invoice.skip_invoicing -> :skipped
+      matching_visible? and invoice.transactions != [] -> :matched
+      invoice.is_settled_by_advances -> :settled_by_advances
       true -> nil
     end
   end
@@ -1219,6 +1233,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp status(:cancelled), do: {"neutral", gettext("Cancelled")}
   defp status(:paid_on_issue), do: {"success", pgettext("invoice status", "Paid")}
   defp status(:matched), do: {"success", pgettext("invoice status", "Paid")}
+  defp status(:settled_by_advances), do: {"success", gettext("Paid by advances")}
   defp status(:skipped), do: {"neutral", gettext("Skipped")}
   defp status(:submitting), do: {"neutral", gettext("Sending to KSeF")}
   defp status(:ksef_failed), do: {"danger", gettext("Sending failed")}
@@ -1357,9 +1372,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         do: :refund,
         else: payment_state(invoice, submission_info, cancelled?, socket.assigns.matching_visible?)
 
+    paid_on_issue? = SalesInvoice.states_payment?(invoice)
+
     assign(socket,
       payment_state: state,
-      paid_on_issue?: SalesInvoice.states_payment?(invoice),
+      paid_on_issue?: paid_on_issue?,
+      # Advances paid on different days leave an invoice they settle without a date to show.
+      has_payment_term?: not paid_on_issue? and state != :settled_by_advances,
       status: status(state),
       open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
     )

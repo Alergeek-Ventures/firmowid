@@ -994,7 +994,9 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     Invoicing.list_sales_invoices!(%{submission: :confirmed},
       scope: scope,
       query: [filter: [effective_counterparty_id: counterparty_id]],
-      load: [:effective_amount] ++ if(payments_visible?, do: [:reconciliation_status], else: [])
+      load:
+        [:effective_amount] ++
+          if(payments_visible?, do: [:reconciliation_status, :is_settled_by_advances], else: [])
     )
   end
 
@@ -1065,12 +1067,13 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       |> CooperationValue.total()
       |> negate()
 
+    # The cooperation value counts the advances instead of an invoice they settled.
     sales =
       kind_stats(
         :sales,
         counterparty.cooperation_value,
         length(sales_invoices),
-        length(paid_sales)
+        Enum.count(paid_sales, &(not &1.is_settled_by_advances))
       )
 
     costs = kind_stats(:cost, cost_total, length(cost_invoices), length(paid_costs))

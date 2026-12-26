@@ -376,7 +376,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
         description "Payment matching with bank transactions: pending has no matched payment yet, " <>
                       "matched is linked to a bank transaction or to the expected payment of an invoice " <>
-                      "paid on issue, skipped is excluded from matching."
+                      "paid on issue, or is a settlement invoice its advances cover in full, " <>
+                      "skipped is excluded from matching."
       end
 
       argument :submission, :atom do
@@ -2359,6 +2360,17 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     "issue like the advance it corrects, so it is never due, overdue or matched to a payment."
     end
 
+    # A cancelled invoice asks for nothing either, but not because it was paid.
+    calculate :is_settled_by_advances,
+              :boolean,
+              expr(
+                ksef_invoice_kind == :settlement and is_confirmed and not is_cancelled and
+                  effective_amount_due[:amount] == 0
+              ) do
+      description "A settlement invoice whose advance invoices cover its whole amount, so nothing is left " <>
+                    "to pay or to match."
+    end
+
     calculate :payment_date,
               :date,
               expr(if(ksef_invoice_kind in [:advance, :kor_advance], do: sale_date, else: paid_on)) do
@@ -2420,12 +2432,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   skip_invoicing == true ->
                     :skipped
 
+                  is_settled_by_advances ->
+                    :matched
+
                   true ->
                     :pending
                 end
               ) do
       description "Invoice reconciliation state derived from linked bank or expected transactions, " <>
-                    "the skip flag and `is_paid_advance_correction`."
+                    "the skip flag, `is_paid_advance_correction` and `is_settled_by_advances`."
 
       constraints one_of: [:pending, :matched, :skipped]
     end
