@@ -1967,6 +1967,7 @@ msgstr ""
 msgid "Add in one click"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Add invoice"
@@ -5477,6 +5478,12 @@ msgstr ""
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/connections.ex
 #, elixir-autogen, elixir-format
+msgid "Connect"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/added_invoices.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox action"
 msgid "Connect"
 msgstr ""
 
@@ -15825,6 +15832,7 @@ msgstr ""
 
 #: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/inbox/utilities/decisions.ex
+#: lib/firmowid_web/inbox/views/index.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Payment matched."
@@ -16773,6 +16781,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Reading sales and cost invoices"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "Reading the file…"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -22664,6 +22677,11 @@ msgstr ""
 msgid "This invoice is already in the system."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/added_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice is already settled."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice is settled. Below is the payment that paid it."
@@ -24476,6 +24494,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We always send error reports from the server and from the browser to Sentry, regardless of your choice in the banner, with the internal user and company number. Sentry does not store the IP address, but it does store the country and city, determined from the address of our server or Cloudflare, not from yours. Once you accept analytics, the report also includes a short recording of the moment around the error, with the text masked. Purpose: operation and security of the service. Basis: our legitimate interest (point f), and for the recording, consent (point a)."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/added_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "We are not sure this invoice belongs to this transfer."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex

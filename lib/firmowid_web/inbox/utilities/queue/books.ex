@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     only: [money: 1, plain_amount: 1, short_legal_forms: 1, transfer_facts: 2]
 
   alias Firmowid.Core
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
@@ -144,6 +145,10 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     :invoice_source,
     :latest_correction_invoice
   ]
+
+  @doc "What a cost invoice has to have loaded for `invoice_sheet/2`."
+  @spec cost_loads() :: [atom()]
+  def cost_loads, do: @cost_loads
 
   # Cost invoices to pay, from a week before their due date until a payment is matched.
   # A payment that already arrived for one not due yet is only to be matched, with the others.
@@ -338,8 +343,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   # As many names as tell what the invoice is for.
   @sheet_lines 3
 
-  # What the opened row shows of the invoice; `matching` names what agrees with the transfer.
-  defp invoice_sheet(invoice, transaction) do
+  @doc "What the opened row shows of the invoice; `matching` names what agrees with the transfer."
+  @spec invoice_sheet(CostInvoice.t() | SalesInvoice.t(), Transaction.t() | nil) :: Item.invoice()
+  def invoice_sheet(invoice, transaction) do
     %{
       number: invoice_number(invoice),
       issued_on: invoice.issue_date,

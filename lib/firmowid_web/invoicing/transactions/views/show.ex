@@ -449,18 +449,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     socket =
       case uploaded_entries(socket, :file) do
         {[_ | _] = entries, []} ->
-          transaction = socket.assigns.transaction
-
-          # A file already read into a pending invoice gets the same chance to
-          # join this transaction as a new one.
-          for {:ok, {:existing_cost_invoice, cost_invoice}} <-
-                CostInvoiceUpload.consume(socket, entries, %{"transaction_id" => transaction.id}) do
-            InvoiceMatching.match_cost_invoice_to_transaction(
-              cost_invoice.id,
-              transaction.id,
-              InvoiceMatching.matcher_scope(cost_invoice.organization_id)
-            )
-          end
+          CostInvoiceUpload.consume_for_transaction(
+            socket,
+            entries,
+            socket.assigns.transaction.id
+          )
 
           assign_upload_counts(socket)
 

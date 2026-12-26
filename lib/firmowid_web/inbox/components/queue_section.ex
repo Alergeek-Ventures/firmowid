@@ -9,9 +9,10 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
   alias FirmowidWeb.Inbox.Utilities.Queue
 
   @doc """
-  A section with its header and rows. A row is an item (`%{id, item, open?, fresh?}`) or a group of
-  them (`%{id, count, names, note, question, rows, more, open?}`, the first `rows` and how many `more`
-  one click adds) and carries all that changes in it, so opening one sends that row alone.
+  A section with its header and rows. A row is an item (`%{id, item, open?, fresh?, upload}`) or a
+  group of them (`%{id, count, names, note, question, rows, more, open?}`, the first `rows` and how
+  many `more` one click adds) and carries all that changes in it, so opening one sends that row
+  alone.
   """
   attr :section, :map,
     required: true,
@@ -276,7 +277,13 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
 
   defp queue_row(assigns) do
     ~H"""
-    <.item_row item={@row.item} open?={@row.open?} fresh={@row.fresh?} today={@today} />
+    <.item_row
+      item={@row.item}
+      open?={@row.open?}
+      fresh={@row.fresh?}
+      upload={@row.upload}
+      today={@today}
+    />
     """
   end
 
