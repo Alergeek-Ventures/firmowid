@@ -491,8 +491,9 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
 
   defp pad(number), do: number |> Integer.to_string() |> String.pad_leading(2, "0")
 
-  # Prose inside a section: paragraphs, tables, screenshots, step cards and
-  # collapsible questions, all styled from the rendered Markdown.
+  # Prose inside a section: paragraphs, tables, code examples, screenshots, step
+  # cards and collapsible questions, all styled from the rendered Markdown. A wide
+  # table or code example scrolls in its own box, so the page fits a phone.
   defp section_body_styles do
     [
       "min-w-0 text-[17px] leading-[1.65] text-grey-700",
@@ -501,6 +502,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
       "[&_strong]:text-[#0f0f0f]",
       "[&_figcaption]:mt-3 [&_figcaption]:text-[13px] [&_figcaption]:text-grey-600 [&_figure]:my-8 [&_figure]:first:mt-0 [&_figure_img]:block [&_figure_img]:h-auto [&_figure_img]:w-full [&_figure_img]:rounded-[4px] [&_figure_img]:bg-white [&_figure_img]:p-2 [&_figure_img]:shadow-[0_1px_0_var(--color-grey-200),0_26px_50px_-30px_rgba(87,54,35,.45)]",
       "[&_.table-scroll]:mt-2 [&_.table-scroll]:overflow-x-auto [&_.table-scroll]:rounded-[4px] [&_.table-scroll]:border [&_.table-scroll]:border-grey-200 [&_.table-scroll]:bg-white [&_table]:w-full [&_table]:font-sans [&_table]:text-[14.5px] [&_table]:leading-snug",
+      "[&_pre]:overflow-x-auto [&_pre]:rounded-[4px] [&_pre]:border [&_pre]:border-grey-200 [&_pre]:bg-white [&_pre]:px-4 [&_pre]:py-3 [&_pre]:text-[14.5px] [&_p:has(+pre)]:mb-4 [&_pre+p]:mt-4",
       "[&_.table-scroll+.table-scroll]:mt-6 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:text-[11.5px] [&_th]:font-semibold [&_th]:tracking-[.06em] [&_th]:text-grey-600 [&_th]:uppercase [&_thead]:bg-grey-50 [&_thead:not(:has(th:not(:empty)))]:hidden",
       "[&_tbody_tr:first-child_td]:border-t-0 [&_td]:border-t [&_td]:border-grey-200 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_td:first-child]:font-medium [&_td:first-child]:text-[#0f0f0f] [&_thead+tbody_tr:first-child_td]:border-t",
       "[&_ol.steps]:grid [&_ol.steps]:gap-3 [&_ol.steps]:[counter-reset:step] sm:[&_ol.steps]:grid-cols-2 xl:[&_ol.steps]:grid-cols-3",
