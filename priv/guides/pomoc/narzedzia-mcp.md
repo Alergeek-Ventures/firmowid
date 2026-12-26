@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "66 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "67 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 66 narzędzi: 34 czytają dane, 32 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 67 narzędzi: 35 czyta dane, 32 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -63,41 +63,42 @@ Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin
 
 Sprawy zespołu, ustawień i połączeń widzi w nim tylko administrator, tak jak w Skrzynce.
 
-## Faktury, pro formy i kontrahenci (31)
+## Faktury, pro formy i kontrahenci (32)
 
-| Narzędzie                               | Typ             | Co robi                                                                                                                                | Rola         |
-| --------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `list_sales_invoices`                   | odczyt          | wyszukuje faktury sprzedażowe po datach, kwocie, walucie, rodzaju, stanie rozliczenia i terminie; kwota uwzględnia korekty             | fakturowanie |
-| `list_cost_invoices`                    | odczyt          | wyszukuje faktury kosztowe, także po źródle: z KSeF albo wgrane ręcznie                                                                | fakturowanie |
-| `get_sales_invoice`                     | odczyt          | otwiera jedną fakturę: pozycje, stan po korektach, status w KSeF, lista korekt                                                         | fakturowanie |
-| `calculate_late_payment_interest`       | odczyt          | liczy ustawowe odsetki i rekompensatę od firmy, która nie zapłaciła faktury sprzedażowej w terminie                                    | fakturowanie |
-| `list_counterparties`                   | odczyt          | wyszukuje kontrahentów, aktywnych albo zarchiwizowanych                                                                                | fakturowanie |
-| `suggest_sales_invoice_transactions`    | odczyt          | układa ranking przelewów, które mogły opłacić fakturę sprzedażową                                                                      | fakturowanie |
-| `suggest_cost_invoice_transactions`     | odczyt          | to samo dla faktury kosztowej                                                                                                          | fakturowanie |
-| `preview_sales_invoice`                 | odczyt + widżet | sprawdza dane faktury i otwiera podgląd z potwierdzeniem; służy też do wystawienia zapisanego szkicu                                   | księgowość   |
-| `preview_sales_invoice_correction`      | odczyt + widżet | pokazuje korektę z wartościami przed i po, wymaga potwierdzenia                                                                        | księgowość   |
-| `get_next_sales_invoice_number`         | odczyt          | podaje następny wolny numer dla daty w formacie, którego używa firma, a na życzenie miesięczny albo roczny z opcjonalną serią          | księgowość   |
-| `add_cost_invoice_from_file`            | zapis           | dodaje fakturę, paragon albo rachunek spoza KSeF z pliku udostępnionego w rozmowie; ten sam plik wgrany drugi raz nie tworzy duplikatu | księgowość   |
-| `list_unread_cost_invoice_files`        | odczyt          | pokazuje pliki kosztów, których nie udało się odczytać w ostatnich 14 dniach, z powodem                                                | fakturowanie |
-| `read_cost_invoice_file_again`          | zapis           | odczytuje taki plik jeszcze raz                                                                                                        | księgowość   |
-| `create_sales_invoice_draft`            | zapis           | zapisuje kompletny szkic bez numeru; działa także bez połączenia z KSeF                                                                | księgowość   |
-| `update_sales_invoice_draft`            | zapis           | zmienia zapisany szkic                                                                                                                 | księgowość   |
-| `update_sales_invoice_internal_note`    | zapis           | podmienia notatkę wewnętrzną faktury sprzedażowej; notatka nie trafia do KSeF ani do nabywcy                                           | księgowość   |
-| `update_cost_invoice_internal_note`     | zapis           | podmienia notatkę wewnętrzną faktury kosztowej                                                                                         | księgowość   |
-| `link_sales_invoice_counterparty`       | zapis           | podpina wystawioną fakturę bez kontrahenta do kontrahenta z bazy; dane nabywcy na fakturze zostają                                     | księgowość   |
-| `connect_sales_invoice_transactions`    | zapis           | oznacza fakturę sprzedażową jako opłaconą przez powiązanie z przelewami; można łączyć kilka przelewów i kilka faktur                   | księgowość   |
-| `connect_cost_invoice_transactions`     | zapis           | to samo dla faktury kosztowej                                                                                                          | księgowość   |
-| `disconnect_sales_invoice_transactions` | zapis           | usuwa błędne powiązanie; faktura i przelew zostają                                                                                     | księgowość   |
-| `disconnect_cost_invoice_transactions`  | zapis           | to samo dla faktury kosztowej                                                                                                          | księgowość   |
-| `list_inbox_overdue_costs`              | odczyt          | pokazuje koszty po terminie, które czekają w Skrzynce na zapłatę, albo koszty już pominięte                                            | księgowość   |
-| `skip_overdue_costs`                    | zapis           | pomija koszty zapłacone gotówką, kartą albo z niepodłączonego konta: znikają ze Skrzynki i nie czekają na przelew                      | księgowość   |
-| `restore_skipped_costs`                 | zapis           | przywraca pominięte koszty; nieopłacone po terminie wracają do Skrzynki                                                                | księgowość   |
-| `skip_cost_invoice`                     | zapis           | pomija jedną fakturę kosztową, także przed terminem; fakturę połączoną z przelewem trzeba najpierw odłączyć                            | księgowość   |
-| `restore_cost_invoice`                  | zapis           | przywraca jedną pominiętą fakturę kosztową                                                                                             | księgowość   |
-| `list_pro_formas`                       | odczyt          | wyszukuje wystawione pro formy po numerze i dacie; pokazuje, czy z pro formy powstała już faktura                                      | fakturowanie |
-| `get_pro_forma`                         | odczyt          | otwiera jedną pro formę: pozycje, nabywca, termin, sumy                                                                                | fakturowanie |
-| `preview_pro_forma`                     | odczyt + widżet | sprawdza dane pro formy i otwiera podgląd z potwierdzeniem; działa bez połączenia z KSeF                                               | księgowość   |
-| `create_invoice_draft_from_pro_forma`   | zapis           | zapisuje szkic faktury VAT z danymi pro formy; z jednej pro formy powstaje jedna faktura                                               | księgowość   |
+| Narzędzie                               | Typ             | Co robi                                                                                                                                 | Rola         |
+| --------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `list_sales_invoices`                   | odczyt          | wyszukuje faktury sprzedażowe po datach, kwocie, walucie, rodzaju, stanie rozliczenia i terminie; kwota uwzględnia korekty              | fakturowanie |
+| `list_cost_invoices`                    | odczyt          | wyszukuje faktury kosztowe, także po źródle: z KSeF albo wgrane ręcznie                                                                 | fakturowanie |
+| `get_sales_invoice`                     | odczyt          | otwiera jedną fakturę: pozycje, stan po korektach, status w KSeF, lista korekt                                                          | fakturowanie |
+| `get_cost_invoice`                      | odczyt          | otwiera jedną fakturę kosztową: co kupiono, pozycje, VAT, sprzedawca i jego konto, termin i sposób płatności, stan rozliczenia, korekty | fakturowanie |
+| `calculate_late_payment_interest`       | odczyt          | liczy ustawowe odsetki i rekompensatę od firmy, która nie zapłaciła faktury sprzedażowej w terminie                                     | fakturowanie |
+| `list_counterparties`                   | odczyt          | wyszukuje kontrahentów, aktywnych albo zarchiwizowanych                                                                                 | fakturowanie |
+| `suggest_sales_invoice_transactions`    | odczyt          | układa ranking przelewów, które mogły opłacić fakturę sprzedażową                                                                       | fakturowanie |
+| `suggest_cost_invoice_transactions`     | odczyt          | to samo dla faktury kosztowej                                                                                                           | fakturowanie |
+| `preview_sales_invoice`                 | odczyt + widżet | sprawdza dane faktury i otwiera podgląd z potwierdzeniem; służy też do wystawienia zapisanego szkicu                                    | księgowość   |
+| `preview_sales_invoice_correction`      | odczyt + widżet | pokazuje korektę z wartościami przed i po, wymaga potwierdzenia                                                                         | księgowość   |
+| `get_next_sales_invoice_number`         | odczyt          | podaje następny wolny numer dla daty w formacie, którego używa firma, a na życzenie miesięczny albo roczny z opcjonalną serią           | księgowość   |
+| `add_cost_invoice_from_file`            | zapis           | dodaje fakturę, paragon albo rachunek spoza KSeF z pliku udostępnionego w rozmowie; ten sam plik wgrany drugi raz nie tworzy duplikatu  | księgowość   |
+| `list_unread_cost_invoice_files`        | odczyt          | pokazuje pliki kosztów, których nie udało się odczytać w ostatnich 14 dniach, z powodem                                                 | fakturowanie |
+| `read_cost_invoice_file_again`          | zapis           | odczytuje taki plik jeszcze raz                                                                                                         | księgowość   |
+| `create_sales_invoice_draft`            | zapis           | zapisuje kompletny szkic bez numeru; działa także bez połączenia z KSeF                                                                 | księgowość   |
+| `update_sales_invoice_draft`            | zapis           | zmienia zapisany szkic                                                                                                                  | księgowość   |
+| `update_sales_invoice_internal_note`    | zapis           | podmienia notatkę wewnętrzną faktury sprzedażowej; notatka nie trafia do KSeF ani do nabywcy                                            | księgowość   |
+| `update_cost_invoice_internal_note`     | zapis           | podmienia notatkę wewnętrzną faktury kosztowej                                                                                          | księgowość   |
+| `link_sales_invoice_counterparty`       | zapis           | podpina wystawioną fakturę bez kontrahenta do kontrahenta z bazy; dane nabywcy na fakturze zostają                                      | księgowość   |
+| `connect_sales_invoice_transactions`    | zapis           | oznacza fakturę sprzedażową jako opłaconą przez powiązanie z przelewami; można łączyć kilka przelewów i kilka faktur                    | księgowość   |
+| `connect_cost_invoice_transactions`     | zapis           | to samo dla faktury kosztowej                                                                                                           | księgowość   |
+| `disconnect_sales_invoice_transactions` | zapis           | usuwa błędne powiązanie; faktura i przelew zostają                                                                                      | księgowość   |
+| `disconnect_cost_invoice_transactions`  | zapis           | to samo dla faktury kosztowej                                                                                                           | księgowość   |
+| `list_inbox_overdue_costs`              | odczyt          | pokazuje koszty po terminie, które czekają w Skrzynce na zapłatę, albo koszty już pominięte                                             | księgowość   |
+| `skip_overdue_costs`                    | zapis           | pomija koszty zapłacone gotówką, kartą albo z niepodłączonego konta: znikają ze Skrzynki i nie czekają na przelew                       | księgowość   |
+| `restore_skipped_costs`                 | zapis           | przywraca pominięte koszty; nieopłacone po terminie wracają do Skrzynki                                                                 | księgowość   |
+| `skip_cost_invoice`                     | zapis           | pomija jedną fakturę kosztową, także przed terminem; fakturę połączoną z przelewem trzeba najpierw odłączyć                             | księgowość   |
+| `restore_cost_invoice`                  | zapis           | przywraca jedną pominiętą fakturę kosztową                                                                                              | księgowość   |
+| `list_pro_formas`                       | odczyt          | wyszukuje wystawione pro formy po numerze i dacie; pokazuje, czy z pro formy powstała już faktura                                       | fakturowanie |
+| `get_pro_forma`                         | odczyt          | otwiera jedną pro formę: pozycje, nabywca, termin, sumy                                                                                 | fakturowanie |
+| `preview_pro_forma`                     | odczyt + widżet | sprawdza dane pro formy i otwiera podgląd z potwierdzeniem; działa bez połączenia z KSeF                                                | księgowość   |
+| `create_invoice_draft_from_pro_forma`   | zapis           | zapisuje szkic faktury VAT z danymi pro formy; z jednej pro formy powstaje jedna faktura                                                | księgowość   |
 
 Najważniejsze zasady przy fakturach:
 

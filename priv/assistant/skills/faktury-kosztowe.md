@@ -104,8 +104,9 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o pełny rekord faktury: w skrypcie `run_script` użyj `list_cost_invoice_records`, a nie narzędzia bezpośredniego `list_cost_invoices`.
-- Pytanie o pozycje i VAT: czytaj `items_list` oraz `vat_amount` z `list_cost_invoice_records`.
+- Pytanie o jedną fakturę kosztową (co kupiono, pozycje, VAT, konto do przelewu, korekty): znajdź ją przez `list_cost_invoices` i otwórz narzędziem bezpośrednim `get_cost_invoice`.
+- Pytanie o pełne rekordy wielu faktur: w skrypcie `run_script` użyj `list_cost_invoice_records`, a nie narzędzia bezpośredniego `list_cost_invoices`.
+- Pytanie o pozycje i VAT wielu faktur: czytaj `items_list` oraz `vat_amount` z `list_cost_invoice_records`.
 - Pytanie o netto: netto licz tylko dla PLN i wyłącznie przy obecnym `vat_amount`.
 - Pytanie o dane do przelewu: używaj `effective_account_number`, `effective_account_swift`, `effective_seller`, `effective_seller_nip` oraz `effective_seller_address`.
 - Pytanie o dane do przelewu z dokumentu: dodaj ostrzeżenie o weryfikacji wobec faktury, ponieważ pole `invoice_source` ma wtedy wartość `document`.

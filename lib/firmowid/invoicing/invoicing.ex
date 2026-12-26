@@ -235,7 +235,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List cost invoices as data for questions, summaries, analysis and tables in the conversation." <>
-                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization and retain signed Money amounts. effective_amount includes correction deltas; with merge_corrections sum it instead of amount. Use after/before keyset cursors with the same filters to navigate pages."
+                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization and retain signed Money amounts. effective_amount includes correction deltas; with merge_corrections sum it instead of amount. description says in a few words what was bought; for the lines, VAT and payment details of one invoice pass its id to get_cost_invoice. Use after/before keyset cursors with the same filters to navigate pages."
 
       action_parameters [:limit]
 
@@ -247,6 +247,7 @@ defmodule Firmowid.Invoicing do
         :seller,
         :seller_display_name,
         :amount,
+        :description,
         :internal_note,
         :ksef_number,
         :invoice_type
@@ -280,6 +281,73 @@ defmodule Firmowid.Invoicing do
         latest_correction: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
         corrections: [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
       ]
+    end
+
+    tool :get_cost_invoice, CostInvoice, :read do
+      annotations title: "Get cost invoice",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Read one cost invoice: what was bought, its lines, VAT, the seller, how and to which account it is " <>
+                    "paid, and its corrections. Take the id from list_cost_invoices. internal_note, when set, is " <>
+                    "the user's own text about it and goes before description. " <>
+                    "amount is negative for a cost and positive on a correction that lowers it; vat_amount is in PLN " <>
+                    "with the opposite sign. The effective_ fields count in the linked corrections, for the amount " <>
+                    "only those in the same currency; amount, vat_amount, description and items_list are the " <>
+                    "document's own. When original_invoice is present, this is a linked correction: read the state " <>
+                    "after it, also of the payment, from that invoice. " <>
+                    "items_list is empty when the lines were not recorded; then answer from description and say so. " <>
+                    "price is a unit price, net from KSeF, net or gross from a file, and may be missing, so never add " <>
+                    "the lines up. A correction's lines may give the same item before and after the change. " <>
+                    "reconciliation_status is matched when a bank transaction is linked, skipped when excluded from " <>
+                    "matching, else pending, which does not mean unpaid: a payment in cash or from an account not " <>
+                    "connected to Firmowid is not known. When invoice_source is document, the data was read from a " <>
+                    "file automatically: tell the user to check the account number on the document before paying. " <>
+                    "This tool changes nothing."
+
+      get_by [:id]
+      action_parameters []
+
+      select [
+        :id,
+        :invoice_identifier,
+        :invoice_type,
+        :ksef_number,
+        :issue_date,
+        :amount,
+        :vat_amount,
+        :description,
+        :items_list,
+        :internal_note
+      ]
+
+      load [
+        :effective_amount,
+        :effective_sale_date,
+        :effective_due_date,
+        :effective_seller,
+        :effective_seller_display_name,
+        :effective_seller_nip,
+        :effective_seller_address,
+        :effective_payment_method,
+        :effective_account_number,
+        :effective_account_swift,
+        :reconciliation_status,
+        :invoice_source,
+        original_invoice: [:id, :invoice_identifier],
+        correction_invoices: [
+          :id,
+          :invoice_identifier,
+          :issue_date,
+          :amount,
+          :vat_amount,
+          :description,
+          :items_list
+        ]
+      ]
+
+      load_strict? true
     end
 
     tool :preview_sales_invoice, SalesInvoice, :preview_invoice do

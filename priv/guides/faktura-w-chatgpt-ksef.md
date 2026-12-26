@@ -89,7 +89,7 @@ Inne zmiany, np. zapisanie godzin pracy albo połączenie przelewu z fakturą, C
 
 W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse, faktury i prognozy, dzięki czemu dowiadujemy się rzeczy, których wcześniej nie widzieliśmy. Możemy też robić znacznie bardziej zaawansowane analizy.
 
-Plugin Firmowida ma 66 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
+Plugin Firmowida ma 67 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
 
 | Obszar          | Przykładowe polecenie                                                |
 | --------------- | -------------------------------------------------------------------- |
@@ -112,7 +112,7 @@ Pełna lista według obszarów, stan na 26 grudnia 2026 r.:
 | ------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Faktury sprzedaży i kontrahenci | 11        | wyszukać faktury, otworzyć fakturę z korektami i statusem KSeF, policzyć odsetki za spóźnioną zapłatę, podać następny wolny numer, zapisać i zmienić szkic, wystawić fakturę albo korektę po kliknięciu w oknie, dopisać notatkę wewnętrzną, wyszukać kontrahenta i przypiąć do niego fakturę |
 | Pro formy                       | 4         | wyszukać i otworzyć pro formę, wystawić ją po kliknięciu w oknie, zapisać z niej szkic faktury                                                                                                                                                                                                |
-| Faktury kosztowe                | 10        | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, dodać fakturę z pliku, sprawdzić, których plików nie udało się odczytać, i odczytać je ponownie, pominąć koszty zapłacone poza bankiem i je przywrócić, dopisać notatkę                                                                    |
+| Faktury kosztowe                | 11        | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, otworzyć jedną z pozycjami, VAT i kontem do zapłaty, dodać fakturę z pliku, sprawdzić, których plików nie udało się odczytać, i odczytać je ponownie, pominąć koszty zapłacone poza bankiem i je przywrócić, dopisać notatkę               |
 | Przelewy i płatności            | 13        | wyszukać przelewy, wskazać faktury, które może opłacać przelew, połączyć przelew z fakturą sprzedaży albo kosztową i cofnąć błędne połączenie, przywrócić pominięty przelew, rozliczyć spodziewane wpływy, np. zbiorczą wypłatę ze Stripe                                                     |
 | Wynagrodzenia                   | 4         | pokazać wynagrodzenia zespołu za miesiąc, wskazać, czyje wynagrodzenie opłaca przelew, i to rozliczyć (tylko administrator)                                                                                                                                                                   |
 | Czas pracy                      | 8         | włączyć i zatrzymać licznik, dopisać przepracowane godziny wstecz, poprawić wpis, pokazać własne godziny, zaznaczyć miejsce pracy i sprawdzić, kto dziś gdzie pracuje                                                                                                                         |

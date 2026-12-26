@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
 
   alias Firmowid.Core
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.NumberFormat
   alias Firmowid.Invoicing.StripePayment
@@ -240,6 +241,58 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
       )
 
     assert conn |> call(:get_sales_invoice, %{id: other_invoice.id}) |> json_response(422)
+  end
+
+  test "reads a cost invoice with its lines and correction, never to an employee or another company",
+       %{
+         conn: conn,
+         admin: admin,
+         organization_id: organization_id
+       } do
+    cost = %{
+      organization_id: organization_id,
+      seller: "Acme Sp. z o.o.",
+      issue_date: ~D[2026-01-05]
+    }
+
+    invoice =
+      Ash.Seed.seed!(
+        CostInvoice,
+        Map.merge(cost, %{
+          ksef_number: "KSEF-1",
+          amount: Money.new!(:PLN, -123),
+          vat_amount: 23,
+          account_number: "PL11",
+          items_list: [%{"name" => "Papier", "quantity" => 10, "price" => 10}]
+        })
+      )
+
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(cost, %{
+        invoice_type: :kor,
+        invoice_identifier: "KOR/1",
+        original_invoice_ksef_number: "KSEF-1",
+        ksef_permanent_storage_date: ~N[2026-01-10 12:00:00],
+        amount: Money.new!(:PLN, 23),
+        account_number: "PL22"
+      })
+    )
+
+    assert %{
+             "items_list" => [%{"name" => "Papier"}],
+             "vat_amount" => "23",
+             "effective_amount" => %{"amount" => "-100"},
+             "effective_account_number" => "PL22",
+             "reconciliation_status" => "pending",
+             "correction_invoices" => [%{"invoice_identifier" => "KOR/1"}]
+           } = conn |> call(:get_cost_invoice, %{id: invoice.id}) |> json_response(200)
+
+    employee = with_key(build_conn(), admin, :employee)
+    assert employee |> call(:get_cost_invoice, %{id: invoice.id}) |> json_response(403)
+
+    other_company = with_key(build_conn(), admin_fixture(), :accountant)
+    assert other_company |> call(:get_cost_invoice, %{id: invoice.id}) |> json_response(422)
   end
 
   test "a company key has its role's permissions", %{conn: conn, admin: admin} do

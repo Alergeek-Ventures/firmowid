@@ -25,6 +25,7 @@ defmodule Firmowid.AiTools do
     :list_sales_invoices,
     :list_cost_invoices,
     :get_sales_invoice,
+    :get_cost_invoice,
     :preview_sales_invoice,
     :preview_sales_invoice_correction,
     :get_next_sales_invoice_number,
@@ -208,13 +209,14 @@ defmodule Firmowid.AiTools do
 
   # The previews open a card in the conversation instead of answering. The rest are superseded in
   # scripts by their richer *_records siblings, which name the fields they return: get_sales_invoice
-  # returns every public one, also a private buyer's PESEL. get_pro_forma takes an id, and scripts call
-  # only lists.
+  # returns every public one, also a private buyer's PESEL. get_cost_invoice and get_pro_forma take an
+  # id, and scripts call only lists.
   @not_in_scripts [
     :preview_sales_invoice,
     :preview_sales_invoice_correction,
     :preview_pro_forma,
     :get_sales_invoice,
+    :get_cost_invoice,
     :get_pro_forma,
     :list_transactions,
     :list_expected_transactions,

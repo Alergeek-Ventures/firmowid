@@ -32,6 +32,7 @@ defmodule FirmowidMcp.Invoicing do
     get_company_brief tells accountants and administrators when KSeF and the bank were last fetched.
     Use list_sales_invoices and list_cost_invoices to read invoice data with filters and pagination.
     Use get_sales_invoice to read an invoice's items, effective correction chain and KSeF submission status.
+    Use get_cost_invoice to read what a cost invoice was for, its lines, VAT, seller's account and corrections.
 
     For a supported business buyer, collect invoice data in the conversation, then call
     preview_sales_invoice to open the confirmation widget. The business-only restriction also applies
