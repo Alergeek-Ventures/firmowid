@@ -140,6 +140,12 @@ in
   env.MIX_ARCHIVES = "${config.devenv.state}/mix-archives/hex-${hex-version}";
   enterShell = ''
     mix local.hex ${hex-version} --force --if-missing
+    # .githooks/pre-push refuses a push that CI's lint job would reject. A hooks path or hooks that
+    # the person already set stay.
+    if [ -z "''${CI:-}" ] && command -v git > /dev/null && ! git config --get core.hooksPath > /dev/null &&
+      ! ls "$(git rev-parse --git-common-dir)/hooks" 2> /dev/null | grep -qv '\.sample$'; then
+      git config core.hooksPath .githooks || true
+    fi
   '';
 
 }
