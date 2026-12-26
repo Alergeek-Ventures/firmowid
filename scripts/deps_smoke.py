@@ -25,10 +25,15 @@ BASE = f"http://localhost:{PORT[1] if PORT else 4000}"
 LOG = ROOT / "tmp/phoenix.log"
 OUT = Path(sys.argv[1])
 # What development always prints: Tidewave's toolbar against the report-only policy, and a
-# LiveView or reload socket that a navigation closes.
-EXPECTED = r"Report-Only|tidewave|was interrupted while the page was loading|live_reload/socket"
+# LiveView, LiveDebugger or reload socket that a navigation closes. That LiveView gets through its WebSocket at
+# all is checked by its frames below: without one it falls back to long polling and still works.
+EXPECTED = (
+    r"Report-Only|tidewave|was interrupted while the page was loading|live_reload/socket"
+    r"|can.t establish a connection to the server at ws://\S+/(live|client)/websocket"
+)
 
 errors = []
+frames = []
 
 
 def main(page):
@@ -38,6 +43,9 @@ def main(page):
         print(name, page.url.removeprefix(BASE))
 
     def view(name, path):
+        # Leave the old view first: a navigation closes its socket, and LiveView then reloads it
+        # after 5 to 10 seconds, which aborts a new view that is slow on a fresh application.
+        page.goto("about:blank")
         page.goto(BASE + path)
         page.wait_for_selector("[data-phx-main].phx-connected")
         shot(name)
@@ -83,7 +91,10 @@ with sync_playwright() as playwright:
     tab.on("console", lambda m: m.type == "error" and errors.append(f"{tab.url}: {m.text[:300]}"))
     tab.on("pageerror", lambda error: errors.append(f"{tab.url}: {str(error)[:300]}"))
     tab.on("response", lambda r: r.status >= 500 and errors.append(f"{r.url}: {r.status}"))
+    tab.on("websocket", lambda s: "/live/websocket" in s.url and s.on("framereceived", lambda _: frames.append(s.url)))
     main(tab)
+if not frames:
+    errors.append("LiveView received nothing through its WebSocket")
 
 errors = [error for error in errors if not re.search(EXPECTED, error)]
 # A view that crashes after it connected reports it only here. LiveDebugger then cannot trace it.
