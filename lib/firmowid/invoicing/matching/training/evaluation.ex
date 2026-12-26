@@ -144,7 +144,11 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
         right_and_wrong(scored, fn {score, pair} ->
           score >= thresholds.automatic and not pair.contradicted?
         end),
-      worst: with([{worst, _decision, _pair} | _] <- worst([{decisions, score}]), do: worst, else: (_ -> nil))
+      worst:
+        case worst([{decisions, score}]) do
+          [{worst, _decision, _pair} | _] -> worst
+          _ -> nil
+        end
     }
   end
 

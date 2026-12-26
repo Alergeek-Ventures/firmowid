@@ -107,9 +107,12 @@ defmodule Mix.Tasks.Matching.Train do
   end
 
   defp unseen_note(evaluations) do
-    if Enum.any?(evaluations, &(&1.model == :trained and &1.judged_by in [:organization, :checked])),
-      do: "",
-      else: "\n\nHow the model does in a company it has not seen is not measured."
+    if Enum.any?(
+         evaluations,
+         &(&1.model == :trained and &1.judged_by in [:organization, :checked])
+       ),
+       do: "",
+       else: "\n\nHow the model does in a company it has not seen is not measured."
   end
 
   defp count(decisions) do
