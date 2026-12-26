@@ -19,6 +19,8 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Analytics
   alias Firmowid.Core
   alias Firmowid.Core.Member
+  alias Firmowid.Core.User
+  alias Firmowid.Core.User.Changes.ConnectGoogleToSignedInAccount.OtherAccount
   alias Firmowid.Core.User.Changes.RejectBlockedGoogleAccount.AccessBlocked
   alias FirmowidWeb.Auth.Utilities.Navigation
   alias FirmowidWeb.Auth.Views.SignInCode
@@ -213,18 +215,30 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   end
 
   # A blocked account whose Google identity is linked is stopped before the strategy resolves
-  # it (see `Firmowid.Core.User.Changes.RejectBlockedGoogleAccount`). A signed-in account
-  # connecting that identity in the settings gets the generic failure below instead.
+  # it (see `Firmowid.Core.User.Changes.RejectBlockedGoogleAccount`).
   def failure(conn, {:google, :callback}, %AuthenticationFailed{
         caused_by: %Forbidden{errors: [%AccessBlocked{user: user, block: block}]}
-      })
-      when not is_map_key(conn.assigns, :current_user) or is_nil(conn.assigns.current_user) do
+      }) do
     Analytics.capture_google_auth_completed(
       %{result: :access_blocked},
       PosthogVisitor.from_conn(conn)
     )
 
     deny_sign_in(conn, user, block)
+  end
+
+  # A signed-in account connecting a Google account that is not its own stays signed in.
+  def failure(%{assigns: %{current_user: %User{} = user}} = conn, {:google, :callback}, %AuthenticationFailed{
+        caused_by: %Forbidden{errors: [%OtherAccount{}]}
+      }) do
+    conn
+    |> LiveToast.put_toast(
+      :error,
+      gettext("Could not connect this Google account. Choose one with the address %{email}.",
+        email: user.email
+      )
+    )
+    |> redirect(to: SettingsNavigation.canonical_path(:account))
   end
 
   # A code of the sign-up flow's account screen that does not work (wrong, used, expired) leads back to
