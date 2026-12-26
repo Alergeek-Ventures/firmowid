@@ -14,9 +14,7 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyQueue do
   alias Firmowid.Core.InboxSnooze
   alias Firmowid.Core.Notifiers.InboxChanged
   alias Firmowid.Core.Organization
-  alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Inbox.Utilities.Queue
-  alias FirmowidWeb.Inbox.Utilities.Queue.Books
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   @cache :inbox
@@ -101,18 +99,7 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyQueue do
   defp read(scope, organization, today) do
     organization = Core.get_organization!(organization.id, scope: scope)
 
-    {items, put_aside} =
-      :company |> Queue.items(scope, organization, today) |> Queue.split_put_aside(scope)
-
-    # Offered for the costs still waiting, so it is built after those put aside are out.
-    put_aside_ids = [scope: scope] |> Core.list_inbox_snoozes!() |> Enum.map(& &1.item_id)
-
-    {offer, offer_put_aside} =
-      if AssistantNavigation.available?(organization),
-        do: items |> Books.arrived_late_offer(put_aside_ids) |> Queue.split_put_aside(scope),
-        else: {[], []}
-
-    {offer ++ items, offer_put_aside ++ put_aside}
+    :company |> Queue.items(scope, organization, today) |> Queue.split_put_aside(scope)
   end
 
   # The items depend on the role, and new terms wait for the owner alone.

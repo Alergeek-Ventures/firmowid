@@ -25,7 +25,7 @@ sources:
 - Nieopłacona faktura kosztowa z płatnością przelewem trafia do skrzynki na tydzień przed terminem i zostaje tam po terminie, dopóki Firmowid nie dopasuje do niej przelewu.
 - Firmowid uznaje fakturę za opłaconą dopiero wtedy, gdy ma połączony z nią przelew z podłączonego konta. Faktura opłacona gotówką albo z niepodłączonego konta nie ma takiego przelewu, więc zostaje w skrzynce. Tak samo opłacona wcześniej, niż sięga historia pobrana z banku: przy podłączeniu konta to najwyżej 90 dni wstecz.
 - Stare koszty pojawiają się zwykle razem, gdy firma połączy KSeF i pobierze wcześniejsze faktury.
-- Gdy co najmniej pięć kosztów trafiło do Firmowida już po terminie i minęły od niego ponad dwa tygodnie, skrzynka pokazuje sprawę z przyciskiem „Zapytaj”.
+- Koszty, które trafiły do Firmowida ponad dwa tygodnie po terminie, skrzynka zwija w jeden wiersz z przyciskiem „Zapytaj”, gdy są co najmniej dwa. Kliknięcie wiersza rozwija te koszty.
 - Koszt, do którego pasuje przelew, ma w skrzynce osobną sprawę: potwierdzenie tego przelewu.
 - Koszt opłacony poza Firmowidem trzeba pominąć. Faktura znika wtedy ze skrzynki, dostaje status „Pominięta”, wchodzi do kosztów w analizie, a Firmowid nie szuka już do niej przelewu.
 - Pominięcie cofniesz przyciskiem „Cofnij pominięcie” na stronie faktury albo z asystentem. Nieopłacona faktura po terminie wraca wtedy do skrzynki.
@@ -46,7 +46,7 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o stare koszty po terminie w skrzynce: od razu wywołaj `list_inbox_overdue_costs`. Koszty z `arrived_overdue` trafiły do Firmowida już po terminie i tylko o nich mów, chyba że użytkownik pyta o inne.
+- Pytanie o stare koszty po terminie w skrzynce: od razu wywołaj `list_inbox_overdue_costs`. Koszty z `arrived_overdue` trafiły do Firmowida ponad dwa tygodnie po terminie i tylko o nich mów, chyba że użytkownik pyta o inne.
 - Potem od razu wywołaj `skip_overdue_costs` raz, ze wszystkimi tymi kosztami. Wyjaśnienie dla użytkownika wpisz w `explanation`: aplikacja pokaże je jako Twoją wiadomość nad listą do zatwierdzenia, więc nie powtarzaj go ani listy poza nim.
 - W wyjaśnieniu napisz najwyżej cztery krótkie zdania w dwóch akapitach. W pierwszym: ile jest kosztów, z jakiego okresu, skąd się wzięły i że Firmowid nie ma połączonych z nimi przelewów, ale nie widzi płatności gotówką, z niepodłączonego konta ani starszych niż historia pobrana z banku. Nie twierdź, że są opłacone, nieopłacone ani że wyglądają na nieopłacone.
 - W drugim: że jeśli są opłacone, proponujesz je pominąć, a jeśli któraś faktura jest jeszcze do zapłaty, wystarczy odrzucić plan i napisać która. Skutki pominięcia podaje sama karta, więc ich nie powtarzaj.

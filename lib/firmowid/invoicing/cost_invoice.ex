@@ -758,7 +758,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
                         type: :boolean,
                         allow_nil?: false,
                         description:
-                          "The invoice reached Firmowid after its due date, mostly with a KSeF import, and is more than two weeks overdue."
+                          "The invoice reached Firmowid more than two weeks after its due date, mostly with a KSeF import."
                       ],
                       last_changed_on: [
                         type: :date,

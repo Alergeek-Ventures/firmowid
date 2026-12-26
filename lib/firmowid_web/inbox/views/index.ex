@@ -204,9 +204,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   defp toggle(set, value), do: if(value in set, do: MapSet.delete(set, value), else: MapSet.put(set, value))
 
-  # A group shows while it or any item in it is open.
-  defp shows?(nil, _id), do: false
-  defp shows?(open, id), do: id in [open, Queue.group_id(open)]
+  # The group of the item with this id; none for an id of a group.
+  defp group_of(id, items) do
+    item = Enum.find(items, &(&1.id == id))
+    item && Queue.group_id(item)
+  end
 
   defp undo(id, nil, scope) do
     with %{} = snooze <- Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false),
@@ -301,7 +303,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           MapSet.new(all_items, & &1.id)
         ),
       items: items,
-      open: still_open(socket.assigns.open, items),
+      open: still_open(socket.assigns.open, items, socket.assigns.items),
       put_aside: Enum.filter(put_aside, fn {_item, snooze} -> snooze.until end)
     )
   end
@@ -326,12 +328,12 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   end
 
   # A settled item closes; one from a group leaves the group open.
-  defp still_open(nil, _items), do: nil
+  defp still_open(nil, _items, _before), do: nil
 
-  defp still_open(open, items) do
-    if Enum.any?(items, &(open in [&1.id, Queue.group_id(&1.id)])),
+  defp still_open(open, items, before) do
+    if Enum.any?(items, &(open in [&1.id, Queue.group_id(&1)])),
       do: open,
-      else: Queue.group_id(open)
+      else: group_of(open, before)
   end
 
   @impl true
@@ -348,9 +350,12 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     {:noreply, update(socket, :chosen, &toggle(&1, category))}
   end
 
-  # One item is open at a time.
+  # One item is open at a time; a group is open while it or any item in it is.
   def handle_event("toggle_item", %{"id" => id}, socket) do
-    {:noreply, update(socket, :open, &if(shows?(&1, id), do: Queue.group_id(id), else: id))}
+    %{open: open, items: items} = socket.assigns
+    close? = id in [open, group_of(open, items)]
+
+    {:noreply, assign(socket, :open, if(close?, do: group_of(id, items), else: id))}
   end
 
   def handle_event("search", %{"q" => query}, socket), do: {:noreply, assign(socket, :query, String.trim(query))}
@@ -636,14 +641,15 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           into: MapSet.new(),
           do: category
 
+    assistant? = AssistantNavigation.available?(assigns.current_user.member.organization)
+
     assigns =
       assigns
       |> assign(layout(assigns, length(categories)))
       |> assign(
         categories: categories,
-        assistant_panel?:
-          assigns.layer == :company and !assigns[:hide_floating_assistant] and
-            AssistantNavigation.available?(assigns.current_user.member.organization),
+        assistant?: assistant?,
+        assistant_panel?: assigns.layer == :company and !assigns[:hide_floating_assistant] and assistant?,
         chosen: chosen,
         shown: assigns.items |> matching(assigns.query) |> in_categories(chosen),
         folded: @folded,
@@ -943,24 +949,27 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # its people on the client (see `.PresenceFit`).
   defp office_fold?(assigns), do: assigns.items == [] and assigns.layer == :company and assigns.presence != []
 
-  # The rows of `queue_section/1`. Items of one group share a row, unless there is only one.
+  # The rows of `queue_section/1`. Items of one group share a row, in the place of the first of them,
+  # unless there is only one.
   defp rows(items, assigns) do
-    items
-    |> Enum.chunk_by(&Queue.group_id(&1.id))
-    |> Enum.flat_map(fn chunk ->
-      group_id = Queue.group_id(hd(chunk).id)
+    row_id = &(Queue.group_id(&1) || &1.id)
+    by_row = Enum.group_by(items, row_id)
 
-      if group_id && length(chunk) > 1,
-        do: [group(group_id, chunk, assigns)],
-        else: Enum.map(chunk, &row(&1, assigns))
-    end)
+    for id <- items |> Enum.map(row_id) |> Enum.uniq() do
+      case by_row[id] do
+        [item] -> row(item, assigns)
+        group -> group(id, group, assigns)
+      end
+    end
   end
 
   defp row(item, assigns),
     do: %{id: item.id, item: item, open?: item.id == assigns.open, fresh?: item.id in assigns.fresh}
 
-  # What every item of the group notes is said once, above them.
-  defp group(id, [first | _] = items, assigns) do
+  defp group(id, items, assigns) do
+    # The assistant answers for the whole group, not for the items a search left of it.
+    asked = if assigns.assistant? and assigns.query == "", do: Queue.group_question(id)
+    {note, items} = if asked, do: {asked.note, items}, else: shared_note(items)
     {shown, rest} = Enum.split(items, assigns.group_shown)
 
     %{
@@ -972,11 +981,19 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         |> Enum.uniq()
         |> Enum.take(@group_names)
         |> Enum.join(", "),
-      note: first[:note],
-      rows: Enum.map(shown, &(&1 |> Map.delete(:note) |> row(assigns))),
+      note: note,
+      question: asked[:question],
+      rows: Enum.map(shown, &row(&1, assigns)),
       more: min(length(rest), @group_page),
-      open?: shows?(assigns.open, id)
+      open?: id in [assigns.open, group_of(assigns.open, assigns.items)]
     }
+  end
+
+  # What every item of the group notes is said once, above them.
+  defp shared_note([first | _] = items) do
+    if Enum.all?(items, &(&1[:note] == first[:note])),
+      do: {first[:note], Enum.map(items, &Map.delete(&1, :note))},
+      else: {nil, items}
   end
 
   defp in_categories(items, chosen) do

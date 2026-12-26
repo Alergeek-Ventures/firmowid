@@ -254,7 +254,7 @@ defmodule Firmowid.Core.MonthCloseEmail do
     {shown, rest} =
       items
       |> Enum.sort_by(&(kind(&1) != :missing_invoice))
-      |> Enum.chunk_by(&(Queue.group_id(&1.id) || &1.id))
+      |> Enum.chunk_by(&(group_id(&1) || &1.id))
       |> Enum.split(@section_rows)
 
     %{
@@ -282,8 +282,8 @@ defmodule Firmowid.Core.MonthCloseEmail do
     }
   end
 
-  defp row([%{id: id} | _] = items, stage, today) do
-    group = Queue.group_id(id)
+  defp row([item | _] = items, stage, today) do
+    group = group_id(item)
     open? = group == "missing-invoices" and stage == :introduction
     {shown, rest} = Enum.split(items, @group_rows)
 
@@ -296,6 +296,14 @@ defmodule Firmowid.Core.MonthCloseEmail do
         more: if(open?, do: more(length(rest)))
       }
     )
+  end
+
+  # Old costs keep rows of their own: an email cannot unfold them.
+  defp group_id(item) do
+    case Queue.group_id(item) do
+      "old-costs" -> nil
+      group -> group
+    end
   end
 
   defp group_reason("missing-invoices"), do: gettext("Add the invoice, or mark that there will be none.")

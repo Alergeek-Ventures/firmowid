@@ -109,30 +109,8 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
           >
             {@item.action}
           </.link>
-          <%!-- Opens the assistant (`FirmowidWeb.Assistant.Views.Floating`) with the question sent. --%>
           <.button
-            :if={Map.has_key?(@item, :question)}
-            id={"item-#{@item.id}-ask"}
-            type="button"
-            size="small"
-            variant={button_variant(@item)}
-            class={[phone_size_styles(), grey_styles(@item)]}
-            aria-describedby={"item-#{@item.id}-toggle"}
-            phx-throttle="2000"
-            phx-click={
-              JS.push("ask_question",
-                target: "#firmowid-assistant",
-                value: %{question: @item.question}
-              )
-            }
-          >
-            {@item.action}
-          </.button>
-          <.button
-            :if={
-              !@decision and Map.has_key?(@item, :action) and
-                not (Map.has_key?(@item, :href) or Map.has_key?(@item, :question))
-            }
+            :if={!@decision and Map.has_key?(@item, :action) and not Map.has_key?(@item, :href)}
             id={"item-#{@item.id}-open"}
             type="button"
             size="small"
@@ -161,15 +139,38 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   attr :count, :integer, required: true, doc: "how many items the group has"
   attr :names, :string, required: true, doc: "who they concern"
   attr :note, :string, default: nil, doc: "what holds for all of them, above the list"
+
+  attr :question, :string,
+    default: nil,
+    doc: "what its button asks the assistant about all of them"
+
   attr :open?, :boolean, required: true
   slot :inner_block, required: true, doc: "the list, shown while the row is open"
 
   def group_row(assigns) do
     ~H"""
     <article id={"item-#{@id}"} class="@container rounded-sm bg-white">
-      <.row id={@id} open?={@open?} subtitle={@names} button?={false}>
-        <:lead><.tile item={%{icon: "arrow-left-right"}} /></:lead>
+      <.row id={@id} open?={@open?} subtitle={@names} button?={@question != nil}>
+        <:lead><.tile item={group_tile(@id)} /></:lead>
         {Queue.group_title(@id, @count)}
+        <:action>
+          <%!-- Opens the assistant (`FirmowidWeb.Assistant.Views.Floating`) with the question sent. --%>
+          <.button
+            :if={@question}
+            id={"item-#{@id}-ask"}
+            type="button"
+            size="small"
+            variant="tertiary"
+            class={[phone_size_styles(), grey_styles(%{section: :today})]}
+            aria-describedby={"item-#{@id}-toggle"}
+            phx-throttle="2000"
+            phx-click={
+              JS.push("ask_question", target: "#firmowid-assistant", value: %{question: @question})
+            }
+          >
+            {pgettext("inbox item, asks the assistant", "Ask")}
+          </.button>
+        </:action>
       </.row>
       <div :if={@open?} id={"item-#{@id}-panel"} class={panel_styles()}>
         <div class="overflow-hidden">
@@ -182,6 +183,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
     </article>
     """
   end
+
+  defp group_tile("old-costs"), do: %{icon: "file-chart-column", side: :cost}
+  defp group_tile(_id), do: %{icon: "arrow-left-right"}
 
   attr :id, :string, required: true
   attr :open?, :boolean, required: true
