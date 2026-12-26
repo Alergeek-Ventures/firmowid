@@ -1580,6 +1580,24 @@ defmodule Firmowid.Invoicing.SalesInvoice do
            load: [:effective_amount_due, :effective_buyer_display_name_label, :transactions]}
     end
 
+    action :calculate_late_payment_interest, Firmowid.Invoicing.Types.LatePaymentClaims do
+      description "Work out the statutory interest and compensation for overdue, unpaid invoices as of today."
+
+      argument :invoice_ids, {:array, :uuid_v7},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 100],
+        description: "IDs of issued invoices, not of their corrections."
+
+      argument :public_medical_entity, :boolean,
+        allow_nil?: false,
+        default: false,
+        description:
+          "true when the buyer is a public hospital or another public medical entity, for which " <>
+            "the law sets a lower rate. It applies to every invoice given, so call separately for such a buyer."
+
+      run Firmowid.Invoicing.Actions.CalculateLatePaymentInterest
+    end
+
     action :dispatch_ksef_confirmation do
       description "Sends the confirmation of an invoice accepted by KSeF to the buyer."
       argument :signal, Signals.SalesInvoiceConfirmedInKsef, allow_nil?: false
@@ -1687,7 +1705,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       policy action_type([:create, :update, :destroy, :action]) do
-        authorize_if action(:transaction_suggestions)
+        authorize_if action([:transaction_suggestions, :calculate_late_payment_interest])
         authorize_if {AtLeastRole, role: :accountant}
       end
 

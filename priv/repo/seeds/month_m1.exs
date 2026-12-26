@@ -400,6 +400,33 @@ defmodule Firmowid.Seeds.MonthM1 do
         ]
       })
 
+    # Overdue with no transfer that could pay it: the assistant computes the interest for it.
+    Helpers.get_or_create_sales_invoice("BC/04/#{prefix}", bytecraft.id, %{
+      "invoice_type" => "poland",
+      "issue_date" => Helpers.date_months_ago(1, 16),
+      "sale_date" => Helpers.date_months_ago(1, 16),
+      "due_date" => Helpers.date_months_ago(1, 30),
+      "currency" => "PLN",
+      "buyer_display_name" => "Meblarnia Dębowa",
+      "buyer_full_name" => "Meblarnia Dębowa Sp. z o.o.",
+      "buyer_address" => "ul. Stolarska 7, 61-001 Poznań",
+      "buyer_country" => "PL",
+      "buyer_id" => "1111111111",
+      "buyer_type" => "company",
+      "payment_method" => "transfer",
+      "is_reverse_charge" => false,
+      "is_cash_account" => false,
+      "sales_invoice_items" => [
+        %{
+          "name" => "Sklep internetowy z konfiguratorem mebli",
+          "quantity" => 1,
+          "unit" => "szt.",
+          "unit_price" => 5_000.00,
+          "vat_rate" => "23"
+        }
+      ]
+    })
+
     # — Cost invoices —
 
     cost_ovh =

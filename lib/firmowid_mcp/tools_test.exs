@@ -46,7 +46,8 @@ defmodule FirmowidMcp.ToolsTest do
                :create_sales_invoice_draft,
                :list_transactions,
                :list_cost_invoices,
-               :suggest_sales_invoice_transactions
+               :suggest_sales_invoice_transactions,
+               :calculate_late_payment_interest
              ])
 
     names = Enum.map(tools, & &1["name"])
@@ -57,7 +58,8 @@ defmodule FirmowidMcp.ToolsTest do
     for hidden <- [
           "list_transactions",
           "list_cost_invoices",
-          "suggest_sales_invoice_transactions"
+          "suggest_sales_invoice_transactions",
+          "calculate_late_payment_interest"
         ] do
       refute hidden in names
     end

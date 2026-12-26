@@ -808,6 +808,36 @@ defmodule Firmowid.Invoicing do
                     "and title before proposing a match. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
+    tool :calculate_late_payment_interest, SalesInvoice, :calculate_late_payment_interest do
+      annotations title: "Calculate interest for late payment",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Work out, as of today, the statutory interest and compensation the company may claim for overdue, " <>
+                    "unpaid sales invoices to businesses. Call it before you write any demand for payment (wezwanie do " <>
+                    "zapłaty) and whenever interest for late payment comes up, and give its amounts with the invoice's; " <>
+                    "never use rates of your own. Get the invoices from list_sales_invoices with overdue_on today and pick the client's by the buyer's " <>
+                    "name: query does not find an inflected Polish name. " <>
+                    "Tell the user that by law they may demand it, in Polish in these words: zgodnie z prawem możesz " <>
+                    "zażądać odsetek; never that they must or that the client owes it for certain. Legal basis: art. 7 or, for " <>
+                    "a public body, art. 8 (interest) and art. 10 (compensation) of the act of 8 March 2013 on " <>
+                    "counteracting excessive delays in commercial transactions (ustawa z 8 marca 2013 r. " <>
+                    "o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych, Dz.U. 2023 poz. 1790). It holds when " <>
+                    "the goods or services were delivered, the buyer acts as a business or a public body, and the date on the " <>
+                    "invoice is the agreed one; compensation belongs to a commercial transaction (art. 10 ust. 3), so when several invoices come from one " <>
+                    "contract say that the user should check whether it is due for each. " <>
+                    "Unpaid means no transfer is linked in Firmowid: before writing a demand for payment check " <>
+                    "suggest_sales_invoice_transactions for each invoice and say how fresh the bank data in " <>
+                    "bank_accounts is. When the user wants the letter, write it in the conversation to copy, addressed to " <>
+                    "the client and without your remarks to the user; Firmowid sends nothing. not_calculated lists the other invoices: nothing_overdue is paid, also in part, " <>
+                    "skipped, a draft, cancelled, not due yet, not payable by transfer, waiting for its payment history to " <>
+                    "be checked, or unknown, so do not say it is paid; payment_term_unclear means the due date is the " <>
+                    "issue date or corrections give another one, so Firmowid cannot tell what term was agreed; private_buyer, foreign_buyer and " <>
+                    "foreign_currency are outside this calculation; rate_unknown means Firmowid has no rate for part of the delay, so " <>
+                    "give no amount. Changes nothing."
+    end
+
     # ChatGPT hands a file shared in the conversation to the file argument. AshAi takes
     # `_meta` only as an option, so the whole tool is written with options.
     tool :add_cost_invoice_from_file, CostInvoice, :add_from_file,
@@ -1655,6 +1685,8 @@ defmodule Firmowid.Invoicing do
 
       define :disconnect_all_sales_invoice_transactions,
         action: :disconnect_all_transactions
+
+      define :calculate_late_payment_interest, args: [:invoice_ids]
 
       define :suggest_sales_invoice_transactions,
         action: :transaction_suggestions,

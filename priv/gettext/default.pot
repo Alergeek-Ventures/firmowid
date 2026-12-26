@@ -3977,6 +3977,11 @@ msgstr ""
 msgid "COO · Alergeek Ventures"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Calculate interest for late payment"
+msgstr ""
+
 #: lib/firmowid_web/inbox/components/header.ex
 #: lib/firmowid_web/inbox/views/index.ex
 #, elixir-autogen, elixir-format
