@@ -54,6 +54,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker.DayWorkplace
@@ -573,6 +574,22 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     refresh_queue(socket)
   end
 
+  # Written only on the click, as it turns on the invoice's public link. The button's hook
+  # (`CopyToClipboard`) copies the reply.
+  def handle_event("copy_reminder", %{"id" => id}, socket) do
+    invoice_id = Enum.find_value(socket.assigns.items, &(&1.id == id && &1[:reminder]))
+
+    case invoice_id &&
+           Invoicing.create_sales_invoice_payment_reminder(invoice_id,
+             scope: socket.assigns.ash_scope
+           ) do
+      {:ok, %{text: text}} -> {:reply, %{text: text}, socket}
+      # Paid, skipped or corrected since the page showed it.
+      nil -> nothing_to_remind(socket)
+      {:error, %Invalid{}} -> nothing_to_remind(socket)
+    end
+  end
+
   def handle_event("decide_item", %{"id" => id, "decision" => action}, socket) do
     decision =
       with %{actor: %{member: %{role: role}}} when role in [:admin, :accountant] <-
@@ -689,6 +706,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # A second click that arrives before the page shows the first one's result.
   def handle_event(event, _params, socket) when event in ["start_session", "stop_session", "set_workplace"],
     do: {:noreply, socket}
+
+  defp nothing_to_remind(socket) do
+    LiveToast.send_toast(:info, gettext("Already settled."))
+    {:reply, %{}, assign_items(socket)}
+  end
 
   # Days until a snooze ends, counted in the organization's days, so putting
   # the item aside again brings it back on the same day; as text, like the

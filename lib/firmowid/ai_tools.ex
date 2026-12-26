@@ -109,6 +109,7 @@ defmodule Firmowid.AiTools do
     :copy_sales_invoice_to_draft,
     :create_sales_invoice_client_link,
     :revoke_sales_invoice_client_link,
+    :create_sales_invoice_payment_reminder,
     :send_sales_invoice_email,
     # Reads the public registers, whose daily limits all organizations share.
     :look_up_company,

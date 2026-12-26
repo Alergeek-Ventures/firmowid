@@ -57,6 +57,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:differences) => [TaxSettings.difference()],
           optional(:action) => String.t(),
           optional(:href) => String.t(),
+          optional(:reminder) => String.t(),
           optional(:terms_amendment) => [:accepted | :rejected],
           optional(:overdue_cost) => %{id: String.t(), arrived_late?: boolean(), changed_on: Date.t()} | nil,
           optional(:better_file_for) => String.t(),

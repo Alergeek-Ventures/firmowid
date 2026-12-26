@@ -6,6 +6,7 @@ sources:
   - lib/firmowid/invoicing/invoicing.ex
   - lib/firmowid/invoicing/types/invoice_input.ex
   - lib/firmowid/invoicing/sales_invoice/numbering.ex
+  - lib/firmowid/invoicing/actions/payment_reminder.ex
   - lib/firmowid/invoicing/sales_invoice/scanners/overdue_reminders.ex
   - lib/firmowid/invoicing/sales_invoice/dispatchers/email.ex
   - lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
@@ -36,14 +37,13 @@ sources:
 
 ## Statusy i co znaczą
 
-- **Szkic** znaczy, że faktura nie ma jeszcze numeru faktury, a szkic edytujesz w widoku edycji szkicu.
+- **Szkic** znaczy, że faktura nie ma jeszcze numeru faktury.
 - **Anulowana** znaczy, że korekta sprowadziła kwotę faktury do zera; osobnego anulowania w KSeF nie ma.
 - **Pro forma** to prośba o zapłatę, nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Wystawionej nie da się zmienić.
 - **Zapłacono** znaczy, że faktura ma połączoną transakcję bankową albo była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
 - **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką.
 - Statusu „częściowo opłacona” nie ma.
 - **Wysyłanie do KSeF**, **Błąd wysyłki** i **Czeka na KSeF** opisują tylko drogę dokumentu do KSeF.
-- Szczegóły KSeF są w pliku ksef.
 - **Po terminie** znaczy, że efektywny termin płatności po korekcie jest wcześniejszy niż dziś.
 - **Czeka na wpłatę** znaczy, że faktura jest wystawiona oraz nie jest opłacona, pominięta, zaległa ani w drodze do KSeF.
 - **Korekta** z kwotą „Razem do zwrotu” znaczy, że samodzielna korekta ma ujemną kwotę do zapłaty i organizacja oddaje pieniądze nabywcy.
@@ -58,7 +58,6 @@ sources:
 - Faktura rozliczeniowa powstaje tylko przez import z KSeF, bo w kreatorze wybiera się wyłącznie rodzaj VAT albo zaliczkową.
 - Opłaty rozliczenia podnoszą kwotę do zapłaty, a potrącenia obniżają.
 - Kwota do zapłaty po korekcie to zaokrąglone brutto najnowszej korekty powiększone o rozliczenie oryginału i udziały korekty zbiorczej.
-- Anulowana faktura ma kwotę do zapłaty zero, także z rozliczeniem.
 - Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży.
 - Korekta z jednym numerem korygowanej używa kursów faktury korygowanej.
 - Korekty zbiorcza i samodzielna używają świeżych kursów NBP.
@@ -84,7 +83,6 @@ sources:
 - Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline i tylko do nabywcy. Nie wyśle przypomnienia, własnej treści ani wiadomości pod inny adres.
 - Wysyłka na prośbę ma limity, żeby nikt nie użył Firmowida do spamu: jedna faktura raz na 24 godziny i 3 razy łącznie, a cała firma 20 na 24 godziny.
 - Firma przez pierwsze 30 dni w Firmowidzie wysyła na prośbę najwyżej 3 faktury na 24 godziny i tylko przyjęte przez KSeF. E-maili automatycznych limity nie dotyczą.
-- Asystent podaje link dla klienta tylko z wyniku `create_sales_invoice_client_link`. Operacje czytające go nie zwracają.
 
 ## Jak odpowiadać
 
@@ -117,6 +115,7 @@ sources:
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`, osobno dla każdej.
 - Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta, a gdy go nie ma, `buyer_email` z faktury; inny wymaga zmiany danych kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
 - Odmowa wysyłki przez limit: wyjaśnij, że limit chroni przed spamem, podaj z odmowy, od kiedy można wysłać znowu i czy w ogóle, i zaproponuj pobranie PDF albo link dla klienta.
+- Prośba o przypomnienie klientowi o zapłacie: użyj narzędzia bezpośredniego `create_sales_invoice_payment_reminder` i podaj `text` z wyniku słowo w słowo jako cytat, z twardym końcem każdego wiersza. Wysyła go użytkownik, nie Firmowid.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
 - Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij, a pominięcie zaproponuj dopiero po zatwierdzeniu, bo na wspólnej karcie dostanie odmowę.

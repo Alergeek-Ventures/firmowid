@@ -230,6 +230,9 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
     {:noreply, update(socket, :items, &Enum.reject(&1, fn item -> item.id == id end))}
   end
 
+  def handle_event("copy_reminder", _params, socket),
+    do: {:reply, %{text: "Przypomnienie o płatności (podgląd)."}, socket}
+
   defp days_left(socket, id) do
     {_item, snooze} = Enum.find(socket.assigns.put_aside, fn {item, _snooze} -> item.id == id end)
     Index.days_left(snooze.until, socket.assigns.today, socket.assigns.timezone)
@@ -1223,8 +1226,8 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
       context: nil,
       person: counterparty,
       invoice: invoice(number, :sales, counterparty, amount, due),
-      action: gettext("Check"),
-      href: "#"
+      action: gettext("Copy reminder"),
+      reminder: id
     }
   end
 

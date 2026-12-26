@@ -8,6 +8,9 @@ defmodule Firmowid.Seeds.MonthM1 do
     FlatMate    30h × £112 = £3,360 (GBP)    → project:FlatMate
     TacoOverflow 45h × €130 = €5,850 (EUR)   → project:TacoOverflow
 
+  Revenue (unpaid, overdue — the inbox offers a reminder for the client):
+    Północny Kod 15h × 200 PLN + 23% VAT = 3,690 PLN
+
   Costs (matched):
     OVH Cloud hosting     -2,400 PLN  → project:Firmowid
     OpenCode Zen           -€120 EUR  → :company
@@ -422,6 +425,34 @@ defmodule Firmowid.Seeds.MonthM1 do
           "quantity" => 1,
           "unit" => "szt.",
           "unit_price" => 5_000.00,
+          "vat_rate" => "23"
+        }
+      ]
+    })
+
+    # Unpaid past its term on whichever day the database is seeded, so the inbox offers a reminder.
+    Helpers.get_or_create_sales_invoice("BC/05/#{prefix}", bytecraft.id, %{
+      "invoice_type" => "poland",
+      "issue_date" => issue_date,
+      "sale_date" => sale_date,
+      "due_date" => due_date,
+      "currency" => "PLN",
+      "buyer_display_name" => "Północny Kod",
+      "buyer_full_name" => "Północny Kod spółka z ograniczoną odpowiedzialnością",
+      "buyer_address" => "ul. Warmińska 18/4, 80-857 Gdańsk",
+      "buyer_country" => "PL",
+      "buyer_id" => "9876543210",
+      "buyer_type" => "company",
+      "payment_method" => "transfer",
+      "is_reverse_charge" => false,
+      "is_cash_account" => false,
+      "counterparty_id" => cps.polnocny_kod.id,
+      "sales_invoice_items" => [
+        %{
+          "name" => "Panel analityczny — utrzymanie i rozwój",
+          "quantity" => 15,
+          "unit" => "godz.",
+          "unit_price" => 200.00,
           "vat_rate" => "23"
         }
       ]

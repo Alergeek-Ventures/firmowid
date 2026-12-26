@@ -983,6 +983,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("copy_sales_invoice_to_draft"), do: gettext("Save a copy of the invoice as a draft")
 
   defp tool_label("create_sales_invoice_client_link"), do: gettext("Get the client link")
+
+  defp tool_label("create_sales_invoice_payment_reminder"), do: gettext("Write a payment reminder")
+
   defp tool_label("send_sales_invoice_email"), do: gettext("E-mail the invoice to the buyer")
   defp tool_label("revoke_sales_invoice_client_link"), do: gettext("Turn off the client link")
   defp tool_label("create_expected_transaction"), do: gettext("Add an expected transaction")

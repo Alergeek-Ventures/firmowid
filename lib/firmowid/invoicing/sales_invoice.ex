@@ -56,6 +56,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:cancel` — cancel an issued invoice via zero-quantity correction
     * `:copy_to_draft` — save a copy of an invoice as a new draft
     * `:create_client_link` / `:revoke_client_link` — the public link of an invoice and its corrections
+    * `:create_payment_reminder` — the text asking the client to pay an overdue invoice, for the user to send
     * `:send_email` — e-mail an issued invoice to its buyer on request
     * `:wait_for_ksef_submissions` — wait for KSeF to accept or reject issued invoices
     * `:get_next_number` — get next available invoice number for date/format/series
@@ -82,6 +83,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Finances
   alias Firmowid.Invoicing, as: InvoicingDomain
   alias Firmowid.Invoicing.Actions.ClientLink
+  alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.Calculations.TaxIdType
   alias Firmowid.Invoicing.Changes
@@ -1358,6 +1360,21 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       constraints fields: [invoice_id: [type: :uuid, allow_nil?: false]]
       argument :invoice_id, :uuid_v7, allow_nil?: false, description: "ID of the issued invoice."
       run {ClientLink, operation: :revoke}
+    end
+
+    action :create_payment_reminder, :map do
+      description "Write the message asking the client to pay an overdue invoice, with its public link. Sends nothing."
+
+      constraints fields: [
+                    invoice_id: [type: :uuid, allow_nil?: false],
+                    text: [type: :string, allow_nil?: false]
+                  ]
+
+      argument :invoice_id, :uuid_v7,
+        allow_nil?: false,
+        description: "ID of the overdue invoice, not of its correction."
+
+      run PaymentReminder
     end
 
     action :send_email, :map do

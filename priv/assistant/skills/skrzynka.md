@@ -1,6 +1,6 @@
 ---
 name: skrzynka
-description: "Skrzynka: co w niej czeka i dlaczego, sekcje, odkładanie i usuwanie spraw, stare koszty po terminie po imporcie z KSeF i ich pominięcie albo przywrócenie, pliki kosztów, których nie udało się odczytać."
+description: "Skrzynka: co w niej czeka i dlaczego, sekcje, odkładanie i usuwanie spraw, przypomnienie klientowi o zapłacie, stare koszty po terminie po imporcie z KSeF i ich pominięcie albo przywrócenie, pliki kosztów, których nie udało się odczytać."
 sources:
   - lib/firmowid/core/actions/get_company_brief.ex
   - lib/firmowid/core/inbox_snooze.ex
@@ -22,6 +22,13 @@ sources:
 - Sekcja „Zamknięcie” z nazwą miesiąca zbiera sprawy potrzebne do zamknięcia tego miesiąca, a „Informacje” to, co wystarczy przeczytać.
 - Kliknięcie wiersza otwiera szczegóły sprawy i przycisk „Odłóż”. Większości spraw, które trzeba naprawić albo ustawić, na przykład zerwanego połączenia z bankiem, nie da się odłożyć. Plik, którego nie udało się odczytać, można.
 - Koszty i przelewy firmy widzą w skrzynce role „księgowość” i „admin”.
+
+## Niezapłacone faktury sprzedażowe
+
+- Faktura sprzedażowa po terminie czeka w skrzynce, dopóki Firmowid nie dopasuje do niej wpłaty albo ktoś jej nie pominie.
+- „Skopiuj przypomnienie” kopiuje gotową wiadomość dla klienta: numer faktury, termin, kwotę i link do faktury, a gdy faktura podaje konto do zapłaty i płatności nie odbiera faktor, także konto i tytuł przelewu. Firmowid jej nie wysyła, robi to użytkownik.
+- Kliknięcie włącza link dla klienta, który otwiera fakturę bez logowania. Fakturę otworzysz z rozwiniętego wiersza przyciskiem „Otwórz fakturę”.
+- Przypomnienie po polsku dostaje nabywca z Polski, a każdy inny po angielsku.
 
 ## Koszty w skrzynce
 

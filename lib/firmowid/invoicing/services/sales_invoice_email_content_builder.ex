@@ -1,6 +1,7 @@
 defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   @moduledoc """
-  Builds subject, text body, and HTML body for sales invoice emails.
+  Builds subject, text body, and HTML body for sales invoice emails, and the payment reminder a
+  user sends on their own.
 
   The email goes to the seller's client, so it is written in the invoice's
   language (Polish for Polish buyers, English otherwise) rather than the UI
@@ -39,6 +40,57 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
 
     {content.subject, text(content), html(content)}
   end
+
+  @doc """
+  The message asking the client to pay an overdue `invoice`, as plain text to paste anywhere.
+
+  The invoice needs what `build/6` does and `latest_correction: [:third_parties]` loaded.
+  """
+  @spec reminder_message(SalesInvoice.t(), String.t()) :: String.t()
+  def reminder_message(invoice, share_url) do
+    lang = content_language(invoice)
+    labels = labels(lang)
+
+    content =
+      invoice
+      |> content(:reminder, lang, share_url, false, [])
+      |> put_latest_transfer(invoice, invoice.latest_correction)
+
+    {greeting, request, already_paid, regards} = reminder_phrases(lang, content)
+
+    Enum.join(
+      [
+        greeting,
+        request,
+        rows_text([{labels.amount, content.amount} | transfer_rows(content, labels)]),
+        "#{labels.button}: #{share_url}",
+        already_paid,
+        String.trim("#{regards}\n#{invoice.seller_display_name}")
+      ],
+      "\n\n"
+    )
+  end
+
+  defp reminder_phrases(:pl, content) do
+    {"Dzień dobry,", "przypominamy o płatności za fakturę #{content.invoice_number}. Termin minął #{content.due_date}.",
+     "Jeśli płatność została już wysłana, prosimy pominąć tę wiadomość.", "Pozdrawiamy"}
+  end
+
+  defp reminder_phrases(:en, content) do
+    {"Hello,", "This is a reminder to pay invoice #{content.invoice_number}. It was due on #{content.due_date}.",
+     "If you have already sent the payment, please ignore this message.", "Kind regards"}
+  end
+
+  # The client pays the invoice to the account of the latest document. An imported correction may
+  # state none, which leaves the invoice's, unless a factor collects the payment now.
+  defp put_latest_transfer(content, invoice, %SalesInvoice{} = correction) do
+    case transfer(correction, invoice.seller_display_name, content.lang) do
+      nil -> if paid_to_factor?(correction), do: %{content | transfer: nil}, else: content
+      transfer -> %{content | transfer: %{transfer | title: SalesInvoice.transfer_title(invoice)}}
+    end
+  end
+
+  defp put_latest_transfer(content, _invoice, _no_correction), do: content
 
   defp content(invoice, delivery_type, lang, share_url, firmowid_branding, ash_opts) do
     seller = invoice.seller_display_name
@@ -136,7 +188,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       when is_binary(account) and account != "" do
     # An imported invoice whose factor collects the payment (RachunekBankowyFaktora), which its
     # correction repeats: the e-mail names no account rather than the seller's.
-    if Enum.any?(invoice.third_parties, &(&1.role == :factor and is_binary(&1.account_number))) do
+    if paid_to_factor?(invoice) do
       nil
     else
       %{
@@ -151,6 +203,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   end
 
   def transfer(_invoice, _seller, _lang), do: nil
+
+  defp paid_to_factor?(invoice),
+    do: Enum.any?(invoice.third_parties, &(&1.role == :factor and is_binary(&1.account_number)))
 
   # A transfer from abroad needs the full IBAN. Polish account numbers are often
   # stored as the bare 26-digit NRB, so the country code is added and the

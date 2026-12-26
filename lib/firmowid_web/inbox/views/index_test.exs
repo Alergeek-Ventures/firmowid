@@ -5,6 +5,10 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
   import Firmowid.InvoicingFixtures
+
+  import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers,
+    only: [base_invoice_attrs: 0, base_item_attrs: 1]
+
   import Phoenix.LiveViewTest
 
   alias Ash.Error.Forbidden
@@ -15,6 +19,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker
@@ -263,6 +268,42 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
              Decisions.take(%{action: :skip_cost_invoice, record_id: cost.id}, scope)
 
     refute Invoicing.get_cost_invoice!(cost.id, scope: scope).skip_invoicing
+  end
+
+  test "an overdue sales invoice's row gives a reminder for the client, until the invoice is paid",
+       %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    today = Firmowid.LocalDate.today()
+
+    invoice =
+      Ash.Seed.seed!(
+        SalesInvoice,
+        Map.merge(base_invoice_attrs(), %{
+          organization_id: organization_id,
+          buyer_country: "PL",
+          currency: "PLN",
+          sales_invoice_items: [base_item_attrs(%{organization_id: organization_id})],
+          issue_date: Date.add(today, -20),
+          due_date: Date.add(today, -6)
+        })
+      )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    item_id = "overdue-sales-#{invoice.id}"
+    assert has_element?(view, "#item-#{item_id}-reminder")
+
+    render_hook(view, "copy_reminder", %{"id" => item_id})
+    assert_reply(view, %{text: text})
+    assert text =~ "Tytuł przelewu: #{invoice.invoice_number}"
+    assert has_element?(view, "#item-#{item_id}")
+
+    # Skipped as paid elsewhere since the page showed it.
+    Ash.Seed.update!(invoice, %{skip_invoicing: true})
+    render_hook(view, "copy_reminder", %{"id" => item_id})
+    assert_reply(view, reply)
+    assert reply == %{}
+    refute has_element?(view, "#item-#{item_id}")
   end
 
   test "the invoice of a transfer is added in its row, which asks about one that did not match by itself",
