@@ -20,10 +20,12 @@ defmodule Firmowid.MixProject do
       test_coverage: [tool: ExCoveralls],
       licenses: ["AGPL-3.0-or-later"],
       hex: [
+        # A fix of an advisory in a locked version is let through at once. The rules are in
+        # .agents/skills/dependency-updates/SKILL.md.
+        cooldown: "7d",
         ignore_advisories: [
           # No Cloak release fixes these yet (checked 2026-11-14; recheck with every
-          # dependency update). Once one does, remove both here and in osv-scanner.toml,
-          # then rerun mix hex.audit.
+          # dependency update). Once one does, remove both here and in osv-scanner.toml.
           # The vault uses authenticated AES-GCM, never the affected AES-CTR cipher.
           "CVE-2026-95105",
           # Encrypted fields use Cloak.Ecto.Binary, not the affected PBKDF2 field.
@@ -262,8 +264,7 @@ defmodule Firmowid.MixProject do
         "assets.mcp",
         "phx.digest"
       ],
-      "assets.licenses": ["cmd npm run licenses:check --prefix assets"],
-      "assets.audit": ["cmd npm run audit:check --prefix assets"]
+      "assets.licenses": ["cmd npm run licenses:check --prefix assets"]
     ]
   end
 

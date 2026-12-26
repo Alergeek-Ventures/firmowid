@@ -90,6 +90,8 @@ in
     worktrunk
     # Keep in sync with the secret-scan image in ci.yml.
     betterleaks
+    # For scripts/deps_update.py.
+    osv-scanner
     bash
     curl
     jq

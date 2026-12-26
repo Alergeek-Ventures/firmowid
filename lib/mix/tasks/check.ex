@@ -31,8 +31,8 @@ defmodule Mix.Tasks.Check do
       Tests is skipped; CI runs the full suite on all files.
 
   `--all` runs every check on the whole tree. Dialyzer, translation
-  extraction, Sobelow, design tokens and the dependency audits run only in
-  CI, the final gate.
+  extraction, Sobelow, design tokens and the dependency licence checks run
+  only in CI, the final gate.
 
   ## Usage
 
