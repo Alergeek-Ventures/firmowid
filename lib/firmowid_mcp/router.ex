@@ -8,8 +8,8 @@ defmodule FirmowidMcp.Router do
   alias Firmowid.Core
   alias FirmowidMcp.BankData
   alias FirmowidMcp.FileParams
-  alias FirmowidMcp.Invoicing.Privacy
   alias FirmowidMcp.Ksef
+  alias FirmowidMcp.Privacy
   alias FirmowidMcp.Runtime
   alias FirmowidMcp.Utilities.ReadOnlyConnection
   alias FirmowidMcp.Widgets
@@ -120,9 +120,9 @@ defmodule FirmowidMcp.Router do
     response =
       update_in(response, ["result"], fn result ->
         result
-        |> Privacy.result()
         |> Ksef.status_result(request)
         |> BankData.result(request, conn)
+        |> Privacy.result()
       end)
 
     with %{"method" => "tools/call", "params" => %{"name" => name} = params} <- request,
@@ -136,6 +136,10 @@ defmodule FirmowidMcp.Router do
       _not_a_widget -> response
     end
   end
+
+  # An error may repeat a value of the record or of the arguments.
+  defp decorate(%{"result" => %{"content" => _content}} = response, _request, _conn),
+    do: update_in(response, ["result"], &Privacy.result/1)
 
   defp decorate(response, _request, _conn), do: response
 

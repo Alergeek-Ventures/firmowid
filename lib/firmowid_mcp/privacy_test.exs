@@ -1,12 +1,16 @@
-defmodule FirmowidMcp.Invoicing.PrivacyTest do
+defmodule FirmowidMcp.PrivacyTest do
   @moduledoc false
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
 
+  alias Firmowid.Core.Pesel
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
-  alias FirmowidMcp.Invoicing.Privacy
+  alias Firmowid.LocalDate
+  alias FirmowidMcp.Privacy
   alias FirmowidMcp.Router
 
   for selector <- [
@@ -161,7 +165,109 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
 
     # Sent back in a write, the placeholder would erase the number in the stored text.
     note = %{"input" => %{"internal_note" => "Umowa [personal number hidden], opłacona"}}
-    assert {:error, "Nothing was saved." <> _} = Privacy.validate_arguments(nil, note, %{})
+    assert {:error, "Nothing was done." <> _} = Privacy.validate_arguments(nil, note, %{})
+  end
+
+  test "a transfer never returns a personal number, also through the page cursor or an error" do
+    user = user_fixture(%{role: :accountant, plan: :przedsiebiorca})
+
+    account =
+      bank_account_fixture_for_organization!(user.member.organization_id, %{
+        gocardless_id: "privacy",
+        name: "Bank 44051401458"
+      })
+
+    # The number of an invoice issued today: with this checksum it is the PESEL of a person born 100 years ago.
+    today = Calendar.strftime(LocalDate.today(), "%y%m%d")
+    number = 0..9 |> Enum.map(&"#{today}0001#{&1}") |> Enum.find(&Pesel.valid?/1)
+
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: user.member.organization_id,
+        bank_account_id: account.id,
+        internal_transaction_id: "privacy-1",
+        amount: Money.new!(:PLN, -100),
+        booking_date: Date.utc_today(),
+        value_date: Date.utc_today(),
+        creditor_name: "Jan Kowalski 440514-01458",
+        creditor_account: "PL61105000997603123456789012",
+        remittance_information_unstructured: "/TI/P44051401458/OKR/26M11/SFP/PIT37 faktura #{number}"
+      })
+
+    conn =
+      :post
+      |> Plug.Test.conn("/", %{
+        "jsonrpc" => "2.0",
+        "id" => "transfers",
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "list_transactions",
+          "arguments" => %{
+            "input" => %{},
+            "sort" => [%{"field" => "remittance_information_unstructured", "direction" => "asc"}]
+          }
+        }
+      })
+      |> put_req_header("mcp-protocol-version", "2025-03-26")
+      |> Ash.PlugHelpers.set_actor(user)
+      |> Ash.PlugHelpers.set_tenant(user.member.organization_id)
+      |> Router.call(Router.init(tools: [:list_transactions], mcp_resources: []))
+
+    assert %{"result" => %{"content" => [%{"text" => text} | _notice]}} =
+             Jason.decode!(conn.resp_body)
+
+    assert %{"end_keyset" => "[personal number hidden]", "results" => [result]} =
+             Jason.decode!(text)
+
+    assert result["id"] == transaction.id
+
+    assert result["remittance_information_unstructured"] ==
+             "/TI/P[personal number hidden]/OKR/26M11/SFP/PIT37 faktura #{number}"
+
+    refute conn.resp_body =~ "44051401458"
+    refute conn.resp_body =~ "440514-01458"
+
+    error = %{
+      "isError" => true,
+      "content" => [%{"type" => "text", "text" => "note: 44051401458 is invalid"}]
+    }
+
+    assert %{"content" => [%{"text" => "note: [personal number hidden] is invalid"}]} =
+             Privacy.result(error)
+  end
+
+  test "only a personal number is hidden, not the digits of a price, an ID or a link" do
+    values = %{
+      "unit_price" => "44051401458.00",
+      "ids" => ["01a2b2d6-25ca-738c-85fb-a44051401458"],
+      "url" => "/faktury/01A2B2D6-25CA-738C-85FB-A44051401458",
+      "ksef_number" => "1234563218-20261209-A44051401458-00",
+      "customer_number" => "PESEL 440514\u00A001458"
+    }
+
+    assert Privacy.result(%{"structuredContent" => values}) ==
+             %{
+               "structuredContent" => %{
+                 values
+                 | "customer_number" => "PESEL [personal number hidden]"
+               }
+             }
+  end
+
+  test "a PESEL stays hidden in a cursor, and a foreign company keeps its tax number" do
+    cursor =
+      Base.encode64(Jason.encode!(["PESEL 440514\n01458", "01a2b2d6-25ca-738c-85fb-8a667f19bdd6"]))
+
+    assert Privacy.result(%{"structuredContent" => %{"end_keyset" => cursor}}) ==
+             %{"structuredContent" => %{"end_keyset" => "[personal number hidden]"}}
+
+    # An Italian company's VAT number can pass the PESEL test.
+    for {country, kept?} <- [{"IT", true}, {"PL", false}] do
+      buyer = %{"type" => "company", "country" => country, "tax_id" => "00222910101"}
+
+      assert Privacy.result(%{"structuredContent" => buyer})["structuredContent"] == buyer ==
+               kept?
+    end
   end
 
   test "get_sales_invoice never returns the token of the invoice's public link" do

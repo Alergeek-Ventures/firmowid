@@ -11,6 +11,7 @@ defmodule FirmowidMcp do
   alias FirmowidMcp.Invoicing.IssueInvoice
   alias FirmowidMcp.Invoicing.IssueProForma
   alias FirmowidMcp.Ksef
+  alias FirmowidMcp.Privacy
   alias FirmowidMcp.Reconciliation
 
   mcp_resources do
@@ -44,7 +45,8 @@ defmodule FirmowidMcp do
         Inbox.instructions(),
         Invoicing.instructions(),
         Reconciliation.instructions(),
-        Ksef.instructions()
+        Ksef.instructions(),
+        Privacy.instructions()
       ],
       "\n"
     )

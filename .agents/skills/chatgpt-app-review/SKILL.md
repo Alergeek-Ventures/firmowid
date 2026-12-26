@@ -10,7 +10,7 @@ guidelines. Two findings shaped the current design:
 
 - The app must not collect sensitive personal data. Invoices for private
   individuals (PESEL) are therefore not issued through MCP:
-  `FirmowidMcp.Invoicing.Privacy` removes PESEL from schemas and results and
+  `FirmowidMcp.Privacy` removes PESEL from schemas and results and
   the server instructions keep consumer invoices in the web app.
 - The app must not collect authentication secrets in any plugin interface, the
   embedded widgets included, not only in chat messages. Instructions that send

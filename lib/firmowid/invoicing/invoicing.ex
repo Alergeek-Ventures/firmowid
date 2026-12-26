@@ -723,7 +723,7 @@ defmodule Firmowid.Invoicing do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "Search the organization's counterparties (clients) by name, display name, tax ID, PESEL or e-mail. " <>
+      description "Search the organization's counterparties (clients) by name, display name, tax ID or e-mail. " <>
                     "Use it to find the counterparty a sales invoice belongs to before link_sales_invoice_counterparty; " <>
                     "a counterparty may be known under a brand different from the buyer name on the invoice. Changes nothing."
 
