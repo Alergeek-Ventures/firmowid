@@ -121,6 +121,13 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
           </.permission>
           <.permission text={
             gettext(
+              "Checks a payee's NIP and account number in the Ministry of Finance's VAT register"
+            )
+          }>
+            <Lucideicons.shield_check class="size-4.5" />
+          </.permission>
+          <.permission text={
+            gettext(
               "Records working time, leave and where you work, adds notes and categories, and matches transfers with invoices and salaries"
             )
           }>

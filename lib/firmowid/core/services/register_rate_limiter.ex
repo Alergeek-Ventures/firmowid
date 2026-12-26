@@ -12,7 +12,7 @@ defmodule Firmowid.Core.Services.RegisterRateLimiter do
   """
   use GenServer
 
-  @type register :: :ceidg | :gus | :mf_search | :mf_status
+  @type register :: :ceidg | :gus | :mf_check | :mf_search | :mf_status
 
   @limits Application.compile_env(:firmowid, :register_rate_limits, %{
             # CEIDG allows 50 requests in 3 minutes and 1000 an hour, and blocks for 3 minutes
@@ -21,8 +21,12 @@ defmodule Firmowid.Core.Services.RegisterRateLimiter do
             # GUS allows 3 requests a second, 120 a minute and 6000 an hour; one every
             # 700 ms keeps under all three with room for the hourly session logins.
             gus: %{every_ms: 700, max_wait_ms: 30_000},
-            # The white list allows a day 100 `search` requests of up to 30 NIPs and 50 000 WL2
-            # status requests, and may block the IP for search until midnight once exceeded.
+            # The white list allows a day 100 `search` requests of up to 30 NIPs, 5000 `check` ones
+            # and 50 000 WL2 status requests. Once one is exceeded, it may block the IP for search
+            # and check until midnight, so `check` stops at half: a restart forgets the count, and a
+            # payee check must not take the look-ups of new companies away.
+            # https://www.gov.pl/web/kas/api-wykazu-podatnikow-vat
+            mf_check: %{per_day: 2_500},
             mf_search: %{per_day: 100},
             mf_status: %{per_day: 50_000}
           })

@@ -669,6 +669,19 @@ defmodule Firmowid.Invoicing.CostInvoice do
       run {Firmowid.Invoicing.Actions.TransactionSuggestions, load: [:effective_amount, :transactions]}
     end
 
+    action :check_payee, Firmowid.Invoicing.Types.PayeeCheck do
+      description "Check an account before paying it: in the VAT white list and against the seller's earlier invoices."
+
+      argument :cost_invoice_id, :uuid,
+        description: "The invoice to be paid. Leave it out when the user gives a NIP and an account number."
+
+      argument :nip, :string, description: "The payee's Polish NIP, together with account_number."
+
+      argument :account_number, :string, description: "The account the user is to pay, together with nip."
+
+      run Firmowid.Invoicing.Actions.CheckPayee
+    end
+
     action :add_from_file, :map do
       description "Add a cost invoice from a PDF or an image the AI client hands over by a temporary download address."
 
@@ -924,7 +937,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
                    ])
     end
 
-    policy [action(:transaction_suggestions), {AtLeastRole, role: :invoicing}] do
+    policy [action([:transaction_suggestions, :check_payee]), {AtLeastRole, role: :invoicing}] do
       authorize_if always()
     end
 

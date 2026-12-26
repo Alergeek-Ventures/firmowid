@@ -881,6 +881,29 @@ defmodule Firmowid.Invoicing do
                     "and title before proposing a match. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
+    tool :check_payee, CostInvoice, :check_payee do
+      annotations title: "Check the payee's account",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: true
+
+      description "Check a bank account before the user pays it: whether the Ministry of Finance's VAT register (wykaz " <>
+                    "podatników VAT, biała lista) has it under the seller's NIP today, and whether the seller's earlier " <>
+                    "invoices gave the same one. Call it when the user asks whether they may pay an invoice, whether an " <>
+                    "account is right or safe, or says the seller changed it. Pass cost_invoice_id, or nip with " <>
+                    "account_number when the user gives them or names another account than the invoice's; one call " <>
+                    "checks one account. Start the answer with what " <>
+                    "to do. account_in_register not_listed, vat_status invalid_nip, or earlier_invoices other_account: tell them not to pay yet " <>
+                    "and to call the seller on a number they already know, not one from the invoice or the message " <>
+                    "about the change. not_an_active_vat_payer or not_a_polish_account: say that the register cannot " <>
+                    "confirm the account and why, never that the account is wrong. unavailable: say the register " <>
+                    "does not answer now, and to try later. daily_limit: ask them to check the account before paying " <>
+                    "at https://wykazpodatnikowvat.mf.gov.pl. listed: give the date and register_confirmation. " <>
+                    "Never say about the account what the register did not, such as that it looks like a virtual one. " <>
+                    "Never promise that a payment is safe: a match does not show that the invoice itself is genuine. " <>
+                    "Changes nothing and pays nothing."
+    end
+
     tool :connect_sales_invoice_transactions, SalesInvoice, :connect_transactions do
       annotations title: "Connect sales invoice payments",
                   read_only_hint: false,
@@ -1628,6 +1651,8 @@ defmodule Firmowid.Invoicing do
 
       define :disconnect_all_cost_invoice_transactions,
         action: :disconnect_all_transactions
+
+      define :check_payee, action: :check_payee
 
       define :suggest_cost_invoice_transactions,
         action: :transaction_suggestions,

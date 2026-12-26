@@ -39,6 +39,7 @@ defmodule Firmowid.AiTools do
     :suggest_sales_invoice_transactions,
     :calculate_late_payment_interest,
     :suggest_cost_invoice_transactions,
+    :check_payee,
     :list_counterparties,
     :link_sales_invoice_counterparty,
     :connect_sales_invoice_transactions,

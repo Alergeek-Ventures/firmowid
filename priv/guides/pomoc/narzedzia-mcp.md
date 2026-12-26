@@ -73,6 +73,7 @@ Sprawy zespołu, ustawień i połączeń widzi w nim tylko administrator, tak ja
 | `list_counterparties`                   | odczyt          | wyszukuje kontrahentów, aktywnych albo zarchiwizowanych                                                                                | fakturowanie |
 | `suggest_sales_invoice_transactions`    | odczyt          | układa ranking przelewów, które mogły opłacić fakturę sprzedażową                                                                      | fakturowanie |
 | `suggest_cost_invoice_transactions`     | odczyt          | to samo dla faktury kosztowej                                                                                                          | fakturowanie |
+| `check_payee`                           | odczyt          | sprawdza konto przed zapłatą: w wykazie podatników VAT i na wcześniejszych fakturach tego sprzedawcy                                   | fakturowanie |
 | `preview_sales_invoice`                 | odczyt + widżet | sprawdza dane faktury i otwiera podgląd z potwierdzeniem; służy też do wystawienia zapisanego szkicu                                   | księgowość   |
 | `preview_sales_invoice_correction`      | odczyt + widżet | pokazuje korektę z wartościami przed i po, wymaga potwierdzenia                                                                        | księgowość   |
 | `get_next_sales_invoice_number`         | odczyt          | podaje następny wolny numer dla daty w formacie, którego używa firma, a na życzenie miesięczny albo roczny z opcjonalną serią          | księgowość   |

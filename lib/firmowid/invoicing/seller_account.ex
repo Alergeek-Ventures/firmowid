@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.SellerAccount do
   alias Firmowid.Core.Nip
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
 
   require Ash.Query
@@ -56,6 +57,45 @@ defmodule Firmowid.Invoicing.SellerAccount do
         change = change(invoice, account, earlier),
         into: %{},
         do: {invoice.id, change}
+  end
+
+  @doc """
+  Says how the account of one invoice compares with the seller's earlier invoices.
+
+  Takes an invoice, or a map of the same fields for a payment without one. Its answer is meant
+  for someone about to pay, so unlike `changes/2` it counts the seller's other invoices of the
+  same day, since a copy with a replaced account keeps the date, and only a linked transfer makes
+  an invoice vouch for its account (`:same_account`). Without one the account is
+  `{:other_account, previous}`, with the newest invoice that gave another one, for as long as
+  `changes/2` announces a change, and `:same_account_unpaid` afterwards. The NIP must be valid and
+  the account present.
+  """
+  @spec compare(map(), Scope.t()) ::
+          :no_earlier_invoices
+          | :same_account
+          | :same_account_unpaid
+          | {:other_account, CostInvoice.t()}
+  def compare(invoice, scope) do
+    nip = Nip.normalize_digits(invoice.effective_seller_nip)
+    account = AccountNumber.key(invoice.effective_account_number)
+    issue_date = invoice.issue_date || LocalDate.today()
+
+    earlier =
+      [{%{issue_date: Date.add(issue_date, 1)}, nip, account}]
+      |> history(scope)
+      |> Map.get(nip, [])
+      |> Enum.reject(&(&1.id == invoice.id))
+
+    {same, other} = Enum.split_with(earlier, &(AccountNumber.key(&1.account_number) == account))
+    since = if same == [], do: issue_date, else: List.last(same).issue_date
+    previous = Enum.find(other, &(not Date.after?(&1.issue_date, since)))
+
+    cond do
+      earlier == [] -> :no_earlier_invoices
+      Enum.any?(same, & &1.calculations.paid?) -> :same_account
+      previous && Date.diff(issue_date, since) <= @unsettled_days -> {:other_account, previous}
+      true -> :same_account_unpaid
+    end
   end
 
   defp change(invoice, account, earlier) do
@@ -117,6 +157,11 @@ defmodule Firmowid.Invoicing.SellerAccount do
         skip_invoicing or exists(transactions, true) or
           exists(original_invoice, skip_invoicing or exists(transactions, true))
       )
+    )
+    |> Ash.Query.calculate(
+      :paid?,
+      :boolean,
+      expr(exists(transactions, true) or exists(original_invoice, exists(transactions, true)))
     )
     |> then(&CostInvoice.list!(query: &1, scope: scope))
     |> Enum.filter(&AccountNumber.key(&1.account_number))

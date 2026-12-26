@@ -252,6 +252,14 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
     assert %{"error" => "forbidden"} = view_only |> issue(paid_order()) |> json_response(403)
   end
 
+  test "a company key checks a payee", %{conn: conn} do
+    # An account abroad is not in the register, so only the VAT status is asked for.
+    input = %{nip: "5260250274", account_number: "DE89370400440532013000"}
+
+    assert %{"account_in_register" => "not_a_polish_account"} =
+             conn |> call(:check_payee, %{input: input}) |> json_response(200)
+  end
+
   describe "get_stripe_payment" do
     test "tells an admin key what became of its company's payment, never of another company's", %{
       conn: conn,

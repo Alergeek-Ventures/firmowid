@@ -4535,6 +4535,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Check the payee's account"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Check the result"
 msgstr ""
 
@@ -4626,6 +4631,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Checking the key…"
+msgstr ""
+
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#, elixir-autogen, elixir-format
+msgid "Checks a payee's NIP and account number in the Ministry of Finance's VAT register"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
