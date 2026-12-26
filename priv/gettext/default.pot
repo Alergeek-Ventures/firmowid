@@ -5076,6 +5076,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "Cloudflare (IP address and address of the request, for traffic statistics and protection)"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
 msgstr ""
 
@@ -18369,6 +18374,11 @@ msgctxt "month name in a date"
 msgid "September"
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Server error log (IP address, address of the request, browser identification; written when a request fails)"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "Service Provider:"
@@ -25198,7 +25208,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "When you ask Firmowid through an AI app without an account, we receive what the app passes in the request (e.g. a NIP, invoice number, KSeF number, issue date) and the IP address it connects from. We do not store the content of requests and answers and do not use it for analytics. Our application keeps the IP address only in the server's memory, for a quarter of an hour or so at most, to limit the number of requests. We send only the NIP to the VAT white list. Purpose: answering the question and protection against abuse. Basis: our legitimate interest (point f)."
+msgid "When you ask Firmowid through an AI app without an account, we receive what the app passes in the request (e.g. a NIP, invoice number, KSeF number, issue date) and the IP address it connects from. We do not store the content of requests and answers and do not use it for analytics. To limit abuse, we count requests per IP address; that count lives only in the server's memory, for a quarter of an hour or so at most. As with any visit, our server's error log and Cloudflare may record the IP address and the address of the request (§8 gives the periods). We send only the NIP to the VAT white list. Purpose: answering the question and protection against abuse. Basis: our legitimate interest (point f)."
 msgstr ""
 
 #: lib/firmowid_web/terms/utilities/amendment.ex
@@ -27987,7 +27997,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "results of the tools the app uses, within the user's permissions"
+msgid "results of the tools the app uses, within the user's permissions; for a question asked without an account, only the answer to it, with no data stored in Firmowid"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -28475,7 +28485,17 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "up to 30 days"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "up to 30 days from the deletion of the source data"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "up to 31 days"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -28529,7 +28549,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "we do not keep the content; the IP address in the server's memory, for a quarter of an hour or so at most"
+msgid "we do not keep the content; the count of requests per IP address in the server's memory, for a quarter of an hour or so at most"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -28554,7 +28574,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "when a user connects an AI app via MCP"
+msgid "when a user connects an AI app via MCP, or someone asks through it without an account"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
