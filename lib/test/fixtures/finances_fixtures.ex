@@ -3,7 +3,25 @@ defmodule Firmowid.FinancesFixtures do
   Test helpers for creating finance-domain records.
   """
 
+  alias Firmowid.Events.Event
   alias Firmowid.Finances.BankAccount
+
+  @doc "Records a successful synchronization of the account at the given time."
+  @spec bank_sync_fixture!(BankAccount.t(), DateTime.t()) :: Event.t()
+  def bank_sync_fixture!(account, synced_at) do
+    Ash.Seed.seed!(Event, %{
+      organization_id: account.organization_id,
+      record_id: account.id,
+      resource: BankAccount,
+      action: :sync_from_gocardless,
+      action_type: :update,
+      occurred_at: synced_at,
+      metadata: %{},
+      data: %{},
+      changed_attributes: %{},
+      version: 1
+    })
+  end
 
   @doc """
   Creates a bank account fixture for the user's organization.

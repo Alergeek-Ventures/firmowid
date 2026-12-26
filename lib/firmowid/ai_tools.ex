@@ -78,9 +78,13 @@ defmodule Firmowid.AiTools do
   # team cannot see its conversation; the assistant's conversations are stored in Firmowid, and an
   # API integration's developer reports problems themselves.
   @mcp_only [:add_cost_invoice_from_file, :send_feedback]
-  # Costs paid outside the connected bank accounts, which only the user knows of, so they are told in a
-  # conversation and not over the API. The assistant asks on its approval card; an AI client on MCP may
-  # be set not to ask, which is acceptable here: nothing leaves the company and a skip can be undone.
+
+  # What only a person in a conversation asks for, so the API stays without it. The assistant asks on its
+  # approval card; an AI client on MCP may be set not to ask, which is acceptable here: nothing leaves the
+  # company and nothing is lost.
+  # Costs paid outside the connected bank accounts, which only the user knows of; a skip can be undone.
+  # Fresh transfers: a program would ask for them on a schedule and use up the few synchronizations a day
+  # the bank allows.
   @assistant_and_mcp [
     :list_inbox_overdue_costs,
     :skip_overdue_costs,
@@ -90,7 +94,9 @@ defmodule Firmowid.AiTools do
     # The amounts of taxes and ZUS an accountant sent, told in a conversation for the same reason: the
     # edit moves no money, keeps what Firmowid had calculated and can be undone.
     :update_expected_transaction,
-    :restore_expected_transaction
+    :restore_expected_transaction,
+    :sync_bank_accounts,
+    :get_bank_sync_status
   ]
 
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
@@ -98,12 +104,10 @@ defmodule Firmowid.AiTools do
   # wait_for_cost_invoice_files tells the assistant what an attached file became.
   # The rest change company data. The assistant shows each on its approval card before it runs; MCP
   # and the API have no such card, so they stay without these.
-  # sync_bank_account_now takes its account from list_bank_accounts, which only the scripts read.
   # The team writes take their ids from list_members and list_organization_invites, script-only too.
   @assistant_only [
     :wait_for_ksef_submissions,
     :wait_for_cost_invoice_files,
-    :sync_bank_account_now,
     :skip_transaction_for_matching,
     :create_expected_transaction,
     :delete_expected_transaction,

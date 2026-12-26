@@ -1,6 +1,8 @@
 defmodule FirmowidMcp.Reconciliation do
   @moduledoc "Model guidance for matching bank transactions with invoices and salaries."
 
+  alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
+
   @doc "Returns the payment matching instructions advertised by the MCP server."
   @spec instructions() :: String.t()
   def instructions do
@@ -8,6 +10,9 @@ defmodule FirmowidMcp.Reconciliation do
     Bank transactions settle invoices and monthly salaries. Use list_transactions to find them, for example
     pending ones with an amount range or a counterparty in query. Firmowid already connects confident matches
     automatically after each bank synchronization, so pending items are the ones that still need a decision.
+    When the user waits for a transfer that is not here yet, an administrator can start sync_bank_accounts and
+    later check get_bank_sync_status. Banks are connected again only in the Firmowid web app, at
+    #{FirmowidMcp.endpoint().url() <> SettingsNavigation.canonical_path(:bank_accounts)}.
     To find a payment for an invoice, call suggest_sales_invoice_transactions or suggest_cost_invoice_transactions;
     to find what a transaction pays, call suggest_transaction_invoices, or suggest_transaction_salaries for an
     outgoing transfer to an employee. Suggestions are ranked candidates, not decisions: compare the counterparty,

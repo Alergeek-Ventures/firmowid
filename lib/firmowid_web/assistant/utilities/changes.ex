@@ -29,6 +29,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Core.UserRole
   alias Firmowid.Core.Validations.ValidateIban
   alias Firmowid.Finances
+  alias Firmowid.Finances.BankAccount
+  alias Firmowid.Finances.BankSync
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
@@ -108,7 +110,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               restore_expected_transaction delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
               create_sales_invoice_payment_reminder
-              sync_bank_account_now add_cost_invoice_from_attachment read_cost_invoice_file_again
+              sync_bank_accounts add_cost_invoice_from_attachment read_cost_invoice_file_again
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
               create_organization_invite delete_organization_invite change_member_role archive_member
@@ -202,6 +204,22 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def warning(%{name: "send_sales_invoice_email"}, _scope),
     do: gettext("The e-mail leaves as soon as you approve it and cannot be taken back.")
+
+  # What the approval does not cover, so that the person knows it before and not after.
+  def warning(%{name: "sync_bank_accounts"}, scope) do
+    case scope |> BankSync.accounts() |> Enum.reject(&BankSync.startable?/1) do
+      [] ->
+        nil
+
+      left_out ->
+        ngettext(
+          "%{count} account left out. %{accounts}",
+          "%{count} accounts left out. %{accounts}",
+          length(left_out),
+          accounts: left_out_accounts(left_out)
+        )
+    end
+  end
 
   def warning(_call, _scope), do: nil
 
@@ -619,20 +637,33 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  defp preview("sync_bank_account_now", %{"id" => id}, scope) when is_binary(id) do
-    with {:ok, account} <-
-           result(Finances.get_bank_account(id, scope: scope, load: [:latest_successful_sync_at])) do
-      label = Enum.reject([account.name || account.institution_name, account.iban], &is_nil/1)
+  # A row for each account the bank will be asked about, from its last synchronization to now.
+  defp preview("sync_bank_accounts", _arguments, scope) do
+    if Ash.can?({BankAccount, :start_syncs}, scope) do
+      accounts = BankSync.accounts(scope)
 
-      {:ok, [],
-       [
-         change(gettext("Bank account"), nil, Enum.join(label, " · ")),
-         change(
-           gettext("Synchronization"),
-           time(account.latest_successful_sync_at),
-           gettext("now")
-         )
-       ]}
+      case {Enum.filter(accounts, &BankSync.startable?/1), accounts} do
+        {[], []} ->
+          {:refused, [], gettext("No bank connected")}
+
+        {[], left_out} ->
+          {:refused, [],
+           gettext("Nothing to synchronize now. %{accounts}",
+             accounts: left_out_accounts(left_out)
+           )}
+
+        {starting, _all} ->
+          {:ok, [],
+           for {account, _state} <- starting do
+             change(
+               bank_account_label(account),
+               time(account.latest_successful_sync_at),
+               gettext("now")
+             )
+           end}
+      end
+    else
+      :error
     end
   end
 
@@ -1319,6 +1350,24 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.
   defp unchanged(references), do: {:refused, references, gettext("This changes nothing. Reject the plan.")}
 
+  defp left_out_accounts(entries) do
+    Enum.map_join(entries, "; ", fn {account, state} ->
+      "#{bank_account_label(account)}: #{left_out_reason(state, account)}"
+    end)
+  end
+
+  defp left_out_reason(:synchronizing, _account), do: gettext("already synchronizing")
+
+  defp left_out_reason(:fresh, account), do: gettext("fetched at %{time}", time: hour(account.latest_successful_sync_at))
+
+  defp left_out_reason(:bank_limit, account),
+    do: gettext("bank's daily limit used up until %{time}", time: time(account.sync_limited_until))
+
+  defp left_out_reason(:paused_by_plan, _account), do: gettext("paused by the plan")
+  defp left_out_reason(:disconnected, _account), do: gettext("disconnected")
+
+  defp bank_account_label(account), do: "#{account.name || account.institution_name} · #{account.currency}"
+
   defp planned(changeset, references, changes, labels \\ %{})
 
   defp planned(%{valid?: true}, references, changes, _labels), do: {:ok, references, changes}
@@ -1877,6 +1926,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp time(nil), do: nil
   defp time(datetime), do: Calendar.strftime(local(datetime), "%d.%m.%Y %H:%M")
+
+  defp hour(datetime), do: Calendar.strftime(local(datetime), "%H:%M")
 
   defp date(date), do: Calendar.strftime(date, "%d.%m.%Y")
 

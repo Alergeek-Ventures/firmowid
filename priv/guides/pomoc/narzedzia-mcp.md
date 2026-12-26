@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "71 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "73 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 71 narzędzi: 37 czyta dane, 34 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 73 narzędzia: 38 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -111,23 +111,25 @@ Najważniejsze zasady przy fakturach:
 - Rodzaje faktur dostępne w danych: zwykła i zaliczkowa, krajowa i zagraniczna.
 - Faktura odrzucona przez KSeF wraca do szkicu bez numeru. Odrzucona korekta jest usuwana.
 
-## Bank i wynagrodzenia (13)
+## Bank i wynagrodzenia (15)
 
-| Narzędzie                                      | Typ    | Co robi                                                                                                                                                                     | Rola         |
-| ---------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `list_transactions`                            | odczyt | wyszukuje przelewy z podłączonych kont po dacie, kwocie, walucie, tekście i stanie: oczekujące, dopasowane, pominięte                                                       | fakturowanie |
-| `suggest_transaction_invoices`                 | odczyt | układa ranking nierozliczonych faktur, które może opłacać oczekujący przelew                                                                                                | fakturowanie |
-| `update_transaction_internal_note`             | zapis  | podmienia notatkę wewnętrzną przelewu; danych bankowych nie zmienia                                                                                                         | księgowość   |
-| `restore_transaction_for_matching`             | zapis  | przywraca pominięty przelew do oczekujących                                                                                                                                 | księgowość   |
-| `list_expected_transactions`                   | odczyt | pokazuje spodziewane płatności na koncie, np. zapłatę faktury opłaconej przy wystawieniu; wpływy na plus, wydatki na minus; można wybrać tylko te, które czekają na przelew | fakturowanie |
-| `update_expected_transaction`                  | zapis  | zmienia kwotę lub termin spodziewanej płatności, np. na kwotę PIT, VAT albo ZUS od księgowej; Firmowid nie przelicza jej już sam i pamięta swoją poprzednią kwotę           | księgowość   |
-| `restore_expected_transaction`                 | zapis  | cofa taką zmianę: wraca kwota i termin wyliczone przez Firmowid                                                                                                             | księgowość   |
-| `connect_expected_transaction_transactions`    | zapis  | łączy spodziewaną płatność z przelewami, które ją przyniosły; zbiorczą wypłatę bramki płatniczej łączy się z każdą pokrytą pozycją osobno, więc kwoty nie muszą być równe   | księgowość   |
-| `disconnect_expected_transaction_transactions` | zapis  | usuwa błędne powiązanie; przelewy wracają do oczekujących                                                                                                                   | księgowość   |
-| `list_monthly_salaries`                        | odczyt | pokazuje wynagrodzenia miesiąca dla całego zespołu; kwota oczekiwana to stawka razy godziny zaokrąglone w górę                                                              | admin        |
-| `suggest_transaction_salaries`                 | odczyt | wskazuje, czyje wynagrodzenie opłaca wychodzący przelew w PLN; sprawdza do 6 miesięcy wstecz                                                                                | admin        |
-| `connect_transaction_salary`                   | zapis  | rozlicza wynagrodzenie danej osoby za dany miesiąc przelewem                                                                                                                | admin        |
-| `disconnect_transaction_salary`                | zapis  | zdejmuje przypisanie przelewu do wynagrodzenia                                                                                                                              | admin        |
+| Narzędzie                                      | Typ    | Co robi                                                                                                                                                                                                                                               | Rola         |
+| ---------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `list_transactions`                            | odczyt | wyszukuje przelewy z podłączonych kont po dacie, kwocie, walucie, tekście i stanie: oczekujące, dopasowane, pominięte                                                                                                                                 | fakturowanie |
+| `sync_bank_accounts`                           | zapis  | prosi banki o nowe przelewy ze wszystkich podłączonych kont; odpowiada od razu, które konta ruszyły, a których bank albo plan teraz nie pozwala pobrać; konta pobranego w ostatniej godzinie nie pyta ponownie, żeby nie zużyć dziennego limitu banku | admin        |
+| `get_bank_sync_status`                         | odczyt | mówi, czy synchronizacja jeszcze trwa, kiedy ostatnio się udała i od której godziny możliwa jest następna                                                                                                                                             | admin        |
+| `suggest_transaction_invoices`                 | odczyt | układa ranking nierozliczonych faktur, które może opłacać oczekujący przelew                                                                                                                                                                          | fakturowanie |
+| `update_transaction_internal_note`             | zapis  | podmienia notatkę wewnętrzną przelewu; danych bankowych nie zmienia                                                                                                                                                                                   | księgowość   |
+| `restore_transaction_for_matching`             | zapis  | przywraca pominięty przelew do oczekujących                                                                                                                                                                                                           | księgowość   |
+| `list_expected_transactions`                   | odczyt | pokazuje spodziewane płatności na koncie, np. zapłatę faktury opłaconej przy wystawieniu; wpływy na plus, wydatki na minus; można wybrać tylko te, które czekają na przelew                                                                           | fakturowanie |
+| `update_expected_transaction`                  | zapis  | zmienia kwotę lub termin spodziewanej płatności, np. na kwotę PIT, VAT albo ZUS od księgowej; Firmowid nie przelicza jej już sam i pamięta swoją poprzednią kwotę                                                                                     | księgowość   |
+| `restore_expected_transaction`                 | zapis  | cofa taką zmianę: wraca kwota i termin wyliczone przez Firmowid                                                                                                                                                                                       | księgowość   |
+| `connect_expected_transaction_transactions`    | zapis  | łączy spodziewaną płatność z przelewami, które ją przyniosły; zbiorczą wypłatę bramki płatniczej łączy się z każdą pokrytą pozycją osobno, więc kwoty nie muszą być równe                                                                             | księgowość   |
+| `disconnect_expected_transaction_transactions` | zapis  | usuwa błędne powiązanie; przelewy wracają do oczekujących                                                                                                                                                                                             | księgowość   |
+| `list_monthly_salaries`                        | odczyt | pokazuje wynagrodzenia miesiąca dla całego zespołu; kwota oczekiwana to stawka razy godziny zaokrąglone w górę                                                                                                                                        | admin        |
+| `suggest_transaction_salaries`                 | odczyt | wskazuje, czyje wynagrodzenie opłaca wychodzący przelew w PLN; sprawdza do 6 miesięcy wstecz                                                                                                                                                          | admin        |
+| `connect_transaction_salary`                   | zapis  | rozlicza wynagrodzenie danej osoby za dany miesiąc przelewem                                                                                                                                                                                          | admin        |
+| `disconnect_transaction_salary`                | zapis  | zdejmuje przypisanie przelewu do wynagrodzenia                                                                                                                                                                                                        | admin        |
 
 Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekujące” to więc pozycje, które wymagają decyzji człowieka. Przelew przypięty do wynagrodzenia nie może jednocześnie opłacać faktury, a przelewu opłacającego fakturę albo wynagrodzenie nie połączysz ze spodziewaną płatnością.
 
@@ -180,7 +182,7 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 | pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`), tytuły przelewów (`prepare_transfers`) oraz zgłoszenie problemu (`send_feedback`) |
 | fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                                                                    |
 | księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, poprawianie spodziewanych płatności, przywracanie przelewów, przypisania w Analizie          |
-| admin        | dodatkowo cztery narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                                                                        |
+| admin        | dodatkowo cztery narzędzia podatków, cztery narzędzia wynagrodzeń i dwa narzędzia synchronizacji banków                                                                                                                                                                   |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 
@@ -191,7 +193,7 @@ Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia
 - Tworzenia i edycji kontrahentów oraz projektów.
 - Akceptowania wniosków o nieobecność i ewidencji godzin.
 - Delegacji, umów i dokumentów pracowniczych.
-- Łączenia banku i KSeF oraz uruchamiania synchronizacji.
+- Łączenia banku i KSeF.
 - Zatwierdzania kategorii kosztów kontrahenta i tworzenia nowych kategorii w Analizie.
 
 Te rzeczy robi się w aplikacji.

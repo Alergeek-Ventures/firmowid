@@ -14,7 +14,10 @@ defmodule Firmowid.Finances.BankAccount do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshEvents.Events, AshOban],
     notifiers: [Ash.Notifier.PubSub],
-    fragments: [Firmowid.Finances.BankAccount.SyncStatus]
+    fragments: [
+      Firmowid.Finances.BankAccount.SyncStatus,
+      Firmowid.Finances.BankAccount.SyncOnDemand
+    ]
 
   use Gettext, backend: Firmowid.Gettext
 
@@ -197,21 +200,6 @@ defmodule Firmowid.Finances.BankAccount do
       emit Firmowid.Finances.Signals, :bank_account_synced, fields: [bank_account_id: :id]
     end
 
-    update :sync_now do
-      # Writes nothing: a running sync locks the row until the bank answers. The trigger's job is
-      # unique per account, so asking again while one waits or runs adds no other.
-      require_atomic? false
-      accept []
-
-      description """
-      Synchronizes the account with the bank as soon as possible instead of waiting for the schedule.
-      Refused when the bank's daily limit is used up.
-      """
-
-      validate Firmowid.Finances.Validations.SyncableNow
-      change run_oban_trigger(:sync_transactions)
-    end
-
     update :record_sync_limit do
       description "Store until when the bank refuses another synchronization of the account."
       accept [:sync_limited_until]
@@ -277,7 +265,9 @@ defmodule Firmowid.Finances.BankAccount do
              :clear_default,
              :destroy,
              :suspend_by_plan,
-             :sync_now
+             :sync_now,
+             :start_syncs,
+             :sync_status
            ]) do
       authorize_if {ActorRole, role: :admin}
     end
