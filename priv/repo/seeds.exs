@@ -8,7 +8,7 @@
 #   seeds/month_m1.exs   — 1 month ago: fully matched revenue, costs, THB, tags
 #   seeds/month_m0.exs   — current month: unmatched transactions, KSeF showcase, 1 matched entry
 #   seeds/timetracker.exs — salaries, time tracking sessions, hours records, leave requests
-#   seeds/transfers.exs  — cost invoices to pay by transfer
+#   seeds/transfers.exs  — cost invoices and payouts for the transfer batches
 #   seeds/delegations.exs — example business trips and settlement expenses
 #   seeds/voidstack.exs  — VoidStack Labs evil org for authorization testing
 #   seeds/cafe.exs       — Kawiarnia Ziarno: small café with 10 months of unclassified data
