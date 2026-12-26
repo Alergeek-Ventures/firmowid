@@ -56,6 +56,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Onboarding.Views.Account
   alias Onboarding.Views.Flow
   alias Timetracker.Controllers.Csv
+  alias Transfers.Views.Batch
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -411,6 +412,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/skrzynka", Inbox.Views.Index, :index
       live "/asystent", Assistant.Views.Index, :index
       live "/fakturowanie", Invoicing.Views.Index, :index
+      live "/fakturowanie/przelewy", Batch, :cost_invoices
       live "/kosztowe/:id", Invoicing.CostInvoices.Views.Show, :show
 
       live "/sprzedazowe", Invoicing.SalesInvoices.Views.Creator
@@ -438,6 +440,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/ustawienia/bank/dodaj", BankSync.Views.Create, :index
       live "/zarzadzanie/pracownicy", Employees, :index
       live "/zarzadzanie/pracownicy/archiwum", Employees, :archive
+      live "/zarzadzanie/pracownicy/przelewy", Batch, :payouts
       live "/zarzadzanie/pracownicy/:id", Employee, :projects
       live "/zarzadzanie/pracownicy/:id/profil", Employee, :profile
       live "/zarzadzanie/pracownicy/:id/dokumenty", Employee, :documents

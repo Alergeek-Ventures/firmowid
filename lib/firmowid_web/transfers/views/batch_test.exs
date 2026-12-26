@@ -1,0 +1,307 @@
+defmodule FirmowidWeb.Transfers.Views.BatchTest do
+  use FirmowidWeb.ConnCase, async: true
+
+  import Firmowid.AccountsFixtures
+  import Phoenix.LiveViewTest
+
+  alias Firmowid.Finances
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.LocalDate
+  alias Firmowid.Payroll
+  alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Payroll.UserSalary
+  alias Firmowid.Scope
+
+  @known "61109010140000071219812874"
+  @new "93102000030000777788889999"
+
+  setup %{conn: conn} do
+    admin = admin_fixture()
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+
+    Finances.create_manual_bank_account!(
+      %{iban: "PL27114020040000300201355387", name: "Główne", currency: "PLN"},
+      scope: scope
+    )
+
+    %{conn: log_in_user(conn, admin), scope: scope}
+  end
+
+  test "downloads one file with the chosen cost invoices and leaves them unpaid", %{
+    conn: conn,
+    scope: scope
+  } do
+    first = invoice!(scope, amount: "-100.10")
+    second = invoice!(scope, amount: "-200.25")
+    _not_chosen = invoice!(scope, amount: "-999.00")
+
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    assert has_element?(view, "#transfers-download[disabled]")
+
+    choose(view, [first, second])
+    assert view |> element("#transfers-total") |> render() =~ "300,35"
+
+    view |> form("#transfers-form") |> render_submit()
+    assert_push_event(view, "download-transfers", %{content: file, filename: "faktury-" <> _rest})
+
+    amounts =
+      for line <- String.split(file, "\r\n", trim: true),
+          do: line |> String.split(",") |> Enum.at(2)
+
+    assert Enum.sort(amounts) == ["10010", "20025"]
+
+    assert [_, _, _] = CostInvoice.list!(%{reconciliation: :pending}, scope: scope)
+  end
+
+  test "shows invoices that cannot be in the file with the reason", %{conn: conn, scope: scope} do
+    invoice!(scope, account_number: nil)
+    invoice!(scope, split_payment: true)
+    paid_by_card = invoice!(scope, payment_method: :card)
+
+    {:ok, view, html} = live(conn, ~p"/fakturowanie/przelewy")
+
+    assert has_element?(view, "#transfers-skipped [data-reason=no_account]")
+    assert has_element?(view, "#transfers-skipped [data-reason=split_payment]")
+    refute has_element?(view, "#transfers-payable")
+    refute html =~ paid_by_card.invoice_identifier
+  end
+
+  test "pays an invoice added twice once, and only what is left of it", %{
+    conn: conn,
+    scope: scope
+  } do
+    twice = [invoice_identifier: "FV/1", paid_before_issue: Decimal.new("40")]
+    copy = invoice!(scope, twice)
+    from_ksef = invoice!(scope, [ksef_number: "KSEF-1", account_is_factors: true] ++ twice)
+
+    invoice!(scope, invoice_identifier: "FV/2", split_payment: true)
+    invoice!(scope, invoice_identifier: "FV/2", paid_before_issue: Decimal.new("100"))
+
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    assert has_element?(view, "#transfer-#{from_ksef.id} [data-note=partly-paid]")
+    assert has_element?(view, "#transfer-#{from_ksef.id} [data-note=factor]")
+    assert has_element?(view, "#transfers-skipped [data-reason=repeated]")
+    # Not "pay it in your bank", which the split payment of the unpaid copy would say.
+    assert has_element?(view, "#transfers-skipped [data-reason=other_copy_paid]")
+
+    # Also when the browser sends the copy's id, as from a page opened before the other one came.
+    render_change(view, "change", %{"wybrane" => [copy.id, from_ksef.id]})
+    view |> form("#transfers-form") |> render_submit()
+    assert_push_event(view, "download-transfers", %{content: file})
+    assert [line] = String.split(file, "\r\n", trim: true)
+    assert line =~ ",6000,"
+  end
+
+  test "says that the amount to pay outside the file is what is left", %{conn: conn, scope: scope} do
+    invoice!(scope, split_payment: true, paid_before_issue: Decimal.new("40"))
+
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    assert has_element?(view, "#transfers-skipped [data-note=partly-paid]")
+  end
+
+  test "warns about a changed account of the seller before the download", %{
+    conn: conn,
+    scope: scope
+  } do
+    today = LocalDate.today()
+    invoice!(scope, issue_date: Date.add(today, -30), account_number: @known)
+    changed = invoice!(scope, issue_date: today, account_number: @new)
+
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    refute has_element?(view, "#transfer-account-warning-#{changed.id}")
+
+    choose(view, [changed])
+    assert has_element?(view, "#transfer-account-warning-#{changed.id}")
+  end
+
+  test "shows a warning that appeared meanwhile instead of the file", %{conn: conn, scope: scope} do
+    today = LocalDate.today()
+    changed = invoice!(scope, issue_date: today, account_number: @new)
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    choose(view, [changed])
+
+    invoice!(scope, issue_date: Date.add(today, -30), account_number: @known)
+    view |> form("#transfers-form") |> render_submit()
+
+    refute_push_event(view, "download-transfers", %{}, 0)
+    assert has_element?(view, "#transfer-account-warning-#{changed.id}")
+  end
+
+  test "refuses a file that differs from the list on screen", %{conn: conn, scope: scope} do
+    invoice = invoice!(scope, [])
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    choose(view, [invoice])
+
+    Ash.Seed.update!(invoice, %{amount: Money.new!(:PLN, "-500.00")})
+
+    view |> form("#transfers-form") |> render_submit()
+    refute_push_event(view, "download-transfers", %{}, 0)
+    assert view |> element("#transfers-total") |> render() =~ "500,00"
+
+    # A page left open overnight still shows yesterday's date.
+    yesterday = LocalDate.today() |> Date.add(-1) |> Date.to_iso8601()
+    view |> form("#transfers-form") |> render_submit(%{"data" => yesterday})
+    refute_push_event(view, "download-transfers", %{}, 0)
+
+    Ash.Seed.update!(invoice, %{skip_invoicing: true})
+    render_click(view, "lv:clear-flash")
+    view |> form("#transfers-form") |> render_submit()
+    assert %{"error" => _message} = :sys.get_state(view.pid).socket.assigns.flash
+  end
+
+  test "never hides a chosen invoice that is long overdue", %{conn: conn, scope: scope} do
+    long_ago = Date.add(LocalDate.today(), -90)
+    older = invoice!(scope, issue_date: long_ago)
+    recent = invoice!(scope, [])
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    refute has_element?(view, "#transfer-#{older.id}")
+
+    # After a lost connection the browser sends the form of the old page to a new one, which again
+    # shows only recent invoices.
+    render_change(view, "change", %{"wybrane" => [older.id, recent.id]})
+    assert has_element?(view, "#transfer-choice-#{older.id}[checked]")
+
+    # The due date changes while the page is open.
+    Ash.Seed.update!(recent, %{issue_date: long_ago, sale_date: long_ago})
+    view |> form("#transfers-form") |> render_submit()
+    assert has_element?(view, "#transfer-choice-#{recent.id}[checked]")
+  end
+
+  test "pays only complete payouts of employees with an account", %{conn: conn, scope: scope} do
+    month = ~D[2026-01-01]
+    paid = employee!(scope, "Jan Kowalski", "PL93102000030000777788889999", month)
+    without_account = employee!(scope, "Anna Nowak", nil, month)
+    incomplete = user_in_org_fixture(scope.tenant, %{name: "Ewa Przykład"})
+    salary!(scope, incomplete)
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-01-01")
+
+    assert has_element?(view, "#transfer-#{paid.member.id}", "4420,43")
+    refute has_element?(view, "#transfer-#{without_account.member.id}")
+    assert has_element?(view, "#transfers-skipped [data-reason=no_account]")
+    assert has_element?(view, "#transfers-skipped [data-reason=payout_incomplete]")
+
+    view |> form("#transfers-form") |> render_submit()
+    assert_push_event(view, "download-transfers", %{content: file})
+    assert [line] = String.split(file, "\r\n", trim: true)
+    assert line =~ ",442043,"
+    assert line =~ ~s("Wynagrodzenie za 01.2026")
+  end
+
+  test "keeps payouts from everyone but an admin, and costs from who cannot see them", %{
+    scope: scope
+  } do
+    accountant =
+      log_in_user(build_conn(), user_in_org_fixture(scope.tenant, %{role: :accountant}))
+
+    assert {:error, {:redirect, _}} = live(accountant, ~p"/zarzadzanie/pracownicy/przelewy")
+
+    # Both pages are one LiveView, so a live patch skips the check of the mount.
+    {:ok, costs, _html} = live(accountant, ~p"/fakturowanie/przelewy")
+    assert {:error, {:redirect, _}} = render_patch(costs, ~p"/zarzadzanie/pracownicy/przelewy")
+
+    seller =
+      log_in_user(build_conn(), user_in_org_fixture(scope.tenant, %{role: :sales_invoicing}))
+
+    assert {:error, {:redirect, _}} = live(seller, ~p"/fakturowanie/przelewy")
+  end
+
+  defp choose(view, invoices) do
+    view |> form("#transfers-form") |> render_change(%{"wybrane" => Enum.map(invoices, & &1.id)})
+  end
+
+  defp invoice!(scope, attrs) do
+    attrs = Map.new(attrs)
+    issue_date = Map.get(attrs, :issue_date, LocalDate.today())
+
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(
+        %{
+          organization_id: scope.tenant,
+          seller: "Acme Sp. z o.o.",
+          seller_nip: "1234563218",
+          invoice_identifier: "FV/#{System.unique_integer([:positive])}",
+          sale_date: issue_date,
+          issue_date: issue_date,
+          account_number: @known,
+          skip_invoicing: false
+        },
+        Map.put(attrs, :amount, Money.new!(:PLN, Map.get(attrs, :amount, "-100.00")))
+      )
+    )
+  end
+
+  defp employee!(scope, name, account, month) do
+    user = user_in_org_fixture(scope.tenant, %{name: name})
+    Ash.Seed.update!(user.member, %{name: name, bank_account_number: account})
+    salary!(scope, user)
+    contract!(scope, user)
+
+    Payroll.create_tax_declaration!(
+      %{
+        member_id: user.member.id,
+        received_on: month,
+        applies_from: month,
+        tax_residency: :poland,
+        pit2: :one_twelfth,
+        employee_costs: :standard,
+        youth_relief: :waived,
+        pit0: :none,
+        tax_mode: :standard,
+        preferential: :none,
+        copyright_costs: false,
+        ppk: :none
+      },
+      scope: scope
+    )
+
+    MemberPayrollInput.create!(
+      %{
+        member_id: user.member.id,
+        salary_month: month,
+        payout_date: ~D[2026-02-02],
+        payout_date_basis: :actual,
+        gross: Decimal.new("6000"),
+        prior_taxable_income: Decimal.new(0),
+        prior_social_base: Decimal.new(0),
+        prior_exempt_income: Decimal.new(0),
+        employer_ppk_income: Decimal.new(0),
+        single_payment: true,
+        standard_pay: true
+      },
+      scope: scope
+    )
+
+    user
+  end
+
+  defp salary!(scope, user) do
+    Ash.Seed.seed!(UserSalary, %{
+      member_id: user.member.id,
+      organization_id: scope.tenant,
+      hourly_rate: Decimal.new(100),
+      starts_at: ~U[2025-12-01 00:00:00Z]
+    })
+  end
+
+  defp contract!(scope, user) do
+    blob =
+      Ash.Seed.seed!(Firmowid.Blobs.Blob, %{
+        blob_path: "/test/payroll/#{System.unique_integer([:positive])}.pdf",
+        blob_checksum: "payroll-#{System.unique_integer([:positive])}",
+        original_filename: "payroll.pdf",
+        organization_id: scope.tenant
+      })
+
+    Ash.Seed.seed!(Firmowid.Payroll.UserEmploymentContract, %{
+      organization_id: scope.tenant,
+      member_id: user.member.id,
+      starts_at: ~D[2025-12-01],
+      salary: Money.new!(:PLN, 100),
+      blob_id: blob.id,
+      status: :active,
+      contract_type: :uop
+    })
+  end
+end

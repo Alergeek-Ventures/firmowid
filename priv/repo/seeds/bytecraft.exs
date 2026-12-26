@@ -35,7 +35,7 @@ defmodule Firmowid.Seeds.Bytecraft do
       name: "Kinga Nowak",
       phone: "+48 501 200 300",
       slack_url: "https://example.slack.com/team/U_KIRA_001",
-      bank_account_number: "PL61 1050 0099 7603 1234 5678 9012",
+      bank_account_number: "PL17 1050 0002 0000 4444 5555 6666",
       birthday: ~D[1991-11-07],
       correspondence_address: "ul. Marszałkowska 11/4, 00-624 Warszawa",
       residence_address: "ul. Marszałkowska 11/4, 00-624 Warszawa"
@@ -392,7 +392,7 @@ defmodule Firmowid.Seeds.Bytecraft do
     pln =
       Helpers.seed_bank_account!(
         Map.merge(ing_base, %{
-          iban: "PL61105000997603123456789012",
+          iban: "PL97105000997603123456789012",
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead51",
           currency: "PLN",
           is_default: true
