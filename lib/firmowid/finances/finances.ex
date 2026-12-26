@@ -126,7 +126,8 @@ defmodule Firmowid.Finances do
                     "debtor_name and debtor_account the sender; counterparty_name picks the name by direction. " <>
                     "reconciliation_status matched means linked to a cost or sales invoice, a salary, a business " <>
                     "trip or an expected transaction; pending means unresolved; skipped means skip_invoicing excludes it " <>
-                    "from matching. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
+                    "from matching, and auto_skipped that Firmowid did it on its own, as people skipped earlier " <>
+                    "transfers to that payee. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
                     "expected_transactions_join_assoc hold one short join row per link, naming the linked record " <>
                     "in cost_invoice_id, sales_invoice_id and expected_transaction_id respectively, empty when " <>
                     "there is none. salary_month is the first day of the salary " <>
@@ -150,6 +151,7 @@ defmodule Firmowid.Finances do
         :debtor_account,
         :remittance_information_unstructured,
         :skip_invoicing,
+        :auto_skipped,
         :internal_note,
         :salary_user_id,
         :salary_member_id,
@@ -588,6 +590,7 @@ defmodule Firmowid.Finances do
         args: [:internal_note]
 
       define :skip_transaction_for_matching, action: :skip_for_matching
+      define :auto_skip_transaction, action: :auto_skip
       define :restore_transaction_for_matching, action: :restore_for_matching
       define :list_monthly_salaries, action: :monthly_salaries, args: [:month]
       define :connect_transaction_salary, action: :connect_salary

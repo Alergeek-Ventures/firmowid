@@ -11,6 +11,10 @@ defmodule Firmowid.Finances.Transaction.Policies do
       authorize_if always()
     end
 
+    bypass [{SystemActorRole, roles: [:invoice_matcher]}, action(:auto_skip)] do
+      authorize_if always()
+    end
+
     bypass {SystemActorRole, roles: [:bank_sync]} do
       authorize_if action(:upsert_from_sync)
       authorize_if action_type(:read)

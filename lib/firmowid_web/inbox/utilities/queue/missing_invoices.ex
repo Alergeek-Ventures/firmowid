@@ -9,15 +9,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
   import FirmowidWeb.Inbox.Utilities.Queue.Format,
     only: [money: 1, transfer_facts: 2]
 
-  alias Firmowid.Analysis
-  alias Firmowid.Analysis.OwnAccounts
-  alias Firmowid.Core.Member
   alias Firmowid.Finances
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
-  alias Firmowid.Scope
-  alias Firmowid.SystemActor
+  alias Firmowid.Invoicing.NeverInvoiced
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
 
@@ -41,7 +37,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
     transactions =
       unmatched
       |> Enum.filter(&(paid_by?(&1, closed_on) and is_binary(&1.creditor_name)))
-      |> reject_never_invoiced(scope)
+      |> NeverInvoiced.reject_uninvoiced(scope)
       |> Enum.sort_by(&{Date.to_gregorian_days(&1.booking_date), &1.id}, :desc)
 
     awaiting_ksef = awaiting_ksef(transactions, scope, today)
@@ -61,44 +57,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
 
     unmatched
     |> Enum.filter(&(paid_by?(&1, closed_on) and is_nil(&1.creditor_name)))
-    |> reject_never_invoiced(scope)
+    |> NeverInvoiced.reject_uninvoiced(scope)
   end
 
   defp paid_by?(transaction, day),
     do: not Date.after?(transaction.booking_date, day) and Money.negative?(transaction.amount)
-
-  # Taxes, transfers between own accounts and payouts have no invoices. The recipient alone tells
-  # them, so each is checked once: years of transfers go to few of them.
-  defp reject_never_invoiced([], _scope), do: []
-
-  defp reject_never_invoiced(transactions, scope) do
-    own_accounts = OwnAccounts.load(scope)
-    payout_accounts = payout_accounts(scope)
-
-    never_invoiced =
-      for transaction <- Enum.uniq_by(transactions, &recipient/1),
-          Analysis.public_levy(transaction) != nil or
-            OwnAccounts.transfer?(transaction, own_accounts) or
-            MapSet.member?(payout_accounts, AccountNumber.key(transaction.creditor_account)),
-          into: MapSet.new(),
-          do: recipient(transaction)
-
-    Enum.reject(transactions, &MapSet.member?(never_invoiced, recipient(&1)))
-  end
-
-  defp recipient(transaction), do: {transaction.creditor_name, transaction.creditor_account}
-
-  # Transfers to the team are payouts, which have no invoices. An accountant does not see the
-  # account numbers, so they are read apart and only the transfers they leave out tell of them.
-  defp payout_accounts(%{tenant: organization_id}) do
-    scope =
-      Scope.new!(%SystemActor{org_id: organization_id, role: :payout_recognizer}, organization_id)
-
-    [scope: scope, query: [select: [:bank_account_number]]]
-    |> Member.list!()
-    |> MapSet.new(&AccountNumber.key(&1.bank_account_number))
-    |> MapSet.delete(nil)
-  end
 
   # The ids of the payments whose invoice should still come from KSeF on its own. The last payment
   # to the same name that has its invoice tells where the next one comes from. Without one, a Polish

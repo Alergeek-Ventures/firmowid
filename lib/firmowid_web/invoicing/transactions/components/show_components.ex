@@ -243,10 +243,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       class="max-lg:order-2 max-md:px-4"
     >
       <InvoicePage.option_row>
-        {gettext("Firmowid is not looking for a document for this transaction.")}
+        {skipped_sentence(@transaction)}
         <br :if={@can_skip?} />
         <%= if @can_skip? do %>
-          {gettext("Undo this if you do have one.")}
+          {undo_sentence(@transaction)}
         <% end %>
         <:control :if={@can_skip?}>
           <InvoicePage.document_status skipped phx-click="toggle-invoicing" />
@@ -789,6 +789,16 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   end
 
   defp state(%Transaction{}), do: :open
+
+  defp skipped_sentence(%{auto_skipped: true, creditor_name: name}),
+    do: gettext("Firmowid skipped this transfer on its own, as earlier ones to %{name} were skipped too.", name: name)
+
+  defp skipped_sentence(_transaction), do: gettext("Firmowid is not looking for a document for this transaction.")
+
+  defp undo_sentence(%{auto_skipped: true}),
+    do: gettext("Undo this if you do have one. Firmowid will ask about new ones again.")
+
+  defp undo_sentence(_transaction), do: gettext("Undo this if you do have one.")
 
   defp matched_title(:expected, _cards), do: gettext("Matched payment")
   defp matched_title(:matched, [_one]), do: gettext("Matched invoice")

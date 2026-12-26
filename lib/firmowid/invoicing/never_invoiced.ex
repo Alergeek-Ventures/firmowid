@@ -1,0 +1,225 @@
+defmodule Firmowid.Invoicing.NeverInvoiced do
+  @moduledoc """
+  Transfers that have no invoice: taxes, payouts and moves between own accounts by nature, and those
+  to payees people keep skipping, such as a parking meter, which Firmowid then skips on its own.
+
+  A payee is known by its name. Firmowid learns it once people skipped several of its transfers,
+  none was ever matched with anything and no document in Firmowid bears its name. Nothing is stored
+  about the payee: a person who restores a transfer Firmowid skipped (`auto_skipped`) ends it, and
+  so does the first document or match.
+  """
+
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
+  alias Firmowid.Analysis
+  alias Firmowid.Analysis.CategoryReview
+  alias Firmowid.Analysis.OwnAccounts
+  alias Firmowid.Core.Member
+  alias Firmowid.Finances
+  alias Firmowid.Finances.AccountNumber
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.RecommendationThresholds
+  alias Firmowid.Invoicing.Services.CounterpartyDetection
+  alias Firmowid.LocalDate
+  alias Firmowid.Scope
+  alias Firmowid.SystemActor
+
+  require Ash.Query
+
+  # How many transfers people skipped before Firmowid does it for them.
+  @answers 3
+
+  # An invoice from KSeF can come a few days after its payment.
+  @invoice_wait_days 7
+
+  @doc "Skips the pending transfers to every payee Firmowid learned."
+  @spec skip(Scope.t()) :: :ok
+  def skip(scope) do
+    query = Ash.Query.filter(Transaction, not is_nil(creditor_name))
+    _learned = query |> often_skipped(scope) |> skip_learned(scope)
+    :ok
+  end
+
+  @doc """
+  Called after a person skipped the transfer: skips the pending ones to the same payee when that was
+  the answer Firmowid needed, and tells whether it learned the payee.
+  """
+  @spec answered?(Transaction.t(), Scope.t()) :: boolean()
+  def answered?(%{creditor_name: nil}, _scope), do: false
+
+  def answered?(transaction, scope) do
+    payee = payee(transaction)
+
+    Transaction
+    |> Ash.Query.filter(string_downcase(creditor_name) == ^payee)
+    |> often_skipped(scope)
+    |> skip_learned(scope)
+    |> Enum.any?()
+  end
+
+  @doc "Leaves out taxes, transfers between own accounts and payouts to the team."
+  @spec reject_uninvoiced([Transaction.t()], Scope.t()) :: [Transaction.t()]
+  def reject_uninvoiced([], _scope), do: []
+
+  # The recipient alone tells them, so each is checked once: years of transfers go to few of them.
+  def reject_uninvoiced(transactions, scope) do
+    own_accounts = OwnAccounts.load(scope)
+    payout_accounts = payout_accounts(scope)
+
+    uninvoiced =
+      for transaction <- Enum.uniq_by(transactions, &recipient/1),
+          Analysis.public_levy(transaction) != nil or
+            OwnAccounts.transfer?(transaction, own_accounts) or
+            MapSet.member?(payout_accounts, AccountNumber.key(transaction.creditor_account)),
+          into: MapSet.new(),
+          do: recipient(transaction)
+
+    Enum.reject(transactions, &MapSet.member?(uninvoiced, recipient(&1)))
+  end
+
+  defp recipient(transaction), do: {transaction.creditor_name, transaction.creditor_account}
+
+  # Transfers to the team are payouts, which have no invoices. An accountant does not see the
+  # account numbers, so they are read apart and only the transfers they leave out tell of them.
+  defp payout_accounts(%{tenant: organization_id}) do
+    scope =
+      Scope.new!(%SystemActor{org_id: organization_id, role: :payout_recognizer}, organization_id)
+
+    [scope: scope, query: [select: [:bank_account_number]]]
+    |> Member.list!()
+    |> MapSet.new(&AccountNumber.key(&1.bank_account_number))
+    |> MapSet.delete(nil)
+  end
+
+  defp often_skipped(query, scope) do
+    query =
+      query
+      |> Ash.Query.filter(amount[:amount] < 0 and not auto_skipped)
+      |> Ash.Query.select([:creditor_name])
+
+    answers =
+      %{reconciliation: :skipped}
+      |> Finances.list_transactions!(scope: scope, query: query)
+      |> Enum.frequencies_by(&payee/1)
+
+    # Banks write these where they have no name.
+    for {payee, count} <- answers,
+        count >= @answers,
+        String.trim(payee) not in ["", "n/a"],
+        do: payee
+  end
+
+  defp skip_learned([], _scope), do: []
+
+  defp skip_learned(payees, scope) do
+    transfers = transfers(payees, scope)
+    invoiceable = transfers |> reject_uninvoiced(scope) |> Enum.group_by(&payee/1)
+
+    kept =
+      for transfer <- transfers,
+          matched?(transfer) or restored?(transfer),
+          into: MapSet.new(),
+          do: payee(transfer)
+
+    documented = documented(scope)
+
+    learned =
+      Map.reject(invoiceable, fn {payee, transfers} ->
+        # A tax or a payout skipped by hand is no answer about the payee.
+        Enum.count(transfers, &answer?/1) < @answers or MapSet.member?(kept, payee) or
+          documented?(payee, documented)
+      end)
+
+    learned |> Enum.flat_map(fn {_payee, transfers} -> transfers end) |> skip_pending(scope)
+    Map.keys(learned)
+  end
+
+  defp transfers(payees, scope) do
+    Finances.list_transactions!(%{},
+      scope: scope,
+      query:
+        Ash.Query.filter(
+          Transaction,
+          amount[:amount] < 0 and string_downcase(creditor_name) in ^payees
+        ),
+      load: [:reconciliation_status]
+    )
+  end
+
+  defp payee(%{creditor_name: name}), do: String.downcase(name)
+
+  defp answer?(transfer), do: transfer.reconciliation_status == :skipped and not transfer.auto_skipped
+
+  defp matched?(transfer), do: transfer.reconciliation_status == :matched
+
+  defp restored?(transfer), do: transfer.auto_skipped and not transfer.skip_invoicing
+
+  defp skip_pending(transfers, scope) do
+    booked_by = Date.add(LocalDate.today(), -@invoice_wait_days)
+
+    pending =
+      Enum.filter(
+        transfers,
+        &(&1.reconciliation_status == :pending and not Date.after?(&1.booking_date, booked_by))
+      )
+
+    # One that seems to pay an invoice waits for a person to say so.
+    offered =
+      if pending == [],
+        do: [],
+        else:
+          InvoiceMatching.recommendations(
+            pending,
+            scope,
+            RecommendationThresholds.high_threshold()
+          )
+
+    offered_ids = MapSet.new(offered, fn {_invoice, transaction, _score} -> transaction.id end)
+
+    for transfer <- pending, not MapSet.member?(offered_ids, transfer.id) do
+      case Finances.auto_skip_transaction(transfer, scope: scope) do
+        {:ok, _skipped} -> :ok
+        # Somebody settled it meanwhile.
+        {:error, %Invalid{errors: [%StaleRecord{}]}} -> :ok
+        {:error, error} -> raise error
+      end
+    end
+  end
+
+  # The names on cost invoices and on the payments a person expects to make.
+  defp documented(scope) do
+    cost_invoices =
+      Invoicing.list_cost_invoices!(%{},
+        scope: scope,
+        query: Ash.Query.select(CostInvoice, [:seller, :seller_display_name])
+      )
+
+    expected =
+      %{fulfilled: false, forecast: false}
+      |> Finances.list_expected_transactions!(scope: scope)
+      |> Enum.filter(&Money.negative?(&1.amount))
+
+    names =
+      Enum.flat_map(cost_invoices, &[&1.seller, &1.seller_display_name]) ++
+        Enum.map(expected, & &1.counterparty_name)
+
+    for name <- names,
+        key = key(name),
+        key != "",
+        uniq: true,
+        do: key
+  end
+
+  # A bank writes "ACME SP Z O O WARSZAWA" for the seller "Acme". Taking two payees for one only
+  # means that Firmowid keeps asking.
+  defp documented?(payee, documented) do
+    key = key(payee)
+    Enum.any?(documented, &(String.contains?(key, &1) or String.contains?(&1, key)))
+  end
+
+  # Without legal forms, wherever they stand, and without Polish letters, which banks drop.
+  defp key(name), do: CategoryReview.key(CounterpartyDetection.normalize_name(name) || "")
+end

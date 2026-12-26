@@ -51,6 +51,7 @@ defmodule Firmowid.Seeds.MonthM1 do
     prefix = Helpers.month_prefix(1)
 
     seed_unmatched_for_grouping(bytecraft, banks)
+    seed_never_invoiced(bytecraft, banks)
     seed_s08_sales_assistant_transactions(bytecraft, banks)
 
     # — Revenue transactions —
@@ -692,6 +693,41 @@ defmodule Firmowid.Seeds.MonthM1 do
     Enum.each(transactions, fn attrs ->
       Helpers.seed_transaction!(attrs, bytecraft.id)
     end)
+  end
+
+  # Payees that never send an invoice. Two parkings were skipped and two wait in the inbox: skipping
+  # one of these teaches Firmowid to skip the other. It already learned the car wash.
+  defp seed_never_invoiced(bytecraft, banks) do
+    transfers = [
+      {"m1_parking_1", "Zen Parking", -30.00, {3, 4}, %{skip_invoicing: true}},
+      {"m1_parking_2", "Zen Parking", -24.00, {2, 11}, %{skip_invoicing: true}},
+      {"m1_parking_3", "Zen Parking", -30.00, {1, 6}, %{}},
+      {"m1_parking_4", "Zen Parking", -36.00, {1, 20}, %{}},
+      {"m1_car_wash_1", "Myjnia Bąbelek", -45.00, {3, 8}, %{skip_invoicing: true}},
+      {"m1_car_wash_2", "Myjnia Bąbelek", -45.00, {3, 22}, %{skip_invoicing: true}},
+      {"m1_car_wash_3", "Myjnia Bąbelek", -45.00, {2, 15}, %{skip_invoicing: true}},
+      {"m1_car_wash_4", "Myjnia Bąbelek", -45.00, {1, 14}, %{skip_invoicing: true, auto_skipped: true}}
+    ]
+
+    for {id, payee, amount, {months_ago, day}, attrs} <- transfers do
+      Helpers.seed_transaction!(
+        Map.merge(
+          %{
+            internal_transaction_id: id,
+            creditor_name: payee,
+            debtor_name: "Biuro Cyfrowe sp. z o.o.",
+            debtor_account: "PL61105000997603123456789012",
+            amount: Helpers.money!("PLN", amount),
+            booking_date: Helpers.date_months_ago(months_ago, day),
+            bank_account_id: banks.pln.id,
+            skip_invoicing: false,
+            remittance_information_unstructured: "Płatność kartą"
+          },
+          attrs
+        ),
+        bytecraft.id
+      )
+    end
   end
 
   defp tag_category!(entity_type, resource_id, kind, scope) do
