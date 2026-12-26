@@ -74,6 +74,10 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   defp fold(decision, :invoice), do: :erlang.phash2(decision.invoice_id, @folds)
   defp fold(decision, :organization), do: decision.organization_id
 
+  @doc "Whether the decisions hold both matches and wrong pairs, which a model needs."
+  @spec fits?([Decisions.t()]) :: boolean()
+  def fits?(decisions), do: decisions |> Enum.flat_map(& &1.pairs) |> Enum.uniq_by(& &1.match?) |> length() == 2
+
   @doc "Fits a model to the pairs of the decisions."
   @spec fit([Decisions.t()], [atom()]) :: LogisticRegression.t()
   def fit(decisions, features) do
@@ -138,7 +142,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
 
     %{
       paid: length(paid),
-      best_first: Enum.count(paid, fn pairs -> pairs |> best() |> elem(1) |> Map.fetch!(:match?) end),
+      best_first: Enum.count(paid, &first?/1),
       proposed: right_and_wrong(scored, fn {score, _pair} -> score >= thresholds.proposal end),
       linked:
         right_and_wrong(scored, fn {score, pair} ->
@@ -150,6 +154,13 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
           _ -> nil
         end
     }
+  end
+
+  # A wrong pair with the same score could as well be shown first.
+  defp first?(pairs) do
+    {right, wrong} = Enum.split_with(pairs, fn {_score, pair} -> pair.match? end)
+    [{payment, _pair}] = right
+    Enum.all?(wrong, fn {score, _pair} -> score < payment end)
   end
 
   defp right_and_wrong(scored, chosen?) do

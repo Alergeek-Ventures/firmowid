@@ -129,9 +129,10 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   end
 
   # When that happened is not recorded, only that it was no later than the last change. One changed
-  # since stays among the wrong pairs, which it is in any case.
+  # since stays among the wrong pairs, which it is in any case. A salary's transfer always stays: it
+  # waited too until somebody assigned it, and linking it to an invoice is the mistake to rule out.
   defp settled_without_invoice?(transaction),
-    do: transaction.skip_invoicing or transaction.salary_month != nil or transaction.delegation_id != nil
+    do: transaction.skip_invoicing or transaction.delegation_id != nil
 
   defp kind(%SalesInvoice{}), do: :sales
   defp kind(%CostInvoice{payment_method: method}) when method in [:card, :mobile], do: :card

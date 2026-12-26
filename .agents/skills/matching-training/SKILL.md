@@ -78,17 +78,17 @@ command works; their weights are worthless.
    ```
 
    "By invoice" and "newest" (fitted to the older invoices, judged by the newest
-   fifth) tell how the model does in the companies it learned from. With two or more,
-   "by organization" fits it to the others and judges it by the one left out: that is
+   fifth) tell how the model does in the companies it learned from. With two or more
+   that each have enough of both, "by organization" fits it to the others and judges it by the one left out: that is
    how it does in a company it has never seen.
 
 2. Open the listed wrong pairs in the copy. A pair that a person would call a match
    is a wrong label: find why `decisions.ex` produced it before you trust the
    report.
 3. For a new feature, compare the report with and without it. Keep the feature only
-   when it helps by invoice, by organization and in the newest decisions, and ask why
-   it would hold in any company. Before you remove or rename a feature, save the report: the model
-   in use cannot score without it.
+   when it helps by invoice, in the newest decisions and by organization, if the
+   report has it, and ask why it would hold in any company. Before you remove or
+   rename a feature, save the report: the model in use cannot score without it.
 4. When the features are settled, run it once more with `--check-on <id>`. The rows
    "checked" tell how the model does where it learned nothing. When neither they nor
    "by organization" are there, tell the owner that nobody measured that. If the
@@ -103,8 +103,8 @@ command works; their weights are worthless.
 ## Before a weight changes
 
 - A wrong automatic link is the costly mistake: it spoils matching and is hard to
-  undo. A model that links one wrong pair in any split is not used to link, at most
-  to propose. When in doubt, link less.
+  undo. When in doubt, link less: keep the weights in use when the new ones need a
+  threshold that leaves fewer right pairs linked.
 - "linked" shows no wrong pair by construction: the threshold is set above the
   worst one, those of the checked companies included. What tells a good model is how
   many right pairs are still linked at its own threshold, against the model in use at

@@ -139,7 +139,7 @@ defmodule Mix.Tasks.Matching.Train do
       String.pad_trailing("best first #{result.best_first}/#{result.paid}", 24) <>
       String.pad_trailing("proposed #{proposed}/#{wrongly_proposed}", 20) <>
       String.pad_trailing("linked #{linked}/#{wrongly_linked}", 18) <>
-      if(result.worst, do: "worst wrong #{Float.round(result.worst, 4)}", else: "")
+      if(result.worst, do: "worst wrong #{Float.round(result.worst, 6)}", else: "")
   end
 
   defp weights(model) do
@@ -152,7 +152,7 @@ defmodule Mix.Tasks.Matching.Train do
   end
 
   defp worst({score, decision, pair}, checked) do
-    "#{score |> Float.round(4) |> to_string() |> String.pad_trailing(7)} #{decision.kind} " <>
+    "#{score |> Float.round(6) |> to_string() |> String.pad_trailing(9)} #{decision.kind} " <>
       "invoice #{decision.invoice_id} transaction #{pair.transaction_id}" <>
       if(decision in checked, do: " (checked)", else: "")
   end

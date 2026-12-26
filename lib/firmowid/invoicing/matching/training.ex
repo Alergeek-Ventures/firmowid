@@ -50,11 +50,13 @@ defmodule Firmowid.Invoicing.Matching.Training do
     features = features()
     model = Evaluation.fit(learned, features)
 
-    # With one organization, nothing is left to fit a model that has not seen it.
+    # Without one organization the others must still hold matches and wrong pairs to learn from.
     by_organization =
-      if match?([_, _ | _], learn_from),
-        do: [organization: Evaluation.held_out(learned, features, :organization)],
-        else: []
+      if Enum.all?(learn_from, fn id ->
+           Evaluation.fits?(Enum.reject(learned, &(&1.organization_id == id)))
+         end),
+         do: [organization: Evaluation.held_out(learned, features, :organization)],
+         else: []
 
     trained =
       [invoice: Evaluation.held_out(learned, features, :invoice)] ++
