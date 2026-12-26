@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "73 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "74 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 73 narzędzia: 38 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 74 narzędzia: 39 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -63,12 +63,13 @@ Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin
 
 Sprawy zespołu, ustawień i połączeń widzi w nim tylko administrator, tak jak w Skrzynce.
 
-## Faktury, pro formy i kontrahenci (33)
+## Faktury, pro formy i kontrahenci (34)
 
 | Narzędzie                               | Typ             | Co robi                                                                                                                                                         | Rola         |
 | --------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | `list_sales_invoices`                   | odczyt          | wyszukuje faktury sprzedażowe po datach, kwocie, walucie, rodzaju, stanie rozliczenia i terminie; kwota uwzględnia korekty                                      | fakturowanie |
 | `list_cost_invoices`                    | odczyt          | wyszukuje faktury kosztowe, także po źródle: z KSeF albo wgrane ręcznie                                                                                         | fakturowanie |
+| `list_payables`                         | odczyt          | pokazuje, co zapłacić dostawcom w najbliższych dniach: konto, kwotę, tytuł i termin, z ostrzeżeniem o zmienionym koncie                                         | fakturowanie |
 | `get_sales_invoice`                     | odczyt          | otwiera jedną fakturę: pozycje, stan po korektach, status w KSeF, lista korekt                                                                                  | fakturowanie |
 | `get_cost_invoice`                      | odczyt          | otwiera jedną fakturę kosztową: co kupiono, pozycje, VAT, sprzedawca i jego konto, termin i sposób płatności, stan rozliczenia, korekty                         | fakturowanie |
 | `calculate_late_payment_interest`       | odczyt          | liczy ustawowe odsetki i rekompensatę od firmy, która nie zapłaciła faktury sprzedażowej w terminie                                                             | fakturowanie |

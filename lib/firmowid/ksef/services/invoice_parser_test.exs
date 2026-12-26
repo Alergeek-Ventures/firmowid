@@ -75,6 +75,9 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
           <tns:P_2>NS/2026/001</tns:P_2>
           <tns:P_15>123.45</tns:P_15>
           <tns:RodzajFaktury>VAT</tns:RodzajFaktury>
+          <tns:Adnotacje>
+            <tns:P_18A>1</tns:P_18A>
+          </tns:Adnotacje>
           <tns:Platnosc>
             <tns:FormaPlatnosci>6</tns:FormaPlatnosci>
           </tns:Platnosc>
@@ -96,6 +99,7 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
       assert attrs.issue_date == ~D[2026-03-06]
       assert Decimal.equal?(Money.to_decimal(attrs.amount), Decimal.new("123.45"))
       assert attrs.payment_method == :bank_transfer
+      assert attrs.split_payment
       assert [%{name: "Service A", quantity: 2.0, price: 10.0}] = attrs.items_list
     end
 
@@ -134,6 +138,54 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
       assert attrs.issue_date == ~D[2026-02-10]
       assert Decimal.equal?(Money.to_decimal(attrs.amount), Decimal.new("50.00"))
       assert attrs.payment_method == :cash
+      assert attrs.split_payment == nil
+    end
+
+    test "reads what was paid before the invoice was issued and whose account it is to be paid to" do
+      parse = fn payment ->
+        {:ok, attrs} =
+          InvoiceParser.parse("""
+          <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+            <Podmiot1><DaneIdentyfikacyjne><NIP>1234563218</NIP><Nazwa>Acme</Nazwa></DaneIdentyfikacyjne></Podmiot1>
+            <Fa>
+              <KodWaluty>PLN</KodWaluty><P_1>2026-12-01</P_1><P_2>FV/1</P_2><P_15>123.00</P_15>
+              <RodzajFaktury>VAT</RodzajFaktury>
+              <Platnosc>#{payment}</Platnosc>
+            </Fa>
+          </Faktura>
+          """)
+
+        {Decimal.to_string(attrs.paid_before_issue), attrs.account_number, attrs.account_swift, attrs.account_is_factors}
+      end
+
+      part = fn amount ->
+        "<ZaplataCzesciowa><KwotaZaplatyCzesciowej>#{amount}</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-11-30</DataZaplatyCzesciowej></ZaplataCzesciowa>"
+      end
+
+      seller = "<RachunekBankowy><NrRB>61109010140000071219812874</NrRB></RachunekBankowy>"
+
+      factor =
+        "<RachunekBankowyFaktora><NrRB>50102013300000210201234567</NrRB><SWIFT>BPKOPLPW</SWIFT></RachunekBankowyFaktora>"
+
+      assert parse.("") == {"0", nil, nil, nil}
+
+      assert parse.("<Zaplacono>1</Zaplacono><DataZaplaty>2026-11-30</DataZaplaty>" <> seller) ==
+               {"123.00", "61109010140000071219812874", nil, false}
+
+      # The mark tells whether the parts are all of it (2) or not (1).
+      assert {"40.50", nil, nil, nil} =
+               parse.(
+                 "<ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej>" <>
+                   part.("30.00") <> part.("10.50")
+               )
+
+      assert {"123.00", nil, nil, nil} =
+               parse.(
+                 "<ZnacznikZaplatyCzesciowej>2</ZnacznikZaplatyCzesciowej>" <>
+                   part.("100.00") <> part.("23.00")
+               )
+
+      assert parse.(seller <> factor) == {"0", "50102013300000210201234567", "BPKOPLPW", true}
     end
 
     test "handles all FormaPlatnosci codes" do
@@ -451,6 +503,26 @@ defmodule Firmowid.Ksef.Services.InvoiceParserTest do
 
       assert attrs.issue_date == ~D[2026-04-02]
       assert attrs.sale_date == ~D[2026-03-31]
+      assert Decimal.eq?(attrs.paid_before_issue, 123)
+    end
+
+    test "takes an advance invoice for paid when it states the day of the payment" do
+      xml = fn payment_day ->
+        """
+        <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+          <Podmiot1><DaneIdentyfikacyjne><NIP>1234563218</NIP><Nazwa>Acme</Nazwa></DaneIdentyfikacyjne></Podmiot1>
+          <Fa>
+            <KodWaluty>PLN</KodWaluty><P_1>2026-04-02</P_1><P_2>ZAL/1</P_2>#{payment_day}<P_15>123.00</P_15>
+            <RodzajFaktury>ZAL</RodzajFaktury>
+          </Fa>
+        </Faktura>
+        """
+      end
+
+      assert {:ok, received} = InvoiceParser.parse(xml.("<P_6>2026-03-31</P_6>"))
+      assert Decimal.eq?(received.paid_before_issue, 123)
+      assert {:ok, expected} = InvoiceParser.parse(xml.(""))
+      assert Decimal.eq?(expected.paid_before_issue, 0)
     end
 
     test "extracts original invoice KSeF number for correction invoices" do

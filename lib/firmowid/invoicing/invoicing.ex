@@ -257,6 +257,37 @@ defmodule Firmowid.Invoicing do
       load [:effective_amount]
     end
 
+    tool :list_payables, CostInvoice, :list_payables do
+      annotations title: "List what to pay",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Answer what the company has to pay to its suppliers now or in the coming days (7 by default): " <>
+                    "each open cost invoice with the seller, account, amount left to pay (write it without a minus), " <>
+                    "transfer title (ready to copy, no prepare_transfers needed) and due date, and totals per " <>
+                    "currency. Say every warning except compare_with_document before the invoices, in a sentence of " <>
+                    "its own, as a table row may cut it off: account_changed (the seller's earlier invoice, or this " <>
+                    "one before a correction, gave previous_account; confirm the new one with the seller by phone " <>
+                    "before paying), other_copy_paid (the same invoice is in Firmowid twice and the other copy is " <>
+                    "already paid: do not pay it again, and it is not in totals), factor_account (the account is of " <>
+                    "a factoring company, so the transfer goes to it and not to the seller), partly_paid (a part was " <>
+                    "paid before the invoice was issued, and amount is already the rest: pay all of it), added_twice " <>
+                    "(the same invoice is in Firmowid twice: pay it once), split_payment (pay with the split payment " <>
+                    "mechanism), and any other one (something is wrong with the account, the seller or the amount: " <>
+                    "check it on the invoice before paying). Say compare_with_document once for all (read from a " <>
+                    "file, or it is not known whether it needs split payment). When the user asks for transfer " <>
+                    "details, write for each invoice its account, title and account_swift exactly, each on its own " <>
+                    "line and not in a table; leave account_swift out when null. unconfirmed means that the due date " <>
+                    "has passed and Firmowid sees no transfer: say that the payment is not confirmed, never that the " <>
+                    "company is in arrears, and name bank_fetched_on, as a later transfer is not visible. When " <>
+                    "bank_connected is false or bank_fetched_on is null say plainly that Firmowid cannot know what " <>
+                    "is already paid. ksef_fetched_on tells how recent the invoices are. Give " <>
+                    "older_unconfirmed_count as one number, without a list. Taxes, ZUS, salaries and invoices paid " <>
+                    "by card or in cash, or paid before they were issued, are not here. Pays nothing and changes " <>
+                    "nothing."
+    end
+
     tool :get_sales_invoice, SalesInvoice, :read do
       annotations title: "Get sales invoice",
                   read_only_hint: true,
@@ -1729,6 +1760,8 @@ defmodule Firmowid.Invoicing do
 
       define :disconnect_all_cost_invoice_transactions,
         action: :disconnect_all_transactions
+
+      define :list_payables, action: :list_payables
 
       define :suggest_cost_invoice_transactions,
         action: :transaction_suggestions,

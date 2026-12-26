@@ -416,7 +416,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
         :original_invoice_ksef_number,
         :payment_method,
         :internal_note,
-        :vat_amount
+        :vat_amount,
+        :split_payment,
+        :paid_before_issue,
+        :account_is_factors
       ]
 
       validate present([
@@ -486,7 +489,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
         :original_invoice_ksef_number,
         :payment_method,
         :internal_note,
-        :vat_amount
+        :vat_amount,
+        :split_payment,
+        :paid_before_issue,
+        :account_is_factors
       ]
 
       validate present([
@@ -667,6 +673,123 @@ defmodule Firmowid.Invoicing.CostInvoice do
         description: "ID of an original invoice, not a correction."
 
       run {Firmowid.Invoicing.Actions.TransactionSuggestions, load: [:effective_amount, :transactions]}
+    end
+
+    action :list_payables, :map do
+      description "List the cost invoices to pay in the coming days, with what their transfers need."
+
+      constraints fields: [
+                    payables: [
+                      type: {:array, :map},
+                      allow_nil?: false,
+                      description: "The invoices to pay, the earliest due first.",
+                      constraints: [
+                        items: [
+                          fields: [
+                            invoice_id: [type: :uuid, allow_nil?: false],
+                            seller: [type: :string],
+                            account: [
+                              type: :string,
+                              description:
+                                "The account to pay, a Polish one as 26 digits; null when the invoice gives none."
+                            ],
+                            account_swift: [
+                              type: :string,
+                              description: "The SWIFT code of the bank, for a transfer abroad."
+                            ],
+                            amount: [
+                              type: MoneyType,
+                              allow_nil?: false,
+                              description: "What is left to pay."
+                            ],
+                            title: [
+                              type: :string,
+                              allow_nil?: false,
+                              description:
+                                "The transfer title: the KSeF number, when there is one, and the invoice number."
+                            ],
+                            due_date: [
+                              type: :date,
+                              allow_nil?: false,
+                              description: "The due date, or the issue date of an invoice without one."
+                            ],
+                            unconfirmed: [
+                              type: :boolean,
+                              allow_nil?: false,
+                              description: "The due date has passed and no bank transaction pays it in Firmowid."
+                            ],
+                            warnings: [
+                              type: {:array, :atom},
+                              allow_nil?: false,
+                              description: "What to check before paying.",
+                              constraints: [
+                                items: [
+                                  one_of: [
+                                    :account_changed,
+                                    :compare_with_document,
+                                    :other_copy_paid,
+                                    :added_twice,
+                                    :partly_paid,
+                                    :factor_account,
+                                    :split_payment,
+                                    :no_recipient,
+                                    :no_account,
+                                    :invalid_account,
+                                    :foreign_account,
+                                    :tax_account,
+                                    :invalid_amount
+                                  ]
+                                ]
+                              ]
+                            ],
+                            previous_account: [
+                              type: :string,
+                              description:
+                                "The account on the seller's earlier invoice, or before a correction, when it has changed."
+                            ],
+                            url: [
+                              type: :string,
+                              allow_nil?: false,
+                              description: "The invoice in Firmowid."
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    totals: [
+                      type: {:array, MoneyType},
+                      allow_nil?: false,
+                      description: "The sum of payables in each currency, without those with other_copy_paid."
+                    ],
+                    older_unconfirmed_count: [
+                      type: :integer,
+                      allow_nil?: false,
+                      description: "Invoices due more than 60 days ago that no bank transaction pays, not listed."
+                    ],
+                    bank_connected: [type: :boolean, allow_nil?: false],
+                    bank_fetched_on: [
+                      type: :date,
+                      description:
+                        "The day until which every connected account is fetched; null when one never was or none is."
+                    ],
+                    ksef_fetched_on: [
+                      type: :date,
+                      description: "The day cost invoices were last fetched from KSeF; null when not in the last 30 days."
+                    ]
+                  ]
+
+      argument :days, :integer,
+        allow_nil?: false,
+        default: 7,
+        constraints: [min: 0, max: 92],
+        description: "How many days ahead to look; 0 for what is due until today."
+
+      argument :today, :date,
+        allow_nil?: false,
+        public?: false,
+        default: &Firmowid.LocalDate.today/0
+
+      run Firmowid.Invoicing.Actions.ListPayables
     end
 
     action :add_from_file, :map do
@@ -928,7 +1051,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
                    ])
     end
 
-    policy [action(:transaction_suggestions), {AtLeastRole, role: :invoicing}] do
+    policy [
+      action([:transaction_suggestions, :list_payables]),
+      {AtLeastRole, role: :invoicing}
+    ] do
       authorize_if always()
     end
 
@@ -992,6 +1118,24 @@ defmodule Firmowid.Invoicing.CostInvoice do
       description:
         "The Polish VAT the document states, in PLN: positive on an invoice, the change on a correction. " <>
           "Nil when it was not read from the document."
+
+    attribute :split_payment, :boolean,
+      public?: true,
+      description:
+        "Whether the document must be paid with the split payment mechanism (mechanizm podzielonej płatności, " <>
+          "KSeF P_18A). Nil when it was not read from the document."
+
+    attribute :paid_before_issue, :decimal,
+      public?: true,
+      description:
+        "What the document says was paid before it was issued, in its currency: positive, and on a correction with " <>
+          "the sign of its change. Zero when it says nothing about it, nil when that was not read from the document."
+
+    attribute :account_is_factors, :boolean,
+      public?: true,
+      description:
+        "Whether account_number is of the factoring company the seller sold the invoice to. Nil without an account " <>
+          "and when it was not read from the document."
 
     attribute :description, :string,
       public?: true,
@@ -1212,6 +1356,15 @@ defmodule Firmowid.Invoicing.CostInvoice do
                   do: account_swift,
                   else: latest_correction_account_swift
               )
+
+    # Whose account it is follows the account number too.
+    calculate :effective_account_is_factors,
+              :boolean,
+              expr(
+                if is_nil(latest_correction_account_number),
+                  do: account_is_factors,
+                  else: latest_correction_account_is_factors
+              )
   end
 
   aggregates do
@@ -1256,6 +1409,12 @@ defmodule Firmowid.Invoicing.CostInvoice do
     end
 
     first :latest_correction_account_swift, :correction_invoices, :account_swift do
+      sort ksef_permanent_storage_date: :desc
+      filter expr(not is_nil(account_number))
+      include_nil? true
+    end
+
+    first :latest_correction_account_is_factors, :correction_invoices, :account_is_factors do
       sort ksef_permanent_storage_date: :desc
       filter expr(not is_nil(account_number))
       include_nil? true

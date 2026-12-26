@@ -1,6 +1,6 @@
 ---
 title: "Program do faktur z KSeF z publicznym API"
-description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 65 operacji, OpenAPI, każdy plan."
+description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 66 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
 updated: 2026-12-26
 landing:

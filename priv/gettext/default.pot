@@ -4601,6 +4601,11 @@ msgstr ""
 msgid "Check what is new and waiting"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check what to pay"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/nip.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
