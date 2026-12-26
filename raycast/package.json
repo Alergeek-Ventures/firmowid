@@ -120,7 +120,7 @@
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
     "ultracite": "^8.3.2",
-    "vite-plus": "1.9.0"
+    "vite-plus": "1.12.0"
   },
   "scripts": {
     "dev": "ray develop",
