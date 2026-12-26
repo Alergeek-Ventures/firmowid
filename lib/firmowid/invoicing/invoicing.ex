@@ -506,7 +506,7 @@ defmodule Firmowid.Invoicing do
       description "List the overdue cost invoices that wait in the company's inbox (/skrzynka) to be paid, or, with " <>
                     "state skipped, those already skipped. Use it when the user says that costs were paid in cash, by " <>
                     "card or from an account Firmowid does not see. arrived_overdue marks the ones that reached Firmowid " <>
-                    "already overdue, mostly with a KSeF import. A cost with a bank transfer that fits it is not " <>
+                    "long overdue, mostly with a KSeF import. A cost with a bank transfer that fits it is not " <>
                     "listed: suggest_cost_invoice_transactions shows that transfer. Requires an accountant or administrator."
     end
 

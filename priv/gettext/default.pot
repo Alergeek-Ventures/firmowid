@@ -456,7 +456,7 @@ msgctxt "projects month"
 msgid "%{count} of %{total}"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} old overdue cost"
 msgid_plural "%{count} old overdue costs"
@@ -3012,7 +3012,7 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/components/item_row.ex
 #, elixir-autogen, elixir-format
 msgctxt "inbox item, asks the assistant"
 msgid "Ask"
@@ -11903,11 +11903,6 @@ msgstr ""
 msgid "It will come back only if it is not paid on time."
 msgstr ""
 
-#: lib/firmowid_web/inbox/components/item_actions.ex
-#, elixir-autogen, elixir-format
-msgid "It will come back only when more such costs arrive."
-msgstr ""
-
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "It will not be added to the counterparties."
@@ -20543,7 +20538,7 @@ msgstr ""
 msgid "The assistant on the most capable AI model"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant will explain where they came from and help you skip those already paid."
 msgstr ""
@@ -25340,7 +25335,7 @@ msgstr ""
 msgid "Whole company"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/inbox/utilities/queue.ex
 #, elixir-autogen, elixir-format
 msgid "Why does my inbox have old overdue costs, and what should I do with them?"
 msgstr ""

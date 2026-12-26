@@ -262,35 +262,55 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute Invoicing.get_cost_invoice!(cost.id, scope: scope).skip_invoicing
   end
 
-  test "many costs that arrived overdue bring an offer to ask the assistant, until it is removed",
+  test "costs that arrived long overdue share a row, which asks the assistant about them and opens them to pay",
        %{conn: conn} do
     admin = admin_fixture(%{plan: :przedsiebiorca})
     organization_id = admin.member.organization_id
     today = Firmowid.LocalDate.today()
-    offer = "arrived-late-#{today}"
-    conn = log_in_user(conn, admin)
 
-    # Two weeks overdue still counts as fresh.
-    seed_cost_invoice!(organization_id, "FV/FRESH", Date.add(today, -14), -100)
-    for n <- 1..4, do: seed_arrived_late!(organization_id, "FV/#{n}", ~U[2026-01-10 12:00:00Z])
+    arrived_today =
+      &seed_cost_invoice!(organization_id, "FV/#{&1}", Date.add(today, -&1), "-100.00", %{
+        inserted_at: DateTime.utc_now()
+      })
 
-    {:ok, view, _html} = live(conn, ~p"/skrzynka")
-    refute has_element?(view, "[id^='item-arrived-late-']")
+    [first, second, third] = Enum.map([90, 60, 15], arrived_today)
 
-    newest = seed_cost_invoice!(organization_id, "FV/5", Date.add(today, -30), -100)
-    {:ok, view, _html} = live(conn, ~p"/skrzynka")
-    assert has_element?(view, "#item-#{offer}", "5 starych kosztów po terminie")
-    assert has_element?(view, "#item-#{offer}-ask", "Zapytaj")
+    # A few days late on arrival, or long overdue but here on time: each keeps its own row.
+    fresh = arrived_today.(14)
+    in_time = seed_cost_invoice!(organization_id, "FV/OLD", Date.add(today, -100), "-100.00")
 
-    render_hook(view, "snooze_item", %{"id" => offer, "days" => "30"})
-    render_hook(view, "remove_item", %{"id" => offer})
-    refute has_element?(view, "#item-#{offer}")
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
 
-    # Without the last to arrive, those that came before it do not bring the offer back.
-    seed_arrived_late!(organization_id, "FV/6", ~U[2026-01-10 12:00:00Z])
-    render_hook(view, "snooze_item", %{"id" => "overdue-cost-#{newest.id}", "days" => "30"})
-    refute has_element?(view, "#item-overdue-cost-#{newest.id}")
-    refute has_element?(view, "[id^='item-arrived-late-']")
+    assert has_element?(view, "#item-old-costs-toggle", "3 stare koszty po terminie")
+    assert has_element?(view, "#item-old-costs-ask", "Zapytaj")
+
+    for invoice <- [fresh, in_time],
+        do: assert(has_element?(view, "#item-overdue-cost-#{invoice.id}"))
+
+    refute has_element?(view, "#item-overdue-cost-#{first.id}")
+
+    open_item(view, "old-costs")
+    open_item(view, "overdue-cost-#{first.id}")
+
+    assert has_element?(
+             view,
+             "#item-old-costs #item-overdue-cost-#{first.id}-panel [data-copy-text$='FV/90']"
+           )
+
+    # Settling one leaves the row open on the others; the last one stands on its own.
+    render_hook(view, "snooze_item", %{"id" => "overdue-cost-#{first.id}", "days" => "30"})
+
+    assert has_element?(
+             view,
+             "#item-old-costs-toggle[aria-expanded=true]",
+             "2 stare koszty po terminie"
+           )
+
+    assert has_element?(view, "#item-old-costs #item-overdue-cost-#{third.id}")
+
+    render_hook(view, "snooze_item", %{"id" => "overdue-cost-#{second.id}", "days" => "30"})
+    refute has_element?(view, "#item-old-costs")
+    assert has_element?(view, "#item-overdue-cost-#{third.id}")
   end
 
   test "a tax's transfer is confirmed from its row", %{conn: conn} do
@@ -422,16 +442,11 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
       skip_invoicing: false,
       organization_id: organization_id,
       ksef_number: "KSEF-#{number}-#{System.unique_integer([:positive])}",
-      ksef_permanent_storage_date: NaiveDateTime.new!(Date.add(due_date, -14), ~T[12:00:00])
+      ksef_permanent_storage_date: NaiveDateTime.new!(Date.add(due_date, -14), ~T[12:00:00]),
+      inserted_at: DateTime.new!(Date.add(due_date, -14), ~T[12:00:00])
     }
 
     Ash.Seed.seed!(CostInvoice, Map.merge(attributes, overrides))
-  end
-
-  defp seed_arrived_late!(organization_id, number, arrived_at) do
-    organization_id
-    |> seed_cost_invoice!(number, ~D[2026-01-05], -100)
-    |> Ash.Seed.update!(%{inserted_at: arrived_at})
   end
 
   defp seed_correction!(original, number, issue_date, due_date, amount) do

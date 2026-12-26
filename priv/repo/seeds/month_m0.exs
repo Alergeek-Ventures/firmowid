@@ -57,6 +57,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_matched_ghostpet(bytecraft, banks, projects, cps, prefix)
     seed_unmatched_cost_invoice(bytecraft, prefix)
     seed_costs_paid_elsewhere(bytecraft)
+    seed_overdue_costs(bytecraft)
     seed_late_supplier(bytecraft)
     seed_unpaid_invoices(bytecraft, cps, prefix)
     seed_ksef_scenarios(bytecraft, cps, prefix)
@@ -293,6 +294,48 @@ defmodule Firmowid.Seeds.MonthM0 do
         payment_method: :bank_transfer,
         skip_invoicing: false
       })
+    end
+  end
+
+  # — Overdue costs —
+  # Bills imported from KSeF months after their due dates share one row of the inbox; those a few
+  # days late on arrival stand on their own. Seller, days overdue, amount.
+  @overdue_costs [
+    {"Papirus Sp. z o.o.", 212, 184.50},
+    {"Drukarnia Kolor S.C.", 176, 639.60},
+    {"Czysty Kąt Sp. z o.o.", 149, 492.00},
+    {"Papirus Sp. z o.o.", 118, 96.80},
+    {"Serwis Klimatyzacji Mróz", 87, 861.00},
+    {"Czysty Kąt Sp. z o.o.", 64, 492.00},
+    {"Kurier Express Sp. z o.o.", 9, 73.80},
+    {"Papirus Sp. z o.o.", 3, 221.40}
+  ]
+
+  defp seed_overdue_costs(bytecraft) do
+    for {{seller, days, amount}, index} <- Enum.with_index(@overdue_costs, 1) do
+      due_date = Date.add(Helpers.today(), -days)
+      issue_date = Date.add(due_date, -14)
+
+      Helpers.get_or_create_cost_invoice(
+        "FV/#{index}/#{Calendar.strftime(issue_date, "%m/%Y")}",
+        bytecraft.id,
+        %{
+          ksef_number:
+            "1234563218-#{Calendar.strftime(issue_date, "%Y%m%d")}-#{String.pad_leading("#{index}", 12, "0")}-00",
+          ksef_permanent_storage_date: NaiveDateTime.new!(issue_date, ~T[12:00:00]),
+          seller: seller,
+          seller_display_name: seller,
+          seller_address: "ul. Przykładowa #{index}, 00-001 Warszawa",
+          account_number: "PL61114020040000310212345678",
+          sale_date: issue_date,
+          issue_date: issue_date,
+          due_date: due_date,
+          amount: Helpers.money!("PLN", -amount),
+          vat_amount: Helpers.vat_from_gross(amount),
+          payment_method: :bank_transfer,
+          skip_invoicing: false
+        }
+      )
     end
   end
 

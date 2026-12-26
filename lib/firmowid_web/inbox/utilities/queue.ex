@@ -96,21 +96,40 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def primary_decision(item), do: item |> Map.get(:decisions, []) |> Enum.find(& &1.primary?)
 
   @doc """
-  The row an item shares with others of its kind, by the item's id: payments recommended for
-  invoices that are not overdue, and transfers without an invoice. `nil` for the others.
+  The row an item shares with others of its kind: costs that reached Firmowid long overdue, payments
+  recommended for invoices that are not overdue, and transfers without an invoice. `nil` for the
+  others.
   """
-  @spec group_id(String.t()) :: String.t() | nil
-  def group_id("match-" <> _id), do: "matches"
-  def group_id("missing-invoice-" <> _id), do: "missing-invoices"
-  def group_id(_id), do: nil
+  @spec group_id(Item.t()) :: String.t() | nil
+  def group_id(%{overdue_cost: %{arrived_late?: true}}), do: "old-costs"
+  def group_id(%{id: "match-" <> _id}), do: "matches"
+  def group_id(%{id: "missing-invoice-" <> _id}), do: "missing-invoices"
+  def group_id(_item), do: nil
 
   @doc "What a row shared by `count` items of a group (`group_id/1`) is called."
   @spec group_title(String.t(), pos_integer()) :: String.t()
+  def group_title("old-costs", count), do: ngettext("%{count} old overdue cost", "%{count} old overdue costs", count)
+
   def group_title("matches", count),
     do: ngettext("%{count} transfer matches an invoice", "%{count} transfers match invoices", count)
 
   def group_title("missing-invoices", count),
     do: ngettext("%{count} transfer without an invoice", "%{count} transfers without invoices", count)
+
+  @doc """
+  What the shared row of a group offers to ask the assistant about all its items, and the note that
+  says what for: it explains old costs and skips those settled outside Firmowid together
+  (`Firmowid.Invoicing.InboxCosts`). `nil` for a group without such a question.
+  """
+  @spec group_question(String.t()) :: %{question: String.t(), note: String.t()} | nil
+  def group_question("old-costs") do
+    %{
+      question: gettext("Why does my inbox have old overdue costs, and what should I do with them?"),
+      note: gettext("The assistant will explain where they came from and help you skip those already paid.")
+    }
+  end
+
+  def group_question(_id), do: nil
 
   @doc "How many items wait for someone; those for information only do not."
   @spec count([Item.t()]) :: non_neg_integer()

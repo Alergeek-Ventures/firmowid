@@ -120,7 +120,7 @@ defmodule Firmowid.Invoicing.InboxCosts do
       amount: invoice.total,
       issue_date: invoice.issued_on,
       due_date: item.due_on,
-      arrived_overdue: cost.arrived_late_on != nil,
+      arrived_overdue: cost.arrived_late?,
       last_changed_on: cost.changed_on
     }
   end
