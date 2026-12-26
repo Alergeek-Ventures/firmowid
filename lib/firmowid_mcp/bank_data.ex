@@ -1,7 +1,7 @@
 defmodule FirmowidMcp.BankData do
   @moduledoc """
   Adds a sentence about missing bank data to the MCP answers it changes the meaning of: transfers,
-  suggested payments and unpaid invoices. Banks are connected only in the Firmowid web app.
+  suggested payments, unpaid and missing invoices. Banks are connected only in the Firmowid web app.
   """
 
   alias Firmowid.Finances.BankDataGap
@@ -9,7 +9,7 @@ defmodule FirmowidMcp.BankData do
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   @payment_tools ~w(list_transactions suggest_sales_invoice_transactions suggest_cost_invoice_transactions
-                    list_inbox_overdue_costs)
+                    list_inbox_overdue_costs list_missing_invoices)
   @invoice_tools ~w(list_sales_invoices list_cost_invoices)
 
   @doc """

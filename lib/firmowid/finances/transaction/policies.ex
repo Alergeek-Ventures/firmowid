@@ -29,6 +29,11 @@ defmodule Firmowid.Finances.Transaction.Policies do
       authorize_if always()
     end
 
+    # The inbox shows missing invoices to accountants and administrators only.
+    policy [action(:missing_invoices), {AtLeastRole, role: :accountant}] do
+      authorize_if always()
+    end
+
     # :accountant+: internal notes, skipping and restoring transactions for matching
     policy [
       action([

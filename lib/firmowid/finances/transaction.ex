@@ -241,6 +241,17 @@ defmodule Firmowid.Finances.Transaction do
       run Firmowid.Finances.Transaction.Actions.InvoiceSuggestions
     end
 
+    action :missing_invoices, Types.MissingInvoices do
+      description "Sum up the outgoing payments still without an invoice by who was paid, as the inbox counts them."
+      allow_nil? false
+
+      argument :month, :date,
+        description:
+          "Any day of the month the payments were booked in, e.g. 2026-01-01. Without it, every month the inbox covers."
+
+      run Firmowid.Finances.Transaction.Actions.MissingInvoices
+    end
+
     action :salary_suggestions, Types.SalarySuggestions do
       description "Find available salaries with submitted hours records; optional filters support manual assignment revalidation."
 

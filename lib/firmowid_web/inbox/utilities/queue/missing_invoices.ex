@@ -40,10 +40,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
 
     transactions =
       unmatched
-      |> Enum.filter(fn transaction ->
-        not Date.after?(transaction.booking_date, closed_on) and
-          Money.negative?(transaction.amount) and is_binary(transaction.creditor_name)
-      end)
+      |> Enum.filter(&(paid_by?(&1, closed_on) and is_binary(&1.creditor_name)))
       |> reject_never_invoiced(scope)
       |> Enum.sort_by(&{Date.to_gregorian_days(&1.booking_date), &1.id}, :desc)
 
@@ -53,6 +50,22 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
         not MapSet.member?(awaiting_ksef, transaction.id),
         do: transaction |> item() |> tell_day(transaction.booking_date, closed, today)
   end
+
+  @doc """
+  The transfers of the same months that name no recipient, such as bank fees and some card
+  payments. The inbox leaves them out, as it could not say whose invoice is missing.
+  """
+  @spec unnamed([Transaction.t()], Ash.Scope.t(), Date.t()) :: [Transaction.t()]
+  def unnamed(unmatched, scope, today) do
+    closed_on = today |> Item.closing_month() |> Date.end_of_month()
+
+    unmatched
+    |> Enum.filter(&(paid_by?(&1, closed_on) and is_nil(&1.creditor_name)))
+    |> reject_never_invoiced(scope)
+  end
+
+  defp paid_by?(transaction, day),
+    do: not Date.after?(transaction.booking_date, day) and Money.negative?(transaction.amount)
 
   # Taxes, transfers between own accounts and payouts have no invoices. The recipient alone tells
   # them, so each is checked once: years of transfers go to few of them.
@@ -197,6 +210,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
       person: transaction.creditor_name,
       paid_on: transaction.booking_date,
       invoice_for: transaction.id,
+      paid_transfer: %{id: transaction.id, amount: Money.abs(transaction.amount)},
       facts: transfer_facts(transaction, :cost),
       note: skip_note(),
       decisions: [

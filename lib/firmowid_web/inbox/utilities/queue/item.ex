@@ -42,6 +42,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:period) => {Date.t(), Date.t()},
           optional(:due_on) => Date.t() | nil,
           optional(:paid_on) => Date.t(),
+          optional(:paid_transfer) => %{id: String.t(), amount: Money.t()},
           optional(:amount) => String.t(),
           optional(:income?) => boolean(),
           optional(:side) => :sales | :cost,

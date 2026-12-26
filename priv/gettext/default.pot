@@ -4522,6 +4522,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Check missing invoices"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Check overdue costs in the inbox"
 msgstr ""
 

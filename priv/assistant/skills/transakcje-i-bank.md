@@ -112,6 +112,9 @@ sources:
 - Argument `reconciliation` akcji `list` filtruje dokładnie tym wyliczeniem.
 - Argumenty `salary_assigned`, `salary_member_id` i `salary_month` zawężają listę do wynagrodzeń.
 - Propozycje faktur dla transakcji: użyj `suggest_transaction_invoices` w skrypcie albo bezpośrednio. Wynik jest pusty dla `matched` i `skipped`, więc pustka nie dowodzi braku połączenia.
+- Pytanie, jakich faktur brakuje, za które płatności nie ma faktury albo o co zapyta księgowa: wywołaj `list_missing_invoices` (administrator i księgowość), a gdy użytkownik pyta o miesiąc, podaj w `month` dowolny jego dzień. Liczy to samo co „Brakuje faktury” w Skrzynce. Podaj sumy osobno dla każdej waluty i kontrahentów od największej kwoty, a przy kilku płatnościach dopisz ich liczbę z rzeczownikiem, np. „2 płatności”. Płatności po `covered_until` jeszcze nie są liczone, więc gdy miesiąc kończy się później, powiedz to.
+- Płatności z `without_payee` nie mają w danych banku odbiorcy, dlatego nie ma ich w Skrzynce. Wymień je osobno, z tytułami przelewów. Gdy opłata nie będzie miała faktury, można ją pominąć.
+- Nie zgaduj, gdzie znaleźć brakującą fakturę.
 - Transakcje dla faktury znajdziesz przez `suggest_sales_invoice_transactions` i `suggest_cost_invoice_transactions`.
 - Kandydat to tylko ranking, więc przed połączeniem potwierdzasz kontrahenta, kwotę i tytuł.
 - Pytanie o połączenia faktur: sprawdź `cost_invoices_join_assoc` oraz `sales_invoices_join_assoc` w `list_transaction_records`, a połączenie z oczekiwaną płatnością sprawdź w `expected_transactions_join_assoc`.

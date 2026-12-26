@@ -35,17 +35,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   @doc "The items of the books, for admins and accountants."
   @spec items(Ash.Scope.t(), Date.t()) :: [Item.t()]
   def items(scope, today) do
-    pending = InvoiceMatching.list_pending_transactions(scope, [:bank_account])
-    refused = refused(scope)
-    recommendations = recommendations(pending, scope)
+    {recommendations, expected, unmatched} = assign_transfers(scope, today)
 
     invoices =
       sales_invoice_items(scope, today, recommendations) ++
         cost_invoice_items(scope, today, recommendations)
-
-    unmatched = without_taken(pending, recommendations)
-    expected = ExpectedPayments.with_transfers(unmatched, refused, scope, today)
-    unmatched = without_taken(unmatched, expected)
 
     invoices ++
       Enum.map(expected, &ExpectedPayments.item(&1, today)) ++
@@ -54,6 +48,27 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       ProFormas.items(unmatched, scope, today) ++
       Stripe.items(scope, today) ++
       skipped_ksef_invoice_items(scope)
+  end
+
+  @doc """
+  The missing invoices alone, as `items/2` has them, and the outgoing transfers that name no
+  recipient, which the inbox does not show (`Firmowid.Invoicing.MissingInvoices`).
+  """
+  @spec missing_invoices(Ash.Scope.t(), Date.t()) :: {[Item.t()], [Transaction.t()]}
+  def missing_invoices(scope, today) do
+    {_recommendations, _expected, unmatched} = assign_transfers(scope, today)
+
+    {MissingInvoices.items(unmatched, scope, today), MissingInvoices.unnamed(unmatched, scope, today)}
+  end
+
+  # The pending transfers by what they belong to: an invoice, an expected payment, or nothing yet.
+  defp assign_transfers(scope, today) do
+    pending = InvoiceMatching.list_pending_transactions(scope, [:bank_account])
+    recommendations = recommendations(pending, scope)
+    unmatched = without_taken(pending, recommendations)
+    expected = ExpectedPayments.with_transfers(unmatched, refused(scope), scope, today)
+
+    {recommendations, expected, without_taken(unmatched, expected)}
   end
 
   defp without_taken(transactions, pairs) do

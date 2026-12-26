@@ -254,7 +254,7 @@ hub:
           icon: hero-bolt
           feature: advanced_assistant
         - name: "Publiczne API"
-          text: "66 operacji opisanych w OpenAPI, z kluczem zamiast logowania."
+          text: "67 operacji opisanych w OpenAPI, z kluczem zamiast logowania."
           href: "/funkcje/api"
           icon: hero-code-bracket
         - name: "Open source"

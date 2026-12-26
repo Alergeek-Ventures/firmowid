@@ -5,6 +5,8 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
   import Firmowid.AccountsFixtures
 
   alias Firmowid.Core
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.FinancesFixtures
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
@@ -293,6 +295,23 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
 
     other_company = with_key(build_conn(), admin_fixture(), :accountant)
     assert other_company |> call(:get_cost_invoice, %{id: invoice.id}) |> json_response(422)
+  end
+
+  test "a company key lists the missing invoices", %{conn: conn, organization_id: organization_id} do
+    account = FinancesFixtures.bank_account_fixture_for_organization!(organization_id)
+    paid_on = Date.shift(LocalDate.today(), month: -3)
+
+    Ash.Seed.seed!(Transaction, %{
+      organization_id: organization_id,
+      bank_account_id: account.id,
+      amount: Money.new!(:PLN, "-100.00"),
+      creditor_name: "Drukarnia Wzór",
+      booking_date: paid_on,
+      value_date: paid_on
+    })
+
+    assert %{"count" => 1, "payees" => [%{"payee" => "Drukarnia Wzór"}]} =
+             conn |> call(:list_missing_invoices, %{}) |> json_response(200)
   end
 
   test "a company key has its role's permissions", %{conn: conn, admin: admin} do
