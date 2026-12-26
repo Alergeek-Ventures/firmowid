@@ -407,7 +407,11 @@ narzędzie, więc nie linkujemy ich między sobą. Wersję przypina paczka npm
 pasujący silnik do `~/.impeccable/bin/<wersja>/` i weryfikuje jego sumę
 SHA-256; katalogi `scripts/bin/` są w `.gitignore`, tak jak u twórców.
 Telemetria, sprawdzanie aktualizacji i hook designu są wyłączone w
-`.impeccable/config.json`.
+`.impeccable/config.json`. `telemetry: false` nie obejmuje pobierania kierunków
+designu: `concept-seed` (nowe widoki i redesign) pyta
+`https://impeccable.style/api/roll`, wysyłając zakres, tryb, platformę, losowy
+klucz i wersję, bez treści projektu. `IMPECCABLE_OFFLINE=1` blokuje to
+zapytanie.
 
 - Skan statyczny: `.agents/skills/impeccable/scripts/impeccable detect lib/firmowid_web/<feature>`
   (pliki `.ex` sprawdza tylko regexami).

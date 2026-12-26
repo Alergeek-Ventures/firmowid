@@ -24,7 +24,7 @@
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
     "esbuild": "0.28.2",
-    "impeccable": "4.13.2",
+    "impeccable": "4.13.19",
     "license-checker": "25.0.1"
   },
   "scripts": {
