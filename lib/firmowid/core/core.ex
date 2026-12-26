@@ -335,7 +335,6 @@ defmodule Firmowid.Core do
 
       load [
         :terms_accepted?,
-        :previous_terms_accepted?,
         :welcome_period_ends_at,
         :in_welcome_period?,
         :ksef_invoice_emails?,

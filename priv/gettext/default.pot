@@ -13695,11 +13695,6 @@ msgstr ""
 msgid "New terms"
 msgstr ""
 
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "New terms apply since %{date}. You will be back to work once the company's owner accepts them."
-msgstr ""
-
 #: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
@@ -25565,6 +25560,11 @@ msgstr ""
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Working in Firmowid has required accepting the terms since %{date}. Once you accept them, you and your team can get right back to work."
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Working in Firmowid has required accepting the terms since %{date}. You will be back to work once the company's owner accepts them."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex

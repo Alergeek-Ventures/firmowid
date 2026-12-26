@@ -47,7 +47,10 @@ defmodule FirmowidWeb.Terms.Views.AmendmentTest do
 
     build_conn()
     |> log_in_user(owner)
-    |> post(~p"/zmiana-regulaminu/decyzja", %{"decyzja" => "akceptuje"})
+    |> post(~p"/zmiana-regulaminu/decyzja", %{
+      "decyzja" => "akceptuje",
+      "wersja" => Terms.version()
+    })
 
     assert {:error, {:live_redirect, %{to: to}}} =
              build_conn() |> log_in_user(owner) |> live(~p"/zmiana-regulaminu")
