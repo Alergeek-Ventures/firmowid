@@ -3,6 +3,7 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
   use FirmowidWeb.ConnCase, async: false
 
   import Firmowid.AccountsFixtures
+  import Phoenix.LiveViewTest
 
   alias AshAuthentication.Plug.Helpers
   alias Firmowid.Core
@@ -22,7 +23,7 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
        %{conn: conn} do
     owner = without_terms_acceptance(admin_fixture())
     organization_id = owner.member.organization_id
-    employee = user_in_org_fixture(organization_id)
+    colleague = admin_fixture(%{organization_id: organization_id})
 
     owner = Core.load_member(owner, organization_id)
     scope = Scope.new!(owner, organization_id)
@@ -34,14 +35,25 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
              &(&1.id == item_id)
            )
 
+    # Another admin of the company is not asked.
+    refute Enum.any?(
+             Queue.items(
+               :company,
+               Scope.new!(colleague, organization_id),
+               organization,
+               LocalDate.today()
+             ),
+             &(&1.id == item_id)
+           )
+
     assert decisions(owner, organization_id) == []
 
-    # A member of the company is refused and records nothing.
+    # That admin is refused too and records nothing.
     conn =
       conn
       |> recycle()
-      |> log_in_user(employee)
-      |> post(decision_path(), %{"decyzja" => "akceptuje"})
+      |> log_in_user(colleague)
+      |> post(decision_path(), %{"decyzja" => "akceptuje", "wersja" => Terms.version()})
 
     assert redirected_to(conn) == ~p"/zmiana-regulaminu"
     assert decisions(owner, organization_id) == []
@@ -55,7 +67,9 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
       |> Helpers.store_in_session(superuser)
       |> post("/admin/rozliczenia/#{organization_id}/impersonacja")
 
-    conn = post(entered, decision_path(), %{"decyzja" => "akceptuje"})
+    conn =
+      post(entered, decision_path(), %{"decyzja" => "akceptuje", "wersja" => Terms.version()})
+
     assert redirected_to(conn) == ~p"/zmiana-regulaminu"
     assert decisions(owner, organization_id) == []
 
@@ -65,7 +79,7 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
       |> log_in_user(owner)
       |> put_req_header("cf-connecting-ip", "203.0.113.7")
       |> put_req_header("user-agent", "FirmowidTest/1.0")
-      |> post(decision_path(), %{"decyzja" => "akceptuje"})
+      |> post(decision_path(), %{"decyzja" => "akceptuje", "wersja" => Terms.version()})
 
     assert redirected_to(conn) == ~p"/skrzynka"
 
@@ -92,10 +106,32 @@ defmodule FirmowidWeb.Terms.Controllers.DecisionTest do
     conn =
       build_conn()
       |> log_in_user(owner)
-      |> post(decision_path(), %{"decyzja" => "jeszcze-nie-wiem"})
+      |> post(decision_path(), %{"decyzja" => "jeszcze-nie-wiem", "wersja" => Terms.version()})
 
     assert ~p"/zmiana-regulaminu" == redirected_to(conn)
     assert [%{decision: :accepted}] = decisions(owner, organization_id)
+  end
+
+  test "a page that showed another version records nothing and leads to the current changes" do
+    owner = without_terms_acceptance(admin_fixture())
+    organization_id = owner.member.organization_id
+    owner = Core.load_member(owner, organization_id)
+
+    # The release before sent no version at all.
+    for outdated <- [%{"wersja" => Terms.previous_version()}, %{}] do
+      conn =
+        build_conn()
+        |> log_in_user(owner)
+        |> post(decision_path(), Map.put(outdated, "decyzja", "akceptuje"))
+
+      assert redirected_to(conn) == ~p"/zmiana-regulaminu"
+    end
+
+    assert decisions(owner, organization_id) == []
+
+    # The page itself sends the version it shows.
+    {:ok, view, _html} = build_conn() |> log_in_user(owner) |> live(~p"/zmiana-regulaminu")
+    assert has_element?(view, "#terms-decision input[name=wersja][value='#{Terms.version()}']")
   end
 
   defp decision_path, do: ~p"/zmiana-regulaminu/decyzja"

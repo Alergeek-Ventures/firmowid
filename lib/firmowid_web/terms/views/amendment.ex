@@ -214,7 +214,8 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
 
   defp lead(false, true, _decision, _organization, date),
     do:
-      gettext("New terms apply since %{date}. You will be back to work once the company's owner accepts them.",
+      gettext(
+        "Working in Firmowid has required accepting the terms since %{date}. You will be back to work once the company's owner accepts them.",
         date: date
       )
 end

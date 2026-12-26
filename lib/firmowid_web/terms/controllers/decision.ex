@@ -11,23 +11,30 @@ defmodule FirmowidWeb.Terms.Controllers.Decision do
 
   alias Ash.Error.Forbidden
   alias Firmowid.Core
+  alias Firmowid.Core.Terms
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
   alias FirmowidWeb.Infrastructure.Utilities.ClientIp
   alias FirmowidWeb.Terms.Utilities.Amendment
   alias FirmowidWeb.Terms.Utilities.Navigation
 
-  @doc "Records the posted `decyzja` (see `Navigation.parse_decision/1`)."
+  @doc """
+  Records the posted `decyzja` (see `Navigation.parse_decision/1`) when `wersja`, the version
+  whose changes the owner saw, is the current one. The record is the proof of what they accepted.
+  """
   @spec create(Plug.Conn.t(), map()) :: Plug.Conn.t()
-  def create(conn, %{"decyzja" => value}) do
-    case Navigation.parse_decision(value) do
-      {:ok, decision} -> decide(conn, decision)
-      :error -> invalid(conn)
+  def create(conn, %{"decyzja" => value, "wersja" => version}) do
+    with true <- version == Terms.version(),
+         {:ok, decision} <- Navigation.parse_decision(value) do
+      decide(conn, decision)
+    else
+      _outdated_or_unknown -> invalid(conn)
     end
   end
 
   def create(conn, _params), do: invalid(conn)
 
-  # A value nobody offered (or none at all) records nothing, like a refused decision.
+  # A value nobody offered (or none at all), or a page that showed another version, records
+  # nothing; the amendment's page shows the current changes.
   defp invalid(conn) do
     conn
     |> LiveToast.put_toast(:error, gettext("Choose whether you accept the new terms."))

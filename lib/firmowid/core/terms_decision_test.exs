@@ -1,11 +1,13 @@
 defmodule Firmowid.Core.TermsDecisionTest do
-  use Firmowid.DataCase, async: false
+  use FirmowidWeb.ConnCase, async: false
 
   import Firmowid.AccountsFixtures
 
+  alias Firmowid.Assistant.Memory
   alias Firmowid.Core
   alias Firmowid.Core.Terms
   alias Firmowid.Core.TermsDecision
+  alias Firmowid.LLM
   alias Firmowid.Scope
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication
@@ -68,6 +70,8 @@ defmodule Firmowid.Core.TermsDecisionTest do
         {:accepted_previous_and_refused_new, :works, :held},
         {:accepted_new_only, :works, :works},
         {:registered_under_new, :works, :works},
+        {:registered_under_new_and_refused_it, :works, :held},
+        {:refused_previous_and_accepted_new, :works, :works},
         {:refused_previous, :held, :held},
         {:accepted_neither, :held, :held}
       ] do
@@ -83,9 +87,9 @@ defmodule Firmowid.Core.TermsDecisionTest do
       assert access(owner, key, Terms.effective_on()) == unquote(in_effect)
       assert access(owner, key, Date.add(Terms.effective_on(), 30)) == unquote(in_effect)
 
-      # What the previous version allows (the assistant's model and memory) follows the same days.
-      pin_terms_today(Date.add(Terms.effective_on(), -1))
-      assert Terms.accepted?(organization(owner)) == (unquote(announced) == :works)
+      # The assistant's model and memory, which the accepted texts allow, follow the same days.
+      assert assistant(owner, Date.add(Terms.effective_on(), -1)) == unquote(announced)
+      assert assistant(owner, Terms.effective_on()) == unquote(in_effect)
     end
   end
 
@@ -103,6 +107,11 @@ defmodule Firmowid.Core.TermsDecisionTest do
 
   defp owner!(:accepted_previous_and_refused_new), do: decided!(owner!(:accepted_previous), Terms.version(), :rejected)
 
+  defp owner!(:registered_under_new_and_refused_it),
+    do: decided!(owner!(:registered_under_new), Terms.version(), :rejected)
+
+  defp owner!(:refused_previous_and_accepted_new), do: decided!(owner!(:refused_previous), Terms.version(), :accepted)
+
   defp decided!(owner, version, decision) do
     Ash.Seed.seed!(TermsDecision, %{
       organization_id: owner.member.organization_id,
@@ -118,16 +127,34 @@ defmodule Firmowid.Core.TermsDecisionTest do
   defp access(owner, key, day) do
     pin_terms_today(day)
 
-    case {suspended?(owner), api_key_conn(key).halted, Authenticate.call(oauth_conn(owner), []).halted} do
+    case {held_in_app?(owner), api_key_conn(key).halted, Authenticate.call(oauth_conn(owner), []).halted} do
       {false, false, false} -> :works
       {true, true, true} -> :held
       mixed -> mixed
     end
   end
 
-  defp suspended?(owner), do: owner |> organization() |> Terms.suspended?()
+  defp held_in_app?(owner) do
+    case build_conn() |> log_in_user(owner) |> get(~p"/skrzynka") do
+      %{status: 200} ->
+        false
 
-  defp organization(owner), do: Core.load_member(owner, owner.member.organization_id).member.organization
+      conn ->
+        redirected_to(conn) == ~p"/zmiana-regulaminu" or flunk("led to #{redirected_to(conn)}")
+    end
+  end
+
+  defp assistant(owner, day) do
+    pin_terms_today(day)
+    owner = Core.load_member(owner, owner.member.organization_id)
+    {model, _options} = LLM.assistant_choice(Scope.new!(owner, owner.member.organization_id))
+
+    case {model, Memory.available?(owner)} do
+      {"openrouter:" <> _model, true} -> :works
+      {"openai:" <> _model, false} -> :held
+      mixed -> mixed
+    end
+  end
 
   defp api_key!(owner) do
     owner = Core.load_member(owner, owner.member.organization_id)
@@ -146,8 +173,8 @@ defmodule Firmowid.Core.TermsDecisionTest do
   end
 
   defp api_key_conn(plaintext) do
-    Phoenix.ConnTest.build_conn()
-    |> Plug.Conn.put_req_header("authorization", "Bearer #{plaintext}")
+    build_conn()
+    |> put_req_header("authorization", "Bearer #{plaintext}")
     |> ApiKeyAuthentication.call([])
   end
 
@@ -161,8 +188,8 @@ defmodule Firmowid.Core.TermsDecisionTest do
 
     FirmowidMcp.Utilities.AccessToken.store!(token, user)
 
-    Phoenix.ConnTest.build_conn()
-    |> Plug.Conn.assign(:oauth_claims, claims)
+    build_conn()
+    |> assign(:oauth_claims, claims)
     |> Ash.PlugHelpers.set_actor(user)
   end
 end

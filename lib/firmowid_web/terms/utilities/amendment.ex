@@ -4,6 +4,9 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
   owner in a few sentences in the inbox and on the amendment's page. With each new
   version its changes replace `current/0`, and those of the version before move to
   `previous/0`, for an owner who has not accepted that one either.
+
+  The sentence of the inbox item is written by hand apart from these, in `terms_context/1` of
+  `FirmowidWeb.Inbox.Utilities.Queue.Settings`: change it with each version too.
   """
 
   use Gettext, backend: Firmowid.Gettext
