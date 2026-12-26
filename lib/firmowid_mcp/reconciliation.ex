@@ -13,7 +13,12 @@ defmodule FirmowidMcp.Reconciliation do
     When the user waits for a transfer that is not here yet, an administrator can start sync_bank_accounts and
     later check get_bank_sync_status. Banks are connected again only in the Firmowid web app, at
     #{FirmowidMcp.endpoint().url() <> SettingsNavigation.canonical_path(:bank_accounts)}.
-    To find a payment for an invoice, call suggest_sales_invoice_transactions or suggest_cost_invoice_transactions;
+    When an accountant or administrator wants to go through the payments, start with list_payment_proposals: it returns
+    at once all the pairs of an invoice and a transfer the inbox asks to confirm, with what agrees. Show them, then wait:
+    connect only the pairs the user names or confirms after seeing them, even when told before to connect everything that
+    fits without asking. Say which pairs lack the invoice number in the title, and ask separately about one whose title
+    points to something else, such as a salary, a tax or another invoice.
+    To find a payment for one invoice, call suggest_sales_invoice_transactions or suggest_cost_invoice_transactions;
     to find what a transaction pays, call suggest_transaction_invoices, or suggest_transaction_salaries for an
     outgoing transfer to an employee. Suggestions are ranked candidates, not decisions: compare the counterparty,
     amount, dates and transfer title, and also consider transactions or invoices the suggestions do not list.
