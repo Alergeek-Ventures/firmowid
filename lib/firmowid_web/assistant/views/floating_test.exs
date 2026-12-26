@@ -743,6 +743,45 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(plan.view, "#{plan.id} ins", "GTU_12")
   end
 
+  test "a draft card shows when only the annex 15 mark of a line is set or taken off", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    draft = seed_draft(scope)
+
+    for {before, later, marked} <- [{false, true, "ins"}, {true, false, "del"}] do
+      draft.sales_invoice_items |> hd() |> Ash.Seed.update!(%{annex_15: before})
+
+      plan =
+        open_plan(conn, owner, "update_sales_invoice_draft", %{
+          id: draft.id,
+          input: %{
+            sales_invoice_items: [
+              %{
+                index: 0,
+                name: "Consulting",
+                quantity: 1,
+                unit: "szt",
+                unit_price: 100,
+                vat_rate: "23",
+                annex_15: later
+              }
+            ]
+          }
+        })
+
+      assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+
+      for element <- ["ins", "del"] do
+        assert has_element?(plan.view, "#{plan.id} #{element}", "Consulting")
+
+        assert has_element?(plan.view, "#{plan.id} #{element}", "załącznik 15") ==
+                 (element == marked)
+      end
+    end
+  end
+
   test "the card of a new advance invoice draft can be approved", %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})
     scope = Scope.new!(owner, owner.member.organization_id)
