@@ -5337,6 +5337,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
+#: lib/firmowid_web/invoicing/components/match_cell.ex
 #, elixir-autogen, elixir-format
 msgid "Complete"
 msgstr ""
@@ -6217,6 +6218,7 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
+#: lib/firmowid_web/invoicing/components/match_cell.ex
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -6548,6 +6550,7 @@ msgstr ""
 
 #: lib/firmowid/invoicing/changes/validate_transaction_availability.ex
 #: lib/firmowid_web/invoicing/transactions/views/show.ex
+#: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not link this transaction to the invoice."
 msgstr ""
@@ -9022,6 +9025,7 @@ msgid "Failed to send the email message"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/views/show.ex
+#: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Failed to unlink the invoices"
 msgstr ""
@@ -9452,6 +9456,11 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid left these invoices and corrections for you to handle."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid linked it with the invoice"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/decisions.ex
@@ -11280,6 +11289,7 @@ msgstr ""
 msgid "Invoice list in Firmowid: sales and cost invoices for December with the contractor, dates, status and amount"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/match_cell.ex
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice matched with a transaction"
@@ -12663,10 +12673,20 @@ msgstr ""
 msgid "Linked account"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgid "Linked by hand with the invoice"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "transaction page"
 msgid "Linked by the assistant"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgid "Linked with the invoice"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/views/ksef.ex
@@ -14475,6 +14495,11 @@ msgstr ""
 msgid "Not stated"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgid "Not these invoices"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/components/login_parts.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -14483,6 +14508,7 @@ msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
+#: lib/firmowid_web/invoicing/components/match_cell.ex
 #, elixir-autogen, elixir-format
 msgid "Not this invoice"
 msgstr ""
@@ -23853,6 +23879,11 @@ msgstr ""
 msgid "Unlink salary"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Unlinked. The transaction waits for its invoice again."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/filter_bar.ex
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
@@ -24919,6 +24950,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "What Firmowid can do"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgid "What agrees: %{list}"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/views/index.html.heex
@@ -26505,6 +26541,12 @@ msgstr ""
 msgid "also saved to the counterparty"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgctxt "what agrees"
+msgid "amount"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "an AI assistant in the application,"
@@ -26858,6 +26900,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "cost invoices"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgctxt "what agrees"
+msgid "counterparty"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -27645,6 +27693,12 @@ msgstr ""
 #: lib/firmowid_web/timetracker/components/overlap.ex
 #, elixir-autogen, elixir-format
 msgid "now (ongoing)"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/match_cell.ex
+#, elixir-autogen, elixir-format
+msgctxt "what agrees"
+msgid "number in the title"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex

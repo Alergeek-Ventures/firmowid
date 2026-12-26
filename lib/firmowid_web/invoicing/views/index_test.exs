@@ -274,6 +274,70 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     end
   end
 
+  test "a matched transaction tells its invoice and why, and can be unlinked and linked back", %{
+    conn: conn
+  } do
+    user = admin_fixture()
+    scope = scope_for(user)
+
+    invoice =
+      Ash.Seed.seed!(CostInvoice, %{
+        seller: "Acme Sp. z o.o.",
+        seller_display_name: "Acme",
+        invoice_identifier: "FV 12/01/2026",
+        sale_date: ~D[2026-01-10],
+        issue_date: ~D[2026-01-10],
+        due_date: ~D[2026-01-24],
+        amount: Money.new!("EUR", "-50.00"),
+        organization_id: user.member.organization_id
+      })
+
+    transaction = transaction_fixture!(user, "ACME SP. Z O.O.", ~D[2026-01-10], "FV 12/1/2026")
+
+    Invoicing.connect_cost_invoice_transactions_auto_match!(
+      invoice,
+      [transaction.id],
+      0.9999,
+      scope
+    )
+
+    {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=transakcje")
+    render_async(view)
+
+    cell = "#match-#{transaction.id}"
+    refute has_element?(view, "#{cell}-popover")
+    view |> element("#{cell}-trigger") |> render_click()
+    assert has_element?(view, "#{cell}-popover", "Firmowid połączył sam z fakturą")
+    assert has_element?(view, "#{cell}-popover a", "FV 12/01/2026")
+    assert has_element?(view, "#{cell}-popover", "numer w tytule, kontrahent, kwota")
+
+    linked = fn ->
+      Enum.map(
+        Finances.get_transaction!(transaction.id, load: [:cost_invoices], scope: scope).cost_invoices,
+        & &1.id
+      )
+    end
+
+    view |> element("#{cell}-popover button", "To nie ta faktura") |> render_click()
+    render_async(view)
+    assert linked.() == []
+    refute has_element?(view, cell)
+
+    # The second click comes when the transaction is linked again, and changes nothing.
+    for _click <- 1..2 do
+      render_click(view, "relink-match", %{
+        "id" => transaction.id,
+        "cost" => [invoice.id],
+        "sales" => []
+      })
+
+      render_async(view)
+    end
+
+    assert linked.() == [invoice.id]
+    assert has_element?(view, cell)
+  end
+
   describe "skip invoicing from list" do
     test "updates a transaction status immediately when skipping and restoring", %{conn: conn} do
       user = admin_fixture()

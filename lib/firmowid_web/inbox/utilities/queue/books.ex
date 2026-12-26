@@ -16,11 +16,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.Agreement
   alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SellerAccount
-  alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias Firmowid.LocalDate
   alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
@@ -379,32 +379,13 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       due_on: invoice.effective_due_date,
       href: invoice_show_path(invoice),
       lines: invoice |> invoice_lines() |> Enum.take(@sheet_lines),
-      matching: if(transaction, do: matching(invoice, transaction), else: [])
+      matching: if(transaction, do: Agreement.parts(invoice, transaction), else: [])
     }
-  end
-
-  defp matching(invoice, transaction) do
-    number = letters_and_digits(invoice_number(invoice))
-    title = letters_and_digits(transaction.remittance_information_unstructured || "")
-    party = CounterpartyDetection.normalize_name(counterparty_name(invoice))
-
-    other_side =
-      CounterpartyDetection.normalize_name(
-        if(side(invoice) == :sales, do: transaction.debtor_name, else: transaction.creditor_name)
-      )
-
-    Enum.filter([:number, :party, :total], fn
-      :number -> number != "" and String.contains?(title, number)
-      :party -> party != nil and other_side != nil and String.contains?(other_side, party)
-      :total -> Money.equal?(Money.abs(invoice_amount(invoice)), Money.abs(transaction.amount))
-    end)
   end
 
   defp invoice_lines(%CostInvoice{items_list: items}), do: for(%{"name" => name} <- items, is_binary(name), do: name)
 
   defp invoice_lines(%SalesInvoice{sales_invoice_items: items}), do: Enum.map(items, & &1.name)
-
-  defp letters_and_digits(text), do: text |> String.downcase() |> String.replace(~r/[^\p{L}\p{N}]/u, "")
 
   defp side(%CostInvoice{}), do: :cost
   defp side(%SalesInvoice{}), do: :sales
