@@ -104,8 +104,12 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
       seed.(%{
         full_name: "ACME sp. z o.o.",
         tax_id: "5261040828",
-        normalized_tax_id: "5261040828"
+        normalized_tax_id: "5261040828",
+        is_different_mail_address: nil
       })
+
+    {:ok, edited_meanwhile, _html} =
+      live(conn, ~p"/zarzadzanie/kontrahenci/#{duplicate.id}/edycja")
 
     unused = seed.(%{full_name: "Beta S.A."})
 
@@ -131,6 +135,9 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     {:ok, old, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{duplicate.id}")
     assert has_element?(old, "a[href^='/zarzadzanie/kontrahenci/#{kept.id}']", "Acme Sp. z o.o.")
     refute has_element?(old, "button[phx-click='unarchive_counterparty']")
+
+    edited_meanwhile |> form("#counterparty-form") |> render_submit()
+    assert_redirect(edited_meanwhile, ~p"/zarzadzanie/kontrahenci/#{duplicate.id}")
 
     {:ok, card, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{unused.id}")
 

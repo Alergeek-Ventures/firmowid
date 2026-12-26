@@ -145,7 +145,7 @@ defmodule Firmowid.Analysis.Services.CounterpartyCategories do
   @spec merge(Ash.UUID.t(), Ash.UUID.t(), Scope.t()) :: :ok | {:error, term()}
   def merge(kept_id, duplicate_id, scope) do
     rules = CounterpartyCategory.list!(scope: scope)
-    groups = review_groups(scope)
+    groups = if rules == [], do: [], else: review_groups(scope)
 
     each([:income, :expenses], fn side ->
       kept_names = invoice_names(side, kept_id, scope)
