@@ -36,6 +36,16 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           lines: [String.t()],
           matching: [:number | :party | :total]
         }
+  @typedoc "The pair a confirmation connects (`Firmowid.Invoicing.PaymentProposals`)."
+  @type match :: %{
+          invoice_id: String.t(),
+          invoice_amount: Money.t(),
+          transaction_id: String.t(),
+          transfer_amount: Money.t(),
+          transfer_party: String.t() | nil,
+          transfer_title: String.t() | nil,
+          booked_on: Date.t()
+        }
   @type t :: %{
           optional(:decisions) => [decision()],
           optional(:date_range) => String.t(),
@@ -49,6 +59,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:bank) => struct(),
           optional(:facts) => [fact()],
           optional(:invoice) => invoice(),
+          optional(:match) => match(),
           optional(:note) => String.t() | nil,
           optional(:account_warning) => %{change: SellerAccount.change(), read_from_document?: boolean()} | nil,
           optional(:invoice_for) => transaction_id :: String.t(),

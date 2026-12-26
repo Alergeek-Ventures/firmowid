@@ -117,7 +117,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         :for={candidate <- @pick.candidates}
         type="button"
         variant="unstyled"
-        class="group -mx-2 grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] items-baseline gap-x-3 rounded-none p-2 text-start text-sm font-normal whitespace-normal select-none [grid-template-areas:'r_c_y_a'] first:rounded-t-md last:rounded-b-md active:enabled:bg-grey-100 disabled:cursor-default disabled:opacity-100 @max-[37.5rem]:grid-cols-[1.25rem_minmax(0,1fr)_auto] @max-[37.5rem]:gap-y-0.5 @max-[37.5rem]:[grid-template-areas:'r_c_a''r_y_y'] pointer-fine:enabled:hover:bg-grey-50 phx-click-loading:bg-grey-100"
+        class="group -mx-2 grid cursor-pointer grid-cols-[1.25rem_minmax(0,1fr)_fit-content(50%)_auto] items-baseline gap-x-3 rounded-none p-2 text-start text-sm font-normal whitespace-normal select-none [grid-template-areas:'r_c_y_a'] first:rounded-t-md last:rounded-b-md active:enabled:bg-grey-100 disabled:cursor-default disabled:opacity-100 @max-[37.5rem]:grid-cols-[1.25rem_minmax(0,1fr)_auto] @max-[37.5rem]:gap-y-0.5 @max-[37.5rem]:[grid-template-areas:'r_c_a''r_y_y'] pointer-fine:enabled:hover:bg-grey-50 phx-click-loading:bg-grey-100"
         phx-click="pick"
         phx-value-choice={candidate.choice}
         phx-value-conversation-id={@conversation_id}
@@ -132,7 +132,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
           <span class="role-card-title-dense">{candidate.counterparty}</span>
           <span aria-hidden="true"> · </span>{candidate.title}
         </span>
-        <span class="text-xs role-secondary [grid-area:y] @min-[37.5rem]:text-nowrap [&_em]:text-rust-700 [&_em]:not-italic">
+        <span class="text-xs role-secondary [grid-area:y] [&_em]:text-rust-700 [&_em]:not-italic">
           {candidate.evidence}
         </span>
         <span

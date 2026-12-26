@@ -9,7 +9,7 @@ defmodule FirmowidMcp.BankData do
   alias FirmowidWeb.Settings.Utilities.Navigation, as: SettingsNavigation
 
   @payment_tools ~w(list_transactions suggest_sales_invoice_transactions suggest_cost_invoice_transactions
-                    list_inbox_overdue_costs list_missing_invoices)
+                    list_payment_proposals list_inbox_overdue_costs list_missing_invoices)
   @invoice_tools ~w(list_sales_invoices list_cost_invoices)
 
   @doc """

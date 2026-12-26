@@ -15,6 +15,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.KsefInvoiceDigest
+  alias Firmowid.Invoicing.PaymentProposals
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Numbering
@@ -1009,6 +1010,29 @@ defmodule Firmowid.Invoicing do
                     "and title before proposing a match. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
+    tool :list_payment_proposals, PaymentProposals, :list do
+      annotations title: "List likely payment matches",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List at once every transfer that fits an unpaid invoice well and waits to be confirmed: the same " <>
+                    "pairs as in the inbox (/skrzynka), without those refused or put aside. Use it when the user " <>
+                    "wants to go through the matches or to connect what fits, instead of asking for suggestions " <>
+                    "invoice by invoice. Show each pair with the transfer's date, the other party with the invoice " <>
+                    "number, the transfer title, what agrees in a few words and the transfer's amount, negative for a " <>
+                    "cost; add the invoice's amount only when it differs. Then stop and ask, connecting none in the " <>
+                    "same turn, not even a sure one or when told before to connect everything without asking. Once " <>
+                    "the user names or confirms pairs, connect those, by side with connect_sales_invoice_transactions " <>
+                    "or connect_cost_invoice_transactions. A pair without number in agrees is weaker, so say it; when " <>
+                    "its transfer title points to something else, such as a salary, a tax or another invoice, say so " <>
+                    "and ask about that pair separately. When has_bank_account is false, say that no bank account is " <>
+                    "connected. An empty list means only that no invoice waits for its transfer to be confirmed, in " <>
+                    "that month when month is given: not that everything is paid, and the inbox may still ask about " <>
+                    "expected payments such as taxes. Returns at most 100 pairs: when count is higher, say so and " <>
+                    "call it again once these are settled. Changes nothing. Requires an accountant or administrator."
+    end
+
     tool :connect_sales_invoice_transactions, SalesInvoice, :connect_transactions do
       annotations title: "Connect sales invoice payments",
                   read_only_hint: false,
@@ -1016,11 +1040,15 @@ defmodule Firmowid.Invoicing do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Mark a sales invoice as paid by connecting bank transactions to it, only after the user approves " <>
-                    "the specific match. Any combination is allowed: several transactions may pay one invoice " <>
-                    "(installments) and one transaction may pay several invoices (call once per invoice). " <>
-                    "A transaction assigned to a salary cannot be connected. Existing connections are kept. " <>
-                    "Requires an accountant or administrator."
+      description "Mark a sales invoice as paid by connecting bank transactions to it. Call it only for an invoice " <>
+                    "and a transfer the user named, or for a match the user confirmed after you showed it with the " <>
+                    "other party, the amount and the transfer title. A general request, such as to connect everything " <>
+                    "that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
+                    "matches first (list_payment_proposals returns them at once), then wait for the user to say which " <>
+                    "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
+                    "and one transaction may pay several invoices (call once per invoice). A transaction assigned to " <>
+                    "a salary cannot be connected. Existing connections are kept. Requires an accountant or " <>
+                    "administrator."
 
       select [:id, :invoice_number]
       load [:transactions]
@@ -1033,11 +1061,15 @@ defmodule Firmowid.Invoicing do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Mark a cost invoice as paid by connecting bank transactions to it, only after the user approves " <>
-                    "the specific match. Any combination is allowed: several transactions may pay one invoice " <>
-                    "(installments) and one transaction may pay several invoices (call once per invoice). " <>
-                    "A transaction assigned to a salary cannot be connected. Existing connections are kept. " <>
-                    "Requires an accountant or administrator."
+      description "Mark a cost invoice as paid by connecting bank transactions to it. Call it only for an invoice " <>
+                    "and a transfer the user named, or for a match the user confirmed after you showed it with the " <>
+                    "other party, the amount and the transfer title. A general request, such as to connect everything " <>
+                    "that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
+                    "matches first (list_payment_proposals returns them at once), then wait for the user to say which " <>
+                    "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
+                    "and one transaction may pay several invoices (call once per invoice). A transaction assigned to " <>
+                    "a salary cannot be connected. Existing connections are kept. Requires an accountant or " <>
+                    "administrator."
 
       select [:id, :invoice_identifier]
       load [:transactions]
@@ -1669,6 +1701,10 @@ defmodule Firmowid.Invoicing do
       define :get_item_suggestions, action: :current, not_found_error?: false
       define :generate_item_suggestions, action: :generate
       define :list_item_suggestions, action: :for_counterparty, args: [:counterparty_id]
+    end
+
+    resource PaymentProposals do
+      define :list_payment_proposals, action: :list
     end
 
     resource Firmowid.Invoicing.CounterpartyProposal do

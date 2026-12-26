@@ -347,6 +347,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       person: counterparty_name(invoice),
       facts: transfer_facts(transaction, side),
       invoice: invoice_sheet(invoice, transaction),
+      match: %{
+        invoice_id: invoice.id,
+        invoice_amount: Money.abs(invoice_amount(invoice)),
+        transaction_id: transaction.id,
+        transfer_amount: Money.abs(transaction.amount),
+        transfer_party: if(side == :sales, do: transaction.debtor_name, else: transaction.creditor_name),
+        transfer_title: transaction.remittance_information_unstructured,
+        booked_on: transaction.booking_date
+      },
       not_this: gettext("Not this invoice"),
       decisions: [
         %{

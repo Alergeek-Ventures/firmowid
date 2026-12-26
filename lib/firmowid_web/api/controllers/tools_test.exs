@@ -314,6 +314,40 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
              conn |> call(:list_missing_invoices, %{}) |> json_response(200)
   end
 
+  test "a company key lists the payments to confirm", %{
+    conn: conn,
+    organization_id: organization_id
+  } do
+    account = FinancesFixtures.bank_account_fixture_for_organization!(organization_id)
+    day = Date.shift(LocalDate.today(), month: -2)
+    shared = %{organization_id: organization_id, amount: Money.new!(:PLN, "-1230.00")}
+
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(shared, %{
+        invoice_identifier: "FV/7/2026",
+        issue_date: day,
+        due_date: day,
+        seller: "Drukarnia Wzór",
+        seller_display_name: "Drukarnia Wzór"
+      })
+    )
+
+    Ash.Seed.seed!(
+      Transaction,
+      Map.merge(shared, %{
+        bank_account_id: account.id,
+        creditor_name: "Drukarnia Wzór",
+        remittance_information_unstructured: "FV/7/2026",
+        booking_date: day,
+        value_date: day
+      })
+    )
+
+    assert %{"count" => 1, "proposals" => [%{"invoice_number" => "FV/7/2026"}]} =
+             conn |> call(:list_payment_proposals, %{}) |> json_response(200)
+  end
+
   test "a company key has its role's permissions", %{conn: conn, admin: admin} do
     %{"id" => id} = conn |> issue(paid_order()) |> json_response(200)
 

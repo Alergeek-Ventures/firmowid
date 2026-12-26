@@ -958,6 +958,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp tool_label("calculate_late_payment_interest"), do: gettext("Calculate interest for late payment")
 
+  defp tool_label("list_payment_proposals"), do: gettext("Check payments that match invoices")
   defp tool_label("connect_sales_invoice_transactions"), do: gettext("Link invoice payments")
   defp tool_label("connect_cost_invoice_transactions"), do: gettext("Link invoice payments")
 

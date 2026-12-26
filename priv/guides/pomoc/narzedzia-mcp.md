@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "75 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "76 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 75 narzędzi: 40 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 76 narzędzi: 41 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -63,7 +63,7 @@ Przez MCP nie ma narzędzi do akceptowania wniosków ani do przeglądania godzin
 
 Sprawy zespołu, ustawień i połączeń widzi w nim tylko administrator, tak jak w Skrzynce.
 
-## Faktury, pro formy i kontrahenci (34)
+## Faktury, pro formy i kontrahenci (35)
 
 | Narzędzie                               | Typ             | Co robi                                                                                                                                                         | Rola         |
 | --------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -76,6 +76,7 @@ Sprawy zespołu, ustawień i połączeń widzi w nim tylko administrator, tak ja
 | `list_counterparties`                   | odczyt          | wyszukuje kontrahentów, aktywnych albo zarchiwizowanych                                                                                                         | fakturowanie |
 | `suggest_sales_invoice_transactions`    | odczyt          | układa ranking przelewów, które mogły opłacić fakturę sprzedażową                                                                                               | fakturowanie |
 | `suggest_cost_invoice_transactions`     | odczyt          | to samo dla faktury kosztowej                                                                                                                                   | fakturowanie |
+| `list_payment_proposals`                | odczyt          | pokazuje naraz wszystkie pary faktura i przelew, które Skrzynka prosi potwierdzić, z tym, co się zgadza: numer, nazwa, kwota; niczego nie łączy                 | księgowość   |
 | `prepare_transfers`                     | odczyt          | układa tytuły przelewów za faktury z numerem KSeF, najwyżej 10 naraz, sprawdza ten numer i status VAT sprzedawcy; nie sprawdza numeru konta i niczego nie płaci | pracownik    |
 | `preview_sales_invoice`                 | odczyt + widżet | sprawdza dane faktury i otwiera podgląd z potwierdzeniem; służy też do wystawienia zapisanego szkicu                                                            | księgowość   |
 | `preview_sales_invoice_correction`      | odczyt + widżet | pokazuje korektę z wartościami przed i po, wymaga potwierdzenia                                                                                                 | księgowość   |
@@ -179,12 +180,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                                                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`), tytuły przelewów (`prepare_transfers`) oraz zgłoszenie problemu (`send_feedback`)                  |
-| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                                                                                     |
-| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, lista brakujących faktur, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, poprawianie spodziewanych płatności, przywracanie przelewów, przypisania w Analizie |
-| admin        | dodatkowo cztery narzędzia podatków, cztery narzędzia wynagrodzeń i dwa narzędzia synchronizacji banków                                                                                                                                                                                    |
+| Rola         | Zakres                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`), tytuły przelewów (`prepare_transfers`) oraz zgłoszenie problemu (`send_feedback`)                                                            |
+| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                                                                                                                               |
+| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, pary faktur i przelewów do potwierdzenia, lista brakujących faktur, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, poprawianie spodziewanych płatności, przywracanie przelewów, przypisania w Analizie |
+| admin        | dodatkowo cztery narzędzia podatków, cztery narzędzia wynagrodzeń i dwa narzędzia synchronizacji banków                                                                                                                                                                                                                              |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 
