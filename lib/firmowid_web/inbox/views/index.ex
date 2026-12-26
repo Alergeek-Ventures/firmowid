@@ -411,6 +411,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     refresh_queue(socket)
   end
 
+  # From the toast after a skipped invoice, whose policies say who may restore it.
+  def handle_event("undo_item", %{"decision" => decision, "record_id" => id}, socket) do
+    Decisions.undo(decision, id, socket.assigns.ash_scope)
+
+    refresh_queue(socket)
+  end
+
   # From a toast: puts the item back where it was, aside until a day (`days`)
   # or in the queue.
   def handle_event("undo_item", %{"id" => id} = params, socket) do
@@ -448,6 +455,10 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
           {:settled, message} ->
             LiveToast.send_toast(:info, message)
+            refresh_queue(socket)
+
+          {:skipped, message} ->
+            undo_toast(message, %{decision: action, record_id: decision.record_id})
             refresh_queue(socket)
 
           {:error, _error} ->

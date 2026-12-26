@@ -123,6 +123,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
             context: nil,
             person: counterparty_name(invoice),
             invoice: invoice_sheet(invoice, nil),
+            decisions: [skip_decision(invoice)],
             action: gettext("Check"),
             href: invoice_show_path(invoice)
           }
@@ -238,7 +239,18 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
           },
       note: payable_note(invoice, account_change),
       invoice: invoice_sheet(invoice, nil),
+      decisions: [skip_decision(invoice)],
       action: gettext("Pay")
+    }
+  end
+
+  # For an invoice settled outside the connected accounts, as on its page.
+  defp skip_decision(invoice) do
+    %{
+      action: if(side(invoice) == :sales, do: :skip_sales_invoice, else: :skip_cost_invoice),
+      record_id: invoice.id,
+      label: gettext("Skip"),
+      primary?: false
     }
   end
 

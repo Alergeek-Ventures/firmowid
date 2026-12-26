@@ -10,6 +10,9 @@ defmodule Firmowid.Seeds.MonthM0 do
 
   Regular supplier without an invoice this month: Acme, six monthly invoices before it.
 
+  Unpaid three days past their due dates, without a transfer, for the inbox: a cost invoice from
+    Drukarnia Kolorowa and a sales invoice (07/) for Północny Kod.
+
   KSeF showcase invoices for Północny Kod (2 states):
     01/ — plain invoice, no KSeF
     02/ — confirmed draft (locked), not submitted to KSeF
@@ -51,6 +54,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_matched_ghostpet(bytecraft, banks, projects, cps, prefix)
     seed_unmatched_cost_invoice(bytecraft, prefix)
     seed_late_supplier(bytecraft)
+    seed_unpaid_invoices(bytecraft, cps, prefix)
     seed_ksef_scenarios(bytecraft, cps, prefix)
     seed_s08_current_month_invoice(bytecraft, prefix)
     seed_counterparty_suggestion_invoices(bytecraft, cps)
@@ -505,6 +509,50 @@ defmodule Firmowid.Seeds.MonthM0 do
     )
 
     cps
+  end
+
+  # — Unpaid invoices whose due dates have just passed —
+  # Counted from today, so the inbox shows them on whichever day the database is seeded.
+  defp seed_unpaid_invoices(bytecraft, cps, prefix) do
+    due_date = Date.add(Helpers.today(), -3)
+    issue_date = Date.add(due_date, -14)
+
+    Helpers.get_or_create_cost_invoice("DK/#{prefix}", bytecraft.id, %{
+      seller: "Drukarnia Kolorowa Sp. z o.o.",
+      seller_display_name: "Drukarnia Kolorowa",
+      seller_address: "ul. Przykładowa 5, 00-001 Warszawa",
+      account_number: "PL61109010140000071219812874",
+      sale_date: issue_date,
+      issue_date: issue_date,
+      due_date: due_date,
+      amount: Helpers.money!("PLN", -246.00),
+      vat_amount: Helpers.vat_from_gross(246.00),
+      description: "Wizytówki",
+      payment_method: :bank_transfer,
+      skip_invoicing: false
+    })
+
+    Helpers.get_or_create_sales_invoice(
+      "BC/07/#{prefix}",
+      bytecraft.id,
+      Map.merge(@ksef_buyer, %{
+        "invoice_type" => "poland",
+        "issue_date" => issue_date,
+        "sale_date" => issue_date,
+        "due_date" => due_date,
+        "currency" => "PLN",
+        "counterparty_id" => cps.polnocny_kod.id,
+        "sales_invoice_items" => [
+          %{
+            "name" => "Warsztat z dostępności cyfrowej",
+            "quantity" => 1,
+            "unit" => "szt.",
+            "unit_price" => 700.00,
+            "vat_rate" => "23"
+          }
+        ]
+      })
+    )
   end
 
   # Builds a scope for Ash calls in seeds. Uses bytecraft.id as tenant and a
