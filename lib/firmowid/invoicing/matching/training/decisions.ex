@@ -6,7 +6,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   An invoice linked to one transaction, which pays nothing else, was paid by it and by none of the
   other transactions it could have been linked to. Those are the pending ones of the moment it was
   linked: automatic matching sees no others, and an easier or a harder choice would teach the model
-  something else. A pair a person refused (`Refusals`) is not a match either.
+  something else. The transfers of salaries are there however early somebody assigned them, as they
+  must never be linked to an invoice. A pair a person refused (`Refusals`) is not a match either.
 
   The payment was not for the other invoices that waited for one like it. Matching meets those pairs
   when a payment comes before its invoice, so they judge a model and its threshold too. They are
@@ -35,10 +36,13 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   @enforce_keys [:organization_id, :invoice_id, :issued_on, :kind, :pairs]
   defstruct [:organization_id, :invoice_id, :issued_on, :kind, :pairs, wrong_pairs: []]
 
+  @type kind :: :card | :cost | :sales
+
   @typedoc "`contradicted?` tells that `Certainty` links the pair at no score."
   @type pair :: %{
           invoice_id: Ash.UUID.t(),
           transaction_id: Ash.UUID.t(),
+          kind: kind(),
           features: %ParametrizedResult{},
           match?: boolean(),
           contradicted?: boolean()
@@ -49,7 +53,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
           organization_id: Ash.UUID.t(),
           invoice_id: Ash.UUID.t(),
           issued_on: Date.t(),
-          kind: :card | :cost | :sales,
+          kind: kind(),
           pairs: [pair()],
           wrong_pairs: [pair()]
         }
@@ -57,6 +61,16 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   @doc "Whether the decision tells which transaction paid the invoice, not only which did not."
   @spec paid?(t()) :: boolean()
   def paid?(%__MODULE__{pairs: pairs}), do: Enum.any?(pairs, & &1.match?)
+
+  @doc "The decisions about the invoices of one kind, those that only have wrong pairs of it among them."
+  @spec of_kind([t()], kind()) :: [t()]
+  def of_kind(decisions, kind) do
+    for decision <- decisions,
+        pairs = if(decision.kind == kind, do: decision.pairs, else: []),
+        wrong_pairs = Enum.filter(decision.wrong_pairs, &(&1.kind == kind)),
+        pairs != [] or wrong_pairs != [],
+        do: %{decision | kind: kind, pairs: pairs, wrong_pairs: wrong_pairs}
+  end
 
   @doc "Reads the decisions of one organization."
   @spec load(Ash.UUID.t()) :: [t()]
@@ -140,6 +154,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
     %{
       invoice_id: invoice.id,
       transaction_id: transaction.id,
+      kind: kind(invoice),
       features: ParametrizedResult.generate_parametrized_result(invoice, transaction),
       match?: match?,
       contradicted?: Certainty.contradicted?(invoice, transaction)

@@ -78,7 +78,8 @@ defmodule Mix.Tasks.Matching.Train do
     Checked on: #{count(training.checked)}
 
     Held-out decisions, right/wrong. "Proposed" reaches the inbox, "linked" asks nobody.
-    "Unsafe" counts the wrong pairs above the automatic threshold: linked when the right one was not there yet.
+    "Unsafe" counts the wrong pairs above the automatic threshold: linked when the right one is not there
+    yet. A trained model has none, as its threshold is set above them.
     "Worst wrong" is the highest score of a wrong pair, to compare with the threshold.
 
     #{Enum.map_join(training.evaluations, "\n", &evaluation/1)}#{in_use_note(training.evaluations)}#{unseen_note(training.evaluations)}
@@ -88,6 +89,10 @@ defmodule Mix.Tasks.Matching.Train do
     #{weights(training.model)}
 
     Automatic threshold: #{training.threshold}, in use #{RegressionPredictor.auto_match_threshold()}#{lower_note(training.threshold)}
+
+    Unsafe pairs of the model in use:
+
+    #{Enum.map_join(training.unsafe, "\n", &worst(&1, training.checked))}
 
     Wrong pairs with the highest held-out scores (check that a person would call them wrong too):
 
@@ -117,7 +122,12 @@ defmodule Mix.Tasks.Matching.Train do
   end
 
   defp count(decisions) do
-    pairs = decisions |> Enum.map(&length(&1.pairs ++ &1.wrong_pairs)) |> Enum.sum()
+    pairs =
+      decisions
+      |> Enum.flat_map(&(&1.pairs ++ &1.wrong_pairs))
+      |> Enum.uniq_by(&{&1.invoice_id, &1.transaction_id})
+      |> length()
+
     organizations = decisions |> Enum.uniq_by(& &1.organization_id) |> length()
 
     "#{organizations} organizations, #{length(decisions)} invoices, #{pairs} pairs"
@@ -154,7 +164,7 @@ defmodule Mix.Tasks.Matching.Train do
   end
 
   defp worst({score, decision, pair}, checked) do
-    "#{score |> Float.round(6) |> to_string() |> String.pad_trailing(9)} #{decision.kind} " <>
+    "#{score |> Float.round(6) |> to_string() |> String.pad_trailing(9)} #{pair.kind} " <>
       "invoice #{pair.invoice_id} transaction #{pair.transaction_id}" <>
       if(decision in checked, do: " (checked)", else: "")
   end

@@ -33,7 +33,8 @@ defmodule Firmowid.Invoicing.Matching.Training do
           model: LogisticRegression.t(),
           threshold: float(),
           evaluations: [evaluation()],
-          worst: [{float(), Decisions.t(), map()}]
+          worst: [{float(), Decisions.t(), map()}],
+          unsafe: [{float(), Decisions.t(), map()}]
         }
 
   @doc """
@@ -80,7 +81,7 @@ defmodule Firmowid.Invoicing.Matching.Training do
       for {model, by, {[_ | _] = decisions, score}, automatic} <- models,
           kind <- [:all, :card, :cost, :sales] do
         thresholds = %{proposal: RecommendationThresholds.high_threshold(), automatic: automatic}
-        decisions = Enum.filter(decisions, &(kind in [:all, &1.kind]))
+        decisions = if kind == :all, do: decisions, else: Decisions.of_kind(decisions, kind)
 
         %{
           model: model,
@@ -96,7 +97,8 @@ defmodule Firmowid.Invoicing.Matching.Training do
       model: model,
       threshold: threshold,
       evaluations: evaluations,
-      worst: judged |> Evaluation.worst() |> Enum.take(10)
+      worst: judged |> Evaluation.worst() |> Enum.take(10),
+      unsafe: unsafe(models)
     }
   end
 
@@ -107,6 +109,17 @@ defmodule Firmowid.Invoicing.Matching.Training do
       do: raise("No invoice of organization #{organization_id} is linked to its payment in this database")
 
     decisions
+  end
+
+  # The wrong pairs the model in use would link when the right one is not there.
+  defp unsafe(models) do
+    judged = for {:in_use, _by, judged, _threshold} <- models, do: judged
+
+    judged
+    |> Evaluation.worst()
+    |> Enum.filter(fn {score, _decision, _pair} ->
+      RegressionPredictor.confident_match?(score)
+    end)
   end
 
   # The model in use cannot score pairs without a feature it weighs.

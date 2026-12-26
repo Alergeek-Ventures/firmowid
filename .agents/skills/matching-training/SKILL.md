@@ -78,16 +78,18 @@ command works; their weights are worthless.
    ```
 
    "By invoice" and "newest" (fitted to the older invoices, judged by the newest
-   fifth) tell how the model does in the companies it learned from. With two or more
-   that each have enough of both, "by organization" fits it to the others and judges it by the one left out: that is
+   fifth) tell how the model does in the companies it learned from. With two or more,
+   as long as the others still have both matches and wrong pairs, "by organization"
+   fits it to the others and judges it by the one left out: that is
    how it does in a company it has never seen.
 
 2. Open the listed wrong pairs in the copy. A pair that a person would call a match
    is a wrong label: find why `decisions.ex` produced it before you trust the
    report. A copy of the same invoice or transfer is one no model can tell apart.
-   "Unsafe" counts the wrong pairs above the threshold. They are linked whenever the
-   right pair is not there yet, although "linked" shows none: tell the owner what
-   they are, also for the model in use.
+   "Unsafe" pairs are wrong ones above the threshold of the model in use. They are
+   linked whenever the right pair is not there yet, although "linked" shows none:
+   tell the owner what they are. A trained model has none by construction, so compare
+   its "worst wrong" and the right pairs it links.
 3. For a new feature, compare the report with and without it. Keep the feature only
    when it helps by invoice, in the newest decisions and by organization, if the
    report has it, and ask why it would hold in any company. Before you remove or

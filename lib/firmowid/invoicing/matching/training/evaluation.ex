@@ -106,7 +106,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
     # Each pair once, at its highest score.
     wrong
     |> Enum.sort_by(&elem(&1, 0), :desc)
-    |> Enum.uniq_by(fn {_score, decision, pair} -> {pair.invoice_id, pair.transaction_id} end)
+    |> Enum.uniq_by(fn {_score, _decision, pair} -> {pair.invoice_id, pair.transaction_id} end)
   end
 
   @doc """
@@ -174,5 +174,6 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
     {Enum.count(chosen, & &1), Enum.count(chosen, &(not &1))}
   end
 
-  defp best(pairs), do: Enum.max_by(pairs, &elem(&1, 0), fn -> nil end)
+  # Of equal scores the wrong pair, as either could be taken.
+  defp best(pairs), do: Enum.max_by(pairs, fn {score, pair} -> {score, not pair.match?} end, fn -> nil end)
 end
