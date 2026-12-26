@@ -133,7 +133,7 @@ Nie wysyła niczego do klienta. Może przygotować treść wiadomości albo wezw
 
 ### Czy przypomnienie idzie przy fakturze dla osoby prywatnej?
 
-Tak, na tych samych warunkach: faktura ma numer KSeF, termin minął, brakuje przelewu i przy wystawianiu włączono wysyłkę e-mail. Przez ChatGPT i Claude taką fakturę widać na liście zaległości z nazwiskiem nabywcy, ale bez numeru PESEL, którego serwer MCP nie zwraca.
+Tak, na tych samych warunkach: faktura ma numer KSeF, termin minął, brakuje przelewu i przy wystawianiu włączono wysyłkę e-mail. Przez ChatGPT i Claude taką fakturę widać na liście zaległości z nazwiskiem nabywcy, ale bez numeru PESEL wpisanego w jego danych.
 
 ### Co z fakturą zapłaconą gotówką?
 
