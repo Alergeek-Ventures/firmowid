@@ -586,7 +586,7 @@ defmodule Firmowid.Analysis do
     end)
   end
 
-  # A standalone correction keeps its negative amount, so the review lowers income by it.
+  # A sales document that lowers income keeps its negative amount, so the review does too.
   defp entry_amount(amount, side) do
     if side == :income and Decimal.negative?(amount),
       do: Decimal.round(amount, 2),
@@ -968,11 +968,11 @@ defmodule Firmowid.Analysis do
     }
   end
 
-  # A standalone correction keeps its sign, so a negative one reduces revenue; every other sales
-  # document counts as a positive amount, as it always has. Each counts what it asks for after its
-  # settlement, so an advance and the invoice that deducts it count once.
+  # Each sales document counts what it asks for after its settlement, so an advance and the
+  # invoice that deducts it count once. All but those of `may_lower_income?/1` count as a
+  # positive amount, as they always have.
   defp get_amount_and_currency(%SalesInvoice{effective_amount_due: %Money{} = amount} = invoice) do
-    if SalesInvoice.standalone_correction?(invoice),
+    if may_lower_income?(invoice),
       do: {:ok, amount},
       else: {:ok, Money.abs(amount)}
   end
@@ -1008,13 +1008,19 @@ defmodule Firmowid.Analysis do
     end
   end
 
-  # A standalone correction belongs to income whatever its sign; a negative one then lowers it
-  # instead of raising expenses. Every other entity's side follows the sign of its amount.
+  # A document that may lower income belongs to it whatever its sign, so a negative one does not
+  # raise expenses. Every other entity's side follows the sign of its amount.
   defp category_side(%SalesInvoice{} = invoice) do
-    if SalesInvoice.standalone_correction?(invoice), do: :income
+    if may_lower_income?(invoice), do: :income
   end
 
   defp category_side(_entity), do: nil
+
+  # The sales documents that keep their sign: a negative standalone correction, and a settlement
+  # invoice whose advances exceed it, are money owed back to the buyer.
+  defp may_lower_income?(%SalesInvoice{ksef_invoice_kind: :settlement}), do: true
+
+  defp may_lower_income?(%SalesInvoice{} = invoice), do: SalesInvoice.standalone_correction?(invoice)
 
   defp analysis_relevant_invoice?(%{skip_invoicing: true}, _own_accounts), do: true
 
