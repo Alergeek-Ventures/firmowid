@@ -9,6 +9,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias Firmowid.Blobs
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.NeverInvoiced
   alias Firmowid.Payroll
   alias Firmowid.Payroll.Workers.EmployeeReminderWorker
   alias Firmowid.Timetracker
@@ -108,7 +110,17 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     with {:ok, %{} = transaction} <-
            Finances.get_transaction(id, scope: scope, not_found_error?: false),
          {:ok, _skipped} <- Finances.skip_transaction_for_matching(transaction, scope: scope) do
-      {:done, gettext("Transaction skipped.")}
+      # At once, so that the payee's other recent transfers leave the inbox with this one.
+      # TODO(design-review): provisional wording and place: the usual message after an answer;
+      # alternative: a card in the inbox that names the payee and offers to undo it.
+      if NeverInvoiced.answered?(transaction, InvoiceMatching.matcher_scope(scope.tenant)),
+        do:
+          {:done,
+           gettext(
+             "Transaction skipped. From now on Firmowid skips transfers to this recipient (%{name}) on its own.",
+             name: transaction.creditor_name
+           )},
+        else: {:done, gettext("Transaction skipped.")}
     else
       {:ok, nil} -> {:settled, gettext("Already settled.")}
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
