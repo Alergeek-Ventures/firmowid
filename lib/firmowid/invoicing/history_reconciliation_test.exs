@@ -82,6 +82,28 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     refute HistoryReconciliation.awaiting?(scope)
   end
 
+  test "neither links nor offers the model a transfer to another supplier's account" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    payment!(organization_id, bank_account_fixture!(admin), "-250.00", "FV 1/2026")
+
+    cost_invoice!(organization_id, "FV 9/2025", "-900.00", ~D[2026-01-02], %{
+      seller_nip: "5260250274",
+      account_number: "02114020040000300201355387",
+      skip_invoicing: true
+    })
+
+    invoice =
+      cost_invoice!(organization_id, "FV 1/2026", "-250.00", ~D[2026-03-02], %{
+        seller_nip: "1234563218"
+      })
+
+    # Without a stub, asking the model would fail.
+    assert HistoryReconciliation.reconcile(organization_id, 20) == :done
+    assert %{skip_invoicing: true, transactions: []} = cost_reload(invoice, scope)
+  end
+
   defp cost_invoice!(organization_id, number, amount, issue_date, attrs \\ %{}) do
     Ash.Seed.seed!(
       CostInvoice,

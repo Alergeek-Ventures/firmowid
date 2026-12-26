@@ -5,7 +5,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   the bank transaction that paid it or skipped, never left among the unpaid invoices. An invoice the
   company linked or skipped meanwhile keeps that.
 
-  The transactions the matching model scores for an invoice (`InvoiceMatching`) are its candidates.
+  The transactions the matching model scores for an invoice (`InvoiceMatching`) are its candidates,
+  except those a person refused and those that paid another seller (`Matching.OtherSellers`).
   A candidate the model is sure of is linked as automatic matching would link it. Otherwise a small
   language model reads the invoice and its candidates and links the one that pays it, or skips the
   invoice when none clearly does. An invoice without candidates, such as one from before the bank
@@ -17,6 +18,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.Certainty
+  alias Firmowid.Invoicing.Matching.OtherSellers
   alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
@@ -188,11 +190,13 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   defp score(invoice, transactions, scope) do
     refusals = Refusals.load([invoice], scope)
+    other_sellers = OtherSellers.load([invoice], scope)
 
     invoice
     |> InvoiceMatching.score_and_sort_transactions(transactions)
     |> Enum.reject(fn {transaction, _score} ->
-      Refusals.refused?(refusals, invoice, transaction)
+      Refusals.refused?(refusals, invoice, transaction) or
+        OtherSellers.paid?(other_sellers, invoice, transaction)
     end)
     |> Enum.take(@candidates)
   end
