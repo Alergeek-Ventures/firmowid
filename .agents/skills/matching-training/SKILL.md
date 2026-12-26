@@ -31,11 +31,24 @@ that stood and pairs people refused are the labels.
 
 ## The data
 
-Train only on the decisions of organizations whose data the owner allowed for
-training. Having access to a copy, also an anonymized one, is not that permission.
-Which organizations those are is private and never written in this repository: ask
-the owner or read the team's wiki, and name each with `--organization`, which has
-no default. The seeds only prove that the command works; their weights are worthless.
+Having access to data is not permission to use it. There are two permissions, and
+the owner gives both:
+
+- **To learn from** (`--learn-from`): the weights, the bias and any choice of a
+  feature made by looking at results.
+- **To check on** (`--check-on`): a company held out entirely, which tells how the
+  model does where it has not learned. The owner may also allow a check on an
+  anonymized copy; names and account numbers are replaced there, so the features
+  that compare them say less.
+
+A check can only stop a change or raise the threshold. Changing the features after
+a check and checking again is learning from it: do it once at most, and tell the
+owner that you did.
+
+Which organizations gave which permission is private and never written in this
+repository. The list is on the page "Dane do uczenia modelu dopasowań" of the
+team's wiki; without access to it, ask the owner. The seeds only prove that the
+command works; their weights are worthless.
 
 1. The copy holds the allowed organizations only, limited at the source. Delete
    anything else you find in it before you use it.
@@ -63,24 +76,23 @@ no default. The seeds only prove that the command works; their weights are worth
 1. Report first, without changing anything:
 
    ```bash
-   devenv shell -- mix matching.train --organization <id> --database-url <url of the copy>
+   devenv shell -- mix matching.train --learn-from <id> --check-on <id> --database-url <url of the copy>
    ```
 
    "By invoice" and "newest" (fitted to the older invoices, judged by the newest
-   fifth) tell how the model does in the companies it learned from. "By organization"
-   tells how it does in one it has never seen, and needs two organizations or more.
-   With one, nothing tells that: say so to the owner. The pull request says only
-   that behaviour in other companies is not measured, not how many were used.
+   fifth) tell how the model does in the companies it learned from, "checked" how it
+   does in one it has never seen. Without `--check-on` nothing tells that: say so to
+   the owner. The pull request never says which or how many companies were used.
 
 2. Open the listed wrong pairs in the copy. A pair that a person would call a match
    is a wrong label: find why `decisions.ex` produced it before you trust the
    report. The threshold is the higher of the one in use and the worst pair's score
    with a margin, so only one above the one in use comes from a pair.
 3. For a new feature, compare the report with and without it. Keep the feature only
-   when held-out decisions get better in every split of the report: one that helps
-   by invoice but not by organization has memorized the companies. With one
-   organization, also ask why it would hold in any company. Before you remove or
-   rename a feature, save the report: the model in use cannot score without it.
+   when it helps by invoice and in the newest decisions, and ask why it would hold
+   in any company. Decide that without `--check-on`; check once, at the end. Before
+   you remove or rename a feature, save the report: the model in use cannot score
+   without it.
 4. Write the weights with `--write`, then run the tests of
    `lib/firmowid/invoicing`. A test that fails shows a pair the model now decides
    differently: decide whether the test or the model is right.
@@ -88,7 +100,7 @@ no default. The seeds only prove that the command works; their weights are worth
 ## Before a weight changes
 
 - "linked" shows no wrong pair by construction: the threshold is set above the
-  worst one. What tells a good model is how many right pairs are still linked, and
+  worst one, those of the checked companies included. What tells a good model is how many right pairs are still linked, and
   a threshold above the one in use means that some wrong pair looks perfect: open it.
 - "best first", "proposed" and "linked" are not worse than those of the model in
   use, for each kind: `card`, `cost` and `sales`. The model in use may have learned

@@ -30,35 +30,37 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
         }
 
   @doc """
-  Scores of a model fitted to other decisions. Folds by `:invoice` tell how it does in the companies
-  it knows, by `:organization` in a company it has never seen; `:time` fits it to the older invoices
-  and judges it by the newest, as it will be used.
+  Scores of a model fitted to other decisions. Folds by `:invoice` judge every decision once;
+  `:time` fits the model to the older invoices and judges it by the newest, as it will be used.
   """
-  @spec held_out([Decisions.t()], [atom()], :invoice | :organization | :time) :: judged()
+  @spec held_out([Decisions.t()], [atom()], :invoice | :time) :: judged()
   def held_out(decisions, features, :time) do
-    # Within each organization, so that none is judged by a model that has not seen it.
+    # Within each organization, so that a model is judged by companies it knows.
     {older, newest} =
       decisions
       |> Enum.group_by(& &1.organization_id)
       |> Enum.map(fn {_organization_id, decisions} -> split_newest(decisions) end)
       |> Enum.unzip()
 
-    model = older |> Enum.concat() |> fit(features)
-
-    {Enum.concat(newest), fn _decision, pair -> LogisticRegression.probability(model, pair.features) end}
+    older |> Enum.concat() |> fit(features) |> judge(Enum.concat(newest))
   end
 
-  def held_out(decisions, features, by) do
+  def held_out(decisions, features, :invoice) do
     models =
-      for fold <- decisions |> Enum.map(&fold(&1, by)) |> Enum.uniq(), into: %{} do
-        {fold, decisions |> Enum.reject(&(fold(&1, by) == fold)) |> fit(features)}
+      for fold <- decisions |> Enum.map(&fold/1) |> Enum.uniq(), into: %{} do
+        {fold, decisions |> Enum.reject(&(fold(&1) == fold)) |> fit(features)}
       end
 
     {decisions,
      fn decision, pair ->
-       LogisticRegression.probability(models[fold(decision, by)], pair.features)
+       LogisticRegression.probability(models[fold(decision)], pair.features)
      end}
   end
+
+  @doc "Scores of a model for decisions that none of its own came from, such as another company's."
+  @spec judge(LogisticRegression.t(), [Decisions.t()]) :: judged()
+  def judge(model, decisions),
+    do: {decisions, fn _decision, pair -> LogisticRegression.probability(model, pair.features) end}
 
   defp split_newest(decisions) do
     decisions
@@ -67,8 +69,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   end
 
   # The hash keeps an invoice in its fold from one run to another.
-  defp fold(decision, :invoice), do: :erlang.phash2(decision.invoice_id, @folds)
-  defp fold(decision, :organization), do: decision.organization_id
+  defp fold(decision), do: :erlang.phash2(decision.invoice_id, @folds)
 
   @doc "Fits a model to the pairs of the decisions."
   @spec fit([Decisions.t()], [atom()]) :: LogisticRegression.t()

@@ -19,13 +19,14 @@ defmodule Firmowid.Invoicing.Matching.Training do
 
   @type evaluation :: %{
           model: :in_use | :trained,
-          held_out: :none | :invoice | :organization | :time,
+          judged_by: :learned | :invoice | :newest | :checked,
           kind: :all | :card | :cost | :sales,
           result: Evaluation.result()
         }
 
   @type t :: %{
-          decisions: [Decisions.t()],
+          learned: [Decisions.t()],
+          checked: [Decisions.t()],
           model: LogisticRegression.t(),
           threshold: float(),
           evaluations: [evaluation()],
@@ -33,74 +34,75 @@ defmodule Firmowid.Invoicing.Matching.Training do
         }
 
   @doc """
-  Trains a model on the decisions of the given organizations. Those of others that the database may
-  hold are not read.
+  Trains a model on the decisions of the organizations in `learn_from` and checks it on those of
+  `check_on`, which it never learns from. Other organizations the database may hold are not read.
   """
-  @spec run([Ash.UUID.t(), ...]) :: t()
-  def run([_ | _] = organization_ids) do
+  @spec run([Ash.UUID.t(), ...], [Ash.UUID.t()]) :: t()
+  def run([_ | _] = learn_from, check_on) do
     use_stored_rates()
 
-    decisions =
-      Enum.flat_map(organization_ids, fn id ->
-        decisions = Decisions.load(id)
-
-        if not Enum.any?(decisions, &Decisions.paid?/1),
-          do: raise("No invoice of organization #{id} is linked to its payment in this database")
-
-        decisions
-      end)
-
+    learned = Enum.flat_map(learn_from, &load/1)
+    checked = Enum.flat_map(check_on, &load/1)
     features = features()
+    model = Evaluation.fit(learned, features)
 
-    # Without a second organization nothing tells how the model does in one it has not seen.
-    splits =
-      if match?([_, _ | _], organization_ids),
-        do: [:invoice, :time, :organization],
-        else: [:invoice, :time]
+    trained = [
+      invoice: Evaluation.held_out(learned, features, :invoice),
+      newest: Evaluation.held_out(learned, features, :time),
+      checked: Evaluation.judge(model, checked)
+    ]
 
-    held_out = Enum.map(splits, &{&1, Evaluation.held_out(decisions, features, &1)})
-    judged = Enum.map(held_out, &elem(&1, 1))
+    judged = Keyword.values(trained)
     threshold = Evaluation.safe_threshold(judged, RegressionPredictor.auto_match_threshold())
+    {newest, _score} = trained[:newest]
 
     models =
-      in_use(decisions, held_out[:time], features) ++
-        for({split, judged} <- held_out, do: {:trained, split, judged, threshold})
+      in_use([learned: learned, newest: newest, checked: checked], features) ++
+        for({by, judged} <- trained, do: {:trained, by, judged, threshold})
 
     evaluations =
-      for {model, split, {decisions, score}, automatic} <- models,
+      for {model, by, {[_ | _] = decisions, score}, automatic} <- models,
           kind <- [:all, :card, :cost, :sales] do
         thresholds = %{proposal: RecommendationThresholds.high_threshold(), automatic: automatic}
         decisions = Enum.filter(decisions, &(kind in [:all, &1.kind]))
 
         %{
           model: model,
-          held_out: split,
+          judged_by: by,
           kind: kind,
           result: Evaluation.summary({decisions, score}, thresholds)
         }
       end
 
     %{
-      decisions: decisions,
-      model: Evaluation.fit(decisions, features),
+      learned: learned,
+      checked: checked,
+      model: model,
       threshold: threshold,
       evaluations: evaluations,
       worst: judged |> Evaluation.worst() |> Enum.take(10)
     }
   end
 
-  # On all decisions, and on the newest ones that the model fitted to the older is judged by. The
-  # model in use cannot score pairs without a feature it weighs.
-  defp in_use(decisions, {newest, _score}, features) do
-    score = fn _decision, pair -> RegressionPredictor.score(pair.features) end
-    threshold = RegressionPredictor.auto_match_threshold()
+  defp load(organization_id) do
+    decisions = Decisions.load(organization_id)
 
-    if RegressionPredictor.features() -- features == [],
-      do: [
-        {:in_use, :none, {decisions, score}, threshold},
-        {:in_use, :time, {newest, score}, threshold}
-      ],
-      else: []
+    if not Enum.any?(decisions, &Decisions.paid?/1),
+      do: raise("No invoice of organization #{organization_id} is linked to its payment in this database")
+
+    decisions
+  end
+
+  # The model in use cannot score pairs without a feature it weighs.
+  defp in_use(judged_by, features) do
+    if RegressionPredictor.features() -- features == [] do
+      score = fn _decision, pair -> RegressionPredictor.score(pair.features) end
+
+      for {by, decisions} <- judged_by,
+          do: {:in_use, by, {decisions, score}, RegressionPredictor.auto_match_threshold()}
+    else
+      []
+    end
   end
 
   @doc "The contents of `model.json`, which `RegressionPredictor` reads."
