@@ -98,6 +98,7 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
       is_paid_on_issue: false,
       payment_date: nil,
       is_correction: false,
+      is_corrected: false,
       effective_amount_due: invoice.amount_due,
       effective_due_date: invoice.due_date,
       effective_buyer_display_name_label: invoice.buyer_display_name_label,

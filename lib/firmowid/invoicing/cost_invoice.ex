@@ -71,6 +71,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.InboxCosts
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Signals
+  alias Firmowid.Invoicing.TransferTitle
   alias Firmowid.Invoicing.Validations
   alias Firmowid.Preparations.FilterByAmount
   alias Firmowid.Resource
@@ -1287,24 +1288,13 @@ defmodule Firmowid.Invoicing.CostInvoice do
     end
   end
 
-  @doc """
-  The title of a transfer that pays the invoice: its KSeF number, then the seller's number.
-
-  From 1 January 2027 art. 108g of the VAT Act requires the KSeF number in the title of transfers
-  between active VAT payers, and lets the payer add the seller's number:
-  https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/. A bank takes up to 140 characters.
-  """
+  @doc "The title of a transfer that pays the invoice (`Firmowid.Invoicing.TransferTitle`)."
   @spec transfer_title(%{
           :ksef_number => String.t() | nil,
           :invoice_identifier => String.t() | nil,
           optional(any()) => any()
         }) :: String.t()
-  def transfer_title(invoice) do
-    [invoice.ksef_number, invoice.invoice_identifier]
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.join(", ")
-    |> String.slice(0, 140)
-  end
+  def transfer_title(invoice), do: TransferTitle.build(invoice.ksef_number, invoice.invoice_identifier)
 
   @doc "Returns the authorized root invoice and all descendants, rejecting incomplete or cyclic families."
   @spec pdf_family(t(), keyword()) :: {:ok, [t()]} | {:error, term()}

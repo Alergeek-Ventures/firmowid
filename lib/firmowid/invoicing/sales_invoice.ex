@@ -86,6 +86,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.Calculations.TaxIdType
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Preparations.FilterByDateField
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
@@ -100,6 +101,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Invoicing.Signals
+  alias Firmowid.Invoicing.TransferTitle
   alias Firmowid.Invoicing.Types.InvoiceInput
   alias Firmowid.Invoicing.Validations
   alias Firmowid.Invoicing.VatExemption
@@ -180,6 +182,27 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   @doc "Matches a correction kind in guards, function heads and `case` clauses."
   defguard is_correction_kind(kind) when kind in @correction_kinds
+
+  @doc """
+  The title the buyer pays the invoice with. `:is_corrected` must be loaded.
+
+  A company with a Polish NIP gets the KSeF number in it (`Firmowid.Invoicing.TransferTitle`).
+  Whether both sides are active VAT payers counts on the day of payment, which nobody knows here,
+  and a payer without the duty may give the number too. A buyer registered for VAT in Poland has a
+  NIP, so consumers and buyers invoiced on a foreign tax ID get the invoice number alone.
+
+  The Ministry of Finance does not say which KSeF number pays a corrected invoice, so a correction
+  and an invoice that has one keep the invoice number alone.
+  """
+  @spec transfer_title(map()) :: String.t() | nil
+  def transfer_title(invoice) do
+    if correction?(invoice) or invoice.is_corrected or not polish_company?(invoice),
+      do: invoice.invoice_number,
+      else: TransferTitle.build(invoice.ksef_number, invoice.invoice_number)
+  end
+
+  defp polish_company?(invoice),
+    do: CountryCodes.tax_id_type(invoice.buyer_country, invoice.buyer_pesel, invoice.buyer_type) == :nip
 
   postgres do
     table "sales_invoices"
@@ -2399,13 +2422,16 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       description "The counterparty the invoice belongs to: the buyer of its state after corrections."
     end
 
+    calculate :is_corrected,
+              :boolean,
+              expr(exists(latest_correction, true) or exists(collective_correction_shares, true)) do
+      description "Has an issued correction, of its own or a collective one."
+    end
+
     # KSeF knows no cancellation: an invoice is cancelled by a correction to zero.
     calculate :is_cancelled,
               :boolean,
-              expr(
-                (exists(latest_correction, true) or exists(collective_correction_shares, true)) and
-                  effective_amount[:amount] == 0
-              ) do
+              expr(is_corrected and effective_amount[:amount] == 0) do
       description "Cancelled: its latest correction, or the collective corrections of it, bring its total to zero."
     end
 

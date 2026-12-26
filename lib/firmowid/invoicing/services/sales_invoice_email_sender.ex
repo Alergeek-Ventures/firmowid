@@ -49,7 +49,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
              :effective_amount_due,
              :effective_due_date,
              :is_paid_on_issue,
-             :is_correction
+             :is_correction,
+             :is_corrected
            ])
          ) do
       {:ok, nil} ->

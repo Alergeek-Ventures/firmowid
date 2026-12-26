@@ -189,6 +189,37 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     refute has_element?(view, "#bank-transfer-modal")
   end
 
+  test "a client pays with the KSeF number until the invoice is corrected", %{conn: conn} do
+    admin = admin_fixture()
+
+    invoice =
+      admin
+      |> sales_invoice_fixture!()
+      |> Ash.Seed.update!(%{ksef_number: "1234567890-20260101-0123456789AB-CD"})
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+
+    assert has_element?(
+             view,
+             "#transfer-title",
+             "1234567890-20260101-0123456789AB-CD, #{invoice.invoice_number}"
+           )
+
+    assert has_element?(view, "#transfer-title-note")
+
+    # The Ministry of Finance does not say which number pays a corrected invoice.
+    seed_correction!(admin, invoice, %{
+      invoice_number: "KOR/1",
+      ksef_number: "1234567890-20260102-0123456789AB-CD"
+    })
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+
+    assert view |> element("#transfer-title") |> render() =~ ~r/>\s*#{invoice.invoice_number}\s*</
+    refute has_element?(view, "#transfer-title-note")
+  end
+
   test "the documents of a corrected invoice unfold on the list, and each opens on its own", %{
     conn: conn
   } do
