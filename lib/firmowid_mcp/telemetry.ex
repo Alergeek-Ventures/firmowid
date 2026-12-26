@@ -43,10 +43,12 @@ defmodule FirmowidMcp.Telemetry do
 
   @doc """
   Builds the user ID and the properties of the `$mcp_tool_call` event for an AshAi
-  tool call event, or `nil` for a call of a tool the server does not have.
+  tool call event, or `nil` for a call without an account or of a tool the server does not have.
   """
   @spec tool_call(:stop | :exception, map(), map()) :: {String.t(), map()} | nil
   def tool_call(_outcome, _measurements, %{tool: nil}), do: nil
+  # A person without an account (`FirmowidMcp.Guest`), about whom nothing is reported.
+  def tool_call(_outcome, _measurements, %{actor: nil}), do: nil
 
   def tool_call(outcome, %{duration: duration}, %{tool_name: tool_name, actor: %{id: user_id}} = metadata) do
     meta = metadata.request_meta || %{}

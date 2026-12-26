@@ -23,6 +23,7 @@ defmodule Firmowid.Ksef do
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.CredentialMetadata
   alias Firmowid.Ksef.OfflineCertificate
+  alias Firmowid.Ksef.Outage
   alias Firmowid.Ksef.Services.ApiClient
   alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.Ksef.Workers.SessionWorker
@@ -40,6 +41,18 @@ defmodule Firmowid.Ksef do
                   open_world_hint: false
 
       description "Check KSeF connection status before invoice work. KSeF is connected only by an organization admin in the Firmowid web app, never through this tool or the conversation; if disconnected or expired, send the user to the KSeF settings there. Stored invoices remain readable while disconnected. A connected status does not guarantee current invoice data: data_freshness is unknown."
+    end
+
+    tool :get_ksef_outage_status, Outage, :status do
+      annotations title: "Check for a KSeF outage",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: true
+
+      description "Check what the Polish Ministry of Finance has announced about KSeF failures and maintenance, and the last day to send an invoice that is not in KSeF yet. " <>
+                    "Use it when sending to KSeF fails, or when the user asks whether KSeF is down or how much time is left. Pass the invoice's issue_date to get the deadline; never count it yourself. " <>
+                    "Answer in one or two sentences: what is announced and the last day to send, and say how sure it is as caution states. Never say that KSeF works, and mention a coming outage from announcements. " <>
+                    "When other_case is set, an outage began or ended on the issue date: give both days and what decides, as applies_if says. It does not read the user's invoices or connection."
     end
 
     tool :get_ksef_offline_certificate, OfflineCertificate, :get do
@@ -70,6 +83,10 @@ defmodule Firmowid.Ksef do
     end
 
     resource OfflineCertificate
+
+    resource Outage do
+      define :outage_status, action: :status, args: [{:optional, :issue_date}]
+    end
 
     resource CollectiveIdentifier do
       define :list_collective_identifiers, action: :read

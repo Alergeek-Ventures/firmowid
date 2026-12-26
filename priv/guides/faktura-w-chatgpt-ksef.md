@@ -89,7 +89,7 @@ Inne zmiany, np. zapisanie godzin pracy albo połączenie przelewu z fakturą, C
 
 W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse, faktury i prognozy, dzięki czemu dowiadujemy się rzeczy, których wcześniej nie widzieliśmy. Możemy też robić znacznie bardziej zaawansowane analizy.
 
-Plugin Firmowida ma 67 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
+Plugin Firmowida ma 68 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
 
 | Obszar          | Przykładowe polecenie                                                |
 | --------------- | -------------------------------------------------------------------- |

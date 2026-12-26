@@ -4489,6 +4489,11 @@ msgstr ""
 msgid "Check counterparties"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check for a KSeF outage"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Check for a typo, or enter the company details below."

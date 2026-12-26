@@ -265,6 +265,13 @@ defmodule FirmowidWeb.Core.Router do
       mcp_resources: [:issue_invoice, :issue_correction, :issue_pro_forma]
   end
 
+  # Tools for people without an account; the gate keeps them off in production.
+  scope "/mcp-bez-konta" do
+    pipe_through FirmowidMcp.Guest.Gate
+
+    forward "/", AshAi.Mcp.Router, FirmowidMcp.Guest.server_options()
+  end
+
   scope "/admin" do
     pipe_through [:browser, :require_authenticated_user_with_organization, :require_superuser]
 

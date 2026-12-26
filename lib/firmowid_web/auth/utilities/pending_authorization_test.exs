@@ -210,7 +210,8 @@ defmodule FirmowidWeb.Auth.Utilities.PendingAuthorizationTest do
     # Listing tools and resources renders the widget document from built assets, which tests
     # lack, so the allowlists the router serves are checked instead.
     assert Enum.filter(Firmowid.AiTools.mcp(), &(to_string(&1) =~ "ksef")) == [
-             :get_ksef_connection_status
+             :get_ksef_connection_status,
+             :get_ksef_outage_status
            ]
 
     refute Enum.any?(FirmowidMcp.Widgets.all(), &(&1.resource_uri() =~ "ksef"))

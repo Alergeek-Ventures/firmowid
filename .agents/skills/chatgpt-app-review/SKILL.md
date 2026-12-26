@@ -52,6 +52,20 @@ consent screen afterwards.
 the request in the session. `pending_authorization_test.exs` covers the setup
 and checks that the connected client gets no KSeF setup tool.
 
+## Tools without an account
+
+`FirmowidMcp.Guest` serves people who have no account, at `/mcp-bez-konta`. The
+`:guest_tools_enabled` setting keeps it off in production; turning it on is a
+decision of the owner, as is submitting it to OpenAI.
+
+- Keep it apart from `/mcp`, whose tools all need the sign-in.
+- A tool on its list runs without an actor. List only tools of public facts,
+  whose policy allows everyone; the same tool then serves `/mcp` and the in-app
+  assistant (`Firmowid.AiTools`).
+- Nothing the caller states is saved, logged or sent to analytics.
+- The privacy policy must first say what happens to what people without an
+  account type.
+
 ## Before resubmitting
 
 1. Read the server instructions (`FirmowidMcp.instructions/0`), every tool

@@ -44,6 +44,11 @@ defmodule Firmowid.LocalDate do
       else: date
   end
 
+  @doc "Returns the working day that is `count` working days after the date, which itself does not count."
+  @spec add_working_days(Date.t(), pos_integer()) :: Date.t()
+  def add_working_days(date, count),
+    do: Enum.reduce(1..count, date, fn _day, last -> last |> Date.add(1) |> working_day() end)
+
   # The days off of the act of 18 January 1951 that may fall on a weekday; the Christmas Eve
   # since 2025. Easter Monday and Corpus Christi follow Easter Sunday by 1 and 60 days.
   defp holidays(year) do
