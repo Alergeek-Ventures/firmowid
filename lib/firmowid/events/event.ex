@@ -88,12 +88,10 @@ defmodule Firmowid.Events.Event do
       authorize_if action(:latest_successful_sync)
     end
 
-    # Matching must not repeat a match someone undid.
-    bypass {SystemActorRole, roles: [:invoice_matcher]} do
-      forbid_unless action(:list)
-
+    # Automatic matching leaves alone the pairs a person unlinked.
+    bypass [{SystemActorRole, roles: [:invoice_matcher]}, action(:list)] do
       authorize_if expr(
-                     resource == ^SalesInvoice and
+                     resource in [^CostInvoice, ^SalesInvoice] and
                        action in [:disconnect_transactions, :disconnect_all_transactions]
                    )
     end

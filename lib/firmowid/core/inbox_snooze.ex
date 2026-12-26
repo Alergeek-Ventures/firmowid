@@ -12,6 +12,7 @@ defmodule Firmowid.Core.InboxSnooze do
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
   alias Firmowid.Checks.AtLeastRole
+  alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Resource
 
   require Resource
@@ -61,6 +62,11 @@ defmodule Firmowid.Core.InboxSnooze do
   end
 
   policies do
+    # Automatic matching leaves alone the pairs refused in the inbox.
+    bypass [{SystemActorRole, roles: [:invoice_matcher]}, action(:list)] do
+      authorize_if always()
+    end
+
     # Whoever sees an inbox item may put it aside for the company, and bring it back.
     policy always() do
       authorize_if {AtLeastRole, role: :employee}

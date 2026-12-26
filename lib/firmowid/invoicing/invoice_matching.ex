@@ -10,7 +10,6 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.Calculations.TransactionMatch
   alias Firmowid.Invoicing.Matching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
@@ -120,16 +119,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   Pending invoices of both sides with the pending transaction that fits each best, when it
   scores at least `min_score`, best first. A transaction is recommended for the one invoice it
-  fits best, leaving out the pairs `refused?` tells do not belong together.
+  fits best, leaving out the pairs a person refused (`Matching.Refusals`).
   """
-  @spec recommendations(
-          [Transaction.t()],
-          (struct(), Transaction.t() -> boolean()),
-          Scope.t(),
-          float()
-        ) ::
-          [recommendation()]
-  def recommendations(pending_transactions, refused?, scope, min_score) do
+  @spec recommendations([Transaction.t()], Scope.t(), float()) :: [recommendation()]
+  def recommendations(pending_transactions, scope, min_score) do
     cost_invoices =
       Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
         load: [
@@ -149,17 +142,20 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         scope: scope
       )
 
+    invoices = cost_invoices ++ sales_invoices
+    refusals = Matching.Refusals.load(invoices, scope)
+
     recommendations_for(
-      cost_invoices ++ sales_invoices,
+      invoices,
       pending_transactions,
-      refused?,
+      &Matching.Refusals.refused?(refusals, &1, &2),
       min_score
     )
   end
 
   @doc """
-  The same as `recommendations/4` for the given invoices or documents of pro formas, with the
-  amounts matching compares loaded.
+  The same as `recommendations/3` for the given invoices or documents of pro formas, with the
+  amounts matching compares loaded, leaving out the pairs `refused?` tells do not belong together.
   """
   @spec recommendations_for(
           [struct()],
@@ -250,8 +246,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   not, and the other pending transactions.
 
   Such a transfer pays the invoices its title names, not the one that looks most like it, so the
-  model must never get it. It is settled when it pays them all in full, unless someone undid that
-  before; else it waits for a person.
+  model must never get it. It is settled when it pays them all in full, unless a person refused
+  one of those pairs; else it waits for a person.
   """
   @spec settle_collective_payments(Scope.t()) :: {[Transaction.t()], [Transaction.t()]}
   def settle_collective_payments(scope) do
@@ -266,12 +262,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp settle_collective_payment(transaction, scope) do
     with {:ok, proposal} <- CollectivePayment.propose(transaction, scope),
          true <- CollectivePayment.exact?(proposal),
-         invoice_ids = Enum.map(proposal.lines, & &1.invoice.id),
-         false <- TransactionMatch.undone?(invoice_ids, transaction.id, scope) do
+         invoices = Enum.map(proposal.lines, & &1.invoice),
+         refusals = Matching.Refusals.load(invoices, scope),
+         false <- Enum.any?(invoices, &Matching.Refusals.refused?(refusals, &1, transaction)) do
       {:ok, _invoices} =
         Invoicing.connect_transaction_to_invoices(
           transaction.id,
-          Enum.map(invoice_ids, &{:sales, &1}),
+          Enum.map(invoices, &{:sales, &1.id}),
           scope,
           %{source: :collective_identifier}
         )
@@ -303,30 +300,27 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp match_invoices([], _transactions, _connect, _scope), do: :ok
 
   defp match_invoices(invoices, transactions, connect, scope) do
+    # Read after the pending records, so an undo that freed one of them is already among these.
+    refusals = Matching.Refusals.load(invoices, scope)
+
     _index =
       Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
-        match_invoice(invoice, index, connect, scope)
+        match_invoice(invoice, index, refusals, connect, scope)
       end)
 
     :ok
   end
 
-  # Connects the invoice to its best candidate when the score is confident enough
-  # and claims that transaction; otherwise the index stays as it was.
-  defp match_invoice(invoice, index, connect, scope) do
-    case best_transaction(invoice, index) do
+  # Connects the invoice to the best of the candidates that are certain and claims that
+  # transaction; without one the index stays as it was.
+  defp match_invoice(invoice, index, refusals, connect, scope) do
+    case certain_transaction(invoice, index, refusals) do
       {transaction, prediction_score} ->
-        if Matching.RegressionPredictor.confident_match?(prediction_score) do
-          connect.(invoice, [transaction.id], prediction_score, scope)
+        connect.(invoice, [transaction.id], prediction_score, scope)
 
-          Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
+        Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
 
-          Matching.Windowing.claim(index, transaction.id)
-        else
-          Logger.debug("No confident match for invoice #{invoice.id} (best score #{prediction_score})")
-
-          index
-        end
+        Matching.Windowing.claim(index, transaction.id)
 
       nil ->
         index
@@ -355,9 +349,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # The first of equally scored candidates wins, exactly like the stable sort
   # above, so the mass passes need no sort of their own.
-  defp best_transaction(invoice, source) do
+  defp certain_transaction(invoice, source, refusals) do
     invoice
     |> scored_transactions(source)
+    |> Enum.filter(fn {transaction, prediction_score} ->
+      Matching.Certainty.certain?(invoice, transaction, prediction_score) and
+        not Matching.Refusals.refused?(refusals, invoice, transaction)
+    end)
     |> Enum.max_by(fn {_transaction, prediction_score} -> prediction_score end, fn -> nil end)
   end
 

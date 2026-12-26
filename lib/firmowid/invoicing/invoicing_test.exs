@@ -12,6 +12,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
 
@@ -66,6 +67,53 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
       assert linked_transaction_ids(invoice, scope) == [payment.id]
     end
+  end
+
+  test "automatic matching leaves alone what a person refused and what the title contradicts" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+    invoice = uploaded_cost_invoice!(admin)
+
+    pay = fn title ->
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: title,
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+    end
+
+    # Everything but the number agrees, which alone is enough for the model.
+    pay.("FV CI/UPLOAD/0 100 PLN")
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    undone = pay.(invoice.invoice_identifier)
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == [undone.id]
+
+    Invoicing.disconnect_cost_invoice_transactions!(invoice, [undone.id], scope: scope)
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    refused = pay.(invoice.invoice_identifier)
+    Core.snooze_inbox_item!(Refusals.inbox_id(invoice, refused), nil, scope: scope)
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    # Neither is proposed again, and another payment still is linked.
+    pending = InvoiceMatching.list_pending_transactions(scope)
+
+    proposed =
+      for {_, transaction, _} <- InvoiceMatching.recommendations(pending, scope, 0.0),
+          do: transaction.id
+
+    refute undone.id in proposed or refused.id in proposed
+
+    payment = pay.(invoice.invoice_identifier)
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == [payment.id]
   end
 
   test "suggests transfers from 30 days before the issue date to 60 days after the due date" do

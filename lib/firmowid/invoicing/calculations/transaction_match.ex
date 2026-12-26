@@ -11,8 +11,6 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
   use Ash.Resource.Calculation
 
   alias Firmowid.Events
-  alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Scope
 
   @actions [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions]
 
@@ -30,18 +28,6 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
     Enum.map(invoices, fn invoice ->
       events |> Map.get(invoice.id, []) |> match(transaction_id)
     end)
-  end
-
-  @doc "Whether any of the sales invoices was once connected to the transaction and then taken off it."
-  @spec undone?([Ash.UUID.t()], Ash.UUID.t(), Scope.t()) :: boolean()
-  def undone?(sales_invoice_ids, transaction_id, scope) do
-    %{
-      record_ids: sales_invoice_ids,
-      resource: SalesInvoice,
-      actions: [:disconnect_transactions, :disconnect_all_transactions]
-    }
-    |> Events.list_events!(scope: scope)
-    |> Enum.any?(&concerns?(&1, transaction_id))
   end
 
   # Newest first: the first event that concerns the transaction decides.
