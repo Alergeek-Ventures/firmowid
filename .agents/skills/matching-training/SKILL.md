@@ -1,0 +1,94 @@
+---
+name: matching-training
+description: Use when retraining or changing the model that matches invoices to bank transactions, adding or removing one of its features, changing the automatic threshold, or when asked why matching misses or wrongly links some kind of payment.
+---
+
+# Training the matching model
+
+A logistic regression scores each pair of an invoice and a transaction. From
+the automatic threshold the pair is linked without asking, unless
+`Matching.Certainty` finds a contradiction; from
+`RecommendationThresholds.high_threshold/0` the inbox proposes it.
+
+| What                                 | Where, under `lib/firmowid/invoicing/matching/` |
+| ------------------------------------ | ----------------------------------------------- |
+| Features, for matching and training  | `parametrized_result.ex`                        |
+| Weights and the automatic threshold  | `model.json`, compiled into the application     |
+| What a database teaches (the labels) | `training/decisions.ex`                         |
+| Folds, threshold, right and wrong    | `training/evaluation.ex`                        |
+
+`mix matching.train` is the only way to train. It labels nothing by hand: links
+that stood and pairs people refused are the labels.
+
+## When
+
+- A feature changed. The weights belong to the features they were trained with, so
+  both change in one commit.
+- A kind of payment is missed or wrongly linked, and people have decided about it
+  dozens of times since the last training.
+- Not for a single wrong pair. Read its features first: a contradiction no score
+  should outweigh belongs in `Certainty`, a wrong value in `parametrized_result.ex`.
+
+## The data
+
+Train on a copy of production that the owner gave you. The seeds only prove that
+the command works; their weights are worthless.
+
+1. Keep the copy outside the repository, in a directory only you can read, and
+   restore it to a database of its own on the same host.
+2. **Never start the application against it** (`mix dev.up`, `mix phx.server`,
+   `iex -S mix`). The copy holds waiting jobs, which would send e-mails and
+   invoices to KSeF. The training task starts none and only reads.
+3. A copy older than your branch lacks columns the code reads. Migrate it without
+   starting the application:
+
+   ```bash
+   devenv shell -- mix run --no-start -e '
+     Application.ensure_all_started(:ash_postgres)
+     Firmowid.Repo.start_link(url: "<url of the copy>")
+     Ecto.Migrator.run(Firmowid.Repo, :up, all: true)'
+   ```
+
+4. Payments in a foreign currency are converted with the rates the copy holds, or
+   those of the nearest day it has. Do not judge a model by such pairs alone.
+5. Delete the copy when the work is done.
+
+## Steps
+
+1. Report first, without changing anything:
+
+   ```bash
+   devenv shell -- mix matching.train --database-url <url of the copy>
+   ```
+
+2. Open the listed wrong pairs in the copy. A pair that a person would call a match
+   is a wrong label: find why `decisions.ex` produced it before you trust the
+   threshold, which the worst pair alone decides.
+3. For a new feature, compare the report with and without it. Keep the feature only
+   when held-out decisions get better in the folds by organization too: one that
+   helps only companies the model knows has memorized them. Before you remove or
+   rename a feature, save the report: the model in use cannot score without it.
+4. Write the weights with `--write`, then run the tests of
+   `lib/firmowid/invoicing`. A test that fails shows a pair the model now decides
+   differently: decide whether the test or the model is right.
+
+## Before a weight changes
+
+- "linked" shows no wrong pair by construction: the threshold is set above the
+  worst one. What tells a good model is how many right pairs are still linked, and
+  a threshold close to 1 means that some wrong pair looks perfect: open it.
+- "best first", "proposed" and "linked" are not worse than those of the model in
+  use, for each kind: `card`, `cost` and `sales`. The model in use may have learned
+  from some of the same decisions, so its numbers flatter it.
+- Scores moved, so check what is compared with a fixed number:
+  `RecommendationThresholds`, `@uploaded_invoice_link_threshold` in
+  `invoice_matching.ex` and the prompt of `history_reconciliation.ex`.
+- The automatic threshold comes from the report. Do not lower it to link more.
+
+## What never goes to the repository
+
+It is public. The weights, the bias and the threshold may be committed. Never
+commit, or write in a pull request, a commit message or a task: the copy or any
+part of it, record ids, labelled pairs, the report, or counts and rates measured
+on production. The pull request says "evaluated on held-out real decisions,
+numbers shared privately", and the owner gets the numbers in the conversation.
