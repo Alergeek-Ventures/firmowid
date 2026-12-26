@@ -21,6 +21,7 @@ defmodule Firmowid.Finances.BankAccount do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Events.Event
+  alias Firmowid.Finances.Changes.DefaultFirstInCurrency
   alias Firmowid.Resource
   alias Firmowid.Taxes.Changes.RecalculateForecasts
 
@@ -119,6 +120,8 @@ defmodule Firmowid.Finances.BankAccount do
       validate match(:currency, ~r/^[A-Z]{3}$/),
         message: gettext_noop("Invalid currency code"),
         before_action?: true
+
+      change DefaultFirstInCurrency
     end
 
     create :create_manual do
@@ -141,6 +144,7 @@ defmodule Firmowid.Finances.BankAccount do
       change set_attribute(:gocardless_id, nil)
       change set_attribute(:institution_id, nil)
       change set_attribute(:requisition_id, nil)
+      change DefaultFirstInCurrency
     end
 
     update :update do
@@ -254,7 +258,7 @@ defmodule Firmowid.Finances.BankAccount do
     end
 
     bypass {SystemActorRole, roles: [:bank_sync]} do
-      authorize_if action([:sync_from_bank, :record_sync_limit])
+      authorize_if action([:read, :sync_from_bank, :record_sync_limit])
     end
 
     policy action(:read_global_for_sync) do

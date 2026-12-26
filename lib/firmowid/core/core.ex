@@ -71,7 +71,9 @@ defmodule Firmowid.Core do
 
   Numbering a sales invoice takes the company's issuance lock (an advisory one, see
   `Firmowid.Invoicing.Changes.LockIssuance`) right after the hold on the company's row,
-  before it locks the invoice or references any other row.
+  before it locks the invoice or references any other row. Adding a bank account takes
+  another advisory lock of the company (`Firmowid.Finances.Changes.DefaultFirstInCurrency`)
+  before it writes the account; accepting a bank connection holds its row by then.
 
   What deleting a company removes besides these rows
   (`Firmowid.Core.OrganizationCleanup.remove_dependents/1` and the cascade:

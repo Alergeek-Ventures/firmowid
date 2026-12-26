@@ -181,6 +181,57 @@ defmodule Firmowid.Finances.BankAccountTest do
     end
   end
 
+  describe "default account of a currency" do
+    setup do
+      admin = admin_fixture()
+      {:ok, scope: %Scope{actor: admin, tenant: admin.member.organization_id}}
+    end
+
+    test "is the first one the bank returns, whatever comes later", %{scope: scope} do
+      first = %{iban: "PL44114020040000300201355361", currency: "PLN", gocardless_id: "first"}
+
+      assert {:ok, %{is_default: true} = account} = sync_bank_account(scope, first)
+
+      assert {:ok, %{is_default: false} = second} =
+               sync_bank_account(scope, %{iban: "PL17114020040000300201355362", currency: "PLN"})
+
+      assert {:ok, %{is_default: true}} =
+               sync_bank_account(scope, %{iban: "PL87114020040000300201355363", currency: "EUR"})
+
+      assert {:ok, %{is_default: false}} =
+               Finances.create_manual_bank_account(
+                 %{iban: "PL60114020040000300201355364", currency: "pln"},
+                 scope: scope
+               )
+
+      # Reconnecting the bank keeps the choice, both the automatic one and the user's.
+      assert {:ok, %{is_default: true}} = sync_bank_account(scope, first)
+      Finances.update_bank_account!(second, %{is_default: true}, scope: scope)
+
+      assert {:ok, %{is_default: false}} =
+               sync_bank_account(scope, %{first | gocardless_id: "reconnected"})
+
+      assert {:ok, %{id: default_id}} =
+               Finances.get_default_bank_account_for_currency("PLN", scope)
+
+      assert default_id == second.id
+      refute default_id == account.id
+    end
+
+    test "is the first one added by hand, separately in every organization", %{scope: scope} do
+      other_admin = admin_fixture()
+      other_scope = %Scope{actor: other_admin, tenant: other_admin.member.organization_id}
+
+      for scope <- [scope, other_scope] do
+        assert {:ok, %{is_default: true}} =
+                 Finances.create_manual_bank_account(
+                   %{iban: "PL44114020040000300201355361", currency: "PLN"},
+                   scope: scope
+                 )
+      end
+    end
+  end
+
   describe "organization admin" do
     test "cannot read other organizations' accounts or run the sync and plan actions" do
       admin = admin_fixture()
