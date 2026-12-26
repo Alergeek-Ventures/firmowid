@@ -619,6 +619,9 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             class="h-fit max-h-[80vh] w-full overflow-hidden bg-white"
           >
             <.document_status loading>{gettext("Loading document...")}</.document_status>
+            <.document_status data-pdf-error role="alert" hidden>
+              {gettext("The file of this invoice is unavailable.")}
+            </.document_status>
           </div>
         </.link>
         """
@@ -643,6 +646,9 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
               class="pointer-events-none size-full"
             >
               <.document_status loading>{gettext("Loading document...")}</.document_status>
+              <.document_status data-pdf-error role="alert" hidden>
+                {gettext("The file of this invoice is unavailable.")}
+              </.document_status>
             </div>
           </InvoiceDetails.scalable_invoice_preview>
         </.link>
@@ -656,8 +662,16 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           target="_blank"
           aria-label={gettext("Open invoice preview in a new tab")}
         >
-          <div class="max-h-[80vh] overflow-x-hidden">
+          <div
+            id={"invoice-preview-#{@id}"}
+            phx-update="ignore"
+            phx-hook="PhotoViewer"
+            class="max-h-[80vh] overflow-x-hidden"
+          >
             <img src={@preview_url} alt="" class="mx-auto max-w-full" />
+            <.document_status data-pdf-error role="alert" hidden>
+              {gettext("The file of this invoice is unavailable.")}
+            </.document_status>
           </div>
         </.link>
         """
@@ -672,6 +686,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   # The quiet line in the preview frame while a document loads, or when there is none:
   # regular small text in the muted grey, with the app's spinner (DESIGN.md, Motion).
   attr :loading, :boolean, default: false
+  attr :rest, :global, include: ~w(hidden role)
   slot :inner_block, required: true
 
   defp document_status(assigns) do
@@ -679,6 +694,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     <div
       role={@loading && "status"}
       class="flex w-full items-center justify-center gap-2 p-8 text-sm text-grey-600"
+      {@rest}
     >
       <Lucideicons.loader_circle :if={@loading} class="size-4 animate-spin" aria-hidden="true" />
       {render_slot(@inner_block)}

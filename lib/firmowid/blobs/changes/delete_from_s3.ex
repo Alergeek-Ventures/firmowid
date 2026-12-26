@@ -1,28 +1,21 @@
 defmodule Firmowid.Blobs.Changes.DeleteFromS3 do
   @moduledoc """
-  Deletes the S3 object associated with a blob, and a picture's small copies
-  (`Firmowid.Blobs.PictureVariants`), after the DB record is destroyed.
+  Deletes the S3 object of a deleted blob, and a picture's small copies
+  (`Firmowid.Blobs.PictureVariants`).
 
-  Runs as an `after_action` hook on the destroy action. If S3 deletion fails,
-  the failure is reported (`Degradation`) but the destroy still succeeds — an
-  orphaned S3 object is cheaper than an orphaned DB record, and S3 lifecycle
-  policies can clean up stale objects.
+  A blob is often deleted inside a larger transaction, such as its invoice's deletion, which can
+  still roll back after this action. So the deletion is a job queued in that transaction: it exists
+  only once the whole transaction commits, and a row is never left without its file.
   """
   use Ash.Resource.Change
 
   alias Firmowid.Blobs.PictureVariants
-  alias Firmowid.Degradation
-  alias Firmowid.S3Client
+  alias Firmowid.Blobs.Workers.DeleteStoredObjectsWorker
 
   @impl true
   def change(changeset, _opts, _context) do
     Ash.Changeset.after_action(changeset, fn _changeset, record ->
-      # One report per blob: its copies fail for the same reason as the original.
-      case record |> object_keys() |> Enum.map(&delete_object/1) |> Enum.find(&(&1 != :ok)) do
-        nil -> :ok
-        {:error, reason} -> Degradation.report(reason, :s3_blob_delete)
-      end
-
+      record |> object_keys() |> DeleteStoredObjectsWorker.enqueue!(record.organization_id)
       {:ok, record}
     end)
   end
@@ -31,13 +24,4 @@ defmodule Firmowid.Blobs.Changes.DeleteFromS3 do
   # missing key is harmless, so every blob tries them.
   defp object_keys(record),
     do: [to_string(record.blob_path) | Enum.map(PictureVariants.widths(), &PictureVariants.object_key(record, &1))]
-
-  # Req returns a refusal such as 403 as a response, not an error.
-  defp delete_object(key) do
-    case S3Client.delete_object(key) do
-      {:ok, %Req.Response{status: status}} when status in 200..299 -> :ok
-      {:ok, %Req.Response{status: status}} -> {:error, {:http_status, status}}
-      {:error, _reason} = error -> error
-    end
-  end
 end

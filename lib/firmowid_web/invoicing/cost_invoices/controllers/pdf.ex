@@ -6,7 +6,9 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.Pdf do
   alias Firmowid.Invoicing.Services.CostInvoicePdf
   alias Firmowid.Invoicing.Services.MonthDownloadEntries
   alias Firmowid.S3Client
+  alias FirmowidWeb.Infrastructure.Components.ErrorHtml
   alias FirmowidWeb.Invoicing.Utilities.InvoiceDownloadParams
+  alias FirmowidWeb.Invoicing.Utilities.Navigation
 
   def pdf(conn, params), do: send_document(conn, params, :attachment)
 
@@ -65,7 +67,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.Pdf do
     with {:ok, invoice} <- CostInvoice.by_id(id, scope: conn.assigns.ash_scope),
          {:ok, %{blob: blob} = invoice} <- Ash.load(invoice, :blob, scope: conn.assigns.ash_scope) do
       case CostInvoicePdf.format(invoice) do
-        :image -> redirect_to_photo(conn, blob, disposition)
+        :image -> redirect_to_photo(conn, invoice, blob, disposition)
         _pdf_or_none -> send_pdf(conn, invoice, disposition)
       end
     else
@@ -91,20 +93,40 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.Pdf do
           content_type: "application/pdf"
         )
 
-      {:error, _reason} ->
-        send_resp(conn, 500, "PDF generation failed")
+      {:error, reason} ->
+        send_generation_error(conn, reason, invoice)
     end
   end
 
-  # The storage address expires after minutes, so it is made for each request.
-  defp redirect_to_photo(conn, blob, disposition) do
-    {:ok, url} =
-      S3Client.presigned_get_url(blob.blob_path,
-        expires_in: 200,
-        response: [content_disposition: to_string(disposition)]
-      )
+  # The storage answers 404 when it does not hold the invoice's file.
+  defp send_generation_error(conn, {fetch_failed, 404}, invoice)
+       when fetch_failed in [:blob_fetch_failed, :xml_fetch_failed], do: send_missing_file(conn, invoice)
 
-    redirect(conn, external: url)
+  defp send_generation_error(conn, _reason, _invoice), do: send_resp(conn, 500, "PDF generation failed")
+
+  defp send_missing_file(conn, invoice) do
+    conn
+    |> put_status(:not_found)
+    |> put_view(html: ErrorHtml)
+    |> render(:missing_invoice_file,
+      layout: false,
+      invoice_path: Navigation.cost_invoice_show_path(invoice)
+    )
+  end
+
+  # The storage address expires after minutes, so it is made for each request.
+  defp redirect_to_photo(conn, invoice, blob, disposition) do
+    if S3Client.object_exists?(blob.blob_path) == {:ok, false} do
+      send_missing_file(conn, invoice)
+    else
+      {:ok, url} =
+        S3Client.presigned_get_url(blob.blob_path,
+          expires_in: 200,
+          response: [content_disposition: to_string(disposition)]
+        )
+
+      redirect(conn, external: url)
+    end
   end
 
   defp cost_invoice_filename(invoice, scope) do

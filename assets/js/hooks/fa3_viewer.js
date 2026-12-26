@@ -1,10 +1,17 @@
-import { renderPdf } from "./pdf_viewer";
+import { findErrorMessage, renderPdf, showErrorMessage } from "./pdf_viewer";
 
 // The Ministry's stylesheet links Google Fonts, which would tell Google the visitor's
 // IP address. The preview swaps those links for our stylesheet, which serves the same
 // families from priv/static/fonts.
 const FONT_STYLESHEET_URL = "/fonts/ksef-faktura.css";
 const XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+
+// The storage answers for a missing file with XML of its own, which the stylesheet would print.
+async function fetchText(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.text();
+}
 
 /**
  * Shows a KSeF FA(3) invoice XML with the Ministry of Finance stylesheet. Browsers are
@@ -13,6 +20,17 @@ const XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
  */
 export const FA3Viewer = {
   async mounted() {
+    const errorMessage = findErrorMessage(this.el);
+
+    try {
+      await this.showInvoice();
+    } catch (error) {
+      console.error("Error showing the invoice XML:", error);
+      showErrorMessage(this.el, errorMessage);
+    }
+  },
+
+  async showInvoice() {
     if (typeof XSLTProcessor === "undefined") {
       // The preview scales an 800px-wide document, like the stylesheet's page below.
       this.el.style.width = "800px";
@@ -25,8 +43,8 @@ export const FA3Viewer = {
     const fa3Url = this.el.dataset.fa3Url;
 
     const [template, fa3Content] = await Promise.all([
-      fetch(templateUrl).then((response) => response.text()),
-      fetch(fa3Url).then((response) => response.text()),
+      fetchText(templateUrl),
+      fetchText(fa3Url),
     ]);
 
     const fa3Html = this.transformDocument(template, fa3Content);
