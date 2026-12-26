@@ -48,8 +48,8 @@ AGES = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "firmowi
 fixing = set()
 
 
-def run(*command, cwd, check=True):
-    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+def run(*command, cwd, check=True, **env):
+    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, env={**os.environ, **env})
     if check and result.returncode != 0:
         sys.exit(f"{' '.join(command)} failed in {cwd}:\n{(result.stdout + result.stderr)[-3000:]}")
     return result
@@ -77,8 +77,8 @@ def age_hours(timestamp):
     return (NOW - datetime.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))).total_seconds() / 3600
 
 
-def minimum_age(name):
-    return SECURITY_HOURS if name in fixing else COOLDOWN_HOURS
+def minimum_age(name, version=None):
+    return SECURITY_HOURS if name in fixing or (name, version) in fixing else COOLDOWN_HOURS
 
 
 def number(version):
@@ -99,9 +99,13 @@ def newest(releases, above):
     return next(reversed(newer(releases, above)), None)
 
 
-def known_advisories(ecosystem, name, version):
+def advisory_ids(ecosystem, name, version):
     query = {"version": version, "package": {"ecosystem": ecosystem, "name": name}}
-    return len(fetch("https://api.osv.dev/v1/query", json.dumps(query)).get("vulns", []))
+    return {found["id"] for found in fetch("https://api.osv.dev/v1/query", json.dumps(query)).get("vulns", [])}
+
+
+def known_advisories(ecosystem, name, version):
+    return len(advisory_ids(ecosystem, name, version))
 
 
 def fix_for(ecosystem, name, current, releases):
@@ -111,6 +115,14 @@ def fix_for(ecosystem, name, current, releases):
         if fewest and known_advisories(ecosystem, name, version) < fewest:
             best, fewest = version, known_advisories(ecosystem, name, version)
     return best
+
+
+def ripening_fixes(ecosystem, name, current, releases):
+    """The advisories that a release fixes which is only too young: the next runs take it."""
+    known = advisory_ids(ecosystem, name, current)
+    young = set(newer(releases, current, 0)) - set(newer(releases, current, SECURITY_HOURS))
+    fixed = [known - left for left in (advisory_ids(ecosystem, name, v) for v in young) if len(left) < len(known)]
+    return set().union(*fixed)
 
 
 def apply_what_fits(names, apply):
@@ -153,31 +165,38 @@ def pin_hex(manifest, versions):
 def update_hex(root, vulnerable):
     """Returns a note when the regular updates have to wait."""
     unfixed = {name for name, _ in vulnerable}
-    fixing.update(unfixed)
     manifest, lock = root / "mix.exs", root / "mix.lock"
     held = {}
 
-    def resolve(wanted, *command, pins=None):
+    def resolve(wanted, *command, pins=None, **env):
         """Runs mix with some packages pinned; keeps the result when nothing in it is too young."""
         before = manifest.read_text(), lock.read_text()
         manifest.write_text(pin_hex(wanted, {**held, **(pins or {})}))
-        result = run("mix", *command, cwd=root, check=False)
+        result = run("mix", *command, cwd=root, check=False, **env)
         manifest.write_text(wanted)
         old, new = hex_lock(before[1]), hex_lock(lock.read_text())
         changed = {name: entry for name, entry in new.items() if old.get(name) != entry}
-        young = [n for n, (package, v) in changed.items() if age_hours(hex_releases(package)[v]) < minimum_age(n)]
+        young = [n for n, (package, v) in changed.items() if age_hours(hex_releases(package)[v]) < minimum_age(n, v)]
         if result.returncode != 0 or young:
             manifest.write_text(before[0])
             lock.write_text(before[1])
         return result, changed, {name: old.get(name, (None, None))[1] for name in young}
 
-    # Fixes first, each the lowest one, so that no newer release hides or delays it.
-    for name in unfixed:
-        package, version = hex_lock(lock.read_text())[name]
-        target = fix_for("Hex", package, version, hex_available(package))
+    # Fixes first, each the lowest one, so that no newer release hides or delays it. Hex learns of an
+    # advisory later than OSV and keeps its own cooldown until then, so that is off here; what
+    # comes along too young stays at its version instead.
+    locks = {name: hex_lock(lock.read_text())[name] for name in unfixed}
+    fixes = {name: fix_for("Hex", *entry, hex_available(entry[0])) for name, entry in locks.items()}
+    fixing.update(fixes.items())
+    for name, target in fixes.items():
         if target:
-            result, changed, _ = resolve(manifest.read_text(), "deps.update", name, pins={name: target})
-            if result.returncode == 0 and name in changed:
+            pins = {name: target}
+            while True:
+                result, _, young = resolve(manifest.read_text(), "deps.update", name, pins=pins, HEX_COOLDOWN="0d")
+                if not young or None in young.values() or young.keys() & pins.keys():
+                    break
+                pins.update(young)
+            if hex_lock(lock.read_text())[name][1] == target:
                 held[name] = target
 
     # mix.exs sets Hex's own cooldown. Hex lifts it for a package with an advisory and for what that
@@ -377,19 +396,20 @@ def crate_releases(name):
 
 
 def update_cargo(root, vulnerable):
-    fixing.update(name for name, _ in vulnerable)
     lock = root / "native/script/Cargo.lock"
     for name, version in cargo_lock(lock.read_text()):
         major = number(version)[: 1 if number(version)[0] else 2]
         compatible = {v: at for v, at in crate_releases(name).items() if number(v)[: len(major)] == major}
         unfixed = (name, version) in vulnerable
-        target = (unfixed and fix_for("crates.io", name, version, compatible)) or newest(compatible, version)
+        fix = unfixed and fix_for("crates.io", name, version, compatible)
+        fixing.add((name, fix))
+        target = fix or newest(compatible, version)
         if not target:
             continue
         before = lock.read_text()
         run("cargo", "update", "-p", f"{name}@{version}", "--precise", target, cwd=lock.parent, check=False)
         added = set(cargo_lock(lock.read_text())) - set(cargo_lock(before))
-        if any(age_hours(crate_releases(n)[v]) < minimum_age(n) for n, v in added):
+        if any(age_hours(crate_releases(n)[v]) < minimum_age(n, v) for n, v in added):
             lock.write_text(before)
 
 
@@ -486,8 +506,10 @@ def update_tools(root):
         target = (vulnerable and fix_for("npm", name, version, npm_releases(name))) or newest(npm_releases(name), version)
         if target:
             replace(files, name, f"{name}@{version}", f"{name}@{target}")
-        if vulnerable:
-            (fixes if target and known_advisories("npm", name, target) < vulnerable else still).append(f"{name} (tool)")
+        if vulnerable and target and known_advisories("npm", name, target) < vulnerable:
+            fixes.append(f"{name} (tool)")
+        elif vulnerable and not ripening_fixes("npm", name, version, npm_releases(name)):
+            still.append(f"{name} (tool)")
 
     devenv = (root / "devenv.nix").read_text()
     version = re.search(r'hex-version = "([\d.]+)"', devenv)[1]
@@ -611,7 +633,7 @@ def lockfile_changes(root, before, after):
     changes, problems = [], []
 
     def add(kind, name, old, new, published, direct):
-        if age_hours(published) < minimum_age(name):
+        if age_hours(published) < minimum_age(name, new):
             problems.append(f"{kind}: {name} {new} is younger than the cooldown")
         changes.append({"kind": kind, "name": name, "from": old, "to": new, "age_hours": round(age_hours(published)), "direct": direct})
 
@@ -665,12 +687,20 @@ def main():
     tools, tool_fixes, vulnerable_tools = update_tools(root)
     pins = update_images(root) + update_actions(root) + tools
     open_after = advisories(root)
+    sources = {"mix.lock": ("Hex", hex_available), "native/script/Cargo.lock": ("crates.io", crate_releases)}
+    ripening = {
+        entry
+        for entry in open_after
+        for ecosystem, releases in [sources.get(entry[0], ("npm", npm_releases))]
+        if entry[3] in ripening_fixes(ecosystem, *entry[1:3], releases(entry[1]))
+    }
+    waiting += [f"{entry} waits for a fix to be {SECURITY_HOURS} hours old" for entry in sorted(listed(ripening))]
     changes, problems = lockfile_changes(root, before, {file: (root / file).read_text() for file in LOCKFILES})
     report = {
         "changes": sorted(changes, key=lambda c: (not c["direct"], c["kind"], c["name"])) + pins,
         "manual": manual(root),
         "fixes": sorted(listed(open_before) - listed(open_after)) + tool_fixes,
-        "still_vulnerable": sorted(listed(open_after)) + vulnerable_tools,
+        "still_vulnerable": sorted(listed(open_after - ripening)) + vulnerable_tools,
         "waiting": [note for note in waiting if note],
         "problems": problems,
     }
