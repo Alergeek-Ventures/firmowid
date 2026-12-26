@@ -1,6 +1,6 @@
 ---
 title: "Program do faktur z KSeF z publicznym API"
-description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 55 operacji, OpenAPI, każdy plan."
+description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 58 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
 updated: 2026-12-26
 landing:
@@ -159,7 +159,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
 | Rodzaje kluczy       | osobisty i firmowy                                     |
 | Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
-| Operacje             | 55                                                     |
+| Operacje             | 58                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
 | Nabywca              | firma albo osoba prywatna                              |
 | Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |

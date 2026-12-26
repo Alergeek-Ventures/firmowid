@@ -8,9 +8,13 @@ defmodule Firmowid.Seeds.Bytecraft do
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Core.Organization, as: CoreOrganization
   alias Firmowid.Core.User, as: CoreUser
+  alias Firmowid.Events.Event
+  alias Firmowid.Finances.BankAccount
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.Workers.FetchWorker
+  alias Firmowid.Repo
   alias Firmowid.Seeds.Helpers
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.ProjectUser
@@ -331,6 +335,24 @@ defmodule Firmowid.Seeds.Bytecraft do
       },
       identity: :unique_organization
     )
+
+    seed_ksef_fetch(bytecraft)
+  end
+
+  # The finished job of a fetch, from which `Firmowid.Ksef.last_cost_fetch_at/2` tells its time.
+  defp seed_ksef_fetch(bytecraft) do
+    %{
+      "action" => "poll_export",
+      "organization_id" => bytecraft.id,
+      "subject_type" => "Subject2"
+    }
+    |> FetchWorker.new(meta: %{is_truncated: false})
+    |> Ecto.Changeset.change(
+      state: "completed",
+      attempted_at: DateTime.utc_now(),
+      completed_at: DateTime.utc_now()
+    )
+    |> Repo.insert!(prefix: "oban")
   end
 
   # ===========================================================================
@@ -409,7 +431,21 @@ defmodule Firmowid.Seeds.Bytecraft do
         tenant
       )
 
-    %{pln: pln, eur: eur, usd: usd, gbp: gbp, thb: thb}
+    accounts = %{pln: pln, eur: eur, usd: usd, gbp: gbp, thb: thb}
+    Enum.each(accounts, fn {_currency, account} -> seed_bank_sync(account) end)
+    accounts
+  end
+
+  # The bank is asked about every two days.
+  defp seed_bank_sync(account) do
+    Ash.Seed.seed!(Event, %{
+      organization_id: account.organization_id,
+      record_id: account.id,
+      resource: BankAccount,
+      action: :sync_from_gocardless,
+      action_type: :update,
+      occurred_at: DateTime.shift(DateTime.utc_now(), day: -1)
+    })
   end
 
   defp get_or_seed_counterparty!(org_id, attrs) do

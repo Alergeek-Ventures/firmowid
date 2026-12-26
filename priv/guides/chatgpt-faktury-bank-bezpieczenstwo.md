@@ -49,7 +49,7 @@ Przepustka ma krótki termin ważności. Token dostępu wygasa po godzinie i jes
 
 ## Co AI może zobaczyć, a co zmienić?
 
-Serwer MCP Firmowida udostępnia 56 narzędzi, czyli pojedynczych operacji, które AI może wykonać: 29 czyta dane, 27 je zapisuje. Dzielą się na trzy poziomy.
+Serwer MCP Firmowida udostępnia 62 narzędzia, czyli pojedyncze operacje, które AI może wykonać: 31 czyta dane, 31 je zapisuje. Dzielą się na trzy poziomy.
 
 | Poziom              | Przykłady                                                                                                                  | Co chroni przed pomyłką                                         |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |

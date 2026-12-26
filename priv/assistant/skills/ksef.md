@@ -115,7 +115,7 @@ Co znaczą kody:
 
 - Pytanie o aktualność danych z KSeF: wywołaj narzędzie `get_ksef_connection_status` i oprzyj odpowiedź na polu `status`, polu `auth_method` i polu `expires_on`. Narzędzie działa bezpośrednio i w skrypcie `run_script`.
 - Gdy organizacja nie ma zapisanych danych logowania, wynik narzędzia `get_ksef_connection_status` nie zawiera pól `auth_method` i `expires_on`.
-- Pole `data_freshness` narzędzia `get_ksef_connection_status` ma zawsze wartość `unknown`, więc nie dowodzi świeżości pobranych faktur.
+- Pole `data_freshness` narzędzia `get_ksef_connection_status` ma zawsze wartość `unknown`, więc nie dowodzi świeżości pobranych faktur. Kiedy ostatnio pobrano faktury kosztowe, mówi księgowości i administratorowi pole `ksef` narzędzia `get_company_brief`.
 - Pytanie o świeżo wystawioną fakturę: wywołaj narzędzie bezpośrednie `wait_for_ksef_submissions` z identyfikatorami faktur, a odpowiedź oprzyj na polach `status`, `ksef_number` i `error`.
 - Narzędzie `wait_for_ksef_submissions` czeka co najwyżej trzy minuty, a status `submitting` po tym czasie nie jest błędem.
 - Narzędzia `wait_for_ksef_submissions` nie wywołuj wewnątrz skryptu, bo jest to narzędzie bezpośrednie dostępne tylko poza skryptem.

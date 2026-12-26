@@ -63,6 +63,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Team do
         icon: "calendar-days",
         title: gettext("Leave request"),
         date_range: dates,
+        period: {request.starts_on, request.ends_on},
         context: nil,
         person: request.member.display_name,
         facts: [

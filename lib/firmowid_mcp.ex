@@ -5,6 +5,7 @@ defmodule FirmowidMcp do
   # credo:disable-for-next-line AshCredo.Check.Warning.EmptyDomain
   use Ash.Domain, extensions: [AshAi]
 
+  alias FirmowidMcp.Inbox
   alias FirmowidMcp.Invoicing
   alias FirmowidMcp.Invoicing.IssueCorrection
   alias FirmowidMcp.Invoicing.IssueInvoice
@@ -37,7 +38,17 @@ defmodule FirmowidMcp do
 
   @doc "Composes the model instructions owned by the exposed MCP features."
   @spec instructions() :: String.t()
-  def instructions, do: Enum.join([Invoicing.instructions(), Reconciliation.instructions(), Ksef.instructions()], "\n")
+  def instructions do
+    Enum.join(
+      [
+        Inbox.instructions(),
+        Invoicing.instructions(),
+        Reconciliation.instructions(),
+        Ksef.instructions()
+      ],
+      "\n"
+    )
+  end
 
   @doc "Returns the Phoenix endpoint hosting this interface."
   @spec endpoint() :: module()

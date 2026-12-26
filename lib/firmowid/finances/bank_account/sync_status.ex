@@ -4,6 +4,10 @@ defmodule Firmowid.Finances.BankAccount.SyncStatus do
   requisition and from the sync events AshEvents records:
   - `has_successful_sync?` — exists aggregate, true if any sync succeeded
   - `broken?` — expression calculation over `latest_sync_action` first aggregate
+
+  Only administrators read the synchronizations in the event log. Whether and when an account last
+  synchronized is part of the account, so whoever reads the account reads that: without
+  `authorize? false` an account that works would look never synchronized to everyone else.
   """
   use Spark.Dsl.Fragment, of: Ash.Resource
 
@@ -43,6 +47,8 @@ defmodule Firmowid.Finances.BankAccount.SyncStatus do
 
   aggregates do
     exists :has_successful_sync?, Event do
+      authorize? false
+
       filter expr(
                record_id == parent(id) and
                  resource == BankAccount and
@@ -54,6 +60,8 @@ defmodule Firmowid.Finances.BankAccount.SyncStatus do
     end
 
     first :latest_sync_action, Event, :action do
+      authorize? false
+
       filter expr(
                record_id == parent(id) and
                  resource == BankAccount and
@@ -65,6 +73,8 @@ defmodule Firmowid.Finances.BankAccount.SyncStatus do
     end
 
     first :latest_successful_sync_at, Event, :occurred_at do
+      authorize? false
+
       filter expr(
                record_id == parent(id) and
                  resource == BankAccount and
