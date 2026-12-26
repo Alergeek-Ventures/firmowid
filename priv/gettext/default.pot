@@ -1478,6 +1478,16 @@ msgstr ""
 msgid "AI score: %{percent}% confidence"
 msgstr ""
 
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "AI tools without an account"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "AI tools without an account."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "API calls are executed without additional confirmation, including issuing an invoice. The Customer is responsible for the correctness of the system that calls the API."
@@ -14784,6 +14794,11 @@ msgstr ""
 
 #: lib/firmowid_web/terms/utilities/amendment.ex
 #, elixir-autogen, elixir-format
+msgid "Once they are available, anyone will be able to ask Firmowid through an AI app without signing up, and we will not store what they ask."
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
 msgid "Once you accept, the assistant moves to Claude models by Anthropic, through OpenRouter, and will remember your earlier conversations. Your data is not used to train models."
 msgstr ""
 
@@ -17240,6 +17255,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/leaves_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Requests awaiting approval"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Requests to the AI tools without an account"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
@@ -20140,6 +20160,11 @@ msgstr ""
 msgid "The PDF has the KSeF code your client can check the invoice with."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#, elixir-autogen, elixir-format
+msgid "The Privacy Policy changes: when you check an account before paying, the VAT white list will also receive its number, and the AI tools without an account get rules of their own. Accept the changes by then to keep using Firmowid."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The Privacy Policy provides information on the processing of personal data. It is not part of the Agreement."
@@ -22357,11 +22382,6 @@ msgstr ""
 msgid "These services work in the background; you do not connect them."
 msgstr ""
 
-#: lib/firmowid_web/terms/views/amendment.ex
-#, elixir-autogen, elixir-format
-msgid "They apply since %{date}. Once you accept them, you and your team can get right back to work."
-msgstr ""
-
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "They do not count as waiting. You can add them to your counterparties at any time."
@@ -24508,7 +24528,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "We are the controller of the data of people who: visit the website, have an account in Firmowid, buy a plan, write to us or report illegal content. Sections §3 to §11 concern this."
+msgid "We are the controller of the data of people who: visit the website, have an account in Firmowid, use the AI tools without an account, buy a plan, write to us or report illegal content. Sections §3 to §11 concern this."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -25176,9 +25196,9 @@ msgstr ""
 msgid "When you add the Firmowid MCP server in the app and sign in with your Firmowid account. The consent screen lists what the app may do. You can disconnect the app in the settings."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "When you check an account before paying, the VAT white list will also receive its number. Accept the new terms by then to keep using Firmowid."
+msgid "When you ask Firmowid through an AI app without an account, we receive what the app passes in the request (e.g. a NIP, invoice number, KSeF number, issue date) and the IP address it connects from. We do not store the content of requests and answers and do not use it for analytics. Our application keeps the IP address only in the server's memory, for a quarter of an hour or so at most, to limit the number of requests. We send only the NIP to the VAT white list. Purpose: answering the question and protection against abuse. Basis: our legitimate interest (point f)."
 msgstr ""
 
 #: lib/firmowid_web/terms/utilities/amendment.ex
@@ -25530,6 +25550,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Working hours assigned to projects"
+msgstr ""
+
+#: lib/firmowid_web/terms/views/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Working in Firmowid has required accepting the terms since %{date}. Once you accept them, you and your team can get right back to work."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -28504,6 +28529,11 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "we do not keep the content; the IP address in the server's memory, for a quarter of an hour or so at most"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "we read payments, refunds and buyer data from it; we change nothing there"
 msgstr ""
 
@@ -28514,7 +28544,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "when a user checks a company, or an account before paying, when we save a counterparty, before an invoice is issued and weekly in the background"
+msgid "when a user checks a company, or an account before paying, when someone without an account asks about a company, when we save a counterparty, before an invoice is issued and weekly in the background"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex

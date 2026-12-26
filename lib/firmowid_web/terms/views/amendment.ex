@@ -35,7 +35,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
     suspended? = Core.terms_suspended?(user, organization)
     app_path = UserAuth.signed_in_path_for_user(user, scope.tenant)
 
-    if suspended? or (owner? and not Terms.in_effect?()) do
+    if suspended? or (owner? and free_to_decide?(organization)) do
       {:ok,
        socket
        |> assign(
@@ -63,6 +63,10 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
       {:ok, push_navigate(socket, to: app_path)}
     end
   end
+
+  # Refusing would hold a company that did not accept the previous version at once, so its owner
+  # is not offered a change of mind after accepting.
+  defp free_to_decide?(organization), do: organization.previous_terms_accepted? and not Terms.in_effect?()
 
   # Only the owner held here may delete their account instead of accepting, never a
   # superuser working as them.
@@ -186,7 +190,10 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
 
   defp lead(true, true, _decision, _organization, date),
     do:
-      gettext("They apply since %{date}. Once you accept them, you and your team can get right back to work.", date: date)
+      gettext(
+        "Working in Firmowid has required accepting the terms since %{date}. Once you accept them, you and your team can get right back to work.",
+        date: date
+      )
 
   defp lead(true, false, :accepted, organization, date),
     do:

@@ -28,6 +28,13 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
           gettext(
             "When you check an account in Firmowid before paying, we will ask the VAT white list about it. The list will then also receive that account's number."
           )
+      },
+      %{
+        title: gettext("AI tools without an account"),
+        body:
+          gettext(
+            "Once they are available, anyone will be able to ask Firmowid through an AI app without signing up, and we will not store what they ask."
+          )
       }
     ]
   end
