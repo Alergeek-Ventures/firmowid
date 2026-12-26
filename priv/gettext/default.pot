@@ -1318,6 +1318,16 @@ msgstr ""
 msgid "A sole proprietorship has exactly one owner."
 msgstr ""
 
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "A token does not renew itself"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "A token made before 1 January 2027 is valid until 30 November 2027, and one made from 1 January to 30 September 2027 for 90 days. We recommend connecting with a Trusted Profile or a KSeF certificate."
+msgstr ""
+
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "A transfer matches an invoice"
@@ -2173,11 +2183,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "After saving, Firmowid recalculates the expected tax and ZUS payments from these settings."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue/connections.ex
-#, elixir-autogen, elixir-format
-msgid "After that you need a certificate to issue invoices"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -9349,11 +9354,6 @@ msgstr ""
 msgid "Firmowid suggests %{category}. Keep it?"
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/connections.ex
-#, elixir-autogen, elixir-format
-msgid "Firmowid supports the KSeF token until %{date}"
-msgstr ""
-
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid team access to this organization"
@@ -12182,11 +12182,6 @@ msgstr ""
 msgid "KSeF synchronization"
 msgstr ""
 
-#: lib/firmowid_ui/components/ksef_connection.ex
-#, elixir-autogen, elixir-format
-msgid "KSeF tokens will be supported only until 1 January 2027. We recommend authenticating with a Trusted Profile or a KSeF certificate."
-msgstr ""
-
 #: lib/firmowid/ksef/submission_failure.ex
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
@@ -12974,11 +12969,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Messages until now"
-msgstr ""
-
-#: lib/firmowid_ui/components/ksef_connection.ex
-#, elixir-autogen, elixir-format
-msgid "Method being phased out"
 msgstr ""
 
 #: lib/firmowid/billing/payment_failed_email.ex
@@ -19848,6 +19838,11 @@ msgstr ""
 msgid "The KSeF login credentials are not passed to the assistant, AI Apps or the API. They are deleted when KSeF is disconnected or the Organization is deleted."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgid "The KSeF token expires on %{date}"
+msgstr ""
+
 #: lib/firmowid/ksef/validations/validate_ksef_token.ex
 #, elixir-autogen, elixir-format
 msgid "The NIP in the token does not match the organization's NIP."
@@ -22890,6 +22885,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "hours record badge"
 msgid "To sign"
+msgstr ""
+
+#: lib/firmowid_ui/components/ksef_connection.ex
+#, elixir-autogen, elixir-format
+msgid "To switch to a certificate, disconnect KSeF and connect it again with a Trusted Profile. You cannot send invoices to KSeF in between."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex

@@ -85,10 +85,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
   defp expiring_ksef_token_item(expires_on, today) do
     Map.merge(expiring_ksef_item(expires_on, today), %{
       title:
-        gettext("Firmowid supports the KSeF token until %{date}",
+        gettext("The KSeF token expires on %{date}",
           date: Calendar.strftime(expires_on, "%d.%m")
         ),
-      context: gettext("After that you need a certificate to issue invoices"),
       action: gettext("Switch to a certificate")
     })
   end
