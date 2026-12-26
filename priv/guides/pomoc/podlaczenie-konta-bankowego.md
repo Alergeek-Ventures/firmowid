@@ -2,7 +2,7 @@
 title: "Jak podłączyć konto bankowe do Firmowida: krok po kroku"
 description: "Podłączenie banku przez Open Banking w kilka kliknięć, ze zrzutem ekranu przy każdym kroku. Do tego odnawianie zgody co 90 dni i konto dodane ręcznie."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-26
 category: bank-i-platnosci
 ---
 
@@ -47,7 +47,7 @@ Kliknij **Dodaj ręcznie** i podaj nazwę konta, właściciela, IBAN i walutę. 
 ## Dobrze wiedzieć
 
 - Firmowid nie wczytuje wyciągów MT940 ani CSV i nie zleca przelewów.
-- Nie ma przycisku ręcznego odświeżenia; nowe przelewy przyjdą przy kolejnej synchronizacji.
+- Gdy czekasz na przelew, kliknij **Synchronizuj teraz** na karcie konta albo poproś o to asystenta, ChatGPT lub Claude: „pobierz najnowsze przelewy”. Bank pozwala na to tylko kilka razy na dobę, niektóre banki cztery; po wykorzystaniu limitu Firmowid poda godzinę, od której znów można. Asystent, ChatGPT i Claude nie pytają banku ponownie o konto pobrane w ostatniej godzinie.
 - Limit w cenniku liczy banki, nie rachunki; konta dodane ręcznie się nie liczą ([cennik](/cennik)).
 - Gdy lista banków się nie wczyta, odśwież stronę po kilku minutach. Gdy po powrocie z banku zobaczysz „Połączenie z bankiem nie zostało utworzone w tym momencie.”, zacznij od kroku 1.
 

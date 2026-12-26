@@ -616,14 +616,50 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(plan.view, "#{plan.id} ins", "PL61109010140000071219812874")
   end
 
-  test "a bank synchronization card names the account and can be approved", %{conn: conn} do
+  test "a bank synchronization card lists the accounts to ask and tells which are left out", %{
+    conn: conn
+  } do
     owner = admin_fixture(%{plan: :przedsiebiorca})
-    account = bank_account_fixture!(owner, %{gocardless_id: "account-1"})
+    now = DateTime.utc_now(:second)
 
-    plan = open_plan(conn, owner, "sync_bank_account_now", %{id: account.id})
+    [due, fetched] =
+      for id <- ["due", "fetched"], do: bank_account_fixture!(owner, %{gocardless_id: id})
+
+    bank_sync_fixture!(due, DateTime.shift(now, hour: -2))
+    bank_sync_fixture!(fetched, DateTime.shift(now, minute: -20))
+
+    limited =
+      bank_account_fixture!(owner, %{
+        gocardless_id: "limited",
+        sync_limited_until: DateTime.shift(now, hour: 2)
+      })
+
+    by_hand = bank_account_fixture!(owner)
+
+    plan = open_plan(conn, owner, "sync_bank_accounts", %{})
 
     assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
-    assert has_element?(plan.view, "#{plan.id} ins", account.iban)
+    assert has_element?(plan.view, "#{plan.id} dt", due.name)
+
+    for account <- [fetched, limited] do
+      refute has_element?(plan.view, "#{plan.id} dt", account.name)
+      assert has_element?(plan.view, "#{plan.id} [data-warning]", account.name)
+    end
+
+    refute has_element?(plan.view, plan.id, by_hand.name)
+  end
+
+  test "a bank synchronization that would ask no bank says why and cannot be approved", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    account = bank_account_fixture!(owner, %{gocardless_id: "fetched"})
+    bank_sync_fixture!(account, DateTime.shift(DateTime.utc_now(), minute: -20))
+
+    plan = open_plan(conn, owner, "sync_bank_accounts", %{})
+
+    refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+    assert has_element?(plan.view, "#{plan.id} [data-refusal]", account.name)
   end
 
   test "an add sessions card reads remote work the way the action casts it", %{conn: conn} do

@@ -371,6 +371,9 @@ defmodule Firmowid.Seeds.Bytecraft do
 
     now = DateTime.utc_now()
 
+    # Only the euro account was fetched within the last hour, so the banks can be asked about the others.
+    five_hours_ago = DateTime.shift(now, hour: -5)
+
     # The consent ended, so the inbox and the assistant say that its transfers are missing.
     ended_requisition =
       Helpers.seed_requisition!("b42a914c-d658-46bb-ab4c-950967fbebe2", tenant, %{
@@ -394,7 +397,8 @@ defmodule Firmowid.Seeds.Bytecraft do
           currency: "PLN",
           is_default: true
         }),
-        tenant
+        tenant,
+        five_hours_ago
       )
 
     eur =
@@ -416,7 +420,8 @@ defmodule Firmowid.Seeds.Bytecraft do
           currency: "USD",
           is_default: false
         }),
-        tenant
+        tenant,
+        five_hours_ago
       )
 
     gbp =
@@ -425,9 +430,12 @@ defmodule Firmowid.Seeds.Bytecraft do
           iban: "PL19105000997603123456789015",
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead54",
           currency: "GBP",
-          is_default: false
+          is_default: false,
+          # The bank refuses another synchronization of this one until the evening.
+          sync_limited_until: DateTime.shift(DateTime.utc_now(:second), hour: 6)
         }),
-        tenant
+        tenant,
+        five_hours_ago
       )
 
     thb =

@@ -50,7 +50,7 @@ W ChatGPT Firmowid jest oficjalnym pluginem. Instalujesz go z [karty pluginu Fir
 
 W Claude, Cursorze i innych programach obsługujących MCP dodajesz konektor z adresem serwera `https://firmowid.pl/mcp`. W obu przypadkach logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Kroki opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
-AI dostaje 71 narzędzi: faktury, pro formy, kontrahentów, przelewy, czas pracy, urlopy, Analizę z zyskiem z projektu i prognozę podatków. Widzi tyle, na ile pozwala Twoja rola w firmie, więc pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
+AI dostaje 73 narzędzia: faktury, pro formy, kontrahentów, przelewy, czas pracy, urlopy, Analizę z zyskiem z projektu i prognozę podatków. Widzi tyle, na ile pozwala Twoja rola w firmie, więc pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
 
 W ChatGPT faktura otwiera się w oknie aplikacji Firmowida wewnątrz czatu. Sprawdzasz ją na podglądzie i dopiero wtedy wysyłasz do KSeF.
 

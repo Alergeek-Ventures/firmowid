@@ -209,6 +209,13 @@ msgid_plural "%{count} accounts"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} account left out. %{accounts}"
+msgid_plural "%{count} accounts left out. %{accounts}"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} analysis entry"
@@ -3094,6 +3101,11 @@ msgstr ""
 msgid "Ask which transfers have no document and match them to invoices."
 msgstr ""
 
+#: lib/firmowid_web/auth/components/mcp_consent.ex
+#, elixir-autogen, elixir-format
+msgid "Asks the connected banks for new transfers when you want them"
+msgstr ""
+
 #: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
 msgid "Assign a client in the project's settings."
@@ -3399,7 +3411,6 @@ msgctxt "registration"
 msgid "Bank"
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Bank account"
@@ -4527,6 +4538,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Check the KSeF connection"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check the bank synchronization"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -13892,6 +13908,7 @@ msgid "No bank accounts have been added yet."
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "No bank connected"
 msgstr ""
@@ -14625,6 +14642,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing to check: every payment and refund got its invoice or correction."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing to synchronize now. %{accounts}"
 msgstr ""
 
 #: lib/firmowid_mcp/invoicing/views/issue.ex
@@ -19729,14 +19751,9 @@ msgstr ""
 msgid "Synced bank accounts"
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/changes.ex
-#, elixir-autogen, elixir-format
-msgid "Synchronization"
-msgstr ""
-
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
-msgid "Synchronize a bank account"
+msgid "Synchronize bank accounts"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -26652,6 +26669,11 @@ msgstr ""
 msgid "all traffic to the application, IP address"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "already synchronizing"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "also saved to the counterparty"
@@ -26847,6 +26869,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "settlement attachments"
 msgid "bank statement"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "bank's daily limit used up until %{time}"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -27055,6 +27082,11 @@ msgstr ""
 msgid "default %{currency}"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "disconnected"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "disrupting the operation of the Service or overloading it with excessive requests,"
@@ -27211,6 +27243,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "features of the Service that use artificial intelligence models, described in §9."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "fetched at %{time}"
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_name_fields.ex
@@ -27933,6 +27970,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "passing requests to AI models (§5)"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "paused by the plan"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex

@@ -967,7 +967,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp tool_label("restore_transaction_for_matching"), do: gettext("Restore a skipped transaction")
 
-  defp tool_label("sync_bank_account_now"), do: gettext("Synchronize a bank account")
+  defp tool_label("sync_bank_accounts"), do: gettext("Synchronize bank accounts")
+  defp tool_label("get_bank_sync_status"), do: gettext("Check the bank synchronization")
 
   defp tool_label("skip_cost_invoice"), do: gettext("Skip the cost invoice in matching")
   defp tool_label("restore_cost_invoice"), do: gettext("Restore the skipped cost invoice")

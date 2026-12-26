@@ -24,7 +24,6 @@ defmodule Firmowid.AssistantTest do
   alias Firmowid.LLM
   alias Firmowid.LocalDate
   alias Firmowid.Scope
-  alias Firmowid.TimeFormatter
   alias Firmowid.Timetracker.Project
 
   @moduletag capture_log: true
@@ -630,43 +629,60 @@ defmodule Firmowid.AssistantTest do
     end)
   end
 
-  test "the assistant queues one bank synchronization after approval and says when the limit ends",
-       %{owner: owner, scope: scope} do
-    account =
-      Ash.Seed.seed!(BankAccount, %{
-        organization_id: scope.tenant,
-        iban: "PL44114020040000300201355380",
-        currency: "PLN",
-        gocardless_id: "account-1"
-      })
+  test "bank accounts synchronize once after approval, except those just fetched or refused",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    now = DateTime.utc_now(:second)
+    limited_until = DateTime.shift(now, hour: 2)
+    fetched_at = DateTime.shift(now, minute: -20)
 
-    tools = ToolPolicy.tools(scope)
-    tool = Enum.find(tools, &(&1.name == :sync_bank_account_now))
-
-    call = fn ->
-      AshAi.Tools.execute(tool, %{"id" => account.id}, %{actor: owner, tenant: scope.tenant})
+    for {name, attrs} <- [
+          {"Due", %{}},
+          {"Limited", %{sync_limited_until: limited_until}},
+          {"Paused", %{suspended_by_plan_at: DateTime.utc_now()}},
+          {"By hand", %{gocardless_id: nil}}
+        ] do
+      bank_account_fixture!(owner, Map.merge(%{name: name, gocardless_id: name}, attrs))
     end
 
-    assert ToolPolicy.approve(%{name: "sync_bank_account_now"}, tools) == :ask
+    owner
+    |> bank_account_fixture!(%{name: "Fetched", gocardless_id: "Fetched"})
+    |> bank_sync_fixture!(fetched_at)
+
+    tools = ToolPolicy.tools(scope)
+
+    states = fn name ->
+      tool = Enum.find(tools, &(&1.name == name))
+
+      assert {:ok, _json, accounts} =
+               AshAi.Tools.execute(tool, %{}, %{actor: owner, tenant: scope.tenant})
+
+      Map.new(accounts, &{&1.account, {&1.state, &1.sync_again_after}})
+    end
+
+    refused = %{
+      "Limited" => {:bank_limit, limited_until},
+      "Paused" => {:paused_by_plan, nil},
+      "Fetched" => {:fresh, DateTime.shift(fetched_at, hour: 1)}
+    }
+
+    assert ToolPolicy.approve(%{name: "sync_bank_accounts", arguments: %{}}, tools) == :ask
+    assert ToolPolicy.approve(%{name: "get_bank_sync_status", arguments: %{}}, tools) == :ok
 
     Oban.Testing.with_testing_mode(:manual, fn ->
-      assert {:ok, _result, _record} = call.()
-      assert {:ok, _result, _record} = call.()
+      assert states.(:get_bank_sync_status) == Map.put(refused, "Due", {:ready, nil})
+      assert states.(:sync_bank_accounts) == Map.put(refused, "Due", {:started, nil})
+      assert states.(:sync_bank_accounts) == Map.put(refused, "Due", {:already_running, nil})
+      assert states.(:get_bank_sync_status) == Map.put(refused, "Due", {:synchronizing, nil})
       assert [_job] = all_enqueued(worker: BankAccount.Worker.SyncTransactions)
     end)
 
-    limited_until = DateTime.shift(DateTime.utc_now(:second), hour: 2)
-    Ash.Seed.update!(account, %{sync_limited_until: limited_until})
-
-    assert {:error, error} = call.()
-    assert error =~ TimeFormatter.format_local_datetime(limited_until)
-
     accountant = user_in_org_fixture(scope.tenant, %{role: :accountant})
-
-    refute Enum.any?(
-             ToolPolicy.tools(Scope.new!(accountant, scope.tenant)),
-             &(&1.name == :sync_bank_account_now)
-           )
+    names = accountant |> Scope.new!(scope.tenant) |> ToolPolicy.tools() |> Enum.map(& &1.name)
+    refute :sync_bank_accounts in names
+    refute :get_bank_sync_status in names
   end
 
   # The LLM is stubbed nowhere in these tests (no turn runs here), so this asserts the seam

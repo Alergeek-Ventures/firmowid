@@ -129,6 +129,9 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
           <.permission text={gettext("Skips costs paid outside the connected bank accounts")}>
             <Lucideicons.banknote class="size-4.5" />
           </.permission>
+          <.permission text={gettext("Asks the connected banks for new transfers when you want them")}>
+            <Lucideicons.refresh_cw class="size-4.5" />
+          </.permission>
           <.permission text={gettext("Changes your profile, including the bank account for your pay")}>
             <Lucideicons.user_round_pen class="size-4.5" />
           </.permission>

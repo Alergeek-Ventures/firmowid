@@ -123,9 +123,10 @@ sources:
 - Pytanie o możliwość synchronizacji: `syncable?` jest fałszem dla kont ręcznych i wstrzymanych przez plan oraz przy zgodzie nieprzyjętej albo usuniętej zdalnie. Konto z `broken?` i `syncable?` można zsynchronizować od razu, bez ponownego łączenia banku.
 - Pytanie o zgodę bankową: `requisition_id` łączy się z `id` z `list_requisitions`, które jest wyłącznie narzędziem skryptowym, a `status` i `remote_deleted_at` rozstrzygają stan zgody.
 - Pytanie o koniec zgody: `access_expires_at` z `list_requisitions` jest datą, do której działa zgoda o statusie `accepted`. Pusta wartość oznacza, że bank nie podał daty.
-- Prośba o świeże przelewy: znajdź konto w `list_bank_accounts` i użyj narzędzia bezpośredniego `sync_bank_account_now`, gdy `syncable?` jest prawdą, a `sync_limited_until` jest puste albo minęło. Wymaga roli „admin” i zatwierdzenia na karcie.
-- Gdy `sync_limited_until` jest w przyszłości, nie proponuj synchronizacji, tylko podaj godzinę, po której będzie możliwa.
-- Wynik `sync_bank_account_now` oznacza, że synchronizacja czeka w kolejce, a nie że przelewy już są. Zakończyła się, gdy zmieni się `latest_successful_sync_at` konta.
+- Prośba o świeże przelewy: użyj narzędzia bezpośredniego `sync_bank_accounts`, które synchronizuje wszystkie podłączone konta naraz. Wymaga roli „admin” i zatwierdzenia na karcie, a konto, którego nie można teraz synchronizować, pomija i podaje powód.
+- Stan `fresh` oznacza konto pobrane w ostatniej godzinie: bank nie jest wtedy pytany, bo na dobę pozwala tylko na kilka pobrań. Podaj godzinę pobrania z `last_synced_at` i powiedz, że nowsze przelewy bank pokaże później.
+- Przy stanie `bank_limit` podaj czas ostatniego pobrania i godzinę z `sync_again_after`, po której synchronizacja będzie możliwa, zamiast proponować ją ponownie.
+- Wynik `sync_bank_accounts` oznacza, że synchronizacja działa w tle, a nie że przelewy już są. Gdy użytkownik wróci do tematu, sprawdź `get_bank_sync_status` i dopiero potem szukaj przelewów.
 - Czas udanej albo nieudanej synchronizacji konta albo podłączenia/odłączenia faktury: w skrypcie użyj `list_events`.
 - Synchronizacje w `list_events` widzi tylko rola „admin”; role „fakturowanie” i „księgowość” widzą w nim same połączenia faktur.
 - Zwraca `record_id`, `resource`, `action` i `occurred_at`. `record_id` oznacza konto przy synchronizacji i fakturę przy połączeniu.

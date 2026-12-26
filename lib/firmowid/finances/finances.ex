@@ -76,23 +76,39 @@ defmodule Firmowid.Finances do
       select [:id, :status, :access_expires_at, :remote_deleted_at, :inserted_at, :updated_at]
     end
 
-    tool :sync_bank_account_now, BankAccount, :sync_now do
-      annotations title: "Synchronize a bank account",
+    tool :sync_bank_accounts, BankAccount, :start_syncs do
+      annotations title: "Synchronize bank accounts",
                   read_only_hint: false,
                   destructive_hint: false,
                   idempotent_hint: true,
                   open_world_hint: true
 
-      description "Ask the bank for an account's new booked transactions now instead of waiting for the schedule. " <>
-                    "id is the account's id from list_bank_accounts. Only for an account with syncable? true whose " <>
-                    "sync_limited_until is empty or past: the bank allows a few synchronizations a day, and above " <>
-                    "that this returns an error with the time of the next one. The synchronization runs in the " <>
-                    "background, so success means it was queued, not that new transactions are in; " <>
-                    "latest_successful_sync_at of the account changes when it is done. Asking again meanwhile starts " <>
-                    "no second one. Requires an administrator."
+      description "Ask the banks for new booked transfers now, for every connected account, instead of waiting for the " <>
+                    "schedule, which runs about every two days. Use it when the user waits for a transfer or " <>
+                    "asks for fresh ones. It answers at once with what became of each account and does not wait for " <>
+                    "the banks: tell the user what started runs in the background, usually for a minute or two. For " <>
+                    "every account that was not started always say when it was last fetched (last_synced_at), which " <>
+                    "is what a person waiting for a transfer needs, and why it is left out: fresh, the bank shows " <>
+                    "newer transfers later; bank_limit, from what hour it can be asked again (sync_again_after); " <>
+                    "disconnected, connect the bank again. Give hours in Polish time and promise no other fetch. Check " <>
+                    "with get_bank_sync_status when they ask again, before reading the transfers. Do not call it " <>
+                    "again to check. An empty list means no bank is connected. Requires an administrator."
+    end
 
-      select [:id, :name, :iban, :currency]
-      load [:latest_successful_sync_at]
+    tool :get_bank_sync_status, BankAccount, :sync_status do
+      annotations title: "Check bank synchronization",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Tell of every connected bank account whether it is synchronizing now, when it last did and why it " <>
+                    "cannot. Compare last_synced_at with the one sync_bank_accounts answered with. When it changed, the " <>
+                    "new transfers are in list_transactions, already matched with invoices where the match is " <>
+                    "certain; bank_limit then only means that no further synchronization is possible today. When " <>
+                    "it did not change and an account that was started shows bank_limit, the bank refused, and that " <>
+                    "synchronization runs by itself after sync_again_after. failed and disconnected fetched nothing. " <>
+                    "An empty list means no bank is connected. This tool changes nothing and asks no bank. " <>
+                    "Requires an administrator."
     end
 
     tool :list_transaction_records, Transaction, :list do
@@ -521,6 +537,8 @@ defmodule Firmowid.Finances do
       define :restore_bank_account_from_plan, action: :restore_from_plan
       define :list_bank_accounts_for_sync, action: :read_global_for_sync
       define :sync_bank_account_now, action: :sync_now, get_by: [:id]
+      define :start_bank_account_syncs, action: :start_syncs
+      define :get_bank_sync_status, action: :sync_status
 
       define :record_bank_account_sync_limit,
         action: :record_sync_limit,
