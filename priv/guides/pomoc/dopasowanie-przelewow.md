@@ -71,7 +71,7 @@ W pierwszym przypadku wystarczy poczekać. W drugim kliknij „Zapytaj Firmowida
 
 ## Pomijanie i przywracanie
 
-„Pomiń” oznacza fakturę albo przelew jako rozliczone poza systemem. Tak zamykasz opłaty bankowe, przelewy między własnymi rachunkami, podatki i faktury zapłacone gotówką. Pominięty przelew przestaje pojawiać się w propozycjach. Decyzję cofasz przyciskiem „Przywróć”.
+„Pomiń” oznacza fakturę albo przelew jako rozliczone poza systemem. Tak zamykasz opłaty bankowe, przelewy między własnymi rachunkami, podatki i faktury zapłacone gotówką. Pominięty przelew przestaje pojawiać się w propozycjach. Decyzję cofasz przyciskiem „Przywróć”. Koszty zapłacone poza podłączonym kontem pominiesz i przywrócisz też w rozmowie z asystentem albo z Claude i ChatGPT.
 
 ## Cofanie dopasowania
 

@@ -474,10 +474,12 @@ defmodule Firmowid.Invoicing do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Skip a cost invoice settled outside the connected bank accounts, only when the user asks, so that " <>
-                    "matching no longer looks for its payment. Call it once per invoice; several calls share one " <>
-                    "approval. An invoice matched with a payment must be unlinked first, in an approval of its own, and a " <>
-                    "correction is settled with the invoice it corrects. Undo with restore_cost_invoice. Requires an accountant or administrator."
+      description "Skip a cost invoice the user says was paid outside the connected bank accounts: in cash, by card or " <>
+                    "from another account. Matching no longer looks for its payment and it leaves the inbox. Take the id from " <>
+                    "list_cost_invoices; for several overdue costs in the inbox use skip_overdue_costs. Call it once per " <>
+                    "invoice, all the calls together. An invoice matched with a payment must be unlinked first: never " <>
+                    "propose both at once, and skip it only after the unlinking is done. A correction is settled with the " <>
+                    "invoice it corrects. Undo with restore_cost_invoice. Requires an accountant or administrator."
 
       select [:id, :invoice_identifier, :skip_invoicing]
     end
@@ -502,9 +504,10 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List the overdue cost invoices that wait in the company's inbox (/skrzynka) to be paid, or, with " <>
-                    "state skipped, those already skipped. arrived_overdue marks the ones that reached Firmowid " <>
-                    "already overdue, mostly with a KSeF import. Read the skrzynka file before you propose skipping " <>
-                    "any. Requires an accountant or administrator."
+                    "state skipped, those already skipped. Use it when the user says that costs were paid in cash, by " <>
+                    "card or from an account Firmowid does not see. arrived_overdue marks the ones that reached Firmowid " <>
+                    "already overdue, mostly with a KSeF import. A cost with a bank transfer that fits it is not " <>
+                    "listed: suggest_cost_invoice_transactions shows that transfer. Requires an accountant or administrator."
     end
 
     tool :skip_overdue_costs, CostInvoice, :skip_in_inbox do
@@ -514,9 +517,10 @@ defmodule Firmowid.Invoicing do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Skip overdue costs waiting in the inbox, as skip_cost_invoice does for one invoice, with the refs " <>
-                    "from list_inbox_overdue_costs, all in one call. They count as settled outside Firmowid: they " <>
-                    "leave the inbox and matching no longer looks for their transfers. Undo with " <>
+      description "Skip overdue costs paid outside the connected bank accounts, as skip_cost_invoice does for one " <>
+                    "invoice: one, all of one seller or many, with the refs from list_inbox_overdue_costs, all in one " <>
+                    "call. They count as settled outside Firmowid: they leave the inbox and matching no longer looks " <>
+                    "for their transfers. A cost still to be paid must not be among them. Undo with " <>
                     "restore_skipped_costs. Requires an accountant or administrator."
     end
 

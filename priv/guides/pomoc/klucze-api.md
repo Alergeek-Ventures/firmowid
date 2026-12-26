@@ -2,7 +2,7 @@
 title: "Klucze API w Firmowidzie: utworzenie i pierwsze żądanie"
 description: "Klucz API tworzysz w Ustawieniach → Integracje → REST API. Wybierasz właściciela, uprawnienia i ważność, a potem sprawdzasz klucz jednym poleceniem curl."
 published: 2026-12-09
-updated: 2026-12-23
+updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
@@ -73,7 +73,7 @@ W odpowiedzi dostaniesz pięć ostatnich faktur sprzedażowych w JSON. Gdy coś 
 
 Odpowiedź 403 przy `list_sales_invoices` oznacza zwykle klucz z rolą pracownika, która nie widzi faktur firmy.
 
-Listę wszystkich operacji z argumentami znajdziesz w [dokumentacji API](https://firmowid.pl/api/v1/docs), a opis w formacie OpenAPI pod adresem `https://firmowid.pl/api/v1/openapi.json`. To te same operacje, których używa asystent AI w Claude i ChatGPT, opisane na stronie [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp). Dwie są tylko w API: wystawienie faktury z zamówienia sklepu i odczyt płatności ze Stripe.
+Listę wszystkich operacji z argumentami znajdziesz w [dokumentacji API](https://firmowid.pl/api/v1/docs), a opis w formacie OpenAPI pod adresem `https://firmowid.pl/api/v1/openapi.json`. To prawie te same operacje, których używa asystent AI w Claude i ChatGPT. Strona [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp) opisuje je i wymienia te, których w API nie ma. Trzy są tylko w API: wystawienie faktury z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Jak unieważnić klucz
 

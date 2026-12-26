@@ -9,7 +9,12 @@ defmodule FirmowidMcp.ToolsTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Firmowid.AiTools
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias FirmowidMcp.Router
+
+  @skipping ~w(list_inbox_overdue_costs skip_overdue_costs restore_skipped_costs skip_cost_invoice restore_cost_invoice)a
 
   test "a Free plan company uses the tools of its plan and does not see the paid ones" do
     user = user_fixture(%{role: :invoicing})
@@ -58,10 +63,65 @@ defmodule FirmowidMcp.ToolsTest do
     end
   end
 
-  defp call(user, method, tool \\ "list_sales_invoices", tools \\ [:list_sales_invoices, :create_leave_request]) do
+  test "an accountant skips a cost paid in cash and restores it, and lower roles do not see the tools" do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = owner.member.organization_id
+    accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+
+    invoice =
+      Ash.Seed.seed!(CostInvoice, %{
+        organization_id: organization_id,
+        invoice_identifier: "FV/1",
+        issue_date: ~D[2026-01-05],
+        due_date: ~D[2026-01-15],
+        payment_method: :bank_transfer,
+        seller_display_name: "Acme Sp. z o.o.",
+        amount: Money.new!(:PLN, -100)
+      })
+
+    skipped? = fn ->
+      Invoicing.get_cost_invoice!(invoice.id, actor: owner, tenant: organization_id).skip_invoicing
+    end
+
+    assert %{"isError" => false} =
+             result = call(accountant, "tools/call", "list_inbox_overdue_costs", AiTools.mcp())
+
+    assert [%{"number" => "FV/1", "ref" => ref}] = listed(result)
+
+    skip = %{"input" => %{"refs" => [ref], "explanation" => "Faktura zapłacona gotówką."}}
+
+    assert %{"isError" => false} =
+             call(accountant, "tools/call", "skip_overdue_costs", AiTools.mcp(), skip)
+
+    assert skipped?.()
+
+    restore = %{"input" => %{"refs" => [ref]}}
+
+    assert %{"isError" => false} =
+             call(accountant, "tools/call", "restore_skipped_costs", AiTools.mcp(), restore)
+
+    refute skipped?.()
+
+    for role <- [:employee, :invoicing, :sales_invoicing] do
+      member = user_in_org_fixture(organization_id, %{role: role})
+      assert %{"tools" => tools} = call(member, "tools/list", nil, AiTools.mcp())
+      names = Enum.map(tools, & &1["name"])
+      assert [] == Enum.filter(@skipping, &(to_string(&1) in names)), "#{role} may skip costs"
+    end
+  end
+
+  defp listed(%{"content" => [%{"text" => text}]}), do: Jason.decode!(text)
+
+  defp call(
+         user,
+         method,
+         tool \\ "list_sales_invoices",
+         tools \\ [:list_sales_invoices, :create_leave_request],
+         arguments \\ %{}
+       ) do
     params =
       if method == "tools/call",
-        do: %{"name" => tool, "arguments" => %{}},
+        do: %{"name" => tool, "arguments" => arguments},
         else: %{}
 
     conn =

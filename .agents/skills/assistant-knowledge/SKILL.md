@@ -111,7 +111,7 @@ create a Kaneo task for the defect.
   drop what customers are least likely to ask about.
 - „Jak odpowiadać” names only operations the assistant has. In
   `lib/firmowid/ai_tools.ex`, scripts call `(@shared -- @not_in_scripts) ++
-  @script_only`; the direct tools are `@shared ++ @assistant_only`. A write is
+  @script_only`; the direct tools are `@shared ++ @assistant_and_mcp ++ @assistant_only`. A write is
   always a direct tool and waits for the user's approval on a card. Name only
   fields the operation returns (`select` and `load` of the tool in its domain
   module).

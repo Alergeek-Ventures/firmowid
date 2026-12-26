@@ -804,14 +804,11 @@ defmodule Firmowid.Invoicing.CostInvoice do
         allow_nil?: false,
         constraints: [max_length: 1500],
         description:
-          "Your message to the user, shown above the list they approve; write it nowhere else. In the user's language, " <>
-            "at most four short sentences in two paragraphs. First: how many costs these are, from which period, where " <>
-            "they came from, and that Firmowid has no transfers linked to them, but does not see a payment in cash, from " <>
-            "an account not connected to it or older than the history fetched from the bank. Then: that if they are paid, " <>
-            ~s{you propose to skip them (in Polish "pominąć", never "usunąć"), and that if any is still to be paid, they } <>
-            "should reject the plan and tell you which. The list itself says what skipping does, so do not repeat it. " <>
-            "Never say that they are paid, unpaid or look unpaid. For a later plan in the same conversation, write one " <>
-            "sentence instead: what it skips and, if the user kept any invoices, which ones stay in the inbox."
+          "What the user reads when they confirm the skip, in their language, at most four short sentences: how many " <>
+            "costs these are, whose or from which period, and that Firmowid has no transfers linked to them, but does not " <>
+            "see a payment in cash, from an account not connected to it or older than the history fetched from the bank. " <>
+            ~s{Call it skipping (in Polish "pominąć", never "usunąć"). Say that a cost is paid only when the user told } <>
+            "you so, never that it is unpaid or looks unpaid."
 
       run fn %{arguments: %{refs: refs}}, context ->
         {:ok, InboxCosts.skip(refs, Scope.new!(context.actor, context.tenant))}

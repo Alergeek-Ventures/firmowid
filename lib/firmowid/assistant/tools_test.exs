@@ -32,6 +32,8 @@ defmodule Firmowid.Assistant.ToolsTest do
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
              revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
              skip_overdue_costs restore_skipped_costs)a
+  # MCP has these too, beside the list that gives them their refs.
+  @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
                     copy_sales_invoice_to_draft send_sales_invoice_email)a
@@ -68,7 +70,8 @@ defmodule Firmowid.Assistant.ToolsTest do
              "#{role} sees other writes than it may use"
     end
 
-    assert @writes -- (AiTools.mcp() ++ AiTools.api() ++ AiTools.script()) == @writes
+    assert Enum.filter(@writes, &(&1 in AiTools.mcp())) -- @mcp_writes == []
+    assert @writes -- (AiTools.api() ++ AiTools.script()) == @writes
   end
 
   test "skipping a transaction can be repeated, and a matched one is refused", %{
