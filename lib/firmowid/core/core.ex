@@ -337,6 +337,7 @@ defmodule Firmowid.Core do
 
       load [
         :terms_accepted?,
+        :previous_terms_accepted?,
         :welcome_period_ends_at,
         :in_welcome_period?,
         :ksef_invoice_emails?,
@@ -696,7 +697,7 @@ defmodule Firmowid.Core do
 
     Member.list_active!(id,
       actor: actor,
-      load: [organization: [:terms_accepted?, :in_welcome_period?]]
+      load: [organization: [:terms_accepted?, :previous_terms_accepted?, :in_welcome_period?]]
     )
   end
 
