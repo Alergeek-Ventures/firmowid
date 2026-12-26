@@ -269,6 +269,12 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 
+    # The nightly activation has no actor, so the policy of every read below would hide all
+    # contracts from it. A bypass, because regular policies must all pass.
+    bypass AshObanInteraction do
+      authorize_if action([:read_global, :activate])
+    end
+
     policy action_type(:create) do
       authorize_if {SystemActorRole, roles: [:document_blob_processor]}
       forbid_if always()
@@ -294,15 +300,15 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
     end
 
     policy action(:activate) do
-      authorize_if {AshObanInteraction, []}
       authorize_if {SystemActorRole, roles: [:document_blob_processor]}
       authorize_if expr(member_id == ^actor([:member, :id]))
       authorize_if {ActorRole, role: :admin}
       forbid_if always()
     end
 
+    # Strict: a job that loses the bypass above fails instead of finding no contracts.
     policy action(:read_global) do
-      authorize_if {AshObanInteraction, []}
+      access_type :strict
       forbid_if always()
     end
 

@@ -186,6 +186,34 @@ policies do
 end
 ```
 
+## AshOban Triggers
+
+A trigger without a `default_actor` reads with no actor, and its read action also
+matches `policy action_type(:read)`. When that policy filters, the trigger finds
+nothing and its job still succeeds. Authorizing `AshObanInteraction` in a policy
+for the trigger's read action alone does not help, because both policies must
+pass. Instead:
+
+- Let the trigger in with a bypass limited to its own actions.
+- Give the trigger a read action nothing else calls, never the primary `:read`,
+  and forbid it to everyone else with `access_type :strict`, so a trigger that
+  loses the bypass fails. A read with other callers (`Blob.read_global` serves a
+  superuser page) keeps their checks.
+- When you test the trigger, run it with `AshOban.schedule_and_run_triggers/2`.
+
+```elixir
+bypass AshObanInteraction do
+  authorize_if action([:read_global, :activate])
+end
+
+policy action(:read_global) do
+  access_type :strict
+  forbid_if always()
+end
+```
+
+See `lib/firmowid/payroll/user_employment_contract.ex`.
+
 ## Examples
 
 - `lib/firmowid/timetracker/session.ex`
