@@ -105,7 +105,7 @@ Najważniejsze zasady przy fakturach:
 - Pro forma to prośba o zapłatę, a nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. E-mailem wysyła się ją i usuwa w aplikacji.
 - `add_cost_invoice_from_file` działa w programach, które przekazują plik z rozmowy, na przykład w ChatGPT. Plik może mieć najwyżej 8 MB: PDF, PNG, JPG, WEBP albo GIF. Odczyt trwa zwykle do minuty i liczy się do miesięcznego limitu dokumentów w planie.
 - Nabywcą musi być firma z NIP albo jego zagranicznym odpowiednikiem. Faktury i pro formy dla osób prywatnych wystawia się w aplikacji, a istniejące można przez MCP czytać.
-- Numer PESEL nie występuje w danych wejściowych ani w wynikach.
+- Narzędzia faktur nie przyjmują numeru PESEL nabywcy i go nie zwracają. Na fakturach kosztowych ukrywają też PESEL rozpoznany w miejscu NIP-u sprzedawcy, w jego danych, w opisie, pozycjach i notatce.
 - Do podglądu potrzebne są: nabywca z adresem, data sprzedaży, termin płatności i pozycje z nazwą, ilością, jednostką, ceną netto i stawką VAT. Sprzedawca, data wystawienia, PLN i przelew na domyślne konto uzupełniają się same.
 - Rodzaje faktur dostępne w danych: zwykła i zaliczkowa, krajowa i zagraniczna.
 - Faktura odrzucona przez KSeF wraca do szkicu bez numeru. Odrzucona korekta jest usuwana.
