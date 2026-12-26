@@ -57,6 +57,42 @@ defmodule FirmowidWeb.Settings.Utilities.TaxSettings do
     inbox_lead() <> " " <> items
   end
 
+  @company_settings [:vat_period, :cit_rate, :cit_advances, :accident_insurance_rate]
+  @owner_settings [
+    :income_tax,
+    :lump_sum_rate,
+    :pit_advances,
+    :social_insurance,
+    :voluntary_sickness
+  ]
+
+  @doc """
+  The year's settings as facts of an inbox item. Several partners take one line each, by name.
+  `tax_year` needs its partners loaded with their members' `display_name`.
+  """
+  @spec facts(TaxYear.t()) :: [%{label: String.t(), value: String.t()}]
+  def facts(tax_year), do: setting_facts(tax_year, @company_settings) ++ partner_facts(tax_year.partners)
+
+  defp partner_facts([owner]), do: setting_facts(owner, @owner_settings)
+
+  defp partner_facts(partners) do
+    Enum.map(partners, fn partner ->
+      value =
+        partner
+        |> setting_facts([:profit_share | @owner_settings])
+        |> Enum.map_join("; ", &"#{&1.label}: #{&1.value}")
+
+      %{label: partner.member.display_name, value: value}
+    end)
+  end
+
+  defp setting_facts(record, settings) do
+    # A `false` (sickness insurance) is a value too.
+    for setting <- settings, value <- [Map.fetch!(record, setting)], value != nil do
+      %{label: setting_label(setting), value: value_label(setting, value)}
+    end
+  end
+
   @doc "The name of a setting."
   @spec setting_label(atom()) :: String.t()
   def setting_label(:vat_period), do: gettext("VAT settlement")
