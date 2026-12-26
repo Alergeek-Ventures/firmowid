@@ -534,6 +534,8 @@ defmodule Firmowid.Seeds.Cafe do
           date,
           4_150 + :erlang.phash2({:zus, date}, 120),
           "Zakład Ubezpieczeń Społecznych",
+          # A made-up ZUS contribution account: the NBP part 60000002026 after the check digits.
+          account: "PL12600000020262000987654321",
           remittance: "Składki ZUS za #{previous_period(date)}, NIP #{@nip}"
         )
 
@@ -622,7 +624,7 @@ defmodule Firmowid.Seeds.Cafe do
     amount = to_decimal(amount)
     counterparty = Keyword.fetch!(opts, :counterparty)
     incoming? = Decimal.positive?(amount)
-    counterparty_account = fake_iban(counterparty)
+    counterparty_account = Keyword.get(opts, :account, fake_iban(counterparty))
 
     Helpers.seed_transaction!(
       %{

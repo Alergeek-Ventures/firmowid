@@ -75,10 +75,11 @@ defmodule Firmowid.Taxes.Forecast.Expectations do
     creates ++ updates ++ destroys
   end
 
-  # The same period of the same kind (and owner) is one payment, so one expectation.
-  defp key(%{kind: kind, period: period, member_id: nil}), do: "#{kind}:#{period}"
+  @doc "The forecast key of a forecast: the same period of the same kind (and owner) is one payment, so one expectation."
+  @spec key(forecast()) :: String.t()
+  def key(%{kind: kind, period: period, member_id: nil}), do: "#{kind}:#{period}"
 
-  defp key(%{kind: kind, period: period, member_id: member_id}), do: "#{kind}:#{period}:#{member_id}"
+  def key(%{kind: kind, period: period, member_id: member_id}), do: "#{kind}:#{period}:#{member_id}"
 
   defp attributes(forecast) do
     %{
@@ -104,8 +105,9 @@ defmodule Firmowid.Taxes.Forecast.Expectations do
        else: changes
   end
 
-  # The year of the key's period: `2026` in `vat:2026-11` and `cit:2026-Q4`.
-  defp year_of(forecast_key) do
+  @doc "The year of the key's period: `2026` in `vat:2026-11` and `cit:2026-Q4`."
+  @spec year_of(String.t()) :: integer()
+  def year_of(forecast_key) do
     [_kind, period | _owner] = String.split(forecast_key, ":")
     period |> String.slice(0, 4) |> String.to_integer()
   end

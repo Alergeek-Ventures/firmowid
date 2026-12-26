@@ -10,6 +10,7 @@ defmodule Firmowid.Seeds.Helpers do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core.Member, as: CoreMember
+  alias Firmowid.Events.Event
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.Requisition
   alias Firmowid.Finances.Transaction
@@ -193,9 +194,27 @@ defmodule Firmowid.Seeds.Helpers do
     query = Ash.Query.filter(BankAccount, iban == ^iban and currency == ^currency)
 
     case Ash.read_one!(query, actor: @seed_actor, tenant: org_id) do
-      nil -> Ash.Seed.seed!(BankAccount, attrs, tenant: org_id)
+      nil -> BankAccount |> Ash.Seed.seed!(attrs, tenant: org_id) |> seed_bank_sync!()
       bank_account -> Ash.Seed.update!(bank_account, attrs, tenant: org_id)
     end
+  end
+
+  # A connected account was fetched just now, so its transactions are complete.
+  defp seed_bank_sync!(%{gocardless_id: nil} = bank_account), do: bank_account
+
+  defp seed_bank_sync!(bank_account) do
+    Ash.Seed.seed!(Event, %{
+      organization_id: bank_account.organization_id,
+      record_id: bank_account.id,
+      resource: BankAccount,
+      action: :sync_from_gocardless,
+      action_type: :update,
+      occurred_at: DateTime.utc_now(),
+      data: %{},
+      metadata: %{}
+    })
+
+    bank_account
   end
 
   def seed_transaction!(attrs, org_id) do

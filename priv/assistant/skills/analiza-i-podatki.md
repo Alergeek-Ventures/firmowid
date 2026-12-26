@@ -16,6 +16,7 @@ sources:
   - lib/firmowid_web/analysis/components/period_details.ex
   - lib/firmowid/taxes/taxes.ex
   - lib/firmowid/taxes/tax_year/actions/forecast.ex
+  - lib/firmowid/taxes/tax_year/actions/payments_of_month.ex
   - lib/firmowid/taxes/forecast/period.ex
   - lib/firmowid/ai_tools.ex
   - config/config.exs
@@ -29,8 +30,7 @@ sources:
 - Przycisk „Sprawdź kategorie” otwiera przegląd kategorii kontrahentów w Podsumowaniu.
 - Trendy pokazują wykres wyniku miesięcznego i tabelę „Miesiąc po miesiącu”, której wiersz „Razem” sumuje wyłącznie miesiące domknięte okresu.
 - Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”. „Cała firma” usuwa zawężenie.
-- Kliknięcie domkniętego miesiąca w Trendach całej firmy otwiera Podsumowanie zawężone do tego miesiąca.
-- W Trendach po zawężeniu kliknięcie miesiąca nie otwiera Podsumowania.
+- Kliknięcie domkniętego miesiąca w Trendach całej firmy (nie po zawężeniu) otwiera Podsumowanie zawężone do tego miesiąca.
 - Przy przelewie z przypisaniem do projektu, firmy albo podatków odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania zawężone do tych przypisań jego faktur albo przelewu; bez takiego przypisania odnośnika nie ma.
 - Dla ról „księgowość” i „admin” menu kontrahenta przy kategorii w Podsumowaniu pokazuje sekcję „Dokumenty”: do trzech największych dokumentów z pokazanych miesięcy, a przycisk „Pokaż wszystkie (liczba)” rozwija pozostałe. Każdy dokument otwiera swoją fakturę albo przelew, a powrót prowadzi do analizy.
 - Gdy adres określa kilka zawężeń naraz, przycisk przełącznika pokazuje pierwsze z nich i liczbę pozostałych.
@@ -40,7 +40,6 @@ sources:
 ## Statusy i co znaczą
 
 - **Niedomknięty** oznacza miesiąc niezakończony albo z więcej niż dwiema fakturami czekającymi na zapłatę.
-- Miesiąc „Niedomknięty” nie wchodzi do sumy całego okresu.
 - Miesiąc staje się domknięty po zakończeniu, gdy zostanie co najwyżej dwie jego nieopłacone faktury.
 - **Brak wpisów** oznacza domknięty miesiąc bez przychodów i kosztów oraz bez nieopłaconych faktur; po zawężeniu liczą się tylko wybrane kategorie.
 - Komunikat „Poza sumą: nieopłacone faktury …” oznacza kwotę faktur czekających na zapłatę, która nie weszła do wyniku.
@@ -57,8 +56,7 @@ sources:
 - Funkcja firmy ma osobny udział kosztu wspólnego, ale liczy się razem z firmą w sumach tylko firmy.
 - **Podatki** oznacza udział osobny od firmy i projektów.
 - **Pominięte** oznacza wpis wyłączony z sum, ale widoczny na listach.
-- **Bez przypisania** oznacza wpis bez przypisania do firmy, podatków, pominięcia albo projektu.
-- Wpis „Bez przypisania” liczy się do całej firmy, ale nie do zawężeń firmy, podatków ani projektu.
+- **Bez przypisania** oznacza wpis liczony tylko w całej firmie, bez firmy, podatków, pominięcia i projektu.
 
 ## Co dzieje się samo
 
@@ -147,11 +145,11 @@ sources:
 - Prośba o własną kategorię: `create_analysis_tag` ją dodaje, `rename_analysis_tag` zmienia nazwę, a `set_analysis_tag_overhead` robi z niej funkcję firmy albo zwykłą kategorię. Nazwę kategorii projektu zmienia tylko zmiana nazwy projektu.
 - Zapisy wpisów analizy i jej kategorii wymagają roli „księgowość” albo „admin”.
 - Pytanie o wyczyszczenie wpisu: pusta lista `tag_definition_ids` w `set_analysis_entry_project_tags` zostawia wpis jako `unassigned`.
-- Ustawienia podatkowe czyta `list_tax_years`. Narzędzia `list_tax_years`, `suggest_tax_settings` i `forecast_taxes` wymagają roli „admin”.
+- Ustawienia podatkowe czyta `list_tax_years`. Narzędzia `list_tax_years`, `suggest_tax_settings`, `forecast_taxes` i `list_tax_payments` wymagają roli „admin”.
 - Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
 - Prośba admina o zapis ustawień roku: użyj `create_tax_year` dla nowego roku albo `update_tax_year` dla zapisanego, a o brakujące wartości zapytaj.
-- Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue`, `typical_payment` i `cost_invoices_without_vat`.
-- Pytanie o typową wpłatę: `documents_amount` i `typical_payment` oznaczają zastąpienie kwoty medianą wpłat.
+- Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue` albo `typical_payment` (mediana wpłat, która zastąpiła kwotę z dokumentów `documents_amount`).
+- Pytanie, ile zostało w miesiącu do zapłaty urzędowi i ZUS albo czy podatek zapłacono: użyj `list_tax_payments`. Kwotę podaj jako „około” w pełnych złotych, a brak przelewu z dniem pobrania z banku.
 - Pytanie o kurs waluty: tylko w `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
 
 ## Jak to zrobić

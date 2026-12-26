@@ -1094,6 +1094,184 @@ defmodule Firmowid.TaxesTest do
     end
   end
 
+  describe "list_tax_payments/2" do
+    alias Firmowid.Finances.BankAccount
+    alias Firmowid.Finances.ExpectedTransaction
+
+    defp seed_expected(org_id, key, date, amount) do
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        organization_id: org_id,
+        forecast_key: key,
+        date: date,
+        amount: Money.new!(:PLN, amount),
+        description: key
+      })
+    end
+
+    defp seed_connected_account(org_id, synced_at) do
+      account =
+        Ash.Seed.seed!(BankAccount, %{
+          organization_id: org_id,
+          gocardless_id: Ash.UUID.generate(),
+          name: "Rachunek firmowy",
+          iban: "PL61109010140000071219812874",
+          currency: "PLN"
+        })
+
+      Ash.Seed.seed!(Firmowid.Events.Event, %{
+        organization_id: org_id,
+        record_id: account.id,
+        resource: BankAccount,
+        action: :sync_from_gocardless,
+        action_type: :update,
+        occurred_at: synced_at,
+        data: %{},
+        metadata: %{}
+      })
+
+      account
+    end
+
+    defp tax_payments(scope, today) do
+      result = Taxes.list_tax_payments!(%{}, scope: scope, private_arguments: %{today: today})
+      {result, Map.new(result.payments, &{&1.period, &1})}
+    end
+
+    test "tells a payment by its transfer, and says it is unpaid only as far as the bank was fetched",
+         %{
+           org_id: org_id,
+           scope: scope
+         } do
+      seed_expected(org_id, "vat:2026-10", ~D[2026-11-25], "-3240")
+      seed_expected(org_id, "cit:2026-Q3", ~D[2026-11-20], "-950")
+      seed_expected(org_id, "vat:2026-11", ~D[2026-12-28], "-100")
+      seed_expected(admin_fixture().member.organization_id, "zus:2026-10", ~D[2026-11-20], "-1")
+
+      account = seed_connected_account(org_id, ~U[2026-11-18 12:00:00Z])
+
+      for {title, amount} <- [
+            {"/OKR/26K03/SFP/CIT-8/", "-936.50"},
+            {"/OKR/26M10/SFP/PIT4/", "-400"}
+          ] do
+        Ash.Seed.seed!(Transaction, %{
+          organization_id: org_id,
+          bank_account_id: account.id,
+          creditor_account: @tax_account,
+          remittance_information_unstructured: title,
+          amount: Money.new!(:PLN, amount),
+          booking_date: ~D[2026-11-17],
+          value_date: ~D[2026-11-17]
+        })
+      end
+
+      {result, payments} = tax_payments(scope, ~D[2026-11-19])
+
+      assert %{month: ~D[2026-11-01], bank_fetched_on: ~D[2026-11-18], accounts_behind: []} =
+               result
+
+      assert Map.keys(payments) == ["2026-10", "2026-Q3"]
+
+      assert %{transfer: :seen, paid_on: ~D[2026-11-17]} = cit = payments["2026-Q3"]
+      assert Decimal.eq?(cit.expected_amount, 950)
+      assert Decimal.eq?(cit.paid_amount, "936.50")
+      assert %{transfer: :not_seen, paid_amount: nil} = payments["2026-10"]
+
+      # A withholding tax is no payment of the forecast's, but may be the one a person looks for.
+      assert [%{to: :tax_office, pays: nil, title: "/OKR/26M10/SFP/PIT4/"}] =
+               result.other_transfers
+
+      # A week later without a newer sync, a missing transfer tells nothing.
+      {result, payments} = tax_payments(scope, ~D[2026-11-26])
+      assert result.accounts_behind == ["Rachunek firmowy"]
+      assert %{transfer: :unknown} = payments["2026-10"]
+      assert %{transfer: :seen} = payments["2026-Q3"]
+    end
+
+    test "keeps a paid ZUS that the forecast dropped once its transfer arrived", %{
+      org_id: org_id,
+      scope: scope
+    } do
+      set_legal_form(scope, :limited_company)
+      account = seed_connected_account(org_id, ~U[2026-11-11 08:00:00Z])
+
+      pay = fn date ->
+        Ash.Seed.seed!(Transaction, %{
+          organization_id: org_id,
+          bank_account_id: account.id,
+          creditor_account: @zus_account,
+          amount: Money.new!(:PLN, "-3000"),
+          booking_date: date,
+          value_date: date
+        })
+      end
+
+      save = fn today ->
+        Taxes.save_tax_forecasts!(%{},
+          scope: forecaster(org_id),
+          private_arguments: %{today: today}
+        )
+      end
+
+      Enum.each([~D[2026-08-10], ~D[2026-09-10], ~D[2026-10-10]], pay)
+      save.(~D[2026-11-01])
+      pay.(~D[2026-11-10])
+      save.(~D[2026-11-11])
+
+      {result, payments} = tax_payments(scope, ~D[2026-11-11])
+
+      assert %{kind: :zus, transfer: :seen, paid_on: ~D[2026-11-10], expected_amount: nil} =
+               payments["2026-10"]
+
+      assert result.other_transfers == []
+    end
+
+    test "tells a tax paid before its month, and takes any period in a title", %{
+      org_id: org_id,
+      scope: scope
+    } do
+      account = seed_connected_account(org_id, ~U[2027-01-05 08:00:00Z])
+
+      for {title, date} <- [
+            {"/OKR/26M12/SFP/PPE/", ~D[2026-12-30]},
+            {"/OKR/26M11/SFP/PPE/", ~D[2026-12-18]},
+            {"/OKR/26M13/SFP/VAT-7/", ~D[2027-01-04]},
+            {"/OKR/26K03/SFP/VAT-7K/", ~D[2027-01-03]}
+          ] do
+        Ash.Seed.seed!(Transaction, %{
+          organization_id: org_id,
+          bank_account_id: account.id,
+          creditor_account: @tax_account,
+          remittance_information_unstructured: title,
+          amount: Money.new!(:PLN, "-100"),
+          booking_date: date,
+          value_date: date
+        })
+      end
+
+      {result, payments} = tax_payments(scope, ~D[2027-01-05])
+
+      assert Map.keys(payments) == ["2026-12"]
+      assert %{kind: :pit, transfer: :seen, paid_on: ~D[2026-12-30]} = payments["2026-12"]
+      # One that is not due in the month is still told.
+      assert [%{booking_date: ~D[2027-01-03]}, %{booking_date: ~D[2027-01-04]}] =
+               result.other_transfers
+    end
+
+    test "is for admins only, also through a company key", %{org_id: org_id} do
+      key = Ash.Seed.seed!(Core.ServiceAccount, %{organization_id: org_id, role: :admin})
+
+      assert {:ok, _result} =
+               Taxes.list_tax_payments(%{}, scope: %Firmowid.Scope{actor: key, tenant: org_id})
+
+      accountant = user_in_org_fixture(org_id, %{role: :accountant})
+
+      assert {:error, %Forbidden{}} =
+               Taxes.list_tax_payments(%{},
+                 scope: %Firmowid.Scope{actor: accountant, tenant: org_id}
+               )
+    end
+  end
+
   describe "pending_suggestions/3" do
     test "asks again only when transfers synced after the save contradict it" do
       organization = %Core.Organization{legal_form: :sole_proprietorship, is_vat_payer: true}

@@ -16,7 +16,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Taxes.Forecast.Payments
+  alias Firmowid.Taxes.Forecast.LevyTransfers
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
 
@@ -47,51 +47,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
 
     transfers =
       Map.merge(
-        levy_transfers(levies, refused, scope, today),
+        LevyTransfers.match(levies, refused, scope, today),
         expected_transfers(others, unmatched, refused)
       )
 
     Enum.map(levies ++ others, &{&1, transfers[&1.id]})
-  end
-
-  # A transfer to the tax office or ZUS names what it pays, so it is told by the kind and period;
-  # the amount only tells apart those of several owners.
-  defp levy_transfers([], _refused, _scope, _today), do: %{}
-
-  defp levy_transfers([%{date: first} | _] = levies, refused, scope, today) do
-    transfers =
-      [:taxes, :payroll]
-      |> Enum.flat_map(&Payments.transfers_to(&1, Date.shift(first, month: -1), today, scope: scope))
-      |> Ash.load!([:creditor_name, :reconciliation_status, :bank_account], scope: scope)
-      # One skipped in the list of transactions, as it has no invoice, pays the tax all the same.
-      |> Enum.reject(&(&1.reconciliation_status == :matched))
-      |> Enum.group_by(&Payments.period_key/1)
-
-    {paid, _left} =
-      Enum.reduce(levies, {%{}, transfers}, fn expected, {paid, transfers} ->
-        key = expected.forecast_key |> String.split(":") |> Enum.take(2) |> Enum.join(":")
-
-        transfers
-        |> Map.get(key, [])
-        |> Enum.reject(&MapSet.member?(refused, match_id(expected.id, &1)))
-        |> Enum.min_by(&amount_difference(&1, expected), Decimal, fn -> nil end)
-        |> case do
-          nil ->
-            {paid, transfers}
-
-          transfer ->
-            {Map.put(paid, expected.id, transfer), Map.update!(transfers, key, &List.delete(&1, transfer))}
-        end
-      end)
-
-    paid
-  end
-
-  defp amount_difference(transaction, expected) do
-    transaction.amount
-    |> Money.to_decimal()
-    |> Decimal.sub(Money.to_decimal(expected.amount))
-    |> Decimal.abs()
   end
 
   # Another expected payment is told as an invoice's would be.
@@ -100,7 +60,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
           InvoiceMatching.recommendations_for(
             Enum.map(others, &expected_document/1),
             unmatched,
-            &MapSet.member?(refused, match_id(&1.id, &2)),
+            &MapSet.member?(refused, LevyTransfers.match_id(&1.id, &2)),
             RecommendationThresholds.high_threshold()
           ),
         into: %{},
@@ -128,8 +88,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
     end
   end
 
-  defp match_id(expected_id, transaction), do: "expected-match-#{expected_id}-#{transaction.id}"
-
   @doc "The item of an expected payment, with the transfer that looks like it or without one."
   @spec item({ExpectedTransaction.t(), Transaction.t() | nil}, Date.t()) :: Item.t()
   # The transfer arrived, so nothing is late any more: it only waits to be confirmed.
@@ -137,7 +95,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
     side = if(Money.positive?(expected.amount), do: :sales, else: :cost)
 
     %{
-      id: match_id(expected.id, transaction),
+      id: LevyTransfers.match_id(expected.id, transaction),
       section: :month,
       category: :transactions,
       side: side,

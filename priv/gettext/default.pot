@@ -4494,6 +4494,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Check taxes and ZUS to pay"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Check the KSeF connection"
 msgstr ""
 

@@ -21,10 +21,12 @@ defmodule Firmowid.Taxes.TaxYear do
   alias Firmowid.LocalDate
   alias Firmowid.Resource
   alias Firmowid.Taxes.TaxYear.Actions.Forecast
+  alias Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth
   alias Firmowid.Taxes.TaxYear.Actions.SaveForecasts
   alias Firmowid.Taxes.TaxYear.Actions.SuggestSettings
   alias Firmowid.Taxes.TaxYear.Changes.EnqueueForecasts
   alias Firmowid.Taxes.TaxYear.Changes.FitLegalForm
+  alias Firmowid.Taxes.TaxYear.Types
 
   require Resource
 
@@ -180,6 +182,17 @@ defmodule Firmowid.Taxes.TaxYear do
       argument :today, :date, allow_nil?: false, public?: false, default: &LocalDate.today/0
 
       run Forecast
+    end
+
+    action :payments_of_month, Types.PaymentsOfMonth do
+      description "List the tax and ZUS payments due in a month with the transfer that pays each. Saves nothing."
+
+      argument :month, :date, description: "Any day of the month, e.g. 2026-01-01; the current month by default."
+
+      # Today in Poland; a test passes a fixed date.
+      argument :today, :date, allow_nil?: false, public?: false, default: &LocalDate.today/0
+
+      run PaymentsOfMonth
     end
 
     action :save_forecasts, :integer do
