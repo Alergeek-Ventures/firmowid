@@ -29,7 +29,8 @@ defmodule Firmowid.Invoicing.Counterparty do
       Firmowid.Invoicing.Counterparty.RegisterNumbers,
       Firmowid.Invoicing.Counterparty.ThirdParties,
       Firmowid.Invoicing.Counterparty.Website,
-      Firmowid.Invoicing.Counterparty.CooperationValueAccess
+      Firmowid.Invoicing.Counterparty.CooperationValueAccess,
+      Firmowid.Invoicing.Counterparty.Removal
     ]
 
   use Gettext, backend: Firmowid.Gettext
@@ -57,9 +58,21 @@ defmodule Firmowid.Invoicing.Counterparty do
 
   require Resource
 
+  @doc """
+  The ID to link when `counterparty` was chosen: that of the one it was merged into, if any. A form
+  opened or a pro forma issued before the merge still names the duplicate.
+  """
+  @spec current_id(t()) :: Ash.UUID.t()
+  def current_id(%{merged_into_id: nil, id: id}), do: id
+  def current_id(%{merged_into_id: merged_into_id}), do: merged_into_id
+
   postgres do
     table "counterparties"
     repo Firmowid.Repo
+
+    references do
+      reference :merged_into, on_delete: :nilify, index?: true
+    end
   end
 
   code_interface do
@@ -71,7 +84,7 @@ defmodule Firmowid.Invoicing.Counterparty do
   end
 
   actions do
-    defaults [:read, :destroy]
+    defaults [:read]
 
     read :by_id do
       description "Fetch a counterparty by ID."
@@ -225,6 +238,10 @@ defmodule Firmowid.Invoicing.Counterparty do
       change NormalizeCounterpartyTaxId
       validate KeepInvoicedTaxId
 
+      # A number put back on it would take the invoices away from the counterparty that has them.
+      validate absent(:merged_into_id),
+        message: gettext_noop("This counterparty was merged into another one. Choose that one.")
+
       # A changed number, country or KRS number has not been checked yet.
       change set_attribute(:vat_id_status, nil) do
         where any([changing(:tax_id), changing(:country), changing(:krs)])
@@ -257,22 +274,6 @@ defmodule Firmowid.Invoicing.Counterparty do
       change LinkMatchingInvoices do
         where any([changing(:tax_id), changing(:country), changing(:pesel), changing(:type)])
       end
-    end
-
-    update :archive do
-      description "Archive a counterparty by setting archived_at to today."
-      accept []
-      require_atomic? false
-
-      change set_attribute(:archived_at, &Date.utc_today/0)
-    end
-
-    update :unarchive do
-      description "Unarchive a counterparty by clearing archived_at."
-      accept []
-      require_atomic? false
-
-      change set_attribute(:archived_at, nil)
     end
   end
 
@@ -384,10 +385,6 @@ defmodule Firmowid.Invoicing.Counterparty do
               {TaxIdType, pesel: :pesel, type: :type, country: :country}
 
     calculate :cooperation_value, :map, calculation: Firmowid.Invoicing.Calculations.CooperationValue
-
-    calculate :has_invoices,
-              :boolean,
-              expr(exists(sales_invoices, true) or exists(cost_invoices, true))
   end
 
   identities do

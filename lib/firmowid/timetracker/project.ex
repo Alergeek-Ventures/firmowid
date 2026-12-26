@@ -22,6 +22,7 @@ defmodule Firmowid.Timetracker.Project do
   alias Firmowid.Resource
   alias Firmowid.Timetracker.Changes.CleanupProjectTag
   alias Firmowid.Timetracker.Changes.CreateProjectTag
+  alias Firmowid.Timetracker.Changes.LinkCounterparty
   alias Firmowid.Timetracker.Changes.SyncProjectTagName
   alias Firmowid.Timetracker.ProjectUser
   alias Firmowid.Timetracker.Session
@@ -308,16 +309,7 @@ defmodule Firmowid.Timetracker.Project do
   end
 
   changes do
-    change fn changeset, _context ->
-             Ash.Changeset.manage_relationship(
-               changeset,
-               :counterparty,
-               Ash.Changeset.get_attribute(changeset, :counterparty_id),
-               type: :append_and_remove
-             )
-           end,
-           on: [:create, :update],
-           where: [changing(:counterparty_id)]
+    change LinkCounterparty, on: [:create, :update], where: [changing(:counterparty_id)]
   end
 
   multitenancy do

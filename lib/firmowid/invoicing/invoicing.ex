@@ -713,7 +713,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "Move a counterparty to the archive when the user asks for it; unarchive_counterparty brings it back. Its " <>
-                    "invoices stay linked. Counterparties are never deleted. Requires an accountant or administrator."
+                    "invoices stay linked. Deleting one or merging duplicates is done on its page in Firmowid. Requires an accountant or administrator."
 
       select [:id, :display_name, :full_name, :archived_at]
     end
@@ -1560,6 +1560,9 @@ defmodule Firmowid.Invoicing do
       define :record_counterparty_website, action: :record_website
       define :archive_counterparty, action: :archive
       define :unarchive_counterparty, action: :unarchive
+      define :merge_counterparty, action: :merge, args: [:duplicate_id]
+      define :close_merged_counterparty, action: :close_merged
+      define :destroy_counterparty, action: :destroy
     end
 
     resource CostInvoice do

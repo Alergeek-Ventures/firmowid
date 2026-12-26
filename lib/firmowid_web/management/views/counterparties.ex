@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Alert
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.EmptyState
   import FirmowidWeb.Invoicing.Components.CounterpartyList
@@ -130,7 +131,13 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
         scope: scope
       )
 
-    assign(socket, :counterparties, counterparties)
+    # Only who may merge them is told.
+    duplicates =
+      if status == :active and socket.assigns.can_archive?,
+        do: CounterpartyDetection.duplicate_pairs(counterparties),
+        else: []
+
+    assign(socket, counterparties: counterparties, duplicates: duplicates)
   end
 
   defp assign_form(socket) do
@@ -156,6 +163,56 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     Navigation.counterparty_path(counterparty.id, %{
       powrot_do: Navigation.counterparties_path(live_action, params)
     })
+  end
+
+  @shown_duplicates 3
+
+  attr :pairs, :list,
+    required: true,
+    doc: "the pairs from `CounterpartyDetection.duplicate_pairs/1`"
+
+  attr :live_action, :atom, required: true
+  attr :params, :map, required: true
+
+  # TODO(design-review): provisional: a notice above the list on every screen. Alternative: a card in
+  # the side panel, which only wide screens have.
+  defp duplicates_notice(assigns) do
+    assigns =
+      assign(assigns,
+        shown: Enum.take(assigns.pairs, @shown_duplicates),
+        more: length(assigns.pairs) - @shown_duplicates
+      )
+
+    ~H"""
+    <.alert
+      id="counterparty-duplicates"
+      class="mb-6"
+      title={gettext("The same client may be saved twice")}
+    >
+      <ul class="mt-1 flex flex-col gap-2">
+        <li :for={{one, other} <- @shown} class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span class="min-w-0 wrap-anywhere">{CounterpartyHelpers.identified_label(one)} · {CounterpartyHelpers.identified_label(
+            other
+          )}</span>
+          <.link
+            kind="unstyled"
+            class="font-medium underline"
+            navigate={
+              Navigation.counterparty_merge_path(one.id, %{
+                duplikat: other.id,
+                powrot_do: Navigation.counterparties_path(@live_action, @params)
+              })
+            }
+          >
+            {gettext("Compare and merge")}
+          </.link>
+        </li>
+      </ul>
+      <p :if={@more > 0} class="mt-2 role-secondary">
+        {ngettext("And %{count} more pair", "And %{count} more pairs", @more)}
+      </p>
+    </.alert>
+    """
   end
 
   attr :counterparties, :list, required: true

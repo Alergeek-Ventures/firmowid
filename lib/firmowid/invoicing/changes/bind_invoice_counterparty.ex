@@ -42,11 +42,16 @@ defmodule Firmowid.Invoicing.Changes.BindInvoiceCounterparty do
 
   defp validate_explicit_counterparty(changeset, id, opts) do
     case Counterparty.get(id, opts) do
-      {:ok, %Counterparty{}} -> changeset
+      {:ok, %Counterparty{} = counterparty} -> link_current(changeset, counterparty)
       {:ok, nil} -> invalid_counterparty(changeset)
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end
+
+  defp link_current(changeset, %{merged_into_id: nil}), do: changeset
+
+  defp link_current(changeset, counterparty),
+    do: Ash.Changeset.force_change_attribute(changeset, :counterparty_id, Counterparty.current_id(counterparty))
 
   defp invalid_counterparty(changeset) do
     Ash.Changeset.add_error(changeset,

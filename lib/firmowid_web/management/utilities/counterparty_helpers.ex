@@ -2,6 +2,7 @@ defmodule FirmowidWeb.Management.Utilities.CounterpartyHelpers do
   @moduledoc """
   Shared presentation helpers for management counterparty views.
   """
+  use Gettext, backend: Firmowid.Gettext
 
   @doc "Returns the most relevant identifier for a counterparty."
   @spec identifier(map()) :: String.t()
@@ -9,6 +10,15 @@ defmodule FirmowidWeb.Management.Utilities.CounterpartyHelpers do
   def identifier(%{tax_id: tax_id}) when tax_id not in [nil, ""], do: tax_id
   def identifier(%{internal_id: internal_id}) when internal_id not in [nil, ""], do: internal_id
   def identifier(_counterparty), do: "—"
+
+  @doc "Names a counterparty with its identifier, or the lack of one, to tell apart two of the same name."
+  @spec identified_label(map()) :: String.t()
+  def identified_label(counterparty) do
+    case identifier(counterparty) do
+      "—" -> gettext("%{name} (no identifier)", name: counterparty.display_label)
+      identifier -> "#{counterparty.display_label} (#{identifier})"
+    end
+  end
 
   @doc "Returns the icon name representing the counterparty type."
   @spec type_icon_name(map()) :: String.t()

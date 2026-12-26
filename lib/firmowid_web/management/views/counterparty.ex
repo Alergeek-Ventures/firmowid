@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Alert
   import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import Phoenix.Component, except: [link: 1]
@@ -18,6 +19,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.EuVatNumber
   alias Firmowid.Invoicing.SalesInvoiceTransaction
+  alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Management.Components.CounterpartyParties
@@ -96,6 +98,28 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     end
   end
 
+  def handle_event("delete_counterparty", _params, socket) do
+    case Invoicing.destroy_counterparty(socket.assigns.counterparty,
+           scope: socket.assigns.ash_scope
+         ) do
+      :ok ->
+        {:noreply,
+         socket
+         |> put_flash(:info, gettext("The counterparty was deleted"))
+         |> push_navigate(to: Navigation.counterparty_return_path(socket.assigns.params))}
+
+      # An invoice or a project named it since the page was opened.
+      {:error, _error} ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :error,
+           gettext("Could not delete the counterparty. One with invoices or projects stays.")
+         )
+         |> assign_counterparty_page(socket.assigns.counterparty)}
+    end
+  end
+
   def handle_event("copy_identifier", %{"value" => value}, socket) do
     {:noreply,
      socket
@@ -142,6 +166,15 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         params={@params}
         can_archive?={@can_archive?}
         class="col-start-2 row-start-1"
+      />
+      <.delete_modal :if={deletable?(@counterparty, @can_archive?)} counterparty={@counterparty} />
+
+      <.duplicate_notice
+        :if={@duplicates != []}
+        counterparty={@counterparty}
+        duplicate={hd(@duplicates)}
+        params={@params}
+        class="col-start-2 mt-3"
       />
 
       <.archive_notice
@@ -191,8 +224,17 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         </.badge>
       </h1>
 
-      <div class="flex gap-4">
+      <%!-- TODO(design-review): provisional: up to four buttons in a row, which wrap on a phone.
+           Alternative: merging, archiving and deleting in a menu beside "Edit". --%>
+      <div class="flex flex-wrap gap-4 max-sm:gap-2">
         <%= if @can_archive? and !@counterparty.archived_at do %>
+          <.link
+            navigate={Navigation.counterparty_merge_path(@counterparty.id, @params)}
+            kind="button"
+            variant="outline"
+          >
+            <Lucideicons.merge /> {pgettext("counterparty action", "Merge")}
+          </.link>
           <.button variant="outline" type="button" phx-click="archive_counterparty">
             <.icon name="hero-archive-box-mini" class="size-5" /> {pgettext(
               "archive action",
@@ -200,8 +242,17 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
             )}
           </.button>
         <% end %>
+        <.button
+          :if={deletable?(@counterparty, @can_archive?)}
+          variant="outline"
+          type="button"
+          phx-click={show_modal("delete-counterparty-modal")}
+        >
+          <Lucideicons.trash_2 /> {gettext("Delete")}
+        </.button>
 
         <.link
+          :if={!@counterparty.merged_into_id}
           navigate={Navigation.counterparty_edit_path(@counterparty.id, @params)}
           kind="button"
           variant="outline"
@@ -213,9 +264,106 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     """
   end
 
+  defp deletable?(counterparty, can_archive?), do: can_archive? and !counterparty.used? and !counterparty.merged_into_id
+
+  attr :counterparty, :map, required: true
+
+  defp delete_modal(assigns) do
+    ~H"""
+    <.modal
+      id="delete-counterparty-modal"
+      size="large"
+      on_cancel={hide_modal("delete-counterparty-modal")}
+    >
+      <:header>
+        <.modal_heading
+          id="delete-counterparty-modal"
+          title={gettext("Delete %{name}?", name: @counterparty.display_label)}
+        >
+          {gettext("The counterparty has no invoices or projects. Its data is deleted for good.")}
+        </.modal_heading>
+      </:header>
+      <.modal_footer class="mt-0">
+        <.button
+          type="button"
+          variant="outline"
+          size="small"
+          phx-click={JS.exec("data-cancel", to: "#delete-counterparty-modal")}
+        >
+          {gettext("Cancel")}
+        </.button>
+        <.button
+          type="button"
+          variant="destructive"
+          size="small"
+          phx-click="delete_counterparty"
+          phx-disable-with={gettext("Deleting...")}
+        >
+          {gettext("Delete counterparty")}
+        </.button>
+      </.modal_footer>
+    </.modal>
+    """
+  end
+
+  attr :counterparty, :map, required: true
+  attr :duplicate, :map, required: true
+  attr :params, :map, required: true
+  attr :class, :any, default: nil
+
+  defp duplicate_notice(assigns) do
+    ~H"""
+    <.alert
+      id="counterparty-duplicate"
+      class={@class}
+      title={gettext("This may be the same client saved twice")}
+    >
+      {gettext("%{name} has the same or a similar name.",
+        name: CounterpartyHelpers.identified_label(@duplicate)
+      )}
+      <:actions>
+        <.link
+          kind="button"
+          variant="outline"
+          size="small"
+          navigate={
+            Navigation.counterparty_merge_path(
+              @counterparty.id,
+              Map.put(@params, "duplikat", @duplicate.id)
+            )
+          }
+        >
+          {gettext("Compare and merge")}
+        </.link>
+      </:actions>
+    </.alert>
+    """
+  end
+
   attr :counterparty, :map, required: true
   attr :can_archive?, :boolean, required: true
   attr :class, :any, default: nil
+
+  defp archive_notice(%{counterparty: %{merged_into_id: merged_into_id}} = assigns) when merged_into_id != nil do
+    ~H"""
+    <div class={["flex items-center gap-4 rounded-lg bg-grey-200 p-4 text-grey-700", @class]}>
+      <Lucideicons.info class="size-4 shrink-0" />
+      <p class="role-body text-balance">
+        {gettext(
+          "This counterparty was merged on %{date}. Its invoices, projects and numbers are now here:",
+          date: Firmowid.Cldr.Date.to_string!(@counterparty.archived_at, format: :long)
+        )}
+        <.link
+          navigate={Navigation.counterparty_path(@counterparty.merged_into_id)}
+          kind="unstyled"
+          class="font-medium text-grey-900 underline"
+        >
+          {@counterparty.merged_into.display_label}
+        </.link>
+      </p>
+    </div>
+    """
+  end
 
   defp archive_notice(assigns) do
     ~H"""
@@ -805,7 +953,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     counterparty =
       Ash.load!(
         counterparty,
-        [:display_label, :tax_id_type] ++
+        [:display_label, :tax_id_type, merged_into: [:display_label]] ++
+          if(socket.assigns.can_archive?, do: [:used?], else: []) ++
           if(payments_visible?, do: [:cooperation_value], else: []),
         scope: scope
       )
@@ -819,6 +968,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
     socket
     |> assign(:counterparty, counterparty)
+    |> assign(:duplicates, duplicates(counterparty, socket.assigns))
     |> assign(:vat_id, vat_id_status(counterparty))
     |> assign(:invoice_filter, invoice_filter)
     |> assign(
@@ -829,6 +979,16 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
     |> assign(:page_title, counterparty.display_label)
     |> assign(:invoice_limit, invoice_limit)
   end
+
+  # Only who may merge them is told.
+  defp duplicates(%{archived_at: nil} = counterparty, %{can_archive?: true, ash_scope: scope}) do
+    counterparties =
+      Invoicing.list_counterparties!(%{status: :active}, load: [:display_label], scope: scope)
+
+    CounterpartyDetection.duplicates_among(counterparty, counterparties)
+  end
+
+  defp duplicates(_counterparty, _assigns), do: []
 
   defp list_sales_invoices(counterparty_id, payments_visible?, scope) do
     Invoicing.list_sales_invoices!(%{submission: :confirmed},

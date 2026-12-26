@@ -357,6 +357,7 @@ msgid_plural "%{count} documents a month"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} invoice"
@@ -491,6 +492,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} pro forma"
 msgid_plural "%{count} pro formas"
@@ -499,6 +501,7 @@ msgstr[1] ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/billing/views/plan_limit.ex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} project"
 msgid_plural "%{count} projects"
@@ -597,6 +600,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "%{difference} against %{number}"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "%{duplicate} goes to the archive for good, with a link to %{kept}. Check that this is the same client."
 msgstr ""
 
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
@@ -743,6 +751,16 @@ msgid "%{names} and %{count} other"
 msgid_plural "%{names} and %{count} others"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid_web/management/utilities/counterparty_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} (no identifier)"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} has the same or a similar name."
+msgstr ""
 
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
@@ -1086,6 +1104,11 @@ msgstr ""
 msgid "A civil partnership has at least two partners."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/merge_duplicate.ex
+#, elixir-autogen, elixir-format
+msgid "A company and a private individual cannot be merged."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "A complaint may be submitted by e-mail to kontakt@firmowid.pl or through the help form in the application."
@@ -1126,6 +1149,11 @@ msgstr ""
 #: lib/firmowid/invoicing/validations/settled_on_its_own.ex
 #, elixir-autogen, elixir-format
 msgid "A correction is settled with the invoice it corrects. Choose that invoice instead."
+msgstr ""
+
+#: lib/firmowid/invoicing/counterparty/removal.ex
+#, elixir-autogen, elixir-format
+msgid "A counterparty with invoices or projects cannot be deleted. Archive it or merge it instead."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -2072,6 +2100,7 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #: lib/firmowid_web/onboarding/components/step_page.ex
 #: lib/firmowid_web/onboarding/utilities/card_data.ex
@@ -2209,6 +2238,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "After the Service Provider terminates the Agreement, the Customer has 30 days to download the data, unless the reason was the provision of unlawful content or a security threat."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "After the merge"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -2728,6 +2762,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Analytics of how the application is used and, after you accept analytics or when you ask the support form to record a problem, recordings of your sessions in the application."
 msgstr ""
+
+#: lib/firmowid_web/management/views/counterparties.ex
+#, elixir-autogen, elixir-format
+msgid "And %{count} more pair"
+msgid_plural "And %{count} more pairs"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
@@ -3667,6 +3708,11 @@ msgctxt "entries table column"
 msgid "Booked"
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/merge_duplicate.ex
+#, elixir-autogen, elixir-format
+msgid "Both counterparties have their own number, so they are two different clients."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Branch or unit"
@@ -4016,7 +4062,9 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #: lib/firmowid_web/management/components/roles.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #: lib/firmowid_web/management/views/project_form.html.heex
 #: lib/firmowid_web/organization/views/first_steps.ex
@@ -4816,6 +4864,7 @@ msgstr ""
 
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "Choose the counterparty"
 msgstr ""
@@ -4866,6 +4915,11 @@ msgstr ""
 #: lib/firmowid/delegations/changes/create_signed_settlement_blob.ex
 #, elixir-autogen, elixir-format
 msgid "Choose the signed PDF file."
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/merge_duplicate.ex
+#, elixir-autogen, elixir-format
+msgid "Choose two different counterparties."
 msgstr ""
 
 #: lib/firmowid_web/development/views/modals.ex
@@ -5230,6 +5284,12 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Company or organization"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparties.ex
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "Compare and merge"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -6331,6 +6391,11 @@ msgstr ""
 msgid "Could not delete the business trip."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "Could not delete the counterparty. One with invoices or projects stays."
+msgstr ""
+
 #: lib/firmowid_web/delegations/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "Could not delete the document."
@@ -6479,6 +6544,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
 #, elixir-autogen, elixir-format
 msgid "Could not load the counterparty details. Try again."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Could not merge the counterparties"
 msgstr ""
 
 #: lib/firmowid_web/management/components/leaves_tab.ex
@@ -7179,15 +7249,26 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "Delete %{name}?"
+msgstr ""
+
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Delete account"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "Delete counterparty"
 msgstr ""
 
 #: lib/firmowid_web/management/components/roles.ex
@@ -7276,6 +7357,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -7637,6 +7719,12 @@ msgstr ""
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
 msgid "Documents"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgctxt "moved to the counterparty"
+msgid "Documents and projects"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -8178,6 +8266,7 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr ""
@@ -10518,6 +10607,7 @@ msgid "Identifier"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/counterparty_list.ex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Identifier"
@@ -13000,6 +13090,33 @@ msgstr ""
 msgid "Members of the Service Provider's team may enter an Organization as its Owner only:"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgctxt "counterparty action"
+msgid "Merge"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Merge counterparties"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Merge with"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparties.html.heex
+#, elixir-autogen, elixir-format
+msgctxt "archived counterparty"
+msgid "Merged"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Merging..."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Message"
@@ -13267,6 +13384,12 @@ msgstr ""
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
+msgid "Name"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgctxt "counterparty"
 msgid "Name"
 msgstr ""
 
@@ -14706,6 +14829,11 @@ msgstr ""
 msgid "Only a limited company pays CIT."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/merge_duplicate.ex
+#, elixir-autogen, elixir-format
+msgid "Only active counterparties can be merged. Restore the archived one first."
+msgstr ""
+
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Only an administrator can change the organization logo."
@@ -15139,6 +15267,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Other costs"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Other counterparties"
 msgstr ""
 
 #: lib/firmowid/invoicing/country_codes.ex
@@ -15863,6 +15996,7 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr ""
@@ -18723,6 +18857,11 @@ msgstr ""
 msgid "Signing in..."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Similar name"
+msgstr ""
+
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
 #, elixir-autogen, elixir-format
 msgctxt "CIT advances"
@@ -20660,6 +20799,11 @@ msgstr ""
 msgid "The consent for %{bank} expires on %{date}"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "The content of issued invoices does not change. The analysis shows one counterparty under one category."
+msgstr ""
+
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "The contract has been signed successfully."
@@ -20735,6 +20879,11 @@ msgstr ""
 msgid "The correspondence address is the same as the residential address"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "The counterparties were merged"
+msgstr ""
+
 #: lib/firmowid/invoicing/counterparty_third_party.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
@@ -20757,6 +20906,11 @@ msgstr ""
 msgid "The counterparty details need completing — correct the form."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "The counterparty has no invoices or projects. Its data is deleted for good."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "The counterparty may appear under a different name on the invoices"
@@ -20765,6 +20919,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "The counterparty was archived on %{date}. The data remains available historically, but the counterparty will not appear in new selections."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "The counterparty was deleted"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -21812,6 +21971,11 @@ msgstr ""
 msgid "The same as yours in this company (%{role}). When your role changes, so does the key's."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparties.ex
+#, elixir-autogen, elixir-format
+msgid "The same client may be saved twice"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "The scope of features depends on the Plan. The current scope is described in the Price List."
@@ -22051,6 +22215,11 @@ msgstr ""
 msgid "There are no costs with the category %{filter} in this period."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "There is no counterparty to merge this one with. Two counterparties can be merged when they are of the same type and at most one of them has a number (NIP, EU VAT or PESEL)."
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "There is no income in this period."
@@ -22205,6 +22374,11 @@ msgstr ""
 msgid "This business trip can no longer be displayed."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "This cannot be undone"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
@@ -22267,6 +22441,32 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "This correction cannot be edited — a newer correction exists."
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/merge_duplicate.ex
+#, elixir-autogen, elixir-format
+msgid "This counterparty no longer exists."
+msgstr ""
+
+#: lib/firmowid/invoicing/counterparty/removal.ex
+#, elixir-autogen, elixir-format
+msgid "This counterparty was merged into another one and shows where its data went."
+msgstr ""
+
+#: lib/firmowid/invoicing/counterparty/removal.ex
+#, elixir-autogen, elixir-format
+msgid "This counterparty was merged into another one, so it cannot be restored."
+msgstr ""
+
+#: lib/firmowid/invoicing/counterparty.ex
+#: lib/firmowid/invoicing/validations/validate_own_counterparties.ex
+#, elixir-autogen, elixir-format
+msgid "This counterparty was merged into another one. Choose that one."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "This counterparty was merged on %{date}. Its invoices, projects and numbers are now here:"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -22513,6 +22713,11 @@ msgstr ""
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "This makes transactions synchronize automatically and invoices get matched automatically."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "This may be the same client saved twice"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/month_figures.ex
@@ -23400,6 +23605,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Turning payments and refunds in your Stripe account into invoices and corrections in Firmowid, sent to KSeF."
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Two counterparties with their own numbers are different clients, so they are not listed."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -24826,6 +25036,11 @@ msgstr ""
 msgid "When the owner of a company accepts or refuses new versions of the Terms of Service, the Data Processing Terms and the Privacy Policy on its behalf, we record who decided, for which company, on which version, the decision, its time, the IP address and the browser's identification (User-Agent). Purpose: proof of accepting the Terms of Service and establishing or defending claims. Basis: performance of a contract (point b) and our legitimate interest (point f)."
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "When the same client is saved twice, move everything to one counterparty. The other one goes to the archive."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "When they receive data"
@@ -24965,6 +25180,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Which month was the weakest and why?"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty_merge.ex
+#, elixir-autogen, elixir-format
+msgid "Which one stays?"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -25141,6 +25361,7 @@ msgid "Without activity"
 msgstr ""
 
 #: lib/firmowid_web/management/views/counterparties.ex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "Without an identifier"
 msgstr ""

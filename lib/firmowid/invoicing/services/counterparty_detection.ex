@@ -17,6 +17,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
   alias Firmowid.Core.Services.GusApiClient
   alias Firmowid.Core.Services.VatApiClient
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Changes.MergeDuplicate
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
@@ -104,8 +105,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
     if Enum.empty?(groups) do
       []
     else
-      counterparties =
-        Invoicing.list_counterparties!(%{status: :all}, load: [:display_label], scope: scope)
+      counterparties = saved_counterparties(scope)
 
       index = index_counterparties(counterparties)
 
@@ -127,10 +127,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
           similar: [Counterparty.t()]
         }
   def duplicates(%Counterparty{} = given, %Scope{} = scope) do
-    saved =
-      %{status: :all}
-      |> Invoicing.list_counterparties!(load: [:display_label], scope: scope)
-      |> Enum.reject(&(&1.id == given.id))
+    saved = scope |> saved_counterparties() |> Enum.reject(&(&1.id == given.id))
 
     names = saved_names(given)
 
@@ -141,6 +138,55 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
           Enum.any?(saved_names(counterparty), &similar_to_any?(&1, names))
         end)
     }
+  end
+
+  @doc """
+  Pairs the counterparties that are probably one client saved twice: of the same type, with the same
+  or a very similar name, where one has no number of its own (`MergeDuplicate.check/2`). The second
+  of a pair is the one without a number.
+  """
+  @spec duplicate_pairs([Counterparty.t()]) :: [{Counterparty.t(), Counterparty.t()}]
+  def duplicate_pairs(counterparties) do
+    named = Enum.map(counterparties, &{&1, saved_names(&1)})
+
+    {numbered, unnumbered} =
+      Enum.split_with(named, fn {counterparty, _names} -> counterparty.tax_id end)
+
+    among_unnumbered =
+      for {one, index} <- Enum.with_index(unnumbered),
+          other <- Enum.drop(unnumbered, index + 1),
+          do: {one, other}
+
+    pairs = for(one <- numbered, other <- unnumbered, do: {one, other}) ++ among_unnumbered
+
+    for {{one, names}, {other, other_names}} <- pairs,
+        Enum.any?(other_names, &same_client_name?(&1, names, one.type)),
+        MergeDuplicate.check(one, other) == :ok,
+        do: {one, other}
+  end
+
+  @doc "Those of the counterparties that `duplicate_pairs/1` pairs with the given one, which is among them."
+  @spec duplicates_among(Counterparty.t(), [Counterparty.t()]) :: [Counterparty.t()]
+  def duplicates_among(%{id: id}, counterparties) do
+    for {one, other} <- duplicate_pairs(counterparties), id in [one.id, other.id] do
+      if one.id == id, do: other, else: one
+    end
+  end
+
+  # People often differ by one letter (Kowalski and Kowalska), and units by a number ("Szkoła nr 5"
+  # and "nr 6"), so those names must be the same.
+  defp same_client_name?(name, names, :individual), do: name in names
+
+  defp same_client_name?(name, names, _company),
+    do: Enum.any?(names, &(&1 == name or (digits(&1) == digits(name) and similar_to_any?(name, [&1]))))
+
+  defp digits(name), do: Regex.scan(~r/\d+/, name)
+
+  # A merged counterparty gave its data to another one, which stands for it.
+  defp saved_counterparties(scope) do
+    %{status: :all}
+    |> Invoicing.list_counterparties!(load: [:display_label], scope: scope)
+    |> Enum.filter(&is_nil(&1.merged_into_id))
   end
 
   defp same_identifier?(saved, given) do

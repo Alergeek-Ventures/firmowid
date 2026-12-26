@@ -19,7 +19,11 @@ defmodule Firmowid.Invoicing.Changes.AttachSuggestedCounterparty do
 
       case get_counterparty(counterparty_id, actor, tenant) do
         {:ok, %Counterparty{} = counterparty} ->
-          Ash.Changeset.force_change_attribute(changeset, :counterparty_id, counterparty.id)
+          Ash.Changeset.force_change_attribute(
+            changeset,
+            :counterparty_id,
+            Counterparty.current_id(counterparty)
+          )
 
         {:ok, nil} ->
           Ash.Changeset.add_error(changeset, not_found_error())

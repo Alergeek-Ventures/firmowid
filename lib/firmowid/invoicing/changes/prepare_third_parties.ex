@@ -190,8 +190,8 @@ defmodule Firmowid.Invoicing.Changes.PrepareThirdParties do
 
   defp bind_counterparty(%{counterparty_id: id, index: index} = party, opts) do
     case Counterparty.get(id, Keyword.put(opts, :not_found_error?, false)) do
-      {:ok, %Counterparty{}} ->
-        {:ok, party}
+      {:ok, %Counterparty{} = counterparty} ->
+        {:ok, %{party | counterparty_id: Counterparty.current_id(counterparty)}}
 
       {:ok, nil} ->
         {:error,

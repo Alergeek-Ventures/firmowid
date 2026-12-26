@@ -28,8 +28,11 @@ defmodule Firmowid.Invoicing.Validations.ValidateOwnCounterparties do
 
   defp check(field, id, ash_opts) do
     case Counterparty.get(id, ash_opts) do
-      {:ok, %Counterparty{}} ->
+      {:ok, %Counterparty{merged_into_id: nil}} ->
         :ok
+
+      {:ok, %Counterparty{}} ->
+        {:error, field: field, message: gettext_noop("This counterparty was merged into another one. Choose that one.")}
 
       {:ok, nil} ->
         {:error, field: field, message: gettext_noop("Counterparty must belong to the current organization.")}

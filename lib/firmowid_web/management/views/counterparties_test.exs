@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Scope
 
   test "admin can create, edit, archive and restore a counterparty", %{conn: conn} do
@@ -90,6 +91,58 @@ defmodule FirmowidWeb.Management.Views.CounterpartiesTest do
     {:ok, _active_lv, active_html} = live(conn, ~p"/zarzadzanie/kontrahenci")
 
     assert active_html =~ "Acme po edycji"
+  end
+
+  test "admin merges a suggested duplicate and deletes an unused counterparty", %{conn: conn} do
+    admin = admin_fixture()
+    conn = log_in_user(conn, admin)
+    tenant = admin.member.organization_id
+    seed = &Ash.Seed.seed!(Counterparty, Map.put(&1, :country, "PL"), tenant: tenant)
+    kept = seed.(%{full_name: "Acme Sp. z o.o.", address: "Prosta 1"})
+
+    duplicate =
+      seed.(%{
+        full_name: "ACME sp. z o.o.",
+        tax_id: "5261040828",
+        normalized_tax_id: "5261040828"
+      })
+
+    unused = seed.(%{full_name: "Beta S.A."})
+
+    {:ok, list, _html} = live(conn, ~p"/zarzadzanie/kontrahenci")
+
+    {:ok, merge, _html} =
+      list |> element("#counterparty-duplicates a") |> render_click() |> follow_redirect(conn)
+
+    # The one with the number is suggested to stay; the user keeps the other one.
+    assert has_element?(merge, "input[type=radio][value='#{duplicate.id}'][checked]")
+
+    merge
+    |> form("#counterparty-merge-form", %{"merge" => %{"kept_id" => kept.id}})
+    |> render_change()
+
+    assert has_element?(merge, "#counterparty-merge-result", "5261040828")
+
+    {:ok, page, _html} =
+      merge |> form("#counterparty-merge-form") |> render_submit() |> follow_redirect(conn)
+
+    assert has_element?(page, "h1", "Acme Sp. z o.o.")
+
+    {:ok, old, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{duplicate.id}")
+    assert has_element?(old, "a[href^='/zarzadzanie/kontrahenci/#{kept.id}']", "Acme Sp. z o.o.")
+    refute has_element?(old, "button[phx-click='unarchive_counterparty']")
+
+    {:ok, card, _html} = live(conn, ~p"/zarzadzanie/kontrahenci/#{unused.id}")
+
+    {:ok, list, _html} =
+      card
+      |> element("#delete-counterparty-modal button[phx-click='delete_counterparty']")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    assert has_element?(list, "#counterparties-list", "Acme Sp. z o.o.")
+    refute has_element?(list, "#counterparties-list", "Beta S.A.")
+    refute has_element?(list, "#counterparty-duplicates")
   end
 
   test "new counterparty form fetches company data by NIP", %{conn: conn} do

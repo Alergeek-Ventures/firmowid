@@ -496,6 +496,7 @@ defmodule Firmowid.Analysis do
   categories the classifier stored per entry. The organization's industry is
   returned as `:industry`. Each entry carries its `entity`
   (`{entity_type, id}`), `nip` (of the invoice's counterparty, as written there),
+  `counterparty_id` (of the saved counterparty the invoice is linked to),
   `transfer_names` (the counterparty's names on transfers paired with the
   invoice), `accounts` (keys of the counterparty's bank accounts) and `lines`:
   invoice line names, else the cost invoice description or the transfer title.
@@ -552,6 +553,7 @@ defmodule Firmowid.Analysis do
           month: entry_month(entity),
           name: counterparty_name(entity),
           nip: counterparty_nip(entity),
+          counterparty_id: counterparty_id(entity),
           transfer_names: transfer_names(entity),
           accounts: counterparty_accounts(entity),
           amount: entry_amount(amount, side),
@@ -710,6 +712,10 @@ defmodule Firmowid.Analysis do
   def counterparty_nip(%CostInvoice{} = invoice), do: invoice.effective_seller_nip
   def counterparty_nip(%SalesInvoice{} = invoice), do: invoice.effective_buyer_id
   def counterparty_nip(%Transaction{}), do: nil
+
+  defp counterparty_id(%SalesInvoice{} = invoice), do: invoice.effective_counterparty_id
+  defp counterparty_id(%CostInvoice{} = invoice), do: invoice.counterparty_id
+  defp counterparty_id(%Transaction{}), do: nil
 
   @doc """
   Returns the category the analysis gives an invoice and where it comes from, as
@@ -894,6 +900,7 @@ defmodule Firmowid.Analysis do
         load: [
           :effective_buyer_display_name_label,
           :effective_buyer_id,
+          :effective_counterparty_id,
           :effective_amount_due,
           :effective_sale_date,
           :sales_invoice_items,
