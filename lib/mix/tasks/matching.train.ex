@@ -2,12 +2,15 @@ defmodule Mix.Tasks.Matching.Train do
   @shortdoc "Trains the invoice matching model on a local database"
 
   @moduledoc """
-  Trains the model that matches invoices to bank transactions on the decisions a database holds, and
-  compares it with the model in use (`Firmowid.Invoicing.Matching.Training`).
+  Trains the model that matches invoices to bank transactions on the decisions of the given
+  organizations, and compares it with the model in use (`Firmowid.Invoicing.Matching.Training`).
 
-      mix matching.train
-      mix matching.train --database-url <url>
-      mix matching.train --database-url <url> --write
+      mix matching.train --organization <id>
+      mix matching.train --organization <id> --organization <id> --database-url <url>
+      mix matching.train --organization <id> --database-url <url> --write
+
+  `--organization` is required: a database may hold companies whose data nobody allowed to train on,
+  so none is taken by default.
 
   Without `--database-url` it reads the development database of this worktree. An environment
   variable would not do: `.env.worktree` overrides `DATABASE_URL`.
@@ -30,7 +33,16 @@ defmodule Mix.Tasks.Matching.Train do
 
   @impl Mix.Task
   def run(args) do
-    {options, []} = OptionParser.parse!(args, strict: [write: :boolean, database_url: :string])
+    {options, []} =
+      OptionParser.parse!(args,
+        strict: [organization: :keep, write: :boolean, database_url: :string]
+      )
+
+    organization_ids =
+      options |> Keyword.get_values(:organization) |> Enum.map(&Ecto.UUID.cast!/1) |> Enum.uniq()
+
+    if organization_ids == [],
+      do: Mix.raise("Name each organization whose data may be used: --organization <id>")
 
     # Queries of a copy of production stay out of the output.
     Logger.configure(level: :warning)
@@ -39,7 +51,7 @@ defmodule Mix.Tasks.Matching.Train do
     {:ok, _pid} = Firmowid.Repo.start_link(repo_options(options[:database_url]))
     {:ok, _pid} = Cachex.start_link(:currencies)
 
-    training = Training.run()
+    training = Training.run(organization_ids)
     Mix.shell().info(report(training))
 
     if options[:write] do
@@ -60,7 +72,7 @@ defmodule Mix.Tasks.Matching.Train do
 
     Held-out decisions, right/wrong. "Proposed" reaches the inbox, "linked" asks nobody.
 
-    #{Enum.map_join(training.evaluations, "\n", &evaluation/1)}#{in_use_note(training.evaluations)}
+    #{Enum.map_join(training.evaluations, "\n", &evaluation/1)}#{in_use_note(training.evaluations)}#{one_organization_note(organizations)}
 
     Weights of the trained model, on all decisions:
 
@@ -80,11 +92,18 @@ defmodule Mix.Tasks.Matching.Train do
       else: "\n\nThe model in use weighs a feature that is gone, so compare with a report made before the change."
   end
 
+  defp one_organization_note(1),
+    do: "\n\nOnly one organization: how the model does in a company it has not seen is not measured."
+
+  defp one_organization_note(_several), do: ""
+
   defp evaluation(%{result: result} = evaluation) do
     model =
       case evaluation do
-        %{model: :in_use} -> "in use"
-        %{folds: folds} -> "trained, by #{folds}"
+        %{model: :in_use, held_out: :none} -> "in use"
+        %{model: :in_use, held_out: :time} -> "in use, newest"
+        %{held_out: :time} -> "trained, newest"
+        %{held_out: folds} -> "trained, by #{folds}"
       end
 
     {proposed, wrongly_proposed} = result.proposed

@@ -1,12 +1,11 @@
 defmodule Firmowid.Invoicing.Matching.Training do
   @moduledoc """
-  Trains the matching model on what a database already decided and compares it with the model in use.
+  Trains the matching model on what organizations already decided and compares it with the model in use.
 
   `mix matching.train` runs it; the matching-training skill tells when and how. It computes the
   features with `ParametrizedResult`, as matching does, so the two cannot drift apart.
   """
 
-  alias Firmowid.Core.Organization
   alias Firmowid.Currencies.Converter
   alias Firmowid.Currencies.DatabaseCache
   alias Firmowid.Currencies.ExchangeRate
@@ -16,12 +15,11 @@ defmodule Firmowid.Invoicing.Matching.Training do
   alias Firmowid.Invoicing.Matching.Training.Evaluation
   alias Firmowid.Invoicing.Matching.Training.LogisticRegression
   alias Firmowid.Invoicing.RecommendationThresholds
-  alias Firmowid.Scope
   alias Firmowid.SystemActor
 
   @type evaluation :: %{
           model: :in_use | :trained,
-          folds: :none | :invoice | :organization,
+          held_out: :none | :invoice | :organization | :time,
           kind: :all | :card | :cost | :sales,
           result: Evaluation.result()
         }
@@ -34,53 +32,52 @@ defmodule Firmowid.Invoicing.Matching.Training do
           worst: [{float(), Decisions.t(), map()}]
         }
 
-  @doc "Reads the decisions of every organization in the database and trains a model on them."
-  @spec run() :: t()
-  def run do
+  @doc """
+  Trains a model on the decisions of the given organizations. Those of others that the database may
+  hold are not read.
+  """
+  @spec run([Ash.UUID.t(), ...]) :: t()
+  def run([_ | _] = organization_ids) do
     use_stored_rates()
 
-    decisions = Enum.flat_map(organization_ids(), &Decisions.load/1)
+    decisions =
+      Enum.flat_map(organization_ids, fn id ->
+        decisions = Decisions.load(id)
+
+        if not Enum.any?(decisions, &Decisions.paid?/1),
+          do: raise("No invoice of organization #{id} is linked to its payment in this database")
+
+        decisions
+      end)
+
     features = features()
 
-    if decisions
-       |> Enum.filter(&Decisions.paid?/1)
-       |> Enum.uniq_by(& &1.organization_id)
-       |> length() < 2 do
-      raise "Training needs paid invoices of at least two organizations, to tell how a model does in one it has not seen"
-    end
+    # Without a second organization nothing tells how the model does in one it has not seen.
+    splits =
+      if match?([_, _ | _], organization_ids),
+        do: [:invoice, :time, :organization],
+        else: [:invoice, :time]
 
-    by_invoice = Evaluation.held_out(decisions, features, :invoice)
-    by_organization = Evaluation.held_out(decisions, features, :organization)
-    threshold = Evaluation.safe_threshold(decisions, [by_invoice, by_organization])
-
-    # The model in use cannot score pairs without a feature it weighs.
-    in_use =
-      if RegressionPredictor.features() -- features == [] do
-        [
-          {:in_use, :none, fn _decision, pair -> RegressionPredictor.score(pair.features) end,
-           RegressionPredictor.auto_match_threshold()}
-        ]
-      else
-        []
-      end
+    held_out = Enum.map(splits, &{&1, Evaluation.held_out(decisions, features, &1)})
+    judged = Enum.map(held_out, &elem(&1, 1))
+    threshold = Evaluation.safe_threshold(judged, RegressionPredictor.auto_match_threshold())
 
     models =
-      in_use ++
-        [
-          {:trained, :invoice, by_invoice, threshold},
-          {:trained, :organization, by_organization, threshold}
-        ]
+      in_use(decisions, held_out[:time], features) ++
+        for({split, judged} <- held_out, do: {:trained, split, judged, threshold})
 
     evaluations =
-      for {model, folds, score, automatic} <- models, kind <- [:all, :card, :cost, :sales] do
+      for {model, split, {decisions, score}, automatic} <- models,
+          kind <- [:all, :card, :cost, :sales] do
         thresholds = %{proposal: RecommendationThresholds.high_threshold(), automatic: automatic}
+        decisions = Enum.filter(decisions, &(kind in [:all, &1.kind]))
 
-        result =
-          decisions
-          |> Enum.filter(&(kind in [:all, &1.kind]))
-          |> Evaluation.summary(score, thresholds)
-
-        %{model: model, folds: folds, kind: kind, result: result}
+        %{
+          model: model,
+          held_out: split,
+          kind: kind,
+          result: Evaluation.summary({decisions, score}, thresholds)
+        }
       end
 
     %{
@@ -88,8 +85,22 @@ defmodule Firmowid.Invoicing.Matching.Training do
       model: Evaluation.fit(decisions, features),
       threshold: threshold,
       evaluations: evaluations,
-      worst: decisions |> Evaluation.worst([by_invoice, by_organization]) |> Enum.take(10)
+      worst: judged |> Evaluation.worst() |> Enum.take(10)
     }
+  end
+
+  # On all decisions, and on the newest ones that the model fitted to the older is judged by. The
+  # model in use cannot score pairs without a feature it weighs.
+  defp in_use(decisions, {newest, _score}, features) do
+    score = fn _decision, pair -> RegressionPredictor.score(pair.features) end
+    threshold = RegressionPredictor.auto_match_threshold()
+
+    if RegressionPredictor.features() -- features == [],
+      do: [
+        {:in_use, :none, {decisions, score}, threshold},
+        {:in_use, :time, {newest, score}, threshold}
+      ],
+      else: []
   end
 
   @doc "The contents of `model.json`, which `RegressionPredictor` reads."
@@ -117,15 +128,6 @@ defmodule Firmowid.Invoicing.Matching.Training do
     all = ParametrizedResult.__struct__() |> Map.from_struct() |> Map.keys()
 
     Enum.filter(known, &(&1 in all)) ++ Enum.sort(all -- known)
-  end
-
-  defp organization_ids do
-    # cross_tenant_reader: the ids only; each organization's decisions are read in its own scope.
-    Organization
-    |> Ash.Query.select([:id])
-    |> Ash.Query.sort(:id)
-    |> Ash.read!(scope: %Scope{actor: %SystemActor{org_id: nil, role: :cross_tenant_reader}, tenant: nil})
-    |> Enum.map(& &1.id)
   end
 
   # The rates the application had stored are converted with, and a day without them takes those of the

@@ -27,8 +27,8 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
 
   require Ash.Query
 
-  @enforce_keys [:organization_id, :invoice_id, :kind, :pairs]
-  defstruct [:organization_id, :invoice_id, :kind, :pairs]
+  @enforce_keys [:organization_id, :invoice_id, :issued_on, :kind, :pairs]
+  defstruct [:organization_id, :invoice_id, :issued_on, :kind, :pairs]
 
   @typedoc """
   One invoice with the transactions it could be linked to. `contradicted?` tells that `Certainty`
@@ -37,6 +37,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
   @type t :: %__MODULE__{
           organization_id: Ash.UUID.t(),
           invoice_id: Ash.UUID.t(),
+          issued_on: Date.t(),
           kind: :card | :cost | :sales,
           pairs: [
             %{
@@ -77,6 +78,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Decisions do
       %__MODULE__{
         organization_id: organization_id,
         invoice_id: invoice.id,
+        issued_on: invoice.issue_date,
         kind: kind(invoice),
         pairs: pairs
       }

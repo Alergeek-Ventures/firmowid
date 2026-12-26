@@ -2,8 +2,7 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   @moduledoc """
   Tells how a matching model would have decided the `Decisions` of a database.
 
-  A model that is being trained is judged only by decisions it has not learned from: they are split
-  into folds, and each fold is scored by a model fitted to the others.
+  A model that is being trained is judged only by decisions it has not learned from.
   """
 
   alias Firmowid.Invoicing.Matching.Training.Decisions
@@ -11,15 +10,17 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
 
   @folds 5
 
+  # The share of the decisions, the newest ones, that a model fitted to the older ones is judged by.
+  @newest 0.2
+
   # How far above the best wrong pair the automatic threshold is set, in log odds: a pair must be
   # nearly three times as likely as the worst mistake seen.
   @margin 1.0
 
-  # A pair is never linked without asking when the model itself doubts it, however far below the
-  # wrong pairs of the database are.
-  @lowest_threshold 0.95
-
   @type score :: (Decisions.t(), pair :: map() -> float())
+
+  @typedoc "The decisions a model may be judged by, and its scores of their pairs."
+  @type judged :: {[Decisions.t()], score()}
 
   @type result :: %{
           paid: non_neg_integer(),
@@ -29,19 +30,40 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
         }
 
   @doc """
-  Scores of a model fitted to the other folds. Folds by `:invoice` tell how it does in the companies
-  it knows, by `:organization` in a company it has never seen.
+  Scores of a model fitted to other decisions. Folds by `:invoice` tell how it does in the companies
+  it knows, by `:organization` in a company it has never seen; `:time` fits it to the older invoices
+  and judges it by the newest, as it will be used.
   """
-  @spec held_out([Decisions.t()], [atom()], :invoice | :organization) :: score()
+  @spec held_out([Decisions.t()], [atom()], :invoice | :organization | :time) :: judged()
+  def held_out(decisions, features, :time) do
+    # Within each organization, so that none is judged by a model that has not seen it.
+    {older, newest} =
+      decisions
+      |> Enum.group_by(& &1.organization_id)
+      |> Enum.map(fn {_organization_id, decisions} -> split_newest(decisions) end)
+      |> Enum.unzip()
+
+    model = older |> Enum.concat() |> fit(features)
+
+    {Enum.concat(newest), fn _decision, pair -> LogisticRegression.probability(model, pair.features) end}
+  end
+
   def held_out(decisions, features, by) do
     models =
       for fold <- decisions |> Enum.map(&fold(&1, by)) |> Enum.uniq(), into: %{} do
         {fold, decisions |> Enum.reject(&(fold(&1, by) == fold)) |> fit(features)}
       end
 
-    fn decision, pair ->
-      LogisticRegression.probability(models[fold(decision, by)], pair.features)
-    end
+    {decisions,
+     fn decision, pair ->
+       LogisticRegression.probability(models[fold(decision, by)], pair.features)
+     end}
+  end
+
+  defp split_newest(decisions) do
+    decisions
+    |> Enum.sort_by(&{Date.to_gregorian_days(&1.issued_on), &1.invoice_id})
+    |> Enum.split(-ceil(length(decisions) * @newest))
   end
 
   # The hash keeps an invoice in its fold from one run to another.
@@ -63,33 +85,45 @@ defmodule Firmowid.Invoicing.Matching.Training.Evaluation do
   The wrong pairs with the highest of the scores, which only the threshold keeps from being linked:
   those `Certainty` refuses anyway are left out.
   """
-  @spec worst([Decisions.t()], [score()]) :: [{float(), Decisions.t(), map()}]
-  def worst(decisions, scores) do
+  @spec worst([judged()]) :: [{float(), Decisions.t(), map()}]
+  def worst(judged) do
     wrong =
-      for decision <- decisions,
+      for {decisions, score} <- judged,
+          decision <- decisions,
           pair <- decision.pairs,
           not pair.match? and not pair.contradicted?,
-          do: {scores |> Enum.map(& &1.(decision, pair)) |> Enum.max(), decision, pair}
+          do: {score.(decision, pair), decision, pair}
 
-    Enum.sort_by(wrong, &elem(&1, 0), :desc)
+    # Each pair once, at its highest score.
+    wrong
+    |> Enum.sort_by(&elem(&1, 0), :desc)
+    |> Enum.uniq_by(fn {_score, decision, pair} -> {decision.invoice_id, pair.transaction_id} end)
   end
 
-  @doc "The lowest threshold that links none of the wrong pairs at any of the scores, with a margin."
-  @spec safe_threshold([Decisions.t()], [score()]) :: float()
-  def safe_threshold(decisions, scores) do
-    {worst, _decision, _pair} = decisions |> worst(scores) |> hd()
-    safe = 1.0 / (1.0 + (1.0 - worst) / worst * :math.exp(-@margin))
+  @doc """
+  The threshold that links none of the wrong pairs at any of the scores, with a margin, and never
+  one below `lowest`: a few companies' decisions are too few to prove that less is safe.
+  """
+  @spec safe_threshold([judged()], float()) :: float()
+  def safe_threshold(judged, lowest) do
+    case worst(judged) do
+      [] ->
+        lowest
 
-    # Rounded here, so what is written is what was evaluated.
-    safe |> max(@lowest_threshold) |> Float.round(6)
+      [{worst, _decision, _pair} | _] ->
+        safe = 1.0 / (1.0 + (1.0 - worst) / worst * :math.exp(-@margin))
+
+        # Rounded here, so what is written is what was evaluated.
+        safe |> max(lowest) |> Float.round(6)
+    end
   end
 
   @doc """
   What a model does: whether the payment of a paid invoice comes first, whether what the inbox
   proposes (from `proposal`) and what is linked without asking (from `automatic`) is right.
   """
-  @spec summary([Decisions.t()], score(), %{proposal: float(), automatic: float()}) :: result()
-  def summary(decisions, score, thresholds) do
+  @spec summary(judged(), %{proposal: float(), automatic: float()}) :: result()
+  def summary({decisions, score}, thresholds) do
     scored =
       Enum.map(decisions, fn decision -> Enum.map(decision.pairs, &{score.(decision, &1), &1}) end)
 

@@ -22,7 +22,7 @@ defmodule Firmowid.Invoicing.Matching.Training.LogisticRegression do
   @spec fit([{[float()], boolean()}], [atom()]) :: t()
   def fit(rows, features) do
     if rows |> Enum.uniq_by(fn {_vector, match?} -> match? end) |> length() < 2 do
-      raise "The decisions to train on need both matches and wrong pairs"
+      raise "Too few decisions: a part of them to train on has no matches or no wrong pairs"
     end
 
     size = length(features) + 1

@@ -31,15 +31,20 @@ that stood and pairs people refused are the labels.
 
 ## The data
 
-Train on a copy of production that the owner gave you. The seeds only prove that
-the command works; their weights are worthless.
+Train only on the decisions of organizations whose data the owner allowed for
+training. Having access to a copy, also an anonymized one, is not that permission.
+Which organizations those are is private and never written in this repository: ask
+the owner or read the team's wiki, and name each with `--organization`, which has
+no default. The seeds only prove that the command works; their weights are worthless.
 
-1. Keep the copy outside the repository, in a directory only you can read, and
+1. The copy holds the allowed organizations only, limited at the source. Delete
+   anything else you find in it before you use it.
+2. Keep the copy outside the repository, in a directory only you can read, and
    restore it to a database of its own on the same host.
-2. **Never start the application against it** (`mix dev.up`, `mix phx.server`,
+3. **Never start the application against it** (`mix dev.up`, `mix phx.server`,
    `iex -S mix`). The copy holds waiting jobs, which would send e-mails and
    invoices to KSeF. The training task starts none and only reads.
-3. A copy older than your branch lacks columns the code reads. Migrate it without
+4. A copy older than your branch lacks columns the code reads. Migrate it without
    starting the application:
 
    ```bash
@@ -49,24 +54,32 @@ the command works; their weights are worthless.
      Ecto.Migrator.run(Firmowid.Repo, :up, all: true)'
    ```
 
-4. Payments in a foreign currency are converted with the rates the copy holds, or
+5. Payments in a foreign currency are converted with the rates the copy holds, or
    those of the nearest day it has. Do not judge a model by such pairs alone.
-5. Delete the copy when the work is done.
+6. Delete the copy when the work is done.
 
 ## Steps
 
 1. Report first, without changing anything:
 
    ```bash
-   devenv shell -- mix matching.train --database-url <url of the copy>
+   devenv shell -- mix matching.train --organization <id> --database-url <url of the copy>
    ```
+
+   "By invoice" and "newest" (fitted to the older invoices, judged by the newest
+   fifth) tell how the model does in the companies it learned from. "By organization"
+   tells how it does in one it has never seen, and needs two organizations or more.
+   With one, nothing tells that: say so to the owner. The pull request says only
+   that behaviour in other companies is not measured, not how many were used.
 
 2. Open the listed wrong pairs in the copy. A pair that a person would call a match
    is a wrong label: find why `decisions.ex` produced it before you trust the
-   threshold, which the worst pair alone decides.
+   report. The threshold is the higher of the one in use and the worst pair's score
+   with a margin, so only one above the one in use comes from a pair.
 3. For a new feature, compare the report with and without it. Keep the feature only
-   when held-out decisions get better in the folds by organization too: one that
-   helps only companies the model knows has memorized them. Before you remove or
+   when held-out decisions get better in every split of the report: one that helps
+   by invoice but not by organization has memorized the companies. With one
+   organization, also ask why it would hold in any company. Before you remove or
    rename a feature, save the report: the model in use cannot score without it.
 4. Write the weights with `--write`, then run the tests of
    `lib/firmowid/invoicing`. A test that fails shows a pair the model now decides
@@ -76,14 +89,15 @@ the command works; their weights are worthless.
 
 - "linked" shows no wrong pair by construction: the threshold is set above the
   worst one. What tells a good model is how many right pairs are still linked, and
-  a threshold close to 1 means that some wrong pair looks perfect: open it.
+  a threshold above the one in use means that some wrong pair looks perfect: open it.
 - "best first", "proposed" and "linked" are not worse than those of the model in
   use, for each kind: `card`, `cost` and `sales`. The model in use may have learned
   from some of the same decisions, so its numbers flatter it.
 - Scores moved, so check what is compared with a fixed number:
   `RecommendationThresholds`, `@uploaded_invoice_link_threshold` in
   `invoice_matching.ex` and the prompt of `history_reconciliation.ex`.
-- The automatic threshold comes from the report. Do not lower it to link more.
+- The automatic threshold comes from the report, which never sets it below the one
+  in use. Do not lower it to link more.
 
 ## What never goes to the repository
 
