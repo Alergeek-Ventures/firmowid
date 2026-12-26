@@ -53,6 +53,10 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
       {:ok, nil} ->
         {:ok, redirect_to_counterparties(socket, params)}
 
+      # Its page says which counterparty took over its data.
+      {:ok, %{merged_into_id: merged_into_id}} when merged_into_id != nil ->
+        {:ok, push_navigate(socket, to: Navigation.counterparty_path(id, params))}
+
       {:ok, counterparty} ->
         form =
           counterparty
@@ -104,7 +108,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
          |> push_navigate(to: save_destination(counterparty, live_action, page_params))}
 
       {:error, form} ->
-        {:noreply, assign(socket, :form, to_form(form))}
+        {:noreply, socket |> assign(:form, to_form(form)) |> leave_if_merged()}
     end
   end
 
@@ -265,6 +269,20 @@ defmodule FirmowidWeb.Management.Views.CounterpartyForm do
 
   defp assign_navigation(socket, counterparty, params),
     do: assign(socket, :cancel_path, cancel_path(socket.assigns.live_action, counterparty, params))
+
+  # A counterparty merged into another one since the form was opened is not saved, and none of the
+  # fields says why; its page does.
+  defp leave_if_merged(%{assigns: %{live_action: :edit, counterparty: %{id: id}}} = socket) do
+    case Invoicing.get_counterparty(id, scope: socket.assigns.ash_scope, not_found_error?: false) do
+      {:ok, %{merged_into_id: merged_into_id}} when merged_into_id != nil ->
+        push_navigate(socket, to: Navigation.counterparty_path(id, socket.assigns.params))
+
+      _open ->
+        socket
+    end
+  end
+
+  defp leave_if_merged(socket), do: socket
 
   defp capture_update(socket, :edit), do: PosthogBusinessEvents.capture(socket, :counterparty_updated)
 

@@ -66,7 +66,7 @@ defmodule Firmowid.Invoicing.Changes.MergeDuplicate do
     details
     |> Map.merge(if duplicate.tax_id, do: Map.take(duplicate, @tax_id_fields), else: %{})
     |> Map.merge(
-      if duplicate.is_different_mail_address and !kept.is_different_mail_address,
+      if duplicate.is_different_mail_address && !kept.is_different_mail_address,
         do: Map.take(duplicate, @mail_fields),
         else: %{}
     )
