@@ -1,13 +1,23 @@
 defmodule Firmowid.Seeds.SalaryMatching do
-  @moduledoc "Reproducible salary-matching demo with amount boundaries and previous-month project hours."
+  @moduledoc """
+  Reproducible salary-matching demo with amount boundaries and previous-month project hours. One
+  employee has a stored account, submitted hours and a transfer that Firmowid links by itself.
+  """
 
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Core.User
+  alias Firmowid.Finances
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
   alias Firmowid.Seeds.Helpers
+  alias Firmowid.SystemActor
   alias Firmowid.Timetracker
+  alias Firmowid.Timetracker.HoursRecord
   alias Firmowid.Timetracker.ProjectUser
   alias Firmowid.Timetracker.Session
+
+  @certain_account "PL44 1050 0099 7603 1234 5678 9123"
+  @certain_hours 42
 
   @doc "Adds demo employees and unmatched transfers without clearing existing assignments."
   @spec seed!(map()) :: [map()]
@@ -17,12 +27,13 @@ defmodule Firmowid.Seeds.SalaryMatching do
     booking_date = Date.utc_today()
 
     employees = [
-      {"ada", "Ada Nowak (prototyp)", 3},
-      {"jan", "Jan Kowalski (prototyp)", 10},
-      {"ewa", "Ewa Zielińska (prototyp)", 50}
+      {"ada", "Ada Nowak (prototyp)", 3, nil},
+      {"jan", "Jan Kowalski (prototyp)", 10, nil},
+      {"ewa", "Ewa Zielińska (prototyp)", 50, nil},
+      {"ola", "Ola Wiśniewska (prototyp)", @certain_hours, @certain_account}
     ]
 
-    for {key, name, hours} <- employees do
+    for {key, name, hours, account} <- employees do
       user =
         Ash.Seed.upsert!(
           User,
@@ -35,7 +46,13 @@ defmodule Firmowid.Seeds.SalaryMatching do
           identity: :unique_email
         )
 
-      member = Helpers.seed_member!(user.id, organization.id, :employee, %{name: name})
+      member =
+        Helpers.seed_member!(user.id, organization.id, :employee, %{
+          name: name,
+          bank_account_number: account
+        })
+
+      if account, do: submit_hours!(member, month, hours)
 
       Ash.Seed.upsert!(
         UserSalary,
@@ -133,6 +150,31 @@ defmodule Firmowid.Seeds.SalaryMatching do
       {"5000_poza_granica", "Ewa Zielińska (prototyp)", 6001, "5000 zł — poza tolerancją (6001 zł)"}
     ]
 
+    Helpers.seed_transaction!(
+      %{
+        internal_transaction_id: "prototyp_pensja_pewna",
+        creditor_name: "Ola Wiśniewska (prototyp)",
+        debtor_name: organization.name,
+        debtor_account: bank.iban,
+        creditor_account: String.replace(@certain_account, " ", ""),
+        amount: Money.new!(:PLN, -100 * @certain_hours),
+        booking_date: booking_date,
+        value_date: booking_date,
+        remittance_information_unstructured: "Wynagrodzenie #{Calendar.strftime(month, "%m/%Y")}",
+        bank_account_id: bank.id
+      },
+      organization.id
+    )
+
+    :ok =
+      Finances.match_transaction_salaries(%{booked_from: booking_date},
+        scope:
+          Scope.new!(
+            %SystemActor{org_id: organization.id, role: :salary_matcher},
+            organization.id
+          )
+      )
+
     for {key, name, amount, description} <- scenarios do
       transaction =
         Helpers.seed_transaction!(
@@ -153,5 +195,34 @@ defmodule Firmowid.Seeds.SalaryMatching do
 
       %{id: transaction.id, scenario: description}
     end
+  end
+
+  defp submit_hours!(member, month, hours) do
+    blob =
+      Ash.Seed.seed!(
+        Blob,
+        %{
+          organization_id: member.organization_id,
+          blob_path: "seeds/salary-matching-hours.pdf",
+          blob_checksum: "seed-salary-matching-hours",
+          original_filename: "ewidencja.pdf"
+        },
+        tenant: member.organization_id
+      )
+
+    Ash.Seed.upsert!(
+      HoursRecord,
+      %{
+        month: month.month,
+        year: month.year,
+        number_of_hours: hours,
+        submission_status: :submitted,
+        blob_id: blob.id,
+        member_id: member.id,
+        organization_id: member.organization_id
+      },
+      identity: :unique_month_year_member,
+      tenant: member.organization_id
+    )
   end
 end

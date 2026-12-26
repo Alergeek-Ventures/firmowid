@@ -451,8 +451,9 @@ defmodule Firmowid.Timetracker.Session do
       authorize_if action([:read_global, :auto_stop])
     end
 
-    # Pinned salaries are split between the projects the employee logged time on.
-    bypass [{SystemActorRole, roles: [:analysis_reader]}, action(:list)] do
+    # Pinned salaries are split between the projects the employee logged time on, and a transfer is
+    # matched with the pay for the logged time.
+    bypass [{SystemActorRole, roles: [:analysis_reader, :salary_matcher]}, action(:list)] do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 
