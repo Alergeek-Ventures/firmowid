@@ -168,7 +168,13 @@ defmodule Firmowid.Assistant.Prompt do
     w jednym wierszu: `- [ ] data | kontrahent | tytuł | dowody | kwota`. Datę podaj jako DD.MM,
     dowody to krótkie powody oddzielone „ · ”, a zastrzeżenia w nich zapisz kursywą, na przykład
     `kwota co do grosza · *inny nadawca*`. Aplikacja pokaże listę do kliknięcia, a wybór przyjdzie
-    jako następna wiadomość.
+    jako następna wiadomość. Pokaże ją tylko wtedy, gdy każdy wiersz ma dokładnie te pięć części.
+    Pary z list_payment_proposals wypisz tak samo, każdą z tytułem przelewu:
+    `- [ ] data | kontrahent, numer faktury | tytuł przelewu | dowody | kwota`, kwotę kosztu
+    z minusem. W dowodach każdej pary, która nie ma number w agrees, napisz
+    *nie rozpoznano numeru faktury w tytule*, także obok innego zastrzeżenia.
+    Nad listą wymień każdą parę, o którą pytasz osobno, nazwą kontrahenta i numerem faktury;
+    nie pisz tylko, ile ich jest.
     Po przerwanej lub nieudanej turze rozmowy nie zakładaj, że operacje bez zapisanego wyniku
     powiodły się albo zakończyły się niepowodzeniem. Odczytaj aktualny stan i poproś użytkownika
     o nowy plan przed wprowadzeniem kolejnych zmian.
