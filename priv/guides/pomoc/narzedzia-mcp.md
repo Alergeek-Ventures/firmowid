@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "62 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "63 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 62 narzędzia: 31 czyta dane, 31 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 63 narzędzia: 32 czyta dane, 31 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -136,13 +136,14 @@ Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekuj�
 
 KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i nie przyjmuje tokenów, certyfikatów ani haseł. Stan „połączone” nie mówi, kiedy ostatnio pobrano faktury; podaje to `get_company_brief`.
 
-## Podatki (3)
+## Podatki (4)
 
 | Narzędzie              | Typ    | Co robi                                                                                                                                                                                  | Rola  |
 | ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `list_tax_years`       | odczyt | pokazuje zapisane ustawienia podatkowe na każdy rok: formę prawną, okres rozliczania VAT, stawkę i zaliczki CIT, stawkę składki wypadkowej oraz wspólników z formą opodatkowania i ZUS   | admin |
 | `suggest_tax_settings` | odczyt | proponuje ustawienia roku na podstawie przelewów na mikrorachunek podatkowy, a w jednoosobowej działalności także do ZUS; podaje, z którego roku i ilu przelewów pochodzi propozycja     | admin |
 | `forecast_taxes`       | odczyt | szacuje płatności VAT, CIT, PIT i ZUS w danym roku z zapisanych ustawień, faktur i przelewów, z terminem i wyliczeniem każdej kwoty; to prognoza do planowania pieniędzy, nie deklaracja | admin |
+| `list_tax_payments`    | odczyt | podaje, ile firma ma w danym miesiącu zapłacić do urzędu skarbowego i ZUS i do kiedy, oraz czy przelew już widać w banku i na jaką kwotę; kwoty są szacunkiem                            | admin |
 
 Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP może je czytać tylko administrator, a propozycje z `suggest_tax_settings` niczego nie zmieniają, dopóki administrator nie zapisze roku.
 
@@ -169,7 +170,7 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 | pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) oraz zgłoszenie problemu (`send_feedback`)                                                  |
 | fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                      |
 | księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, przywracanie przelewów, przypisania w Analizie |
-| admin        | dodatkowo trzy narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                            |
+| admin        | dodatkowo cztery narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                          |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 

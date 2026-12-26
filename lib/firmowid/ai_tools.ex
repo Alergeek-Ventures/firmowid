@@ -62,7 +62,8 @@ defmodule Firmowid.AiTools do
     :set_analysis_entry_project_tags,
     :list_tax_years,
     :suggest_tax_settings,
-    :forecast_taxes
+    :forecast_taxes,
+    :list_tax_payments
   ]
 
   # ChatGPT hands over a file shared in a conversation by its address; the assistant's chat keeps an

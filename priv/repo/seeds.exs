@@ -11,6 +11,7 @@
 #   seeds/delegations.exs — example business trips and settlement expenses
 #   seeds/voidstack.exs  — VoidStack Labs evil org for authorization testing
 #   seeds/cafe.exs       — Kawiarnia Ziarno: small café with 10 months of unclassified data
+#   seeds/taxes.exs      — ZUS transfers and the tax payments the forecast expects
 #
 # Run with: mix run priv/repo/seeds.exs
 #
@@ -25,6 +26,7 @@ alias Firmowid.Seeds.MonthM0
 alias Firmowid.Seeds.MonthM1
 alias Firmowid.Seeds.MonthM2
 alias Firmowid.Seeds.SalaryMatching
+alias Firmowid.Seeds.Taxes
 alias Firmowid.Seeds.Timetracker, as: TimetrackerSeeds
 alias Firmowid.Seeds.Voidstack
 
@@ -36,7 +38,7 @@ Logger.configure(level: :info)
 seeds_dir = Path.join(__DIR__, "seeds")
 
 for file <-
-      ~w(helpers bytecraft month_m2 month_m1 month_m0 timetracker salary_matching delegations voidstack cafe) do
+      ~w(helpers bytecraft month_m2 month_m1 month_m0 timetracker salary_matching delegations voidstack cafe taxes) do
   Code.require_file("#{file}.exs", seeds_dir)
 end
 
@@ -68,4 +70,7 @@ else
 
   # — Café: second, non-project business (kira is its admin) —
   Cafe.seed!()
+
+  # — Taxes and ZUS to pay, from the data above —
+  Taxes.seed!(ctx)
 end
