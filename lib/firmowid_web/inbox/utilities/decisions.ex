@@ -17,10 +17,13 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   @doc """
   Takes the decision and tells what came of it, also when someone else settled the matter since the
   page showed it. After `:put_aside` the matter is still open and the item waits aside for that many
-  days.
+  days. `undo/3` takes back a `:skipped` one.
   """
   @spec take(Item.decision(), Ash.Scope.t()) ::
-          {:settled, String.t()} | {:put_aside, pos_integer(), String.t()} | {:error, term()}
+          {:settled, String.t()}
+          | {:skipped, String.t()}
+          | {:put_aside, pos_integer(), String.t()}
+          | {:error, term()}
   def take(%{action: action, record_id: id}, scope) when action in [:accept_leave_request, :decline_leave_request] do
     case Timetracker.get_leave_request(id, scope: scope, not_found_error?: false) do
       {:ok, %LeaveRequest{status: :pending}} ->
@@ -112,6 +115,18 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     end
   end
 
+  def take(%{action: :skip_cost_invoice, record_id: id}, scope) do
+    id
+    |> Invoicing.get_cost_invoice(scope: scope, not_found_error?: false)
+    |> skip_invoice(&Invoicing.skip_cost_invoice(&1, scope: scope))
+  end
+
+  def take(%{action: :skip_sales_invoice, record_id: id}, scope) do
+    id
+    |> Invoicing.get_sales_invoice(scope: scope, not_found_error?: false)
+    |> skip_invoice(&Invoicing.skip_sales_invoice(&1, scope: scope))
+  end
+
   # A pro forma an invoice was made from meanwhile is kept, as its page keeps it.
   def take(%{action: :delete_pro_forma, record_id: id}, scope) do
     with {:ok, %{sales_invoice_id: nil} = pro_forma} <-
@@ -140,6 +155,35 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   def take(%{action: :remind_about_contract, record_id: id}, scope), do: remind(:contract, id, scope)
 
   def take(%{action: :remind_about_payout_details, record_id: id}, scope), do: remind(:payout_details, id, scope)
+
+  @doc "Takes back the `:skipped` decision of that name, so Firmowid looks for the invoice's payment again."
+  @spec undo(String.t(), String.t(), Ash.Scope.t()) :: :ok
+  def undo("skip_cost_invoice", id, scope) do
+    with %{} = invoice <- Invoicing.get_cost_invoice!(id, scope: scope, not_found_error?: false),
+         do: Invoicing.restore_cost_invoice!(invoice, scope: scope)
+
+    :ok
+  end
+
+  def undo("skip_sales_invoice", id, scope) do
+    with %{} = invoice <- Invoicing.get_sales_invoice!(id, scope: scope, not_found_error?: false),
+         do: Invoicing.restore_sales_invoice!(invoice, scope: scope)
+
+    :ok
+  end
+
+  # An invoice matched or skipped meanwhile stays as it is, and its toast offers no undo.
+  defp skip_invoice({:ok, %{skip_invoicing: false} = invoice}, skip) do
+    case skip.(invoice) do
+      {:ok, _skipped} -> {:skipped, gettext("Invoice skipped.")}
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  defp skip_invoice({:ok, _deleted_or_skipped}, _skip), do: {:settled, gettext("Already settled.")}
+
+  defp skip_invoice({:error, error}, _skip), do: {:error, error}
 
   defp remind(about, record_id, scope) do
     case Payroll.remind_employee(about, record_id, scope: scope) do

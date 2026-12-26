@@ -11351,6 +11351,11 @@ msgstr ""
 msgid "Invoice sent to KSeF"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice skipped."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice status"
@@ -18935,6 +18940,7 @@ msgstr ""
 msgid "Single parent — own income up to PLN 120,000"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex

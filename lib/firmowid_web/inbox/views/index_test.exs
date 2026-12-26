@@ -4,8 +4,10 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.InvoicingFixtures
   import Phoenix.LiveViewTest
 
+  alias Ash.Error.Forbidden
   alias Firmowid.Core.UserRole
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
@@ -13,6 +15,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Scope
   alias Firmowid.Timetracker
+  alias FirmowidWeb.Inbox.Utilities.Decisions
 
   test "an admin without KSeF lands on the inbox, which leads to the KSeF settings", %{conn: conn} do
     admin = admin_fixture()
@@ -187,6 +190,76 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     assert transactions_of(invoice, scope) == [transaction.id]
     refute has_element?(view, "#item-#{item_id}")
+  end
+
+  test "an unpaid invoice is skipped from its row and brought back from the toast, unless paid meanwhile",
+       %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+    employee = user_in_org_fixture(organization_id, %{role: :employee})
+    today = "Europe/Warsaw" |> DateTime.now!() |> DateTime.to_date()
+    cost = seed_cost_invoice!(organization_id, "FV/1/2026", Date.add(today, -3), "-246.00")
+
+    sales =
+      seed_sales_invoice!(
+        %{
+          invoice_number: "FV/2/2026",
+          buyer_full_name: "Acme Sp. z o.o.",
+          buyer_display_name: "Acme",
+          seller_display_name: "Our Company",
+          sale_date: Date.add(today, -20),
+          issue_date: Date.add(today, -20),
+          due_date: Date.add(today, -3),
+          payment_method: :transfer,
+          currency: "PLN",
+          buyer_type: :company,
+          sales_invoice_items: [
+            %{name: "Service", quantity: 1, unit: "pcs", unit_price: Decimal.new("100.00")}
+          ]
+        },
+        scope: scope
+      )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+
+    for {item_id, id, decision, get} <- [
+          {"overdue-cost-#{cost.id}", cost.id, "skip_cost_invoice", &Invoicing.get_cost_invoice!/2},
+          {"overdue-sales-#{sales.id}", sales.id, "skip_sales_invoice", &Invoicing.get_sales_invoice!/2}
+        ] do
+      open_item(view, item_id)
+      assert has_element?(view, "#item-#{item_id}-panel button", "Pomiń")
+
+      render_click(view, "decide_item", %{"id" => item_id, "decision" => decision})
+      refute has_element?(view, "#item-#{item_id}")
+      assert get.(id, scope: scope).skip_invoicing
+
+      assert_raise Forbidden, fn ->
+        Decisions.undo(decision, id, %Scope{actor: employee, tenant: organization_id})
+      end
+
+      render_click(view, "undo_item", %{"decision" => decision, "record_id" => id})
+      assert has_element?(view, "#item-#{item_id}")
+      refute get.(id, scope: scope).skip_invoicing
+    end
+
+    # Its transfer is matched after the inbox showed it: skipping leaves it paid.
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-246.00"),
+        creditor_name: "Acme Sp. z o.o.",
+        booking_date: today,
+        value_date: today
+      })
+
+    Invoicing.connect_cost_invoice_transactions!(cost, [transaction.id], scope: scope)
+
+    assert {:settled, _message} =
+             Decisions.take(%{action: :skip_cost_invoice, record_id: cost.id}, scope)
+
+    refute Invoicing.get_cost_invoice!(cost.id, scope: scope).skip_invoicing
   end
 
   test "many costs that arrived overdue bring an offer to ask the assistant, until it is removed",
