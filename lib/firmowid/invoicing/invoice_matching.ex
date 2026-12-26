@@ -295,36 +295,28 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     )
   end
 
-  # One pending index serves a whole organization pass, so its transactions are
-  # read once and a taken one is not offered to the invoices that follow.
   defp match_invoices([], _transactions, _connect, _scope), do: :ok
 
   defp match_invoices(invoices, transactions, connect, scope) do
     # Read after the pending records, so an undo that freed one of them is already among these.
     refusals = Matching.Refusals.load(invoices, scope)
+    # One index serves a whole organization pass, so its transactions are read once.
+    index = Matching.Windowing.index(transactions)
 
-    _index =
-      Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
-        match_invoice(invoice, index, refusals, connect, scope)
-      end)
+    pairs =
+      for invoice <- invoices,
+          {transaction, prediction_score} <- scored_transactions(invoice, index),
+          Matching.Certainty.could_fit?(prediction_score),
+          not Matching.Refusals.refused?(refusals, invoice, transaction),
+          do: {invoice, transaction, prediction_score}
+
+    for {invoice, transaction, prediction_score} <- Matching.Certainty.links(pairs) do
+      connect.(invoice, [transaction.id], prediction_score, scope)
+
+      Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
+    end
 
     :ok
-  end
-
-  # Connects the invoice to the best of the candidates that are certain and claims that
-  # transaction; without one the index stays as it was.
-  defp match_invoice(invoice, index, refusals, connect, scope) do
-    case certain_transaction(invoice, index, refusals) do
-      {transaction, prediction_score} ->
-        connect.(invoice, [transaction.id], prediction_score, scope)
-
-        Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
-
-        Matching.Windowing.claim(index, transaction.id)
-
-      nil ->
-        index
-    end
   end
 
   @doc "Every transaction that waits for its invoice."
@@ -345,18 +337,6 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     invoice
     |> scored_transactions(transactions)
     |> Enum.sort_by(fn {_, prediction_score} -> prediction_score end, :desc)
-  end
-
-  # The first of equally scored candidates wins, exactly like the stable sort
-  # above, so the mass passes need no sort of their own.
-  defp certain_transaction(invoice, source, refusals) do
-    invoice
-    |> scored_transactions(source)
-    |> Enum.filter(fn {transaction, prediction_score} ->
-      Matching.Certainty.certain?(invoice, transaction, prediction_score) and
-        not Matching.Refusals.refused?(refusals, invoice, transaction)
-    end)
-    |> Enum.max_by(fn {_transaction, prediction_score} -> prediction_score end, fn -> nil end)
   end
 
   defp scored_transactions(invoice, source) do
