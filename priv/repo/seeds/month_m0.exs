@@ -16,6 +16,9 @@ defmodule Firmowid.Seeds.MonthM0 do
   Unpaid three days past their due dates, without a transfer, for the inbox: a cost invoice from
     Drukarnia Kolorowa and a sales invoice (07/) for Północny Kod.
 
+  Two cost invoice files that could not be read: a receipt without a legible date and amount, and an
+  invoice whose reading broke off.
+
   KSeF showcase invoices for Północny Kod (2 states):
     01/ — plain invoice, no KSeF
     02/ — confirmed draft (locked), not submitted to KSeF
@@ -60,6 +63,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_overdue_costs(bytecraft)
     seed_late_supplier(bytecraft)
     seed_unpaid_invoices(bytecraft, cps, prefix)
+    seed_unread_files(bytecraft)
     seed_ksef_scenarios(bytecraft, cps, prefix)
     seed_s08_current_month_invoice(bytecraft, prefix)
     seed_counterparty_suggestion_invoices(bytecraft, cps)
@@ -365,6 +369,57 @@ defmodule Firmowid.Seeds.MonthM0 do
           payment_method: :card,
           skip_invoicing: true
         }
+      )
+    end
+  end
+
+  # — Cost invoice files that could not be read —
+  # Added yesterday; the application deletes them after 14 days. The receipt is an empty page, the
+  # courier's invoice is legible, so reading it again adds a cost.
+  defp seed_unread_files(bytecraft) do
+    yesterday = DateTime.utc_now() |> DateTime.shift(day: -1) |> DateTime.truncate(:second)
+
+    courier_invoice =
+      Helpers.text_pdf([
+        "Faktura VAT nr FV/118/2026",
+        "Data wystawienia: #{Date.add(Helpers.today(), -4)}",
+        "Data sprzedazy: #{Date.add(Helpers.today(), -4)}",
+        "Termin platnosci: #{Date.add(Helpers.today(), 10)}",
+        "Metoda platnosci: przelew",
+        "Sprzedawca: Kurier Testowy Sp. z o.o., ul. Testowa 5, 00-001 Warszawa",
+        "Nabywca: Biuro Cyfrowe Sp. z o.o., ul. Testowa 1, 00-002 Warszawa",
+        "1. Przesylka krajowa, 1 szt., netto 40,00 PLN, VAT 23% 9,20 PLN, brutto 49,20 PLN",
+        "Razem do zaplaty: 49,20 PLN"
+      ])
+
+    for {name, failure, contents} <- [
+          {"paragon_stacja.pdf",
+           %{
+             error: ":invalid_document",
+             error_code: "invalid_document",
+             error_message: "The file does not contain the data required for a cost invoice.",
+             unreadable_fields: ["issue_date", "total_amount"]
+           }, Helpers.text_pdf([])},
+          {"faktura_kurier.pdf",
+           %{
+             error: ":timeout",
+             error_code: "processing_failed",
+             error_message: "Could not process the file."
+           }, courier_invoice}
+        ] do
+      Helpers.seed_blob!(
+        %{
+          blob_path: "seeds/unread/#{name}",
+          blob_checksum: :sha256 |> :crypto.hash("unread:#{name}") |> Base.encode16(case: :lower),
+          original_filename: name,
+          processing_target: :cost_invoice,
+          processing_state: :failed,
+          processing_metadata: failure,
+          inserted_at: yesterday,
+          updated_at: yesterday
+        },
+        bytecraft.id,
+        contents
       )
     end
   end

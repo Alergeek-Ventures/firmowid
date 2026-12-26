@@ -36,6 +36,8 @@ defmodule Firmowid.AiTools do
     :update_sales_invoice_draft,
     :update_sales_invoice_internal_note,
     :update_cost_invoice_internal_note,
+    :list_unread_cost_invoice_files,
+    :read_cost_invoice_file_again,
     :suggest_sales_invoice_transactions,
     :calculate_late_payment_interest,
     :suggest_cost_invoice_transactions,

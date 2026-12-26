@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   use Gettext, backend: Firmowid.Gettext
 
   alias Ash.Error.Invalid
+  alias Firmowid.Blobs
   alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Payroll
@@ -16,7 +17,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
 
   @doc """
   Takes the decision and tells what came of it: `:done`, or `:settled` when someone else settled the
-  matter since the page showed it. After `:put_aside` the matter is still open and the item waits aside
+  matter since the page showed it, or when what comes of it is not known yet, as with a file being
+  read again. After `:put_aside` the matter is still open and the item waits aside
   for that many days. `undo/3` takes back a `:skipped` one.
   """
   @spec take(Item.decision(), Ash.Scope.t()) ::
@@ -144,6 +146,18 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
            Finances.get_expected_transaction(id, scope: scope, not_found_error?: false),
          :ok <- Finances.destroy_manual_expected_transaction(expected, scope: scope) do
       {:done, gettext("Firmowid no longer expects this payment.")}
+    else
+      {:ok, nil} -> {:settled, gettext("Already settled.")}
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  def take(%{action: :read_file_again, record_id: id}, scope) do
+    with {:ok, %{} = file} <-
+           Blobs.get_unread_cost_file(id, scope: scope, not_found_error?: false),
+         {:ok, _waiting} <- Blobs.read_cost_file_again(file, scope: scope) do
+      {:settled, gettext("The file was added to the processing queue again.")}
     else
       {:ok, nil} -> {:settled, gettext("Already settled.")}
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}

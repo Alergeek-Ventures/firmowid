@@ -65,7 +65,7 @@ defmodule Firmowid.Invoicing.Actions.WaitForCostInvoiceFiles do
     end
   end
 
-  # A failed file is deleted after an hour.
+  # A failed file is deleted after 14 days, or once a better one replaces it.
   defp file(nil, _opts), do: {:ok, %{status: :failed, error: "There is no such file any more."}}
 
   defp file(%{processing_state: state} = blob, _opts) when state in [:pending, :processing],

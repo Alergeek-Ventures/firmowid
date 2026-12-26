@@ -112,19 +112,21 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
 
   @doc """
   Consumes the uploaded entries and returns what became of each, as
-  `Firmowid.Blobs.create_or_retry_cost_invoice_blob/4` reports it. New blobs
-  carry `processing_metadata`.
+  `Firmowid.Blobs.create_or_retry_cost_invoice_blob/4` reports it. That
+  function describes `opts`: `:processing_metadata` and `:replaces`.
   """
-  @spec consume(LiveView.Socket.t(), [UploadEntry.t()], map()) :: [term()]
-  def consume(socket, entries, processing_metadata \\ %{}) do
+  @spec consume(LiveView.Socket.t(), [UploadEntry.t()], keyword()) :: [term()]
+  def consume(socket, entries, opts \\ []) do
     scope = socket.assigns.ash_scope
 
     for entry <- entries do
       LiveView.consume_uploaded_entry(socket, entry, fn %{path: path} ->
         result =
-          Blobs.create_or_retry_cost_invoice_blob(path, entry.client_type, entry.client_name,
-            scope: scope,
-            processing_metadata: processing_metadata
+          Blobs.create_or_retry_cost_invoice_blob(
+            path,
+            entry.client_type,
+            entry.client_name,
+            [scope: scope] ++ opts
           )
 
         toast(result)
@@ -144,7 +146,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceUpload do
           Ash.UUID.t()
         ) :: [term()]
   def consume_for_transaction(socket, entries, transaction_id) do
-    results = consume(socket, entries, %{"transaction_id" => transaction_id})
+    results = consume(socket, entries, processing_metadata: %{"transaction_id" => transaction_id})
 
     for {:ok, {:existing_cost_invoice, cost_invoice}} <- results do
       InvoiceMatching.match_cost_invoice_to_transaction(

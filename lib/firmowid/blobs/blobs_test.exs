@@ -4,6 +4,7 @@ defmodule Firmowid.Blobs.BlobsTest do
   import Firmowid.AccountsFixtures
   import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
+  alias Ash.Error.Forbidden
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Invoicing.CostInvoice
@@ -377,6 +378,166 @@ defmodule Firmowid.Blobs.BlobsTest do
       assert failed_blob.processing_metadata["error_message"] ==
                "This KSeF invoice is already in the system."
     end
+  end
+
+  describe "cost invoice files that could not be read" do
+    setup %{user: admin} do
+      organization_id = admin.member.organization_id
+      accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+      %{organization_id: organization_id, accountant: Scope.new!(accountant, organization_id)}
+    end
+
+    test "are listed for the roles that read cost invoices, without those whose invoice is in Firmowid",
+         %{user: admin, organization_id: organization_id, accountant: accountant} do
+      unread = seed_failed(organization_id)
+
+      seed_failed(organization_id, %{
+        processing_metadata: %{"error_code" => "duplicate_ksef_invoice"}
+      })
+
+      seed_failed(organization_id, %{processing_target: :employment_contract})
+      seed_failed(organization_id, %{processing_state: :pending})
+      seed_failed(admin_fixture().member.organization_id)
+      # Its invoice was saved before a later step failed.
+      seed_invoice(seed_failed(organization_id))
+
+      ids = fn scope -> [scope: scope] |> Blobs.list_unread_cost_files!() |> Enum.map(& &1.id) end
+
+      assert ids.(accountant) == [unread.id]
+      assert ids.(Scope.new!(admin, organization_id)) == [unread.id]
+
+      assert organization_id
+             |> user_in_org_fixture(%{role: :invoicing})
+             |> Scope.new!(organization_id)
+             |> ids.() ==
+               [unread.id]
+
+      assert organization_id
+             |> user_in_org_fixture(%{role: :employee})
+             |> Scope.new!(organization_id)
+             |> ids.() ==
+               []
+    end
+
+    test "only the roles that add cost invoices read again or delete one, and never one with an invoice",
+         %{
+           user: admin,
+           organization_id: organization_id,
+           accountant: accountant
+         } do
+      stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
+
+      invoicing =
+        organization_id |> user_in_org_fixture(%{role: :invoicing}) |> Scope.new!(organization_id)
+
+      unread = seed_failed(organization_id)
+
+      assert {:error, %Forbidden{}} =
+               Blobs.read_cost_file_again(unread, scope: invoicing)
+
+      assert {:error, %Forbidden{}} =
+               Blobs.discard_unread_cost_file(unread, scope: invoicing)
+
+      assert {:ok, %Blob{}} = Blobs.read_cost_file_again(unread, scope: accountant)
+
+      invoice = organization_id |> seed_failed() |> seed_invoice()
+      held = Blobs.get_blob!(invoice.blob_id, scope: accountant)
+      admin_scope = Scope.new!(admin, organization_id)
+
+      assert {:error, _stale} = Blobs.read_cost_file_again(held, scope: admin_scope)
+      assert {:error, _stale} = Blobs.discard_unread_cost_file(held, scope: admin_scope)
+      assert Blobs.get_blob!(held.id, scope: accountant).processing_state == :failed
+    end
+
+    test "a better file takes the place of the old one and its transaction; the same file stays",
+         %{
+           organization_id: organization_id,
+           accountant: accountant
+         } do
+      stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
+      transaction_id = Ash.UUIDv7.generate()
+
+      send = fn content, opts ->
+        {:ok, path} = Briefly.create()
+        File.write!(path, content)
+
+        Blobs.create_or_retry_cost_invoice_blob(
+          path,
+          "text/plain",
+          "#{content}.txt",
+          [scope: accountant] ++ opts
+        )
+      end
+
+      {:ok, %{id: old_id}} =
+        send.("blurred", processing_metadata: %{"transaction_id" => transaction_id})
+
+      assert {:ok, :blob_reprocessing_started} = send.("blurred", [])
+      assert {:ok, :blob_reprocessing_started} = send.("blurred", replaces: old_id)
+      assert [%{id: ^old_id}] = Blobs.list_unread_cost_files!(scope: accountant)
+
+      # The assistant and AI clients always send the metadata too.
+      assert {:ok, %Blob{id: new_id}} = send.("sharp", replaces: old_id, processing_metadata: %{})
+      assert [%{id: ^new_id} = failed] = Blobs.list_unread_cost_files!(scope: accountant)
+      assert failed.processing_metadata["transaction_id"] == transaction_id
+
+      # A file of another company is neither replaced nor told about.
+      foreign = seed_failed(admin_fixture().member.organization_id)
+      assert {:ok, %Blob{}} = send.("other", replaces: foreign.id)
+      assert Repo.get(Blob, foreign.id, skip_organization_id: true)
+      assert organization_id != foreign.organization_id
+    end
+  end
+
+  test "the cleanup deletes a cost invoice file 14 days after it failed, never one with an invoice",
+       %{user: admin} do
+    organization_id = admin.member.organization_id
+    days_ago = &DateTime.shift(DateTime.utc_now(:second), day: -&1)
+    old = %{inserted_at: days_ago.(20), updated_at: days_ago.(15)}
+
+    recent = seed_failed(organization_id, %{old | updated_at: days_ago.(13)})
+    expired = seed_failed(organization_id, old)
+    held = seed_failed(organization_id, old)
+    invoice = seed_invoice(held)
+
+    AshOban.schedule_and_run_triggers({Blob, :cleanup_failed_document_blobs}, drain_queues?: true)
+
+    assert Repo.get(Blob, recent.id, skip_organization_id: true)
+    refute Repo.get(Blob, expired.id, skip_organization_id: true)
+    assert Repo.get(Blob, held.id, skip_organization_id: true)
+    assert Repo.get(CostInvoice, invoice.id, skip_organization_id: true)
+  end
+
+  defp seed_failed(organization_id, attrs \\ %{}) do
+    unique = System.unique_integer([:positive])
+
+    Ash.Seed.seed!(
+      Blob,
+      Map.merge(
+        %{
+          organization_id: organization_id,
+          blob_path: "#{organization_id}/failed-#{unique}.pdf",
+          blob_checksum: "failed-#{unique}",
+          original_filename: "paragon.pdf",
+          processing_target: :cost_invoice,
+          processing_state: :failed,
+          processing_metadata: %{"error_code" => "invalid_document"}
+        },
+        attrs
+      )
+    )
+  end
+
+  defp seed_invoice(blob) do
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: "Acme Sp. z o.o.",
+      issue_date: ~D[2026-08-01],
+      due_date: ~D[2026-08-15],
+      amount: Money.new!("PLN", "-50.00"),
+      invoice_identifier: "FV/1",
+      organization_id: blob.organization_id,
+      blob_id: blob.id
+    })
   end
 
   defp extracted_cost_invoice(ksef_number) do

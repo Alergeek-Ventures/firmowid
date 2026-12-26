@@ -75,7 +75,7 @@ sources:
 - VAT z odczytu jest polskim VAT-em z dokumentu w PLN, zerem przy braku polskiego VAT-u i brakiem wartości, gdy nie da się go odczytać.
 - Numer konta w kształcie polskiego numeru albo IBAN oraz polski NIP sprzedawcy aplikacja sprawdza sumą kontrolną. Wartość z błędną sumą aplikacja odczytuje ponownie przed użyciem.
 - Dokument niemający danych faktury, paragonu albo rachunku kończy się błędem „Nieprawidłowy dokument”.
-- Plik nieudany znika z systemu po 1 godzinie od niepowodzenia.
+- Plik, którego nie udało się odczytać, czeka 14 dni w skrzynce. Opisuje to plik skrzynka.
 - Ten sam plik rozpoznawany jest po sumie kontrolnej SHA-256 w obrębie organizacji.
 - Plik już przetworzony zgłasza istniejącą fakturę komunikatem „Ta faktura jest już w systemie”.
 - Plik nadal przetwarzany zgłasza komunikat „Ten plik jest już przetwarzany”.
@@ -123,7 +123,6 @@ sources:
 - Pytanie o plik nadal przetwarzany: w skrypcie użyj `list_processing_files` z `processing_target` równym `cost_invoice`.
 - Pytanie o stan pliku: w skrypcie użyj `list_files` z `processing_target` równym `cost_invoice`. Pole `processing_state` mówi, czy plik oczekuje, jest przetwarzany, zakończył przetwarzanie albo nie powiódł się. Połącz plik z fakturą przez `blob_id` faktury.
 - `list_files` pokazuje administratorowi wszystkie pliki organizacji. Członek organizacji widzi w nim własne pliki umów o pracę, więc brak pliku kosztowego na liście nie dowodzi, że plik nie istnieje.
-- Pytanie o powód nieczytelnych pól: narzędzia asystenta nie zwracają `unreadable_fields` ani `processing_metadata`, więc nie nazywaj konkretnego pola bez dowodu.
 - Pytanie o zużycie limitu OCR: w skrypcie użyj `get_plan_usage` i pól `ocr_documents` oraz `limits`. Operacja wymaga roli „admin”.
 - Pytanie o to, czy faktura była w zestawieniu: łącz `is_in_ksef_digest` oraz `ksef_invoice_digest_item` z `list_ksef_invoice_digests`.
 - Prośba o usunięcie faktury: użyj narzędzia bezpośredniego `delete_cost_invoice`, raz dla każdej faktury. Czeka na zatwierdzenie i wymaga roli „admin”. Usuniesz tylko fakturę z `is_deletable`, czyli z pliku. Plik i połączenia z przelewami znikają razem z nią i nie da się tego cofnąć. Przy fakturze z KSeF zaproponuj pominięcie.

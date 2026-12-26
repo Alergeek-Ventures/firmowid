@@ -1838,6 +1838,11 @@ msgstr ""
 msgid "Add a bank account manually"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_actions.ex
+#, elixir-autogen, elixir-format
+msgid "Add a better file"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Add a charge or deduction"
@@ -2070,6 +2075,12 @@ msgstr ""
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "Add your first project and assign yourself to it to start tracking time"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
+#, elixir-autogen, elixir-format
+msgctxt "file that could not be read"
+msgid "Added"
 msgstr ""
 
 #: lib/firmowid_web/billing/components/plan_notice.ex
@@ -4517,6 +4528,11 @@ msgstr ""
 msgid "Check the company in the registers"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Check the files that could not be read"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
 msgid "Check the generated document. Sign it with a Trusted Profile, upload the signed file and send the settlement to your employer."
@@ -6568,8 +6584,8 @@ msgstr ""
 msgid "Could not open the request."
 msgstr ""
 
-#: lib/firmowid/blobs/blob.ex
 #: lib/firmowid/blobs/changes/process_document_blob.ex
+#: lib/firmowid/blobs/changes/store_failure.ex
 #, elixir-autogen, elixir-format
 msgid "Could not process the file."
 msgstr ""
@@ -9140,6 +9156,7 @@ msgid "Field is required"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "File"
@@ -16736,6 +16753,11 @@ msgstr ""
 msgid "Rates for the payout year are not available."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
+#, elixir-autogen, elixir-format
+msgid "Read again"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Read an earlier conversation"
@@ -16755,6 +16777,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Read the invoice file"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Read the invoice file again"
 msgstr ""
 
 #: lib/firmowid/analysis/introduction_email.ex
@@ -16822,6 +16849,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
+msgid "Reason"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
+#, elixir-autogen, elixir-format
+msgctxt "file that could not be read"
 msgid "Reason"
 msgstr ""
 
@@ -21257,6 +21290,7 @@ msgstr ""
 msgid "The file states %{country}, from the buyer's address, as the country the goods were delivered to."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
 #, elixir-autogen, elixir-format
 msgid "The file was added to the processing queue again."
@@ -24561,6 +24595,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "We could not find the counterparty you are looking for."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
+#, elixir-autogen, elixir-format
+msgid "We could not read the file"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex

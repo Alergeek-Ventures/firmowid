@@ -59,6 +59,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:href) => String.t(),
           optional(:terms_amendment) => [:accepted | :rejected],
           optional(:overdue_cost) => %{id: String.t(), arrived_late?: boolean(), changed_on: Date.t()} | nil,
+          optional(:better_file_for) => String.t(),
           id: String.t(),
           section: section(),
           category: category(),

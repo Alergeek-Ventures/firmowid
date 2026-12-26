@@ -8,7 +8,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
   import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
-  import FirmowidWeb.Inbox.Components.ItemActions, only: [decide: 2]
+  import FirmowidWeb.Inbox.Components.ItemActions, only: [better_file_button: 1, decide: 2]
   import FirmowidWeb.Inbox.Components.ItemPanel, only: [item_panel: 1, panel_styles: 0]
   import Phoenix.Component, except: [link: 1]
 
@@ -60,7 +60,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
         subtitle={@subtitle}
         due?={@item[:due_on] != nil}
         amount?={Map.has_key?(@item, :amount)}
-        button?={@decision != nil or Map.has_key?(@item, :action)}
+        button?={
+          @decision != nil or Map.has_key?(@item, :action) or Map.has_key?(@item, :better_file_for)
+        }
       >
         <:lead><.tile item={@item} /></:lead>
         {@item.title}{if @item[:date_range], do: " " <> @item.date_range}
@@ -100,6 +102,11 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
           >
             {@decision.label}
           </.button>
+          <.better_file_button
+            :if={!@decision and Map.has_key?(@item, :better_file_for)}
+            item={@item}
+            variant={button_variant(@item)}
+          />
           <.link
             :if={!@decision and Map.has_key?(@item, :href)}
             kind="button"

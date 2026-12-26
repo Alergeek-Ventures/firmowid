@@ -24,6 +24,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   (`FirmowidWeb.Inbox.Utilities.Shortcuts`); a cost invoice from outside KSeF
   is uploaded right from its tile. The invoice a transfer misses is added in the transfer's open
   row, which then tells what was read (`FirmowidWeb.Inbox.Utilities.Queue.AddedInvoices`).
+
+  A file that could not be read is read again or replaced by a better one right from its row.
   """
   use FirmowidWeb, :live_view
 
@@ -33,7 +35,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   import FirmowidWeb.Inbox.Components.Header
 
   import FirmowidWeb.Inbox.Components.ItemActions,
-    only: [decision_confirmation: 1, snooze_sheet: 1]
+    only: [better_file_form: 1, decision_confirmation: 1, snooze_sheet: 1]
 
   import FirmowidWeb.Inbox.Components.MonthFigures
   import FirmowidWeb.Inbox.Components.PutAsideList
@@ -167,17 +169,17 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             do: Endpoint.subscribe("blob:#{event}:#{socket.assigns.current_org.id}")
       end
 
-      socket
-      |> allow_upload(
-        :file,
+      upload_options =
         [progress: guard_upload_progress(&handle_progress/3, :ash_scope)] ++
           CostInvoiceUpload.upload_options()
-      )
-      |> allow_upload(
-        :transfer_invoice,
-        [progress: guard_upload_progress(&handle_progress/3, :ash_scope)] ++
-          Keyword.put(CostInvoiceUpload.upload_options(), :max_entries, 1)
-      )
+
+      one_file = Keyword.put(upload_options, :max_entries, 1)
+
+      socket
+      |> assign(better_file_for: nil, replaced_file_id: nil)
+      |> allow_upload(:file, upload_options)
+      |> allow_upload(:transfer_invoice, one_file)
+      |> allow_upload(:better_file, one_file)
       |> CostInvoiceUpload.assign_counts()
     else
       socket
@@ -192,15 +194,23 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   defp handle_progress(:file, _entry, socket) do
     with {[_ | _] = entries, []} <- uploaded_entries(socket, :file),
-         true <-
-           Enum.any?(CostInvoiceUpload.consume(socket, entries), &match?({:ok, %Blob{}}, &1)) do
-      LiveToast.send_toast(
-        :info,
-        gettext("The files are being processed and will be available in Firmowid in a few moments.")
-      )
-    end
+         do: socket |> CostInvoiceUpload.consume(entries) |> toast_reading()
 
     {:noreply, CostInvoiceUpload.assign_counts(socket)}
+  end
+
+  defp handle_progress(:better_file, _entry, socket) do
+    case uploaded_entries(socket, :better_file) do
+      {[_ | _] = entries, []} ->
+        socket
+        |> CostInvoiceUpload.consume(entries, replaces: socket.assigns.replaced_file_id)
+        |> toast_reading()
+
+        socket |> CostInvoiceUpload.assign_counts() |> refresh_queue()
+
+      _still_sending ->
+        {:noreply, socket}
+    end
   end
 
   defp handle_progress(:transfer_invoice, _entry, socket) do
@@ -226,6 +236,33 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         {:noreply, socket}
     end
   end
+
+  defp toast_reading(results) do
+    if Enum.any?(results, &match?({:ok, %Blob{}}, &1)) do
+      LiveToast.send_toast(
+        :info,
+        gettext("The files are being processed and will be available in Firmowid in a few moments.")
+      )
+    end
+  end
+
+  # From here on the file belongs to its row, also when the button of another one is clicked.
+  defp file_chosen(socket, ["better_file"]), do: assign(socket, :replaced_file_id, socket.assigns.better_file_for)
+
+  # A transfer settled while the file was being chosen takes none.
+  defp file_chosen(%{assigns: %{adding_to: id}} = socket, ["transfer_invoice"]) do
+    if Enum.any?(socket.assigns.items, &(is_map_key(&1, :invoice_for) and &1.invoice_for == id)) do
+      socket
+    else
+      Enum.reduce(
+        socket.assigns.uploads.transfer_invoice.entries,
+        socket,
+        &cancel_upload(&2, :transfer_invoice, &1.ref)
+      )
+    end
+  end
+
+  defp file_chosen(socket, _files_of_the_tile), do: socket
 
   # A file was sent, read or could not be read.
   @impl true
@@ -459,27 +496,23 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   def handle_event("show_queue", _params, socket), do: {:noreply, assign(socket, showing_put_aside: false, swapped: true)}
 
   # The files upload on their own; `handle_progress/3` takes them from there.
-  def handle_event("upload", _params, socket) do
-    socket = CostInvoiceUpload.cancel_rejected(socket)
+  def handle_event("upload", params, socket) do
+    socket =
+      socket
+      |> file_chosen(params["_target"])
+      |> CostInvoiceUpload.cancel_rejected()
+      |> CostInvoiceUpload.cancel_rejected(:transfer_invoice)
+      |> CostInvoiceUpload.cancel_rejected(:better_file)
 
     {:noreply, CostInvoiceUpload.assign_counts(socket)}
   end
 
   def handle_event("choose_invoice", %{"transaction_id" => id}, socket), do: {:noreply, assign(socket, :adding_to, id)}
 
-  # The file uploads on its own, as above. A transfer settled while the file was being chosen takes
-  # none.
-  def handle_event("add_invoice", _params, %{assigns: %{adding_to: id}} = socket) do
-    if Enum.any?(socket.assigns.items, &(is_map_key(&1, :invoice_for) and &1.invoice_for == id)) do
-      {:noreply, CostInvoiceUpload.cancel_rejected(socket, :transfer_invoice)}
-    else
-      {:noreply,
-       Enum.reduce(
-         socket.assigns.uploads.transfer_invoice.entries,
-         socket,
-         &cancel_upload(&2, :transfer_invoice, &1.ref)
-       )}
-    end
+  # The browser opens the file picker with the same click.
+  def handle_event("choose_better_file", %{"id" => id}, socket) do
+    file_id = Enum.find_value(socket.assigns.items, &(&1.id == id && &1[:better_file_for]))
+    {:noreply, assign(socket, :better_file_for, file_id)}
   end
 
   # Without `days` the item is put aside for good.
@@ -794,8 +827,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         :if={assigns[:uploads][:transfer_invoice]}
         id="inbox-add-invoice"
         class="hidden"
-        phx-change="add_invoice"
-        phx-submit="add_invoice"
+        phx-change="upload"
+        phx-submit="upload"
       >
         <.live_file_input upload={@uploads.transfer_invoice} />
       </form>
@@ -1022,6 +1055,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       >
         <.figma_icon name="chat_bubble_left_ellipsis" class="size-6" />
       </.link>
+      <.better_file_form :if={assigns[:uploads][:better_file]} upload={@uploads.better_file} />
       <%!-- Outside the rows: the lists clip what is in them. --%>
       <.decision_confirmation
         :for={item <- @shown}

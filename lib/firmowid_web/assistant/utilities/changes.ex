@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Analysis.Services.CounterpartyCategories
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Assistant
+  alias Firmowid.Blobs
   alias Firmowid.Core
   alias Firmowid.Core.UserRole
   alias Firmowid.Core.Validations.ValidateIban
@@ -104,7 +105,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_expected_transaction update_expected_transaction
               delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
-              sync_bank_account_now add_cost_invoice_from_attachment
+              sync_bank_account_now add_cost_invoice_from_attachment read_cost_invoice_file_again
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
               create_counterparty_third_party edit_counterparty_third_party delete_counterparty_third_party
               create_organization_invite delete_organization_invite change_member_role archive_member
@@ -832,14 +833,24 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp preview("add_cost_invoice_from_attachment", %{"input" => %{"attachment_id" => id} = input}, scope) do
     with {:ok, attachment} <- result(Assistant.get_attachment(id, scope: scope)),
-         {:ok, transaction} <- optional(input["transaction_id"], &read(:transaction, &1, scope)) do
+         {:ok, transaction} <- optional(input["transaction_id"], &read(:transaction, &1, scope)),
+         {:ok, replaced} <-
+           optional(
+             input["replaces_file_id"],
+             &result(Blobs.get_unread_cost_file(&1, scope: scope))
+           ) do
       {:ok, if(transaction, do: [{:transaction, transaction.id}], else: []),
        [
-         change(gettext("File"), nil, attachment.file_name),
+         change(gettext("File"), replaced && replaced.original_filename, attachment.file_name),
          transaction &&
            change(gettext("Transfer"), nil, gettext("linked if the invoice matches it"))
        ]}
     end
+  end
+
+  defp preview("read_cost_invoice_file_again", %{"id" => id}, scope) do
+    with {:ok, file} <- result(Blobs.get_unread_cost_file(id, scope: scope)),
+         do: {:ok, [], [change(gettext("File"), nil, file.original_filename)]}
   end
 
   defp preview("create_organization_invite", %{"input" => input}, scope) when is_map(input) do

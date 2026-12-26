@@ -445,16 +445,45 @@ defmodule Firmowid.Seeds.Helpers do
     |> List.first()
   end
 
-  def seed_blob!(attrs, org_id) do
+  def seed_blob!(attrs, org_id, contents \\ @minimal_pdf) do
     blob =
       Ash.Seed.upsert!(Blob, Map.put(attrs, :organization_id, org_id),
         identity: :unique_checksum_per_org,
         tenant: org_id
       )
 
-    upload_seed_blob_to_s3!(blob.blob_path)
+    upload_seed_blob_to_s3!(blob.blob_path, contents)
 
     blob
+  end
+
+  @doc "A one-page PDF with the given lines of ASCII text, for a file that is really read."
+  def text_pdf(lines) do
+    text = Enum.map_join(lines, " T* ", &"(#{&1}) Tj")
+    stream = "BT /F1 12 Tf 16 TL 60 740 Td #{text} ET"
+
+    objects = [
+      "<</Type/Catalog/Pages 2 0 R>>",
+      "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+      "<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+      "<</Length #{byte_size(stream)}>>stream\n#{stream}\nendstream",
+      "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"
+    ]
+
+    {body, offsets} =
+      objects
+      |> Enum.with_index(1)
+      |> Enum.reduce({"%PDF-1.4\n", []}, fn {object, number}, {body, offsets} ->
+        {body <> "#{number} 0 obj#{object}endobj\n", [byte_size(body) | offsets]}
+      end)
+
+    entries =
+      offsets
+      |> Enum.reverse()
+      |> Enum.map_join(&"#{String.pad_leading("#{&1}", 10, "0")} 00000 n \r\n")
+
+    body <>
+      "xref\n0 6\n0000000000 65535 f \r\n#{entries}trailer<</Size 6/Root 1 0 R>>\nstartxref\n#{byte_size(body)}\n%%EOF\n"
   end
 
   def connect_sales_invoice_transaction!(sales_invoice_id, transaction_id, org_id) do
@@ -525,7 +554,7 @@ defmodule Firmowid.Seeds.Helpers do
     ) != []
   end
 
-  defp upload_seed_blob_to_s3!(blob_path) do
-    S3Client.upload_binary!(@minimal_pdf, blob_path, content_type: "application/pdf")
+  defp upload_seed_blob_to_s3!(blob_path, contents) do
+    S3Client.upload_binary!(contents, blob_path, content_type: "application/pdf")
   end
 end

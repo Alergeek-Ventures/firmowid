@@ -22,7 +22,8 @@ defmodule Firmowid.Assistant.Actions.AddCostInvoice do
          {:ok, outcome} <-
            CostInvoiceFile.add(attachment.data, content_type, attachment.file_name,
              scope: scope,
-             transaction_id: input.arguments[:transaction_id]
+             transaction_id: input.arguments[:transaction_id],
+             replaces: input.arguments[:replaces_file_id]
            ) do
       case outcome do
         {:reading, blob_id} ->

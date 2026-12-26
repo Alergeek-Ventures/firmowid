@@ -10,6 +10,7 @@ defmodule Firmowid.Blobs do
 
   alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Changes.InvalidChanges
+  alias Ash.Error.Changes.StaleRecord
   alias Ash.Error.Invalid
   alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.UploadFingerprint
@@ -64,6 +65,36 @@ defmodule Firmowid.Blobs do
 
       load [:document?]
     end
+
+    tool :list_unread_cost_invoice_files, Blob, :list_unread_cost_files do
+      annotations title: "List cost invoice files that could not be read",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Files sent as cost invoices that Firmowid could not read, so their cost is not in Firmowid yet. " <>
+                    "unread_reason says why, updated_at when it last failed. When the reason is \"Could not process the file.\", " <>
+                    "reading failed on the way: offer read_cost_invoice_file_again. Any other reason is about the file " <>
+                    "itself: ask the user for a sharper photo or the original PDF and add it with replaces_file_id set to this " <>
+                    "id, which takes the old file off the list. A file waits here and in the inbox (/skrzynka) for 14 days, then it is " <>
+                    "deleted. This tool changes nothing."
+
+      select [:id, :original_filename, :inserted_at, :updated_at]
+      load [:unread_reason]
+    end
+
+    tool :read_cost_invoice_file_again, Blob, :read_again do
+      annotations title: "Read a cost invoice file again",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  open_world_hint: true
+
+      description "Read a file from list_unread_cost_invoice_files once more, when the user asks. Firmowid reads it in the " <>
+                    "background, usually within a minute: it then becomes a cost invoice, or comes back to that list. " <>
+                    "Reading files counts toward the plan's monthly document limit. Requires an accountant or administrator."
+
+      select [:id, :original_filename, :processing_state]
+    end
   end
 
   resources do
@@ -85,6 +116,11 @@ defmodule Firmowid.Blobs do
         ]
 
       define :destroy_blob, action: :destroy
+
+      define :list_unread_cost_files, action: :list_unread_cost_files
+      define :get_unread_cost_file, action: :list_unread_cost_files, get_by: [:id]
+      define :read_cost_file_again, action: :read_again
+      define :discard_unread_cost_file, action: :discard_unread_cost_file
     end
   end
 
@@ -186,6 +222,9 @@ defmodule Firmowid.Blobs do
   Besides the Ash options, `opts` takes `:processing_metadata`, kept on a new
   or requeued blob until it is read: a `"transaction_id"` there links the invoice to that
   transaction when they match (`Firmowid.Invoicing.InvoiceMatching.match_cost_invoice_to_transaction/3`).
+  `:replaces` is the id of a file that could not be read and that this one stands in for: the new
+  file is read for the same transaction and the old one is deleted. It then has its own place among the
+  files that could not be read if reading fails again.
   """
   @spec create_or_retry_cost_invoice_blob(String.t(), String.t(), String.t(), keyword()) ::
           {:ok, Blob.t()}
@@ -194,6 +233,47 @@ defmodule Firmowid.Blobs do
           | {:ok, {:existing_cost_invoice, CostInvoice.t()}}
           | {:error, term()}
   def create_or_retry_cost_invoice_blob(path, content_type, original_filename, opts) do
+    {replaced_id, opts} = Keyword.pop(opts, :replaces)
+
+    read_opts = [scope: Keyword.fetch!(opts, :scope), not_found_error?: false]
+
+    case replaced_id && get_unread_cost_file(replaced_id, read_opts) do
+      {:ok, %Blob{} = replaced} ->
+        replace_unread_cost_file(replaced, path, content_type, original_filename, opts)
+
+      # Read again, replaced or deleted since the user saw it.
+      gone when gone in [nil, {:ok, nil}] ->
+        store_cost_invoice_file(path, content_type, original_filename, opts)
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  defp replace_unread_cost_file(replaced, path, content_type, original_filename, opts) do
+    kept = Map.take(replaced.processing_metadata, ["transaction_id"])
+    opts = Keyword.update(opts, :processing_metadata, kept, &Map.merge(kept, &1))
+
+    # The same file sent once more is read again, and stays.
+    same_file? =
+      UploadFingerprint.normalized_checksum(path, content_type, :cost_invoice) ==
+        replaced.blob_checksum
+
+    with {:ok, result} <- store_cost_invoice_file(path, content_type, original_filename, opts),
+         :ok <- if(same_file?, do: :ok, else: discard_replaced(replaced, opts)) do
+      {:ok, result}
+    end
+  end
+
+  defp discard_replaced(replaced, opts) do
+    case discard_unread_cost_file(replaced, Keyword.take(opts, [:scope])) do
+      # Read again or deleted while the new file was being stored, which is in Firmowid either way.
+      {:error, %Invalid{errors: [%StaleRecord{}]}} -> :ok
+      result -> result
+    end
+  end
+
+  defp store_cost_invoice_file(path, content_type, original_filename, opts) do
     {processing_metadata, opts} = Keyword.pop(opts, :processing_metadata, %{})
     scope = Keyword.fetch!(opts, :scope)
 
@@ -243,7 +323,12 @@ defmodule Firmowid.Blobs do
            blob
            |> Ash.Changeset.for_update(
              :mark_processing_pending,
-             %{processing_metadata: processing_metadata},
+             %{
+               processing_metadata:
+                 blob.processing_metadata
+                 |> Map.take(["transaction_id"])
+                 |> Map.merge(processing_metadata)
+             },
              opts
            )
            |> Ash.update(opts) do

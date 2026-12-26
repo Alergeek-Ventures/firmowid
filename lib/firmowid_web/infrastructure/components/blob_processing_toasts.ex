@@ -68,6 +68,11 @@ defmodule FirmowidWeb.Infrastructure.Components.BlobProcessingToasts do
     LiveToast.send_toast(:success, gettext("The file has been uploaded."))
   end
 
+  @doc "Why the file could not be read, in the user's language."
+  @spec failure_message(Blob.t()) :: String.t()
+  def failure_message(%Blob{original_filename: filename, processing_metadata: metadata}),
+    do: processing_failure_message(metadata, filename)
+
   defp processing_failure_reason(%{"error_code" => "invalid_document"}), do: :invalid_document
   defp processing_failure_reason(%{error_code: "invalid_document"}), do: :invalid_document
   defp processing_failure_reason(%{"error" => ":invalid_document"}), do: :invalid_document

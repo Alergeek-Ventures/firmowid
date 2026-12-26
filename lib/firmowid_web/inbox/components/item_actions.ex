@@ -29,6 +29,43 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
   def decide(id, %{confirm: _question}), do: show_modal(JS.push_focus(), confirmation_id(id))
   def decide(id, decision), do: leave(id, "decide_item", %{decision: decision.action})
 
+  @doc """
+  Opens the file picker for a better file in place of the one that could not be read; the page sends
+  it at once (`better_file_form/1`).
+  """
+  attr :item, :map, required: true
+  attr :variant, :string, required: true
+
+  def better_file_button(assigns) do
+    ~H"""
+    <.button
+      id={"item-#{@item.id}-better-file"}
+      type="button"
+      size="small"
+      variant={@variant}
+      class={phone_size_styles()}
+      aria-describedby={"item-#{@item.id}-toggle"}
+      phx-click={
+        JS.push("choose_better_file", value: %{id: @item.id})
+        |> JS.dispatch("click", to: "#inbox-better-file-form input[type=file]")
+      }
+    >
+      {gettext("Add a better file")}
+    </.button>
+    """
+  end
+
+  @doc "The one file picker all rows share (`better_file_button/1`)."
+  attr :upload, Phoenix.LiveView.UploadConfig, required: true
+
+  def better_file_form(assigns) do
+    ~H"""
+    <form id="inbox-better-file-form" class="hidden" phx-change="upload" phx-submit="upload">
+      <.live_file_input upload={@upload} />
+    </form>
+    """
+  end
+
   @doc "The question the item's main button asks before its decision, when it has one."
   attr :item, :map, required: true
 
