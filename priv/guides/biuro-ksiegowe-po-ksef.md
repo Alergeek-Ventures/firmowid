@@ -2,7 +2,7 @@
 title: "Biuro księgowe po KSeF: co jeszcze przekazywać"
 description: "Biuro księgowe z uprawnieniem samo pobiera faktury z KSeF. Co nadal trzeba mu wysłać, jak opisać koszt i jak dać biuru dostęp do Firmowida z rolą księgowość."
 published: 2026-12-17
-updated: 2026-12-25
+updated: 2026-12-26
 category: ksef-w-praktyce
 ---
 
@@ -94,7 +94,7 @@ Nie samo. Według MF biuro nie może zrezygnować z posiadanych uprawnień, a od
 
 ### Co z tokenem KSeF po 2026 r.?
 
-Obowiązujące rozporządzenie pozwala uwierzytelniać się tokenem do końca 2026 r., a Ministerstwo Finansów przygotowało zmianę, która ma wydłużyć używanie tokenów. Biuro, które łączy się z KSeF tokenem, powinno przed styczniem sprawdzić ostateczny tekst w Dzienniku Ustaw albo przejść na certyfikat KSeF. Różnice opisuje poradnik o [certyfikacie KSeF typu 1 i 2](/poradnik/certyfikat-ksef-typ-1-i-2).
+Token wytworzony przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r., a wytworzony od 1 stycznia do 30 września 2027 r. przez 90 dni. Biuro, które łączy się z KSeF tokenem, ma więc czas na przejście na certyfikat KSeF. Szybciej powinno wymienić tokeny z listopada i grudnia 2026 r., a powód i różnice między tymi metodami opisuje poradnik o [certyfikacie KSeF typu 1 i 2](/poradnik/certyfikat-ksef-typ-1-i-2).
 
 ## Źródła
 
@@ -102,6 +102,6 @@ Obowiązujące rozporządzenie pozwala uwierzytelniać się tokenem do końca 20
 - [MF: Zakres obowiązkowego KSeF 2.0](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/zakres-obowiazkowego-ksef/), dostęp 9.12.2026.
 - [Infor: Największe problemy z KSeF, oceny księgowych i biur rachunkowych po ponad 100 dniach (8.07.2026)](https://ksiegowosc.infor.pl/wiadomosci/7620358,najwieksze-problemy-z-ksef-jak-je-rozwiazac-oceny-i-wnioski-ksiegowych-i-biur-rachunkowych-po-ponad-100-dniach-pracy-z-systemem.html), dostęp 9.12.2026.
 - [iFirma: Pełny cennik usług biura rachunkowego](https://www.ifirma.pl/cennik/pelny-cennik-uslug-biura-rachunkowego/), dostęp 9.12.2026.
-- [iFirma: Tokeny KSeF w 2027 roku](https://www.ifirma.pl/blog/tokeny-ksef-w-2027-roku-nowe-zasady-i-maksymalny-okres-waznosci/), dostęp 9.12.2026.
+- [Rozporządzenie Ministra Finansów i Gospodarki z 21 grudnia 2026 r. zmieniające rozporządzenie w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1771)](https://dziennikustaw.gov.pl/DU/2026/1771), § 1 pkt 4.
 
 _To informacja ogólna, nie porada podatkowa._

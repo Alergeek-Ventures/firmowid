@@ -2,7 +2,7 @@
 title: "Zmiana programu do faktur przed 2027: KSeF, numeracja, dane"
 description: "Program do faktur można zmienić w każdej chwili, bo faktury z numerem KSeF zostają w systemie 10 lat. Przenosisz kontrahentów, numerację i połączenie."
 published: 2026-11-26
-updated: 2026-12-23
+updated: 2026-12-26
 category: wybor-programu
 ---
 
@@ -43,7 +43,7 @@ W KSeF listy kontrahentów nie ma, są tylko dane nabywców na fakturach.
 
 ## Jak połączyć nowy program z KSeF?
 
-Tokenem albo certyfikatem KSeF. Według podręcznika „Wygenerowany token pozostaje ważny do czasu jego unieważnienia przez użytkownika”, a jednocześnie „Nie są przewidziane ograniczenia systemowe co do liczby posiadanych lub używanych tokenów”. Stary i nowy program mogą więc być połączone w tym samym czasie i stąd bierze się stopniowe przejście, o którym piszemy na początku. MF udostępnia na stronie Aplikacji Podatnika instrukcje wideo „Generowanie tokena” i „Unieważnienie tokena”. O certyfikatach jest osobny tekst: [certyfikat KSeF typu 1 i 2](/poradnik/certyfikat-ksef-typ-1-i-2).
+Tokenem albo certyfikatem KSeF. Token wytworzony przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r., a wytworzony od 1 stycznia do 30 września 2027 r. przez 90 dni. Token z okresu od 8 listopada do 31 grudnia 2026 r. lepiej wymienić przed upływem 90 dni, bo specyfikacja API KSeF podaje dla niego taki krótszy termin. Według podręcznika „Nie są przewidziane ograniczenia systemowe co do liczby posiadanych lub używanych tokenów”. Stary i nowy program mogą więc być połączone w tym samym czasie i stąd bierze się stopniowe przejście, o którym piszemy na początku. MF udostępnia na stronie Aplikacji Podatnika instrukcje wideo „Generowanie tokena” i „Unieważnienie tokena”. O certyfikatach jest osobny tekst: [certyfikat KSeF typu 1 i 2](/poradnik/certyfikat-ksef-typ-1-i-2).
 
 ## Czego nie znajdziesz w KSeF po zmianie programu
 
@@ -81,6 +81,7 @@ Porównanie planów bez opłat jest w tekście [darmowe programy do KSeF](/porad
 ## Źródła
 
 - [MF: Podręcznik KSeF 2.0, cz. I](https://ksef.podatki.gov.pl/media/dmrfdixs/podrecznik-ksef-20-cz-i-rozpoczecie-korzystania-z-ksef-06082026.pdf) (wersja z sierpnia 2026 r., przechowywanie faktur, tokeny, załączniki), dostęp 23.11.2026.
+- [Rozporządzenie Ministra Finansów i Gospodarki z 21 grudnia 2026 r. zmieniające rozporządzenie w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1771)](https://dziennikustaw.gov.pl/DU/2026/1771), § 1 pkt 4.
 - [MF: Podręcznik KSeF 2.0, cz. II, rozdział 1.6.7](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r., numeracja), dostęp 23.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (proforma), dostęp 23.11.2026.
 

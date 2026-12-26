@@ -2,20 +2,20 @@
 title: "Certyfikat KSeF: jak pobrać, typ 1 i 2, ważność"
 description: "Certyfikat KSeF pobiera się w Aplikacji Podatnika KSeF 2.0. Typ 1 loguje program do systemu, typ 2 podpisuje faktury offline, oba są ważne do 2 lat."
 published: 2026-11-12
-updated: 2026-12-14
+updated: 2026-12-26
 category: ksef-w-praktyce
 ---
 
 Certyfikaty KSeF są dwa. Typ 1 służy do logowania, typ 2 do drugiego kodu QR z napisem „CERTYFIKAT” na fakturze offline. O oba wnioskuje się w Aplikacji Podatnika KSeF 2.0 i oba są ważne najwyżej 2 lata.
 
-|                                  | Certyfikat typu 1                                         | Certyfikat typu 2                                                  | Token                                                                                                                 |
-| -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Do czego                         | logowanie do KSeF przez program                           | drugi kod QR na fakturze offline wręczanej przed wysłaniem do KSeF | logowanie programu do KSeF                                                                                            |
-| Gdzie powstaje                   | Aplikacja Podatnika KSeF 2.0 albo program połączony z API | Aplikacja Podatnika KSeF 2.0 albo program połączony z API          | Aplikacja Podatnika KSeF 2.0 albo program połączony z API                                                             |
-| Ważność                          | do 2 lat                                                  | do 2 lat                                                           | do unieważnienia; rozporządzenie pozwala logować się tokenem do 31.12.2026 r., projekt nowelizacji wydłuża ten termin |
-| Zawiera uprawnienia              | nie                                                       | nie                                                                | tak, wybrane przy generowaniu                                                                                         |
-| Działa dla kilku firm            | tak                                                       | tak                                                                | nie                                                                                                                   |
-| Można przekazać biuru księgowemu | nie, biuru księgowemu nadaje się uprawnienia              | nie                                                                | nie, tokenem posługuje się ten, kto go wygenerował                                                                    |
+|                                  | Certyfikat typu 1                                         | Certyfikat typu 2                                                  | Token                                                                                            |
+| -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Do czego                         | logowanie do KSeF przez program                           | drugi kod QR na fakturze offline wręczanej przed wysłaniem do KSeF | logowanie programu do KSeF                                                                       |
+| Gdzie powstaje                   | Aplikacja Podatnika KSeF 2.0 albo program połączony z API | Aplikacja Podatnika KSeF 2.0 albo program połączony z API          | Aplikacja Podatnika KSeF 2.0 albo program połączony z API                                        |
+| Ważność                          | do 2 lat                                                  | do 2 lat                                                           | sprzed 1.01.2027 r.: do 30.11.2027 r.; z 1.01–30.09.2027 r.: 90 dni; nowy token KSeF: do 365 dni |
+| Zawiera uprawnienia              | nie                                                       | nie                                                                | tak, wybrane przy generowaniu                                                                    |
+| Działa dla kilku firm            | tak                                                       | tak                                                                | nie                                                                                              |
+| Można przekazać biuru księgowemu | nie, biuru księgowemu nadaje się uprawnienia              | nie                                                                | nie, tokenem posługuje się ten, kto go wygenerował                                               |
 
 ## Kto może wygenerować certyfikat KSeF?
 
@@ -75,9 +75,11 @@ Na liście swoich certyfikatów użytkownik widzi numer seryjny, nazwę własną
 
 ## Do kiedy działają tokeny KSeF?
 
-Obowiązujące rozporządzenie z 12 grudnia 2025 r. (Dz.U. poz. 1815) pozwala uwierzytelniać się tokenem do 31 grudnia 2026 r. Ministerstwo Finansów ogłosiło jednak, że utrzyma tokeny bezterminowo, a 27 października 2026 r. na stronach Rządowego Centrum Legislacji pojawił się projekt nowelizacji. Zakłada on, że tokeny wytworzone przed 1 stycznia 2027 r. będą działać do 30 listopada 2027 r., a nowe najwyżej 365 dni.
+Token wytworzony przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r., a wytworzony od 1 stycznia do 30 września 2027 r. przez 90 dni od wytworzenia. Tak stanowi [rozporządzenie z 21 grudnia 2026 r. (Dz.U. poz. 1771)](https://dziennikustaw.gov.pl/DU/2026/1771), w tej części obowiązujące od 31 grudnia 2026 r.
 
-14 grudnia 2026 r. projekt miał w Rządowym Centrum Legislacji status „otwarty”, a nowelizacji nie było w Dzienniku Ustaw. Kto łączy program z KSeF tokenem, powinien przed końcem grudnia sprawdzić, czy zmiana weszła w życie, albo przejść na certyfikat typu 1.
+To samo rozporządzenie wprowadza od 1 stycznia 2027 r. nowy token KSeF, któremu okres ważności nadaje się przy wytwarzaniu. Wynosi on najwyżej 365 dni, a gdy się go nie wskaże, 90 dni.
+
+Przy tokenach z końca 2026 r. dokumenty ministerstwa się różnią. Specyfikacja API KSeF podaje, że token wygenerowany od 8 listopada 2026 r. jest ważny do końca 90. dnia, czyli krócej niż według rozporządzenia. Token z 8 listopada mógłby więc przestać działać po 6 lutego 2027 r. Kto ma token z tego okresu, bezpieczniej zrobi, przechodząc wcześniej na certyfikat typu 1.
 
 ## Dlaczego token KSeF nie działa?
 
@@ -102,22 +104,23 @@ Według MF certyfikat jest osobistym poświadczeniem tożsamości. Nie pożycza 
 
 ## Certyfikat w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), przyjmuje token albo certyfikat. Przy certyfikacie zapisuje datę wygaśnięcia.
+Firmowid, nasz [program do KSeF](/ksef), przyjmuje token albo certyfikat i pokazuje w ustawieniach, kiedy wygasa.
 
-Najprościej połączyć go Profilem Zaufanym, bo wtedy Firmowid sam zamawia certyfikat w KSeF. Kto ma już własny certyfikat typu 1, wgrywa dwa pliki, `.crt` i `.key`, i podaje hasło do klucza prywatnego. Przy tokenie w ustawieniach widać ostrzeżenie: „Tokeny KSeF będą obsługiwane tylko do 1 stycznia 2027 roku. Zalecamy uwierzytelnienie Profilem Zaufanym lub certyfikatem KSeF”.
+Najprościej połączyć go Profilem Zaufanym, bo wtedy Firmowid sam zamawia certyfikat w KSeF. Kto ma już własny certyfikat typu 1, wgrywa dwa pliki, `.crt` i `.key`, i podaje hasło do klucza prywatnego. Certyfikat Firmowid odnawia sam, a tokena nie.
 
 Zrzuty ekranu każdego kroku: [jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef).
 
-![Certyfikat typu 1 służy do logowania do KSeF, certyfikat typu 2 do drugiego kodu QR z napisem CERTYFIKAT na fakturze offline, a token do logowania programu; rozporządzenie pozwala logować się nim do 31 grudnia 2026 r. Certyfikatu nie przekazuje się biuru księgowemu, tylko nadaje mu uprawnienia.](/images/guides/certyfikat-ksef-typ-1-typ-2-token.webp)
+![Certyfikat typu 1 służy do logowania do KSeF, certyfikat typu 2 do drugiego kodu QR z napisem CERTYFIKAT na fakturze offline, a token do logowania programu; wytworzony przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r. Certyfikatu nie przekazuje się biuru księgowemu, tylko nadaje mu uprawnienia.](/images/guides/certyfikat-ksef-typ-1-typ-2-token.webp)
 
 ## Źródła
 
 - [MF: Podręcznik KSeF 2.0, cz. I, rozdziały 2.4 i 2.5](https://ksef.podatki.gov.pl/media/dmrfdixs/podrecznik-ksef-20-cz-i-rozpoczecie-korzystania-z-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.
 - [MF: Certyfikaty KSeF](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/certyfikaty-ksef/), dostęp 23.11.2026.
-- [RCL: projekt rozporządzenia zmieniającego rozporządzenie w sprawie korzystania z KSeF](https://legislacja.rcl.gov.pl/projekt/12416152), dostęp 14.12.2026.
+- [Rozporządzenie Ministra Finansów i Gospodarki z 21 grudnia 2026 r. zmieniające rozporządzenie w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1771)](https://dziennikustaw.gov.pl/DU/2026/1771), § 1 pkt 3 i 4.
+- [MF: specyfikacja API KSeF 2.0, operacja POST /tokens](https://github.com/CIRFMF/ksef-api/blob/main/open-api.json), dostęp 26.12.2026.
 - [MF: Aplikacja Podatnika KSeF 2.0](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), dostęp 23.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 23.11.2026.
-- Rozporządzenie Ministra Finansów i Gospodarki z 12 grudnia 2025 r. w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1815), § 13 ust. 1 pkt 1, oraz projekt jego nowelizacji z 26 października 2026 r. (nr 138/2026 w wykazie prac legislacyjnych MFiG), za: [Infor.pl](https://ksiegowosc.infor.pl/wiadomosci/7690858,zmiany-w-ksef-od-2027-r-certyfikaty-powiazane-z-nip-przedluzenie-waznosci-tokenow-identyfikatory-zbiorcze-do-oznaczania-platnosci-za-wiecej-niz-jedna-fakture-nowelizacja-rozporzadzenia-mf.html), dostęp 23.11.2026.
+- Rozporządzenie Ministra Finansów i Gospodarki z 12 grudnia 2025 r. w sprawie korzystania z Krajowego Systemu e-Faktur (Dz.U. poz. 1815), § 6 i § 13.
 - [Bank Pekao: KSeF](https://www.pekao.com.pl/przedsiebiorcy/uslugi-dodatkowe/ksef.html), dostęp 10.11.2026.
 
 _To informacja ogólna, nie porada podatkowa._
