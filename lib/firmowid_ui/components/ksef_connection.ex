@@ -103,9 +103,15 @@ defmodule FirmowidUI.Components.KsefConnection do
               :if={@ksef_credential.auth_type == :token or @expired?}
               class="mbe-3 max-w-prose text-sm role-secondary"
             >
-              {gettext(
-                "Disconnect KSeF, then connect it again with a Trusted Profile. Until then you cannot send invoices to KSeF."
-              )}
+              {if @expired?,
+                do:
+                  gettext(
+                    "Disconnect KSeF, then connect it again with a Trusted Profile. Until then you cannot send invoices to KSeF."
+                  ),
+                else:
+                  gettext(
+                    "To switch to a certificate, disconnect KSeF and connect it again with a Trusted Profile. You cannot send invoices to KSeF in between."
+                  )}
             </p>
             <div class="flex flex-wrap gap-2">
               <.button
@@ -186,10 +192,10 @@ defmodule FirmowidUI.Components.KsefConnection do
               class="mbs-0.5 size-5 shrink-0 text-rust-800"
             />
             <div class="text-rust-800">
-              <p class="text-base font-semibold">{gettext("Method being phased out")}</p>
+              <p class="text-base font-semibold">{gettext("A token does not renew itself")}</p>
               <p class="mbs-1">
                 {gettext(
-                  "KSeF tokens will be supported only until 1 January 2027. We recommend authenticating with a Trusted Profile or a KSeF certificate."
+                  "A token made before 1 January 2027 is valid until 30 November 2027, and one made from 1 January to 30 September 2027 for 90 days. We recommend connecting with a Trusted Profile or a KSeF certificate."
                 )}
               </p>
             </div>

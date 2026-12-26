@@ -4,6 +4,7 @@ description: "Połączenie z KSeF, token, certyfikat, Profil Zaufany, status wys
 sources:
   - lib/firmowid/ksef/ksef.ex
   - lib/firmowid/ksef/credential.ex
+  - lib/firmowid/ksef/credential_metadata.ex
   - lib/firmowid/ksef/offline_certificate.ex
   - lib/firmowid/ksef/submission_info.ex
   - lib/firmowid/ksef/submission_failure.ex
@@ -24,13 +25,11 @@ sources:
 
 ## Gdzie to jest
 
-- Połączenie z KSeF ustawiasz na stronie `/ustawienia/ksef`.
-- Strona `/ustawienia/ksef` jest dostępna tylko dla administratora organizacji.
+- Stronę `/ustawienia/ksef` otwiera tylko administrator organizacji i tam ustawia połączenie z KSeF.
 - Gdy organizacja jest połączona, strona pokazuje status połączenia, typ autoryzacji, datę wygaśnięcia, wiersz „Tryb offline24” i przycisk pobrania faktur.
 - Podłączenie jest dostępne trzema metodami: „Profil Zaufany”, „Certyfikat KSeF” i „Token”.
 - Metoda „Profil Zaufany” oznacza, że najpierw pobierasz wniosek, potem podpisujesz go Profilem Zaufanym albo podpisem kwalifikowanym, a na końcu wgrywasz podpisany plik.
 - Metoda „Certyfikat KSeF” oznacza, że wgrywasz certyfikat i klucz prywatny (pliki `.crt` i `.key`) oraz wpisujesz hasło klucza prywatnego.
-- Metoda „Token” oznacza wklejenie tokenu KSeF w pole na stronie.
 - Faktury sprzedażowe masz na stronie `/fakturowanie`.
 - Fakturę kosztową pobraną z KSeF otwierasz na `/kosztowe/<id>`; identyfikator bierzesz z listy faktur.
 - Powiadomienie o pominiętej fakturze sprzedażowej pojawia się w skrzynce na stronie `/skrzynka`.
@@ -89,7 +88,8 @@ Co znaczą kody:
 - Aplikacja sprawdza oczekującą fakturę co 10 sekund przez pierwsze 360 sprawdzeń, a potem sprawdza ją raz na godzinę.
 - Gdy KSeF anuluje przetwarzanie po swojej stronie, aplikacja wysyła fakturę ponownie, co najwyżej trzy razy po minucie.
 - Certyfikat logowania, wgrany albo wygenerowany przez Firmowid, odnawia się sam w tle, gdy do jego wygaśnięcia zostaje co najwyżej 30 dni.
-- Dla połączenia tokenem aplikacja pokazuje datę wygaśnięcia 1 stycznia 2027 roku i nie odnawia go automatycznie przed tą datą.
+- Połączenie tokenem nie odnawia się samo. Token wytworzony przed 1 stycznia 2027 roku jest ważny do 30 listopada 2027 roku, a wytworzony od 1 stycznia do 30 września 2027 roku przez 90 dni (Dz.U. z 2026 r. poz. 1771).
+- Token wytworzony między 8 listopada a 31 grudnia 2026 roku KSeF może odrzucić już po 90 dniach, bo tak podaje specyfikacja jego API.
 - Certyfikat Offline odnawia się sam, gdy do jego wygaśnięcia zostaje co najwyżej 30 dni i połączenie logowania jeszcze nie wygasło.
 - Po włączeniu trybu offline24 aplikacja pobiera certyfikat Offline w tle i pokazuje tekst „Firmowid pobiera certyfikat Offline z KSeF”.
 - Powiadomienia o fakturach kosztowych z KSeF budują się w dni robocze o 09:00 i o 15:00 czasu polskiego.
@@ -104,9 +104,7 @@ Co znaczą kody:
 ## Czego aplikacja nie robi
 
 - Aplikacja nie pobiera urzędowego poświadczenia odbioru (UPO) i nie przechowuje takiego pliku, a obecność numeru KSeF przy fakturze potwierdza przyjęcie jej przez KSeF.
-- Aplikacja nie łączy organizacji z KSeF przez czat asystenta.
-- Tokenu ani plików certyfikatu nie wprowadzisz przez rozmowę z asystentem.
-- Połączenie z KSeF, jego rozłączenie i tryb offline24 zmienia tylko administrator w aplikacji.
+- Przez czat asystenta nie połączysz organizacji z KSeF ani nie wprowadzisz tokenu czy plików certyfikatu.
 - Aplikacja nie pokazuje, czy połączenie prowadzi do środowiska testowego, czy produkcyjnego KSeF.
 - Po rozłączeniu aplikacja nie wystawi nowej faktury. Wystawienie faktury wymaga aktywnego połączenia z KSeF.
 - Faktury z numerem KSeF aplikacja nie pozwala edytować ani usuwać.
@@ -157,7 +155,6 @@ Co znaczą kody:
 - Podłączyć KSeF tokenem: wejdź na `/ustawienia/ksef`, wybierz „Token”, wklej token i kliknij „Połącz z KSeF” jako administrator.
 - Podłączyć KSeF Profilem Zaufanym: wejdź na `/ustawienia/ksef`, kliknij „Pobierz wniosek”, podpisz go Profilem Zaufanym albo podpisem kwalifikowanym, wgraj podpisany plik i kliknij „Wyślij plik” jako administrator.
 - Podłączyć KSeF certyfikatem: wejdź na `/ustawienia/ksef`, wgraj certyfikat i klucz prywatny wraz z hasłem klucza i kliknij „Wyślij certyfikat” jako administrator.
-- Sprawdzić połączenie: wejdź na `/ustawienia/ksef` i odczytaj status połączenia oraz datę wygaśnięcia.
 - Rozłączyć KSeF: wejdź na `/ustawienia/ksef`, kliknij „Rozłącz”, a potem w oknie „Potwierdź rozłączenie” kliknij ponownie „Rozłącz” jako administrator.
 - Włączyć tryb offline24: wejdź na `/ustawienia/ksef` i kliknij „Włącz” przy „Trybie offline24” jako administrator połączony certyfikatem.
 - Wyłączyć tryb offline24: wejdź na `/ustawienia/ksef` i kliknij „Wyłącz” przy „Trybie offline24” jako administrator.

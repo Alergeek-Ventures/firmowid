@@ -58,12 +58,14 @@ defmodule Firmowid.Ksef.Actions.ConnectionStatus do
   end
 
   @doc "Projects a credential's stored status and expiration date, never secrets, into a connection status."
-  @spec connection_status(Credential.t()) :: :connected | :connecting | :expired
-  def connection_status(%{status: status, expires_on: expires_on}) when status in [:working, :refreshing] do
-    if expires_on && Date.before?(expires_on, Date.utc_today()), do: :expired, else: :connected
+  @spec connection_status(Credential.t(), Date.t()) :: :connected | :connecting | :expired
+  def connection_status(credential, today \\ Date.utc_today())
+
+  def connection_status(%{status: status, expires_on: expires_on}, today) when status in [:working, :refreshing] do
+    if expires_on && Date.before?(expires_on, today), do: :expired, else: :connected
   end
 
-  def connection_status(%{status: status})
+  def connection_status(%{status: status}, _today)
       when status in [:authenticating, :authenticating_epuap, :preparing_enrollment, :wait_for_certificate],
       do: :connecting
 end

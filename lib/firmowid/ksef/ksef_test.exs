@@ -5,6 +5,7 @@ defmodule Firmowid.KsefTest do
   import Firmowid.AccountsFixtures
 
   alias Ash.Error.Forbidden
+  alias Firmowid.Core
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
@@ -237,6 +238,22 @@ defmodule Firmowid.KsefTest do
 
     assert %Credential{credentials: "ksef-token-example"} =
              Ksef.get_credential!(scope: session_scope)
+  end
+
+  test "a token connection stores the last day the token is valid, and a renewed session keeps it" do
+    admin = admin_fixture()
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+    nip = Core.get_organization!(scope.tenant, scope: scope).nip
+    token = "20260405-EC-0000000000-0000000000-00|nip-#{nip}|0000"
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert %{expires_on: ~D[2027-11-30]} =
+               Credential.authenticate_with_token!(token, scope: scope)
+    end)
+
+    session = %{scope | actor: %SystemActor{org_id: scope.tenant, role: :ksef_session}}
+    credential = Credential.get_internal!(scope: session)
+    assert %{expires_on: ~D[2027-11-30]} = Credential.mark_working!(credential, scope: session)
   end
 
   test "only a fetch that read the newest cost invoices counts as the last one" do

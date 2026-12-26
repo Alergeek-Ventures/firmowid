@@ -1,7 +1,12 @@
 defmodule Firmowid.Ksef.CredentialMetadata do
   @moduledoc """
-  Derives non-sensitive metadata from stored KSeF certificate credentials.
+  Derives non-sensitive metadata from stored KSeF credentials.
   """
+
+  # How long a token is valid: § 13 ust. 3 of the KSeF regulation (Dz.U. 2025 poz. 1815),
+  # added by Dz.U. 2026 poz. 1771, https://dziennikustaw.gov.pl/DU/2026/1771
+  @tokens_made_before_2027_valid_until ~D[2027-11-30]
+  @later_tokens_valid_days 90
 
   @doc """
   Returns the normalized hexadecimal serial number for a certificate credential.
@@ -30,10 +35,21 @@ defmodule Firmowid.Ksef.CredentialMetadata do
   end
 
   @doc """
-  Returns the expiration date for a KSeF credential.
+  Returns the last day a KSeF credential is valid, or nil when the credential does not tell it.
+
+  A token starts with its KSeF reference number, and that with the day the token was made:
+  `20260405-EC-…|nip-…|…`.
   """
   @spec expires_on(map()) :: Date.t() | nil
-  def expires_on(%{auth_type: :token}), do: ~D[2027-01-01]
+  def expires_on(%{auth_type: :token, credentials: <<made_on::binary-size(8), "-", _rest::binary>>}) do
+    case Calendar.ISO.parse_date(made_on, :basic) do
+      {:ok, {year, _month, _day}} when year < 2027 -> @tokens_made_before_2027_valid_until
+      {:ok, date} -> date |> Date.from_erl!() |> Date.add(@later_tokens_valid_days)
+      {:error, _reason} -> nil
+    end
+  end
+
+  def expires_on(%{auth_type: :token}), do: nil
 
   def expires_on(%{auth_type: auth_type, credentials: credentials})
       when auth_type in [:certificate, :generated_certificate] and is_binary(credentials) do
