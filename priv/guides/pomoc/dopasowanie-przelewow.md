@@ -2,7 +2,7 @@
 title: "Jak działa dopasowanie przelewów do faktur w Firmowidzie"
 description: "Kiedy Firmowid sam łączy przelew z fakturą, co bierze pod uwagę, skąd biorą się propozycje i jak zatwierdzić, cofnąć albo pominąć dopasowanie."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-26
 category: bank-i-platnosci
 ---
 
@@ -86,7 +86,7 @@ Na stronie faktury ze stanem „Komplet” jest przycisk cofnięcia. Odłącza o
 
 ## Jak zwiększyć liczbę automatycznych dopasowań
 
-Z naszego doświadczenia najwięcej daje jedna rzecz: poproś klientów, żeby w tytule przelewu wpisywali pełny numer faktury. Druga to terminy płatności zgodne z tym, jak klienci faktycznie płacą. O numerze KSeF w tytule przelewu od 2027 r. piszemy w [osobnym poradniku](/poradnik/numer-ksef-w-przelewie-2027).
+Z naszego doświadczenia najwięcej daje jedna rzecz: poproś klientów, żeby w tytule przelewu wpisywali pełny numer faktury. Przy fakturze z KSeF płatnej przelewem Firmowid podaje klientowi z polskim NIP-em gotowy tytuł w e-mailu: numer KSeF i numer faktury. Po korekcie podaje sam numer faktury. Druga to terminy płatności zgodne z tym, jak klienci faktycznie płacą. O numerze KSeF w tytule przelewu od 2027 r. piszemy w [osobnym poradniku](/poradnik/numer-ksef-w-przelewie-2027).
 
 ## Powiązane
 

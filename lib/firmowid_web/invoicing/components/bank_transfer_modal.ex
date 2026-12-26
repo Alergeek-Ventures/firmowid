@@ -181,7 +181,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
                 >
                   {row.value}
                   <span
-                    :if={row.id == "title" and not @sales? and present(@invoice.ksef_number)}
+                    :if={row.id == "title" and names_ksef_number?(row.value, @invoice.ksef_number)}
                     id="transfer-title-note"
                     class="text-grey-600"
                   >
@@ -278,7 +278,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   defp details(%SalesInvoice{} = invoice, amount) do
     %{
       amount: amount || invoice.amount,
-      title: invoice.invoice_number,
+      title: SalesInvoice.transfer_title(invoice),
       account: invoice.seller_account_number,
       swift: invoice.seller_account_swift,
       bank_name: invoice.seller_account_bank_name,
@@ -353,6 +353,8 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
     rows = Enum.reject(rows, &(&1.value in [nil, ""]))
     Enum.map(sections, &if(&1.id == section_id, do: %{&1 | rows: &1.rows ++ rows}, else: &1))
   end
+
+  defp names_ksef_number?(title, ksef_number), do: present(ksef_number) != nil and String.starts_with?(title, ksef_number)
 
   defp present(value) when value in [nil, ""], do: nil
   defp present(value), do: value

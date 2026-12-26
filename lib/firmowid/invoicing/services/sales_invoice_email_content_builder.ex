@@ -16,7 +16,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   Builds localized email content for a sales invoice delivery type.
 
   The invoice must have `:effective_amount_due`, `:effective_due_date`, `:is_paid_on_issue`,
-  `:is_correction` and `:third_parties` loaded.
+  `:is_correction`, `:is_corrected` and `:third_parties` loaded.
   Without `firmowid_branding` the email leaves out the note that the invoice was
   issued in Firmowid. With `e_invoice?` it says what the attached XML file is.
   """
@@ -129,7 +129,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
 
   @doc """
   The details a client pays `invoice` by transfer with, or nil when it is not paid so. Loaded
-  `:third_parties` are required. In English the account is a full IBAN.
+  `:third_parties` and `:is_corrected` are required. In English the account is a full IBAN.
   """
   @spec transfer(SalesInvoice.t(), String.t() | nil, :pl | :en) :: map() | nil
   def transfer(%{payment_method: :transfer, seller_account_number: account} = invoice, seller, lang)
@@ -145,7 +145,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
         swift: invoice.seller_account_swift,
         bank_name: invoice.seller_account_bank_name,
         description: invoice.seller_account_description,
-        title: invoice.invoice_number
+        title: SalesInvoice.transfer_title(invoice)
       }
     end
   end

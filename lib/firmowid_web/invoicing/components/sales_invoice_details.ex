@@ -63,6 +63,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :is_correctable,
           :is_cancellable,
           :is_cancelled,
+          :is_corrected,
           :effective_amount,
           :effective_amount_due,
           :given_correction_shares,

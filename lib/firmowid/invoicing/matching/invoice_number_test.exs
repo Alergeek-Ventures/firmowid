@@ -2,6 +2,7 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumberTest do
   use ExUnit.Case, async: true
 
   alias Firmowid.Invoicing.Matching.InvoiceNumber
+  alias Firmowid.Invoicing.TransferTitle
 
   @ksef_number "1234567890-20260101-0A7B3C9D1E2F-4A"
 
@@ -100,5 +101,20 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumberTest do
            )
 
     refute InvoiceNumber.another_named?("#{@ksef_number} FV 12/2026", "FV 12/2026", nil)
+  end
+
+  test "the title proposed to a buyer names only its invoice, also cut to what a bank takes" do
+    other_ksef_number = "1234567890-20260101-0A7B3C9D1E2A-4A"
+
+    for number <- ["FV 12/12/2026", String.duplicate("SERIA/", 20) <> "12/12/2026"] do
+      title = TransferTitle.build(@ksef_number, number)
+
+      assert String.length(title) <= 140
+      assert InvoiceNumber.named?(title, number, @ksef_number)
+      refute InvoiceNumber.another_named?(title, number, @ksef_number)
+
+      refute InvoiceNumber.named?(title, "FV 13/12/2026", other_ksef_number)
+      assert InvoiceNumber.another_named?(title, "FV 13/12/2026", other_ksef_number)
+    end
   end
 end
