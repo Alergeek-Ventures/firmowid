@@ -82,6 +82,13 @@
     </.switch>
   </div>
 
+  <.duplicates_notice
+    :if={@duplicates != []}
+    pairs={@duplicates}
+    live_action={@live_action}
+    params={@params}
+  />
+
   <%!-- Figma "duży ekran (1920)": from 1800px the list in numbers stands beside the table,
        24px apart, level with the first row. --%>
   <div class="flex min-[1800px]:gap-6">
@@ -124,7 +131,11 @@
         width="max-content"
         class="relative"
       >
+        <span :if={counterparty.merged_into_id} class="text-sm text-grey-600">
+          {pgettext("archived counterparty", "Merged")}
+        </span>
         <.button
+          :if={!counterparty.merged_into_id}
           type="button"
           variant="tertiary"
           size="small"

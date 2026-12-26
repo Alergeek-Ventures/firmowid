@@ -22,6 +22,7 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
                                    {value, key}
                                  end)
   @counterparty_param_keys ~w(filtr_faktur powrot_do nalezy_do)
+  @counterparty_merge_param_keys ~w(filtr_faktur powrot_do duplikat)
   @counterparties_param_keys ~w(typ)
   @employees_param_keys ~w(miesiac)
   @projects_param_keys ~w(miesiac)
@@ -31,6 +32,7 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
     "filtr_faktur" => :filtr_faktur,
     "powrot_do" => :powrot_do,
     "nalezy_do" => :nalezy_do,
+    "duplikat" => :duplikat,
     "typ" => :typ,
     "miesiac" => :miesiac,
     "widok" => :widok
@@ -67,6 +69,13 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
   """
   @spec counterparty_params(map()) :: map()
   def counterparty_params(params) when is_map(params), do: take_allowed_params(params, @counterparty_param_keys)
+
+  @doc """
+  Filters query params for the page that merges a counterparty with its duplicate, named by `duplikat`.
+  """
+  @spec counterparty_merge_params(map()) :: map()
+  def counterparty_merge_params(params) when is_map(params),
+    do: take_allowed_params(params, @counterparty_merge_param_keys)
 
   @doc """
   Returns the canonical return path from a counterparty details page.
@@ -255,6 +264,13 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
   def counterparty_edit_path(counterparty_id, params \\ %{}) when is_binary(counterparty_id) and is_map(params) do
     params = counterparty_params(params)
     ~p"/zarzadzanie/kontrahenci/#{counterparty_id}/edycja?#{encode_params(params)}"
+  end
+
+  @doc "The page that merges a counterparty with another one, chosen already when `duplikat` names it."
+  @spec counterparty_merge_path(Ash.UUID.t() | String.t(), map()) :: String.t()
+  def counterparty_merge_path(counterparty_id, params \\ %{}) when is_binary(counterparty_id) and is_map(params) do
+    params = counterparty_merge_params(params)
+    ~p"/zarzadzanie/kontrahenci/#{counterparty_id}/polacz?#{encode_params(params)}"
   end
 
   @doc """

@@ -9,6 +9,7 @@ defmodule Firmowid.Analysis.Services.CounterpartyCategories do
   alias Firmowid.Analysis.CategoryReview
   alias Firmowid.Analysis.CounterpartyCategory
   alias Firmowid.Analysis.IndustryTemplate
+  alias Firmowid.Invoicing
   alias Firmowid.LocalDate
   alias Firmowid.Scope
 
@@ -132,6 +133,60 @@ defmodule Firmowid.Analysis.Services.CounterpartyCategories do
     if category != group.suggestion, do: refresh_suggestions(years, scope)
     result
   end
+
+  @doc """
+  Confirms one category per side for the names two counterparties about to be merged go by on their
+  invoices: that of the counterparty that stays or, without one, that of the duplicate. The analysis
+  joins the names once the invoices share a counterparty, and a period may show only one of them.
+  """
+  @spec merge(Ash.UUID.t(), Ash.UUID.t(), Scope.t()) :: :ok | {:error, term()}
+  def merge(kept_id, duplicate_id, scope) do
+    rules = CounterpartyCategory.list!(scope: scope)
+
+    each([:income, :expenses], fn side ->
+      kept_names = invoice_names(side, kept_id, scope)
+      duplicate_names = invoice_names(side, duplicate_id, scope)
+
+      rule =
+        latest(for_names(rules, side, kept_names)) ||
+          latest(for_names(rules, side, duplicate_names))
+
+      if rule do
+        each(Enum.uniq_by(kept_names ++ duplicate_names, &key/1), &confirm_like(rule, &1, scope))
+      end
+    end)
+  end
+
+  defp latest(rules), do: Enum.max_by(rules, & &1.updated_at, DateTime, fn -> nil end)
+
+  defp confirm_like(rule, name, scope) do
+    rule
+    |> Map.take([:side, :category, :suggested_category, :suggestion_source])
+    |> Map.merge(%{counterparty_key: key(name), counterparty_name: name})
+    |> CounterpartyCategory.confirm(scope: scope)
+  end
+
+  defp invoice_names(:income, counterparty_id, scope) do
+    %{submission: :confirmed}
+    |> Invoicing.list_sales_invoices!(
+      query: [filter: [effective_counterparty_id: counterparty_id]],
+      load: [:effective_buyer_display_name_label],
+      scope: scope
+    )
+    |> names(& &1.effective_buyer_display_name_label)
+  end
+
+  defp invoice_names(:expenses, counterparty_id, scope) do
+    %{merge_corrections: true}
+    |> Invoicing.list_cost_invoices!(
+      query: [filter: [counterparty_id: counterparty_id]],
+      load: [:effective_seller_display_name],
+      scope: scope
+    )
+    |> names(& &1.effective_seller_display_name)
+  end
+
+  defp names(invoices, name), do: invoices |> Enum.map(name) |> Enum.reject(&is_nil/1) |> Enum.uniq()
 
   # The classifier learned from a corrected suggestion, so it relearns without it.
   defp forget(rules, scope) do

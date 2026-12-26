@@ -45,6 +45,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Management.Controllers.ProjectReport
   alias Management.Views.Counterparties
   alias Management.Views.CounterpartyForm
+  alias Management.Views.CounterpartyMerge
   alias Management.Views.CounterpartySuggestions
   alias Management.Views.Employee
   alias Management.Views.Employees
@@ -450,6 +451,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/zarzadzanie/kontrahenci/dodaj", CounterpartyForm, :new
       live "/zarzadzanie/kontrahenci/:id", Management.Views.Counterparty, :show
       live "/zarzadzanie/kontrahenci/:id/edycja", CounterpartyForm, :edit
+      live "/zarzadzanie/kontrahenci/:id/polacz", CounterpartyMerge, :new
       live "/zarzadzanie/projekty", Projects, :index
       live "/zarzadzanie/projekty/archiwum", Projects, :archive
       live "/zarzadzanie/projekty/dodaj", ProjectForm, :new

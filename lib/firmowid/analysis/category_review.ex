@@ -25,6 +25,7 @@ defmodule Firmowid.Analysis.CategoryReview do
           number: String.t() | nil,
           date: Date.t() | nil,
           nip: String.t() | nil,
+          counterparty_id: Ash.UUID.t() | nil,
           transfer_names: [String.t()],
           accounts: [String.t()],
           salary_person: Ash.UUID.t() | nil,
@@ -121,8 +122,8 @@ defmodule Firmowid.Analysis.CategoryReview do
   Pairs each entry with its counterparty key and its category with where it
   comes from: `:confirmed` by the owner in `rules`, else a `:certain` signal,
   else the classifier (`:jev`, a historical name), else `{nil, nil}`. Names on invoices with the
-  same NIP are one counterparty: they share the first of their keys, and a
-  rule confirmed for any of them. So do the names the bank gives it on
+  same NIP, or linked to the same saved counterparty, are one counterparty:
+  they share the first of their keys, and a rule confirmed for any of them. So do the names the bank gives it on
   transfers paired with those invoices, which its other transfers carry
   without a NIP, and the names of entries without a NIP paid to an account
   only its invoices show.
@@ -151,8 +152,8 @@ defmodule Firmowid.Analysis.CategoryReview do
     end)
   end
 
-  # Joins the keys of names written on invoices with the same NIP, transitively, under the
-  # alphabetically first of them. Transfers carry no NIP and join by their name's key, which
+  # Joins the keys of names written on invoices with the same NIP or saved counterparty,
+  # transitively, under the alphabetically first of them. Transfers carry no NIP and join by their name's key, which
   # also joins the NIP when a transfer paired with one of its invoices has that name, or when
   # an entry without a NIP pays an account only that NIP's invoices show. A linked name or
   # account claimed by another NIP, such as a payment operator's, joins none of them.
@@ -194,6 +195,7 @@ defmodule Firmowid.Analysis.CategoryReview do
     |> Enum.filter(fn {{side, _nip}, key, origin} ->
       origin == :written or MapSet.size(Map.fetch!(nips, {side, key})) == 1
     end)
+    |> Enum.concat(saved_names(entries))
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Enum.reduce(%{}, fn {{side, _nip}, keys}, shared ->
       joined =
@@ -207,6 +209,13 @@ defmodule Firmowid.Analysis.CategoryReview do
       end)
       |> Map.merge(Map.new(keys, &{{side, &1}, first}))
     end)
+  end
+
+  # A counterparty merged from two, or known under a brand, has invoices under several names,
+  # which may state no NIP.
+  defp saved_names(entries) do
+    for %{counterparty_id: id} = entry when id != nil <- entries,
+        do: {{entry.side, {:saved, id}}, key(entry.name), :written}
   end
 
   # Invoices write a NIP with or without separators and the Polish prefix.
