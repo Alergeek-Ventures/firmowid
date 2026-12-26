@@ -4,6 +4,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
 
   alias AshAi.Transcript, as: AshTranscript
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.Chart
   alias Firmowid.Assistant.CodeMode
   alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.InvoiceCard
@@ -60,7 +61,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
         model: model,
         tools: Enum.map(tools, & &1.name),
         extra_tools:
-          [InvoiceCard.tool(scope) | CodeMode.tools(scope, tool_context)] ++
+          [InvoiceCard.tool(scope), Chart.tool() | CodeMode.tools(scope, tool_context)] ++
             if(remembers?, do: Memory.tools(scope), else: []),
         actor: scope.actor,
         tenant: scope.tenant,
@@ -84,10 +85,10 @@ defmodule Firmowid.Assistant.Actions.Respond do
     end
   end
 
-  # Scripts only read, whatever they call, and a card only shows an invoice.
+  # Scripts only read, whatever they call, and a card or a chart only shows something.
   defp approve(call, tools, remembers?) do
     cond do
-      call.name in [InvoiceCard.name() | CodeMode.names()] -> :ok
+      call.name in [InvoiceCard.name(), Chart.name() | CodeMode.names()] -> :ok
       remembers? and call.name in Memory.read_tools() -> :ok
       remembers? and call.name == Memory.forget_tool() -> :ask
       true -> ToolPolicy.approve(call, tools)

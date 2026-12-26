@@ -68,6 +68,20 @@ defmodule Firmowid.Analysis do
                     "Sum amount_pln yourself for any breakdown. Results belong to the authenticated organization."
     end
 
+    tool :list_analysis_months, YearSummary, :list_months do
+      annotations title: "List analysis months",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the income, costs and result of each month of a period in PLN, exactly as the analysis screen " <>
+                    "shows them for the whole company, at most 36 months. " <>
+                    "month is its first day and costs are positive. closed tells whether the month has ended with at most " <>
+                    "two invoices still unpaid; the screen leaves the other months out of its chart and totals, because " <>
+                    "their amounts may still change. unpaid_income and unpaid_costs are the invoices waiting for payment, " <>
+                    "which income and costs do not include."
+    end
+
     tool :list_counterparty_categories, CounterpartyCategory, :read do
       annotations title: "List counterparty categories",
                   read_only_hint: true,

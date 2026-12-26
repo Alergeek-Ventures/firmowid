@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias Ash.Error.Invalid
   alias AshAi.ChatUI.Tools
   alias Firmowid.Assistant
+  alias Firmowid.Assistant.Chart
   alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Assistant.Transcript
@@ -212,6 +213,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           is_map_key(@invoice_previews, name),
           do: tool.id
         ),
+      charts:
+        for(
+          %{status: :done} = tool <- tools,
+          tool.name == Chart.name(),
+          {:ok, chart} <- [Chart.parse(tool.arguments)],
+          do: {tool.id, chart}
+        ),
       documents: for(%{status: :done} = tool <- tools, tool.name == InvoiceCard.name(), do: tool.id),
       invites: for(%{name: @invite_tool, status: :done} = tool <- tools, do: tool.id)
     }
@@ -353,13 +361,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       |> Enum.group_by(& &1.name, & &1.count)
       |> Enum.flat_map(fn {name, counts} -> List.wrap(reviewed(name, Enum.sum(counts))) end)
 
-    # The model corrects a script that failed and runs it again, so only the last one counts.
-    last_script = tools |> Enum.filter(&(&1.name == "run_script")) |> List.last()
+    # The model corrects a script or a chart that failed and runs it again, so only the last one
+    # of each counts.
+    last = Map.new(tools, &{&1.name, &1.id})
 
     failed =
       Enum.count(
         tools,
-        &(&1.status in [:error, :unknown] and (&1.name != "run_script" or &1 == last_script))
+        &(&1.status in [:error, :unknown] and
+            (&1.name not in ["run_script", Chart.name()] or &1.id == last[&1.name]))
       )
 
     %{
@@ -1033,6 +1043,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("list_projects"), do: gettext("Search projects")
   defp tool_label("get_sales_invoice"), do: gettext("Open a sales invoice")
   defp tool_label("show_invoice"), do: gettext("Show an invoice")
+  defp tool_label("show_chart"), do: gettext("Draw a chart")
   defp tool_label("preview_sales_invoice"), do: gettext("Check invoice details")
   defp tool_label("preview_sales_invoice_correction"), do: gettext("Check correction details")
   defp tool_label("list_pro_formas"), do: gettext("Search pro formas")

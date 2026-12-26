@@ -8,6 +8,7 @@ defmodule Firmowid.Analysis.YearSummary do
 
   code_interface do
     define :get, args: [:year]
+    define :list_months, args: [:from, :to]
   end
 
   actions do
@@ -33,10 +34,37 @@ defmodule Firmowid.Analysis.YearSummary do
 
       run Firmowid.Analysis.Actions.GetYearSummary
     end
+
+    action :list_months, {:array, :map} do
+      description "Return the monthly figures of the analysis screen and whether each month is closed."
+      allow_nil? false
+
+      argument :from, :date,
+        allow_nil?: false,
+        description: "Any day of the period's first month."
+
+      argument :to, :date,
+        allow_nil?: false,
+        description: "Any day of the period's last month; the period covers whole months, at most 36."
+
+      constraints items: [
+                    fields: [
+                      month: [type: :date, allow_nil?: false],
+                      closed: [type: :boolean, allow_nil?: false],
+                      income: [type: :decimal, allow_nil?: false],
+                      costs: [type: :decimal, allow_nil?: false],
+                      result: [type: :decimal, allow_nil?: false],
+                      unpaid_income: [type: :decimal, allow_nil?: false],
+                      unpaid_costs: [type: :decimal, allow_nil?: false]
+                    ]
+                  ]
+
+      run Firmowid.Analysis.Actions.ListMonths
+    end
   end
 
   policies do
-    policy action(:get) do
+    policy action([:get, :list_months]) do
       authorize_if {AtLeastRole, role: :invoicing}
     end
   end
