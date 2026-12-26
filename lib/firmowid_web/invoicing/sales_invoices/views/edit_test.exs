@@ -267,15 +267,18 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.EditTest do
 
     {:ok, pln_account} =
       Finances.create_manual_bank_account(
-        %{iban: iban, name: "Rachunek PLN", currency: "PLN", is_default: false},
+        %{iban: iban, name: "Rachunek PLN", currency: "PLN"},
         scope: scope
       )
 
     {:ok, eur_account} =
       Finances.create_manual_bank_account(
-        %{iban: iban, name: "Rachunek EUR", currency: "EUR", is_default: false},
+        %{iban: iban, name: "Rachunek EUR", currency: "EUR"},
         scope: scope
       )
+
+    # Not the default, so only its number can select it.
+    Finances.clear_bank_account_default!(eur_account, scope: scope)
 
     {:ok, invoice} =
       InvoicingFixtures.seed_sales_invoice(

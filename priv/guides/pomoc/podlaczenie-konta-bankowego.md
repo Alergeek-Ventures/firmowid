@@ -30,7 +30,7 @@ Kliknij link. Przejdziesz na stronę banku, gdzie logujesz się tak jak zwykle i
 
 Po zatwierdzeniu wrócisz na listę kont z komunikatem „Konto bankowe zostało poprawnie połączone.”. Przez chwilę zobaczysz „Trwa konfiguracja połączenia bankowego.”, a potem karty kont. Firmowid pobiera historię do 90 dni wstecz, a nowe przelewy co drugi dzień.
 
-Rachunek w kilku walutach pojawi się jako kilka kont. W menu konta wybierz „Domyślne dla {waluta}”, żeby wskazać rachunek, który ma się podstawiać na fakturach w tej walucie.
+Rachunek w kilku walutach pojawi się jako kilka kont. Pierwsze konto w danej walucie od razu jest domyślne: jego numer podstawia się na fakturach w tej walucie. Inny rachunek wskażesz w menu konta, wybierając „Domyślne dla {waluta}”.
 
 ## Po 90 dniach: „Połącz ponownie”
 
