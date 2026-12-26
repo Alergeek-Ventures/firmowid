@@ -6,6 +6,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
 
   alias Firmowid.Currencies.Converter, as: Currencies
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.InvoiceNumber
   alias Firmowid.Invoicing.Matching.RateDate
   alias Firmowid.Invoicing.SalesInvoice
 
@@ -85,13 +86,10 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
           invoice_currency(invoice)
         ),
       invoice_identifier_present_in_remittance_information_unstructured:
-        max(
-          invoice_identifier_present_in_remittance_information_unstructured(
+        boolean_to_float(
+          InvoiceNumber.named?(
             transaction.remittance_information_unstructured,
-            get_invoice_identifier(invoice)
-          ),
-          ksef_number_present(
-            transaction.remittance_information_unstructured,
+            invoice_identifier(invoice),
             invoice.ksef_number
           )
         )
@@ -122,8 +120,10 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp get_invoice_account_number(%CostInvoice{account_number: acc}), do: acc
   defp get_invoice_account_number(%SalesInvoice{seller_account_number: acc}), do: acc
 
-  defp get_invoice_identifier(%CostInvoice{invoice_identifier: id}), do: id
-  defp get_invoice_identifier(%SalesInvoice{invoice_number: id}), do: id
+  @doc "The number the invoice's issuer gave it."
+  @spec invoice_identifier(CostInvoice.t() | SalesInvoice.t()) :: String.t() | nil
+  def invoice_identifier(%CostInvoice{invoice_identifier: id}), do: id
+  def invoice_identifier(%SalesInvoice{invoice_number: id}), do: id
 
   defp get_transaction_side_name(%CostInvoice{}, %{creditor_name: name}), do: name
   defp get_transaction_side_name(%SalesInvoice{}, %{debtor_name: name}), do: name
@@ -152,56 +152,6 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
           |> to_string()
         )
     )
-  end
-
-  @spec invoice_identifier_present_in_remittance_information_unstructured(
-          String.t() | nil,
-          String.t() | nil
-        ) ::
-          float()
-  defp invoice_identifier_present_in_remittance_information_unstructured(nil, _), do: 0.0
-
-  defp invoice_identifier_present_in_remittance_information_unstructured(_, nil), do: 0.0
-
-  defp invoice_identifier_present_in_remittance_information_unstructured(
-         remittance_information_unstructured,
-         invoice_identifier
-       ) do
-    identifier_tokens = identifier_tokens(invoice_identifier)
-
-    # A KSeF number (`CostInvoice.transfer_title/1`) falls into tokens as short as one character,
-    # which would pass for the number of another invoice, such as "7".
-    remittance_tokens =
-      remittance_information_unstructured
-      |> String.replace(~r/\d{10}-\d{8}-[0-9A-F]{12}-[0-9A-F]{2}/i, " ")
-      |> identifier_tokens()
-
-    boolean_to_float(identifier_tokens != [] and contains_token_sequence?(remittance_tokens, identifier_tokens))
-  end
-
-  # From 2027 a transfer between active VAT payers names the invoice by its KSeF number, often
-  # without the seller's own one. A bank may break a long title, so separators and spaces do not count.
-  @spec ksef_number_present(String.t() | nil, String.t() | nil) :: float()
-  defp ksef_number_present(title, ksef_number) do
-    number = letters_and_digits(ksef_number)
-
-    boolean_to_float(number != "" and String.contains?(letters_and_digits(title), number))
-  end
-
-  # Both sides are split the same way, so separators ("FV 12/2026", "fv-12-2026",
-  # "FV12/2026") and letter case do not matter, while token boundaries keep
-  # "1/2026" from matching inside "11/2026".
-  @spec identifier_tokens(String.t()) :: [String.t()]
-  defp identifier_tokens(text) do
-    ~r/\p{L}+|\p{N}+/u
-    |> Regex.scan(String.upcase(text))
-    |> List.flatten()
-  end
-
-  defp contains_token_sequence?(tokens, sequence) do
-    tokens
-    |> Enum.chunk_every(length(sequence), 1, :discard)
-    |> Enum.member?(sequence)
   end
 
   @spec calculate_difference_in_days(Date.t(), Date.t()) :: integer()

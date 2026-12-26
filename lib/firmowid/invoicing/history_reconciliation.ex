@@ -16,7 +16,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
-  alias Firmowid.Invoicing.Matching.RegressionPredictor
+  alias Firmowid.Invoicing.Matching.Certainty
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
   alias Firmowid.Invoicing.Services.OpenAIStructuredResponse
@@ -137,8 +138,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   defp settle(invoice, transactions, scope) do
     with false <- settled?(invoice),
-         [{transaction, score} | _] = candidates <- candidates(invoice, transactions) do
-      if RegressionPredictor.confident_match?(score) do
+         [{transaction, score} | _] = candidates <- candidates(invoice, transactions, scope) do
+      if Certainty.certain?(invoice, transaction, score) do
         link(
           invoice,
           transaction,
@@ -177,16 +178,23 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   # A refund (a cost invoice with a positive amount, a sales one with a negative amount due) is not
   # paid by a transaction on the invoice's side.
-  defp candidates(%CostInvoice{effective_amount: amount} = invoice, transactions) do
-    if Money.positive?(amount), do: [], else: score(invoice, transactions)
+  defp candidates(%CostInvoice{effective_amount: amount} = invoice, transactions, scope) do
+    if Money.positive?(amount), do: [], else: score(invoice, transactions, scope)
   end
 
-  defp candidates(%SalesInvoice{effective_amount_due: amount} = invoice, transactions) do
-    if Money.negative?(amount), do: [], else: score(invoice, transactions)
+  defp candidates(%SalesInvoice{effective_amount_due: amount} = invoice, transactions, scope) do
+    if Money.negative?(amount), do: [], else: score(invoice, transactions, scope)
   end
 
-  defp score(invoice, transactions) do
-    invoice |> InvoiceMatching.score_and_sort_transactions(transactions) |> Enum.take(@candidates)
+  defp score(invoice, transactions, scope) do
+    refusals = Refusals.load([invoice], scope)
+
+    invoice
+    |> InvoiceMatching.score_and_sort_transactions(transactions)
+    |> Enum.reject(fn {transaction, _score} ->
+      Refusals.refused?(refusals, invoice, transaction)
+    end)
+    |> Enum.take(@candidates)
   end
 
   defp choose(invoice, candidates) do

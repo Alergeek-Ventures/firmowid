@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SellerAccount
@@ -35,7 +36,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   def items(scope, today) do
     pending = InvoiceMatching.list_pending_transactions(scope, [:bank_account])
     refused = refused(scope)
-    recommendations = recommendations(pending, refused, scope)
+    recommendations = recommendations(pending, scope)
 
     invoices =
       sales_invoice_items(scope, today, recommendations) ++
@@ -68,17 +69,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   end
 
   # Pending invoices with the payment that fits each.
-  defp recommendations(pending, refused, scope) do
-    refused? = fn invoice, transaction ->
-      MapSet.member?(refused, match_id(invoice, transaction)) or
-        MapSet.member?(refused, overdue_match_id(invoice, transaction))
-    end
-
+  defp recommendations(pending, scope) do
     pairs =
       for {invoice, transaction, _score} <-
             InvoiceMatching.recommendations(
               pending,
-              refused?,
               scope,
               RecommendationThresholds.high_threshold()
             ),
@@ -198,7 +193,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
 
   defp overdue_match(invoice, transaction) do
     %{
-      id: overdue_match_id(invoice, transaction),
+      id: Refusals.overdue_inbox_id(invoice, transaction),
       section: :today,
       category: if(side(invoice) == :sales, do: :sales, else: :payments),
       due_on: invoice.effective_due_date
@@ -333,7 +328,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     offered = MapSet.new(invoices, & &1.id)
 
     for {invoice, transaction} <- recommendations,
-        not MapSet.member?(offered, overdue_match_id(invoice, transaction)),
+        not MapSet.member?(offered, Refusals.overdue_inbox_id(invoice, transaction)),
         do: match_item(invoice, transaction)
   end
 
@@ -341,7 +336,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     side = side(invoice)
 
     %{
-      id: match_id(invoice, transaction),
+      id: Refusals.inbox_id(invoice, transaction),
       section: :month,
       category: :transactions,
       side: side,
@@ -369,12 +364,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       ]
     }
   end
-
-  defp match_id(invoice, transaction), do: "match-#{invoice.id}-#{transaction.id}"
-
-  # The payment of an overdue invoice is a stage of its own, which putting either the invoice or
-  # the earlier recommendation aside until a day does not hide.
-  defp overdue_match_id(invoice, transaction), do: "overdue-#{side(invoice)}-#{invoice.id}-#{transaction.id}"
 
   # As many names as tell what the invoice is for.
   @sheet_lines 3
