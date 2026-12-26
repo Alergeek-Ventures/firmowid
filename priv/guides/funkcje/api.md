@@ -15,7 +15,7 @@ landing:
       value: "jedna, także gdy sklep ponowi żądanie"
 ---
 
-![Ustawienia Firmowida: REST API z przykładowym wywołaniem, kluczem firmy „Sklep internetowy” i kluczem osobistym](/images/guides/funkcje/api-klucze.webp)
+![Ustawienia Firmowida: REST API z przykładowym wywołaniem, kluczem firmy „Sklep internetowy” i Twoim kluczem](/images/guides/funkcje/api-klucze.webp)
 
 ## Jak to działa
 
@@ -77,18 +77,19 @@ curl -X POST https://firmowid.pl/api/v1/issue_sales_invoice_from_api \
 
 Żeby faktura trafiła do KSeF, firma musi mieć w Firmowidzie połączenie z KSeF.
 
-## Klucze osobiste i firmowe
+## Twój klucz i klucz firmy
 
 Klucz działa tylko w firmie, w której powstał, i może tyle, na ile pozwala jego rola.
 
-|                                                  | Klucz osobisty                                                        | Klucz firmowy                                                       |
-| ------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Początek klucza                                  | `firmowid_`                                                           | `firmowid_org_`                                                     |
-| Kto go tworzy                                    | każda osoba z kontem w firmie                                         | admin                                                               |
-| Uprawnienia                                      | Twoja bieżąca rola                                                    | rola wybrana przez admina                                           |
-| Co go odwołuje                                   | unieważnienie klucza, odejście z firmy, zmiana hasła, usunięcie konta | unieważnienie klucza                                                |
-| Operacje osobiste: licznik czasu, urlopy, profil | tak                                                                   | nie                                                                 |
-| Dla kogo                                         | własny skrypt, własne raporty                                         | sklep i integracje, które mają działać bez względu na skład zespołu |
+|                                                                                 | Twój klucz                                                            | Klucz firmy                                                         |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Początek klucza                                                                 | `firmowid_`                                                           | `firmowid_org_`                                                     |
+| Kto go tworzy                                                                   | każda osoba z kontem w firmie                                         | admin                                                               |
+| Uprawnienia                                                                     | Twoja bieżąca rola                                                    | rola wybrana przez admina                                           |
+| Co go odwołuje                                                                  | unieważnienie klucza, odejście z firmy, zmiana hasła, usunięcie konta | unieważnienie klucza                                                |
+| Operacje osobiste: licznik czasu, urlopy, profil                                | tak                                                                   | nie                                                                 |
+| Wynagrodzenia: lista z miesiąca, podpowiedzi do przelewu i łączenie z przelewem | tak, gdy masz rolę admina                                             | nie                                                                 |
+| Dla kogo                                                                        | własny skrypt, własne raporty                                         | sklep i integracje, które mają działać bez względu na skład zespołu |
 
 Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezterminowo. Firmowid przechowuje tylko skrót klucza, więc pełny klucz widzisz raz, zaraz po utworzeniu.
 
@@ -103,7 +104,7 @@ API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do
 | Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego, tytuły przelewów                                                 |
 | Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie                                        |
 | Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                                                   |
-| Zespół                     | wnioski urlopowe, wynagrodzenia połączone z przelewami                                                           |
+| Zespół                     | wnioski urlopowe (składanie od planu Przedsiębiorca), wynagrodzenia połączone z przelewami                       |
 | Analiza                    | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków                                               |
 
 Dzięki temu jednym kluczem pobierzesz na przykład godziny z projektu i faktury tego samego klienta, żeby policzyć, ile z projektu zostaje.
@@ -115,13 +116,13 @@ Dokumentacja jest publiczna i powstaje z tego samego kodu co API, więc zawsze o
 - [Dokumentacja API Firmowida](https://firmowid.pl/api/v1/docs): lista operacji z polami i możliwością wysłania próbnego żądania.
 - [Specyfikacja OpenAPI](https://firmowid.pl/api/v1/openapi.json): plik JSON dla generatorów klientów i narzędzi do testów.
 
-| Odpowiedź | Znaczenie                                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| 200       | wynik operacji                                                                                  |
-| 401       | brak klucza albo klucz nieważny                                                                 |
-| 403       | rola klucza lub plan firmy nie pozwala na tę operację albo działa ona tylko z kluczem osobistym |
-| 404       | nie ma takiej operacji                                                                          |
-| 422       | operacja się nie udała; pole `message` podaje powód                                             |
+| Odpowiedź | Znaczenie                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| 200       | wynik operacji                                                                                                     |
+| 401       | brak klucza albo klucz nieważny                                                                                    |
+| 403       | rola klucza lub plan firmy nie pozwala na tę operację albo działa ona tylko z Twoim kluczem, a nie z kluczem firmy |
+| 404       | nie ma takiej operacji                                                                                             |
+| 422       | operacja się nie udała; pole `message` podaje powód                                                                |
 
 ## Ile to kosztuje
 
@@ -142,7 +143,7 @@ Fakturownia, inFakt, wFirma i iFirma też mają API i każde z nich wyśle faktu
 
 | Program     | Faktura do KSeF przez API                | Przelewy z banku i czas pracy w API | Logowanie                      | Koszt API                                    |
 | ----------- | ---------------------------------------- | ----------------------------------- | ------------------------------ | -------------------------------------------- |
-| Firmowid    | tak                                      | tak                                 | klucz osobisty albo firmowy    | w każdym planie, od 0 zł                     |
+| Firmowid    | tak                                      | tak                                 | Twój klucz albo klucz firmy    | w każdym planie, od 0 zł                     |
 | Fakturownia | tak                                      | nie                                 | token API                      | w każdym planie, od 0 zł                     |
 | inFakt      | tak                                      | nie ma na liście dla programistów   | klucz API z zakresem uprawnień | producent nie podaje planu                   |
 | wFirma      | tak, automatycznie po utworzeniu faktury | nie                                 | OAuth 2.0                      | bezpłatnie do 1000 dokumentów miesięcznie    |
@@ -157,7 +158,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Adres                | `https://firmowid.pl/api/v1/<operacja>`                |
 | Metoda               | `POST`, argumenty w JSON                               |
 | Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
-| Rodzaje kluczy       | osobisty i firmowy                                     |
+| Rodzaje kluczy       | Twój klucz i klucz firmy                               |
 | Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
 | Operacje             | 68                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
@@ -190,9 +191,9 @@ Dostanie tę samą fakturę. Firmowid rozpoznaje zamówienie po polu `external_i
 
 Tak. W polu `buyer_type` podajesz `individual`, a zamiast NIP-u imię i nazwisko.
 
-### Czym klucz firmowy różni się od osobistego?
+### Czym klucz firmy różni się od mojego?
 
-Klucz firmowy ma własną rolę i działa dalej, gdy osoba, która go utworzyła, odejdzie z firmy. Różnice pokazuje tabela w sekcji [Klucze osobiste i firmowe](#klucze-osobiste-i-firmowe).
+Klucz firmy ma własną rolę i działa dalej, gdy osoba, która go utworzyła, odejdzie z firmy. Różnice pokazuje tabela w sekcji [Twój klucz i klucz firmy](#twoj-klucz-i-klucz-firmy).
 
 ### Co zrobić, gdy klucz wycieknie?
 

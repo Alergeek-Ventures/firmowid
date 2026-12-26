@@ -22,24 +22,25 @@ Kliknij **Nowy klucz**. Formularz ma cztery pola.
 
 | Pole                 | Co wybierasz                                                                                         |
 | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| Do kogo należy klucz | „Do mnie” albo „Do firmy”; wybór widzi tylko administrator, pozostali tworzą wyłącznie klucze własne |
+| Do kogo należy klucz | „Do mnie” albo „Do firmy”; wybór widzi tylko administrator, pozostali tworzą klucze tylko dla siebie |
 | Nazwa                | to, po czym rozpoznasz klucz na liście, na przykład „Sklep internetowy”                              |
 | Ważny do             | dowolna data po dzisiejszej, skróty 30 dni, 90 dni i 1 rok albo „Bezterminowo”; domyślnie 90 dni     |
-| Uprawnienia          | przy kluczu własnym takie jak Twoje w firmie, przy kluczu firmy rola wybrana z listy                 |
+| Uprawnienia          | przy Twoim kluczu takie jak Twoje w firmie, przy kluczu firmy rola wybrana z listy                   |
 
 Klucz działa do końca wybranego dnia według czasu polskiego. Kliknij **Utwórz klucz**.
 
 ![Formularz „Nowy klucz”: klucz należy do firmy, nazwa „Sklep internetowy”, ważny rok, rola fakturowanie](/images/guides/pomoc/klucze-api-2-formularz.webp)
 
-### Klucz własny czy klucz firmy
+### Twój klucz czy klucz firmy
 
-| Sprawa                                          | Klucz własny (`firmowid_…`)                                | Klucz firmy (`firmowid_org_…`)                                    |
-| ----------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| Kto tworzy                                      | każdy członek firmy                                        | administrator                                                     |
-| Jako kto działa                                 | jako Ty, z Twoją aktualną rolą                             | jako osobne konto firmy, z rolą wybraną przy tworzeniu            |
-| Kiedy przestaje działać                         | gdy odejdziesz z firmy, zmienisz hasło albo usuniesz konto | tylko po unieważnieniu albo po dacie ważności                     |
-| Czas pracy, urlopy, profil i sprawy ze Skrzynki | tak, Twoje                                                 | nie, bo klucz firmy nie jest osobą                                |
-| Do czego się nadaje                             | Twój skrypt albo arkusz                                    | sklep internetowy i inne programy, które mają działać bez przerwy |
+| Sprawa                                                                          | Twój klucz (`firmowid_…`)                                  | Klucz firmy (`firmowid_org_…`)                                    |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| Kto tworzy                                                                      | każdy członek firmy                                        | administrator                                                     |
+| Jako kto działa                                                                 | jako Ty, z Twoją aktualną rolą                             | jako osobne konto firmy, z rolą wybraną przy tworzeniu            |
+| Kiedy przestaje działać                                                         | gdy odejdziesz z firmy, zmienisz hasło albo usuniesz konto | tylko po unieważnieniu albo po dacie ważności                     |
+| Czas pracy, urlopy, profil i sprawy ze Skrzynki                                 | tak, Twoje                                                 | nie, bo klucz firmy nie jest osobą                                |
+| Wynagrodzenia: lista z miesiąca, podpowiedzi do przelewu i łączenie z przelewem | tak, gdy masz rolę administratora                          | nie                                                               |
+| Do czego się nadaje                                                             | Twój skrypt albo arkusz                                    | sklep internetowy i inne programy, które mają działać bez przerwy |
 
 Przy kluczu firmy wybierasz jedną z ról: „Pracownik”, „Fakturowanie”, „Księgowość” albo „Admin”. Pod wybraną rolą widać, na co pozwala. Roli „wystawianie faktur” klucz firmy nie dostaje. Wybierz najniższą rolę, z którą program zadziała. Do samego czytania faktur wystarczy „Fakturowanie”, bo ta rola daje tylko podgląd.
 
@@ -64,12 +65,12 @@ curl -X POST https://firmowid.pl/api/v1/list_sales_invoices \
 
 W odpowiedzi dostaniesz pięć ostatnich faktur sprzedażowych w JSON. Gdy coś pójdzie nie tak, odpowiedź ma pola `error` i `message`:
 
-| Kod | `error`            | Co znaczy                                                                                     |
-| --- | ------------------ | --------------------------------------------------------------------------------------------- |
-| 401 | `unauthorized`     | brak klucza, literówka, klucz unieważniony albo po dacie ważności                             |
-| 403 | `forbidden`        | rola klucza lub plan firmy nie pozwala na tę operację albo działa ona tylko z kluczem własnym |
-| 404 | `not_found`        | nie ma operacji o tej nazwie                                                                  |
-| 422 | `operation_failed` | operacja się nie udała, na przykład przez brakujący argument; powód w `message`               |
+| Kod | `error`            | Co znaczy                                                                                                          |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| 401 | `unauthorized`     | brak klucza, literówka, klucz unieważniony albo po dacie ważności                                                  |
+| 403 | `forbidden`        | rola klucza lub plan firmy nie pozwala na tę operację albo działa ona tylko z Twoim kluczem, a nie z kluczem firmy |
+| 404 | `not_found`        | nie ma operacji o tej nazwie                                                                                       |
+| 422 | `operation_failed` | operacja się nie udała, na przykład przez brakujący argument; powód w `message`                                    |
 
 Odpowiedź 403 przy `list_sales_invoices` oznacza zwykle klucz z rolą pracownika, która nie widzi faktur firmy.
 
@@ -84,6 +85,6 @@ Na liście kluczy kliknij **Unieważnij** przy wybranym kluczu i potwierdź. Pro
 | „Twoje klucze” | każdy członek firmy, tylko swoje klucze         |
 | „Klucze firmy” | administrator; może też unieważnić każdy z nich |
 
-Przy każdym kluczu jest data utworzenia, ważności i ostatniego użycia, a przy kluczu firmy także rola. Zanim unieważnisz klucz, sprawdź datę ostatniego użycia: zobaczysz, czy jakiś program jeszcze z niego korzysta. Przy kluczu, który nie wysłał żadnego żądania, jest napis „Jeszcze nieużyty”. Przy starszych kluczach zamiast niego może być data, od której Firmowid zapisuje użycia. Klucza własnego innej osoby administrator nie widzi. Gdy ta osoba odejdzie z firmy, jej klucze przestaną działać same.
+Przy każdym kluczu jest data utworzenia, ważności i ostatniego użycia, a przy kluczu firmy także rola. Zanim unieważnisz klucz, sprawdź datę ostatniego użycia: zobaczysz, czy jakiś program jeszcze z niego korzysta. Przy kluczu, który nie wysłał żadnego żądania, jest napis „Jeszcze nieużyty”. Przy starszych kluczach zamiast niego może być data, od której Firmowid zapisuje użycia. Kluczy innych osób administrator nie widzi. Gdy ktoś odejdzie z firmy, jego klucze przestaną działać same.
 
 Co możesz zbudować na API, na przykład fakturę wystawianą przez sklep po każdym zamówieniu, opisuje strona [Program do faktur z publicznym API](/funkcje/api). Jeśli zamiast programu chcesz rozmawiać z Firmowidem w ChatGPT albo Claude, klucz nie jest potrzebny: zobacz [podłączenie Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
