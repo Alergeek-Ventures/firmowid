@@ -8,9 +8,11 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
   which issues its invoice), then each succeeded refund of a charge whose payment is recorded
   (`StripeRefund :record`, which corrects the invoice); a refund of a payment from before the
   connection is not the integration's. The next check starts at the newest event read, not at
-  the time of this one, so an event Stripe lists a moment late is still read; the payment or
-  refund it reports again is recorded only once. A failed check moves nothing, so the next one
-  reads the same events again.
+  the time of this one, so an event Stripe lists a moment late is still read. The newest event is
+  therefore read again by every check; a payment or refund already settled is left out, because
+  recording it again would queue its job again. A pending one is not: a refund still waiting for
+  KSeF has to be corrected before a newer one of the same payment. A failed check moves nothing,
+  so the next one reads the same events again.
   """
 
   use Ash.Resource.Change
@@ -19,6 +21,7 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.StripeConnection.Access
   alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.Invoicing.StripeRefund
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -59,57 +62,69 @@ defmodule Firmowid.Invoicing.StripeConnection.Changes.FetchPayments do
   end
 
   defp record_payments(events, scope) do
-    events
-    |> Enum.filter(&(&1["type"] == "payment_intent.succeeded"))
-    |> each(fn %{"created" => created, "data" => %{"object" => payment}} ->
-      Invoicing.record_stripe_payment(
-        %{
-          payment_intent_id: payment["id"],
-          paid_at: DateTime.from_unix!(created),
-          amount: StripeTerms.amount(payment["amount_received"], payment["currency"]),
-          currency: String.upcase(payment["currency"])
-        },
-        scope: scope
-      )
-    end)
+    events = Enum.filter(events, &(&1["type"] == "payment_intent.succeeded"))
+    ids = Enum.map(events, & &1["data"]["object"]["id"])
+
+    with {:ok, recorded} <- recorded(StripePayment, :payment_intent_id, ids, scope) do
+      events
+      |> Enum.reject(&settled?(recorded, &1["data"]["object"]["id"]))
+      |> each(fn %{"created" => created, "data" => %{"object" => payment}} ->
+        Invoicing.record_stripe_payment(
+          %{
+            payment_intent_id: payment["id"],
+            paid_at: DateTime.from_unix!(created),
+            amount: StripeTerms.amount(payment["amount_received"], payment["currency"]),
+            currency: String.upcase(payment["currency"])
+          },
+          scope: scope
+        )
+      end)
+    end
   end
 
-  # A charge's event lists no refunds, so they are read from Stripe; the ones already recorded
-  # are recorded only once.
+  # A charge's event lists no refunds, so they are read from Stripe.
   defp record_refunds(events, connection, scope) do
     charges =
       for %{"type" => "charge.refunded", "data" => %{"object" => charge}} <- events,
           uniq: true,
           do: {charge["id"], charge["payment_intent"]}
 
-    with {:ok, recorded} <- recorded_payments(Enum.map(charges, &elem(&1, 1)), scope) do
+    with {:ok, recorded} <-
+           recorded(StripePayment, :payment_intent_id, Enum.map(charges, &elem(&1, 1)), scope) do
       charges
-      |> Enum.filter(fn {_charge_id, payment_intent_id} -> payment_intent_id in recorded end)
+      |> Enum.filter(fn {_charge_id, payment_intent_id} ->
+        is_map_key(recorded, payment_intent_id)
+      end)
       |> each(fn {charge_id, _payment_intent_id} ->
         record_charge_refunds(charge_id, connection, scope)
       end)
     end
   end
 
-  defp recorded_payments([], _scope), do: {:ok, []}
+  # The statuses of the recorded payments or refunds with these Stripe ids, by that id (`key`).
+  defp recorded(_resource, _key, [], _scope), do: {:ok, %{}}
 
-  defp recorded_payments(payment_intent_ids, scope) do
-    StripePayment
-    |> Ash.Query.filter(payment_intent_id in ^payment_intent_ids)
-    |> Ash.Query.select([:payment_intent_id])
+  defp recorded(resource, key, stripe_ids, scope) do
+    resource
+    |> Ash.Query.filter(^ref(key) in ^stripe_ids)
+    |> Ash.Query.select([key, :status])
     |> Ash.read(scope: scope)
     |> case do
-      {:ok, payments} -> {:ok, Enum.map(payments, & &1.payment_intent_id)}
+      {:ok, records} -> {:ok, Map.new(records, &{Map.fetch!(&1, key), &1.status})}
       {:error, error} -> {:error, error}
     end
   end
 
+  defp settled?(recorded, stripe_id), do: Map.get(recorded, stripe_id, :pending) != :pending
+
   defp record_charge_refunds(charge_id, connection, scope) do
     with {:ok, refunds} <-
-           StripeTerms.list(request(connection), "/v1/refunds", %{charge: charge_id}) do
+           StripeTerms.list(request(connection), "/v1/refunds", %{charge: charge_id}),
+         {:ok, recorded} <-
+           recorded(StripeRefund, :refund_id, Enum.map(refunds, & &1["id"]), scope) do
       # Oldest first, so each correction follows the ones before it.
       refunds
-      |> Enum.filter(&(&1["status"] == "succeeded"))
+      |> Enum.filter(&(&1["status"] == "succeeded" and not settled?(recorded, &1["id"])))
       |> Enum.reverse()
       |> each(fn refund ->
         Invoicing.record_stripe_refund(
