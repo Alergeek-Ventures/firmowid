@@ -10,7 +10,7 @@ defmodule FirmowidMcp.Guest do
 
   # No tool here may check a bank account: people without an account are to be told that only NIPs go
   # to the VAT register.
-  @tools [:get_ksef_outage_status]
+  @tools [:get_ksef_outage_status, :prepare_transfers]
 
   @doc "Returns the options of `AshAi.Mcp.Router` that serve only these tools."
   @spec server_options() :: keyword()

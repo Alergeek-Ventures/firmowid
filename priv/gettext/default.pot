@@ -16261,6 +16261,11 @@ msgstr ""
 msgid "Premises and utilities"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Prepare transfer titles"
+msgstr ""
+
 #: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
 msgid "Prepared on: %{date}"

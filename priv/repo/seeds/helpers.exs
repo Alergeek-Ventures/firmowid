@@ -301,10 +301,13 @@ defmodule Firmowid.Seeds.Helpers do
   defp ksef_fields(inv_number, attrs) do
     digest = :sha256 |> :crypto.hash(inv_number) |> Base.encode16()
     issue_date = Map.fetch!(attrs, "issue_date")
+    seller_nip = Map.get(attrs, "seller_nip", bc_seller_info()["seller_nip"])
+
+    number =
+      "#{seller_nip}-#{Calendar.strftime(issue_date, "%Y%m%d")}-#{binary_part(digest, 0, 12)}"
 
     %{
-      ksef_number:
-        "#{Map.get(attrs, "seller_nip", bc_seller_info()["seller_nip"])}-#{Calendar.strftime(issue_date, "%Y%m%d")}-#{binary_part(digest, 0, 12)}-#{binary_part(digest, 12, 2)}",
+      ksef_number: "#{number}-#{Firmowid.Ksef.InvoiceNumber.checksum(number)}",
       ksef_invoice_checksum: "seed-" <> String.downcase(binary_part(digest, 0, 32)),
       locked_at: DateTime.new!(issue_date, ~T[12:00:00], "Etc/UTC")
     }

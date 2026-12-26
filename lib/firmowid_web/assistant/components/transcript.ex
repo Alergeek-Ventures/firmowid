@@ -116,7 +116,7 @@ defmodule FirmowidWeb.Assistant.Components.Transcript do
               <%= for block <- turn.blocks do %>
                 <%= case block do %>
                   <% {:html, html} -> %>
-                    <div class="prose role-conversation wrap-anywhere text-grey-800 prose-neutral max-inline-none empty:hidden prose-headings:text-base prose-headings:font-medium prose-strong:font-semibold prose-strong:text-current prose-pre:overflow-auto prose-pre:max-block-48 prose-table:block prose-table:overflow-x-auto prose-table:text-sm prose-table:wrap-normal prose-th:text-xs">
+                    <div class="prose role-conversation wrap-anywhere text-grey-800 prose-neutral max-inline-none empty:hidden prose-headings:text-base prose-headings:font-medium prose-strong:font-semibold prose-strong:text-current prose-code:before:content-none prose-code:after:content-none prose-pre:overflow-auto prose-pre:max-block-48 prose-table:block prose-table:overflow-x-auto prose-table:text-sm prose-table:wrap-normal prose-th:text-xs">
                       {html}
                     </div>
                   <% {:records, records} -> %>

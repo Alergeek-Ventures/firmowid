@@ -61,6 +61,7 @@ defmodule Firmowid.AiTools do
     :disconnect_transaction_salary,
     :get_ksef_connection_status,
     :get_ksef_outage_status,
+    :prepare_transfers,
     :list_analysis_entries,
     :list_analysis_tags,
     :set_analysis_entry_category,

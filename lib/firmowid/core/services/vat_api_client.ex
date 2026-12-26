@@ -6,6 +6,7 @@ defmodule Firmowid.Core.Services.VatApiClient do
   """
 
   alias Firmowid.Core.Services.RegisterRateLimiter
+  alias Firmowid.LocalDate
 
   # The white list answers 400 also for other reasons, e.g. `WL-196` while its database is
   # being updated; only these codes mean the NIP itself is wrong.
@@ -42,6 +43,7 @@ defmodule Firmowid.Core.Services.VatApiClient do
 
     case request(:mf_status, "api2/status/nip/#{nip}", options) do
       {:ok, %{"result" => %{"subject" => %{"statusCode" => code}}}} -> {:ok, code}
+      {:ok, _other_shape} -> {:error, :unexpected_answer}
       {:error, _reason} = error -> error
     end
   end
@@ -54,7 +56,8 @@ defmodule Firmowid.Core.Services.VatApiClient do
     options =
       [
         url: "https://wykazpodatnikowvat.mf.gov.pl/#{path}",
-        params: [date: Date.to_iso8601(Date.utc_today())],
+        # The register keeps a list for each day in Poland.
+        params: [date: Date.to_iso8601(LocalDate.today())],
         headers: %{"Accept" => "application/json"}
       ]
       |> Keyword.merge(Application.get_env(:firmowid, :nip_api_request_options, []))

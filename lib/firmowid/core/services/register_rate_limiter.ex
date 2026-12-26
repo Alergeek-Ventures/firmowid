@@ -12,7 +12,7 @@ defmodule Firmowid.Core.Services.RegisterRateLimiter do
   """
   use GenServer
 
-  @type register :: :ceidg | :gus | :mf_search | :mf_status
+  @type register :: :ceidg | :gus | :mf_search | :mf_status | :mf_guest
 
   @limits Application.compile_env(:firmowid, :register_rate_limits, %{
             # CEIDG allows 50 requests in 3 minutes and 1000 an hour, and blocks for 3 minutes
@@ -24,7 +24,9 @@ defmodule Firmowid.Core.Services.RegisterRateLimiter do
             # The white list allows a day 100 `search` requests of up to 30 NIPs and 50 000 WL2
             # status requests, and may block the IP for search until midnight once exceeded.
             mf_search: %{per_day: 100},
-            mf_status: %{per_day: 50_000}
+            mf_status: %{per_day: 50_000},
+            # The part of the status requests that people without an account share.
+            mf_guest: %{per_day: 500}
           })
 
   @doc "Starts the limiter; `:limits` and `:name` default to the app's registers and module name."
