@@ -42,6 +42,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.Ksef.Obligation
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
+  alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
 
   # The roles with a button of their own; the rare ones share "Another role".
@@ -132,7 +133,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
        relations_of: :none,
        relations: [],
        # The parties the buyer's latest invoices named and the address book does not remember:
-       # `%{id, name, party}`, the newest invoice first.
+       # `%{id, name, identifier, party}`, the newest invoice first.
        history: [],
        unit_of: nil
      )}
@@ -213,6 +214,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     %{
       id: party.id,
       name: counterparty.display_label,
+      identifier: known_identifier(counterparty),
       party: ThirdPartyInput.from_counterparty(counterparty, role_attributes(party))
     }
   end
@@ -223,7 +225,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       |> Map.take(ThirdPartyInput.fields())
       |> Map.put(:send_email, ThirdPartyInput.send_email_by_default?(party.role, party.email))
 
-    %{id: party.id, name: party_name(party), party: struct(ThirdPartyInput, attributes)}
+    %{
+      id: party.id,
+      name: party_name(party),
+      identifier: known_identifier(party),
+      party: struct(ThirdPartyInput, attributes)
+    }
   end
 
   # The counterparties of the picker on the screen, without those the invoice already names.
@@ -969,11 +976,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       %{
         key: key,
         buyer: relation.buyer.display_label,
+        buyer_identifier: known_identifier(relation.buyer),
         unit: relation.party.display_label,
+        unit_identifier: known_identifier(relation.party),
         role: relation.role
       }
     end
   end
+
+  # The identifier that tells a suggested counterparty apart from one of a similar name, the
+  # same as in the list of counterparties; nil when there is none.
+  defp known_identifier(party) do
+    case CounterpartyHelpers.identifier(party) do
+      "—" -> nil
+      identifier -> identifier
+    end
+  end
+
+  defp identified_name(name, nil), do: name
+  defp identified_name(name, identifier), do: "#{name} (#{identifier})"
 
   # The parties the buyer's invoices get by default, offered right under the buyer.
   defp default_suggestions(%{relations: relations, dismissed: dismissed, draft: draft}) do
@@ -983,6 +1004,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       %{
         id: relation.id,
         name: relation.party.display_label,
+        identifier: known_identifier(relation.party),
         role: relation.role,
         label: role_label(relation)
       }
@@ -1002,6 +1024,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           event: "add_relation",
           id: relation.id,
           name: relation.party.display_label,
+          identifier: known_identifier(relation.party),
           label: role_label(relation),
           source: gettext("remembered for the buyer")
         }
@@ -1015,6 +1038,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           event: "add_history",
           id: entry.id,
           name: entry.name,
+          identifier: entry.identifier,
           label: role_label(party),
           source: gettext("from earlier invoices")
         }
@@ -1248,10 +1272,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             <div id="suggested" class="flex flex-col gap-2">
               <div
                 :for={row <- @suggested}
-                class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700"
+                class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700 max-sm:flex-col max-sm:items-start"
               >
-                <p class="min-w-0 flex-1 truncate">
-                  <span class="font-medium text-grey-900">{row.name}</span>
+                <p class="min-w-0 flex-1 wrap-anywhere">
+                  <span class="font-medium text-grey-900">
+                    {identified_name(row.name, row.identifier)}
+                  </span>
                   {gettext("as: %{role}", role: row.label)}
                   <span class="text-grey-600">({row.source})</span>
                 </p>
@@ -1263,7 +1289,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
                   phx-click={row.event}
                   phx-value-id={row.id}
                   phx-target={@myself}
-                  class="-my-1.5"
+                  class="sm:-my-1.5"
                 >
                   <Lucideicons.plus /> {gettext("Add to the invoice")}
                 </.button>
@@ -1415,18 +1441,32 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   end
 
   # The names stay as they are written: the sentence is built around them.
-  defp unit_text(%{role: :local_government_unit} = unit),
-    do: gettext("%{unit} is a local government unit of: %{buyer}.", unit: unit.unit, buyer: unit.buyer)
+  defp unit_text(suggestion) do
+    unit = identified_name(suggestion.unit, suggestion.unit_identifier)
+    buyer = identified_name(suggestion.buyer, suggestion.buyer_identifier)
 
-  defp unit_text(%{role: :vat_group_member} = unit),
-    do: gettext("%{unit} is a VAT group member of: %{buyer}.", unit: unit.unit, buyer: unit.buyer)
+    case suggestion.role do
+      :local_government_unit ->
+        gettext("%{unit} is a local government unit of: %{buyer}.", unit: unit, buyer: buyer)
 
-  defp unit_text(unit), do: gettext("%{unit} is a branch of: %{buyer}.", unit: unit.unit, buyer: unit.buyer)
+      :vat_group_member ->
+        gettext("%{unit} is a VAT group member of: %{buyer}.", unit: unit, buyer: buyer)
 
-  defp default_text(%{role: :payer, name: name}), do: gettext("Usually paid by: %{name}.", name: name)
+      _branch ->
+        gettext("%{unit} is a branch of: %{buyer}.", unit: unit, buyer: buyer)
+    end
+  end
 
-  defp default_text(%{name: name, label: label}),
-    do: gettext("Usually on this buyer's invoices: %{name} (%{role}).", name: name, role: label)
+  defp default_text(%{role: :payer, name: name, identifier: identifier}),
+    do: gettext("Usually paid by: %{name}.", name: identified_name(name, identifier))
+
+  # The role stands in brackets of its own, so the identifier joins it there.
+  defp default_text(%{name: name, identifier: identifier, label: label}) do
+    gettext("Usually on this buyer's invoices: %{name} (%{role}).",
+      name: name,
+      role: [identifier, label] |> Enum.reject(&is_nil/1) |> Enum.join(", ")
+    )
+  end
 
   defp outside_ksef?(invoice, draft) do
     invoice
@@ -2026,6 +2066,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           <.tile
             :for={invoice <- @recent}
             title={recent_title(invoice)}
+            identifier={recent_identifier(invoice)}
             note={
               gettext("invoice of %{date}", date: Calendar.strftime(invoice.issue_date, "%d.%m.%Y"))
             }
@@ -2041,7 +2082,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
           <.tile
             :for={relation <- @relations}
             title={relation.party.display_label}
-            note={relation.party.internal_id || relation.party.tax_id}
+            identifier={known_identifier(relation.party)}
             phx-click="add_relation"
             phx-value-id={relation.id}
             phx-target={@myself}
@@ -2092,18 +2133,29 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     do: ["phx-click": "pick", "phx-value-id": counterparty.id, "phx-target": myself]
 
   defp recent_title(invoice) do
-    # One or two parties fit the tile beside the buyer; more would not be read.
-    case invoice.third_parties do
-      [_one | rest] = parties when rest == [] or tl(rest) == [] ->
-        Enum.join([invoice.buyer_display_name_label | Enum.map(parties, &party_name/1)], " + ")
-
-      _none_or_many ->
-        invoice.buyer_display_name_label
-    end
+    Enum.join(
+      [invoice.buyer_display_name_label | invoice |> named_parties() |> Enum.map(&party_name/1)],
+      " + "
+    )
   end
+
+  # The identifiers of those the title names, in its order, as the invoice states them. One
+  # without an identifier keeps its place, so that each number stays with its name.
+  defp recent_identifier(invoice) do
+    buyer = %{type: invoice.buyer_type, pesel: invoice.buyer_pesel, tax_id: invoice.buyer_id}
+    parties = [buyer | named_parties(invoice)]
+
+    if Enum.any?(parties, &known_identifier/1),
+      do: Enum.map_join(parties, " + ", &CounterpartyHelpers.identifier/1)
+  end
+
+  # One or two parties fit the tile beside the buyer; more would not be read.
+  defp named_parties(%{third_parties: [_, _, _ | _]}), do: []
+  defp named_parties(%{third_parties: parties}), do: parties
 
   # What a click adds, as the tiles of "Add in one click" in the next step.
   attr :title, :string, required: true
+  attr :identifier, :string, default: nil
   attr :note, :string, default: nil
   attr :rest, :global, include: ~w(phx-click phx-target phx-value-id phx-value-invoice_id)
 
@@ -2118,7 +2170,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       <Lucideicons.plus class="size-4 shrink-0 text-teal-700" />
       <span class="flex min-w-0 flex-1 flex-col gap-1.5 self-stretch">
         <span class="line-clamp-2 text-sm/snug font-medium wrap-anywhere text-grey-900">{@title}</span>
-        <span :if={@note} class="mt-auto text-sm/snug text-grey-600">{@note}</span>
+        <span
+          :if={@identifier || @note}
+          class="mt-auto flex flex-col text-sm/snug wrap-anywhere text-grey-600"
+        >
+          <span :if={@identifier}>{@identifier}</span>
+          <span :if={@note}>{@note}</span>
+        </span>
       </span>
     </.button>
     """
