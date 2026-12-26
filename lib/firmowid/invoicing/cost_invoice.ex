@@ -775,6 +775,11 @@ defmodule Firmowid.Invoicing.CostInvoice do
                     ksef_fetched_on: [
                       type: :date,
                       description: "The day cost invoices were last fetched from KSeF; null when not in the last 30 days."
+                    ],
+                    transfers_url: [
+                      type: :string,
+                      allow_nil?: false,
+                      description: "The page that makes one file of transfers to import into the bank."
                     ]
                   ]
 

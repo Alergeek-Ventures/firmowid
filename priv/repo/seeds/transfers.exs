@@ -1,13 +1,17 @@
 # credo:disable-for-this-file Credo.Check.Readability.Specs
 defmodule Firmowid.Seeds.Transfers do
   @moduledoc """
-  Cost invoices to pay by transfer: two of one seller, one for split payment, one in euro, and one
-  sold to a factor, paid in part before it was issued and added twice.
+  Data for the transfer batches: cost invoices to pay (two of one seller, one for split payment, one
+  in euro, and one sold to a factor, paid in part before it was issued and added twice) and this
+  month's complete payouts of Kinga and Tomasz; the other employees' lack details.
   """
 
+  alias Firmowid.Payroll
+  alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Scope
   alias Firmowid.Seeds.Helpers
 
-  def seed!(%{bytecraft: organization}) do
+  def seed!(%{bytecraft: organization, users: %{kira: admin, tomek: tomek}}) do
     prefix = Helpers.month_prefix(0)
 
     electrician = %{
@@ -67,5 +71,47 @@ defmodule Firmowid.Seeds.Transfers do
         })
       )
     end
+
+    for {user, gross} <- [{admin, "12000"}, {tomek, "8000"}],
+        do: seed_payout!(user.member.id, gross, Scope.new!(admin, organization.id))
+  end
+
+  defp seed_payout!(member_id, gross, scope) do
+    month = Date.beginning_of_month(Helpers.today())
+
+    Payroll.create_tax_declaration!(
+      %{
+        member_id: member_id,
+        received_on: Date.shift(month, month: -1),
+        applies_from: Date.shift(month, month: -1),
+        tax_residency: :poland,
+        pit2: :one_twelfth,
+        employee_costs: :standard,
+        youth_relief: :waived,
+        pit0: :none,
+        tax_mode: :standard,
+        preferential: :none,
+        copyright_costs: false,
+        ppk: :none
+      },
+      scope: scope
+    )
+
+    MemberPayrollInput.create!(
+      %{
+        member_id: member_id,
+        salary_month: month,
+        payout_date: Date.end_of_month(month),
+        payout_date_basis: :planned,
+        gross: Decimal.new(gross),
+        prior_taxable_income: Decimal.new(0),
+        prior_social_base: Decimal.new(0),
+        prior_exempt_income: Decimal.new(0),
+        employer_ppk_income: Decimal.new(0),
+        single_payment: true,
+        standard_pay: true
+      },
+      scope: scope
+    )
   end
 end

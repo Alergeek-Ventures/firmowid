@@ -18,6 +18,7 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
   alias Firmowid.Scope
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
+  alias FirmowidWeb.Transfers.Utilities.Navigation, as: TransfersNavigation
 
   # Older ones are mostly paid some other way.
   @recent_days 60
@@ -48,7 +49,8 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
        older_unconfirmed_count: length(older),
        bank_connected: accounts != [],
        bank_fetched_on: fetched_on(accounts),
-       ksef_fetched_on: ksef_fetched_on(scope)
+       ksef_fetched_on: ksef_fetched_on(scope),
+       transfers_url: Endpoint.url() <> TransfersNavigation.batch_path(:cost_invoices)
      }}
   end
 

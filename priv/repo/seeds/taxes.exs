@@ -63,7 +63,7 @@ defmodule Firmowid.Seeds.Taxes do
         creditor_name: creditor_name,
         creditor_account: creditor_account,
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL61105000997603123456789012",
+        debtor_account: "PL97105000997603123456789012",
         skip_invoicing: true,
         remittance_information_unstructured: title
       },

@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.EmptyState
   import FirmowidWeb.DesignSystem.Components.Tooltip
@@ -28,6 +29,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
   alias FirmowidWeb.Payroll.Components.MonthlyPayout
   alias FirmowidWeb.Payroll.Components.PayoutEstimates
   alias FirmowidWeb.Timetracker.Utilities.Navigation, as: TimetrackerNavigation
+  alias FirmowidWeb.Transfers.Utilities.Navigation, as: TransfersNavigation
   alias Phoenix.Socket.Broadcast
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
@@ -406,6 +408,17 @@ defmodule FirmowidWeb.Management.Views.Employees do
         class="max-md:hidden"
       >
         <.figma_icon name="invoice_1" /> {gettext("Payroll report")}
+      </.link>
+      <.link
+        id="payout-transfers-link"
+        kind="button"
+        variant="tertiary"
+        size="big"
+        navigate={TransfersNavigation.batch_path(:payouts, @selected_date)}
+        class="max-md:hidden"
+      >
+        <Lucideicons.landmark class="size-5" aria-hidden="true" /> {gettext("Transfer batch")}
+        <.badge>BETA</.badge>
       </.link>
       <.page_actions>
         <:action>

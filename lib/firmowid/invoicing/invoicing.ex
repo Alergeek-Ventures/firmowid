@@ -283,9 +283,9 @@ defmodule Firmowid.Invoicing do
                     "company is in arrears, and name bank_fetched_on, as a later transfer is not visible. When " <>
                     "bank_connected is false or bank_fetched_on is null say plainly that Firmowid cannot know what " <>
                     "is already paid. ksef_fetched_on tells how recent the invoices are. Give " <>
-                    "older_unconfirmed_count as one number, without a list. Taxes, ZUS, salaries and invoices paid " <>
-                    "by card or in cash, or paid before they were issued, are not here. Pays nothing and changes " <>
-                    "nothing."
+                    "older_unconfirmed_count as one number, without a list. transfers_url is the page that makes one " <>
+                    "file of domestic PLN transfers for the bank. Taxes, ZUS, salaries and invoices paid by card or " <>
+                    "in cash, or paid before they were issued, are not here. Pays nothing and changes nothing."
     end
 
     tool :get_sales_invoice, SalesInvoice, :read do

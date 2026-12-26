@@ -24,7 +24,7 @@ defmodule FirmowidWeb.Development.Controllers.Mcp do
   plug :put_view, html: FirmowidWeb.Development.Components.McpPage
 
   # Seeded Biuro Cyfrowe bank account, as ChatGPT would repeat it from the conversation.
-  @seller_account_number "PL61105000997603123456789012"
+  @seller_account_number "PL97105000997603123456789012"
   @mount_lifetime 900
 
   @doc "Renders every available scenario with freshly signed widget mounts."
