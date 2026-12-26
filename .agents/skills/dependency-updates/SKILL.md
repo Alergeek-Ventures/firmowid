@@ -50,7 +50,8 @@ One pin is moved by hand: our own `av-secret-service` action in the deploy.
    - `problems` not empty (a new install script, another registry, a release
      younger than the cooldown, a changed git dependency): hand over, do not merge.
    - `waiting` names what was left as it was (Hex or an npm directory), because an
-     update there would bring a release that is too young. It comes back by itself.
+     update there would bring a release that is too young, and advisories whose fix is
+     not 6 hours old yet. It comes back by itself.
    - The script failed, or 0 changes: `git restore .`, then step 8.
    - npm sometimes moves packages inside a `package-lock.json` without changing a
      version. Commit that with the rest, or it comes back in every run.
