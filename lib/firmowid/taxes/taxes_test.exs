@@ -953,6 +953,67 @@ defmodule Firmowid.TaxesTest do
       |> Map.new(&{&1.forecast_key, &1})
     end
 
+    test "leaves an amount a person saved alone until they undo the edit", %{
+      org_id: org_id,
+      scope: scope
+    } do
+      create_company_tax_year(scope)
+      seed_sales(scope, %{}, Decimal.new("10000"))
+      save_forecasts(org_id)
+      vat = saved(scope)["vat:2026-01"]
+
+      accountant = user_in_org_fixture(org_id, %{role: :accountant})
+      accountant_scope = %Firmowid.Scope{actor: accountant, tenant: org_id}
+
+      edit =
+        &Finances.update_manual_expected_transaction(vat, %{amount: Money.new!(:PLN, &1)}, scope: accountant_scope)
+
+      assert {:error, %{errors: [%{message: message}]}} = edit.("4031")
+      assert message =~ "sign"
+      assert {:ok, _edited} = edit.("0")
+      assert {:ok, _edited} = edit.("-4031")
+
+      # The forecast changes and drops the payment altogether; the saved amount stays, only once.
+      seed_sales(scope, %{}, Decimal.new("50000"))
+      save_forecasts(org_id)
+      edited = saved(scope)["vat:2026-01"]
+      assert Money.equal?(edited.amount, Money.new!(:PLN, "-4031"))
+      assert Money.equal?(edited.automatic_amount, vat.amount)
+      assert edited.automatic_date == vat.date
+      assert edited.edited_at
+
+      for operation <- [
+            &Finances.update_expected_transaction_forecast(&1, %{description: "x"}, scope: forecaster(org_id)),
+            &Finances.destroy_expected_transaction(&1, scope: forecaster(org_id))
+          ],
+          do: assert({:error, %Forbidden{}} = operation.(edited))
+
+      viewer = user_in_org_fixture(org_id, %{role: :invoicing})
+
+      assert {:error, %Forbidden{}} =
+               Finances.restore_automatic_expected_transaction(edited,
+                 scope: %Firmowid.Scope{actor: viewer, tenant: org_id}
+               )
+
+      restored = Finances.restore_automatic_expected_transaction!(edited, scope: accountant_scope)
+      assert Money.equal?(restored.amount, vat.amount)
+      assert restored.edited_at == nil
+
+      save_forecasts(org_id)
+      recalculated = saved(scope)["vat:2026-01"]
+      assert Money.equal?(recalculated.amount, Money.new!(:PLN, "-13800"))
+
+      # The same amount as calculated is an answer too, also when the forecast changed it meanwhile.
+      seed_sales(scope, %{}, Decimal.new("50000"))
+      save_forecasts(org_id)
+      refute Money.equal?(saved(scope)["vat:2026-01"].amount, recalculated.amount)
+
+      Finances.update_manual_expected_transaction!(recalculated, %{amount: recalculated.amount}, scope: accountant_scope)
+
+      save_forecasts(org_id)
+      assert Money.equal?(saved(scope)["vat:2026-01"].amount, recalculated.amount)
+    end
+
     test "keeps one expectation per payment that is due, for its organization only", %{
       org_id: org_id,
       scope: scope
@@ -1142,7 +1203,7 @@ defmodule Firmowid.TaxesTest do
            org_id: org_id,
            scope: scope
          } do
-      seed_expected(org_id, "vat:2026-10", ~D[2026-11-25], "-3240")
+      vat = seed_expected(org_id, "vat:2026-10", ~D[2026-11-25], "-3240")
       seed_expected(org_id, "cit:2026-Q3", ~D[2026-11-20], "-950")
       seed_expected(org_id, "vat:2026-11", ~D[2026-12-28], "-100")
       seed_expected(admin_fixture().member.organization_id, "zus:2026-10", ~D[2026-11-20], "-1")
@@ -1179,6 +1240,44 @@ defmodule Firmowid.TaxesTest do
       # A withholding tax is no payment of the forecast's, but may be the one a person looks for.
       assert [%{to: :tax_office, pays: nil, title: "/OKR/26M10/SFP/PIT4/"}] =
                result.other_transfers
+
+      # The accountant's amount is exact, and zero means that there is nothing to pay.
+      accountant = %Firmowid.Scope{
+        actor: user_in_org_fixture(org_id, %{role: :accountant}),
+        tenant: org_id
+      }
+
+      edit =
+        &Finances.update_manual_expected_transaction!(&1, %{amount: Money.new!(:PLN, &2)}, scope: accountant)
+
+      vat = edit.(vat, "-3310.55")
+      {_result, payments} = tax_payments(scope, ~D[2026-11-19])
+      assert %{amount_from: :entered_by_hand} = payments["2026-10"]
+      assert Decimal.eq?(payments["2026-10"].expected_amount, "3310.55")
+      assert Decimal.eq?(payments["2026-10"].automatic_amount, 3240)
+
+      vat = edit.(vat, "0")
+      assert {_result, payments} = tax_payments(scope, ~D[2026-11-19])
+      assert Map.keys(payments) == ["2026-Q3"]
+      vat = Finances.restore_automatic_expected_transaction!(vat, scope: accountant)
+
+      # Put off by months, a payment still sees the transfer made around its first date.
+      cit =
+        %{forecast: true}
+        |> Finances.list_expected_transactions!(scope: scope)
+        |> Enum.find(&(&1.id != vat.id and &1.date == ~D[2026-11-20]))
+
+      moved =
+        Finances.update_manual_expected_transaction!(cit, %{date: ~D[2027-02-20]}, scope: accountant)
+
+      later =
+        Taxes.list_tax_payments!(%{month: ~D[2027-02-01]},
+          scope: scope,
+          private_arguments: %{today: ~D[2027-02-10]}
+        )
+
+      assert [%{transfer: :seen, paid_on: ~D[2026-11-17]}] = later.payments
+      Finances.restore_automatic_expected_transaction!(moved, scope: accountant)
 
       # A week later without a newer sync, a missing transfer tells nothing.
       {result, payments} = tax_payments(scope, ~D[2026-11-26])

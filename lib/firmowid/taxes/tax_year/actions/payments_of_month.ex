@@ -17,6 +17,7 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
   alias Firmowid.Analysis
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Taxes
@@ -35,12 +36,13 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
     scope = %Scope{actor: context.actor, tenant: context.tenant}
 
     expected =
-      Finances.list_expected_transactions!(
-        %{forecast: true, date_from: month, date_to: Date.end_of_month(month)},
+      %{forecast: true, date_from: month, date_to: Date.end_of_month(month)}
+      |> Finances.list_expected_transactions!(
         scope: scope,
         load: [transactions: [:amount, :booking_date]],
         query: [sort: [date: :asc, id: :asc]]
       )
+      |> Enum.reject(&ExpectedTransaction.nothing_to_pay?/1)
 
     transfers = transfers(expected, scope, today)
     accounts = accounts(scope, today)
@@ -89,6 +91,7 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
 
   defp payment(expected, transfers, forecasts, accounts) do
     [kind, period | _owner] = String.split(expected.forecast_key, ":")
+    by_hand? = ExpectedTransaction.amount_entered_by_hand?(expected)
 
     %{
       expected_transaction_id: expected.id,
@@ -97,7 +100,12 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
       description: expected.description,
       due_date: expected.date,
       expected_amount: paid(expected),
-      amount_from: amount_from(forecasts[expected.forecast_key], paid(expected)),
+      amount_from:
+        if(by_hand?,
+          do: :entered_by_hand,
+          else: amount_from(forecasts[expected.forecast_key], paid(expected))
+        ),
+      automatic_amount: if(by_hand?, do: paid(%{amount: expected.automatic_amount})),
       transfer: transfer_status(transfers, accounts),
       paid_amount: transfers && transfers |> Enum.map(&paid/1) |> Enum.reduce(&Decimal.add/2),
       paid_on: transfers && transfers |> Enum.map(& &1.booking_date) |> Enum.max(Date)
@@ -123,6 +131,7 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
         due_date: nil,
         expected_amount: nil,
         amount_from: nil,
+        automatic_amount: nil,
         transfer: :seen,
         paid_amount: transfers |> Enum.map(& &1.amount) |> Enum.reduce(&Decimal.add/2),
         paid_on: transfers |> Enum.map(& &1.booking_date) |> Enum.max(Date)

@@ -2458,6 +2458,11 @@ msgctxt "sales invoice settlement"
 msgid "Amount due"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "Amount entered by hand; Firmowid calculated %{amount}. Once the transfer arrives, you confirm it here."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "business trip transfer"
@@ -9489,6 +9494,11 @@ msgstr ""
 msgid "Firmowid issues the invoice"
 msgstr ""
 
+#: lib/firmowid/finances/expected_transaction/validations/edit_of_automatic.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid keeps this expected transaction. Only its date and amount can be changed."
+msgstr ""
+
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid left these invoices and corrections for you to handle."
@@ -12423,6 +12433,11 @@ msgstr[1] ""
 msgid "KSeF: sending invoices and downloading purchases"
 msgstr ""
 
+#: lib/firmowid/finances/expected_transaction/validations/edit_of_automatic.ex
+#, elixir-autogen, elixir-format
+msgid "Keep the currency and the sign of the amount: expenses are negative, income is positive."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Key differences"
@@ -14354,6 +14369,11 @@ msgstr ""
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
 msgid "No. Invoices and KSeF are unlimited in every plan, including Free. Your plan sets the number of banks (1, 2, 3 or unlimited) and users (2, 3, 5 or unlimited)."
+msgstr ""
+
+#: lib/firmowid/finances/expected_transaction.ex
+#, elixir-autogen, elixir-format
+msgid "Nobody edited this expected transaction, so there is nothing to undo."
 msgstr ""
 
 #: lib/firmowid_web/hours_record/components/status.ex
@@ -16966,7 +16986,7 @@ msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
-msgid "Records working time, leave and where you work, adds notes and categories, and matches transfers with invoices and salaries"
+msgid "Records working time, leave and where you work, adds notes and categories, corrects expected payments, and matches transfers with invoices and salaries"
 msgstr ""
 
 #: lib/firmowid_web/auth/components/mcp_consent.ex
@@ -22206,7 +22226,7 @@ msgstr ""
 
 #: lib/firmowid/finances/expected_transaction/validations/manual.ex
 #, elixir-autogen, elixir-format
-msgid "The tax forecast keeps this expected transaction. It cannot be changed by hand."
+msgid "The tax forecast keeps this expected transaction. It cannot be deleted by hand."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -22649,7 +22669,7 @@ msgstr ""
 
 #: lib/firmowid/finances/expected_transaction/validations/manual.ex
 #, elixir-autogen, elixir-format
-msgid "This expected transaction follows an invoice paid on issue. It cannot be changed by hand."
+msgid "This expected transaction follows an invoice paid on issue. It cannot be deleted by hand."
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/sidebar.ex
@@ -23897,6 +23917,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Undo skipping"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Undo the edit of the expected transaction"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex

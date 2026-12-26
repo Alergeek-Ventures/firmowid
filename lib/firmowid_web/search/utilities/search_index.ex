@@ -200,7 +200,13 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       detail: detail([transaction.description]),
       date: transaction.date,
       amount: transaction.amount,
-      badge: {:expected, if(Money.negative?(transaction.amount), do: "expense", else: "income")},
+      # One edited to zero keeps the side of what Firmowid had calculated.
+      badge:
+        {:expected,
+         if(Money.negative?(transaction.automatic_amount || transaction.amount),
+           do: "expense",
+           else: "income"
+         )},
       path:
         InvoicingNavigation.invoicing_index_path(%{
           month: transaction.date,

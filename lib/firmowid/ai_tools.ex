@@ -86,7 +86,11 @@ defmodule Firmowid.AiTools do
     :skip_overdue_costs,
     :restore_skipped_costs,
     :skip_cost_invoice,
-    :restore_cost_invoice
+    :restore_cost_invoice,
+    # The amounts of taxes and ZUS an accountant sent, told in a conversation for the same reason: the
+    # edit moves no money, keeps what Firmowid had calculated and can be undone.
+    :update_expected_transaction,
+    :restore_expected_transaction
   ]
 
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
@@ -102,7 +106,6 @@ defmodule Firmowid.AiTools do
     :sync_bank_account_now,
     :skip_transaction_for_matching,
     :create_expected_transaction,
-    :update_expected_transaction,
     :delete_expected_transaction,
     :delete_cost_invoice,
     :add_cost_invoice_from_attachment,

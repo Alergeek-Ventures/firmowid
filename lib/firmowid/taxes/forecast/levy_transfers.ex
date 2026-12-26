@@ -20,7 +20,14 @@ defmodule Firmowid.Taxes.Forecast.LevyTransfers do
           %{String.t() => Transaction.t()}
   def match([], _refused, _scope, _today), do: %{}
 
-  def match([%{date: first} | _] = levies, refused, scope, today) do
+  def match(levies, refused, scope, today) do
+    # One a person put off may have been paid around the day it had before.
+    first =
+      levies
+      |> Enum.flat_map(&[&1.date, &1.automatic_date])
+      |> Enum.reject(&is_nil/1)
+      |> Enum.min(Date)
+
     transfers =
       [:taxes, :payroll]
       |> Enum.flat_map(&Payments.transfers_to(&1, Date.shift(first, month: -1), today, scope: scope))

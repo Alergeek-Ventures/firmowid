@@ -260,7 +260,8 @@ defmodule Firmowid.Finances do
                     "transaction_id; many expected transactions can share one payout and one expectation can " <>
                     "be paid in parts. forecast_key is non-null only for " <>
                     "expectations kept by the tax forecast, such as vat:2026-11 or zus:2026-11:<member id>, " <>
-                    "including ZUS and tax forecasts, recalculated until fulfilled; null means a manual " <>
+                    "including ZUS and tax forecasts, recalculated until fulfilled or edited by a person (edited_at, " <>
+                    "with the forecast's own values in automatic_date and automatic_amount); null means a manual " <>
                     "expectation or the payment of an invoice paid on issue. sales_invoices_join_assoc holds " <>
                     "one short join row per sales invoice paid on issue behind this expectation, naming it in " <>
                     "sales_invoice_id. Pass the fulfilled: false " <>
@@ -273,6 +274,9 @@ defmodule Firmowid.Finances do
         :description,
         :counterparty_name,
         :forecast_key,
+        :edited_at,
+        :automatic_date,
+        :automatic_amount,
         :inserted_at,
         :updated_at
       ]
@@ -295,9 +299,21 @@ defmodule Firmowid.Finances do
       description "List money the organization expects on or from its bank account, such as a forecast payment " <>
                     "or the payment of an invoice paid on issue, which then counts as paid already. Amounts are " <>
                     "signed: income positive, expenses negative. Pass fulfilled: false for the ones still waiting " <>
-                    "for their bank transaction, which connect_expected_transaction_transactions links."
+                    "for their bank transaction, which connect_expected_transaction_transactions links. forecast: true " <>
+                    "leaves the taxes and ZUS the tax forecast expects. edited_at tells that a person corrected one " <>
+                    "Firmowid keeps itself; automatic_date and automatic_amount are what it had before."
 
-      select [:id, :date, :amount, :description, :counterparty_name]
+      select [
+        :id,
+        :date,
+        :amount,
+        :description,
+        :counterparty_name,
+        :edited_at,
+        :automatic_date,
+        :automatic_amount
+      ]
+
       load [:is_fulfilled]
     end
 
@@ -323,9 +339,37 @@ defmodule Firmowid.Finances do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Change the date, signed amount, description or counterparty of an expected transaction the " <>
-                    "user recorded. Pass only the fields that change; null leaves a field as it is. Those kept by the tax forecast and the " <>
-                    "payments of invoices paid on issue return an error. Requires an accountant or administrator."
+      description "Change an expected transaction when the user asks, for example to save the tax and ZUS amounts " <>
+                    "their accountant sent in place of the forecast. Find it with list_expected_transactions (forecast: " <>
+                    "true for taxes and ZUS) by the kind and period in its description, and say which one you change. " <>
+                    "Amounts are signed: a tax of 812 is -812, and 0 means nothing to pay. Pass only the fields that " <>
+                    "change; null leaves a field as it is. Pass an accountant's amount also when it equals the current one, so " <>
+                    "the forecast stops changing it. Of one Firmowid keeps itself (a tax forecast, the payment of an " <>
+                    "invoice paid on issue) only the date and amount change; Firmowid then no longer recalculates it, " <>
+                    "and restore_expected_transaction undoes that. It pays nothing. Requires an accountant or administrator."
+
+      select [
+        :id,
+        :date,
+        :amount,
+        :description,
+        :counterparty_name,
+        :edited_at,
+        :automatic_date,
+        :automatic_amount
+      ]
+    end
+
+    tool :restore_expected_transaction, ExpectedTransaction, :restore_automatic do
+      annotations title: "Undo the edit of an expected transaction",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Undo a person's edit of an expected transaction Firmowid keeps itself (one with edited_at in " <>
+                    "list_expected_transactions) when the user asks: automatic_date and automatic_amount return, and a " <>
+                    "tax or ZUS payment is recalculated again. Requires an accountant or administrator."
 
       select [:id, :date, :amount, :description, :counterparty_name]
     end
@@ -449,6 +493,7 @@ defmodule Firmowid.Finances do
       define :create_expected_transaction, action: :create
       define :create_manual_expected_transaction, action: :create_manual
       define :update_manual_expected_transaction, action: :update_manual
+      define :restore_automatic_expected_transaction, action: :restore_automatic
       define :destroy_manual_expected_transaction, action: :destroy_manual
       define :update_expected_transaction_forecast, action: :update_forecast
       define :destroy_expected_transaction, action: :destroy

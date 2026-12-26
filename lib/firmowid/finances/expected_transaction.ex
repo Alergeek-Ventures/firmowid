@@ -7,6 +7,13 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   payment gateway's payout fulfils the expectations of many orders, and an expectation may be
   paid in parts. A bank transaction that fulfils an expectation is matched, and an invoice whose
   payment is expected counts as paid.
+
+  Some expectations are kept by an automation: the tax forecast recalculates its own, and an invoice
+  paid on issue adds one. A person may still correct their date and amount. The expectation then
+  remembers what the automation had set and when it was edited (`edited_at`), and from then on
+  automations leave it alone until the person takes the edit back (`restore_automatic`). Any new
+  automation that writes expectations has to skip the edited ones; only an invoice that is
+  withdrawn takes its expected payment with it, edited or not, as it no longer counts as paid.
   """
   use Ash.Resource,
     domain: Firmowid.Finances,
@@ -23,6 +30,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   alias Firmowid.Finances.ExpectedTransaction.Fulfilment
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Resource
+  alias Firmowid.Taxes.Changes.RecalculateForecasts
 
   require Resource
 
@@ -63,7 +71,9 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     end
 
     update :update_manual do
-      description "Change an expectation a person recorded; a null field stays as it is."
+      description "Change an expectation; a null field stays as it is. One kept by an automation takes " <>
+                    "another date and amount only, and automations no longer change it."
+
       accept []
       require_atomic? false
 
@@ -74,11 +84,27 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       argument :description, :string
       argument :counterparty_name, :string
 
-      validate __MODULE__.Validations.Manual
+      validate __MODULE__.Validations.EditOfAutomatic
       change set_attribute(:date, arg(:date), set_when_nil?: false)
       change set_attribute(:amount, arg(:amount), set_when_nil?: false)
       change set_attribute(:description, arg(:description), set_when_nil?: false)
       change set_attribute(:counterparty_name, arg(:counterparty_name), set_when_nil?: false)
+      # The forecast may recalculate the row meanwhile.
+      change get_and_lock_for_update()
+      change __MODULE__.Changes.KeepAutomaticValues
+    end
+
+    update :restore_automatic do
+      description "Take back a person's edit: the date and amount the automation had set return, and it keeps them again."
+      accept []
+      require_atomic? false
+
+      validate present(:edited_at),
+        message: gettext_noop("Nobody edited this expected transaction, so there is nothing to undo.")
+
+      change __MODULE__.Changes.RestoreAutomaticValues
+      # The forecast may have changed since the edit.
+      change RecalculateForecasts
     end
 
     destroy :destroy_manual do
@@ -158,13 +184,13 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     end
 
     # The daily tax forecast adds, recalculates and removes only its own expectations that no bank
-    # transaction fulfils.
+    # transaction fulfils and no person edited.
     bypass [{SystemActorRole, roles: [:tax_forecaster]}, action(:create)] do
       authorize_if always()
     end
 
     bypass [{SystemActorRole, roles: [:tax_forecaster]}, action([:update_forecast, :destroy])] do
-      authorize_if expr(not is_nil(forecast_key) and not is_fulfilled)
+      authorize_if expr(not is_nil(forecast_key) and not is_fulfilled and is_nil(edited_at))
     end
 
     # Only the tax forecast recalculates its expectations.
@@ -212,7 +238,27 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       public? true
 
       description "Marks an expectation kept by the tax forecast, such as `vat:2026-11` or " <>
-                    "`zus:2026-11:<member id>`: the forecast recalculates it until a bank transaction fulfils it."
+                    "`zus:2026-11:<member id>`: the forecast recalculates it until a bank transaction fulfils it " <>
+                    "or a person edits it."
+    end
+
+    attribute :edited_at, :utc_datetime do
+      public? true
+
+      description "When a person last edited an expectation kept by an automation, which no longer changes it; " <>
+                    "null otherwise."
+    end
+
+    attribute :automatic_date, :date do
+      public? true
+
+      description "The date the automation had set before a person edited the expectation; null when nobody did."
+    end
+
+    attribute :automatic_amount, Money do
+      public? true
+
+      description "The amount the automation had set before a person edited the expectation; null when nobody did."
     end
 
     Resource.firmowid_timestamps()
@@ -244,6 +290,10 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       description "Whether a bank transaction fulfils the expectation."
     end
 
+    calculate :is_automatic, :boolean, expr(not is_nil(forecast_key) or is_invoice_payment) do
+      description "Whether an automation keeps the expectation, not a person."
+    end
+
     calculate :is_invoice_payment, :boolean, expr(exists(sales_invoices, true)) do
       description "Whether the expectation is the payment of an invoice paid on issue."
     end
@@ -252,4 +302,14 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   identities do
     identity :unique_forecast_key, [:forecast_key]
   end
+
+  @doc "Whether a person gave another amount than the automation had, so it is exact and not an estimate."
+  @spec amount_entered_by_hand?(t()) :: boolean()
+  def amount_entered_by_hand?(%{automatic_amount: nil}), do: false
+
+  def amount_entered_by_hand?(expected), do: not Elixir.Money.equal?(expected.amount, expected.automatic_amount)
+
+  @doc "Whether a person said, by an amount of zero, that there is nothing to pay."
+  @spec nothing_to_pay?(t()) :: boolean()
+  def nothing_to_pay?(expected), do: expected.edited_at != nil and Elixir.Money.zero?(expected.amount)
 end

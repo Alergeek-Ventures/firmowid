@@ -990,6 +990,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("revoke_sales_invoice_client_link"), do: gettext("Turn off the client link")
   defp tool_label("create_expected_transaction"), do: gettext("Add an expected transaction")
   defp tool_label("update_expected_transaction"), do: gettext("Change the expected transaction")
+
+  defp tool_label("restore_expected_transaction"), do: gettext("Undo the edit of the expected transaction")
+
   defp tool_label("delete_expected_transaction"), do: gettext("Delete the expected transaction")
 
   defp tool_label("look_up_company"), do: gettext("Check the company in the registers")

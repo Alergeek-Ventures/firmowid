@@ -170,23 +170,26 @@ defmodule Firmowid.Taxes do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "Answer what the company still has to pay to the tax office and ZUS in a month (the current one by " <>
-                    "default), until when, and whether the transfer is already visible. payments: one per tax, period " <>
-                    "and partner due that month, with expected_amount, an estimate to be given as \"about\" in whole zlotys, and " <>
-                    "amount_from: documents (invoices and transfers in Firmowid) or past_payments (the median of the " <>
-                    "last three payments). transfer seen comes with paid_amount and paid_on: say when they differ from " <>
-                    "the estimate; without expected_amount the forecast ended with the transfer, so tell what was " <>
-                    "paid, not that it was enough. not_seen means no transfer until bank_fetched_on, so name that " <>
-                    "day; unknown means Firmowid cannot tell, as no PLN account is connected or accounts_behind have " <>
-                    "not been fetched lately: never call such a payment unpaid. other_transfers are the rest that " <>
-                    "went to the tax office or ZUS that month: mention one that may belong to a listed payment, as " <>
-                    "something to check. Not counted: income tax withheld from salaries and other payouts, " <>
-                    "employees' ZUS unless past_payments include it, and annual returns. Partners of a civil " <>
-                    "partnership often pay PIT and ZUS from private accounts, which Firmowid does not see. A missing " <>
-                    "tax or ZUS means that it is not forecast, not that nothing is due: one estimated from past " <>
-                    "payments alone, without tax settings, leaves the list the day after its due date. The forecast " <>
-                    "reaches the end of the second month after today's. forecast_taxes explains an amount. Requires " <>
-                    "an administrator. Changes nothing."
+      description "Answer what the company still has to pay to the tax office and ZUS in a month (the current one " <>
+                    "by default), until when, and whether the transfer is already visible. payments: one per tax, " <>
+                    "period and partner due that month, with expected_amount, an estimate to be given as \"about\" " <>
+                    "in whole zlotys, and amount_from: documents (invoices and transfers in Firmowid) or " <>
+                    "past_payments (the median of the last three payments). With entered_by_hand the amount is what " <>
+                    "a person gave, for example from the accountant: tell it exactly, not as \"about\"; " <>
+                    "automatic_amount is what Firmowid had calculated. transfer seen comes with paid_amount and " <>
+                    "paid_on: say when they differ from the estimate; without expected_amount the forecast ended " <>
+                    "with the transfer, so tell what was paid, not that it was enough. not_seen means no transfer " <>
+                    "until bank_fetched_on, so name that day; unknown means Firmowid cannot tell, as no PLN account " <>
+                    "is connected or accounts_behind have not been fetched lately: never call such a payment unpaid. " <>
+                    "other_transfers are the rest that went to the tax office or ZUS that month: mention one that " <>
+                    "may belong to a listed payment, as something to check. Not counted: income tax withheld from " <>
+                    "salaries and other payouts, employees' ZUS unless past_payments include it, and annual returns. " <>
+                    "Partners of a civil partnership often pay PIT and ZUS from private accounts, which Firmowid " <>
+                    "does not see. A missing tax or ZUS means that it is not forecast, or that a person set it to " <>
+                    "zero or moved it to another month, not that nothing is due: one estimated from past payments " <>
+                    "alone, without tax settings, leaves the list the day after its due date. The forecast reaches " <>
+                    "the end of the second month after today's. forecast_taxes explains an amount. Requires an " <>
+                    "administrator. Changes nothing."
     end
   end
 

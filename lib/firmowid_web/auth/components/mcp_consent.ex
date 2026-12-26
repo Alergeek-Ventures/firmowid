@@ -121,7 +121,7 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
           </.permission>
           <.permission text={
             gettext(
-              "Records working time, leave and where you work, adds notes and categories, and matches transfers with invoices and salaries"
+              "Records working time, leave and where you work, adds notes and categories, corrects expected payments, and matches transfers with invoices and salaries"
             )
           }>
             <Lucideicons.pencil_line class="size-4.5" />

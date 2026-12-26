@@ -33,7 +33,8 @@ defmodule Firmowid.Assistant.ToolsTest do
              revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
              create_sales_invoice_payment_reminder skip_overdue_costs restore_skipped_costs)a
   # MCP has these too, beside the list that gives them their refs.
-  @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs)a
+  @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs
+                 update_expected_transaction)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
                     copy_sales_invoice_to_draft send_sales_invoice_email)a
@@ -122,7 +123,7 @@ defmodule Firmowid.Assistant.ToolsTest do
     assert [] == Finances.list_expected_transactions!(%{}, scope: scope)
   end
 
-  test "expectations of the tax forecast, of a paid invoice and with a linked transfer are kept",
+  test "expectations of the tax forecast and of a paid invoice take another date, but are not renamed or deleted",
        %{
          owner: owner,
          scope: scope
@@ -151,8 +152,17 @@ defmodule Firmowid.Assistant.ToolsTest do
       assert {:error, _reason} =
                run(scope, :update_expected_transaction, %{
                  "id" => expected.id,
+                 "input" => %{"description" => "Czynsz"}
+               })
+
+      assert {:ok, _result} =
+               run(scope, :update_expected_transaction, %{
+                 "id" => expected.id,
                  "input" => %{"date" => "2026-12-31"}
                })
+
+      assert Finances.get_expected_transaction!(expected.id, scope: scope).date == ~D[2026-12-31]
+      assert {:ok, _result} = run(scope, :restore_expected_transaction, %{"id" => expected.id})
     end
 
     for expected <- [forecast, paid, linked] do
