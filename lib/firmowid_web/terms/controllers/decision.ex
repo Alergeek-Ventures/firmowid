@@ -14,7 +14,6 @@ defmodule FirmowidWeb.Terms.Controllers.Decision do
   alias Firmowid.Core.Terms
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
   alias FirmowidWeb.Infrastructure.Utilities.ClientIp
-  alias FirmowidWeb.Terms.Utilities.Amendment
   alias FirmowidWeb.Terms.Utilities.Navigation
 
   @doc """
@@ -65,12 +64,8 @@ defmodule FirmowidWeb.Terms.Controllers.Decision do
   defp user_agent(conn), do: conn |> get_req_header("user-agent") |> List.first()
 
   defp decided_message(:accepted, organization),
-    do: gettext("You accepted the new terms on behalf of %{organization}. Thank you.", organization: organization)
+    do: gettext("Thank you. The changes are accepted on behalf of %{organization}.", organization: organization)
 
   defp decided_message(:rejected, _organization),
-    do:
-      gettext(
-        "You did not accept the new terms. From %{date}, working in Firmowid will require accepting them; you can change your decision until then.",
-        date: Amendment.effective_date()
-      )
+    do: gettext("Your decision is saved. You can accept the changes at any time.")
 end
