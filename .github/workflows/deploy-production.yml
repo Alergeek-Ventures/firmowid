@@ -52,6 +52,26 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      # The database is stopped and upgraded in these hours on a night when a paradedb/ pull
+      # request is open (dependency-updates skill). A deploy would start the application in the
+      # middle of it. Merging that pull request deploys whatever was held here.
+      - name: Hold the deploy during a database upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # From 1:30, so that a deploy has ended before the upgrade starts at 2:05.
+          time=$((10#$(TZ=Europe/Warsaw date +%H%M)))
+          if [ "$time" -lt 130 ] || [ "$time" -ge 500 ]; then exit 0; fi
+          upgrade=$(curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
+            jq -r --arg repo "$GITHUB_REPOSITORY" \
+              '[.[] | select(.head.repo.full_name == $repo and (.head.ref | startswith("paradedb/"))) | .number][0] // ""')
+          if [ -n "$upgrade" ]; then
+            echo "::error::The database is upgraded tonight (#$upgrade). Merging that pull request deploys this commit too; otherwise rerun this job after 5:00."
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

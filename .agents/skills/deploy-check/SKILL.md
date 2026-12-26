@@ -41,6 +41,10 @@ gh run view <id> --json jobs -q '.jobs[] | select(.name | test("Deploy")) | .nam
   do not push empty commits without the user's consent. The merge queue can
   merge several PRs at once, so your commit may have no run of its own: then
   check the run of the newest commit on `main`.
+- **It failed at "Hold the deploy during a database upgrade":** the
+  pull request it names deploys your commit too when it merges after the upgrade.
+  Create an automation for 5:15 in Poland: when production does not contain your
+  commit by then, rerun the job.
 - **It was cancelled:** usually a newer push's deploy replaced it while it
   waited for the one before. That deploy builds the head of `main`, which
   contains your commit: check that run, then step 3.
