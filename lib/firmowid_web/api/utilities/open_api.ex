@@ -61,7 +61,7 @@ defmodule FirmowidWeb.Api.Utilities.OpenApi do
           }
         },
         "401" => error("A valid API key is required."),
-        "403" => error("The key's role does not allow the operation, or a company key called a personal one."),
+        "403" => error("The key's role does not allow the operation, or it takes personal keys only."),
         "422" => error("The operation failed, for example on invalid input; `message` says why.")
       }
     }
@@ -70,7 +70,7 @@ defmodule FirmowidWeb.Api.Utilities.OpenApi do
   defp description(tool) do
     if tool.name in AiTools.company_api(),
       do: AshAi.Tools.description(tool),
-      else: AshAi.Tools.description(tool) <> "\n\nPersonal keys only: it acts as the key's person."
+      else: AshAi.Tools.description(tool) <> "\n\nPersonal keys only."
   end
 
   defp error(description),

@@ -9,9 +9,10 @@ defmodule Firmowid.Finances.Transaction.Actions.InvoiceSuggestions do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
 
+  # A company API key's account may run it too, which `Scope.new!/2` does not take.
   @impl true
   def run(input, _opts, context) do
-    scope = Scope.new!(context.actor, context.tenant)
+    scope = %Scope{actor: context.actor, tenant: context.tenant}
 
     with {:ok, transaction} <-
            Finances.get_transaction(input.arguments.transaction_id, scope: scope) do

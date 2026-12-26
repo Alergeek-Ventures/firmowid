@@ -115,13 +115,13 @@ Dokumentacja jest publiczna i powstaje z tego samego kodu co API, więc zawsze o
 - [Dokumentacja API Firmowida](https://firmowid.pl/api/v1/docs): lista operacji z polami i możliwością wysłania próbnego żądania.
 - [Specyfikacja OpenAPI](https://firmowid.pl/api/v1/openapi.json): plik JSON dla generatorów klientów i narzędzi do testów.
 
-| Odpowiedź | Znaczenie                                           |
-| --------- | --------------------------------------------------- |
-| 200       | wynik operacji                                      |
-| 401       | brak klucza albo klucz nieważny                     |
-| 403       | rola klucza nie pozwala na tę operację              |
-| 404       | nie ma takiej operacji                              |
-| 422       | operacja się nie udała; pole `message` podaje powód |
+| Odpowiedź | Znaczenie                                                                        |
+| --------- | -------------------------------------------------------------------------------- |
+| 200       | wynik operacji                                                                   |
+| 401       | brak klucza albo klucz nieważny                                                  |
+| 403       | rola klucza nie pozwala na tę operację albo działa ona tylko z kluczem osobistym |
+| 404       | nie ma takiej operacji                                                           |
+| 422       | operacja się nie udała; pole `message` podaje powód                              |
 
 ## Ile to kosztuje
 
