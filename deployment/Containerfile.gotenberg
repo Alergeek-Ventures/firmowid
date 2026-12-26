@@ -14,7 +14,7 @@ ENV CHROMIUM_AUTO_START=true
 # Install custom fonts from a pinned google/fonts commit. The SHA-256 sums were
 # computed from the files at that commit; the build fails before installing
 # anything if a download differs. Moving the commit means recomputing all sums.
-ARG GOOGLE_FONTS_COMMIT=06bfe0d62a98375cb09c942fa18e68bd32cff057
+ARG GOOGLE_FONTS_COMMIT=0d11d80dc5c949c0c8e6157fd18d79d6f786c334
 USER root
 RUN mkdir -p /usr/share/fonts/truetype/geist \
              /usr/share/fonts/truetype/lexend \
