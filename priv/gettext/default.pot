@@ -15595,6 +15595,12 @@ msgstr ""
 msgid "Paid another way? The invoice will have today's sale date."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Paid by advances"
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Paid features"
@@ -20483,6 +20489,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "The address does not say its country. If it is outside Poland, say so below."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The advances covered the full amount, so nothing is left to pay."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
