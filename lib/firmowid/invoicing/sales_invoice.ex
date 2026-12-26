@@ -610,6 +610,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Przelewy24 or PayPal: the invoice names it (PlatnoscInna) instead of a payment method.
       argument :payment_description, :string, public?: false
 
+      change Changes.LockIssuance
       change Changes.ApplyInvoiceInput
       change set_attribute(:external_id, arg(:external_id)), where: present(:external_id)
 
@@ -638,6 +639,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       validate Validations.CheckInvoiceNumberFree
+      # Again under the lock, for a number another issuance took in the meantime.
+      validate Validations.CheckInvoiceNumberFree, before_action?: true
 
       validate Validations.CompleteInvoice
       validate Validations.ValidatePositiveItemQuantities
@@ -705,6 +708,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         default: false,
         description: "Repeat a corrected invoice's buyer VAT number that breaks its country's format."
 
+      change Changes.LockIssuance
       change Changes.ApplyInvoiceInput
       change set_new_attribute(:issue_date, &LocalDate.today/0)
 
@@ -763,6 +767,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate Validations.CheckInvoiceNumberFree do
         where argument_equals(:preview?, false)
       end
+
+      # Again under the lock, for a number another issuance took in the meantime.
+      validate Validations.CheckInvoiceNumberFree, before_action?: true
 
       validate string_length(:correction_reason, max: 256),
         message: gettext_noop("The correction reason can be at most 256 characters")
@@ -903,6 +910,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description @outside_ksef_description
       end
 
+      # Before the invoice's row is locked, see its moduledoc.
+      change Changes.LockIssuance
       change get_and_lock_for_update()
 
       change Changes.VerifyInvoiceReview do
@@ -929,6 +938,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       end
 
       validate Validations.CheckInvoiceNumberFree
+      # Again under the lock, for a number another issuance took in the meantime.
+      validate Validations.CheckInvoiceNumberFree, before_action?: true
 
       validate {Validations.CheckIfLocked, []}, always_atomic?: true
       validate Validations.CompleteInvoice
