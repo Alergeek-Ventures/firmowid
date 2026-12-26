@@ -47,8 +47,10 @@ const offsetIn = (node, box) => {
 // empty card. It is only looked at: no ids, hooks or events.
 const ghostOf = (card) => {
   const ghost = card.cloneNode(true);
-  ghost.removeAttribute("id");
-  ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  [ghost, ...ghost.querySelectorAll("[id], [phx-hook]")].forEach((node) => {
+    node.removeAttribute("id");
+    node.removeAttribute("phx-hook");
+  });
   ghost.querySelectorAll("[data-motion-anchor]").forEach((node) => (node.style.visibility = "hidden"));
   ghost.setAttribute("aria-hidden", "true");
   ghost.inert = true;
