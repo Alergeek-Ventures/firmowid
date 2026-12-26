@@ -116,6 +116,72 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert linked_transaction_ids(invoice, scope) == [payment.id]
   end
 
+  test "automatic matching leaves a transfer to another supplier's account for a person" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+    jan = "1234563218"
+    ewa = "5260250274"
+
+    # Both suppliers number from 1 every month and send the same amount. Each case gives the
+    # transfer's account on such an earlier invoice, or on none.
+    cases = [
+      another: %{seller_nip: ewa},
+      same: %{seller_nip: "PL" <> jan},
+      factor: %{seller_nip: ewa, account_is_factors: true},
+      unknown: nil
+    ]
+
+    [another | others] =
+      for {{_case, earlier}, index} <- Enum.with_index(cases, 1) do
+        account = "6110901014000007121981287#{index}"
+        amount = Money.new!("PLN", -1000 * index)
+        number = "0#{index}/01/2026"
+
+        if earlier do
+          uploaded_cost_invoice!(
+            admin,
+            Map.merge(earlier, %{account_number: account, skip_invoicing: true})
+          )
+        end
+
+        invoice =
+          uploaded_cost_invoice!(admin, %{
+            seller: "Acme Studio Jan",
+            seller_display_name: "Acme Studio Jan",
+            seller_nip: jan,
+            account_number: "50102013300000210201234567",
+            invoice_identifier: number,
+            amount: amount
+          })
+
+        payment =
+          uploaded_invoice_payment!(admin, bank_account, %{
+            creditor_name: "Acme Studio Ewa",
+            creditor_account: "PL" <> account,
+            amount: amount,
+            booking_date: ~D[2026-01-24],
+            value_date: ~D[2026-01-24],
+            remittance_information_unstructured: number
+          })
+
+        {invoice, payment}
+      end
+
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+
+    for {invoice, payment} <- others,
+        do: assert(linked_transaction_ids(invoice, scope) == [payment.id])
+
+    {invoice, payment} = another
+    assert linked_transaction_ids(invoice, scope) == []
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+    assert [{proposed, transaction, _}] = InvoiceMatching.recommendations(pending, scope, 0.9989)
+    assert {proposed.id, transaction.id} == {invoice.id, payment.id}
+  end
+
   test "suggests transfers from 30 days before the issue date to 60 days after the due date" do
     admin = admin_fixture()
     scope = scope_for(admin)
@@ -141,18 +207,24 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert suggested_ids.(%{invoice | due_date: nil}) == []
   end
 
-  defp uploaded_cost_invoice!(admin) do
-    Ash.Seed.seed!(CostInvoice, %{
-      seller: "Supplier Sp. z o.o.",
-      seller_display_name: "Supplier Sp. z o.o.",
-      invoice_identifier: "CI/UPLOAD/#{System.unique_integer([:positive])}",
-      sale_date: ~D[2026-01-10],
-      issue_date: ~D[2026-01-10],
-      due_date: ~D[2026-01-24],
-      amount: Money.new!("PLN", Decimal.new("-100.00")),
-      skip_invoicing: false,
-      organization_id: admin.member.organization_id
-    })
+  defp uploaded_cost_invoice!(admin, attrs \\ %{}) do
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(
+        %{
+          seller: "Supplier Sp. z o.o.",
+          seller_display_name: "Supplier Sp. z o.o.",
+          invoice_identifier: "CI/UPLOAD/#{System.unique_integer([:positive])}",
+          sale_date: ~D[2026-01-10],
+          issue_date: ~D[2026-01-10],
+          due_date: ~D[2026-01-24],
+          amount: Money.new!("PLN", Decimal.new("-100.00")),
+          skip_invoicing: false,
+          organization_id: admin.member.organization_id
+        },
+        attrs
+      )
+    )
   end
 
   defp uploaded_invoice_payment!(admin, bank_account, attrs) do

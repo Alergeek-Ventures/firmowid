@@ -302,10 +302,16 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp match_invoices(invoices, transactions, connect, scope) do
     # Read after the pending records, so an undo that freed one of them is already among these.
     refusals = Matching.Refusals.load(invoices, scope)
+    other_sellers = Matching.OtherSellers.load(invoices, scope)
+
+    left_for_person? = fn invoice, transaction ->
+      Matching.Refusals.refused?(refusals, invoice, transaction) or
+        Matching.OtherSellers.paid?(other_sellers, invoice, transaction)
+    end
 
     _index =
       Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
-        match_invoice(invoice, index, refusals, connect, scope)
+        match_invoice(invoice, index, left_for_person?, connect, scope)
       end)
 
     :ok
@@ -313,8 +319,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # Connects the invoice to the best of the candidates that are certain and claims that
   # transaction; without one the index stays as it was.
-  defp match_invoice(invoice, index, refusals, connect, scope) do
-    case certain_transaction(invoice, index, refusals) do
+  defp match_invoice(invoice, index, left_for_person?, connect, scope) do
+    case certain_transaction(invoice, index, left_for_person?) do
       {transaction, prediction_score} ->
         connect.(invoice, [transaction.id], prediction_score, scope)
 
@@ -349,12 +355,12 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # The first of equally scored candidates wins, exactly like the stable sort
   # above, so the mass passes need no sort of their own.
-  defp certain_transaction(invoice, source, refusals) do
+  defp certain_transaction(invoice, source, left_for_person?) do
     invoice
     |> scored_transactions(source)
     |> Enum.filter(fn {transaction, prediction_score} ->
       Matching.Certainty.certain?(invoice, transaction, prediction_score) and
-        not Matching.Refusals.refused?(refusals, invoice, transaction)
+        not left_for_person?.(invoice, transaction)
     end)
     |> Enum.max_by(fn {_transaction, prediction_score} -> prediction_score end, fn -> nil end)
   end
