@@ -1,6 +1,6 @@
 ---
 name: ksef
-description: "Połączenie z KSeF, token, certyfikat, Profil Zaufany, status wysyłki faktury, numer KSeF, odrzucenie, tryb offline24, kody QR, pobieranie faktur z KSeF, pominięte faktury, powiadomienia o fakturach kosztowych i UPO."
+description: "Połączenie z KSeF, token, certyfikat, Profil Zaufany, status wysyłki faktury, numer KSeF, odrzucenie, tryb offline24, awaria KSeF i termin dosłania faktury, kody QR, pobieranie faktur z KSeF, pominięte faktury, powiadomienia o fakturach kosztowych i UPO."
 sources:
   - lib/firmowid/ksef/ksef.ex
   - lib/firmowid/ksef/credential.ex
@@ -11,6 +11,7 @@ sources:
   - lib/firmowid/ksef/workers/submission_worker.ex
   - lib/firmowid/ksef/workers/fetch_worker.ex
   - lib/firmowid/ksef/actions/connection_status.ex
+  - lib/firmowid/ksef/actions/outage_status.ex
   - lib/firmowid/invoicing/actions/wait_for_ksef_submissions.ex
   - lib/firmowid/invoicing/sales_invoice_ksef_submission.ex
   - lib/firmowid/invoicing/skipped_ksef_sales_invoice.ex
@@ -113,12 +114,11 @@ Co znaczą kody:
 
 ## Jak odpowiadać
 
-- Pytanie o aktualność danych z KSeF: wywołaj narzędzie `get_ksef_connection_status` i oprzyj odpowiedź na polu `status`, polu `auth_method` i polu `expires_on`. Narzędzie działa bezpośrednio i w skrypcie `run_script`.
-- Gdy organizacja nie ma zapisanych danych logowania, wynik narzędzia `get_ksef_connection_status` nie zawiera pól `auth_method` i `expires_on`.
+- Pytanie o aktualność danych z KSeF: wywołaj narzędzie `get_ksef_connection_status` i oprzyj odpowiedź na polu `status`, polu `auth_method` i polu `expires_on`. Bez zapisanych danych logowania wynik nie zawiera tych dwóch ostatnich. Narzędzie działa bezpośrednio i w skrypcie `run_script`.
 - Pole `data_freshness` narzędzia `get_ksef_connection_status` ma zawsze wartość `unknown`, więc nie dowodzi świeżości pobranych faktur. Kiedy ostatnio pobrano faktury kosztowe, mówi księgowości i administratorowi pole `ksef` narzędzia `get_company_brief`.
 - Pytanie o świeżo wystawioną fakturę: wywołaj narzędzie bezpośrednie `wait_for_ksef_submissions` z identyfikatorami faktur, a odpowiedź oprzyj na polach `status`, `ksef_number` i `error`.
 - Narzędzie `wait_for_ksef_submissions` czeka co najwyżej trzy minuty, a status `submitting` po tym czasie nie jest błędem.
-- Narzędzia `wait_for_ksef_submissions` nie wywołuj wewnątrz skryptu, bo jest to narzędzie bezpośrednie dostępne tylko poza skryptem.
+- Narzędzia `wait_for_ksef_submissions` nie wywołuj wewnątrz skryptu.
 - Pytanie o powód odrzucenia albo historię wysyłki: w skrypcie `run_script` użyj operacji `list_sales_invoice_ksef_submissions` z identyfikatorem faktury w `ids`. Podaj powód z ostatniej próby w `ksef_submissions`, wyjaśnij go według kodu z części „Powody odrzucenia faktury” i powiedz, co zrobić. Gdy ostatnia próba ma `will_retry` prawdziwe, aplikacja ponowi wysyłkę sama, więc powiedz to zamiast zachęcać do ręcznej ponownej wysyłki.
 - Odrzucona faktura online jest szkicem bez numeru. Gdy użytkownik podaje jej dawny numer, wywołaj tę operację bez `ids`, z `all: true`, i znajdź w skrypcie próbę z tym numerem w polu `invoice_number`.
 - Pytanie o odrzuconą korektę: gdy aplikacja ją usunęła, jej próby są przy fakturze korygowanej, w polu `deleted_correction_ksef_submissions`. Korekta offline24 zostaje, więc jej próby są przy niej samej: podaj w `ids` identyfikator korekty, a nie faktury korygowanej.
@@ -137,7 +137,7 @@ Co znaczą kody:
 - Operacja `get_ksef_offline_certificate` wymaga roli administratora organizacji, a pusty wynik oznacza, że aplikacja nigdy nie zamawiała certyfikatu Offline.
 - Tryb offline24 działa tylko wtedy, gdy pole `enabled` ma wartość prawdziwą, a data `expires_on` nie jest wcześniejsza niż dziś.
 - Ustawione pole `requested_at` oznacza wystawianie albo odnawianie certyfikatu Offline w tle.
-- Pytanie o termin dosłania faktury offline: termin to dzień po dacie wystawienia przesunięty na następny dzień roboczy.
+- Pytanie o awarię KSeF albo termin dosłania faktury: wywołaj narzędzie `get_ksef_outage_status` z datą wystawienia w `issue_date` i podaj dzień z `last_day_to_send`, a gdy jest `other_case`, oba dni z warunkiem. `no_outage_now` nie dowodzi, że KSeF działa.
 - Pytanie o kody QR faktury offline: kod nabywcy niesie skrót zamrożonego dokumentu, a kod wystawcy niesie podpis certyfikatem Offline.
 - Pytanie o powiadomienia o fakturach kosztowych: w skrypcie `run_script` użyj operacji `list_ksef_invoice_digests` i sprawdź pola `delivered_at` oraz `invoice_count`.
 - Pole `delivered_at` puste oznacza powiadomienie zapisane, ale niewysłane, a nie błąd pobierania faktur. Bez tej funkcji w planie nie obiecuj wysyłki.
@@ -156,8 +156,7 @@ Co znaczą kody:
 - Podłączyć KSeF Profilem Zaufanym: wejdź na `/ustawienia/ksef`, kliknij „Pobierz wniosek”, podpisz go Profilem Zaufanym albo podpisem kwalifikowanym, wgraj podpisany plik i kliknij „Wyślij plik” jako administrator.
 - Podłączyć KSeF certyfikatem: wejdź na `/ustawienia/ksef`, wgraj certyfikat i klucz prywatny wraz z hasłem klucza i kliknij „Wyślij certyfikat” jako administrator.
 - Rozłączyć KSeF: wejdź na `/ustawienia/ksef`, kliknij „Rozłącz”, a potem w oknie „Potwierdź rozłączenie” kliknij ponownie „Rozłącz” jako administrator.
-- Włączyć tryb offline24: wejdź na `/ustawienia/ksef` i kliknij „Włącz” przy „Trybie offline24” jako administrator połączony certyfikatem.
-- Wyłączyć tryb offline24: wejdź na `/ustawienia/ksef` i kliknij „Wyłącz” przy „Trybie offline24” jako administrator.
+- Włączyć tryb offline24: wejdź na `/ustawienia/ksef` i kliknij „Włącz” przy „Trybie offline24” jako administrator połączony certyfikatem. Wyłączysz go przyciskiem „Wyłącz”.
 - Pobrać faktury ręcznie: wejdź na `/ustawienia/ksef` i kliknij „Pobierz faktury z KSeF” jako administrator.
 - Wysłać fakturę offline ponownie: otwórz stronę podsumowania faktury i kliknij „Wyślij ponownie do KSeF” (po niepowodzeniu wysyłki).
 - Poprawić odrzuconą fakturę online: otwórz stronę podsumowania i kliknij „Popraw i wystaw ponownie” (gdy faktura wróciła do szkicu bez numeru).

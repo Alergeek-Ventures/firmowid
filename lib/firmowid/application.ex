@@ -52,6 +52,7 @@ defmodule Firmowid.Application do
         Firmowid.Core.Services.RegisterRateLimiter,
         {Firmowid.Core.Services.SignInCodeRateLimiter, clean_period: to_timeout(minute: 10)},
         {Firmowid.Core.Services.CompanyLookupRateLimiter, clean_period: to_timeout(minute: 10)},
+        {FirmowidMcp.Guest.Limiter, clean_period: to_timeout(minute: 10)},
         Gusex.SessionCache,
         Firmowid.Vault,
         {Oban, Application.fetch_env!(:firmowid, Oban)},

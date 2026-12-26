@@ -72,6 +72,7 @@ config :firmowid, :krs_api_request_options, plug: {Req.Test, :krs_api}
 
 # Tests never reach the real KSeF API; a test that submits stubs `:ksef_api`.
 config :firmowid, :ksef, request_options: [plug: {Req.Test, :ksef_api}]
+config :firmowid, :ksef_announcements_request_options, plug: {Req.Test, :ksef_announcements}
 config :firmowid, :nbp_api_request_options, plug: Firmowid.Test.Support.NbpApiStub
 config :firmowid, :nip_api_request_options, plug: {Req.Test, :nip_api}
 config :firmowid, :openai_api_key, "test-openai-api-key"

@@ -383,7 +383,7 @@ defmodule Firmowid.Sentry do
   defp safe_value(value) when is_binary(value) or is_number(value) or is_atom(value), do: value
   defp safe_value(_value), do: nil
 
-  defp scrub_user(user) when is_map(user), do: scalar_map(user, [:id, :ip_address])
+  defp scrub_user(user) when is_map(user), do: scalar_map(user, [:id])
   defp scrub_user(_user), do: nil
 
   defp scrub_request(%SentrySDK.Interfaces.Request{} = request) do
@@ -433,7 +433,8 @@ defmodule Firmowid.Sentry do
   defp safe_headers(headers) when is_list(headers), do: headers |> Map.new() |> safe_headers()
   defp safe_headers(_headers), do: %{}
 
-  defp scrub_env(env) when is_map(env), do: Map.take(env, ~w(REMOTE_ADDR REMOTE_PORT SERVER_NAME SERVER_PORT REQUEST_ID))
+  # Without REMOTE_ADDR and REMOTE_PORT, which name the visitor.
+  defp scrub_env(env) when is_map(env), do: Map.take(env, ~w(SERVER_NAME SERVER_PORT REQUEST_ID))
 
   defp scrub_env(_env), do: %{}
 

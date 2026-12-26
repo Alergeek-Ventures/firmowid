@@ -1,6 +1,6 @@
 ---
 title: "Program do faktur z KSeF z publicznym API"
-description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 63 operacje, OpenAPI, każdy plan."
+description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 64 operacje, OpenAPI, każdy plan."
 published: 2026-12-01
 updated: 2026-12-26
 landing:
@@ -96,15 +96,15 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, dodawaniem pliku z rozmowy i zgłaszaniem problemu, oraz wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
 
-| Obszar                     | Przykładowe operacje                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, stan połączenia z KSeF |
-| Pro formy                  | lista, szczegóły, wystawienie od razu bez potwierdzania, szkic faktury z pro formy   |
-| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego                                       |
-| Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie            |
-| Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                       |
-| Zespół                     | wnioski urlopowe, wynagrodzenia połączone z przelewami                               |
-| Analiza                    | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków                   |
+| Obszar                     | Przykładowe operacje                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, stan połączenia z KSeF, ogłoszenia o awariach KSeF |
+| Pro formy                  | lista, szczegóły, wystawienie od razu bez potwierdzania, szkic faktury z pro formy                               |
+| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego                                                                   |
+| Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie                                        |
+| Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                                                   |
+| Zespół                     | wnioski urlopowe, wynagrodzenia połączone z przelewami                                                           |
+| Analiza                    | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków                                               |
 
 Dzięki temu jednym kluczem pobierzesz na przykład godziny z projektu i faktury tego samego klienta, żeby policzyć, ile z projektu zostaje.
 
@@ -159,7 +159,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Logowanie            | klucz w nagłówku `Authorization: Bearer`               |
 | Rodzaje kluczy       | osobisty i firmowy                                     |
 | Ważność klucza       | 30 dni, 90 dni, rok, własna data albo bezterminowo     |
-| Operacje             | 63                                                     |
+| Operacje             | 64                                                     |
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
 | Nabywca              | firma albo osoba prywatna                              |
 | Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |

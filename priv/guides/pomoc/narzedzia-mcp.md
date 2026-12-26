@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "67 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "68 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 67 narzędzi: 35 czyta dane, 32 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 68 narzędzi: 36 czyta dane, 32 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -130,11 +130,12 @@ Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekuj�
 
 Gdy Firmowid nie ma najnowszych przelewów, bo żaden bank nie jest podłączony, zgoda w banku wygasła albo ostatnie pobranie było ponad 3 dni temu, odpowiedź o przelewach i zaległych fakturach mówi o tym jednym zdaniem z linkiem do ustawień. Dzięki temu AI nie uzna opłaconej faktury za zaległą.
 
-## KSeF i Analiza (5)
+## KSeF i Analiza (6)
 
 | Narzędzie                         | Typ    | Co robi                                                                                                                                                                                            | Rola         |
 | --------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | `get_ksef_connection_status`      | odczyt | podaje stan połączenia firmy z KSeF: rozłączone, w trakcie łączenia, połączone, wygasłe, oraz metodę: token, certyfikat, certyfikat wygenerowany przez Firmowid; nigdy nie zwraca danych logowania | fakturowanie |
+| `get_ksef_outage_status`          | odczyt | podaje, czy Ministerstwo Finansów ogłosiło awarię albo przerwę w KSeF, i ostatni dzień na wysłanie faktury z podanej daty; brak ogłoszenia nie dowodzi, że KSeF działa                             | pracownik    |
 | `list_analysis_entries`           | odczyt | zwraca wpisy, z których liczona jest Analiza, za pełne miesiące, najwyżej 12: kontrahent, kwota w PLN, kategoria i przypisania                                                                     | fakturowanie |
 | `list_analysis_tags`              | odczyt | pokazuje projekty i własne kategorie dostępne do przypisań                                                                                                                                         | pracownik    |
 | `set_analysis_entry_category`     | zapis  | przypisuje wpis do jednej z kategorii: Firma, Podatki albo pominięte w Analizie; zastępuje wcześniejsze przypisania                                                                                | księgowość   |
@@ -171,12 +172,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`) oraz zgłoszenie problemu (`send_feedback`)                                                  |
-| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                      |
-| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, przywracanie przelewów, przypisania w Analizie |
-| admin        | dodatkowo cztery narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                          |
+| Rola         | Zakres                                                                                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`) oraz zgłoszenie problemu (`send_feedback`) |
+| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                            |
+| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, przywracanie przelewów, przypisania w Analizie       |
+| admin        | dodatkowo cztery narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                                |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 

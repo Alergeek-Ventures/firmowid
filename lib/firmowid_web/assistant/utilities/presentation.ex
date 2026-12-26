@@ -1030,6 +1030,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     do: gettext("Unlink payments from an expected transaction")
 
   defp tool_label("get_ksef_connection_status"), do: gettext("Check the KSeF connection")
+  defp tool_label("get_ksef_outage_status"), do: gettext("Check for a KSeF outage")
   defp tool_label("get_next_sales_invoice_number"), do: gettext("Find the next invoice number")
   defp tool_label("wait_for_ksef_submissions"), do: gettext("Wait for KSeF")
 
