@@ -6,12 +6,16 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Core
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias Firmowid.Taxes
   alias Firmowid.Timetracker
+  alias FirmowidWeb.Inbox.Utilities.Decisions
 
   test "an admin without KSeF lands on the inbox, which leads to the KSeF settings", %{conn: conn} do
     admin = admin_fixture()
@@ -258,6 +262,159 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     assert %{is_fulfilled: true} =
              Ash.load!(expected, :is_fulfilled, scope: %Scope{actor: admin, tenant: organization_id})
+  end
+
+  test "last year's taxes are kept for this year from the row, unless saved meanwhile", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = tax_scope(admin, :sole_proprietorship)
+    year = LocalDate.today().year
+    item_id = "tax-profile-#{year}-missing"
+
+    Taxes.create_tax_year!(
+      %{
+        year: year - 1,
+        vat_period: :quarterly,
+        accident_insurance_rate: "0.93",
+        partners: [owner(admin, :full)]
+      },
+      scope: scope
+    )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    assert has_element?(view, "#item-#{item_id} button", "#{year - 1}")
+
+    render_click(view, "decide_item", %{"id" => item_id, "decision" => "repeat_tax_year"})
+    refute has_element?(view, "#item-#{item_id}")
+
+    saved = Taxes.get_tax_year!(year, scope: scope, load: [:partners])
+    assert saved.vat_period == :quarterly
+    assert Decimal.equal?(saved.accident_insurance_rate, "0.93")
+
+    assert [%{income_tax: :lump_sum, social_insurance: :full, voluntary_sickness: true} = partner] =
+             saved.partners
+
+    assert partner.member_id == admin.member.id
+    assert Decimal.equal?(partner.lump_sum_rate, "8.5")
+
+    # A click on a page that still shows the item leaves what was saved in the card since.
+    Taxes.update_tax_year!(
+      saved,
+      %{vat_period: :monthly, partners: [owner(admin, :full)]},
+      scope: scope
+    )
+
+    assert {:settled, _message} =
+             Decisions.take(%{action: :repeat_tax_year, record_id: "#{year - 1}"}, scope)
+
+    assert Taxes.get_tax_year!(year, scope: scope).vat_period == :monthly
+  end
+
+  test "taxes that may not hold for this year lead to the card only", %{conn: conn} do
+    admin = admin_fixture()
+    scope = tax_scope(admin, :sole_proprietorship)
+    year = LocalDate.today().year
+
+    tax_year =
+      Taxes.create_tax_year!(
+        %{year: year - 1, vat_period: :monthly, partners: [owner(admin, :preferential)]},
+        scope: scope
+      )
+
+    keep_button? = fn ->
+      {:ok, view, _html} = conn |> recycle() |> log_in_user(admin) |> live(~p"/skrzynka")
+      assert has_element?(view, "#item-tax-profile-#{year}-missing")
+      has_element?(view, "#item-tax-profile-#{year}-missing-repeat_tax_year")
+    end
+
+    # The relief may have ended.
+    refute keep_button?.()
+
+    assert {:error, :not_repeatable} =
+             Decisions.take(%{action: :repeat_tax_year, record_id: "#{year - 1}"}, scope)
+
+    Taxes.update_tax_year!(
+      tax_year,
+      %{vat_period: :monthly, partners: [owner(admin, :full)]},
+      scope: scope
+    )
+
+    assert keep_button?.()
+
+    # A transfer that came since says that VAT is settled quarterly.
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture_for_organization!(scope.tenant).id,
+        organization_id: scope.tenant,
+        amount: Money.new!(:PLN, "-1230.00"),
+        creditor_name: "Urząd Skarbowy",
+        creditor_account: "PL05101000712221234567890000",
+        remittance_information_unstructured: "/OKR/#{rem(year, 100)}K01/SFP/VAT/",
+        booking_date: LocalDate.today(),
+        value_date: LocalDate.today(),
+        inserted_at: DateTime.shift(DateTime.utc_now(), minute: 1)
+      })
+
+    refute keep_button?.()
+
+    Ash.Seed.update!(transfer, %{
+      remittance_information_unstructured: "/OKR/#{rem(year, 100)}M01/SFP/VAT/"
+    })
+
+    assert keep_button?.()
+
+    # The company has changed its legal form.
+    tax_scope(admin, :limited_company)
+    refute keep_button?.()
+
+    assert {:error, :not_repeatable} =
+             Decisions.take(%{action: :repeat_tax_year, record_id: "#{year - 1}"}, scope)
+
+    assert Taxes.get_tax_year!(year, scope: scope, not_found_error?: false) == nil
+  end
+
+  test "a limited company keeps its CIT settings for this year", %{conn: conn} do
+    admin = admin_fixture()
+    scope = tax_scope(admin, :limited_company)
+    year = LocalDate.today().year
+
+    Taxes.create_tax_year!(
+      %{year: year - 1, vat_period: :monthly, cit_rate: :reduced, cit_advances: :quarterly},
+      scope: scope
+    )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+
+    render_click(view, "decide_item", %{
+      "id" => "tax-profile-#{year}-missing",
+      "decision" => "repeat_tax_year"
+    })
+
+    assert %{vat_period: :monthly, cit_rate: :reduced, cit_advances: :quarterly, partners: []} =
+             Taxes.get_tax_year!(year, scope: scope, load: [:partners])
+  end
+
+  defp tax_scope(admin, legal_form) do
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Core.update_organization!(%{legal_form: legal_form, is_vat_payer: true}, scope: scope)
+
+    scope
+  end
+
+  defp owner(admin, social_insurance) do
+    %{
+      member_id: admin.member.id,
+      profit_share: 100,
+      income_tax: :lump_sum,
+      lump_sum_rate: "8.5",
+      pit_advances: :monthly,
+      social_insurance: social_insurance,
+      voluntary_sickness: true
+    }
   end
 
   defp transactions_of(invoice, scope) do

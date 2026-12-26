@@ -4174,6 +4174,7 @@ msgctxt "bank account"
 msgid "Change"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format
@@ -4303,6 +4304,7 @@ msgid "Changes only on this invoice"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_page.ex
+#: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/settings/components/invoice_numbering.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #: lib/firmowid_web/settings/components/tax_section.ex
@@ -12213,6 +12215,11 @@ msgstr[1] ""
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF: sending invoices and downloading purchases"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Keep as in %{year}"
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex

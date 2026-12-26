@@ -130,10 +130,10 @@ defmodule Firmowid.Seeds.Helpers do
   # Tax seed helpers — Ash.Seed (bypasses actions, goes to data layer)
   # ---------------------------------------------------------------------------
 
-  # Creates the organization's tax year for the current calendar year together
-  # with its partners, unless the year is already saved (past years keep theirs).
+  # Creates the organization's tax year for the current calendar year (or the `:year` given)
+  # together with its partners, unless the year is already saved (past years keep theirs).
   def seed_tax_year!(org_id, attrs, partners \\ []) do
-    year = today().year
+    year = Map.get(attrs, :year, today().year)
     query = Ash.Query.filter(TaxYear, year == ^year)
 
     case Ash.read_one!(query, tenant: org_id, actor: @seed_actor, authorize?: false) do
