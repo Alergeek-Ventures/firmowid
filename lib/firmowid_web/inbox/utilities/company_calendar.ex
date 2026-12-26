@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyCalendar do
 
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.LocalDate
   alias Firmowid.Taxes.Forecast.Period
   alias Firmowid.Timetracker
@@ -144,14 +145,16 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyCalendar do
     end
   end
 
-  # The payments of taxes and ZUS on the day each is due, paid ones as well. Until its period ends,
-  # the amount includes what the rest of the period typically brings, so it is only approximate.
+  # The payments of taxes and ZUS on the day each is due, paid ones as well, without those a person
+  # set to zero. Until its period ends, the amount includes what the rest of the period typically
+  # brings, so it is only approximate, unless a person gave it.
   # The periods follow Polish days, wherever the member is.
   defp taxes(scope, from, to) do
     today = LocalDate.today()
 
     %{forecast: true, date_from: from, date_to: to}
     |> Finances.list_expected_transactions!(scope: scope, load: [:transactions])
+    |> Enum.reject(&ExpectedTransaction.nothing_to_pay?/1)
     |> Enum.map(fn payment ->
       # The key starts with what is paid and for when, as in `vat:2026-11`.
       [kind, period | _owner] = String.split(payment.forecast_key, ":")
@@ -159,7 +162,8 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyCalendar do
       name = String.upcase(kind)
 
       {short_amount, amount} =
-        if Date.before?(period_end(period), today) do
+        if ExpectedTransaction.amount_entered_by_hand?(payment) or
+             Date.before?(period_end(period), today) do
           {whole_money(payment.amount), Format.money(payment.amount)}
         else
           amount = whole_money(payment.amount)

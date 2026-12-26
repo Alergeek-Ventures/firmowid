@@ -15,6 +15,9 @@ defmodule Firmowid.Taxes.Forecast.Expectations do
     * An unfulfilled expectation of the last year, the current one or the one the horizon reaches whose forecast has no amount any
       more, or is gone because the settings changed, is removed.
     * A fulfilled expectation is never touched.
+    * One a person edited is never touched either, and stands in for its payment: the forecast adds no
+      second one for the same kind and period, also when it starts or stops to tell the owners apart
+      (`zus:2026-11` and `zus:2026-11:<member id>`).
   """
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Taxes.Forecast.Period
@@ -52,22 +55,26 @@ defmodule Firmowid.Taxes.Forecast.Expectations do
     payable_keys = MapSet.new(payable, &key/1)
     horizon = Period.horizon(today)
     years = Enum.uniq([today.year - 1, today.year, horizon.year])
+    {edited, kept} = Enum.split_with(existing, & &1.edited_at)
+    open = Enum.reject(kept, & &1.is_fulfilled)
+    open_by_key = Map.new(open, &{&1.forecast_key, &1})
 
     creates =
       for forecast <- payable,
           not is_map_key(by_key, key(forecast)),
+          not Enum.any?(edited, &same_payment?(&1.forecast_key, key(forecast))),
           not Date.after?(forecast.period_start, horizon),
           not Date.before?(forecast.due_date, today),
           do: {:create, attributes(forecast)}
 
     updates =
       for forecast <- payable,
-          %{is_fulfilled: false} = record <- [by_key[key(forecast)]],
+          %{} = record <- [open_by_key[key(forecast)]],
           changes = changes(record, attributes(forecast)),
           do: {:update, record, changes}
 
     destroys =
-      for %{is_fulfilled: false} = record <- existing,
+      for record <- open,
           year_of(record.forecast_key) in years,
           not MapSet.member?(payable_keys, record.forecast_key),
           do: {:destroy, record}
@@ -80,6 +87,9 @@ defmodule Firmowid.Taxes.Forecast.Expectations do
   def key(%{kind: kind, period: period, member_id: nil}), do: "#{kind}:#{period}"
 
   def key(%{kind: kind, period: period, member_id: member_id}), do: "#{kind}:#{period}:#{member_id}"
+
+  # The same kind and period, where at most one of the two names the owner.
+  defp same_payment?(one, other), do: String.starts_with?(one, other <> ":") or String.starts_with?(other, one <> ":")
 
   defp attributes(forecast) do
     %{

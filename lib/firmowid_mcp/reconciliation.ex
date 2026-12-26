@@ -22,7 +22,9 @@ defmodule FirmowidMcp.Reconciliation do
     one transaction may pay several invoices. Expected transactions stand in for money the company expects, as listed
     by list_expected_transactions with fulfilled: false; when the money arrives, often in a payment gateway's payout
     for many orders minus its fee, connect that transaction to each expected transaction it covers with
-    connect_expected_transaction_transactions instead of skipping it. Disconnect tools remove only a wrong connection,
+    connect_expected_transaction_transactions instead of skipping it. When the user gives the amount or date their
+    accountant sent for a tax or ZUS, save it with update_expected_transaction; the forecast then leaves it alone, and
+    restore_expected_transaction undoes the edit. Disconnect tools remove only a wrong connection,
     never the documents or transactions. Connecting invoices requires an accountant or administrator; salary suggestions
     and assignments require an administrator.
     A cost paid in cash, by card or from an account not connected to Firmowid never gets a transfer and stays overdue.

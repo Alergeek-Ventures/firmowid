@@ -105,7 +105,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
               copy_sales_invoice_to_draft create_invoice_draft_from_pro_forma
               create_expected_transaction update_expected_transaction
-              delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
+              restore_expected_transaction delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
               create_sales_invoice_payment_reminder
               sync_bank_account_now add_cost_invoice_from_attachment read_cost_invoice_file_again
@@ -270,14 +270,24 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview("update_expected_transaction", %{"id" => id, "input" => input}, scope) when is_map(input) do
-    with {:ok, expected} <- result(Finances.get_expected_transaction(id, scope: scope)) do
+    with {:ok, expected} <-
+           result(Finances.get_expected_transaction(id, scope: scope, load: [:is_automatic])) do
       changeset =
         Finances.changeset_to_update_manual_expected_transaction(expected, input, scope: scope)
 
       case planned(changeset, [{:expected, id}], expected_changes(expected, changeset)) do
-        {:ok, references, []} -> unchanged(references)
+        {:ok, references, []} -> confirmed(expected, changeset, references)
         plan -> plan
       end
+    end
+  end
+
+  defp preview("restore_expected_transaction", %{"id" => id}, scope) do
+    with {:ok, expected} <- result(Finances.get_expected_transaction(id, scope: scope)) do
+      changeset =
+        Finances.changeset_to_restore_automatic_expected_transaction(expected, scope: scope)
+
+      planned(changeset, [{:expected, id}], expected_changes(expected, changeset))
     end
   end
 
@@ -1679,6 +1689,24 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp third_party_value(:is_default, default?), do: flag(default?)
   defp third_party_value(_field, value), do: value
+
+  # The values Firmowid had calculated, given by a person: saving them keeps the forecast off the payment.
+  defp confirmed(%{is_automatic: true, edited_at: nil} = expected, changeset, references) do
+    given =
+      Enum.filter(
+        [
+          Ash.Changeset.get_argument(changeset, :date) &&
+            change(gettext("Date"), nil, date(expected.date)),
+          Ash.Changeset.get_argument(changeset, :amount) &&
+            change(gettext("Amount"), nil, to_string(expected.amount))
+        ],
+        & &1
+      )
+
+    if given == [], do: unchanged(references), else: {:ok, references, given}
+  end
+
+  defp confirmed(_expected, _changeset, references), do: unchanged(references)
 
   defp expected_changes(saved, changeset) do
     [

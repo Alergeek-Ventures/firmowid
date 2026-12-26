@@ -30,13 +30,13 @@ Ekran ma nagłówek „Połączyć Claude z Firmowidem?” albo z nazwą innego 
 
 Pod spodem jest lista tego, co program dostanie:
 
-| Napis na ekranie zgody                                                                                                     | Rodzaj dostępu         |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy, urlopy i miejsca pracy zespołu”                         | odczyt                 |
-| „Zapisuje czas pracy, urlopy i miejsce pracy, dodaje notatki i kategorie oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
-| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                                        | zapis                  |
-| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                                            | zapis po potwierdzeniu |
-| „Nie dostaje danych logowania do KSeF ani do banku”                                                                        | brak dostępu           |
+| Napis na ekranie zgody                                                                                                                                     | Rodzaj dostępu         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy, urlopy i miejsca pracy zespołu”                                                         | odczyt                 |
+| „Zapisuje czas pracy, urlopy i miejsce pracy, dodaje notatki i kategorie, poprawia spodziewane płatności oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
+| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                                                                        | zapis                  |
+| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                                                                            | zapis po potwierdzeniu |
+| „Nie dostaje danych logowania do KSeF ani do banku”                                                                                                        | brak dostępu           |
 
 Kliknij **Zezwól**. Przycisk „Odrzuć” przerywa połączenie. Stopka mówi, dokąd wrócisz po decyzji.
 

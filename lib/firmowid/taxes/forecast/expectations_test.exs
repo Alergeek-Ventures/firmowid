@@ -136,6 +136,18 @@ defmodule Firmowid.Taxes.Forecast.ExpectationsTest do
     assert Expectations.plan([forecast(past)], [existing], @today) == []
   end
 
+  test "leaves one a person edited alone, and adds no second payment beside it" do
+    edited = record(forecast_key: "zus:2026-11", edited_at: ~U[2026-11-20 10:00:00Z])
+    owner = forecast(kind: :zus, member_id: @member_id, amount: Decimal.new("900"))
+
+    for forecasts <- [[], [forecast(kind: :zus, amount: Decimal.new("900"))], [owner]] do
+      assert Expectations.plan(forecasts, [edited], @today) == []
+    end
+
+    assert [{:create, _december}] =
+             Expectations.plan([%{owner | period: "2026-12"}], [edited], @today)
+  end
+
   test "leaves a fulfilled expectation untouched, whatever the forecast says" do
     fulfilled = record(is_fulfilled: true)
 

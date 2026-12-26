@@ -23,13 +23,17 @@ defmodule Firmowid.Taxes.TaxYear.Types.PaymentsOfMonth do
                 due_date: [type: :date],
                 expected_amount: [
                   type: :decimal,
-                  description:
-                    "Forecast amount to pay, in PLN; null when a transfer was seen and it is no longer forecast."
+                  description: "Amount to pay, in PLN; null when a transfer was seen and it is no longer forecast."
                 ],
                 amount_from: [
                   type: :atom,
-                  constraints: [one_of: [:documents, :past_payments]],
-                  description: "What the forecast took the amount from; null when it no longer gives this amount."
+                  constraints: [one_of: [:documents, :past_payments, :entered_by_hand]],
+                  description:
+                    "What the forecast took the amount from, or entered_by_hand when a person gave it; null when the forecast no longer gives this amount."
+                ],
+                automatic_amount: [
+                  type: :decimal,
+                  description: "What Firmowid calculated before a person entered the amount, in PLN; null otherwise."
                 ],
                 transfer: [
                   type: :atom,

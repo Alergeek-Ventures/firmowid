@@ -26,7 +26,7 @@ inFakt łączy faktury z księgowością i biurem księgowym, a Firmowid łączy
 | Ewidencja czasu, urlopy | brak w opisie oferty                       | licznik w projektach, wnioski z akceptacją  |
 | Projekty                | integracje Centrium i Mantreo              | wynik projektu z wynagrodzeniami            |
 | Księgowość              | samodzielna albo z biurem księgowym        | nie, biuro z rolą „księgowość” i paczka ZIP |
-| AI w ChatGPT i Claude   | MCP z zapisem od planu Plus, plugin        | oficjalny plugin, MCP z 69 narzędziami      |
+| AI w ChatGPT i Claude   | MCP z zapisem od planu Plus, plugin        | oficjalny plugin, MCP z 71 narzędziami      |
 
 ## Ile kosztuje inFakt, a ile Firmowid?
 

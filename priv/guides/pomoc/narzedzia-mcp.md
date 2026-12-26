@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "69 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "71 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 69 narzędzi: 37 czyta dane, 32 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 71 narzędzi: 37 czyta dane, 34 je zapisują. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -111,7 +111,7 @@ Najważniejsze zasady przy fakturach:
 - Rodzaje faktur dostępne w danych: zwykła i zaliczkowa, krajowa i zagraniczna.
 - Faktura odrzucona przez KSeF wraca do szkicu bez numeru. Odrzucona korekta jest usuwana.
 
-## Bank i wynagrodzenia (11)
+## Bank i wynagrodzenia (13)
 
 | Narzędzie                                      | Typ    | Co robi                                                                                                                                                                     | Rola         |
 | ---------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -120,6 +120,8 @@ Najważniejsze zasady przy fakturach:
 | `update_transaction_internal_note`             | zapis  | podmienia notatkę wewnętrzną przelewu; danych bankowych nie zmienia                                                                                                         | księgowość   |
 | `restore_transaction_for_matching`             | zapis  | przywraca pominięty przelew do oczekujących                                                                                                                                 | księgowość   |
 | `list_expected_transactions`                   | odczyt | pokazuje spodziewane płatności na koncie, np. zapłatę faktury opłaconej przy wystawieniu; wpływy na plus, wydatki na minus; można wybrać tylko te, które czekają na przelew | fakturowanie |
+| `update_expected_transaction`                  | zapis  | zmienia kwotę lub termin spodziewanej płatności, np. na kwotę PIT, VAT albo ZUS od księgowej; Firmowid nie przelicza jej już sam i pamięta swoją poprzednią kwotę           | księgowość   |
+| `restore_expected_transaction`                 | zapis  | cofa taką zmianę: wraca kwota i termin wyliczone przez Firmowid                                                                                                             | księgowość   |
 | `connect_expected_transaction_transactions`    | zapis  | łączy spodziewaną płatność z przelewami, które ją przyniosły; zbiorczą wypłatę bramki płatniczej łączy się z każdą pokrytą pozycją osobno, więc kwoty nie muszą być równe   | księgowość   |
 | `disconnect_expected_transaction_transactions` | zapis  | usuwa błędne powiązanie; przelewy wracają do oczekujących                                                                                                                   | księgowość   |
 | `list_monthly_salaries`                        | odczyt | pokazuje wynagrodzenia miesiąca dla całego zespołu; kwota oczekiwana to stawka razy godziny zaokrąglone w górę                                                              | admin        |
@@ -146,12 +148,12 @@ KSeF łączy administrator w aplikacji. Serwer nie ma narzędzia do łączenia i
 
 ## Podatki (4)
 
-| Narzędzie              | Typ    | Co robi                                                                                                                                                                                  | Rola  |
-| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `list_tax_years`       | odczyt | pokazuje zapisane ustawienia podatkowe na każdy rok: formę prawną, okres rozliczania VAT, stawkę i zaliczki CIT, stawkę składki wypadkowej oraz wspólników z formą opodatkowania i ZUS   | admin |
-| `suggest_tax_settings` | odczyt | proponuje ustawienia roku na podstawie przelewów na mikrorachunek podatkowy, a w jednoosobowej działalności także do ZUS; podaje, z którego roku i ilu przelewów pochodzi propozycja     | admin |
-| `forecast_taxes`       | odczyt | szacuje płatności VAT, CIT, PIT i ZUS w danym roku z zapisanych ustawień, faktur i przelewów, z terminem i wyliczeniem każdej kwoty; to prognoza do planowania pieniędzy, nie deklaracja | admin |
-| `list_tax_payments`    | odczyt | podaje, ile firma ma w danym miesiącu zapłacić do urzędu skarbowego i ZUS i do kiedy, oraz czy przelew już widać w banku i na jaką kwotę; kwoty są szacunkiem                            | admin |
+| Narzędzie              | Typ    | Co robi                                                                                                                                                                                    | Rola  |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| `list_tax_years`       | odczyt | pokazuje zapisane ustawienia podatkowe na każdy rok: formę prawną, okres rozliczania VAT, stawkę i zaliczki CIT, stawkę składki wypadkowej oraz wspólników z formą opodatkowania i ZUS     | admin |
+| `suggest_tax_settings` | odczyt | proponuje ustawienia roku na podstawie przelewów na mikrorachunek podatkowy, a w jednoosobowej działalności także do ZUS; podaje, z którego roku i ilu przelewów pochodzi propozycja       | admin |
+| `forecast_taxes`       | odczyt | szacuje płatności VAT, CIT, PIT i ZUS w danym roku z zapisanych ustawień, faktur i przelewów, z terminem i wyliczeniem każdej kwoty; to prognoza do planowania pieniędzy, nie deklaracja   | admin |
+| `list_tax_payments`    | odczyt | podaje, ile firma ma w danym miesiącu zapłacić do urzędu skarbowego i ZUS i do kiedy, oraz czy przelew już widać w banku i na jaką kwotę; kwoty są szacunkiem, chyba że ktoś wpisał własną | admin |
 
 Ustawienia podatkowe zapisuje administrator w ustawieniach firmy. Przez MCP może je czytać tylko administrator, a propozycje z `suggest_tax_settings` niczego nie zmieniają, dopóki administrator nie zapisze roku.
 
@@ -177,7 +179,7 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`), tytuły przelewów (`prepare_transfers`) oraz zgłoszenie problemu (`send_feedback`) |
 | fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                                                                    |
-| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, przywracanie przelewów, przypisania w Analizie                                               |
+| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, poprawianie spodziewanych płatności, przywracanie przelewów, przypisania w Analizie          |
 | admin        | dodatkowo cztery narzędzia podatków i cztery narzędzia wynagrodzeń                                                                                                                                                                                                        |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.

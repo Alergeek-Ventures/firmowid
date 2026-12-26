@@ -149,7 +149,7 @@ sources:
 - Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
 - Prośba admina o zapis ustawień roku: użyj `create_tax_year` dla nowego roku albo `update_tax_year` dla zapisanego, a o brakujące wartości zapytaj.
 - Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue` albo `typical_payment` (mediana wpłat, która zastąpiła kwotę z dokumentów `documents_amount`).
-- Pytanie, ile zostało w miesiącu do zapłaty urzędowi i ZUS albo czy podatek zapłacono: użyj `list_tax_payments`. Kwotę podaj jako „około” w pełnych złotych, a brak przelewu z dniem pobrania z banku.
+- Pytanie, ile zostało w miesiącu do zapłaty urzędowi i ZUS albo czy podatek zapłacono: użyj `list_tax_payments`. Kwotę podaj jako „około” w pełnych złotych (`entered_by_hand` dokładnie), a brak przelewu z dniem pobrania.
 - Pytanie o kurs waluty: tylko w `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
 
 ## Jak to zrobić

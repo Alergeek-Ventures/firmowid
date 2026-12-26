@@ -42,6 +42,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
         load: [:sales_invoices],
         query: [sort: [date: :asc, id: :asc]]
       )
+      |> Enum.reject(&ExpectedTransaction.nothing_to_pay?/1)
       |> Enum.filter(&(&1.forecast_key != nil or not Date.after?(&1.date, late_from)))
       |> Enum.split_with(& &1.forecast_key)
 
@@ -148,7 +149,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
         %{label: gettext("Amount"), value: amount, copy: plain_amount(expected.amount)},
         %{label: gettext("Payment date"), value: Calendar.strftime(expected.date, "%d.%m.%Y")}
       ],
-      note: gettext("Firmowid calculated the amount. Once the transfer arrives from the bank, you confirm it here."),
+      note: note(expected),
       action: gettext("Pay")
     }
   end
@@ -191,6 +192,16 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
             }
         end
     }
+  end
+
+  defp note(expected) do
+    if ExpectedTransaction.amount_entered_by_hand?(expected),
+      do:
+        gettext(
+          "Amount entered by hand; Firmowid calculated %{amount}. Once the transfer arrives, you confirm it here.",
+          amount: money(expected.automatic_amount)
+        ),
+      else: gettext("Firmowid calculated the amount. Once the transfer arrives from the bank, you confirm it here.")
   end
 
   # An invoice's expected payment documents that the invoice is paid, so it is not dropped here.
