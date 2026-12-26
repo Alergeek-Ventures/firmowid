@@ -69,7 +69,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
   defp terms_context(nil),
     do:
       gettext(
-        "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
+        "The Privacy Policy changes: when you check an account before paying, the VAT white list will also receive its number. Accept the change by then to keep using Firmowid."
       )
 
   # Usage is counted only while a decision day is set. Nothing once the usage

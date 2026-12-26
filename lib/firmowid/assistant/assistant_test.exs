@@ -674,7 +674,7 @@ defmodule Firmowid.AssistantTest do
   test "the assistant model follows the company's acceptance of the legal texts" do
     pin_terms_today(Date.add(Terms.effective_on(), -1))
 
-    owner = without_terms_acceptance(admin_fixture(%{plan: :przedsiebiorca}))
+    owner = without_terms_acceptance(admin_fixture(%{plan: :przedsiebiorca}), nil)
     organization_id = owner.member.organization_id
     owner = Core.load_member(owner, organization_id)
     identity = %{user_id: owner.id, organization_id: organization_id}

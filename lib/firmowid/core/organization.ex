@@ -666,6 +666,19 @@ defmodule Firmowid.Core.Organization do
               ),
               allow_nil?: false
 
+    # The versions are ISO dates, so an owner who registered under a later one accepted no less.
+    calculate :previous_terms_accepted?,
+              :boolean,
+              expr(
+                if is_nil(previous_terms_decision) do
+                  not is_nil(owner_terms_version) and
+                    owner_terms_version >= ^Terms.previous_version()
+                else
+                  previous_terms_decision == :accepted
+                end
+              ),
+              allow_nil?: false
+
     calculate :welcome_period_ends_at,
               :utc_datetime_usec,
               expr(datetime_add(welcome_period_started_at, ^@welcome_period_days, :day))
@@ -699,6 +712,14 @@ defmodule Firmowid.Core.Organization do
       sort inserted_at: :desc, id: :desc
       authorize? false
       # The relationship already keeps it to this organization, the decisions' tenant.
+      multitenancy :bypass
+    end
+
+    first :previous_terms_decision, :terms_decisions, :decision do
+      description "The owner's latest decision on the version before it, in effect until the current one is."
+      filter expr(version == ^Terms.previous_version())
+      sort inserted_at: :desc, id: :desc
+      authorize? false
       multitenancy :bypass
     end
   end

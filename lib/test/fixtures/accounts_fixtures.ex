@@ -5,6 +5,7 @@ defmodule Firmowid.AccountsFixtures do
 
   alias Firmowid.Core
   alias Firmowid.Core.Nip
+  alias Firmowid.Core.Terms
   alias Firmowid.Core.User
 
   def unique_user_email, do: "user#{System.unique_integer()}@example.com"
@@ -160,12 +161,12 @@ defmodule Firmowid.AccountsFixtures do
 
   @doc """
   The user as the owner of an organization that predates the current legal texts:
-  registered under an older version, so nothing accepts the current one for them
-  (see `Firmowid.Core.Terms`).
+  registered under the previous version, or under `accepted` (`nil` for none), so nothing
+  accepts the current one for them (see `Firmowid.Core.Terms`).
   """
-  @spec without_terms_acceptance(User.t()) :: User.t()
-  def without_terms_acceptance(%User{} = owner) do
-    Ash.Seed.update!(owner, %{terms_accepted_version: nil, terms_accepted_at: nil})
+  @spec without_terms_acceptance(User.t(), String.t() | nil) :: User.t()
+  def without_terms_acceptance(%User{} = owner, accepted \\ Terms.previous_version()) do
+    Ash.Seed.update!(owner, %{terms_accepted_version: accepted})
   end
 
   @doc """

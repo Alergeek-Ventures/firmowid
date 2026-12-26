@@ -4595,6 +4595,11 @@ msgstr ""
 msgid "Checked on %{date}"
 msgstr ""
 
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "Checking an account before you pay"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "Checking company data in the VAT white list, KRS, CEIDG, GUS (REGON) and VIES."
@@ -8168,7 +8173,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties."
+msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties. When a user checks an account before paying, the VAT white list also receives that account's number."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/delegations_list.ex
@@ -20541,11 +20546,6 @@ msgstr ""
 msgid "The assistant is available in the %{plan} plan."
 msgstr ""
 
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
-#, elixir-autogen, elixir-format
-msgid "The assistant moves to Claude and will remember your conversations. Accept them by then to keep using Firmowid."
-msgstr ""
-
 #: lib/firmowid_web/terms/utilities/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "The assistant on Claude, with memory"
@@ -25176,6 +25176,16 @@ msgstr ""
 msgid "When you add the Firmowid MCP server in the app and sign in with your Firmowid account. The consent screen lists what the app may do. You can disconnect the app in the settings."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#, elixir-autogen, elixir-format
+msgid "When you check an account before paying, the VAT white list will also receive its number. Accept the new terms by then to keep using Firmowid."
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "When you check an account in Firmowid before paying, we will ask the VAT white list about it. The list will then also receive that account's number."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "When you connect Firmowid to an AI app or an integration, the data goes to the provider you chose, under its terms. This may mean a transfer outside the EEA."
@@ -26846,7 +26856,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "company numbers only (NIP, KRS, EU VAT number)"
+msgid "company numbers (NIP, KRS, EU VAT number) and, when an account is checked before paying, also that account's number (the VAT white list only)"
 msgstr ""
 
 #: lib/firmowid_web/organization/components/company_card.ex
@@ -28504,7 +28514,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "when a user checks a company, when we save a counterparty, before an invoice is issued and weekly in the background"
+msgid "when a user checks a company, or an account before paying, when we save a counterparty, before an invoice is issued and weekly in the background"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
