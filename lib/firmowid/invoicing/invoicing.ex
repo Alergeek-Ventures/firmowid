@@ -1377,9 +1377,9 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List the organization's KSeF cost invoice digests, the notifications reporting received cost invoices to the admins. " <>
-                    "delivered_at is set once a digest was sent and null while it is still waiting, and invoice_count is how many cost invoices it holds. " <>
+                    "delivered_at is set once a digest was sent and null while it is still waiting, or for good when the company turned these emails off or its plan has none, and invoice_count is how many cost invoices it holds. " <>
                     "digest_items holds one row per reported invoice, naming it in cost_invoice_id, which joins to list_cost_invoice_records. " <>
-                    "Pass the delivered? argument to list only sent or only waiting digests."
+                    "Pass the delivered? argument to list only sent or only unsent digests."
 
       select [:id, :delivered_at, :inserted_at, :updated_at]
 
