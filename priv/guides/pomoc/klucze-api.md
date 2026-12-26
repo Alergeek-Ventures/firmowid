@@ -64,12 +64,12 @@ curl -X POST https://firmowid.pl/api/v1/list_sales_invoices \
 
 W odpowiedzi dostaniesz pięć ostatnich faktur sprzedażowych w JSON. Gdy coś pójdzie nie tak, odpowiedź ma pola `error` i `message`:
 
-| Kod | `error`            | Co znaczy                                                                       |
-| --- | ------------------ | ------------------------------------------------------------------------------- |
-| 401 | `unauthorized`     | brak klucza, literówka, klucz unieważniony albo po dacie ważności               |
-| 403 | `forbidden`        | rola klucza nie pozwala na tę operację albo działa ona tylko z kluczem własnym  |
-| 404 | `not_found`        | nie ma operacji o tej nazwie                                                    |
-| 422 | `operation_failed` | operacja się nie udała, na przykład przez brakujący argument; powód w `message` |
+| Kod | `error`            | Co znaczy                                                                                     |
+| --- | ------------------ | --------------------------------------------------------------------------------------------- |
+| 401 | `unauthorized`     | brak klucza, literówka, klucz unieważniony albo po dacie ważności                             |
+| 403 | `forbidden`        | rola klucza lub plan firmy nie pozwala na tę operację albo działa ona tylko z kluczem własnym |
+| 404 | `not_found`        | nie ma operacji o tej nazwie                                                                  |
+| 422 | `operation_failed` | operacja się nie udała, na przykład przez brakujący argument; powód w `message`               |
 
 Odpowiedź 403 przy `list_sales_invoices` oznacza zwykle klucz z rolą pracownika, która nie widzi faktur firmy.
 

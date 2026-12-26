@@ -17,18 +17,20 @@ defmodule FirmowidWeb.Api.Utilities.Tools do
   def for_actor(actor, tenant), do: exposed(AiTools.api(), actor, tenant)
 
   @doc """
-  Returns the tools the documentation describes: those the admin role, the widest a key can
-  have, may call, including the ones only a personal key gets. Policies are only pre-checked, so
-  the made-up organization is never read.
+  Returns the tools the documentation describes: every one of the API. It asks no policy, unlike
+  `for_actor/2`: a made-up reader has no plan and no person, so tools that need either would be
+  missing.
   """
   @spec documented() :: [%AshAi.Tool{}]
-  def documented,
-    do:
-      exposed(
-        AiTools.api(),
-        %ServiceAccount{id: Ecto.UUID.generate(), role: :admin, organization_id: Ecto.UUID.generate()},
-        nil
-      )
+  def documented do
+    names = AiTools.api()
+
+    for domain <- Application.fetch_env!(:firmowid, :ash_domains),
+        tool <- AshAi.Info.tools(domain),
+        tool.name in names do
+      %{tool | domain: domain, action: Ash.Resource.Info.action(tool.resource, tool.action)}
+    end
+  end
 
   @doc "Whether the API has a tool with this name, whatever the actor's role."
   @spec known?(String.t()) :: boolean()
