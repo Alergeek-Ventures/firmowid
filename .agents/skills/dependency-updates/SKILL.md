@@ -1,6 +1,6 @@
 ---
 name: dependency-updates
-description: Update Firmowid's dependencies - Hex, npm, Cargo, images, GitHub Actions, nixpkgs - and take the change to production. Use when the dependency automation starts a run, when asked to bump a package, and when a dependency has a security advisory.
+description: Update Firmowid's dependencies - Hex, npm, Cargo, images, GitHub Actions, nixpkgs, ParadeDB and pinned tools - and take the change to production. Use when the dependency automation starts a run, when asked to bump a package, and when a dependency has a security advisory.
 ---
 
 # Dependency updates
@@ -26,6 +26,11 @@ the automation's session.
 
 The script applies these rules: Hex, npm and Cargo resolve the versions, so
 what another package blocks does not appear. Do not pick versions by hand.
+
+It covers every version we pin: the lockfiles, images, actions, and versions
+written into other files (commitlint, mcp-remote, Hex itself, tunnel-client).
+When you pin a version in a new place, add it to the script in the same change.
+One pin is moved by hand: our own `av-secret-service` action in the deploy.
 
 ## A run
 
@@ -105,7 +110,10 @@ what another package blocks does not appear. Do not pick versions by hand.
 
 ## What the script only reports
 
-These are under `manual` and need more than a changed version:
+These are under `manual` and need more than a changed version. The automation
+starts a run for each, one at a time. Do the steps of "A run", with the item
+below in place of the script in step 2, on a branch `deps/<kind>-<version>`. One
+that also changes code gets a review with `sol-loop`.
 
 - **nixpkgs** carries Erlang, Elixir, Node.js and Rust. Lock the reported revision,
   not the newest one:
@@ -115,11 +123,62 @@ These are under `manual` and need more than a changed version:
   `.tool-versions`, the builder and Rust images in `deployment/Containerfile.app`
   and `rust-version` in `native/script/Cargo.toml`. The CI job "Lint commits,
   versions and secrets" compares only Elixir, Erlang and Hex; compare Node.js and
-  Rust yourself with `node --version` and `rustc --version` in `devenv shell`.
+  Rust yourself with `node --version` and `rustc --version` in `devenv shell`, and
+  the image in `.github/actions/secret-scan` with `betterleaks version`: it needs
+  the same version, by digest from `ghcr.io/betterleaks/betterleaks`.
+- **devenv:** the same with
+  `devenv update devenv --override-input devenv "github:cachix/devenv/<revision>?dir=src/modules"`;
+  `original` stays as it was. Then `devenv shell -- mix check`.
 - **hexpm/elixir**, the builder image, for a new Alpine: move the `alpine` runner
   image in the same file to the same version.
-- **ParadeDB:** production's database is upgraded first, by a person's decision;
-  only then the image in `local/compose.yml`.
+- **impeccable:** the steps are in README.md, under "Impeccable (skill UI)". Take
+  the skill release that belongs to a version old enough, and run its `npm install`
+  with `--ignore-scripts`.
+- **google-fonts:** move `GOOGLE_FONTS_COMMIT` in `deployment/Containerfile.gotenberg`
+  and recompute the SHA-256 sums from the files at that commit. When no sum
+  changes, still move the commit. When one does, render an invoice PDF before and
+  after with the locally built image and compare them.
+- **accent-cli:** move `rev`, `version`, `hash` and `npmDepsHash` in `devenv.nix`.
+- **crate …:** a version that `native/script/Cargo.toml` does not allow. Change the
+  requirement there, then `cargo update -p <crate> --precise <version>` (never a bare
+  `cargo update`: it takes releases of any age) and the tests of the assistant's
+  scripts. Every version it adds to `Cargo.lock` must be 7 days old.
+- **paradedb/paradedb:** see below.
+
+## ParadeDB
+
+Production's database is upgraded at night, between 2:00 and about 3:00 in
+Poland, with a fresh backup and a copy of the volume; the decision to do this
+for every version is recorded. A session with access to production does it. You
+prepare the upgrade and finish the pull request. Only the `-pg18` tags fit: a tag
+without it is another major version of PostgreSQL.
+
+1. Create the branch `paradedb/<version>`, not `deps/…`, which would stop the other
+   updates until the night.
+2. Read the release notes of every version in between. Then `mix dev.up` and
+   `NEW=docker.io/paradedb/paradedb:<version>-pg18@sha256:<digest> scripts/paradedb_rehearsal.sh`.
+   The digest is in
+   `curl -s https://hub.docker.com/v2/repositories/paradedb/paradedb/tags/<version>-pg18 | jq -r .digest`.
+   Anything but `PASSED`: hand over, also when it says that a REINDEX is needed.
+3. Set the image with its digest in `local/compose.yml` and open the pull request
+   with the label `merge scheduled`; its description opens with the night, the
+   reason and that this run merges it. CI then runs all tests on the new version.
+4. When CI is green, send the session for the
+   database named in your prompt (`session_send` with `awaitReply`): the version, the
+   digest, the version you started from, the output of the rehearsal, whether a
+   REINDEX is needed and the pull request. The version may reach its 7 days only
+   by 2:05 of that night; say so then. An order sent after 20:00 is for the night
+   after the coming one: name the night in it. The session upgrades at most once a calendar
+   week and starts between 2:05 and 3:05, or puts it off by a night. Leave the
+   checkout as in step 8 of a run and end your turn; its report wakes you.
+5. While such a pull request is open, the deploy job refuses to start between 1:30
+   and 5:00, because it would start the application during the upgrade. Merging the
+   pull request deploys what was held. When the upgrade was put off or undone, create
+   an automation for 5:15 that reruns the held job of the newest commit on `main`.
+6. After a successful upgrade check `/health` and Sentry, and Sentry again after 30
+   minutes. Then remove the label, merge and verify the deploy. When it was put off, change the date in the description. When it was
+   undone, close the pull request, which would hold deploys every night, and hand
+   over with the report.
 
 ## The sobelow fork
 

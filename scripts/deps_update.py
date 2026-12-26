@@ -11,6 +11,7 @@ A release must be 7 days old, or 6 hours when it fixes an advisory in a version 
 .agents/skills/dependency-updates/SKILL.md says what to do with the result.
 """
 
+import base64
 import datetime
 import functools
 import itertools
@@ -19,20 +20,23 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 COOLDOWN_HOURS = 7 * 24
 SECURITY_HOURS = 6
+PARADEDB_APART_HOURS = 5 * 24
 NPM_DIRS = ("assets", "e2e", "raycast")
 LOCKFILES = ("mix.lock", "native/script/Cargo.lock", *(f"{d}/package-lock.json" for d in NPM_DIRS))
 NPM_REGISTRY = "https://registry.npmjs.org/"
 # What this script leaves alone, with the reason.
 HELD_NPM = {"impeccable": "moves together with the skill copied to .agents/skills/impeccable"}
 HELD_IMAGES = {
-    "paradedb/paradedb": "production's database moves first, and a person decides when",
+    "paradedb/paradedb": "production's database moves first, at night and after a backup",
     "hexpm/elixir": "follows the Erlang and Elixir of the locked nixpkgs",
     "rust": "follows the Rust of the locked nixpkgs",
     "alpine": "the release runs on the Alpine it was built on, the one of hexpm/elixir",
@@ -54,8 +58,15 @@ def run(*command, cwd, check=True):
 @functools.cache
 def fetch(url, body=None):
     request = urllib.request.Request(url, data=body and body.encode(), headers={"User-Agent": "deps-update"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return json.load(response)
+    for wait in (5, 20, None):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return json.load(response)
+        except OSError as error:
+            # A registry that answers 4xx means it; 429, 5xx and a lost connection pass.
+            if wait is None or 400 <= getattr(error, "code", 500) < 500 and error.code != 429:
+                raise
+            time.sleep(wait)
 
 
 def github(path):
@@ -301,8 +312,7 @@ def update_npm(root, directory, vulnerable):
     for name, version in vulnerable:
         if name in HELD_NPM or (name, version) not in locked(lock.read_text()):
             continue
-        releases = {v: at for v, at in npm_package(name)["time"].items() if v[0].isdigit()}
-        fix = fix_for("npm", name, version, releases)
+        fix = fix_for("npm", name, version, npm_releases(name))
         if not fix:
             continue
         before = manifest.read_text(), lock.read_text()
@@ -421,8 +431,7 @@ def update_actions(root):
 
     @functools.cache
     def latest(repository):
-        releases = github(f"repos/{repository}/releases?per_page=60")
-        target = newest({r["tag_name"]: r["published_at"] for r in releases if not r["prerelease"] and not r["draft"]}, "0")
+        target = newest(github_releases(repository), "0")
         return target, target and github(f"repos/{repository}/commits/{target}")["sha"]
 
     def move(match):
@@ -438,12 +447,110 @@ def update_actions(root):
     return list(changes.values())
 
 
-# ── What a person or an agent has to move by hand ────────────────────────────
+# ── Versions written into other files ────────────────────────────────────────
+
+NPM_TOOLS = ("@commitlint/cli", "@commitlint/config-conventional", "mcp-remote")
+NPM_TOOL_FILES = (".github/workflows/ci.yml", ".mcp.json", ".codex/config.toml", "opencode.json")
+TUNNEL = "https://github.com/openai/tunnel-client/releases/download"
+
+
+def github_releases(repository):
+    releases = github(f"repos/{repository}/releases?per_page=60")
+    return {r["tag_name"]: r["published_at"] for r in releases if not r["prerelease"] and not r["draft"]}
+
+
+def npm_releases(name):
+    return {v: at for v, at in npm_package(name)["time"].items() if v[0].isdigit()}
+
+
+def update_tools(root):
+    """Returns the changes, the names whose advisory they fix and the names that stay vulnerable."""
+    changes, fixes, still = [], [], []
+
+    def replace(files, name, old, new):
+        for file in files:
+            text = (root / file).read_text()
+            if old not in text:
+                sys.exit(f"{file}: no {old}")
+            (root / file).write_text(text.replace(old, new))
+        old, new = (re.search(r"\d+(\.\d+)+", pin)[0] for pin in (old, new))
+        changes.append({"kind": "tool", "name": name, "from": old, "to": new, "direct": True})
+
+    for name in NPM_TOOLS:
+        if name in HELD_NPM:
+            continue
+        pin = re.compile(re.escape(name) + r"@(\d+\.\d+\.\d+)")
+        files = [file for file in NPM_TOOL_FILES if pin.search((root / file).read_text())]
+        version = pin.search((root / files[0]).read_text())[1]
+        vulnerable = known_advisories("npm", name, version)
+        target = (vulnerable and fix_for("npm", name, version, npm_releases(name))) or newest(npm_releases(name), version)
+        if target:
+            replace(files, name, f"{name}@{version}", f"{name}@{target}")
+        if vulnerable:
+            (fixes if target and known_advisories("npm", name, target) < vulnerable else still).append(f"{name} (tool)")
+
+    devenv = (root / "devenv.nix").read_text()
+    version = re.search(r'hex-version = "([\d.]+)"', devenv)[1]
+    target = newest(github_releases("hexpm/hex"), version)
+    if target:
+        replace(["devenv.nix"], "Hex", f'hex-version = "{version}"', f'hex-version = "{target[1:]}"')
+        replace(["deployment/Containerfile.app"], "Hex image", f'HEX_VERSION="{version}"', f'HEX_VERSION="{target[1:]}"')
+
+    version = re.search(r"tunnel-client/releases/download/v([\d.]+)/", devenv)[1]
+    target = newest(github_releases("openai/tunnel-client"), version)
+    if target:
+        with urllib.request.urlopen(f"{TUNNEL}/{target}/SHA256SUMS.txt", timeout=60) as response:
+            sums = {name: digest for digest, name in (line.split() for line in response.read().decode().splitlines())}
+        for arch in ("amd64", "arm64"):
+            digest = base64.b64encode(bytes.fromhex(sums[f"tunnel-client-{target}-linux-{arch}.zip"])).decode()
+            text = (root / "devenv.nix").read_text()
+            text, count = re.subn(rf'(arch = "{arch}";\s+hash = )"[^"]+"', rf'\1"sha256-{digest}"', text)
+            if count != 1:
+                sys.exit(f"devenv.nix: no hash of tunnel-client for {arch}")
+            (root / "devenv.nix").write_text(text)
+        replace(["devenv.nix"], "tunnel-client", version, target[1:])
+    return changes, fixes, still
+
+
+# ── What needs more than a changed version ───────────────────────────────────
 
 
 def manual(root):
-    """Newer versions of the toolchain and the database, whose pins this script does not edit."""
+    """Newer versions that an agent moves with the steps in the skill, one at a time."""
     found = []
+
+    def report(kind, old, new):
+        if new:
+            found.append({"kind": kind, "from": old, "to": new})
+
+    version = json.loads((root / "assets/package.json").read_text())["devDependencies"]["impeccable"]
+    report("impeccable", version, newest(npm_releases("impeccable"), version))
+    version = re.search(r'pname = "accent-cli";\s+version = "([\d.]+)"', (root / "devenv.nix").read_text())[1]
+    report("accent-cli", version, newest(npm_releases("accent-cli"), version))
+
+    # What Cargo.toml does not allow: a new major version, or anything newer than an exact pin.
+    crates = dict(cargo_lock((root / "native/script/Cargo.lock").read_text()))
+    section = (root / "native/script/Cargo.toml").read_text().split("[dependencies]")[1].split("\n[")[0]
+    for name in re.findall(r"^([\w-]+)\s*=", section, re.M):
+        report(f"crate {name}", crates[name], newest(crate_releases(name), crates[name]))
+
+    old_enough = f"{NOW - datetime.timedelta(hours=COOLDOWN_HOURS):%Y-%m-%dT%H:%M:%SZ}"
+    locked = json.loads((root / "devenv.lock").read_text())["nodes"]["devenv"]["locked"]
+    for commit in github(f"repos/cachix/devenv/commits?path=src/modules&until={old_enough}&per_page=1"):
+        moved = datetime.datetime.fromisoformat(commit["commit"]["committer"]["date"]).timestamp()
+        # It moves almost daily; a week between moves is enough for a development tool.
+        if moved - locked["lastModified"] >= COOLDOWN_HOURS * 3600:
+            report("devenv", locked["rev"], commit["sha"])
+
+    containerfile = (root / "deployment/Containerfile.gotenberg").read_text()
+    pinned = re.search(r"GOOGLE_FONTS_COMMIT=([0-9a-f]{40})", containerfile)[1]
+    since = github(f"repos/google/fonts/commits/{pinned}")["commit"]["committer"]["date"]
+    commits = []
+    for family in sorted(set(re.findall(r"\$fonts/(\w+)/", containerfile))):
+        query = f"path=ofl/{family}&since={since}&until={old_enough}&per_page=1"
+        commits += [(c["commit"]["committer"]["date"], c["sha"]) for c in github(f"repos/google/fonts/commits?{query}")]
+    report("google-fonts", pinned, max((c for c in commits if c[1] != pinned), default=(None, None))[1])
+
     locked = json.loads((root / "devenv.lock").read_text())["nodes"]["nixpkgs"]["locked"]
     query = "https://prometheus.nixos.org/api/v1/query_range?query=channel_revision%7Bchannel%3D%22nixos-unstable%22%7D"
     start = NOW - datetime.timedelta(days=30)
@@ -453,16 +560,28 @@ def manual(root):
     revision = max(old_enough, key=old_enough.get, default=locked["rev"])
     # The channel moves every few days; a week between moves is enough for the toolchain.
     if revision != locked["rev"] and old_enough[revision] - locked["lastModified"] >= COOLDOWN_HOURS * 3600:
-        found.append({"kind": "nixpkgs", "from": locked["rev"], "to": revision})
+        report("nixpkgs", locked["rev"], revision)
 
     builder = re.search(r"hexpm/elixir:(\S+-alpine-)([\d.]+)@", (root / "deployment/Containerfile.app").read_text())
     paradedb = re.search(r"paradedb/paradedb:()([\d.]+)(-pg\d+)@", (root / "local/compose.yml").read_text())
     for repository, prefix, version, suffix in (("hexpm/elixir", *builder.groups(), ""), ("paradedb/paradedb", *paradedb.groups())):
         tags = docker_tags(repository, prefix + suffix)
         versions = {n[len(prefix) :].removesuffix(suffix): t["last_updated"] for n, t in tags.items() if n.startswith(prefix)}
-        target = newest({v: at for v, at in versions.items() if v[0].isdigit()}, version)
-        if target:
-            found.append({"kind": repository, "from": prefix + version + suffix, "to": prefix + target + suffix})
+        versions = {v: at for v, at in versions.items() if v[0].isdigit()}
+        target = newest(versions, version)
+        if repository == "paradedb/paradedb":
+            # It is taken at night but prepared during the day before, so its age counts at 2:05.
+            local = NOW.astimezone(ZoneInfo("Europe/Warsaw"))
+            night = local.replace(hour=2, minute=5, second=0, microsecond=0)
+            night += datetime.timedelta(days=night <= local)
+            wait = (night - local).total_seconds() / 3600
+            target = next(reversed(newer(versions, version, COOLDOWN_HOURS - wait)), None)
+        # Each new ParadeDB stops production for minutes, so one that is soon replaced is skipped.
+        if target and repository == "paradedb/paradedb":
+            apart = age_hours(versions[version]) - age_hours(versions[target]) if version in versions else COOLDOWN_HOURS
+            settled = target and age_hours(versions[target]) >= 2 * COOLDOWN_HOURS
+            target = target if settled or apart >= PARADEDB_APART_HOURS else None
+        report(repository, prefix + version + suffix, target and prefix + target + suffix)
     return found
 
 
@@ -543,14 +662,15 @@ def main():
     waiting += [update_npm(root, d, vulnerable(f"{d}/package-lock.json")) for d in NPM_DIRS]
     copy_npm_pins(root)
     update_cargo(root, vulnerable("native/script/Cargo.lock"))
-    pins = update_images(root) + update_actions(root)
+    tools, tool_fixes, vulnerable_tools = update_tools(root)
+    pins = update_images(root) + update_actions(root) + tools
     open_after = advisories(root)
     changes, problems = lockfile_changes(root, before, {file: (root / file).read_text() for file in LOCKFILES})
     report = {
         "changes": sorted(changes, key=lambda c: (not c["direct"], c["kind"], c["name"])) + pins,
         "manual": manual(root),
-        "fixes": sorted(listed(open_before) - listed(open_after)),
-        "still_vulnerable": sorted(listed(open_after)),
+        "fixes": sorted(listed(open_before) - listed(open_after)) + tool_fixes,
+        "still_vulnerable": sorted(listed(open_after)) + vulnerable_tools,
         "waiting": [note for note in waiting if note],
         "problems": problems,
     }
