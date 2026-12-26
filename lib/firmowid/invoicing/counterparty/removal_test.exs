@@ -94,9 +94,15 @@ defmodule Firmowid.Invoicing.Counterparty.RemovalTest do
       assert [%{id: only_id}] = Invoicing.list_counterparties!(%{status: :active}, scope: scope)
       assert only_id == kept.id
 
-      assert {:error, _merged} = Invoicing.unarchive_counterparty(old, scope: scope)
-      assert {:error, _merged} = Invoicing.destroy_counterparty(old, scope: scope)
-      assert {:error, _merged} = Invoicing.update_counterparty(old, %{phone: "456"}, scope: scope)
+      # Also from a page that read it before the merge.
+      for card <- [old, duplicate] do
+        assert {:error, _merged} = Invoicing.archive_counterparty(card, scope: scope)
+        assert {:error, _merged} = Invoicing.unarchive_counterparty(card, scope: scope)
+        assert {:error, _merged} = Invoicing.destroy_counterparty(card, scope: scope)
+
+        assert {:error, _merged} =
+                 Invoicing.update_counterparty(card, %{phone: "456"}, scope: scope)
+      end
 
       # Forms opened before the merge still send the duplicate.
       assert {:ok, draft} =
@@ -117,25 +123,26 @@ defmodule Firmowid.Invoicing.Counterparty.RemovalTest do
       branch = company!(scope, %{full_name: "Oddział"})
       owner = company!(scope, %{full_name: "Gmina"})
 
-      for {buyer, party} <- [
-            {kept, branch},
-            {duplicate, branch},
-            {owner, duplicate},
-            {kept, duplicate}
+      for {buyer, party, default?} <- [
+            {kept, branch, false},
+            {duplicate, branch, true},
+            {owner, duplicate, false},
+            {kept, duplicate, false}
           ] do
         seed!(scope, CounterpartyThirdParty, %{
           buyer_id: buyer.id,
           party_id: party.id,
-          role: :recipient
+          role: :recipient,
+          is_default: default?
         })
       end
 
       Invoicing.merge_counterparty!(kept, duplicate.id, scope: scope)
 
-      assert Enum.sort([{kept.id, branch.id}, {owner.id, kept.id}]) ==
+      assert Enum.sort([{kept.id, branch.id, true}, {owner.id, kept.id, false}]) ==
                [scope: scope]
                |> CounterpartyThirdParty.list!()
-               |> Enum.map(&{&1.buyer_id, &1.party_id})
+               |> Enum.map(&{&1.buyer_id, &1.party_id, &1.is_default})
                |> Enum.sort()
     end
 

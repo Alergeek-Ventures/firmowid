@@ -33,14 +33,7 @@ defmodule Firmowid.Analysis.Services.CounterpartyCategories do
   @spec find_all([item()], Scope.t()) ::
           {:ok, [counterparty()]} | {:error, {:not_found | :repeated, String.t()}}
   def find_all(items, scope) do
-    [first, last] = years()
-
-    %{groups: groups} =
-      first
-      |> Date.new!(1, 1)
-      |> Date.range(Date.new!(last, 12, 31))
-      |> Analysis.get_category_review(scope)
-
+    groups = review_groups(scope)
     rules = CounterpartyCategory.list!(scope: scope)
     counterparties = Enum.map(items, &find(&1, groups, rules))
     missing = Enum.find(counterparties, &(&1.groups == [] and &1.rules == []))
@@ -51,6 +44,16 @@ defmodule Firmowid.Analysis.Services.CounterpartyCategories do
       repeated != [] -> {:error, {:repeated, hd(repeated).item.counterparty_name}}
       true -> {:ok, counterparties}
     end
+  end
+
+  defp review_groups(scope) do
+    [first, last] = years()
+
+    first
+    |> Date.new!(1, 1)
+    |> Date.range(Date.new!(last, 12, 31))
+    |> Analysis.get_category_review(scope)
+    |> Map.fetch!(:groups)
   end
 
   defp find(%{side: side, counterparty_name: name} = item, groups, rules) do
@@ -142,19 +145,46 @@ defmodule Firmowid.Analysis.Services.CounterpartyCategories do
   @spec merge(Ash.UUID.t(), Ash.UUID.t(), Scope.t()) :: :ok | {:error, term()}
   def merge(kept_id, duplicate_id, scope) do
     rules = CounterpartyCategory.list!(scope: scope)
+    groups = review_groups(scope)
 
     each([:income, :expenses], fn side ->
       kept_names = invoice_names(side, kept_id, scope)
       duplicate_names = invoice_names(side, duplicate_id, scope)
 
       rule =
-        latest(for_names(rules, side, kept_names)) ||
-          latest(for_names(rules, side, duplicate_names))
+        deciding_rule(rules, groups, side, kept_names) ||
+          deciding_rule(rules, groups, side, duplicate_names)
 
       if rule do
         each(Enum.uniq_by(kept_names ++ duplicate_names, &key/1), &confirm_like(rule, &1, scope))
       end
     end)
+  end
+
+  # What the analysis shows comes first: its rule may be stored only under the name of a transfer
+  # joined with these. Entries of earlier years are decided by the names' own rules.
+  defp deciding_rule(rules, groups, side, names) do
+    keys = MapSet.new(names, &key/1)
+    named = for_names(rules, side, names)
+
+    shown =
+      Enum.find(groups, fn group ->
+        group.side == side and group.status == :confirmed and
+          Enum.any?(group.names || [], &(key(&1) in keys))
+      end)
+
+    if shown do
+      unnamed = %{
+        side: side,
+        category: shown.category,
+        suggested_category: nil,
+        suggestion_source: nil
+      }
+
+      Enum.find(named, unnamed, &(&1.category == shown.category))
+    else
+      latest(named)
+    end
   end
 
   defp latest(rules), do: Enum.max_by(rules, & &1.updated_at, DateTime, fn -> nil end)

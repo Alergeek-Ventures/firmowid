@@ -56,6 +56,10 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
   end
 
   @impl true
+  # Another choice of the pair suggests anew which one stays.
+  def handle_event("choose", %{"_target" => ["merge", "duplicate_id"], "merge" => merge}, socket),
+    do: {:noreply, choose(socket, merge["duplicate_id"], nil)}
+
   def handle_event("choose", %{"merge" => merge}, socket),
     do: {:noreply, choose(socket, merge["duplicate_id"], merge["kept_id"])}
 
@@ -84,7 +88,6 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
     other = Enum.find(candidates, &(&1.id == other_id))
     pair = if other, do: [counterparty, other], else: []
 
-    # Another choice of the pair suggests anew which one stays.
     kept = Enum.find(pair, suggest_kept(counterparty, other), &(&1.id == kept_id))
     duplicate = Enum.find(pair, &(&1.id != kept.id))
 

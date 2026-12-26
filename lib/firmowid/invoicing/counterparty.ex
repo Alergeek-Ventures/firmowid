@@ -71,7 +71,8 @@ defmodule Firmowid.Invoicing.Counterparty do
     repo Firmowid.Repo
 
     references do
-      reference :merged_into, on_delete: :nilify, index?: true
+      # A merged one is an empty pointer, so it goes with the counterparty it points at.
+      reference :merged_into, on_delete: :delete, index?: true
     end
   end
 
@@ -241,6 +242,9 @@ defmodule Firmowid.Invoicing.Counterparty do
       # A number put back on it would take the invoices away from the counterparty that has them.
       validate absent(:merged_into_id),
         message: gettext_noop("This counterparty was merged into another one. Choose that one.")
+
+      # Also when it was merged after the caller read it.
+      change filter(expr(is_nil(merged_into_id)))
 
       # A changed number, country or KRS number has not been checked yet.
       change set_attribute(:vat_id_status, nil) do
