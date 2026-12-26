@@ -261,6 +261,20 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
     assert Money.equal?(total, Money.new!(:PLN, "150"))
   end
 
+  test "an old account in a currency of no invoice does not age the bank data", %{
+    org_id: org_id,
+    scope: scope
+  } do
+    seed_account(org_id, ~U[2026-12-09 12:00:00Z])
+    seed_account(org_id, ~U[2026-11-02 12:00:00Z], "EUR")
+    invoice!(org_id, "FV", due: @today)
+
+    assert %{bank_fetched_on: ~D[2026-12-09]} = payables(scope)
+
+    invoice!(org_id, "EUR/1", due: @today, currency: :EUR)
+    assert %{bank_fetched_on: ~D[2026-11-02]} = payables(scope)
+  end
+
   test "says that no bank is connected, and is closed to those who may not read cost invoices", %{
     org_id: org_id,
     scope: scope
@@ -318,14 +332,14 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
     )
   end
 
-  defp seed_account(org_id, synced_at) do
+  defp seed_account(org_id, synced_at, currency \\ "PLN") do
     account =
       Ash.Seed.seed!(BankAccount, %{
         organization_id: org_id,
         gocardless_id: Ash.UUID.generate(),
         name: "Rachunek firmowy",
         iban: "PL#{System.unique_integer([:positive])}",
-        currency: "PLN"
+        currency: currency
       })
 
     Ash.Seed.seed!(Event, %{

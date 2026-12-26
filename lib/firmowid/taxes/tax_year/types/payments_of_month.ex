@@ -80,7 +80,7 @@ defmodule Firmowid.Taxes.TaxYear.Types.PaymentsOfMonth do
         accounts_behind: [
           type: {:array, :string},
           allow_nil?: false,
-          description: "Connected PLN accounts not fetched for more than three days."
+          description: "Connected PLN accounts not fetched for more than three days or no longer synchronizing."
         ]
       ]
     ]

@@ -180,7 +180,8 @@ defmodule Firmowid.Taxes do
                     "paid_on: say when they differ from the estimate; without expected_amount the forecast ended " <>
                     "with the transfer, so tell what was paid, not that it was enough. not_seen means no transfer " <>
                     "until bank_fetched_on, so name that day; unknown means Firmowid cannot tell, as no PLN account " <>
-                    "is connected or accounts_behind have not been fetched lately: never call such a payment unpaid. " <>
+                    "is connected or accounts_behind have stopped synchronizing or have not been fetched lately: never " <>
+                    "call such a payment unpaid. " <>
                     "other_transfers are the rest that went to the tax office or ZUS that month: mention one that " <>
                     "may belong to a listed payment, as something to check. Not counted: income tax withheld from " <>
                     "salaries and other payouts, employees' ZUS unless past_payments include it, and annual returns. " <>

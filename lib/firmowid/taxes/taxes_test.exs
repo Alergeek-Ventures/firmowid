@@ -1284,6 +1284,12 @@ defmodule Firmowid.TaxesTest do
       assert result.accounts_behind == ["Rachunek firmowy"]
       assert %{transfer: :unknown} = payments["2026-10"]
       assert %{transfer: :seen} = payments["2026-Q3"]
+
+      # Neither does one missing from an account that stopped, however recent its last sync is.
+      Ash.Seed.update!(account, %{suspended_by_plan_at: ~U[2026-11-18 13:00:00.000000Z]})
+      {result, payments} = tax_payments(scope, ~D[2026-11-19])
+      assert result.accounts_behind == ["Rachunek firmowy"]
+      assert %{transfer: :unknown} = payments["2026-10"]
     end
 
     test "keeps a paid ZUS that the forecast dropped once its transfer arrived", %{

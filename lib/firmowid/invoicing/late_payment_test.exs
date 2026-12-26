@@ -78,7 +78,9 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
       admin: admin,
       scope: scope
     } do
-      account = bank_account_fixture!(admin, %{name: "Main account"})
+      account = bank_account_fixture!(admin, %{name: "Main account", gocardless_id: "account"})
+      # Added by hand, it never synchronizes, which says nothing about the bank data.
+      bank_account_fixture!(admin, %{name: "Typed in"})
 
       late = invoice!(scope, %{})
       paid = invoice!(scope, %{})
