@@ -1,12 +1,12 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "74 narzędzia serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "75 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-26
 category: claude-i-chatgpt
 ---
 
-Serwer MCP Firmowida udostępnia 74 narzędzia: 39 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
+Serwer MCP Firmowida udostępnia 75 narzędzi: 40 czyta dane, 35 je zapisuje. Trzy z czytających otwierają widżet, w którym potwierdzasz fakturę, korektę albo pro formę. Poniżej każde narzędzie z opisem i najniższą rolą, która może go użyć. Te same narzędzia, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, `add_cost_invoice_from_file` i `send_feedback`, ma [publiczne API dla sklepów i skryptów](/funkcje/api), a do tego trzy operacje tylko dla programów: fakturę z zamówienia sklepu, wystawienie pro formy i odczyt płatności ze Stripe.
 
 ## Podstawowe dane serwera
 
@@ -112,7 +112,7 @@ Najważniejsze zasady przy fakturach:
 - Rodzaje faktur dostępne w danych: zwykła i zaliczkowa, krajowa i zagraniczna.
 - Faktura odrzucona przez KSeF wraca do szkicu bez numeru. Odrzucona korekta jest usuwana.
 
-## Bank i wynagrodzenia (15)
+## Bank i wynagrodzenia (16)
 
 | Narzędzie                                      | Typ    | Co robi                                                                                                                                                                                                                                               | Rola         |
 | ---------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -120,6 +120,7 @@ Najważniejsze zasady przy fakturach:
 | `sync_bank_accounts`                           | zapis  | prosi banki o nowe przelewy ze wszystkich podłączonych kont; odpowiada od razu, które konta ruszyły, a których bank albo plan teraz nie pozwala pobrać; konta pobranego w ostatniej godzinie nie pyta ponownie, żeby nie zużyć dziennego limitu banku | admin        |
 | `get_bank_sync_status`                         | odczyt | mówi, czy synchronizacja jeszcze trwa, kiedy ostatnio się udała i od której godziny możliwa jest następna                                                                                                                                             | admin        |
 | `suggest_transaction_invoices`                 | odczyt | układa ranking nierozliczonych faktur, które może opłacać oczekujący przelew                                                                                                                                                                          | fakturowanie |
+| `list_missing_invoices`                        | odczyt | pokazuje, jakich faktur kosztowych brakuje: wydatki bez faktury liczone tak jak w Skrzynce, zsumowane według odbiorcy i waluty, od największej kwoty; osobno wydatki bez nazwy odbiorcy, np. opłaty bankowe                                           | księgowość   |
 | `update_transaction_internal_note`             | zapis  | podmienia notatkę wewnętrzną przelewu; danych bankowych nie zmienia                                                                                                                                                                                   | księgowość   |
 | `restore_transaction_for_matching`             | zapis  | przywraca pominięty przelew do oczekujących                                                                                                                                                                                                           | księgowość   |
 | `list_expected_transactions`                   | odczyt | pokazuje spodziewane płatności na koncie, np. zapłatę faktury opłaconej przy wystawieniu; wpływy na plus, wydatki na minus; można wybrać tylko te, które czekają na przelew                                                                           | fakturowanie |
@@ -178,12 +179,12 @@ Widżet jest ważny 15 minut albo krócej, jeśli wcześniej wygaśnie token. Pr
 
 ## Co może która rola
 
-| Rola         | Zakres                                                                                                                                                                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`), tytuły przelewów (`prepare_transfers`) oraz zgłoszenie problemu (`send_feedback`) |
-| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                                                                    |
-| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, poprawianie spodziewanych płatności, przywracanie przelewów, przypisania w Analizie          |
-| admin        | dodatkowo cztery narzędzia podatków, cztery narzędzia wynagrodzeń i dwa narzędzia synchronizacji banków                                                                                                                                                                   |
+| Rola         | Zakres                                                                                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| pracownik    | 13 narzędzi czasu pracy, obecności, urlopów i profilu, lista projektów i kategorii dostępnych w Analizie (`list_analysis_tags`), ogłoszenia o awariach KSeF (`get_ksef_outage_status`), tytuły przelewów (`prepare_transfers`) oraz zgłoszenie problemu (`send_feedback`)                  |
+| fakturowanie | dodatkowo odczyt faktur, pro form, kontrahentów, przelewów, spodziewanych płatności, stanu KSeF, wpisów Analizy i propozycji dopasowań                                                                                                                                                     |
+| księgowość   | dodatkowo przegląd spraw ze Skrzynki i nowości, lista brakujących faktur, podglądy i szkice faktur, pro formy, faktury kosztowe z pliku, notatki, łączenie i rozłączanie płatności, pomijanie kosztów, poprawianie spodziewanych płatności, przywracanie przelewów, przypisania w Analizie |
+| admin        | dodatkowo cztery narzędzia podatków, cztery narzędzia wynagrodzeń i dwa narzędzia synchronizacji banków                                                                                                                                                                                    |
 
 Narzędzia, których Twoja rola nie może użyć, zwracają odmowę. Uprawnienia sprawdzane są przy każdym wywołaniu.
 

@@ -21,6 +21,8 @@ defmodule FirmowidMcp.Reconciliation do
     When a result ends with a sentence about missing bank data, pass it on in the user's language with its link
     before saying that something it covers is unpaid or did not arrive. When it names currencies only, leave it out
     of answers about other currencies.
+    When an accountant or administrator asks which invoices are missing, call list_missing_invoices instead of listing
+    pending expenses: it leaves out taxes, payouts and other payments that never have an invoice.
     A skipped transaction must be returned to pending with restore_transaction_for_matching before connecting it.
     Present the proposed matches and connect only the ones the user approves, with connect_sales_invoice_transactions,
     connect_cost_invoice_transactions or connect_transaction_salary. Several transactions may pay one invoice and

@@ -52,6 +52,7 @@ defmodule Firmowid.AiTools do
     :list_transactions,
     :update_transaction_internal_note,
     :suggest_transaction_invoices,
+    :list_missing_invoices,
     :restore_transaction_for_matching,
     :list_expected_transactions,
     :connect_expected_transaction_transactions,

@@ -150,6 +150,20 @@ defmodule Firmowid.Seeds.MonthM0 do
         skip_invoicing: true,
         remittance_information_unstructured: "Opłata za prowadzenie rachunku"
       },
+      # The bank names no recipient of its own fees.
+      %{
+        internal_transaction_id: "m0_foreign_transfer_fee",
+        creditor_name: nil,
+        creditor_account: nil,
+        debtor_name: "Biuro Cyfrowe sp. z o.o.",
+        debtor_account: "PL61105000997603123456789012",
+        amount: Helpers.money!("PLN", -18.00),
+        booking_date: Helpers.date_this_month(4),
+        bank_account_id: banks.pln.id,
+        organization_id: bytecraft.id,
+        skip_invoicing: false,
+        remittance_information_unstructured: "Prowizja za przelew zagraniczny"
+      },
       %{
         internal_transaction_id: "m0_github",
         creditor_name: "GitHub, Inc.",
