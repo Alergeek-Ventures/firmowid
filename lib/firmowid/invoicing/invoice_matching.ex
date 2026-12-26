@@ -118,8 +118,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   @doc """
   Pending invoices of both sides with the pending transaction that fits each best, when it
-  scores at least `min_score`, best first. A transaction is recommended for the one invoice it
-  fits best, leaving out the pairs a person refused (`Matching.Refusals`).
+  scores at least `min_score`, best first, then those of card payments (`Matching.CardPayments`).
+  A transaction is recommended for the one invoice it fits best, leaving out the pairs a person
+  refused (`Matching.Refusals`).
   """
   @spec recommendations([Transaction.t()], Scope.t(), float()) :: [recommendation()]
   def recommendations(pending_transactions, scope, min_score) do
@@ -129,7 +130,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           :effective_amount,
           :effective_seller_display_name,
           :effective_seller,
-          :effective_due_date
+          :effective_due_date,
+          :effective_payment_method
         ],
         scope: scope
       )
@@ -144,13 +146,18 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     invoices = cost_invoices ++ sales_invoices
     refusals = Matching.Refusals.load(invoices, scope)
+    refused? = &Matching.Refusals.refused?(refusals, &1, &2)
 
-    recommendations_for(
-      invoices,
-      pending_transactions,
-      &Matching.Refusals.refused?(refusals, &1, &2),
-      min_score
-    )
+    scored = recommendations_for(invoices, pending_transactions, refused?, min_score)
+    taken = for {invoice, transaction, _score} <- scored, id <- [invoice.id, transaction.id], into: MapSet.new(), do: id
+
+    by_card =
+      for {invoice, transaction} <- Matching.CardPayments.pairs(cost_invoices, pending_transactions),
+          not MapSet.member?(taken, invoice.id) and not MapSet.member?(taken, transaction.id),
+          not refused?.(invoice, transaction),
+          do: {invoice, transaction, min_score}
+
+    scored ++ by_card
   end
 
   @doc """

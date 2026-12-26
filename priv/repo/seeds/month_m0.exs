@@ -13,6 +13,9 @@ defmodule Firmowid.Seeds.MonthM0 do
 
   Regular supplier without an invoice this month: Acme, six monthly invoices before it.
 
+  Card payment without a payee, five days ago, with the shop's invoice of the same amount: the inbox
+    asks to confirm the pair.
+
   Unpaid three days past their due dates, without a transfer, for the inbox: a cost invoice from
     Drukarnia Kolorowa and a sales invoice (07/) for Północny Kod.
 
@@ -58,6 +61,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_unmatched_cost_invoice(bytecraft, prefix)
     seed_costs_paid_elsewhere(bytecraft)
     seed_overdue_costs(bytecraft)
+    seed_card_payment(bytecraft, banks)
     seed_late_supplier(bytecraft)
     seed_unpaid_invoices(bytecraft, cps, prefix)
     seed_ksef_scenarios(bytecraft, cps, prefix)
@@ -265,6 +269,41 @@ defmodule Firmowid.Seeds.MonthM0 do
       amount: Helpers.money!("PLN", -2_400.00),
       vat_amount: Helpers.vat_from_gross(2_400.00),
       description: "Serwery dedykowane — środowisko produkcyjne + staging",
+      skip_invoicing: false
+    })
+  end
+
+  # — Card payment the bank names no payee of —
+  defp seed_card_payment(bytecraft, banks) do
+    bought_on = Date.add(Helpers.today(), -6)
+
+    Helpers.seed_transaction!(
+      %{
+        internal_transaction_id: "m0_card_paperworks",
+        creditor_name: nil,
+        creditor_account: nil,
+        debtor_name: "Biuro Cyfrowe sp. z o.o.",
+        debtor_account: "PL61105000997603123456789012",
+        amount: Helpers.money!("PLN", -187.43),
+        booking_date: Date.add(bought_on, 1),
+        bank_account_id: banks.pln.id,
+        skip_invoicing: false,
+        remittance_information_unstructured: "Płatność kartą"
+      },
+      bytecraft.id
+    )
+
+    Helpers.get_or_create_cost_invoice("PP/118", bytecraft.id, %{
+      seller: "Papier i Pióro Sp. z o.o.",
+      seller_display_name: "Papier i Pióro",
+      seller_address: "ul. Przykładowa 8, 00-001 Warszawa",
+      sale_date: bought_on,
+      issue_date: bought_on,
+      due_date: bought_on,
+      amount: Helpers.money!("PLN", -187.43),
+      vat_amount: Helpers.vat_from_gross(187.43),
+      description: "Notesy i pióra dla zespołu",
+      payment_method: :card,
       skip_invoicing: false
     })
   end
