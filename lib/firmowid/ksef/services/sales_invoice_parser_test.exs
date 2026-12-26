@@ -457,6 +457,32 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(parsed.unit_price, Decimal.new("0.85"))
   end
 
+  test "takes the discount of a line priced in gross as gross", %{org_id: org_id} do
+    xml =
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> render()
+
+    # A gross unit price of 123.00 less 12.30, stated with and without the net value it leaves.
+    for {amounts, stated_net} <- [
+          {"<P_9B>123.00</P_9B><P_10>12.30</P_10><P_11A>110.70</P_11A>", nil},
+          {"<P_9B>123.00</P_9B><P_10>12.30</P_10><P_11>90.00</P_11><P_11A>110.70</P_11A>", "90.00"},
+          # 10.50 of 123.00 has no exact net, which must not show in the price.
+          {"<P_9B>123.00</P_9B><P_10>10.50</P_10><P_11A>112.50</P_11A>", nil},
+          {"<P_9B>123.00</P_9B><P_10>0.00</P_10><P_11A>123.00</P_11A>", nil}
+        ] do
+      row = ~r/<P_8B>[^<]+<\/P_8B>\s*<P_9A>[^<]+<\/P_9A>\s*<P_11>[^<]+<\/P_11>/
+      document = String.replace(xml, row, "<P_8B>1</P_8B>" <> amounts)
+      assert document =~ amounts
+
+      assert {:ok, %{sales_invoice_items: [item]}} = SalesInvoiceParser.parse(document)
+      assert Decimal.equal?(item.unit_price, 100)
+      assert item.stated_net_value == (stated_net && Decimal.new(stated_net))
+      # The edit form shows the discount as it prints.
+      refute to_string(item.discount) =~ "E"
+    end
+  end
+
   test "reads a line of no quantity and no value, such as a correction removes", %{org_id: org_id} do
     xml =
       [org_id: org_id]

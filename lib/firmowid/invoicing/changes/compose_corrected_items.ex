@@ -320,12 +320,11 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   end
 
   # The unit price the line's net value before the discount gives, at the 8 decimals a price has.
-  defp unit_price(net, discount, quantity) do
-    net
-    |> Decimal.add(discount || Decimal.new(0))
-    |> Decimal.div(quantity)
-    |> Decimal.round(8)
-  end
+  # With a discount it is rounded up, so that a discount of the whole line stays within its value.
+  defp unit_price(net, nil, quantity), do: net |> Decimal.div(quantity) |> Decimal.round(8)
+
+  defp unit_price(net, discount, quantity),
+    do: net |> Decimal.add(discount) |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
 
   defp new_line(line) do
     %{

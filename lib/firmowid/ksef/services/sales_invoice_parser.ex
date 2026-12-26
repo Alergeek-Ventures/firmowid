@@ -5,10 +5,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   It reads the elements `InvoiceRenderer` writes. A document the sales invoice cannot
   represent is rejected with `{:error, {:unsupported, reason}}`: invoice kinds other than
   VAT, KOR, ZAL and ROZ, a correction or settlement with charges or deductions, a partial payment,
-  a sale period or lines sold on different dates instead of one sale date, a gross-priced line with
-  a discount, a line whose stated net, VAT and gross do not add up, and VAT rates outside `VatRate`. A line keeps the
+  a sale period or lines sold on different dates instead of one sale date, a line whose stated net,
+  VAT and gross do not add up, and VAT rates outside `VatRate`. A line keeps the
   amounts its document states (`P_11`, `P_11Vat`, `P_11A`), with a price derived from them for its
-  display when it states none; an invoice's line stating only its net or gross value keeps the VAT
+  display when it states none, and the discount (`P_10`) of a line priced in gross as a net one; an
+  invoice's line stating only its net or gross value keeps the VAT
   its issuer rounded for it when those roundings are the `P_14_x` the document states, and a
   descriptive payment term counts from the issue date. Split
   payment (`P_18A`) and another payment method described by `OpisPlatnosci` are kept on the
@@ -899,8 +900,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       price =
         item.stated_gross_value
         |> Decimal.sub(vat)
-        |> Decimal.div(item.quantity)
-        |> Decimal.round(8)
+        |> price_before_discount(item.discount, item.quantity)
 
       %{item | unit_price: price}
     else
@@ -916,7 +916,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
           unit_price: nil,
           net_value: nil,
           vat_value: nil,
-          discount: nil,
+          discount: item.discount,
           vat_rate: item.vat_rate,
           gross_value: Decimal.to_string(gross)
         },
@@ -1405,6 +1405,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         unit: text(row, "./P_8A"),
         quantity: text(row, "./P_8B"),
         unit_price: text(row, "./P_9A"),
+        gross_unit_price: text(row, "./P_9B"),
         discount: text(row, "./P_10"),
         net_value: text(row, "./P_11"),
         gross_value: text(row, "./P_11A"),
@@ -1416,7 +1417,28 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         before?: text(row, "./StanPrzed") == "1"
       }
     end)
+    |> Enum.map(&%{&1 | discount: net_discount(&1)})
   end
+
+  # FA(3) states a discount (P_10) in the terms of the line's unit price: a line priced in gross
+  # (art. 106e ust. 7 of the VAT Act) states P_9B instead of P_9A, and its discount is gross too.
+  # A Firmowid line has only a net discount, so it takes the net part at the line's rate. It is
+  # rounded down because the unit price derived from it is rounded up: a gross price of 123.00 then
+  # gives 100.00, not 100.00000001. See P_9B, P_10 and P_11A in
+  # https://ksef.podatki.gov.pl/media/nuclnu0w/broszura-informacyjna-dotyczaca-struktury-logicznej-fa-3.pdf
+  defp net_discount(%{discount: discount} = row) do
+    discount = decimal(discount)
+
+    if discount && not Decimal.eq?(discount, 0) && priced_in_gross?(row),
+      do: discount |> net_of_gross(row.vat_rate) |> Decimal.round(8, :down),
+      else: discount
+  end
+
+  defp priced_in_gross?(%{unit_price: nil} = row), do: not is_nil(row.gross_unit_price) or is_nil(row.net_value)
+
+  defp priced_in_gross?(_row), do: false
+
+  defp net_of_gross(gross, rate), do: Decimal.div(gross, Decimal.add(1, Decimal.div(VatRate.to_numeric(rate), 100)))
 
   # A correction may list its lines without the state before them, stating either the complete
   # state after it or only its differences. Summing, per VAT rate group, to the net values the
@@ -1642,7 +1664,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp listed_lines(rows) do
     rows
     |> Enum.reduce_while({:ok, []}, fn row, {:ok, lines} ->
-      with nil <- gross_line_error(row),
+      with nil <- missing_price_error(row),
            nil <- line_amounts_error(row),
            {:ok, line} <- listed_line(row) do
         {:cont, {:ok, [line | lines]}}
@@ -1669,7 +1691,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         {:ok,
          %{
            net: net,
-           discount: decimal(row.discount),
+           discount: row.discount,
            vat_rate: row.vat_rate,
            name: row.name,
            quantity: quantity,
@@ -1695,7 +1717,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          unit: row.unit || @default_unit,
          quantity: quantity,
          unit_price: unit_price(row, quantity),
-         discount: decimal(row.discount),
+         discount: row.discount,
          vat_rate: row.vat_rate,
          gtu: row.gtu,
          annex_15: row.annex_15,
@@ -1733,7 +1755,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # (P_11) or a gross value (P_11A) to derive the one the line shows.
   defp line_price_error(row, price) do
     cond do
-      error = gross_line_error(row) ->
+      error = missing_price_error(row) ->
         error
 
       is_nil(price) ->
@@ -1744,21 +1766,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  defp gross_line_error(%{unit_price: nil, net_value: nil} = row) do
-    cond do
-      is_nil(row.gross_value) ->
-        {:error, {:unsupported, "line without a price"}}
+  defp missing_price_error(%{unit_price: nil, net_value: nil, gross_value: nil}),
+    do: {:error, {:unsupported, "line without a price"}}
 
-      # FA(3) takes a gross line's discount off its gross unit price (P_9B), not the net one.
-      not is_nil(row.discount) ->
-        {:error, {:unsupported, "gross-priced line with a discount (P_10)"}}
-
-      true ->
-        nil
-    end
-  end
-
-  defp gross_line_error(_row), do: nil
+  defp missing_price_error(_row), do: nil
 
   # A line's stated net (P_11), VAT (P_11Vat) and gross (P_11A) are shown as they are, and every
   # reader of them takes the gross to be the net plus the VAT. Only amounts that do not add up
@@ -1802,7 +1813,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   defp line_net_value(price, discount, quantity) do
-    Decimal.sub(Decimal.mult(price, quantity), decimal(discount) || Decimal.new(0))
+    Decimal.sub(Decimal.mult(price, quantity), discount || Decimal.new(0))
   end
 
   # The price the document states (P_9A) is kept as it is: the amounts the line shows are the
@@ -1810,21 +1821,19 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp unit_price(%{unit_price: unit_price}, _quantity) when not is_nil(unit_price), do: Decimal.new(unit_price)
 
   # Without P_9A, a line gets the net unit price Firmowid stores, to 8 decimal places, from its
-  # net (P_11 plus P_10) or, priced in gross, from P_11A less the VAT it states or the one of
-  # its rate. The document's totals then decide whether the invoice reproduces the document.
-  defp unit_price(%{net_value: nil, gross_value: gross, discount: nil, vat_rate: rate} = row, quantity)
-       when not is_nil(gross) do
+  # net value (P_11, or P_11A less the VAT it states or the one of its rate) plus its net
+  # discount. The document's totals then decide whether the invoice reproduces the document.
+  defp unit_price(%{net_value: nil, gross_value: gross, vat_rate: rate} = row, quantity) when not is_nil(gross) do
     cond do
       Decimal.eq?(quantity, 0) ->
-        worthless_line_price([gross])
+        worthless_line_price([gross, row.discount])
 
       # A line that states its VAT leaves the net the gross less it states.
       not is_nil(row.vat_value) ->
         gross
         |> Decimal.new()
         |> Decimal.sub(Decimal.new(row.vat_value))
-        |> Decimal.div(quantity)
-        |> Decimal.round(8)
+        |> price_before_discount(row.discount, quantity)
 
       not VatRate.valid?(rate) ->
         nil
@@ -1832,24 +1841,28 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       true ->
         gross
         |> Decimal.new()
-        |> Decimal.div(Decimal.add(1, Decimal.div(VatRate.to_numeric(rate), 100)))
-        |> Decimal.div(quantity)
-        |> Decimal.round(8)
+        |> net_of_gross(rate)
+        |> price_before_discount(row.discount, quantity)
     end
   end
 
   defp unit_price(%{net_value: nil}, _quantity), do: nil
 
   defp unit_price(row, quantity) do
-    net_before_discount =
-      Decimal.add(Decimal.new(row.net_value), decimal(row.discount) || Decimal.new(0))
-
-    # Rounded up, so the line's value before the discount never falls below P_11 plus P_10,
-    # and a discount of the whole line stays within it.
     if Decimal.eq?(quantity, 0),
       do: worthless_line_price([row.net_value, row.discount]),
-      else: net_before_discount |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
+      else:
+        row.net_value
+        |> Decimal.new()
+        |> price_before_discount(row.discount || Decimal.new(0), quantity)
   end
+
+  defp price_before_discount(net, nil, quantity), do: net |> Decimal.div(quantity) |> Decimal.round(8)
+
+  # Rounded up, so the line's value before the discount never falls below its net value plus the
+  # discount, and a discount of the whole line stays within it.
+  defp price_before_discount(net, discount, quantity),
+    do: net |> Decimal.add(discount) |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
 
   # A line of no quantity, such as one a correction removes, keeps no price unless its value and
   # discount are nothing.
