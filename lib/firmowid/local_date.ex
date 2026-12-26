@@ -35,7 +35,7 @@ defmodule Firmowid.LocalDate do
 
   @doc """
   Returns the date, or the first working day after it when it falls on a weekend or a public
-  holiday in Poland (art. 12 § 5 of the Tax Ordinance).
+  holiday in Poland (art. 12 § 5 of the Tax Ordinance, art. 115 of the Civil Code).
   """
   @spec working_day(Date.t()) :: Date.t()
   def working_day(date) do

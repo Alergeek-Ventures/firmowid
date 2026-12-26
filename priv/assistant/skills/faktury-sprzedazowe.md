@@ -10,6 +10,7 @@ sources:
   - lib/firmowid/invoicing/sales_invoice/dispatchers/email.ex
   - lib/firmowid/invoicing/sales_invoice/email_request_limits.ex
   - lib/firmowid/invoicing/currency_rates.ex
+  - lib/firmowid/invoicing/late_payment.ex
   - lib/firmowid/invoicing/vat_exemption.ex
   - lib/firmowid/invoicing/changes/save_typed_buyer.ex
   - lib/firmowid/ksef/vat_rate.ex
@@ -89,48 +90,47 @@ sources:
 
 - Pytanie o status w aplikacji: odtwórz kolejność ze sekcji „Statusy i co znaczą”.
 - Pytanie o status w skrypcie: czytaj `list_sales_invoice_records` i policz stan z `is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`, `skip_invoicing`, `reconciliation_status`, `ksef_submission_status` oraz `effective_due_date`.
-- Rola „wystawianie faktur” nie widzi `reconciliation_status` ani `skip_invoicing`, więc skrypt dla tej roli nie opiera się na tych polach.
 - Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo przy połączeniu z transakcją lub oczekiwaną płatnością.
 - Wartość `skipped` występuje tylko przy włączonym `skip_invoicing` bez połączenia i bez takiej korekty.
-- Pytanie o rolę „wystawianie faktur”: rola wystawia faktury, ale nie widzi dopasowań, korekt, anulowania ani pomijania.
-- Filtry listy o dopasowaniu i zaległości, na przykład `reconciliation` i `overdue_on`, są dla niej niedostępne.
+- Rola „wystawianie faktur” wystawia faktury, ale nie widzi dopasowań, korekt, anulowania ani pomijania. Nie ma dla niej pól `reconciliation_status` i `skip_invoicing` ani filtrów `reconciliation` i `overdue_on`.
 - Pytanie o kwotę do zapłaty: użyj `effective_amount_due` zamiast `amount` albo `effective_amount`, bo anulowana faktura ma tu zero także z rozliczeniem.
 - Pytanie o sumę po korektach: użyj `effective_amount`, bo `amount` jest kwotą brutto samego dokumentu.
 - Lista bez `documents` składa korekty w pierwotną, z wyjątkiem samodzielnej korekty zaliczkowej spoza KSeF i przy `ids`/rodzaju.
-- Pytanie o korektę jako osobny dokument: użyj `documents` ustawionego na prawdę albo rodzaju `kor`, `kor_advance` lub `kor_settlement`.
-- Pytanie o termin po korekcie: `effective_due_date` pochodzi z najnowszej korekty nawet wtedy, gdy korekta terminu nie ma.
-- Pytanie o nabywcę po korekcie: `effective_counterparty_id` pochodzi z najnowszej korekty, a bez niej wraca do faktury pierwotnej.
+- Korekta jako osobny dokument: użyj `documents` ustawionego na prawdę albo rodzaju `kor`, `kor_advance` lub `kor_settlement`.
+- Termin po korekcie: `effective_due_date` pochodzi z najnowszej korekty nawet wtedy, gdy korekta terminu nie ma.
+- Nabywca po korekcie: `effective_counterparty_id` pochodzi z najnowszej korekty, a bez niej wraca do faktury pierwotnej.
 - Pytanie o odczyt w skrypcie: używaj `list_sales_invoice_records`, `list_sales_invoice_items`, `list_sales_invoice_third_parties`, `list_sales_invoice_settlement_entries`, `list_sales_invoice_email_deliveries` oraz `list_sales_invoice_ksef_submissions` z identyfikatorami faktur w `ids`.
 - Narzędzia części zwracają własny dokument o `ids`, nie najnowszą korektę.
-- Kursy walut do skryptu czyta `list_exchange_rates`, które jest narzędziem skryptowym zwracającym dla `cache_date` słownik `rates` oraz pola `retrieved_at` i `expires_at`.
+- Kursy walut do skryptu: `list_exchange_rates` zwraca dla `cache_date` słownik `rates` oraz `retrieved_at` i `expires_at`.
 - Pytanie o szkic: pusty `invoice_number` oznacza szkic, `create_sales_invoice_draft` zapisuje kompletny szkic tylko na wyraźną prośbę, a `update_sales_invoice_draft` go nie wystawia.
 - Prośba o wystawienie faktury: użyj narzędzia bezpośredniego `preview_sales_invoice` z pełnymi danymi w argumencie `invoice`, a dla szkicu także z jego `invoice_id`.
-- Prośba o korektę: odczytaj fakturę `get_sales_invoice` i otwórz `preview_sales_invoice_correction` z `original_invoice_id` oraz pełnymi danymi po korekcie w argumencie `invoice`.
+- Prośba o korektę: odczytaj fakturę `get_sales_invoice` i otwórz `preview_sales_invoice_correction` z `original_invoice_id` i pełnymi danymi po korekcie w `invoice`.
 - Prośba o pro formę: użyj narzędzia bezpośredniego `preview_pro_forma` z danymi jak do faktury, ale bez daty sprzedaży. Użytkownik wybiera numer i wystawia ją na karcie.
-- Pytanie o pro formy: `list_pro_formas` podaje kwotę, termin i `sales_invoice_id` faktury, która z niej powstała, a pozycje zwraca `get_pro_forma`. Tego, czy pro forma jest zapłacona, w tych danych nie ma.
+- Pro formy: `list_pro_formas` podaje kwotę, termin i `sales_invoice_id` faktury, która z niej powstała, a pozycje zwraca `get_pro_forma`. Tego, czy pro forma jest zapłacona, w tych danych nie ma.
 - Prośba o fakturę z pro formy: dopytaj o datę sprzedaży i użyj narzędzia bezpośredniego `create_invoice_draft_from_pro_forma`. Zapisany szkic wystawia `preview_sales_invoice`.
 - Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli przyjęta przez KSeF numerowana faktura VAT bez udziałów zbiorczych i jeszcze nieanulowana.
 - Asystent przygotowuje korektę zerującą z przyczyną do 256 znaków zamiast narzędzia anulowania, a wystawienie czeka na zatwierdzenie użytkownika na karcie.
-- Pytanie o następny numer: użyj `get_next_sales_invoice_number` z datą wystawienia, formatem `format` i serią organizacji, bo narzędzie niczego nie zapisuje.
+- Następny numer: `get_next_sales_invoice_number` z datą wystawienia, `format` i serią organizacji niczego nie zapisuje.
 - Pytanie o wynik KSeF po wystawieniu w czacie: wywołaj raz bezpośrednie `wait_for_ksef_submissions` ze wszystkimi fakturami rozmowy dopiero po ostatniej.
-- Pytanie o wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ `basic`, `reminder`/`invoice_correction`, status `sent`/`failed` oraz adres i błąd, gdy występują.
+- Wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ `basic`, `reminder`/`invoice_correction`, status `sent`/`failed` oraz adres i błąd, gdy występują.
 - Pytanie o brak przypomnienia: sprawdź warunki automatu, kadencję siedmiu dni, ostatnią dostawę do odbiorcy oraz włączone przypomnienia w planie.
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`, osobno dla każdej.
 - Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta, a gdy go nie ma, `buyer_email` z faktury; inny wymaga zmiany danych kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
 - Odmowa wysyłki przez limit: wyjaśnij, że limit chroni przed spamem, podaj z odmowy, od kiedy można wysłać znowu i czy w ogóle, i zaproponuj pobranie PDF albo link dla klienta.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
-- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij od tej płatności i poczekaj na zatwierdzenie, a pominięcie zaproponuj dopiero potem, bo na wspólnej karcie dostanie odmowę.
+- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij, a pominięcie zaproponuj dopiero po zatwierdzeniu, bo na wspólnej karcie dostanie odmowę.
 - Prośba o podobną fakturę do wystawienia później: użyj narzędzia bezpośredniego `copy_sales_invoice_to_draft`, a wcześniej dopytaj o datę sprzedaży i termin płatności (kopia zaliczkowej bez korekt terminu nie ma). Kopia bierze stan po korektach, bez zbiorczych, a z anulowanej stan sprzed anulowania, oraz aktualny adres kontrahenta. Numeru ani zapłaty nie przenosi. Korekta nie ma opłat, potrąceń ani rodzaju „zaliczkowa”, więc szkic po niej to faktura VAT bez nich. Inne pola zmień potem przez `update_sales_invoice_draft`. Gdy podobna faktura ma być wystawiona od razu, odczytaj ją `get_sales_invoice` i użyj `preview_sales_invoice`.
 - Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie.
 - Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
 - `invoice_note` jest częścią dokumentu u nabywcy.
-- Pytanie o notatkę w czacie: `update_sales_invoice_internal_note` jest narzędziem bezpośrednim, zastępuje notatkę po zatwierdzeniu na karcie i przyjmuje `null`, żeby ją wyczyścić.
+- Notatka w czacie: narzędzie bezpośrednie `update_sales_invoice_internal_note` zastępuje ją po zatwierdzeniu na karcie, a `null` ją czyści.
 - Pytanie o kontrahenta faktury: narzędzie bezpośrednie `link_sales_invoice_counterparty` łączy wystawioną fakturę bez kontrahenta z istniejącym, nie zmieniając nabywcy na fakturze.
 - Pytanie o VAT: krajowy nabywca ma wybór „23”, „8”, „5” i „zw” z domyślną stawką „23”, a cena pozycji przy „zw” jest ceną brutto.
 - Pytanie o zwolnienie VAT: podstawa to art. 113, art. 43, art. 82 ust. 3 albo dyrektywa 2006/112/WE, a „inna podstawa” wymaga własnego tekstu do 256 znaków.
 - Pytanie o walutę: pozycja trzyma przeliczenie w `currency_rate` (puste w PLN), a faktura nazywa źródło i tabelę NBP w `currency_rate_source`, `nbp_table` i `nbp_table_date`.
 - Pytanie o dopasowanie wpłaty: `suggest_sales_invoice_transactions` zwraca już połączone transakcje oraz ranking kandydatów.
+- Odsetki za opóźnienie albo wezwanie do zapłaty: znajdź faktury przez `overdue_on` (bez `query`, bo odmieniona nazwa klienta nic nie znajdzie), kwoty weź z `calculate_late_payment_interest` i napisz: „zgodnie z prawem możesz zażądać odsetek”. Przed pismem sprawdź pasujące przelewy i podaj, z kiedy są dane z banku. Treść pisma napisz w rozmowie, bo aplikacja jej nie wysyła.
 - Pytanie o zapłatę przy wystawieniu: decydują `paid_on` faktury VAT i rodzaj `advance`; nie dopisuj dopasowania bankowego.
 
 ## Jak to zrobić
