@@ -269,6 +269,16 @@ defmodule Firmowid.Seeds.MonthM0 do
       amount: Helpers.money!("PLN", -2_400.00),
       vat_amount: Helpers.vat_from_gross(2_400.00),
       description: "Serwery dedykowane — środowisko produkcyjne + staging",
+      payment_method: :bank_transfer,
+      items_list: [
+        %{
+          "name" => "Serwer dedykowany, środowisko produkcyjne",
+          "quantity" => 1,
+          "price" => 1_200.00
+        },
+        %{"name" => "Serwer dedykowany, środowisko staging", "quantity" => 1, "price" => 551.22},
+        %{"name" => "Kopia zapasowa 500 GB", "quantity" => 2, "price" => 100.00}
+      ],
       skip_invoicing: false
     })
   end

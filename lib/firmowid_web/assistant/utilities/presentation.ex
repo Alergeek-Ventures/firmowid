@@ -1050,6 +1050,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("get_team_presence"), do: gettext("Check who works today")
   defp tool_label("list_projects"), do: gettext("Search projects")
   defp tool_label("get_sales_invoice"), do: gettext("Open a sales invoice")
+  defp tool_label("get_cost_invoice"), do: gettext("Open a cost invoice")
   defp tool_label("show_invoice"), do: gettext("Show an invoice")
   defp tool_label("show_chart"), do: gettext("Draw a chart")
   defp tool_label("preview_sales_invoice"), do: gettext("Check invoice details")
