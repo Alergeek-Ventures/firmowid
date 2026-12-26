@@ -363,7 +363,21 @@ defmodule Firmowid.Seeds.Bytecraft do
     tenant = bytecraft.id
 
     mock_requisition =
-      Helpers.seed_requisition!("b42a914c-d658-46bb-ab4c-950967fbebe1", tenant)
+      Helpers.seed_requisition!(
+        "b42a914c-d658-46bb-ab4c-950967fbebe1",
+        tenant,
+        Helpers.valid_consent()
+      )
+
+    now = DateTime.utc_now()
+
+    # The consent ended, so the inbox and the assistant say that its transfers are missing.
+    ended_requisition =
+      Helpers.seed_requisition!("b42a914c-d658-46bb-ab4c-950967fbebe2", tenant, %{
+        status: :expired,
+        access_expires_at: now |> DateTime.shift(day: -6) |> DateTime.truncate(:second),
+        remote_deleted_at: now |> DateTime.shift(day: -6) |> DateTime.truncate(:second)
+      })
 
     ing_base = %{
       institution_id: "ING_PL_INGBPLPW",
@@ -426,13 +440,14 @@ defmodule Firmowid.Seeds.Bytecraft do
           gocardless_id: "c5831186-ca3e-4edc-a4f5-a48b1d1ead55",
           currency: "THB",
           is_default: false,
-          requisition_id: mock_requisition.id
+          requisition_id: ended_requisition.id
         },
-        tenant
+        tenant,
+        DateTime.shift(now, day: -6)
       )
 
     accounts = %{pln: pln, eur: eur, usd: usd, gbp: gbp, thb: thb}
-    Enum.each(accounts, fn {_currency, account} -> seed_bank_sync(account) end)
+    Enum.each([pln, eur, usd, gbp], &seed_bank_sync/1)
     accounts
   end
 

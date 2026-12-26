@@ -175,16 +175,22 @@ defmodule Firmowid.Seeds.Helpers do
   # Finance seed helpers — Ash.Seed (bypasses actions, goes to data layer)
   # ---------------------------------------------------------------------------
 
-  def seed_requisition!(id, org_id) do
+  @doc "A bank consent given a month ago. One left pending is rejected within an hour, which stops its accounts."
+  def valid_consent do
+    %{status: :accepted, access_expires_at: DateTime.shift(DateTime.utc_now(:second), day: 60)}
+  end
+
+  def seed_requisition!(id, org_id, attrs \\ %{}) do
     Ash.Seed.upsert!(
       Requisition,
-      %{id: id, organization_id: org_id},
+      Map.merge(%{id: id, organization_id: org_id}, attrs),
       identity: :unique_id,
       tenant: org_id
     )
   end
 
-  def seed_bank_account!(attrs, org_id) do
+  @doc "A connected account was fetched just now, so its transactions are complete, unless `synced_at` says otherwise."
+  def seed_bank_account!(attrs, org_id, synced_at \\ DateTime.utc_now()) do
     attrs = Map.put(attrs, :organization_id, org_id)
     iban = Map.fetch!(attrs, :iban)
     currency = Map.fetch!(attrs, :currency)
@@ -194,22 +200,21 @@ defmodule Firmowid.Seeds.Helpers do
     query = Ash.Query.filter(BankAccount, iban == ^iban and currency == ^currency)
 
     case Ash.read_one!(query, actor: @seed_actor, tenant: org_id) do
-      nil -> BankAccount |> Ash.Seed.seed!(attrs, tenant: org_id) |> seed_bank_sync!()
+      nil -> BankAccount |> Ash.Seed.seed!(attrs, tenant: org_id) |> seed_bank_sync!(synced_at)
       bank_account -> Ash.Seed.update!(bank_account, attrs, tenant: org_id)
     end
   end
 
-  # A connected account was fetched just now, so its transactions are complete.
-  defp seed_bank_sync!(%{gocardless_id: nil} = bank_account), do: bank_account
+  defp seed_bank_sync!(%{gocardless_id: nil} = bank_account, _synced_at), do: bank_account
 
-  defp seed_bank_sync!(bank_account) do
+  defp seed_bank_sync!(bank_account, synced_at) do
     Ash.Seed.seed!(Event, %{
       organization_id: bank_account.organization_id,
       record_id: bank_account.id,
       resource: BankAccount,
       action: :sync_from_gocardless,
       action_type: :update,
-      occurred_at: DateTime.utc_now(),
+      occurred_at: synced_at,
       data: %{},
       metadata: %{}
     })

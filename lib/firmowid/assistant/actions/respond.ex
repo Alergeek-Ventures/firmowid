@@ -44,6 +44,7 @@ defmodule Firmowid.Assistant.Actions.Respond do
     tool_context = tool_context(impersonated?)
     remembers? = not impersonated? and Memory.available?(scope.actor)
     notes = if remembers?, do: Memory.notes(scope)
+    bank_data_gap = Prompt.bank_data_gap(scope)
     {model, llm_opts} = LLM.assistant_choice(scope)
 
     messages =
@@ -67,7 +68,9 @@ defmodule Firmowid.Assistant.Actions.Respond do
         tenant: scope.tenant,
         # Only the analytics source, never the worker's private AshOban authorization context.
         context: tool_context,
-        system_prompt: fn _opts -> system_prompt(conversation, scope.actor, notes) end,
+        system_prompt: fn _opts ->
+          system_prompt(conversation, scope.actor, notes, bank_data_gap)
+        end,
         approve_tool_call: fn call, _context -> approve(call, tools, remembers?) end,
         on_tool_start: fn _event -> ToolPolicy.ensure_current!(scope) end,
         approvals: ToolPolicy.approvals(conversation.approvals),
@@ -99,11 +102,14 @@ defmodule Firmowid.Assistant.Actions.Respond do
   # instructions lets Anthropic's models read that prefix from their cache, for a fraction of
   # the price, on every iteration after the first; other providers ignore the mark.
   # The notes come after that mark, with their own, so a new note leaves the longer part cached.
-  defp system_prompt(conversation, actor, notes) do
+  defp system_prompt(conversation, actor, notes, bank_data_gap) do
     memory = notes && Prompt.memory(notes, not is_nil(conversation.noted_until))
 
-    for text <- [Prompt.system(actor) | List.wrap(memory)],
-        do: ContentPart.text(text, %{cache_control: %{type: "ephemeral"}})
+    cached =
+      for text <- [Prompt.system(actor) | List.wrap(memory)],
+          do: ContentPart.text(text, %{cache_control: %{type: "ephemeral"}})
+
+    cached ++ Enum.map(List.wrap(bank_data_gap), &ContentPart.text/1)
   end
 
   # A superuser's session as the user reports nothing for that user, and the worker's actor

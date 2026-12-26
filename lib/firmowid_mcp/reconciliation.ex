@@ -13,6 +13,9 @@ defmodule FirmowidMcp.Reconciliation do
     outgoing transfer to an employee. Suggestions are ranked candidates, not decisions: compare the counterparty,
     amount, dates and transfer title, and also consider transactions or invoices the suggestions do not list.
     list_monthly_salaries shows every salary of a month, paid or not, when the right one is missing from suggestions.
+    When a result ends with a sentence about missing bank data, pass it on in the user's language with its link
+    before saying that something it covers is unpaid or did not arrive. When it names currencies only, leave it out
+    of answers about other currencies.
     A skipped transaction must be returned to pending with restore_transaction_for_matching before connecting it.
     Present the proposed matches and connect only the ones the user approves, with connect_sales_invoice_transactions,
     connect_cost_invoice_transactions or connect_transaction_salary. Several transactions may pay one invoice and
