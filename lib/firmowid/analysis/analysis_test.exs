@@ -1,13 +1,15 @@
 defmodule Firmowid.Analysis.AnalysisTest do
-  @moduledoc "Regression coverage for how sales documents count in the analysis."
+  @moduledoc "Regression coverage for how sales documents and bank entries count in the analysis."
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
 
   alias Firmowid.Analysis
   alias Firmowid.Analysis.EntityTag
   alias Firmowid.Analysis.Entry
   alias Firmowid.Analysis.TagDefinition
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
@@ -162,6 +164,37 @@ defmodule Firmowid.Analysis.AnalysisTest do
     # The advance's 369.00 less the 123.00 owed back is the order's 246.00 gross.
     assert Decimal.equal?(march.totals.total_income, Decimal.new("246.00"))
     assert Decimal.equal?(march.totals.total_expenses, Decimal.new("0"))
+  end
+
+  test "a currency exchange between own accounts is neither income nor a cost, unlike the bank's fee" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+    bank_account = bank_account_fixture!(user)
+
+    seed = fn code, amount ->
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account.id,
+        organization_id: organization_id,
+        revolut_transaction_code: code,
+        amount: Money.new!("PLN", amount),
+        creditor_name: if(String.starts_with?(amount, "-"), do: "Revolut", else: "Acme"),
+        debtor_name: if(String.starts_with?(amount, "-"), do: "Acme", else: "Revolut"),
+        booking_date: ~D[2026-03-02],
+        value_date: ~D[2026-03-02],
+        skip_invoicing: true
+      })
+    end
+
+    seed.("EXCHANGE", "-430.00")
+    seed.("EXCHANGE", "425.00")
+    seed.("CHARGE", "-50.00")
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.totals.total_income, Decimal.new("0"))
+    assert Decimal.equal?(march.totals.total_expenses, Decimal.new("-50.00"))
   end
 
   defp seed_sales_invoice!(organization_id, invoice_number, unit_price, kind \\ :vat, opts \\ []) do

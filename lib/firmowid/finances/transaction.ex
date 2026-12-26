@@ -23,6 +23,21 @@ defmodule Firmowid.Finances.Transaction do
 
   require Resource
 
+  # A sync overwrites these with what the bank sends.
+  @bank_fields [
+    :transaction_id,
+    :creditor_name,
+    :creditor_account,
+    :debtor_name,
+    :debtor_account,
+    :amount,
+    :booking_date,
+    :value_date,
+    :remittance_information_unstructured,
+    :revolut_transaction_code,
+    :bank_account_id
+  ]
+
   postgres do
     table "transactions"
     repo Firmowid.Repo
@@ -166,36 +181,12 @@ defmodule Firmowid.Finances.Transaction do
     create :upsert_from_sync do
       description "Upsert a transaction from bank API sync."
 
-      accept [
-        :transaction_id,
-        :internal_transaction_id,
-        :creditor_name,
-        :creditor_account,
-        :debtor_name,
-        :debtor_account,
-        :amount,
-        :booking_date,
-        :value_date,
-        :remittance_information_unstructured,
-        :bank_account_id,
-        :skip_invoicing
-      ]
+      accept [:internal_transaction_id, :skip_invoicing | @bank_fields]
 
       upsert? true
       upsert_identity :unique_internal_tx_per_account
 
-      upsert_fields [
-        :transaction_id,
-        :creditor_name,
-        :creditor_account,
-        :debtor_name,
-        :debtor_account,
-        :amount,
-        :booking_date,
-        :value_date,
-        :remittance_information_unstructured,
-        :bank_account_id
-      ]
+      upsert_fields @bank_fields
     end
 
     update :update_internal_note do
@@ -320,6 +311,9 @@ defmodule Firmowid.Finances.Transaction do
     attribute :booking_date, :date, public?: true, allow_nil?: false
     attribute :value_date, :date, public?: true, allow_nil?: false
     attribute :remittance_information_unstructured, :string, public?: true
+
+    attribute :revolut_transaction_code, :string,
+      description: "Revolut's own code of what the entry is; empty for other banks."
 
     # Firmowid data
     attribute :skip_invoicing, :boolean, public?: true, default: false

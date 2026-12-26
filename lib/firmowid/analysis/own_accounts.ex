@@ -3,7 +3,8 @@ defmodule Firmowid.Analysis.OwnAccounts do
   Recognizes transfers between the organization's own accounts, which the
   analysis leaves out. The company's other accounts are not always connected
   (a VAT account, another bank), so a transfer to or from the company's own
-  name counts as one between its accounts too.
+  name counts as one between its accounts too, and so does an entry the bank
+  marks as a currency exchange, which bears the bank's name.
   """
 
   alias Firmowid.Analysis.CategoryReview
@@ -64,6 +65,10 @@ defmodule Firmowid.Analysis.OwnAccounts do
 
   @doc "Returns whether a transaction moves money to or from the organization's own account or name."
   @spec transfer?(Transaction.t(), t()) :: boolean()
+  # Revolut's code of money moved between the currency accounts of one company. Its plan fees have
+  # another code. https://developer.revolut.com/docs/api/open-banking/operations/get-accounts-account-id-transactions
+  def transfer?(%Transaction{revolut_transaction_code: "EXCHANGE"}, _own_accounts), do: true
+
   def transfer?(%Transaction{amount: amount} = transaction, own_accounts) do
     {account, name} =
       cond do

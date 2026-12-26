@@ -352,6 +352,7 @@ defmodule Firmowid.Finances.GoCardless.TransactionParser do
     transaction_id internal_transaction_id debtor_name debtor_account
     creditor_name creditor_account amount
     booking_date value_date remittance_information_unstructured
+    revolut_transaction_code
   )
 
   defp extract_fields(data) do
@@ -365,7 +366,8 @@ defmodule Firmowid.Finances.GoCardless.TransactionParser do
         debtor_name: nil,
         debtor_account: nil,
         creditor_name: nil,
-        creditor_account: nil
+        creditor_account: nil,
+        revolut_transaction_code: nil
       },
       fields
     )

@@ -178,6 +178,26 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     assert Enum.sort(missing) == Enum.sort([late, foreign, outside_ksef, by_card | earlier])
   end
 
+  test "a currency exchange needs no invoice, while the fee of the same bank does" do
+    {scope, organization, account} = company!()
+
+    [_exchange, fee] =
+      for code <- ["EXCHANGE", "CHARGE"] do
+        transfer!(account, %{
+          creditor_name: "Revolut",
+          revolut_transaction_code: code,
+          booking_date: ~D[2026-11-02]
+        })
+      end
+
+    missing =
+      for %{id: "missing-invoice-" <> id} <-
+            Queue.items(:company, scope, organization, ~D[2026-11-20]),
+          do: id
+
+    assert missing == [fee.id]
+  end
+
   test "a transfer without an invoice stays until it is skipped, and tells its date once its month closes" do
     {scope, organization, account} = company!()
     transfer = transfer!(account, %{creditor_name: "Example Ltd", booking_date: ~D[2026-11-30]})

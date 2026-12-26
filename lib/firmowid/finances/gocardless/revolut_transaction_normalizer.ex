@@ -3,8 +3,8 @@ defmodule Firmowid.Finances.GoCardless.RevolutTransactionNormalizer do
   Applies bounded, Revolut-specific normalization to a canonical GoCardless
   transaction map.
 
-  The normalizer runs after amount and description normalization and does not
-  add provider-specific data to the persisted transaction schema.
+  The normalizer runs after amount and description normalization. It keeps the
+  bank's transaction code, which tells what the entry is when its text does not.
   """
 
   alias Firmowid.Finances.TransactionDirection
@@ -18,6 +18,7 @@ defmodule Firmowid.Finances.GoCardless.RevolutTransactionNormalizer do
   def normalize(data, bank_account) do
     code = data |> Map.get("proprietary_bank_transaction_code", "") |> code()
     institution_name = bank_institution_label(bank_account)
+    data = Map.put(data, "revolut_transaction_code", if(code != "", do: code))
 
     case code do
       "EXCHANGE" -> normalize_exchange(data, bank_account, institution_name)

@@ -67,8 +67,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
   defp paid_by?(transaction, day),
     do: not Date.after?(transaction.booking_date, day) and Money.negative?(transaction.amount)
 
-  # Taxes, transfers between own accounts and payouts have no invoices. The recipient alone tells
-  # them, so each is checked once: years of transfers go to few of them.
+  # Taxes, transfers between own accounts and payouts have no invoices. The recipient and the
+  # bank's code tell them, so each is checked once: years of transfers go to few of them.
   defp reject_never_invoiced([], _scope), do: []
 
   defp reject_never_invoiced(transactions, scope) do
@@ -86,7 +86,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
     Enum.reject(transactions, &MapSet.member?(never_invoiced, recipient(&1)))
   end
 
-  defp recipient(transaction), do: {transaction.creditor_name, transaction.creditor_account}
+  # The bank itself is the recipient of its fees and of currency exchanges.
+  defp recipient(transaction),
+    do: {transaction.creditor_name, transaction.creditor_account, transaction.revolut_transaction_code}
 
   # Transfers to the team are payouts, which have no invoices. An accountant does not see the
   # account numbers, so they are read apart and only the transfers they leave out tell of them.
