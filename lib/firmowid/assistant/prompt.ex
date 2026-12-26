@@ -4,7 +4,9 @@ defmodule Firmowid.Assistant.Prompt do
   alias Firmowid.Assistant.Memory
   alias Firmowid.Assistant.Note
   alias Firmowid.Core.User
+  alias Firmowid.Finances.BankDataGap
   alias Firmowid.LocalDate
+  alias Firmowid.Scope
 
   @doc """
   Returns the assistant's system instructions for the signed-in user, including who they are
@@ -216,6 +218,18 @@ defmodule Firmowid.Assistant.Prompt do
 
   defp noted_note(false) do
     "Z tej rozmowy notatki nie powstaną. Gdy prosi, żebyś coś zapamiętał, powiedz mu to i poproś, żeby napisał o tym w nowej rozmowie."
+  end
+
+  @doc "Returns what the assistant has to know when bank data is missing, or nil when it is complete."
+  @spec bank_data_gap(Scope.t()) :: String.t() | nil
+  def bank_data_gap(scope) do
+    if notice = BankDataGap.notice("/ustawienia/konta-bankowe", scope) do
+      """
+      Stan danych z banku: #{notice}
+      Powiedz to jednym zdaniem, z linkiem, gdy odpowiadasz o przelewach albo nieopłaconych fakturach,
+      których to dotyczy, a w innych odpowiedziach o tym nie wspominaj.
+      """
+    end
   end
 
   # Empty results would pass for answers, so this role is told what it cannot know.

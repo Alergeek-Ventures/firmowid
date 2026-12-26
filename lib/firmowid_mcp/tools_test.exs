@@ -112,7 +112,8 @@ defmodule FirmowidMcp.ToolsTest do
     end
   end
 
-  defp listed(%{"content" => [%{"text" => text}]}), do: Jason.decode!(text)
+  # The answer about payments also says that no bank is connected.
+  defp listed(%{"content" => [%{"text" => text} | _bank_data_notice]}), do: Jason.decode!(text)
 
   defp call(
          user,

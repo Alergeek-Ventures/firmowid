@@ -144,7 +144,12 @@ defmodule Firmowid.Seeds.Cafe do
   end
 
   defp seed_bank_account(org) do
-    requisition = Helpers.seed_requisition!("3c1f5a52-6b0e-4d7a-9a47-2f0c8e5b7d11", org.id)
+    requisition =
+      Helpers.seed_requisition!(
+        "3c1f5a52-6b0e-4d7a-9a47-2f0c8e5b7d11",
+        org.id,
+        Helpers.valid_consent()
+      )
 
     Helpers.seed_bank_account!(
       %{

@@ -6,6 +6,7 @@ defmodule FirmowidMcp.Router do
 
   alias AshAi.Mcp.Router, as: Transport
   alias Firmowid.Core
+  alias FirmowidMcp.BankData
   alias FirmowidMcp.FileParams
   alias FirmowidMcp.Invoicing.Privacy
   alias FirmowidMcp.Ksef
@@ -118,7 +119,10 @@ defmodule FirmowidMcp.Router do
   defp decorate(%{"result" => %{"isError" => false}} = response, request, conn) do
     response =
       update_in(response, ["result"], fn result ->
-        result |> Privacy.result() |> Ksef.status_result(request)
+        result
+        |> Privacy.result()
+        |> Ksef.status_result(request)
+        |> BankData.result(request, conn)
       end)
 
     with %{"method" => "tools/call", "params" => %{"name" => name} = params} <- request,

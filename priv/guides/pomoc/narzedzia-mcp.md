@@ -124,6 +124,8 @@ Najważniejsze zasady przy fakturach:
 
 Pewne dopasowania Firmowid robi sam po każdej synchronizacji banku. „Oczekujące” to więc pozycje, które wymagają decyzji człowieka. Przelew przypięty do wynagrodzenia nie może jednocześnie opłacać faktury, a przelewu opłacającego fakturę albo wynagrodzenie nie połączysz ze spodziewaną płatnością.
 
+Gdy Firmowid nie ma najnowszych przelewów, bo żaden bank nie jest podłączony, zgoda w banku wygasła albo ostatnie pobranie było ponad 3 dni temu, odpowiedź o przelewach i zaległych fakturach mówi o tym jednym zdaniem z linkiem do ustawień. Dzięki temu AI nie uzna opłaconej faktury za zaległą.
+
 ## KSeF i Analiza (5)
 
 | Narzędzie                         | Typ    | Co robi                                                                                                                                                                                            | Rola         |

@@ -45,6 +45,8 @@ defmodule Firmowid.Finances.BankAccount.SyncStatus do
               )
   end
 
+  # Only administrators read the synchronization events themselves; whoever reads the account may know
+  # when it was synchronized, instead of being told that it never was.
   aggregates do
     exists :has_successful_sync?, Event do
       authorize? false
