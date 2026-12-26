@@ -9,7 +9,7 @@ defmodule FirmowidWeb.Api.Utilities.Tools do
 
   @doc """
   Returns the tools the actor's role may call in the organization, like the MCP tool list. A
-  company key's account gets none of the tools that act as a person.
+  company key's account gets none of the tools that act as a person or read salary rates.
   """
   @spec for_actor(term(), binary() | nil) :: [%AshAi.Tool{}]
   def for_actor(%ServiceAccount{} = actor, tenant), do: exposed(AiTools.company_api(), actor, tenant)

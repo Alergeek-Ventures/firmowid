@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
   import Firmowid.AccountsFixtures
 
   alias Firmowid.Core
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.FinancesFixtures
   alias Firmowid.Invoicing
@@ -346,6 +347,114 @@ defmodule FirmowidWeb.Api.Controllers.ToolsTest do
 
     assert %{"count" => 1, "proposals" => [%{"invoice_number" => "FV/7/2026"}]} =
              conn |> call(:list_payment_proposals, %{}) |> json_response(200)
+  end
+
+  test "a company key matches transfers to invoices and expected payments", %{
+    conn: conn,
+    admin: admin,
+    organization_id: organization_id
+  } do
+    account = FinancesFixtures.bank_account_fixture_for_organization!(organization_id)
+    day = LocalDate.today()
+
+    transfer = fn amount, attributes ->
+      Ash.Seed.seed!(
+        Transaction,
+        Map.merge(attributes, %{
+          organization_id: organization_id,
+          bank_account_id: account.id,
+          amount: Money.new!(:PLN, amount),
+          booking_date: day,
+          value_date: day
+        })
+      ).id
+    end
+
+    cost =
+      Ash.Seed.seed!(CostInvoice, %{
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-1230.00"),
+        invoice_identifier: "FV/7/2026",
+        issue_date: day,
+        due_date: day,
+        seller: "Drukarnia Wzór",
+        seller_display_name: "Drukarnia Wzór"
+      }).id
+
+    unpaid_order =
+      paid_order(%{
+        paid_on: nil,
+        due_date: Date.to_iso8601(LocalDate.today()),
+        seller_account_number: "61109010140000071219812874"
+      })
+
+    %{"id" => sale} = conn |> issue(unpaid_order) |> json_response(200)
+
+    expected =
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-500.00"),
+        date: day,
+        description: "Czynsz"
+      }).id
+
+    paid_cost =
+      transfer.("-1230.00", %{
+        creditor_name: "Drukarnia Wzór",
+        remittance_information_unstructured: "FV/7/2026"
+      })
+
+    paid_sale = transfer.("120.54", %{debtor_name: "Anna Nowak"})
+    rent = transfer.("-500.00", %{creditor_name: "Zarządca Wzór"})
+
+    # The invoicing role reads the suggestions, but connects nothing.
+    view_only = with_key(build_conn(), admin, :invoicing)
+
+    for key <- [conn, view_only] do
+      assert [%{"invoice_id" => ^cost}] =
+               key
+               |> call(:suggest_transaction_invoices, %{input: %{transaction_id: paid_cost}})
+               |> json_response(200)
+
+      assert [%{"transaction_id" => ^paid_cost, "connected" => false}] =
+               key
+               |> call(:suggest_cost_invoice_transactions, %{input: %{invoice_id: cost}})
+               |> json_response(200)
+
+      assert [%{"transaction_id" => ^paid_sale}] =
+               key
+               |> call(:suggest_sales_invoice_transactions, %{input: %{invoice_id: sale}})
+               |> json_response(200)
+    end
+
+    for {connect, disconnect, id, transaction_id} <- [
+          {:connect_cost_invoice_transactions, :disconnect_cost_invoice_transactions, cost, paid_cost},
+          {:connect_sales_invoice_transactions, :disconnect_sales_invoice_transactions, sale, paid_sale},
+          {:connect_expected_transaction_transactions, :disconnect_expected_transaction_transactions, expected, rent}
+        ] do
+      arguments = %{id: id, input: %{transaction_ids: [transaction_id]}}
+
+      assert view_only |> call(connect, arguments) |> json_response(403)
+
+      assert %{"transactions" => [%{"id" => ^transaction_id}]} =
+               conn |> call(connect, arguments) |> json_response(200)
+
+      assert %{"transactions" => []} = conn |> call(disconnect, arguments) |> json_response(200)
+    end
+  end
+
+  test "a company key is refused the tools that read salary rates, whatever its role", %{
+    admin: admin
+  } do
+    admin_key = with_key(build_conn(), admin, :admin)
+
+    for tool <- [
+          :list_monthly_salaries,
+          :suggest_transaction_salaries,
+          :connect_transaction_salary
+        ] do
+      assert %{"error" => "forbidden"} = admin_key |> call(tool, %{}) |> json_response(403)
+    end
   end
 
   test "a company key has its role's permissions", %{conn: conn, admin: admin} do

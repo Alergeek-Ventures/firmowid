@@ -8,11 +8,12 @@ defmodule Firmowid.Invoicing.Changes.ValidateTransactionAvailability do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Scope
 
+  # A company API key's account may run it too, which `Scope.new!/2` does not take.
   @impl true
   def change(changeset, _opts, context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
       ids = Ash.Changeset.get_argument(changeset, :transaction_ids)
-      scope = Scope.new!(context.actor, context.tenant)
+      scope = %Scope{actor: context.actor, tenant: context.tenant}
 
       available_ids =
         %{ids: ids}

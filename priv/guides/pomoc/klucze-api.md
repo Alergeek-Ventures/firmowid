@@ -67,7 +67,7 @@ W odpowiedzi dostaniesz pięć ostatnich faktur sprzedażowych w JSON. Gdy coś 
 | Kod | `error`            | Co znaczy                                                                       |
 | --- | ------------------ | ------------------------------------------------------------------------------- |
 | 401 | `unauthorized`     | brak klucza, literówka, klucz unieważniony albo po dacie ważności               |
-| 403 | `forbidden`        | operacja istnieje, ale rola klucza na nią nie pozwala                           |
+| 403 | `forbidden`        | rola klucza nie pozwala na tę operację albo działa ona tylko z kluczem własnym  |
 | 404 | `not_found`        | nie ma operacji o tej nazwie                                                    |
 | 422 | `operation_failed` | operacja się nie udała, na przykład przez brakujący argument; powód w `message` |
 

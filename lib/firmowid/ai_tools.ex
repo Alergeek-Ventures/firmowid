@@ -263,6 +263,11 @@ defmodule Firmowid.AiTools do
     :get_company_brief
   ]
 
+  # They read each person's salary rate, or need it to run. Whether a company key may do that is not
+  # decided, so it is refused them, also with the admin role. Paid salaries are still among the
+  # transfers its role lets it list.
+  @salaries [:list_monthly_salaries, :suggest_transaction_salaries, :connect_transaction_salary]
+
   @doc "Returns the tools exposed by the MCP server."
   @spec mcp() :: [atom()]
   def mcp, do: @shared ++ @assistant_and_mcp ++ @mcp_only
@@ -279,7 +284,7 @@ defmodule Firmowid.AiTools do
   @spec api() :: [atom()]
   def api, do: @shared ++ @api_only
 
-  @doc "Returns the public API tools a company key may call: those that do not act as a person."
+  @doc "Returns the public API tools a company key may call: those that neither act as a person nor read salary rates."
   @spec company_api() :: [atom()]
-  def company_api, do: api() -- @personal
+  def company_api, do: (api() -- @personal) -- @salaries
 end
