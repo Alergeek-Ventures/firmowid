@@ -17,10 +17,13 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   @doc "Whether the pair with this score is sure enough to be linked automatically."
   @spec certain?(struct(), struct(), float()) :: boolean()
   def certain?(invoice, transaction, score) do
-    RegressionPredictor.confident_match?(score) and
-      not names_another_invoice?(invoice, transaction) and
-      not only_number_agrees?(invoice, transaction)
+    RegressionPredictor.confident_match?(score) and not contradicted?(invoice, transaction)
   end
+
+  @doc "Whether the pair has a contradiction that no score outweighs."
+  @spec contradicted?(struct(), struct()) :: boolean()
+  def contradicted?(invoice, transaction),
+    do: names_another_invoice?(invoice, transaction) or only_number_agrees?(invoice, transaction)
 
   defp names_another_invoice?(invoice, transaction) do
     InvoiceNumber.another_named?(

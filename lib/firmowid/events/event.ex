@@ -88,11 +88,16 @@ defmodule Firmowid.Events.Event do
       authorize_if action(:latest_successful_sync)
     end
 
-    # Automatic matching leaves alone the pairs a person unlinked.
+    # Automatic matching leaves alone the pairs a person unlinked, and its training learns from who
+    # or what linked a pair.
     bypass [{SystemActorRole, roles: [:invoice_matcher]}, action(:list)] do
       authorize_if expr(
                      resource in [^CostInvoice, ^SalesInvoice] and
-                       action in [:disconnect_transactions, :disconnect_all_transactions]
+                       action in [
+                         :connect_transactions,
+                         :disconnect_transactions,
+                         :disconnect_all_transactions
+                       ]
                    )
     end
 
