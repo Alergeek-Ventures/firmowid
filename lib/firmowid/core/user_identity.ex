@@ -25,7 +25,7 @@ defmodule Firmowid.Core.UserIdentity do
   The connection of a provider account to whichever account has it, `nil` when none does. Read in the
   authentication context, as a user may not see another account's.
   """
-  @spec connected(atom(), String.t()) :: Ash.Resource.record() | nil
+  @spec connected(atom(), String.t()) :: Ash.Resource.Record.t() | nil
   def connected(provider, uid) do
     strategy = to_string(provider)
 
@@ -36,7 +36,7 @@ defmodule Firmowid.Core.UserIdentity do
   end
 
   @doc "Disconnects the user's accounts of a provider, but the one with the `:except` id."
-  @spec disconnect(Ash.Resource.record(), atom(), keyword()) :: :ok
+  @spec disconnect(Ash.Resource.Record.t(), atom(), keyword()) :: :ok
   def disconnect(user, provider, opts \\ []) do
     user.id
     |> Core.read_user_identity_for_strategy!(to_string(provider), actor: user)
