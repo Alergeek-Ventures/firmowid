@@ -174,6 +174,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
 
   test "a forecast is issued in one step, once, with the next number and dates counted from today",
        %{scope: scope} do
+    accept_ksef_submissions!(scope.tenant)
     [occurrence | _later] = open(scope)
     today = LocalDate.today()
 
