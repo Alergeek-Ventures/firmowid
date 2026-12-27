@@ -17394,11 +17394,11 @@ msgstr ""
 
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
-#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice settlement"
