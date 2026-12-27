@@ -67,7 +67,8 @@ defmodule FirmowidWeb.Billing.Utilities.PlanOffer do
        {gettext_noop("Separate role for your accountant"), [true, true, true, true]},
        {gettext_noop("Emails about new purchase invoices in KSeF"), :ksef_invoice_emails},
        {gettext_noop("Invoices without the Firmowid logo"), :unbranded_invoices},
-       {gettext_noop("Payment reminders to clients"), :payment_reminders}
+       {gettext_noop("Payment reminders to clients"), :payment_reminders},
+       {gettext_noop("Invoice forecasts"), :expected_invoices}
      ]},
     {gettext_noop("Banking and payments"),
      [

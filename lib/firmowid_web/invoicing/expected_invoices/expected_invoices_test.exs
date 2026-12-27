@@ -15,7 +15,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
 
   test "a forecast stands on the invoice list until one invoice is issued from it", %{conn: conn} do
     Oban.Testing.with_testing_mode(:manual, fn ->
-      admin = admin_fixture()
+      admin = admin_fixture(%{plan: :mini})
       scope = Scope.new!(admin, admin.member.organization_id)
 
       scope.tenant
@@ -68,7 +68,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
   test "the open page follows its draft, and a skipped forecast is found in the search", %{
     conn: conn
   } do
-    admin = admin_fixture()
+    admin = admin_fixture(%{plan: :mini})
     scope = Scope.new!(admin, admin.member.organization_id)
 
     scope.tenant

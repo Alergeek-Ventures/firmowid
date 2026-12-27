@@ -19,10 +19,18 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
   # somebody chose is saved.
   @chosen [:seller_account_number, :is_cash_account]
 
-  @buyer_identity [:buyer_id, :buyer_pesel, :buyer_full_name, :buyer_given_name, :buyer_surname]
   @buyer_details [
     :counterparty_id,
+    :buyer_id,
+    :buyer_full_name,
+    :buyer_given_name,
+    :buyer_surname,
+    :buyer_pesel,
     :buyer_display_name,
+    :buyer_address,
+    :buyer_country,
+    :buyer_address_country,
+    :buyer_other_tax_id,
     :buyer_email,
     :buyer_phone,
     :buyer_description
@@ -81,20 +89,30 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
     })
   end
 
-  # The contact details and the saved counterparty belong to the buyer who was replaced, and between
-  # a person and a company so does the identity.
+  # Another buyer takes nothing of the previous one, so the input has to describe them whole.
   defp without_replaced_buyer(saved, given) do
-    replaced? = fn fields ->
-      Enum.any?(fields, &(Map.has_key?(given, &1) and given[&1] != saved[&1]))
-    end
-
-    cond do
-      saved == %{} -> saved
-      replaced?.([:buyer_type]) -> Map.drop(saved, @buyer_identity ++ @buyer_details)
-      replaced?.(@buyer_identity) -> Map.drop(saved, @buyer_details)
-      true -> saved
-    end
+    if saved != %{} and another_buyer?(saved, given),
+      do: Map.drop(saved, @buyer_details),
+      else: saved
   end
+
+  # A company with the same tax ID only had its name corrected.
+  defp another_buyer?(%{buyer_type: :company, buyer_id: id} = saved, given) when is_binary(id),
+    do: changed?(saved, given, [:buyer_type, :buyer_id, :buyer_country])
+
+  defp another_buyer?(saved, given) do
+    changed?(saved, given, [
+      :buyer_type,
+      :buyer_id,
+      :buyer_pesel,
+      :buyer_country,
+      :buyer_full_name,
+      :buyer_given_name,
+      :buyer_surname
+    ])
+  end
+
+  defp changed?(saved, given, fields), do: Enum.any?(fields, &(is_map_key(given, &1) and given[&1] != saved[&1]))
 
   # One already overdue can still be corrected without moving it.
   defp check_date(nil, %{action_type: :create}),

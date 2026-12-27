@@ -22,7 +22,8 @@ defmodule Firmowid.Billing.PlanCatalog do
   capable model (`Firmowid.LLM`), `:ksef_invoice_emails` the emails about new purchase
   invoices in KSeF, `:unbranded_invoices` the setting that leaves Firmowid's logo and link
   off the company's invoices, `:payment_reminders` the emails reminding clients about the
-  company's overdue invoices.
+  company's overdue invoices, `:expected_invoices` adding invoices planned for a later day; the
+  ones already added stay usable in every plan.
   """
   @type feature ::
           :mcp
@@ -34,6 +35,7 @@ defmodule Firmowid.Billing.PlanCatalog do
           | :delegations
           | :unbranded_invoices
           | :payment_reminders
+          | :expected_invoices
 
   @type plan_rules :: %{
           plan: plan(),
@@ -65,7 +67,12 @@ defmodule Firmowid.Billing.PlanCatalog do
 
   @free_features [:mcp, :assistant]
 
-  @mini_features [:ksef_invoice_emails, :unbranded_invoices, :payment_reminders | @free_features]
+  @mini_features [
+    :ksef_invoice_emails,
+    :unbranded_invoices,
+    :payment_reminders,
+    :expected_invoices | @free_features
+  ]
 
   @przedsiebiorca_features [
     :advanced_assistant,

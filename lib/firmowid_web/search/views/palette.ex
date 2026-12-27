@@ -397,7 +397,7 @@ defmodule FirmowidWeb.Search.Views.Palette do
     >
       <.record_row
         record={@record}
-        note={if @record.archived?, do: pgettext("search result", "Archived")}
+        note={result_note(@record)}
       />
     </.link>
     """
@@ -425,6 +425,10 @@ defmodule FirmowidWeb.Search.Views.Palette do
     """
   end
 
+  defp result_note(%{archived?: true}), do: pgettext("search result", "Archived")
+  defp result_note(%{badge: :expected_invoice, status: :skipped}), do: gettext("Skipped")
+  defp result_note(_record), do: nil
+
   defp status_note(:matched), do: pgettext("search result", "Matched")
   defp status_note(:skipped), do: gettext("Skipped")
   defp status_note(:pending), do: nil
@@ -444,6 +448,10 @@ defmodule FirmowidWeb.Search.Views.Palette do
   defp badge_of(%{badge: {:expected, direction}} = assigns) do
     assigns = assign(assigns, :direction, direction)
     ~H"<.expected_transaction_badge direction={@direction} />"
+  end
+
+  defp badge_of(%{badge: :expected_invoice} = assigns) do
+    ~H|<.expected_transaction_badge direction="income" label={gettext("Invoice forecast")} />|
   end
 
   defp badge_of(%{badge: {:icon, name}} = assigns) do

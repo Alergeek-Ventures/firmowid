@@ -301,7 +301,7 @@ defmodule Firmowid.Invoicing do
 
       description "Change one expected invoice that is still to be issued; the others stay as they are. " <>
                     "Leave a field null to keep it. sales_invoice_items replace all the saved lines, so pass every line. " <>
-                    "Another buyer drops the previous one's contact details and counterparty_id, so pass the new ones."
+                    "For another buyer pass all their details, as nothing of the previous one is kept."
 
       select [:id, :issue_date, :payment_days, :amount]
     end
