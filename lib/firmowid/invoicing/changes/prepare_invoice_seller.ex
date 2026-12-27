@@ -60,20 +60,26 @@ defmodule Firmowid.Invoicing.Changes.PrepareInvoiceSeller do
   # a foreign invoice never use it. On a new invoice the attribute's own default (false) is not
   # a choice, so it gives way to the organization's last one.
   defp default_cash_accounting(changeset, organization) do
+    chosen =
+      if :is_cash_account not in changeset.defaults,
+        do: Ash.Changeset.get_attribute(changeset, :is_cash_account)
+
+    invoice_type = Ash.Changeset.get_attribute(changeset, :invoice_type)
+
+    Ash.Changeset.force_change_attribute(
+      changeset,
+      :is_cash_account,
+      cash_account?(chosen, invoice_type, organization)
+    )
+  end
+
+  @doc "Whether an invoice uses cash accounting, given what was chosen for it or nil."
+  @spec cash_account?(boolean() | nil, atom(), Core.Organization.t()) :: boolean()
+  def cash_account?(chosen, invoice_type, organization) do
     cond do
-      not organization.is_vat_payer or
-          Ash.Changeset.get_attribute(changeset, :invoice_type) != :poland ->
-        Ash.Changeset.force_change_attribute(changeset, :is_cash_account, false)
-
-      :is_cash_account in changeset.defaults ->
-        Ash.Changeset.force_change_attribute(
-          changeset,
-          :is_cash_account,
-          organization.is_cash_account
-        )
-
-      true ->
-        changeset
+      not organization.is_vat_payer or invoice_type != :poland -> false
+      is_nil(chosen) -> organization.is_cash_account
+      true -> chosen
     end
   end
 

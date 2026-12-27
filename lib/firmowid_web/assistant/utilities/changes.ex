@@ -877,10 +877,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     with {:ok, saved} <- open_expected_invoice(id, scope),
          changeset = Invoicing.changeset_to_update_expected_invoice(saved, input, scope: scope),
          {:ok, references, _changes} <- planned(changeset, [{:expected_invoice, id}], []),
-         {:ok, revised} <- Ash.Changeset.apply_attributes(changeset) do
-      case expected_invoice_changes(saved, revised, scope) do
-        [] -> unchanged(references)
-        changes -> {:ok, references ++ counterparty_reference(saved, revised), changes}
+         {:ok, revised} <- Ash.Changeset.apply_attributes(changeset),
+         {:ok, unlinked} <- unlinked_counterparty(saved, revised) do
+      linked = counterparty_reference(saved, revised)
+
+      case unlinked ++ expected_invoice_changes(saved, revised, scope) do
+        [] when linked == [] -> unchanged(references)
+        changes -> {:ok, references ++ linked, changes}
       end
     end
   end
@@ -1152,7 +1155,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp open_expected_invoice(id, scope) do
-    with {:ok, expected} <- result(Invoicing.get_expected_invoice(id, scope: scope)) do
+    with {:ok, expected} <-
+           result(
+             Invoicing.get_expected_invoice(id,
+               scope: scope,
+               load: [counterparty: [:display_label]]
+             )
+           ) do
       case ExpectedInvoice.closed_message(expected) do
         nil ->
           {:ok, expected}
@@ -1166,19 +1175,25 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp expected_invoice_changes(saved, revised, scope) do
     [before, later] = Enum.map([saved, revised], &(&1 && expected_document(&1, scope)))
 
-    settlement =
-      if saved && settlement(saved) == settlement(revised),
-        do: [],
-        else: settlement_changes(revised.settlement_entries)
+    [entries, later_entries] = Enum.map([saved, revised], &settlement/1)
+    [amount, later_amount] = Enum.map([saved, revised], &(&1 && to_string(&1.amount)))
 
-    invoice_changes(before, later) ++ settlement
+    invoice_changes(before, later) ++
+      for(entry <- entries -- later_entries, do: settlement_change(entry, :from)) ++
+      for(entry <- later_entries -- entries, do: settlement_change(entry, :to)) ++
+      if(amount == later_amount,
+        do: [],
+        else: [change(pgettext("sales invoice settlement", "Amount due"), amount, later_amount)]
+      )
   end
 
   # The sale date follows the planned day, which the card shows as the issue date.
   defp expected_document(expected, scope), do: %{Document.build(expected, scope) | sale_date: nil}
 
+  defp settlement(nil), do: []
+
   defp settlement(%{settlement_entries: entries}),
-    do: Enum.map(entries, &{&1.kind, Decimal.normalize(&1.amount), &1.reason})
+    do: Enum.map(entries, &%{kind: &1.kind, amount: Decimal.normalize(&1.amount), reason: &1.reason})
 
   defp skip_changeset("skip_transaction_for_matching", transaction, scope),
     do: Finances.changeset_to_skip_transaction_for_matching(transaction, scope: scope)
@@ -2132,19 +2147,16 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   # They change what the buyer pays, and here come from the copied invoice, not from the user.
-  defp settlement_changes(entries) do
-    for %{kind: kind, amount: amount, reason: reason} <- entries do
-      label =
-        if kind == :charge,
-          do: pgettext("sales invoice settlement", "Charges"),
-          else: pgettext("sales invoice settlement", "Deductions")
+  defp settlement_changes(entries), do: Enum.map(entries, &settlement_change(&1, :to))
 
-      change(
-        label,
-        nil,
-        "#{reason} · #{amount |> Decimal.normalize() |> Decimal.to_string(:normal)}"
-      )
-    end
+  defp settlement_change(%{kind: kind, amount: amount, reason: reason}, side) do
+    label =
+      if kind == :charge,
+        do: pgettext("sales invoice settlement", "Charges"),
+        else: pgettext("sales invoice settlement", "Deductions")
+
+    text = "#{reason} · #{amount |> Decimal.normalize() |> Decimal.to_string(:normal)}"
+    if side == :from, do: change(label, text, nil), else: change(label, nil, text)
   end
 
   # Every field the review compares, so a revision changing any of them shows on the card.

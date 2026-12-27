@@ -1,6 +1,6 @@
 ---
 name: faktury-sprzedazowe
-description: "Faktury sprzedażowe i pro formy: lista i filtry, szkic, wystawienie, numeracja, rodzaje, korekty, anulowanie, kopiowanie, PDF, link dla klienta, e-maile i przypomnienia, waluty, VAT, status płatności."
+description: "Faktury sprzedażowe, pro formy i prognozy faktur: lista i filtry, szkic, wystawienie, numeracja, rodzaje, korekty, anulowanie, kopiowanie, PDF, link dla klienta, e-maile i przypomnienia, waluty, VAT, status płatności."
 sources:
   - lib/firmowid/invoicing/sales_invoice.ex
   - lib/firmowid/invoicing/invoicing.ex
@@ -21,6 +21,8 @@ sources:
   - lib/firmowid_web/invoicing/views/index.ex
   - lib/firmowid/invoicing/pro_forma_invoice.ex
   - lib/firmowid_web/invoicing/pro_formas/views/show.ex
+  - lib/firmowid/invoicing/expected_invoice.ex
+  - lib/firmowid_web/invoicing/expected_invoices/views/show.ex
   - lib/firmowid/ai_tools.ex
   - lib/firmowid/assistant/invoice_card.ex
 ---
@@ -40,6 +42,7 @@ sources:
 - **Szkic** znaczy, że faktura nie ma jeszcze numeru faktury.
 - **Anulowana** znaczy, że korekta sprowadziła kwotę faktury do zera; osobnego anulowania w KSeF nie ma.
 - **Pro forma** to prośba o zapłatę, nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Wystawionej nie da się zmienić.
+- **Prognoza** to faktura, którą firma dopiero wystawi w planowanym dniu. Nie ma numeru, nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Pominięta znika z listy, ale znajdzie ją wyszukiwarka.
 - **Zapłacono** znaczy, że faktura ma połączoną transakcję bankową albo była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
 - **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką.
 - Statusu „częściowo opłacona” nie ma.
@@ -106,6 +109,11 @@ sources:
 - Prośba o pro formę: użyj narzędzia bezpośredniego `preview_pro_forma` z danymi jak do faktury, ale bez daty sprzedaży. Użytkownik wybiera numer i wystawia ją na karcie.
 - Pro formy: `list_pro_formas` podaje kwotę, termin i `sales_invoice_id` faktury, która z niej powstała, a pozycje zwraca `get_pro_forma`. Tego, czy pro forma jest zapłacona, w tych danych nie ma.
 - Prośba o fakturę z pro formy: dopytaj o datę sprzedaży i użyj narzędzia bezpośredniego `create_invoice_draft_from_pro_forma`. Zapisany szkic wystawia `preview_sales_invoice`.
+- Prośba o wpisanie faktur z góry, np. na cały okres umowy: zbierz dane jak do faktury, planowany dzień i termin płatności w dniach, a potem użyj narzędzia bezpośredniego `create_expected_invoice` osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę.
+- Prognozy faktur: `list_expected_invoices` z `open` ustawionym na prawdę podaje te do wystawienia. Kwot prognoz nigdy nie dodawaj do sprzedaży.
+- Zmiana jednej prognozy: `update_expected_invoice` nie rusza pozostałych. Gdy zmienia się nabywca, podaj też jego nowy e-mail i kontrahenta, bo dane poprzedniego znikają.
+- Faktura, której firma nie wystawi: `skip_expected_invoice`. Prognozę dodaną przez pomyłkę usuwa `delete_expected_invoice`, czego nie da się cofnąć.
+- Prośba o fakturę z prognozy: użyj narzędzia bezpośredniego `create_invoice_draft_from_expected_invoice`. Zapisany szkic wystawia `preview_sales_invoice`. Termin płatności liczy się od dnia wystawienia.
 - Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli przyjęta przez KSeF numerowana faktura VAT bez udziałów zbiorczych i jeszcze nieanulowana.
 - Asystent przygotowuje korektę zerującą z przyczyną do 256 znaków zamiast narzędzia anulowania, a wystawienie czeka na zatwierdzenie użytkownika na karcie.
 - Następny numer: `get_next_sales_invoice_number` z datą wystawienia, `format` i serią organizacji niczego nie zapisuje.
@@ -141,6 +149,7 @@ sources:
 - Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
 - Edycja: szkic edytujesz z „Edytuj fakturę”, a wystawioną fakturę zmieniasz wyłącznie korektą.
 - Pro forma: asystent ją wystawi i zapisze z niej szkic faktury, a pobranie PDF, wysłanie e-mailem i usunięcie są na jej stronie (/pro-forma/<id>). Z jednej pro formy powstaje jedna faktura.
+- Prognoza faktury: wpisuje ją asystent, a na jej stronie (/prognozy-faktur/<id>) przycisk „Wystaw fakturę” otwiera wypełniony kreator na podglądzie. W „Więcej akcji” są „Pomiń” i „Usuń”. Z jednej prognozy powstaje jedna faktura.
 - Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.

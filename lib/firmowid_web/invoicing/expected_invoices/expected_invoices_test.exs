@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
   alias Firmowid.InvoicingFixtures
   alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias FirmowidWeb.Search.Utilities.SearchIndex
 
   test "a forecast stands on the invoice list until one invoice is issued from it", %{conn: conn} do
     Oban.Testing.with_testing_mode(:manual, fn ->
@@ -62,6 +63,36 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
       refute has_element?(list, "##{expected.id}-row")
       assert has_element?(list, "##{invoice.id}-row")
     end)
+  end
+
+  test "the open page follows its draft, and a skipped forecast is found in the search", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
+
+    expected = expected_invoice!(scope)
+
+    {:ok, draft} =
+      Invoicing.create_invoice_draft_from_expected_invoice(%{expected_invoice_id: expected.id},
+        scope: scope
+      )
+
+    {:ok, page, _html} = conn |> log_in_user(admin) |> live(~p"/prognozy-faktur/#{expected.id}")
+    assert has_element?(page, "#expected-invoice-card")
+    :ok = Invoicing.destroy_sales_invoice(draft, scope: scope)
+    assert has_element?(page, "#issue-expected-invoice")
+
+    page |> element("#skip-expected-invoice") |> render_click()
+
+    assert Enum.any?(
+             SearchIndex.read(:sales, scope),
+             &(&1.id == expected.id and &1.status == :skipped)
+           )
   end
 
   defp expected_invoice!(scope) do

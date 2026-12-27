@@ -7,6 +7,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Document do
   """
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Invoicing.Changes.PrepareInvoiceSeller
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.InvoiceAssembly
@@ -26,6 +27,12 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Document do
         issue_date: expected.issue_date,
         sale_date: expected.issue_date,
         due_date: due_date,
+        is_cash_account:
+          PrepareInvoiceSeller.cash_account?(
+            expected.is_cash_account,
+            expected.invoice_type,
+            seller
+          ),
         seller_display_name: seller.name,
         seller_address: seller.address,
         seller_nip: seller.nip,

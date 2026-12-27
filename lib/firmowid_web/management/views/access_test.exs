@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Repo
   alias Firmowid.Scope
@@ -389,6 +390,28 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
         organization_id: organization_id
       })
 
+    expected_invoice =
+      Ash.Seed.seed!(ExpectedInvoice, %{
+        invoice_type: :poland,
+        issue_date: ~D[2026-09-10],
+        payment_days: 14,
+        currency: "PLN",
+        amount: Money.new!("PLN", Decimal.new(123)),
+        buyer_type: :company,
+        buyer_full_name: "Own Buyer",
+        items: [
+          %{
+            index: 1,
+            name: "Own service",
+            quantity: Decimal.new(1),
+            unit: "szt.",
+            unit_price: Decimal.new(100),
+            vat_rate: "23"
+          }
+        ],
+        organization_id: organization_id
+      })
+
     transaction =
       Ash.Seed.seed!(Transaction, %{
         transaction_id: "TX-OWN-1",
@@ -413,6 +436,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       cost_invoice: cost_invoice,
       sales_invoice: sales_invoice,
       pro_forma: pro_forma,
+      expected_invoice: expected_invoice,
       transaction: transaction,
       markers: []
     }
@@ -446,16 +470,23 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
   end
 
   defp param_id(path, records) do
-    cond do
-      String.contains?(path, "/kontrahenci/") -> records.counterparty.id
-      String.contains?(path, "/projekty/") -> records.project.id
-      String.contains?(path, "/pracownicy/") -> records.employee.member.id
-      String.contains?(path, "/kosztowe/") -> records.cost_invoice.id
-      String.contains?(path, "/sprzedazowe/") -> records.sales_invoice.id
-      String.contains?(path, "/pro-forma/") -> records.pro_forma.id
-      String.contains?(path, "/transakcje/") -> records.transaction.id
-      true -> raise("param_id/2 has no record mapped for #{path}; seed one in own_records/2")
+    # Read one at a time: a test seeds only the records its pages need.
+    record_by_segment = %{
+      "kontrahenci" => & &1.counterparty,
+      "projekty" => & &1.project,
+      "pracownicy" => & &1.employee.member,
+      "kosztowe" => & &1.cost_invoice,
+      "sprzedazowe" => & &1.sales_invoice,
+      "pro-forma" => & &1.pro_forma,
+      "prognozy-faktur" => & &1.expected_invoice,
+      "transakcje" => & &1.transaction
+    }
+
+    case Enum.find(record_by_segment, fn {segment, _record} -> String.contains?(path, "/#{segment}/") end) do
+      {_segment, record} -> record.(records).id
+      nil -> raise("param_id/2 has no record mapped for #{path}; seed one in own_records/2")
     end
+  end
   end
 
   # A route refuses when it redirects away, or when the record it was given

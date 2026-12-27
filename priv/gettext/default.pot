@@ -374,6 +374,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
+#: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} invoice forecast"
 msgid_plural "%{count} invoice forecasts"
@@ -2482,6 +2483,7 @@ msgid "Amount due"
 msgstr ""
 
 #: lib/firmowid/invoicing/pro_forma_email.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex

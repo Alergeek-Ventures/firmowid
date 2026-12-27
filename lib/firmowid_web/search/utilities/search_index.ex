@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Timetracker
@@ -112,7 +113,15 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
         scope: scope
       )
 
-    invoices ++ pro_formas
+    # A skipped one is on no list, so it is found here to be restored.
+    expected_invoices =
+      Invoicing.list_expected_invoices!(%{},
+        load: [:buyer_display_name_label],
+        query: [filter: [sales_invoice_id: [is_nil: true]]],
+        scope: scope
+      )
+
+    invoices ++ pro_formas ++ expected_invoices
   end
 
   defp list(:costs, scope) do
@@ -167,6 +176,18 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       amount: pro_forma.amount,
       badge: {:invoice, "pro_forma"},
       path: InvoicingNavigation.pro_forma_show_path(pro_forma)
+    )
+  end
+
+  defp record(%ExpectedInvoice{} = expected) do
+    build(expected.id,
+      title: expected.buyer_display_name_label,
+      detail: detail(Enum.map(expected.items, & &1.name)),
+      date: expected.issue_date,
+      amount: expected.amount,
+      badge: {:expected, "income"},
+      path: InvoicingNavigation.expected_invoice_show_path(expected),
+      status: if(expected.skipped_at, do: :skipped)
     )
   end
 

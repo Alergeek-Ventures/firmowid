@@ -4,6 +4,9 @@ defmodule Firmowid.Assistant.ExpectedInvoiceToolsTest do
 
   import Firmowid.AccountsFixtures
 
+  import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers,
+    only: [valid_counterparty_fixture!: 1]
+
   alias Firmowid.AiTools
   alias Firmowid.Core
   alias Firmowid.Invoicing
@@ -106,6 +109,55 @@ defmodule Firmowid.Assistant.ExpectedInvoiceToolsTest do
     assert {:error, _past} = create(scope, %{"issue_date" => yesterday})
     assert {:error, _incomplete} = create(scope, %{"buyer_address" => nil})
     assert {:error, _no_term} = create(scope, %{"payment_days" => nil})
+  end
+
+  test "two changes made from the same version keep both, with the amount of the result", %{
+    scope: scope
+  } do
+    {:ok, %{"id" => id}} = create(scope, %{})
+    stale = Invoicing.get_expected_invoice!(id, scope: scope)
+    [line] = data(%{})["sales_invoice_items"]
+
+    Invoicing.update_expected_invoice!(
+      stale,
+      %{sales_invoice_items: [%{line | "unit_price" => "200"}]},
+      scope: scope
+    )
+
+    changed =
+      Invoicing.update_expected_invoice!(
+        stale,
+        %{settlement_entries: [%{kind: :deduction, amount: "100", reason: "Deposit"}]},
+        scope: scope
+      )
+
+    assert Money.equal?(changed.amount, Money.new(:PLN, "2360.00"))
+
+    # Removing the deduction shows on the approval card.
+    arguments = %{"id" => id, "input" => %{"expected_invoice" => %{"settlement_entries" => []}}}
+    call = %{name: "update_expected_invoice", arguments: arguments}
+    assert {:ok, _references, changes} = Changes.preview(call, scope)
+    assert Enum.any?(changes, &(&1.from =~ "Deposit" and is_nil(&1.to)))
+  end
+
+  test "a changed buyer takes nothing of the previous one", %{scope: scope} do
+    counterparty = valid_counterparty_fixture!(scope.actor)
+
+    {:ok, %{"id" => id}} =
+      create(scope, %{"counterparty_id" => counterparty.id, "buyer_email" => "acme@example.com"})
+
+    buyer = %{
+      "buyer_full_name" => "Beta Sp. z o.o.",
+      "buyer_id" => "1234563218",
+      "buyer_address" => "ul. Leśna 2, Kraków"
+    }
+
+    arguments = %{"id" => id, "input" => %{"expected_invoice" => buyer}}
+    assert {:ok, _changed} = run(scope, :update_expected_invoice, arguments)
+
+    changed = Invoicing.get_expected_invoice!(id, scope: scope)
+    assert changed.buyer_id == "1234563218"
+    assert {changed.counterparty_id, changed.buyer_email} == {nil, nil}
   end
 
   test "a skipped one gives no invoice until it is restored", %{scope: scope} do

@@ -27,7 +27,12 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
 
     case Invoicing.get_expected_invoice(id, scope: scope, load: @loads) do
       {:ok, expected} ->
-        if connected?(socket), do: Endpoint.subscribe("expected_invoice:updated:#{scope.tenant}")
+        # Deleting a draft reopens the forecast it was made from without updating it.
+        if connected?(socket) do
+          for topic <-
+                ~w(expected_invoice:updated expected_invoice:destroyed sales_invoice:updated sales_invoice:destroyed),
+              do: Endpoint.subscribe("#{topic}:#{scope.tenant}")
+        end
 
         {:ok,
          socket
@@ -265,7 +270,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
   end
 
   @impl true
-  def handle_info(%Broadcast{topic: "expected_invoice:updated:" <> _tenant}, socket), do: {:noreply, reload(socket)}
+  def handle_info(%Broadcast{}, socket), do: {:noreply, reload(socket)}
 
   defp save(socket, action, message) do
     case action.(socket.assigns.expected, scope: socket.assigns.ash_scope, load: @loads) do
@@ -277,15 +282,18 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
     end
   end
 
-  # Another member may have deleted it; the page then keeps showing what it had.
+  # Another member may have deleted it, which leaves nothing to show.
   defp reload(socket) do
     case Invoicing.get_expected_invoice(socket.assigns.expected.id,
            scope: socket.assigns.ash_scope,
            load: @loads,
            not_found_error?: false
          ) do
-      {:ok, nil} -> socket
-      {:ok, expected} -> assign_expected(socket, expected)
+      {:ok, nil} ->
+        push_navigate(socket, to: socket.assigns.return_to || Navigation.invoices_list_path())
+
+      {:ok, expected} ->
+        assign_expected(socket, expected)
     end
   end
 

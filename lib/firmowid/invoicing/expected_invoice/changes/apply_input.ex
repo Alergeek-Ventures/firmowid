@@ -19,17 +19,40 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
   # somebody chose is saved.
   @chosen [:seller_account_number, :is_cash_account]
 
+  @buyer_identity [:buyer_id, :buyer_pesel, :buyer_full_name, :buyer_given_name, :buyer_surname]
+  @buyer_details [
+    :counterparty_id,
+    :buyer_display_name,
+    :buyer_email,
+    :buyer_phone,
+    :buyer_description
+  ]
+
   @impl true
   def change(changeset, _opts, context) do
     case Ash.Changeset.get_argument(changeset, :expected_invoice) do
       # Missing only when Ash checks who may run the action, on a record without data.
-      nil -> changeset
-      input -> apply_input(changeset, given(input), context)
+      nil ->
+        changeset
+
+      input ->
+        changeset
+        |> apply_input(given(input), context)
+        |> again_on_locked_row(given(input), context)
     end
   end
 
+  # Another change may have been saved since the record was read; this one then adds to it.
+  defp again_on_locked_row(%{action_type: :update} = changeset, given, context) do
+    Ash.Changeset.before_action(changeset, fn changeset ->
+      if changeset.valid?, do: apply_input(changeset, given, context), else: changeset
+    end)
+  end
+
+  defp again_on_locked_row(changeset, _given, _context), do: changeset
+
   defp apply_input(changeset, given, context) do
-    data = Map.merge(saved(changeset), given)
+    data = changeset |> saved() |> without_replaced_buyer(given) |> Map.merge(given)
 
     with :ok <- check_date(given[:issue_date], changeset),
          :ok <- check_term(data[:payment_days]),
@@ -56,6 +79,21 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
       issue_date: expected.issue_date,
       payment_days: expected.payment_days
     })
+  end
+
+  # The contact details and the saved counterparty belong to the buyer who was replaced, and between
+  # a person and a company so does the identity.
+  defp without_replaced_buyer(saved, given) do
+    replaced? = fn fields ->
+      Enum.any?(fields, &(Map.has_key?(given, &1) and given[&1] != saved[&1]))
+    end
+
+    cond do
+      saved == %{} -> saved
+      replaced?.([:buyer_type]) -> Map.drop(saved, @buyer_identity ++ @buyer_details)
+      replaced?.(@buyer_identity) -> Map.drop(saved, @buyer_details)
+      true -> saved
+    end
   end
 
   # One already overdue can still be corrected without moving it.

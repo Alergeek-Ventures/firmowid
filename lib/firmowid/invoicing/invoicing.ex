@@ -248,6 +248,10 @@ defmodule Firmowid.Invoicing do
                     "tells that a person decided not to issue it. Use limit and offset to navigate pages."
 
       action_parameters [:limit, :offset]
+      # An aggregate, such as the lowest buyer_id, would carry a person's ID past MCP privacy.
+      filterable_fields []
+      sortable_fields []
+      aggregatable_fields []
 
       select [
         :id,
@@ -296,7 +300,8 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "Change one expected invoice that is still to be issued; the others stay as they are. " <>
-                    "Leave a field null to keep it. sales_invoice_items replace all the saved lines, so pass every line."
+                    "Leave a field null to keep it. sales_invoice_items replace all the saved lines, so pass every line. " <>
+                    "Another buyer drops the previous one's contact details and counterparty_id, so pass the new ones."
 
       select [:id, :issue_date, :payment_days, :amount]
     end
