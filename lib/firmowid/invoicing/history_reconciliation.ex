@@ -6,11 +6,13 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   company linked or skipped meanwhile keeps that.
 
   The transactions the matching model scores for an invoice (`InvoiceMatching`) are its candidates,
-  except those a person refused and those that paid another seller (`Matching.OtherSellers`).
-  A candidate the model is sure of is linked as automatic matching would link it. Otherwise a small
-  language model reads the invoice and its candidates and links the one that pays it, or skips the
-  invoice when none clearly does. An invoice without candidates, such as one from before the bank
-  history, is skipped without asking.
+  except those a person refused and those that paid another seller (`Matching.OtherSellers`). The
+  best one automatic matching would link (`Matching.Certainty`) is linked. Without one the invoice
+  is skipped, also when it has no candidates at all, as one from before the bank history.
+
+  The matching model on our server makes that choice alone: no invoice or transaction is sent to a
+  language model, which the privacy policy promises about matching. Collective transfers are
+  settled first, as in the hourly pass (`InvoiceMatching.settle_collective_payments/1`).
   """
 
   alias Firmowid.Finances
@@ -22,42 +24,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
-  alias Firmowid.Invoicing.Services.OpenAIStructuredResponse
 
   require Ash.Query
-
-  @candidates 5
-
-  @instructions """
-  You reconcile a company's past invoice with its bank account. The invoice was issued months ago,
-  so it was most likely paid or settled long ago. You get the invoice and up to five numbered bank
-  transactions with an amount close to it, each with the score from 0 to 1 of a statistical
-  matching model.
-
-  Choose the transaction that pays this invoice only when it clearly refers to it: the invoice
-  number in its title, the counterparty's name or bank account, and a date that fits the invoice.
-  Invoices of one counterparty with equal amounts are told apart by the number in the title and
-  by the dates. When no transaction clearly pays the invoice, answer 0: the invoice is then set
-  aside as settled outside this account. When in doubt, answer 0, since a wrong link takes the
-  transaction away from the invoice it really pays.
-
-  Give the reason in one short sentence in Polish.
-  """
-
-  @response_format %{
-    type: "json_schema",
-    name: "history_reconciliation",
-    strict: true,
-    schema: %{
-      type: "object",
-      properties: %{
-        candidate: %{type: "integer", description: "The number of the paying transaction, or 0."},
-        reason: %{type: "string"}
-      },
-      required: ["candidate", "reason"],
-      additionalProperties: false
-    }
-  }
 
   @doc """
   Settles up to `limit` of the organization's invoices awaiting reconciliation. Returns `:more` when
@@ -101,13 +69,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
     cost =
       Invoicing.list_cost_invoices!(%{},
         query: awaiting(CostInvoice, limit),
-        load: [
-          :original_invoice,
-          :reconciliation_status,
-          :effective_amount,
-          :effective_seller_display_name,
-          :effective_seller
-        ],
+        load: [:original_invoice, :reconciliation_status, :effective_amount],
         scope: scope
       )
 
@@ -140,40 +102,24 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   defp settle(invoice, transactions, scope) do
     with false <- settled?(invoice),
-         [{transaction, score} | _] = candidates <- candidates(invoice, transactions, scope) do
-      if Certainty.certain?(invoice, transaction, score) do
-        link(
-          invoice,
-          transaction,
-          %{source: :auto_match, confidence_score: score},
-          transactions,
-          scope
-        )
-      else
-        case choose(invoice, candidates) do
-          {transaction, reason} ->
-            link(
-              invoice,
-              transaction,
-              %{source: :history_reconciliation, reason: reason},
-              transactions,
-              scope
-            )
-
-          nil ->
-            mark(invoice, :skip, scope)
-            transactions
-        end
-      end
+         {transaction, score} <- certain_candidate(invoice, transactions, scope) do
+      link(invoice, transaction, score, transactions, scope)
     else
       true ->
         mark(invoice, :keep, scope)
         transactions
 
-      [] ->
+      nil ->
         mark(invoice, :skip, scope)
         transactions
     end
+  end
+
+  # The best of the candidates sure enough to be linked without asking anyone, as in the hourly pass.
+  defp certain_candidate(invoice, transactions, scope) do
+    invoice
+    |> candidates(transactions, scope)
+    |> Enum.find(fn {transaction, score} -> Certainty.certain?(invoice, transaction, score) end)
   end
 
   defp settled?(invoice), do: invoice.reconciliation_status != :pending
@@ -198,27 +144,10 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
       Refusals.refused?(refusals, invoice, transaction) or
         OtherSellers.paid?(other_sellers, invoice, transaction)
     end)
-    |> Enum.take(@candidates)
   end
 
-  defp choose(invoice, candidates) do
-    format =
-      put_in(
-        @response_format.schema.properties.candidate[:enum],
-        Enum.to_list(0..length(candidates))
-      )
-
-    case OpenAIStructuredResponse.request!(@instructions, prompt(invoice, candidates), format, []) do
-      %{"candidate" => 0} ->
-        nil
-
-      %{"candidate" => number, "reason" => reason} ->
-        {candidates |> Enum.at(number - 1) |> elem(0), reason}
-    end
-  end
-
-  # The company may have linked the invoice or the transaction while the model answered.
-  defp link(invoice, transaction, metadata, transactions, scope) do
+  # The company may have linked the invoice or the transaction meanwhile.
+  defp link(invoice, transaction, score, transactions, scope) do
     others = List.delete(transactions, transaction)
 
     cond do
@@ -232,7 +161,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
         settle(invoice, others, scope)
 
       true ->
-        connect(invoice, transaction, metadata, scope)
+        connect(invoice, transaction, score, scope)
         mark(invoice, :keep, scope)
         others
     end
@@ -242,64 +171,17 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   defp mark(invoice, :skip, scope), do: settle_history(invoice, not settled?(reload(invoice, scope)), scope)
 
-  defp prompt(invoice, candidates) do
-    transactions =
-      candidates
-      |> Enum.with_index(1)
-      |> Enum.map_join("\n", fn {{transaction, score}, number} ->
-        "#{number}. #{transaction.booking_date}, #{Money.to_string!(transaction.amount)}, " <>
-          "nadawca: #{transaction.debtor_name} (#{transaction.debtor_account}), " <>
-          "odbiorca: #{transaction.creditor_name} (#{transaction.creditor_account}), " <>
-          "tytuł: #{transaction.remittance_information_unstructured}, " <>
-          "wynik modelu: #{Float.round(score, 3)}"
-      end)
-
-    invoice_lines(invoice) <> "\n\nPrzelewy:\n" <> transactions
-  end
-
-  defp invoice_lines(%CostInvoice{} = invoice) do
-    """
-    Faktura kosztowa (firma płaci sprzedawcy)
-    numer: #{invoice.invoice_identifier}
-    sprzedawca: #{invoice.effective_seller_display_name || invoice.effective_seller}
-    NIP sprzedawcy: #{invoice.seller_nip}
-    konto sprzedawcy: #{invoice.account_number}
-    kwota: #{Money.to_string!(Money.abs(invoice.effective_amount))}
-    wystawiona: #{invoice.issue_date}, termin płatności: #{invoice.due_date}\
-    """
-  end
-
-  defp invoice_lines(%SalesInvoice{} = invoice) do
-    """
-    Faktura sprzedaży (nabywca płaci firmie)
-    numer: #{invoice.invoice_number}
-    nabywca: #{invoice.effective_buyer_display_name_label}
-    NIP nabywcy: #{invoice.buyer_id}
-    konto firmy na fakturze: #{invoice.seller_account_number}
-    kwota do zapłaty: #{Money.to_string!(invoice.effective_amount_due)}
-    wystawiona: #{invoice.issue_date}, termin płatności: #{invoice.due_date}\
-    """
-  end
-
   defp reload(%CostInvoice{id: id}, scope),
     do: Invoicing.get_cost_invoice!(id, load: [:reconciliation_status], scope: scope)
 
   defp reload(%SalesInvoice{id: id}, scope),
     do: Invoicing.get_sales_invoice!(id, load: [:reconciliation_status], scope: scope)
 
-  defp connect(%CostInvoice{} = invoice, transaction, metadata, scope) do
-    Invoicing.connect_cost_invoice_transactions!(invoice, [transaction.id],
-      scope: scope,
-      context: %{ash_events_metadata: metadata}
-    )
-  end
+  defp connect(%CostInvoice{} = invoice, transaction, score, scope),
+    do: Invoicing.connect_cost_invoice_transactions_auto_match!(invoice, [transaction.id], score, scope)
 
-  defp connect(%SalesInvoice{} = invoice, transaction, metadata, scope) do
-    Invoicing.connect_sales_invoice_transactions!(invoice, [transaction.id],
-      scope: scope,
-      context: %{ash_events_metadata: metadata}
-    )
-  end
+  defp connect(%SalesInvoice{} = invoice, transaction, score, scope),
+    do: Invoicing.connect_sales_invoice_transactions_auto_match!(invoice, [transaction.id], score, scope)
 
   defp settle_history(%CostInvoice{} = invoice, skip, scope),
     do: Invoicing.settle_cost_invoice_history!(invoice, skip, scope: scope)
