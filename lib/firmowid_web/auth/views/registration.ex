@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Auth.Views.Registration do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.AuthPage
+  import FirmowidWeb.Auth.Components.ProviderButtons, only: [provider_buttons: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Analytics
@@ -28,12 +29,12 @@ defmodule FirmowidWeb.Auth.Views.Registration do
       }
     >
       <div id="registration-consent-sync" phx-hook="ConsentSync" class="flex flex-col gap-6">
-        <%!-- Above both ways of creating the account: the Google button below and the
+        <%!-- Above both ways of creating the account: the providers' buttons below and the
         form's own button, so that whenever a button that can create the account is
         visible (also above the cookie banner) the sentence is too. --%>
         <.terms_acceptance />
 
-        <.google_button label={gettext("Continue with Google")} page={:registration} />
+        <.provider_buttons label={gettext("Continue with Google")} page={:registration} />
         <.auth_divider />
 
         <.form

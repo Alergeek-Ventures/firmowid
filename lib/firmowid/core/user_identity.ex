@@ -2,7 +2,7 @@ defmodule Firmowid.Core.UserIdentity do
   @moduledoc """
   OAuth identity resource for `ash_authentication`.
 
-  Stores the link between a user and an external OAuth provider (e.g. Google).
+  Stores the link between a user and an external OAuth provider (see `Firmowid.Core.IdentityProvider`).
 
   The `AshAuthentication.UserIdentity` extension auto-generates all attributes,
   actions, and internal plumbing.
@@ -13,9 +13,36 @@ defmodule Firmowid.Core.UserIdentity do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAuthentication.UserIdentity]
 
+  alias Firmowid.Core
   alias Firmowid.Resource
 
+  require Ash.Query
   require Resource
+
+  @authentication_context %{private: %{ash_authentication?: true}}
+
+  @doc """
+  The connection of a provider account to whichever account has it, `nil` when none does. Read in the
+  authentication context, as a user may not see another account's.
+  """
+  @spec connected(atom(), String.t()) :: Ash.Resource.record() | nil
+  def connected(provider, uid) do
+    strategy = to_string(provider)
+
+    __MODULE__
+    |> Ash.Query.filter(strategy == ^strategy and uid == ^uid)
+    |> Ash.Query.set_context(@authentication_context)
+    |> Ash.read_one!()
+  end
+
+  @doc "Disconnects the user's accounts of a provider, but the one with the `:except` id."
+  @spec disconnect(Ash.Resource.record(), atom(), keyword()) :: :ok
+  def disconnect(user, provider, opts \\ []) do
+    user.id
+    |> Core.read_user_identity_for_strategy!(to_string(provider), actor: user)
+    |> Enum.reject(&(&1.uid == opts[:except]))
+    |> Enum.each(&destroy!(&1, actor: user))
+  end
 
   postgres do
     table "user_identities"

@@ -2,12 +2,13 @@ defmodule Firmowid.Core.Secrets do
   @moduledoc """
   Secret resolver for `ash_authentication` strategies and the OAuth2 AS.
 
-  Reads Google OAuth credentials and token signing secret from application
+  Reads the sign-in providers' credentials and token signing secret from application
   config (populated by runtime.exs from environment variables). The optional
   development canonical resource override affects all product MCP clients.
   """
   use AshAuthentication.Secret
 
+  alias Firmowid.Core.IdentityProvider
   alias Firmowid.Core.User
   alias FirmowidWeb.Core.Endpoint
 
@@ -38,6 +39,18 @@ defmodule Firmowid.Core.Secrets do
 
       :error ->
         :error
+    end
+  end
+
+  def secret_for([:authentication, :strategies, provider, :redirect_uri], User, _opts, _context)
+      when provider in [:facebook, :microsoft, :apple],
+      do: {:ok, Endpoint.url() <> IdentityProvider.callback_path(provider)}
+
+  def secret_for([:authentication, :strategies, provider, key], User, _opts, _context)
+      when provider in [:facebook, :microsoft, :apple] do
+    case Keyword.get(IdentityProvider.credentials(provider), key) do
+      nil -> :error
+      value -> {:ok, value}
     end
   end
 

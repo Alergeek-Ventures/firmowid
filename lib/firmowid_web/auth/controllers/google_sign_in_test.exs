@@ -19,7 +19,7 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
 
   require Ash.Query
 
-  @google_failed "Logowanie Google nie powiodło się. Spróbuj ponownie."
+  @google_failed "Nie udało się zalogować przez Google. Spróbuj ponownie."
   @google_password_account "Ten adres email ma już konto z hasłem. Aby zalogować się przez Google, najpierw zresetuj hasło."
 
   @stable_google_sub "google-stable-sub"
@@ -456,7 +456,9 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   # starts the OAuth flow that sends the browser to Google.
   defp start_google(conn, page \\ :login) do
     path =
-      if page == :account, do: ~p"/rejestracja/google", else: Navigation.google_auth_path(page)
+      if page == :account,
+        do: ~p"/rejestracja/google",
+        else: Navigation.provider_auth_path(:google, page)
 
     conn = post(conn, path)
     assert redirected_to(conn) == ~p"/auth/user/google"
@@ -471,7 +473,11 @@ defmodule FirmowidWeb.Auth.Controllers.GoogleSignInTest do
   # Clicks the Google button of the account settings, then returns from Google.
   defp connect_google(conn) do
     {:ok, view, _html} = live(conn, ~p"/ustawienia/konto")
-    view |> element("button[phx-click=link_google_account]") |> render_click()
+
+    view
+    |> element("button[phx-click=connect_provider][phx-value-provider=google]")
+    |> render_click()
+
     assert_redirect(view, ~p"/auth/user/google")
 
     conn |> get(~p"/auth/user/google") |> return_from_google()

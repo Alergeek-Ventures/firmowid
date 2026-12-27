@@ -5,11 +5,12 @@ defmodule FirmowidWeb.Auth.Views.Login do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.AuthPage
+  import FirmowidWeb.Auth.Components.ProviderButtons, only: [provider_buttons: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
 
-  # The sign-in page offers a code by email and Google, which also create the account; the
+  # The sign-in page offers a code by email and the providers' accounts, which also create the account; the
   # password has its own page behind the faded last button, so the first one asks for little.
   def render(%{live_action: :password} = assigns) do
     ~H"""
@@ -161,7 +162,7 @@ defmodule FirmowidWeb.Auth.Views.Login do
         <%!-- The other ways in are only for choosing from: once the e-mail is chosen, the page shows
         that way alone (and the way back to the choice). --%>
         <div id="other-ways" class={["flex-col gap-3", if(@email_open, do: "hidden", else: "flex")]}>
-          <.google_button label={gettext("Log in with Google")} page={:login} />
+          <.provider_buttons label={gettext("Log in with Google")} page={:login} />
 
           <%!-- The same shape as the ways in above, faded: the password is the fallback. --%>
           <.link

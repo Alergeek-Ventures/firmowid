@@ -5,7 +5,7 @@ defmodule Firmowid.Core do
   Owns the User, Member, Organization, OrganizationInvite, Token, UserIdentity,
   OAuth, ApiKey, ServiceAccount, RegisteredCompany, SupportAccess, SupportRequest, McpFeedback
   and TermsDecision resources.
-  Authentication flows (password, Google OAuth, confirmation, password reset) are
+  Authentication flows (password, provider accounts, confirmation, password reset) are
   handled by `ash_authentication` on the User resource.
 
   ## Lock order
@@ -488,7 +488,7 @@ defmodule Firmowid.Core do
       define :update_current_profile, action: :update_current_profile
       define :get_shared_birthday, action: :get_shared_birthday
       define :leave_organization, action: :leave_organization, args: [:organization_id]
-      define :unlink_google_account, action: :unlink_google
+      define :disconnect_provider, action: :disconnect_provider, args: [:provider]
       define :change_password, action: :change_password
       define :set_user_locale, action: :set_locale, args: [:locale]
 

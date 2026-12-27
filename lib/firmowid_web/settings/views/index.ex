@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Core.IdentityProvider
   alias Firmowid.Degradation
   alias Firmowid.Delegations
   alias Firmowid.ErrorKind
@@ -44,6 +45,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   alias FirmowidUI.Components.Inputs
   alias FirmowidUI.Ksef.Connection
   alias FirmowidUI.Utilities.ForbiddenError
+  alias FirmowidWeb.Auth.Utilities.Navigation, as: AuthNavigation
   alias FirmowidWeb.Billing.Utilities.MonthContext
   alias FirmowidWeb.Billing.Utilities.Navigation, as: BillingNavigation
   alias FirmowidWeb.Billing.Utilities.OcrLimit
@@ -241,20 +243,22 @@ defmodule FirmowidWeb.Settings.Views.Index do
   defp assign_account(socket) do
     %{current_user: current_user, ash_scope: scope} = socket.assigns
 
-    {:ok, google_identities} =
-      Core.read_user_identity_for_strategy(
-        current_user.id,
-        "google",
-        scope: scope
-      )
+    connected =
+      Enum.filter(IdentityProvider.enabled(), fn provider ->
+        Core.read_user_identity_for_strategy!(current_user.id, to_string(provider), scope: scope) !=
+          []
+      end)
 
     socket
     |> assign(:owned_organizations, Core.list_owned_organizations(current_user))
     |> assign(:current_password, nil)
     |> assign(:password_form, form_password_form(current_user))
     |> assign(:email_form, form_email_form(current_user, scope))
-    |> assign(:google_connected?, google_identities != [])
+    |> assign(:providers, IdentityProvider.enabled())
+    |> assign(:connected_providers, connected)
   end
+
+  defp offered_provider(name), do: Enum.find(IdentityProvider.enabled(), &(to_string(&1) == name))
 
   defp assign_delegations(socket) do
     %{current_user: current_user, ash_scope: scope} = socket.assigns
@@ -949,28 +953,23 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  def handle_event("link_google_account", _params, socket) do
-    {:noreply, redirect(socket, to: ~p"/auth/user/google")}
+  def handle_event("connect_provider", %{"provider" => provider}, socket) do
+    {:noreply, redirect(socket, to: AuthNavigation.provider_start_path(offered_provider(provider)))}
   end
 
-  def handle_event("unlink_google_account", _params, socket) do
-    user = socket.assigns.current_user
+  def handle_event("disconnect_provider", %{"provider" => provider}, socket) do
+    provider = offered_provider(provider)
 
-    case Core.unlink_google_account(user, scope: socket.assigns.ash_scope) do
-      {:ok, updated_user} ->
-        LiveToast.send_toast(:success, gettext("The Google account has been disconnected."))
-        {:noreply, assign(socket, :current_user, updated_user)}
+    Core.disconnect_provider!(socket.assigns.current_user, provider, scope: socket.assigns.ash_scope)
 
-      {:error, error} ->
-        message =
-          case error do
-            %{errors: [%{message: msg, vars: vars}]} -> translate_error({msg, vars})
-            _ -> gettext("An error occurred while disconnecting the Google account.")
-          end
+    LiveToast.send_toast(
+      :success,
+      gettext("The %{provider} account has been disconnected.",
+        provider: IdentityProvider.name(provider)
+      )
+    )
 
-        LiveToast.send_toast(:error, message)
-        {:noreply, socket}
-    end
+    {:noreply, update(socket, :connected_providers, &List.delete(&1, provider))}
   end
 
   def handle_event("confirm_disconnect_app", %{"id" => id}, socket) do
@@ -1493,7 +1492,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
             member_form={@member_form}
             editing_credentials={@editing_credentials}
             email_form={@email_form}
-            google_connected?={@google_connected?}
+            providers={@providers}
+            connected_providers={@connected_providers}
             password_form={@password_form}
             current_password={@current_password}
           />

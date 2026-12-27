@@ -18,6 +18,7 @@ defmodule Firmowid.Analytics do
   """
 
   alias Firmowid.Core
+  alias Firmowid.Core.IdentityProvider
   alias Firmowid.Core.Organization
   alias Firmowid.Core.ServiceAccount
   alias Firmowid.Core.User
@@ -116,11 +117,13 @@ defmodule Firmowid.Analytics do
 
   @consent_values %{accepted: "accepted", rejected: "rejected", undecided: "undecided"}
   @registration_outcomes [:success, :email_taken, :password_too_short, :other]
-  @google_auth_pages [:registration, :login, :onboarding]
-  @google_auth_results [
+  @identity_providers IdentityProvider.all()
+  @provider_auth_pages [:registration, :login, :onboarding]
+  @provider_auth_results [
     :account_created,
     :signed_in,
     :access_blocked,
+    :email_not_proven,
     :error
   ]
 
@@ -275,15 +278,16 @@ defmodule Firmowid.Analytics do
   def consent_status(_value), do: :undecided
 
   @doc """
-  Captures a successful password, Google or sign-in code account registration, without requiring an organization.
+  Captures a successful password, provider or sign-in code account registration, without requiring an organization.
 
   The event stays account-linked, so it is sent even after the visitor rejected analytics and
   carries "consent" => "rejected" instead. With geolocation on, that choice does not remove the
   visitor's address from the event: account events keep their `$ip`.
   """
-  @spec capture_account_created(map(), :password | :google | :email_code, visitor()) :: :ok
+  @spec capture_account_created(map(), :password | :email_code | IdentityProvider.t(), visitor()) ::
+          :ok
   def capture_account_created(%{id: user_id}, method, visitor)
-      when not is_nil(user_id) and method in [:password, :google, :email_code] and is_map(visitor) do
+      when not is_nil(user_id) and method in [:password, :email_code | @identity_providers] and is_map(visitor) do
     capture_account_event("account_created", user_id, method, visitor_properties(visitor))
   end
 
@@ -384,38 +388,45 @@ defmodule Firmowid.Analytics do
   def capture_registration_submitted(_properties, _visitor), do: :ok
 
   @doc """
-  Captures a visitor starting Google from the sign-up or sign-in page, or from the sign-up flow
+  Captures a visitor starting a provider's login from the sign-up or sign-in page, or from the sign-up flow
   (`:onboarding`), anonymously.
 
   A visitor who rejected the cookie banner is not captured at all.
   """
-  @spec capture_google_auth_started(map(), visitor()) :: :ok
-  def capture_google_auth_started(%{page: page}, visitor) when page in @google_auth_pages do
-    capture_anonymous_event("google_auth_started", %{"page" => Atom.to_string(page)}, visitor)
+  @spec capture_provider_auth_started(IdentityProvider.t(), map(), visitor()) :: :ok
+  def capture_provider_auth_started(provider, %{page: page}, visitor)
+      when provider in @identity_providers and page in @provider_auth_pages do
+    capture_anonymous_event(
+      "#{provider}_auth_started",
+      %{"page" => Atom.to_string(page)},
+      visitor
+    )
   end
 
-  def capture_google_auth_started(_properties, _visitor), do: :ok
+  def capture_provider_auth_started(_provider, _properties, _visitor), do: :ok
 
   @doc """
-  Captures how a Google sign-up or sign-in attempt ended, anonymously.
+  Captures how a provider's sign-up or sign-in attempt ended, anonymously.
 
   A visitor who rejected the cookie banner is not captured at all.
   """
-  @spec capture_google_auth_completed(map(), visitor()) :: :ok
-  def capture_google_auth_completed(%{result: result}, visitor) when result in @google_auth_results do
+  @spec capture_provider_auth_completed(IdentityProvider.t(), map(), visitor()) :: :ok
+  def capture_provider_auth_completed(provider, %{result: result}, visitor)
+      when provider in @identity_providers and result in @provider_auth_results do
     capture_anonymous_event(
-      "google_auth_completed",
+      "#{provider}_auth_completed",
       %{"result" => Atom.to_string(result)},
       visitor
     )
   end
 
-  def capture_google_auth_completed(_properties, _visitor), do: :ok
+  def capture_provider_auth_completed(_provider, _properties, _visitor), do: :ok
 
   @doc "Captures a successful sign-in after account access has been granted."
-  @spec capture_user_signed_in(map(), :password | :google | :email_code, visitor()) :: :ok
+  @spec capture_user_signed_in(map(), :password | :email_code | IdentityProvider.t(), visitor()) ::
+          :ok
   def capture_user_signed_in(%{id: user_id} = user, method, visitor)
-      when not is_nil(user_id) and method in [:password, :google, :email_code] do
+      when not is_nil(user_id) and method in [:password, :email_code | @identity_providers] do
     groups =
       case user do
         %{member: %{organization_id: organization_id}} ->

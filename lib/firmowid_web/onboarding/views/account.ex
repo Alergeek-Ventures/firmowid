@@ -17,7 +17,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
       password waits in the browser while a code goes to the address, and the code makes the account
       with it (`FirmowidWeb.Auth.Plugs.PendingPassword`).
 
-  Google and the logins by password are posted from here to the app's own authentication
+  The providers' logins and the logins by password are posted from here to the app's own authentication
   (`FirmowidWeb.Auth.Controllers.AuthController`), which brings a failed one back to these screens.
   The password of a new account goes to `FirmowidWeb.Onboarding.Controllers.LoginController`, as does
   the request for a new code while it waits, and the address a code was sent to: only a request can
@@ -29,6 +29,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.AuthPage
+  import FirmowidWeb.Auth.Components.ProviderButtons, only: [provider_buttons: 1]
   import FirmowidWeb.Onboarding.Components.CodeEntry
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.LoginParts, only: [change_email: 1, terms: 1]
@@ -36,6 +37,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Analytics
+  alias FirmowidWeb.Auth.Plugs.PendingIdentity
   alias FirmowidWeb.Auth.Plugs.PendingPassword
   alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
@@ -62,7 +64,12 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
         do: session[SignInCode.session_key()],
         else: Phoenix.Flash.get(socket.assigns.flash, :email)
 
-    {:ok, socket |> assign(email: to_string(email)) |> assign_sent_code()}
+    email = to_string(email)
+
+    {:ok,
+     socket
+     |> assign(email: email, pending_provider: PendingIdentity.provider(session, email))
+     |> assign_sent_code()}
   end
 
   # The entrance to the sign-up, where every link to it leads. It counts once, on the first connected
@@ -289,7 +296,7 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
     ~H"""
     <.auth_page
       title={title(@screen)}
-      lead={lead(@screen, @email)}
+      lead={lead(@screen, @email, @pending_provider)}
       size={if(@screen == :account, do: :headline, else: :large)}
       back={if(@screen in [:email, :password, :code], do: Navigation.account_path())}
       back_patch
@@ -349,22 +356,21 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   defp title(:code), do: pgettext("registration", "Enter the code from the email.")
   defp title(nil), do: ""
 
-  defp lead(:email, _email), do: pgettext("registration", "Enter the address we should send the login code to.")
+  defp lead(:email, _email, _provider),
+    do: pgettext("registration", "Enter the address we should send the login code to.")
 
-  defp lead(:code, email), do: pgettext("registration", "We've sent a code to %{email}.", email: email)
+  defp lead(:code, email, nil), do: pgettext("registration", "We've sent a code to %{email}.", email: email)
 
-  defp lead(_screen, _email), do: nil
+  defp lead(:code, email, provider), do: SignInCode.prove_address(provider, email)
 
-  # 01: Google, the e-mail, the password.
+  defp lead(_screen, _email, _provider), do: nil
+
+  # 01: the providers' accounts, the e-mail, the password.
   defp screen(%{screen: :account} = assigns) do
     ~H"""
     <div class="flex flex-col gap-10">
       <div class="flex flex-col gap-6">
-        <.google_button
-          label={gettext("Continue with Google")}
-          page={:registration}
-          action={~p"/rejestracja/google"}
-        />
+        <.provider_buttons label={gettext("Continue with Google")} page={:onboarding} />
         <.auth_divider />
         <div class="flex flex-col gap-3">
           <.link
