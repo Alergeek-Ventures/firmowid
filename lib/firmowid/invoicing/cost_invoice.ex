@@ -1455,6 +1455,14 @@ defmodule Firmowid.Invoicing.CostInvoice do
   def overpaid_earlier?(%{amount: amount} = invoice),
     do: Money.positive?(amount) and invoice.invoice_type not in @positive_amount_invoice_types
 
+  @doc """
+  Whether an overpaid invoice still leaves a refund after its corrections, so no transfer pays it. One
+  whose corrections exceed the refund is paid like any other.
+  """
+  @spec awaits_overpayment_refund?(t()) :: boolean()
+  def awaits_overpayment_refund?(%{effective_amount: %Money{} = amount} = invoice),
+    do: overpaid_earlier?(invoice) and Money.positive?(amount)
+
   @doc "The title of a transfer that pays the invoice (`Firmowid.Invoicing.TransferTitle`)."
   @spec transfer_title(%{
           :ksef_number => String.t() | nil,

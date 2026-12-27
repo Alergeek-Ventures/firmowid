@@ -39,6 +39,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
           amount: Money.t() | nil,
           archived?: boolean(),
           status: :pending | :matched | :skipped | nil,
+          linkable?: boolean(),
           badge: badge(),
           path: String.t(),
           text: String.t()
@@ -178,6 +179,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       badge: {:invoice, InvoicingBadges.invoice_source_badge_variant(invoice)},
       path: InvoicingNavigation.cost_invoice_show_path(invoice),
       status: invoice.reconciliation_status,
+      linkable?: not CostInvoice.awaits_overpayment_refund?(invoice),
       also: [invoice.seller | Enum.map(invoice.correction_invoices, & &1.invoice_identifier)]
     )
   end
@@ -251,7 +253,10 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
     {also, fields} = Keyword.pop(fields, :also, [])
 
     record =
-      Map.merge(%{id: id, date: nil, amount: nil, archived?: false, status: nil}, Map.new(fields))
+      Map.merge(
+        %{id: id, date: nil, amount: nil, archived?: false, status: nil, linkable?: true},
+        Map.new(fields)
+      )
 
     text =
       [record.title, record.detail, amount_text(record.amount) | also]

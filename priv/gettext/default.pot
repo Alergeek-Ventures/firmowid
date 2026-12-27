@@ -22261,6 +22261,11 @@ msgstr ""
 msgid "The selected categories have no entries in this period."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/validate_transaction_availability.ex
+#, elixir-autogen, elixir-format
+msgid "The seller owes you a refund on this invoice, so no transfer can be linked to it."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "The servers on which Firmowid runs, with the database and your files."

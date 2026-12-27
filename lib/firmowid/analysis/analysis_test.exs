@@ -9,7 +9,9 @@ defmodule Firmowid.Analysis.AnalysisTest do
   alias Firmowid.Analysis.EntityTag
   alias Firmowid.Analysis.Entry
   alias Firmowid.Analysis.TagDefinition
+  alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InboxCosts
   alias Firmowid.Invoicing.SalesInvoice
@@ -140,12 +142,13 @@ defmodule Firmowid.Analysis.AnalysisTest do
   end
 
   # 100.00 less an earlier overpayment of 130.00: the 30.00 to refund is neither income nor the cost.
-  test "an overpaid cost invoice counts as no income, also once skipped" do
+  test "an overpaid cost invoice counts as no income, and a transfer that prepaid it stays a cost" do
     user = admin_fixture()
     organization_id = user.member.organization_id
     scope = %Scope{actor: user, tenant: organization_id}
 
     [waiting, _skipped] =
+      overpaid =
       for {number, skipped?} <- [{"KSEF-WAITING", false}, {"KSEF-SKIPPED", true}] do
         Ash.Seed.seed!(CostInvoice, %{
           due_date: ~D[2026-03-15],
@@ -171,24 +174,56 @@ defmodule Firmowid.Analysis.AnalysisTest do
     # Skipped as history, it is past its due date but nothing to pay.
     assert InboxCosts.list(:skipped, scope) == []
 
-    # Its correction states a cost of its own.
-    Ash.Seed.seed!(CostInvoice, %{
-      seller: "Acme Energia Sp. z o.o.",
-      invoice_identifier: "KSEF-WAITING-KOR",
-      ksef_number: "KSEF-KOR-#{System.unique_integer([:positive])}",
-      original_invoice_ksef_number: waiting.ksef_number,
-      invoice_type: :kor,
-      sale_date: ~D[2026-03-10],
-      issue_date: ~D[2026-03-10],
-      amount: Money.new!(:PLN, "-50.00"),
-      organization_id: organization_id
-    })
+    # Linked to the invoice, the prepayment would be in no figure.
+    bank_account = bank_account_fixture!(user)
+
+    [prepayment, payment] =
+      for amount <- ["-130.00", "-20.00"] do
+        Ash.Seed.seed!(Transaction, %{
+          bank_account_id: bank_account.id,
+          organization_id: organization_id,
+          amount: Money.new!("PLN", amount),
+          creditor_name: "Acme Energia Sp. z o.o.",
+          booking_date: ~D[2026-03-02],
+          value_date: ~D[2026-03-02]
+        })
+      end
+
+    assert {:error, error} =
+             Invoicing.connect_cost_invoice_transactions(waiting, [prepayment.id], scope: scope)
+
+    assert Exception.message(error) =~ "The seller owes you a refund on this invoice"
+
+    Finances.set_transaction_skip_invoicing!(prepayment, %{skip_invoicing: true}, scope: scope)
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+    assert Decimal.equal?(Decimal.abs(march.totals.total_expenses), 130)
+
+    # A correction states a cost of its own, and once it exceeds the refund, a transfer pays the rest.
+    for %{ksef_number: number, skip_invoicing: skipped?} <- overpaid do
+      Ash.Seed.seed!(CostInvoice, %{
+        seller: "Acme Energia Sp. z o.o.",
+        invoice_identifier: "KOR",
+        ksef_number: "KOR-#{number}",
+        original_invoice_ksef_number: number,
+        invoice_type: :kor,
+        sale_date: ~D[2026-03-10],
+        issue_date: ~D[2026-03-10],
+        amount: Money.new!(:PLN, "-50.00"),
+        skip_invoicing: skipped?,
+        organization_id: organization_id
+      })
+    end
 
     summary = Analysis.get_organization_yearly_totals(2026, [], scope)
     march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
 
     assert Decimal.equal?(march.unpaid.income, 0)
     assert Decimal.equal?(Decimal.abs(march.unpaid.expenses), 50)
+    assert Decimal.equal?(Decimal.abs(march.totals.total_expenses), 180)
+
+    assert {:ok, _paid} =
+             Invoicing.connect_cost_invoice_transactions(waiting, [payment.id], scope: scope)
   end
 
   test "a settlement invoice whose advance exceeds it lowers income by the refund" do
