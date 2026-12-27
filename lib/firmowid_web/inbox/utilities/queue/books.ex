@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SellerAccount
   alias Firmowid.LocalDate
+  alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices
   alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices
@@ -45,6 +46,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       Enum.map(expected, &ExpectedPayments.item(&1, today)) ++
       recommended_match_items(recommendations, invoices) ++
       MissingInvoices.items(unmatched, scope, today) ++
+      ExpectedInvoices.items(scope, today) ++
       ProFormas.items(unmatched, scope, today) ++
       Stripe.items(scope, today) ++
       skipped_ksef_invoice_items(scope)

@@ -20,4 +20,8 @@ defmodule Firmowid.Invoicing.Types.ExpectedInvoiceInput do
           description: "The day the invoice is planned to be issued, today or later."
         )
     ]
+
+  @doc "The fields an expected invoice is entered with."
+  @spec fields() :: [atom()]
+  def fields, do: Keyword.keys(subtype_constraints()[:fields])
 end

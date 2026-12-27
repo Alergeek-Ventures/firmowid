@@ -33,6 +33,15 @@
       last_payment_term={@last_payment_term}
     />
 
+    <%!-- An invoice made from a forecast already has its plan; advances and pro formas do not repeat. --%>
+    <InvoiceRepeat.invoice_repeat
+      :if={@invoice.ksef_invoice_kind == :vat and is_nil(@draft.expected_invoice_id)}
+      form={@payment_form}
+      invoice={@invoice}
+      current_org={@current_org}
+      current_user={@current_user}
+    />
+
     <div class="mt-12 flex w-full flex-row justify-end">
       <.button
         type="submit"
@@ -40,7 +49,9 @@
         class="h-11 w-full max-w-44"
         variant="primary"
         accent="teal"
-        disabled={not @payment_form.source.valid?}
+        disabled={
+          not @payment_form.source.valid? or InvoiceRepeat.locked?(@payment_form, @current_org)
+        }
       >
         {pgettext("sales invoice creator", "Next")}
       </.button>

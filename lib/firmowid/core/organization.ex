@@ -369,6 +369,7 @@ defmodule Firmowid.Core.Organization do
          :invoice_matcher,
          :item_suggester,
          :ksef_session,
+         :recurring_invoicer,
          :sales_invoice_processor,
          :tax_forecaster
        ]},

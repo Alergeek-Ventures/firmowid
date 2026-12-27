@@ -8,6 +8,13 @@ defmodule Firmowid.Repo.Migrations.AddRecurringInvoices do
   use Ecto.Migration
 
   def up do
+    alter table(:wizard_states) do
+      add :repeat_rhythm, :text
+      add :repeat_day, :bigint
+      add :repeat_until, :date
+      add :repeat_moves_month, :boolean, null: false, default: true
+    end
+
     alter table(:expected_invoices) do
       add :period, :date
       add :edited_at, :utc_datetime
@@ -168,6 +175,13 @@ defmodule Firmowid.Repo.Migrations.AddRecurringInvoices do
       remove :recurring_invoice_id
       remove :edited_at
       remove :period
+    end
+
+    alter table(:wizard_states) do
+      remove :repeat_moves_month
+      remove :repeat_until
+      remove :repeat_day
+      remove :repeat_rhythm
     end
   end
 end

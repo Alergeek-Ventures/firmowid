@@ -17,15 +17,11 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Schedule do
 
   @doc "Every period of the cycle whose invoice falls on `until` or earlier."
   @spec periods(cycle(), Date.t()) :: [Date.t()]
-  def periods(cycle, until) do
-    last = if cycle.ends_on, do: Enum.min([cycle.ends_on, until], Date), else: until
-    first = Date.beginning_of_month(cycle.issue_date)
+  def periods(cycle, until), do: cycle |> stream() |> Enum.take_while(&(not Date.after?(date(cycle, &1), until)))
 
-    0
-    |> Stream.iterate(&(&1 + @steps[cycle.rhythm]))
-    |> Stream.map(&Date.shift(first, month: &1))
-    |> Enum.take_while(&(not Date.after?(date(cycle, &1), last)))
-  end
+  @doc "The first `count` periods of the cycle, however far they reach."
+  @spec first_periods(cycle(), pos_integer()) :: [Date.t()]
+  def first_periods(cycle, count), do: cycle |> stream() |> Enum.take(count)
 
   @doc "The day the invoice of a period is planned for."
   @spec date(cycle(), Date.t()) :: Date.t()
@@ -33,5 +29,14 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Schedule do
     if period == Date.beginning_of_month(cycle.issue_date),
       do: cycle.issue_date,
       else: %{period | day: min(cycle.issue_day, Date.days_in_month(period))}
+  end
+
+  defp stream(cycle) do
+    first = Date.beginning_of_month(cycle.issue_date)
+
+    0
+    |> Stream.iterate(&(&1 + @steps[cycle.rhythm]))
+    |> Stream.map(&Date.shift(first, month: &1))
+    |> Stream.take_while(&(is_nil(cycle.ends_on) or not Date.after?(date(cycle, &1), cycle.ends_on)))
   end
 end

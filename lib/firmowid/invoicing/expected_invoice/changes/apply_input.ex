@@ -4,6 +4,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
   validation as any other invoice, and takes the amount from that invoice.
 
   On an update a null field keeps what is saved: a strict tool schema makes the model send every field.
+  A form empties one by naming it in the `cleared` argument.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -63,7 +64,8 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
 
   defp apply_input(changeset, given, context) do
     saved = saved(changeset)
-    data = saved |> without_replaced_buyer(given) |> Map.merge(given)
+    cleared = Map.new(Ash.Changeset.get_argument(changeset, :cleared) || [], &{&1, nil})
+    data = saved |> without_replaced_buyer(given) |> Map.merge(cleared) |> Map.merge(given)
 
     with :ok <- check_date(given[:issue_date], changeset),
          :ok <- check_term(data[:payment_days]),

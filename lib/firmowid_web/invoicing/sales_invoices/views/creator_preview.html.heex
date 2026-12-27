@@ -37,5 +37,6 @@
   </:back>
   <:header>
     <.render_header invoice={@invoice} step={@step_number} title={gettext("Invoice preview")} />
+    <InvoiceRepeat.cycle_note draft={@draft} />
   </:header>
 </FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview.invoice_review>

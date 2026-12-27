@@ -21,15 +21,12 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     fragments: [Firmowid.Invoicing.PlannedInvoice]
 
   use Gettext, backend: Firmowid.Gettext
 
-  alias Firmowid.Checks.ActorRole
-  alias Firmowid.Checks.AtLeastRole
-  alias Firmowid.Checks.IsSystemActor
-  alias Firmowid.Checks.PlanIncludes
-  alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Checks
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput
   alias Firmowid.Invoicing.Types.ExpectedInvoiceInput
@@ -69,8 +66,13 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
       accept [:rhythm, :issue_day, :ends_on]
       argument :expected_invoice, ExpectedInvoiceInput, allow_nil?: false
       argument :changes_from, :date
+      argument :cleared, {:array, :atom}, default: []
 
       change get_and_lock_for_update()
+
+      validate {Firmowid.Invoicing.Validations.NotInPast, field: :ends_on},
+        where: [changing(:ends_on), present(:ends_on)]
+
       change ApplyInput
       change {__MODULE__.Changes.SyncOccurrences, step: :sync}
     end
@@ -112,27 +114,27 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
   end
 
   policies do
-    bypass [{SystemActorRole, roles: [:recurring_invoicer]}, action([:read, :refresh])] do
+    bypass [{Checks.SystemActorRole, roles: [:recurring_invoicer]}, action([:read, :refresh])] do
       authorize_if always()
     end
 
-    policy IsSystemActor do
+    policy Checks.IsSystemActor do
       forbid_if always()
     end
 
     policy action_type(:read) do
       access_type :strict
-      authorize_if {AtLeastRole, role: :invoicing}
-      authorize_if {ActorRole, role: :sales_invoicing}
+      authorize_if {Checks.AtLeastRole, role: :invoicing}
+      authorize_if {Checks.ActorRole, role: :sales_invoicing}
     end
 
     policy action_type(:create) do
-      authorize_if {PlanIncludes, feature: :expected_invoices}
+      authorize_if {Checks.PlanIncludes, feature: :expected_invoices}
     end
 
     policy action_type([:create, :update]) do
-      authorize_if {AtLeastRole, role: :accountant}
-      authorize_if {ActorRole, role: :sales_invoicing}
+      authorize_if {Checks.AtLeastRole, role: :accountant}
+      authorize_if {Checks.ActorRole, role: :sales_invoicing}
     end
   end
 

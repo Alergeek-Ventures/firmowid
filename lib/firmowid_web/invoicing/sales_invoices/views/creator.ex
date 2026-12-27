@@ -43,6 +43,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePayment
+  alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceRepeat
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceReview
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.CreatorQueryParams
   alias FirmowidWeb.Invoicing.SalesInvoices.Utilities.PaymentDateSuggestions
@@ -512,10 +513,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     defaults =
       %{
         "payment_method" => draft.payment_method || :transfer,
-        "seller_account_number" => draft.seller_account_number || (selected_bank_account && selected_bank_account.iban)
+        "seller_account_number" => draft.seller_account_number || (selected_bank_account && selected_bank_account.iban),
+        "repeat_rhythm" => draft.repeat_rhythm,
+        "repeat_day" => draft.repeat_day,
+        "repeat_moves_month" => draft.repeat_moves_month
       }
       |> maybe_put_date("sale_date", draft.sale_date)
       |> maybe_put_date("due_date", draft.due_date)
+      |> maybe_put_date("repeat_until", draft.repeat_until)
 
     form =
       draft
@@ -988,6 +993,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       |> AshPhoenix.Form.validate(params)
       |> to_form()
 
+    {:noreply, assign(socket, :payment_form, form)}
+  end
+
+  def handle_event("repeat_once", _params, socket) do
+    params = Map.put(socket.assigns.payment_form.source.params || %{}, "repeat_rhythm", "")
+    form = socket.assigns.payment_form.source |> AshPhoenix.Form.validate(params) |> to_form()
     {:noreply, assign(socket, :payment_form, form)}
   end
 

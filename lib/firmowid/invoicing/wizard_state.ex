@@ -323,7 +323,20 @@ defmodule Firmowid.Invoicing.WizardState do
       description "Update payment details and move the wizard to the preview step."
       require_atomic? false
 
-      accept [:sale_date, :due_date, :payment_method, :seller_account_number]
+      accept [
+        :sale_date,
+        :due_date,
+        :payment_method,
+        :seller_account_number,
+        :repeat_rhythm,
+        :repeat_day,
+        :repeat_until,
+        :repeat_moves_month
+      ]
+
+      validate {Validations.NotInPast, field: :repeat_until},
+        where: present([:repeat_rhythm, :repeat_until])
+
       change set_attribute(:step, :preview)
 
       # A pro forma documents no sale, so it states no sale date.
@@ -534,6 +547,17 @@ defmodule Firmowid.Invoicing.WizardState do
     attribute :payment_method, :atom,
       constraints: [one_of: [:cash, :card, :voucher, :check, :credit, :transfer, :mobile]],
       public?: true
+
+    # The cycle issuing starts (`Firmowid.Invoicing.RecurringInvoice`); nil for a single invoice.
+    attribute :repeat_rhythm, :atom,
+      constraints: [one_of: [:monthly, :quarterly, :yearly]],
+      public?: true
+
+    attribute :repeat_day, :integer, constraints: [min: 1, max: 31], public?: true
+    attribute :repeat_until, :date, public?: true
+
+    # Whether a month in an item's name moves with each invoice of the cycle.
+    attribute :repeat_moves_month, :boolean, allow_nil?: false, default: true, public?: true
 
     create_timestamp :inserted_at, type: :utc_datetime, public?: true
     update_timestamp :updated_at, type: :utc_datetime, public?: true

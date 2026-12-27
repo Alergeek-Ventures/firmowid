@@ -19,6 +19,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
     * `:link_invoice` — remember the invoice made from it; one expected invoice gets one invoice
     * `:create_invoice_draft` — save that invoice as a draft and link it. In the browser
       `Firmowid.Invoicing.WizardState` makes the invoice, see its `:create_from_expected_invoice`
+    * `:issue` — issue it in one step, as the inbox does
     * `:destroy` — delete it; an invoice made from it stays
   """
   use Ash.Resource,
@@ -26,6 +27,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub],
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     fragments: [Firmowid.Invoicing.PlannedInvoice]
 
   use Gettext, backend: Firmowid.Gettext
@@ -95,7 +97,21 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   end
 
   actions do
-    defaults [:read, :destroy]
+    defaults [:read]
+
+    destroy :destroy do
+      description "Delete one added on its own. An occurrence of a cycle is skipped instead, as the cycle would add it again."
+      primary? true
+      require_atomic? false
+
+      validate absent(:recurring_invoice_id),
+        message: gettext_noop("This invoice belongs to a cycle. Skip it instead.")
+    end
+
+    destroy :remove_occurrence do
+      description "Delete an occurrence its cycle no longer has."
+      validate present(:recurring_invoice_id)
+    end
 
     read :list do
       description "List expected invoices by their planned issue date, the earliest first."
@@ -145,6 +161,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       require_atomic? false
       accept []
       argument :expected_invoice, ExpectedInvoiceInput, allow_nil?: false
+      argument :cleared, {:array, :atom}, default: [], public?: false
 
       change get_and_lock_for_update()
       change __MODULE__.Changes.RequireOpen
@@ -189,14 +206,21 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
         allow_nil?: false,
         description: "ID of the expected invoice, from list_expected_invoices."
 
-      run Actions.DraftInvoiceFromExpected
+      run Actions.InvoiceFromExpected
+    end
+
+    action :issue, :struct do
+      description "Issue an expected invoice today, with the next number, send it to KSeF and link the two."
+      constraints instance_of: SalesInvoice
+      argument :expected_invoice_id, :uuid_v7, allow_nil?: false
+      run {Actions.InvoiceFromExpected, issue?: true}
     end
   end
 
   policies do
     bypass [
       {SystemActorRole, roles: [:recurring_invoicer]},
-      action([:read, :list, :create_occurrence, :follow_cycle, :destroy])
+      action([:read, :list, :create_occurrence, :follow_cycle, :remove_occurrence])
     ] do
       authorize_if always()
     end

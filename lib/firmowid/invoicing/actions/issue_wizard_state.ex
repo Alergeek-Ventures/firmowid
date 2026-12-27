@@ -6,9 +6,13 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.ProFormaInvoice.Document
+  alias Firmowid.Invoicing.RecurringInvoice
+  alias Firmowid.Invoicing.RecurringInvoice.MonthInName
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Types.ExpectedInvoiceInput
   alias Firmowid.Invoicing.Types.ProFormaInput
   alias Firmowid.Invoicing.WizardState
+  alias Firmowid.LocalDate
 
   require Logger
 
@@ -68,10 +72,11 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     end
   end
 
-  defp issue_and_link(%{pro_forma_id: nil, expected_invoice_id: nil} = state, arguments, opts),
+  defp issue_and_link(%{pro_forma_id: nil, expected_invoice_id: nil, repeat_rhythm: nil} = state, arguments, opts),
     do: issue(state, arguments, opts)
 
-  # All or nothing: an invoice left without its link would let its source get a second one.
+  # All or nothing: an invoice left without its link would let its source get a second one, and one
+  # without its cycle would not repeat.
   defp issue_and_link(state, arguments, opts) do
     opts =
       Keyword.update(
@@ -82,11 +87,12 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
       )
 
     Ash.transact(
-      [SalesInvoice, ProFormaInvoice, ExpectedInvoice],
+      [SalesInvoice, ProFormaInvoice, ExpectedInvoice, RecurringInvoice],
       fn ->
         with {:ok, invoice} <- issue(state, arguments, opts),
              {:ok, _invoice} <- connect_transfer(invoice, state.transaction_id, opts),
-             {:ok, _source} <- link_source(state, invoice, opts) do
+             {:ok, _source} <- link_source(state, invoice, opts),
+             {:ok, _cycle} <- start_cycle(state, invoice, arguments, opts) do
           # `Ash.transact/3` wraps it in an ok tuple.
           invoice
         end
@@ -94,6 +100,8 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
       tenant: state.organization_id
     )
   end
+
+  defp link_source(%{pro_forma_id: nil, expected_invoice_id: nil}, _invoice, _opts), do: {:ok, nil}
 
   defp link_source(%{expected_invoice_id: nil} = state, invoice, opts) do
     with {:ok, pro_forma} <- Invoicing.get_pro_forma(state.pro_forma_id, opts),
@@ -104,6 +112,40 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     with {:ok, expected} <- Invoicing.get_expected_invoice(state.expected_invoice_id, opts),
          do: Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts)
   end
+
+  # Only an ordinary invoice repeats, and one made from a forecast already has its plan.
+  defp start_cycle(
+         %{repeat_rhythm: rhythm, ksef_invoice_kind: :vat, expected_invoice_id: nil} = state,
+         invoice,
+         arguments,
+         opts
+       )
+       when not is_nil(rhythm) do
+    today = LocalDate.today()
+
+    pattern =
+      state
+      |> invoice_attributes(arguments)
+      |> Map.take(ExpectedInvoiceInput.fields())
+      |> Map.merge(%{issue_date: today, payment_days: max(Date.diff(state.due_date, today), 0)})
+      |> Map.update!(
+        :sales_invoice_items,
+        &Enum.map(&1, fn item -> pattern_item(item, state, today) end)
+      )
+
+    Invoicing.start_recurring_invoice(
+      pattern,
+      invoice.id,
+      %{rhythm: rhythm, issue_day: state.repeat_day || today.day, ends_on: state.repeat_until},
+      opts
+    )
+  end
+
+  defp start_cycle(_single, _invoice, _arguments, _opts), do: {:ok, nil}
+
+  defp pattern_item(item, %{repeat_moves_month: true}, today), do: %{item | name: MonthInName.mark(item.name, today)}
+
+  defp pattern_item(item, _state, _today), do: item
 
   defp connect_transfer(invoice, nil, _opts), do: {:ok, invoice}
 

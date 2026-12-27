@@ -2009,6 +2009,8 @@ defmodule Firmowid.Invoicing do
       define :update_expected_invoice, action: :update, args: [:expected_invoice]
       define :create_invoice_occurrence, action: :create_occurrence
       define :follow_recurring_invoice, action: :follow_cycle
+      define :remove_invoice_occurrence, action: :remove_occurrence
+      define :issue_expected_invoice, action: :issue, args: [:expected_invoice_id]
       define :skip_expected_invoice, action: :skip
       define :unskip_expected_invoice, action: :unskip
       define :link_expected_invoice, action: :link_invoice
