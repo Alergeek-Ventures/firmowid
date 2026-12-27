@@ -2,7 +2,7 @@
 title: "Jak działa dopasowanie przelewów do faktur w Firmowidzie"
 description: "Kiedy Firmowid sam łączy przelew z fakturą, co bierze pod uwagę, skąd biorą się propozycje i jak zatwierdzić, cofnąć albo pominąć dopasowanie."
 published: 2026-11-18
-updated: 2026-12-26
+updated: 2026-12-27
 category: bank-i-platnosci
 ---
 
@@ -75,7 +75,9 @@ W pierwszym przypadku wystarczy poczekać. W drugim kliknij „Zapytaj Firmowida
 
 ## Cofanie dopasowania
 
-Na stronie faktury ze stanem „Komplet” jest przycisk cofnięcia. Odłącza on wszystkie przelewy powiązane z fakturą. Cofnięcie na stronie przelewu odłącza go od wszystkich faktur. Po odłączeniu obie strony wracają na listy niedopasowanych i znów mogą dostać propozycje. Program nie pamięta odłączonej pary, więc jeśli była bardzo pewna, automat może ją połączyć ponownie przy następnym przeglądzie. Żeby temu zapobiec, od razu połącz fakturę z właściwym przelewem albo oznacz jedną ze stron przyciskiem „Pomiń”. Pominięta faktura albo przelew wypada wtedy ze wszystkich automatycznych dopasowań, nie tylko z tej pary.
+Na stronie faktury ze stanem „Komplet” jest przycisk cofnięcia. Odłącza on wszystkie przelewy powiązane z fakturą. Cofnięcie na stronie przelewu odłącza go od wszystkich faktur. Po odłączeniu faktura i przelew wracają na listy niedopasowanych, jeśli nie mają innych powiązań, i znów mogą dostać propozycje.
+
+Program pamięta odłączoną parę: przy kolejnych automatycznych przeglądach nie połączy jej ponownie, a Skrzynka jej nie zaproponuje. Tak samo działa przycisk „To nie ta faktura” przy propozycji. Jeśli para nadal spełnia warunki z tabeli, zobaczysz ją w propozycjach na stronie faktury i na stronie przelewu i po pomyłce połączysz ją tam ręcznie.
 
 ## Czego Firmowid tu nie robi
 
