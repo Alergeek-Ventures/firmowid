@@ -483,6 +483,47 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     end
   end
 
+  test "rounds the derived price of a discounted line away from zero, and no stated one", %{
+    org_id: org_id
+  } do
+    xml = [org_id: org_id] |> build_domestic_invoice() |> render()
+
+    # Two equal lines each, so that the last pair's VAT, 0.19 a line, is rounded per line.
+    prices =
+      for {amounts, vat} <- [
+            {"<P_8B>1</P_8B><P_9B>-123.00</P_9B><P_10>-10.50</P_10><P_11A>-112.50</P_11A>", "-42.07"},
+            {"<P_8B>1</P_8B><P_9B>1.00</P_9B><P_10>0.00</P_10><P_11A>1.00</P_11A>", "0.37"},
+            # Without a discount, a price derived from a net value is rounded up, whatever its sign.
+            {"<P_8B>3</P_8B><P_11>-10.00</P_11>", "-4.60"},
+            {"<P_8B>3</P_8B><P_10>0.00</P_10><P_11>-10.00</P_11>", "-4.60"},
+            {"<P_8B>3</P_8B><P_10>0.00</P_10><P_11>10.00</P_11>", "4.60"},
+            {"<P_8B>1</P_8B><P_9A>1.81300814</P_9A><P_10>1.00</P_10><P_11A>1.00</P_11A>", "0.38"}
+          ] do
+        line =
+          "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A>" <>
+            amounts <> "<P_12>23</P_12></FaWiersz>"
+
+        document =
+          xml
+          |> String.replace(~r/<FaWiersz>.*<\/FaWiersz>/s, line <> line)
+          |> String.replace(~r/<P_14_1>[^<]+/, "<P_14_1>#{vat}")
+          |> String.replace(~r/<P_15>[^<]+/, "<P_15>2.00")
+
+        assert {:ok, %{sales_invoice_items: [item, _same]}} = SalesInvoiceParser.parse(document)
+        to_string(item.unit_price)
+      end
+
+    assert prices ==
+             [
+               "-100.00000000",
+               "0.81300813",
+               "-3.33333333",
+               "-3.33333333",
+               "3.33333334",
+               "1.81300814"
+             ]
+  end
+
   test "reads a line of no quantity and no value, such as a correction removes", %{org_id: org_id} do
     xml =
       [org_id: org_id]
