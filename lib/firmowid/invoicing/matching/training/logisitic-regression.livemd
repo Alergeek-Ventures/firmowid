@@ -55,6 +55,8 @@ defmodule SalesInvoiceMatch do
 end
 ```
 
+The labelled pairs are kept outside the repository: `matches.json` ships with four empty lists. Put your own file in place before the evaluation and training cells, which stop with an error without pairs, and never commit it with data.
+
 ```elixir
 defmodule Matches do
   @moduledoc """
@@ -213,7 +215,7 @@ end
 
 ```elixir
 # NOTE: put_org_id has been removed. Use tenant: org_id on Ash calls instead.
-org_id = "01948dfc-1367-7e4f-90e2-54b685167481"
+org_id = "<organization id>"
 ```
 
 ```elixir
