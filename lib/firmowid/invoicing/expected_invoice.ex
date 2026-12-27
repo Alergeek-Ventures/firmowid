@@ -32,6 +32,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.IsSystemActor
+  alias Firmowid.Checks.PlanIncludes
   alias Firmowid.Invoicing.Actions
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Types.ExpectedInvoiceInput
@@ -180,6 +181,11 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       access_type :strict
       authorize_if {AtLeastRole, role: :invoicing}
       authorize_if {ActorRole, role: :sales_invoicing}
+    end
+
+    # Only adding: after a move to a lower plan the saved ones can still be changed and issued.
+    policy action_type(:create) do
+      authorize_if {PlanIncludes, feature: :expected_invoices}
     end
 
     policy action_type([:create, :update, :destroy, :action]) do

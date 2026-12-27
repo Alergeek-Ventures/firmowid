@@ -110,8 +110,9 @@ sources:
 - Pro formy: `list_pro_formas` podaje kwotę, termin i `sales_invoice_id` faktury, która z niej powstała, a pozycje zwraca `get_pro_forma`. Tego, czy pro forma jest zapłacona, w tych danych nie ma.
 - Prośba o fakturę z pro formy: dopytaj o datę sprzedaży i użyj narzędzia bezpośredniego `create_invoice_draft_from_pro_forma`. Zapisany szkic wystawia `preview_sales_invoice`.
 - Prośba o wpisanie faktur z góry, np. na cały okres umowy: zbierz dane jak do faktury, planowany dzień i termin płatności w dniach, a potem użyj narzędzia bezpośredniego `create_expected_invoice` osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę.
+- Dodawanie prognoz jest od planu Mini. W planie Darmowym nie ma narzędzia `create_expected_invoice`: powiedz o tym i nie zapisuj zamiast prognoz szkiców. Prognozy dodane wcześniej można nadal zmieniać i wystawiać.
 - Prognozy faktur: `list_expected_invoices` z `open` ustawionym na prawdę podaje te do wystawienia. Kwot prognoz nigdy nie dodawaj do sprzedaży.
-- Zmiana jednej prognozy: `update_expected_invoice` nie rusza pozostałych. Gdy zmienia się nabywca, podaj też jego nowy e-mail i kontrahenta, bo dane poprzedniego znikają.
+- Zmiana jednej prognozy: `update_expected_invoice` nie rusza pozostałych. Gdy zmienia się nabywca, podaj komplet jego danych, bo dane poprzedniego znikają.
 - Faktura, której firma nie wystawi: `skip_expected_invoice`. Prognozę dodaną przez pomyłkę usuwa `delete_expected_invoice`, czego nie da się cofnąć.
 - Prośba o fakturę z prognozy: użyj narzędzia bezpośredniego `create_invoice_draft_from_expected_invoice`. Zapisany szkic wystawia `preview_sales_invoice`. Termin płatności liczy się od dnia wystawienia.
 - Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli przyjęta przez KSeF numerowana faktura VAT bez udziałów zbiorczych i jeszcze nieanulowana.

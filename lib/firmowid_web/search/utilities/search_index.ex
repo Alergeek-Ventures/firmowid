@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
           {:invoice, String.t()}
           | {:bank, String.t()}
           | {:expected, String.t()}
+          | :expected_invoice
           | {:icon, String.t()}
   @type entry :: %{
           id: String.t(),
@@ -185,7 +186,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       detail: detail(Enum.map(expected.items, & &1.name)),
       date: expected.issue_date,
       amount: expected.amount,
-      badge: {:expected, "income"},
+      badge: :expected_invoice,
       path: InvoicingNavigation.expected_invoice_show_path(expected),
       status: if(expected.skipped_at, do: :skipped)
     )

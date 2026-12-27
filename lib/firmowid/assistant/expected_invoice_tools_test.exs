@@ -18,7 +18,7 @@ defmodule Firmowid.Assistant.ExpectedInvoiceToolsTest do
              create_invoice_draft_from_expected_invoice)a
 
   setup do
-    admin = admin_fixture()
+    admin = admin_fixture(%{plan: :mini})
     scope = Scope.new!(admin, admin.member.organization_id)
 
     scope.tenant
@@ -140,24 +140,72 @@ defmodule Firmowid.Assistant.ExpectedInvoiceToolsTest do
     assert Enum.any?(changes, &(&1.from =~ "Deposit" and is_nil(&1.to)))
   end
 
-  test "a changed buyer takes nothing of the previous one", %{scope: scope} do
+  test "another buyer takes nothing of the previous one, and a corrected name keeps the rest", %{
+    scope: scope
+  } do
     counterparty = valid_counterparty_fixture!(scope.actor)
 
     {:ok, %{"id" => id}} =
       create(scope, %{"counterparty_id" => counterparty.id, "buyer_email" => "acme@example.com"})
 
-    buyer = %{
-      "buyer_full_name" => "Beta Sp. z o.o.",
-      "buyer_id" => "1234563218",
+    assert {:ok, _changed} =
+             update_forecast(scope, id, %{"buyer_full_name" => "Acme spółka z o.o."})
+
+    renamed = Invoicing.get_expected_invoice!(id, scope: scope)
+    assert {renamed.counterparty_id, renamed.buyer_email} == {counterparty.id, "acme@example.com"}
+
+    other = %{"buyer_full_name" => "Beta Sp. z o.o.", "buyer_id" => "1234563218"}
+    assert {:error, _no_address} = update_forecast(scope, id, other)
+
+    assert {:ok, _changed} =
+             update_forecast(scope, id, Map.put(other, "buyer_address", "ul. Leśna 2, Kraków"))
+
+    changed = Invoicing.get_expected_invoice!(id, scope: scope)
+    assert {changed.counterparty_id, changed.buyer_email} == {nil, nil}
+  end
+
+  test "another person does not take the previous one's PESEL", %{scope: scope} do
+    person = %{
+      "buyer_type" => "individual",
+      "buyer_id" => nil,
+      "buyer_full_name" => nil,
+      "buyer_given_name" => "Anna",
+      "buyer_surname" => "Nowak",
+      "buyer_pesel" => "44051401359"
+    }
+
+    {:ok, %{"id" => id}} = create(scope, person)
+
+    other = %{
+      "buyer_given_name" => "Jan",
+      "buyer_surname" => "Kowalski",
       "buyer_address" => "ul. Leśna 2, Kraków"
     }
 
-    arguments = %{"id" => id, "input" => %{"expected_invoice" => buyer}}
-    assert {:ok, _changed} = run(scope, :update_expected_invoice, arguments)
+    assert {:ok, _changed} = update_forecast(scope, id, other)
 
-    changed = Invoicing.get_expected_invoice!(id, scope: scope)
-    assert changed.buyer_id == "1234563218"
-    assert {changed.counterparty_id, changed.buyer_email} == {nil, nil}
+    assert %{buyer_surname: "Kowalski", buyer_pesel: nil} =
+             Invoicing.get_expected_invoice!(id, scope: scope)
+  end
+
+  test "the free plan adds no new ones and keeps those it has usable", %{scope: scope} do
+    {:ok, %{"id" => id}} = create(scope, %{})
+
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{billing_plan: :free})
+
+    free = Scope.new!(Core.load_member(scope.actor, scope.tenant), scope.tenant)
+
+    assert exposed(free, [:create_expected_invoice]) == []
+
+    assert {:error, %Ash.Error.Forbidden{}} =
+             Invoicing.create_expected_invoice(data(%{}), scope: free)
+
+    assert {:ok, _changed} = update_forecast(free, id, %{"payment_days" => 7})
+
+    draft = %{"input" => %{"expected_invoice_id" => id}}
+    assert {:ok, _invoice} = run(free, :create_invoice_draft_from_expected_invoice, draft)
   end
 
   test "a skipped one gives no invoice until it is restored", %{scope: scope} do
@@ -218,6 +266,9 @@ defmodule Firmowid.Assistant.ExpectedInvoiceToolsTest do
     arguments = %{"input" => %{"expected_invoice" => data(changes)}}
     run(scope, :create_expected_invoice, arguments)
   end
+
+  defp update_forecast(scope, id, changes),
+    do: run(scope, :update_expected_invoice, %{"id" => id, "input" => %{"expected_invoice" => changes}})
 
   defp run(scope, name, arguments) do
     [tool] = exposed(scope, [name])

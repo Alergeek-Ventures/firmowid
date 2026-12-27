@@ -11375,8 +11375,14 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
+#: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice forecast"
+msgstr ""
+
+#: lib/firmowid_web/billing/utilities/plan_offer.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice forecasts"
 msgstr ""
 
 #: lib/firmowid_ui/components/invoice_source_badge.ex

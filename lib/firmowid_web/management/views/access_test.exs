@@ -482,11 +482,12 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       "transakcje" => & &1.transaction
     }
 
-    case Enum.find(record_by_segment, fn {segment, _record} -> String.contains?(path, "/#{segment}/") end) do
+    case Enum.find(record_by_segment, fn {segment, _record} ->
+           String.contains?(path, "/#{segment}/")
+         end) do
       {_segment, record} -> record.(records).id
       nil -> raise("param_id/2 has no record mapped for #{path}; seed one in own_records/2")
     end
-  end
   end
 
   # A route refuses when it redirects away, or when the record it was given
