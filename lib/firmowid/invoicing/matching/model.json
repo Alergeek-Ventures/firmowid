@@ -1,0 +1,17 @@
+{
+  "auto_match_threshold": 0.9989,
+  "bias": -4.639821,
+  "coefficients": [
+    { "feature": "days_lag_le_3", "weight": 1.507323 },
+    { "feature": "days_lag_le_7", "weight": 0.908488 },
+    { "feature": "days_lag_le_30", "weight": -0.327662 },
+    { "feature": "days_lag_gt_30", "weight": -2.72797 },
+    { "feature": "signed_amount_match", "weight": -0.187719 },
+    { "feature": "relative_amount_difference", "weight": -7.522048 },
+    { "feature": "transaction_side_similarity", "weight": 6.335346 },
+    { "feature": "bank_account_similarity", "weight": 0.856923 },
+    { "feature": "is_same_currency", "weight": 1.691756 },
+    { "feature": "amount_present_in_remittance_information_unstructured", "weight": 2.535432 },
+    { "feature": "invoice_identifier_present_in_remittance_information_unstructured", "weight": 7.129755 }
+  ]
+}
