@@ -112,6 +112,50 @@ defmodule Firmowid.Invoicing.Digests.EmailTest do
 
       assert email.html_body =~ "Otwórz faktury w Firmowidzie"
     end
+
+    test "a refund is not said to wait for a payment" do
+      user = %{email: "admin@example.com"}
+      amount = Money.new!("PLN", "270.00")
+
+      refund =
+        invoice_with_sensitive_fields(%{
+          invoice_type: :roz,
+          amount: amount,
+          effective_amount: amount
+        })
+
+      cost = invoice_with_sensitive_fields(%{})
+
+      correction = %{refund | id: Ash.UUID.generate(), invoice_type: :kor}
+
+      assert {:ok, alone} = Email.deliver_ksef_invoice_digest(user, [refund])
+      assert {:ok, mixed} = Email.deliver_ksef_invoice_digest(user, [refund, cost])
+
+      assert {:ok, rest_paid} =
+               Email.deliver_ksef_invoice_digest(user, [refund, cost], invoice_summaries: %{cost.id => %{matched?: true}})
+
+      assert {:ok, corrected} = Email.deliver_ksef_invoice_digest(user, [correction])
+
+      for {email, label, sentence} <- [
+            {alone, "Oczekiwany zwrot", "Nie trzeba za nią płacić."},
+            {corrected, "Korekta", "Nie trzeba za nią płacić."},
+            {rest_paid, "Oczekiwany zwrot", "Za żadną z nich nie trzeba płacić."}
+          ],
+          body <- [String.replace(email.html_body, "\u00A0", " "), email.text_body] do
+        assert body =~ label
+        assert body =~ sentence
+        refute body =~ "Bez przelewu"
+        refute body =~ "zapłatę"
+      end
+
+      for body <- [String.replace(mixed.html_body, "\u00A0", " "), mixed.text_body] do
+        assert body =~ "Oczekiwany zwrot"
+        assert body =~ "Bez przelewu"
+
+        assert body =~
+                 "Żadna nie ma jeszcze dopasowanego przelewu, więc sprawdź, czy któraś nie czeka na zapłatę."
+      end
+    end
   end
 
   defp invoice_with_sensitive_fields(overrides) do
@@ -123,7 +167,9 @@ defmodule Firmowid.Invoicing.Digests.EmailTest do
         invoice_identifier: "FV-KSEF-SECRET-987654",
         ksef_number: "KSEF-SECRET-123456",
         seller_nip: "1234567890",
-        amount: Money.new!("PLN", "9876.54"),
+        invoice_type: :vat,
+        amount: Money.new!("PLN", "-9876.54"),
+        effective_amount: Money.new!("PLN", "-9876.54"),
         due_date: ~D[2026-12-15],
         items_list: [
           %{name: "Abonament workspace", quantity: 1},
