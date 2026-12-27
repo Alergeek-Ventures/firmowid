@@ -19425,8 +19425,7 @@ msgstr ""
 msgid "Something went wrong"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
-#: lib/firmowid_web/invoicing/pro_formas/views/show.ex
+#: lib/firmowid_web/invoicing/form_helpers.ex
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr ""

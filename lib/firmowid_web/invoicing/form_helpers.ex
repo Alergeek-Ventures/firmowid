@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Invoicing.FormHelpers do
   Provides common parsing and form-access helpers used across invoice editing
   views and components.
   """
+  use Gettext, backend: Firmowid.Gettext
 
   @doc """
   Parses a value into a `Decimal`, returning `nil` for blank or unparseable inputs.
@@ -31,4 +32,19 @@ defmodule FirmowidWeb.Invoicing.FormHelpers do
   @spec access_forms(map() | keyword(), atom()) :: list()
   def access_forms(forms, key) when is_map(forms), do: Map.get(forms, key, [])
   def access_forms(forms, key) when is_list(forms), do: Keyword.get(forms, key, [])
+
+  @doc "The messages of a failed action in the interface language, or a general one when it has none."
+  @spec error_text(term()) :: String.t()
+  def error_text(error) do
+    error
+    |> Ash.Error.to_error_class()
+    |> Map.get(:errors, [])
+    |> Enum.map(&{Map.get(&1, :message), Map.get(&1, :vars, [])})
+    |> Enum.reject(fn {message, _vars} -> message in [nil, ""] end)
+    |> Enum.map_join(", ", &FirmowidUI.Components.Inputs.translate_error/1)
+    |> case do
+      "" -> gettext("Something went wrong. Try again.")
+      text -> text
+    end
+  end
 end
