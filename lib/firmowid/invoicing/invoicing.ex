@@ -2007,11 +2007,28 @@ defmodule Firmowid.Invoicing do
       define :get_expected_invoice, action: :read, get_by: [:id]
       define :create_expected_invoice, action: :create, args: [:expected_invoice]
       define :update_expected_invoice, action: :update, args: [:expected_invoice]
+      define :create_invoice_occurrence, action: :create_occurrence
+      define :follow_recurring_invoice, action: :follow_cycle
       define :skip_expected_invoice, action: :skip
       define :unskip_expected_invoice, action: :unskip
       define :link_expected_invoice, action: :link_invoice
       define :create_invoice_draft_from_expected_invoice, action: :create_invoice_draft
       define :destroy_expected_invoice, action: :destroy
+    end
+
+    resource Firmowid.Invoicing.RecurringInvoice do
+      define :list_recurring_invoices, action: :read
+      define :get_recurring_invoice, action: :read, get_by: [:id]
+
+      define :start_recurring_invoice,
+        action: :start,
+        args: [:expected_invoice, :sales_invoice_id]
+
+      define :update_recurring_invoice, action: :update, args: [:expected_invoice]
+      define :pause_recurring_invoice, action: :pause
+      define :resume_recurring_invoice, action: :resume
+      define :finish_recurring_invoice, action: :finish
+      define :refresh_recurring_invoice, action: :refresh
     end
 
     resource Firmowid.Invoicing.SalesInvoiceTransaction

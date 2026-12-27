@@ -69,6 +69,9 @@ defmodule Firmowid.SystemActor do
     `Firmowid.Invoicing.ItemSuggestions`). Reads that organization, its sales
     invoices and the register data of its own NIP, which it caches.
 
+  - `:recurring_invoicer` — adds the occurrences of an organization's recurring invoices and
+    keeps them in step with their cycles.
+
   - `:cross_tenant_reader` — reads every organization and lists the organizations
     connected to KSeF. Schedulers use it to enumerate organizations and hand
     each one to work under an actor bound to that organization.
@@ -214,6 +217,7 @@ defmodule Firmowid.SystemActor do
           | :vat_id_checker
           | :website_finder
           | :item_suggester
+          | :recurring_invoicer
           | :ksef_digest
           | :billing_snapshotter
           | :document_blob_processor
