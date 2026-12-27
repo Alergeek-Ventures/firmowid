@@ -2,8 +2,10 @@ defmodule Firmowid.Timetracker.LeaveRequestTest do
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Swoosh.TestAssertions
 
   alias Ash.Error.Forbidden
+  alias Firmowid.Core.Notifiers.InboxChanged
   alias Firmowid.Scope
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
@@ -164,6 +166,52 @@ defmodule Firmowid.Timetracker.LeaveRequestTest do
                  },
                  scope: employee_scope
                )
+    end
+  end
+
+  test "a decision taken on a page opened before another one is refused and announced to no one",
+       %{
+         user: user,
+         admin_scope: admin_scope
+       } do
+    InboxChanged.subscribe(user.member.organization_id)
+    flush_fixture_emails()
+
+    decide = fn read_earlier, action ->
+      read_earlier |> Ash.Changeset.for_update(action, %{}, scope: admin_scope) |> Ash.update()
+    end
+
+    for {first, status, second, days} <- [
+          {:accept, :accepted, :decline, 20},
+          {:decline, :declined, :accept, 30}
+        ] do
+      # Seeded, as members cannot submit a `:leave` request, the only kind that can be declined.
+      request =
+        Ash.Seed.seed!(LeaveRequest, %{
+          member_id: user.member.id,
+          organization_id: user.member.organization_id,
+          starts_on: days_from_today(days),
+          ends_on: days_from_today(days),
+          category: :leave,
+          reason: :vacation
+        })
+
+      assert {:ok, %{status: ^status}} = decide.(request, first)
+      assert_received {:inbox_changed, :company, _node}
+
+      assert {:error, error} = decide.(request, second)
+      assert LeaveRequest.already_decided_error?(error)
+      assert Timetracker.get_leave_request!(request.id, scope: admin_scope).status == status
+      refute_received {:inbox_changed, _kind, _node}
+      assert_no_email_sent()
+    end
+  end
+
+  defp flush_fixture_emails do
+    receive do
+      {:email, _email} -> flush_fixture_emails()
+    after
+      0 -> :ok
     end
   end
 

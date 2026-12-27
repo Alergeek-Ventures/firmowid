@@ -36,6 +36,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Taxes
+  alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
@@ -1407,6 +1408,21 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       assert has_element?(plan.view, "#{plan.id} [data-warning]")
       assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
     end
+
+    # Another admin decides while the card is open.
+    open = open_plan(conn, owner, "decline_leave_request", %{id: pending.id})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    Timetracker.accept_leave_request!(pending.id, scope: scope)
+    open.view |> element("#{open.id} button[phx-click='approve']") |> render_click()
+
+    assert has_element?(
+             open.view,
+             "#{open.id} [data-refusal]",
+             "Ten wniosek został już rozpatrzony."
+           )
+
+    assert Assistant.get_conversation!(open.conversation_id, scope: scope).status ==
+             :awaiting_approval
 
     for {tool, request} <- [
           {"decline_leave_request", absence},

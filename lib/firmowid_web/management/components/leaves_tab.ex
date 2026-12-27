@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Timetracker
+  alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
 
   @impl true
@@ -290,8 +291,12 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
          |> assign_leave_requests()
          |> push_event("js-exec", %{to: "#leave-request-review-modal", attr: "data-cancel"})}
 
-      {:error, _} ->
-        LiveToast.send_toast(:error, gettext("Could not approve the request."))
+      {:error, error} ->
+        LiveToast.send_toast(
+          :error,
+          decision_error(error, gettext("Could not approve the request."))
+        )
+
         {:noreply, socket}
     end
   end
@@ -310,8 +315,12 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
          |> assign_leave_requests()
          |> push_event("js-exec", %{to: "#leave-request-review-modal", attr: "data-cancel"})}
 
-      {:error, _} ->
-        LiveToast.send_toast(:error, gettext("Could not reject the request."))
+      {:error, error} ->
+        LiveToast.send_toast(
+          :error,
+          decision_error(error, gettext("Could not reject the request."))
+        )
+
         {:noreply, socket}
     end
   end
@@ -332,6 +341,12 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
      socket
      |> assign(:year, String.to_integer(year))
      |> assign_leave_requests()}
+  end
+
+  defp decision_error(error, fallback) do
+    if LeaveRequest.already_decided_error?(error),
+      do: Gettext.gettext(Firmowid.Gettext, LeaveRequest.already_decided_message()),
+      else: fallback
   end
 
   attr :request, :map, required: true

@@ -482,6 +482,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       when decision in ["approve", "deny"] do
     with true <- id == client_conversation_id(socket.assigns.conversation) and id != "new",
          {expected, ""} <- Integer.parse(version),
+         {:ok, socket} <- check_plan_again(decision, socket),
          {:ok, conversation} <-
            Assistant.respond_to_plan(
              socket.assigns.conversation,
@@ -503,6 +504,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
        |> assign_conversation(conversation)
        |> push_event("assistant-focus", %{open: true})}
     else
+      {:unavailable, socket} -> {:noreply, socket}
       {:error, error} -> operation_error(error, socket)
       false -> {:noreply, changed_conversation(socket)}
       :error -> {:noreply, changed_conversation(socket)}
@@ -710,6 +712,16 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
      socket
      |> select_conversation(conversation)
      |> push_event("assistant-sent", %{conversation_id: conversation.id, source_id: source_id})}
+  end
+
+  # A record may have changed since the card was shown, for example a leave request that someone
+  # else decided on: the card then says why the plan cannot be approved any more.
+  defp check_plan_again("deny", socket), do: {:ok, socket}
+
+  defp check_plan_again("approve", socket) do
+    plan = Presentation.plan(socket.assigns.conversation, socket.assigns.ash_scope)
+
+    if plan.available?, do: {:ok, socket}, else: {:unavailable, assign(socket, :plan, plan)}
   end
 
   defp operation_error(%Invalid{} = error, socket) do

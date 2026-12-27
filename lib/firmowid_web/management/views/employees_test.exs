@@ -20,7 +20,9 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
   alias Firmowid.Payroll.UserSalary
   alias Firmowid.Repo
   alias Firmowid.Scope
+  alias Firmowid.Timetracker
   alias Firmowid.Timetracker.HoursRecord
+  alias Firmowid.Timetracker.LeaveRequest
 
   test "deleting an invite already deleted in another tab refreshes the list", %{conn: conn} do
     admin = admin_fixture()
@@ -828,6 +830,39 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
   defp assert_eventually(fun, attempts \\ 20)
 
   defp assert_eventually(fun, 0), do: assert(fun.())
+
+  test "an admin who decides on a leave request after another one learns so, and the first decision stays",
+       %{conn: conn} do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = admin.member.organization_id
+    employee = user_in_org_fixture(organization_id)
+
+    request =
+      Ash.Seed.seed!(LeaveRequest, %{
+        organization_id: organization_id,
+        member_id: employee.member.id,
+        starts_on: ~D[2030-01-07],
+        ends_on: ~D[2030-01-08],
+        category: :leave,
+        reason: :vacation
+      })
+
+    {:ok, view, _html} =
+      conn |> log_in_user(admin) |> live(~p"/zarzadzanie/pracownicy/#{employee.member.id}/urlopy")
+
+    view |> element("li[phx-click*='#{request.id}']") |> render_click()
+    Timetracker.accept_leave_request!(request.id, scope: Scope.new!(admin, organization_id))
+    view |> element("#leave-review-#{request.id} button", "Odrzuć") |> render_click()
+
+    assert has_element?(
+             view,
+             "#toast-group",
+             "Ten wniosek został już rozpatrzony. Odśwież stronę, żeby zobaczyć decyzję."
+           )
+
+    {:ok, inbox, _html} = build_conn() |> log_in_user(employee) |> live(~p"/skrzynka")
+    assert has_element?(inbox, "#item-leave-decided-#{request.id}", "zatwierdzony")
+  end
 
   test "the archive lists an employee whose account was closed", %{conn: conn} do
     admin = admin_fixture()
