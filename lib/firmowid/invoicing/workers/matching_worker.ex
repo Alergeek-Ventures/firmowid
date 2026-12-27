@@ -2,11 +2,13 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   @moduledoc """
   Oban worker that runs invoice-to-transaction matching.
 
-  Handles two kinds of jobs:
+  Handles three kinds of jobs:
 
     * `"matching"` (cron) — enqueues one `"match_organization"` job per organization,
     * `"match_organization"` — matches all pending cost and sales invoices of one
-      organization.
+      organization,
+    * `"only_fitting"` — then settles the likely pairs nothing else fits. A job of its own, so that
+      its failure does not hold back the next hourly matching.
 
   Matching after a new cost invoice or a bank sync runs in the listeners of
   `Firmowid.Invoicing.Signals.cost_invoice_created` and
@@ -26,13 +28,14 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
   # Only one such job per organization waits in the queue at a time, so a slow
   # run does not pile up hourly cron jobs.
-  defp organization_job(organization_id) do
-    new(%{name: "match_organization", organization_id: organization_id},
-      unique: [
+  defp organization_job(name, organization_id, opts \\ []) do
+    new(
+      %{name: name, organization_id: organization_id},
+      Keyword.put(opts, :unique,
         period: :infinity,
         keys: [:name, :organization_id],
         states: [:available, :scheduled, :retryable]
-      ]
+      )
     )
   end
 
@@ -54,8 +57,8 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
     Logger.info("Dispatching invoice matching for #{length(organization_ids)} organizations")
 
     Enum.each(organization_ids, fn organization_id ->
-      organization_id
-      |> organization_job()
+      "match_organization"
+      |> organization_job(organization_id)
       |> Firmowid.Oban.insert!(skip_organization_id: true)
     end)
   end
@@ -71,5 +74,16 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     InvoiceMatching.match_cost_invoices(scope)
     InvoiceMatching.match_sales_invoices(scope)
+
+    # Late enough for the release that does not know this job to be gone after a deploy.
+    "only_fitting"
+    |> organization_job(organization_id, schedule_in: {5, :minutes})
+    |> Firmowid.Oban.insert!(skip_organization_id: true)
+
+    :ok
+  end
+
+  def perform(%Oban.Job{args: %{"name" => "only_fitting", "organization_id" => organization_id}}) do
+    organization_id |> InvoiceMatching.matcher_scope() |> InvoiceMatching.settle_only_fitting()
   end
 end

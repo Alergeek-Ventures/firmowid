@@ -73,7 +73,8 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
 
   @doc """
   Only what matching a payment compares (`Firmowid.Invoicing.InvoiceMatching`), as the pro forma
-  was saved with it: many of them at once need no document calculated for each.
+  was saved with it: many of them at once need no document calculated for each. It waits for a
+  payment until an invoice is made from it.
   """
   @spec for_matching(ProFormaInvoice.t()) :: SalesInvoice.t()
   def for_matching(%ProFormaInvoice{} = pro_forma) do
@@ -84,8 +85,21 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
       due_date: pro_forma.due_date,
       seller_account_number: pro_forma.seller_account_number,
       effective_due_date: pro_forma.due_date,
+      amount_due: pro_forma.amount,
       effective_amount_due: pro_forma.amount,
-      effective_buyer_display_name_label: pro_forma.buyer_display_name_label
+      effective_buyer_display_name_label: pro_forma.buyer_display_name_label,
+      counterparty_id: pro_forma.counterparty_id,
+      effective_counterparty_id: pro_forma.counterparty_id,
+      buyer_id: pro_forma.buyer_id,
+      effective_buyer_id: pro_forma.buyer_id,
+      buyer_pesel: pro_forma.buyer_pesel,
+      effective_buyer_pesel: pro_forma.buyer_pesel,
+      buyer_full_name: pro_forma.buyer_full_name,
+      buyer_display_name: pro_forma.buyer_display_name,
+      buyer_given_name: pro_forma.buyer_given_name,
+      buyer_surname: pro_forma.buyer_surname,
+      buyer_email: pro_forma.buyer_email,
+      reconciliation_status: if(pro_forma.sales_invoice_id, do: :matched, else: :pending)
     }
   end
 

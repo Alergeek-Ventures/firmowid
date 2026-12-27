@@ -17,6 +17,11 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   # A number after one of these is of another document, even when an invoice has the same.
   @other_documents ~w(FORMA KOREKTA KOREKTY OFERTA OFERTY PROFORMA UMOWA UMOWY ZAMÓWIENIA ZAMÓWIENIE ZAMOWIENIA ZAMOWIENIE ZLECENIA ZLECENIE)
 
+  # A payment whose title has one of these may be for a document that is no invoice yet, or for a part
+  # of an invoice.
+  @no_invoice_words @other_documents ++
+                      ~w(FORMĘ FORMY ORDER PROFORMĘ PROFORMY RATA RATY ZALICZKA ZALICZKI ZAM)
+
   # Its parts are as short as one digit, which would pass for another number. A bank may break it.
   @ksef_number ~r/(?:\d\s*){10}-\s*(?:\d\s*){8}-\s*(?:[0-9A-F]\s*){12}-\s*[0-9A-F]\s*[0-9A-F]/i
 
@@ -57,6 +62,12 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
     not named?(title, number, ksef_number) and
       (title =~ @ksef_number or another_number_named?(title, number))
   end
+
+  @doc "Whether the title says the payment is for a pro forma, an order, an instalment or the like."
+  @spec other_document_named?(String.t() | nil) :: boolean()
+  def other_document_named?(nil), do: false
+
+  def other_document_named?(title), do: title |> tokens() |> Enum.any?(&(&1.key in @no_invoice_words))
 
   # From 2027 a transfer between active VAT payers names the invoice by its KSeF number, often
   # without the seller's own one.

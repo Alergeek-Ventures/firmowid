@@ -213,8 +213,11 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
   end
 
   policies do
-    bypass {SystemActorRole, roles: [:sales_invoice_processor]} do
+    bypass {SystemActorRole, roles: [:sales_invoice_processor, :invoice_matcher]} do
       authorize_if action_type(:read)
+    end
+
+    bypass {SystemActorRole, roles: [:sales_invoice_processor]} do
       authorize_if action(:record_email)
     end
 

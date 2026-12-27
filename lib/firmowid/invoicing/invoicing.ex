@@ -1883,6 +1883,12 @@ defmodule Firmowid.Invoicing do
     resource Firmowid.Invoicing.SalesInvoiceTransaction
     resource Firmowid.Invoicing.SalesInvoiceExpectedTransaction
     resource Firmowid.Invoicing.CostInvoiceTransaction
+
+    resource Firmowid.Invoicing.OnlyFittingPair do
+      define :list_only_fitting_pairs, action: :read
+      define :record_only_fitting_pair, action: :record
+    end
+
     resource Firmowid.Invoicing.SalesInvoiceItem
     resource Firmowid.Invoicing.SalesInvoiceSettlementEntry
     resource Firmowid.Invoicing.SalesInvoiceThirdParty

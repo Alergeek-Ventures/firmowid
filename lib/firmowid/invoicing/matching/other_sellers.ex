@@ -24,10 +24,10 @@ defmodule Firmowid.Invoicing.Matching.OtherSellers do
   @typedoc "The sellers whose invoices give an account, by its key, and whether it is a factor's there."
   @type t :: %{String.t() => [{nip :: String.t(), factors? :: boolean()}]}
 
-  @doc "Reads the accounts on all cost invoices, when any of the given invoices has a seller to compare."
+  @doc "Reads the accounts on all cost invoices, when any of the given invoices is one."
   @spec load([CostInvoice.t() | SalesInvoice.t()], Scope.t()) :: t()
   def load(invoices, scope) do
-    if Enum.any?(invoices, &nip/1), do: read(scope), else: %{}
+    if Enum.any?(invoices, &is_struct(&1, CostInvoice)), do: read(scope), else: %{}
   end
 
   defp read(scope) do
@@ -53,6 +53,22 @@ defmodule Firmowid.Invoicing.Matching.OtherSellers do
 
     # A factor's account is of none of the sellers who sold it their invoices.
     nip != nil and not List.keymember?(sellers, nip, 0) and List.keymember?(sellers, false, 1)
+  end
+
+  @doc """
+  Whether the transaction may have paid another seller: as `paid?/3`, and also when the invoice
+  gives neither a NIP nor that account, so that nothing says the account is its seller's.
+  """
+  @spec maybe_paid?(t(), CostInvoice.t() | SalesInvoice.t(), Transaction.t()) :: boolean()
+  def maybe_paid?(_accounts, %SalesInvoice{}, _transaction), do: false
+
+  def maybe_paid?(accounts, %CostInvoice{} = invoice, transaction) do
+    key = AccountNumber.key(transaction.creditor_account)
+    sellers = Map.get(accounts, key, [])
+
+    paid?(accounts, invoice, transaction) or
+      (nip(invoice) == nil and AccountNumber.key(invoice.account_number) != key and
+         List.keymember?(sellers, false, 1))
   end
 
   defp nip(%CostInvoice{seller_nip: nip}), do: if(Nip.valid?(nip), do: Nip.normalize_digits(nip))
