@@ -144,6 +144,10 @@ config :firmowid, Firmowid.Repo,
   show_sensitive_data_on_connection_error: true,
   migration_primary_key: [name: :id, type: :binary_id],
   migration_timestamps: [type: :utc_datetime],
+  # Up to version 18, Postgres by default compiles a query's expressions (JIT) when its estimated cost
+  # is high. An invoice's values after corrections are many cheap subqueries, and their cost adds up
+  # over a company's invoices: with 18,000 made-up ones, compiling took 5 s for a query that runs in 0.1 s.
+  parameters: [jit: "off"],
   types: Firmowid.PostgrexTypes
 
 config :firmowid, FirmowidMcp, endpoint: Endpoint
