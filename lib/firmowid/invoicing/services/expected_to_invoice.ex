@@ -6,6 +6,7 @@ defmodule Firmowid.Invoicing.Services.ExpectedToInvoice do
   alias Ash.Error.Changes.InvalidChanges
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice
+  alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Invoicing.Types.ProFormaItem
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.LocalDate
@@ -24,7 +25,7 @@ defmodule Firmowid.Invoicing.Services.ExpectedToInvoice do
   end
 
   @doc "The invoice's fields without its lines and dates."
-  @spec fields(ExpectedInvoice.t()) :: map()
+  @spec fields(ExpectedInvoice.t() | RecurringInvoice.t()) :: map()
   def fields(expected) do
     expected
     |> Map.take(ExpectedInvoice.document_fields())
@@ -36,7 +37,7 @@ defmodule Firmowid.Invoicing.Services.ExpectedToInvoice do
   end
 
   @doc "The invoice's lines."
-  @spec items(ExpectedInvoice.t()) :: [map()]
+  @spec items(ExpectedInvoice.t() | RecurringInvoice.t()) :: [map()]
   def items(expected), do: Enum.map(expected.items, &Map.take(&1, ProFormaItem.fields()))
 
   @doc """
