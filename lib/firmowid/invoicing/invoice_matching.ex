@@ -10,6 +10,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Matching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
@@ -38,10 +39,17 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   Returns potential transactions for an invoice, scored and sorted by match likelihood.
 
   Combines unmatched transactions with already-attached ones and scores them
-  using the ML regression predictor.
+  using the ML regression predictor. A cost invoice the seller refunds has none, as
+  in `payable_cost_invoices/0`.
   """
   @spec get_potential_transactions_for_invoice(struct(), Scope.t()) :: [{struct(), float()}]
-  def get_potential_transactions_for_invoice(invoice, scope) do
+  def get_potential_transactions_for_invoice(%CostInvoice{effective_amount: %Money{} = amount} = invoice, scope) do
+    if Money.positive?(amount), do: [], else: potential_transactions(invoice, scope)
+  end
+
+  def get_potential_transactions_for_invoice(invoice, scope), do: potential_transactions(invoice, scope)
+
+  defp potential_transactions(invoice, scope) do
     case Matching.Windowing.date_window(invoice) do
       nil ->
         []
@@ -90,10 +98,15 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
+  # The model compares amounts without their sign, so a refund the seller owes would take an
+  # outgoing transfer of the same size for its payment.
+  defp payable_cost_invoices, do: Ash.Query.filter(CostInvoice, effective_amount[:amount] <= 0)
+
   defp pending_invoices_for_transaction(transaction, scope) do
     case Decimal.compare(Money.to_decimal(transaction.amount), Decimal.new(0)) do
       :lt ->
         Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
+          query: payable_cost_invoices(),
           load: [:effective_amount, :effective_seller_display_name, :effective_due_date],
           scope: scope
         )
@@ -125,6 +138,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def recommendations(pending_transactions, scope, min_score) do
     cost_invoices =
       Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
+        query: payable_cost_invoices(),
         load: [
           :effective_amount,
           :effective_seller_display_name,
@@ -198,7 +212,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       reconciliation: :pending,
       merge_corrections: true
     }
-    |> Invoicing.list_cost_invoices!(load: [:effective_amount], scope: scope)
+    |> Invoicing.list_cost_invoices!(
+      query: payable_cost_invoices(),
+      load: [:effective_amount],
+      scope: scope
+    )
     |> match_invoices(
       list_pending_transactions(scope),
       &Invoicing.connect_cost_invoice_transactions_auto_match!/4,
@@ -217,6 +235,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     # transaction may have stopped taking invoices (a salary, say) meanwhile.
     invoices =
       Invoicing.list_cost_invoices!(%{ids: [cost_invoice_id], reconciliation: :pending},
+        query: payable_cost_invoices(),
         load: [:effective_amount],
         scope: scope
       )

@@ -1007,7 +1007,8 @@ defmodule Firmowid.Invoicing do
       description "Rank bank transactions that may pay a cost invoice, using the same model as automatic matching. " <>
                     "Returns every transaction already connected (connected: true, unscored when outside the matching " <>
                     "window) and pending transactions near the invoice's dates and amount, best score first. The score only ranks candidates; confirm the payee, amount " <>
-                    "and title before proposing a match. Pass an original invoice ID, not a correction. Changes nothing."
+                    "and title before proposing a match. An invoice with a positive effective_amount is one the seller refunds: it gets " <>
+                    "no suggestions, and an outgoing transfer never pays it. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
     tool :list_payment_proposals, PaymentProposals, :list do

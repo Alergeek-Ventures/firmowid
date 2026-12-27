@@ -116,6 +116,42 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert linked_transaction_ids(invoice, scope) == [payment.id]
   end
 
+  # The model compares amounts without their sign.
+  test "an outgoing transfer is never the payment of an invoice the seller refunds" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    refund =
+      uploaded_cost_invoice!(admin, %{
+        invoice_type: :roz,
+        amount: Money.new!("PLN", "100.00")
+      })
+
+    transfer =
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: refund.invoice_identifier,
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(refund, scope) == []
+
+    assert InvoiceMatching.match_cost_invoice_to_transaction(refund.id, transfer.id, matcher) ==
+             :ok
+
+    assert linked_transaction_ids(refund, scope) == []
+
+    refund = Invoicing.get_cost_invoice!(refund.id, load: [:effective_amount], scope: scope)
+    assert InvoiceMatching.get_potential_transactions_for_invoice(refund, scope) == []
+    assert InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope) == []
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+    assert InvoiceMatching.recommendations(pending, scope, 0.0) == []
+  end
+
   test "automatic matching leaves a transfer to another supplier's account for a person" do
     admin = admin_fixture()
     scope = scope_for(admin)
