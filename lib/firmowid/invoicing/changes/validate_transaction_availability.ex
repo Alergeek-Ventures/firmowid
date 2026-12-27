@@ -1,5 +1,13 @@
 defmodule Firmowid.Invoicing.Changes.ValidateTransactionAvailability do
-  @moduledoc "Checks transaction eligibility and keeps cost invoice payments on the original."
+  @moduledoc """
+  Checks transaction eligibility and keeps cost invoice payments on the original.
+
+  No transaction can be linked to an overpaid cost invoice while the seller owes its refund. The
+  analysis and the income tax forecast leave such an invoice out, because it does not state its cost
+  (FIR-698), and a linked transaction counts only through its invoice, so money that paid for the
+  purchase in advance would be in no figure. A skipped transaction counts on its own,
+  in the forecast once it has a cost category.
+  """
 
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -25,17 +33,33 @@ defmodule Firmowid.Invoicing.Changes.ValidateTransactionAvailability do
         |> Enum.filter(& &1.invoice_matchable?)
         |> MapSet.new(& &1.id)
 
-      if original_invoice?(changeset.data, scope) and
-           Enum.all?(ids, &MapSet.member?(available_ids, &1)) do
-        changeset
-      else
-        Ash.Changeset.add_error(changeset,
-          field: :transaction_ids,
-          message: gettext_noop("Could not link this transaction to the invoice.")
-        )
+      cond do
+        awaits_overpayment_refund?(changeset.data, scope) ->
+          Ash.Changeset.add_error(changeset,
+            field: :transaction_ids,
+            message: gettext_noop("The seller owes you a refund on this invoice, so no transfer can be linked to it.")
+          )
+
+        original_invoice?(changeset.data, scope) and
+            Enum.all?(ids, &MapSet.member?(available_ids, &1)) ->
+          changeset
+
+        true ->
+          Ash.Changeset.add_error(changeset,
+            field: :transaction_ids,
+            message: gettext_noop("Could not link this transaction to the invoice.")
+          )
       end
     end)
   end
+
+  defp awaits_overpayment_refund?(%CostInvoice{} = invoice, scope) do
+    invoice
+    |> Ash.load!([:amount, :invoice_type, :effective_amount], scope: scope)
+    |> CostInvoice.awaits_overpayment_refund?()
+  end
+
+  defp awaits_overpayment_refund?(_invoice, _scope), do: false
 
   defp original_invoice?(%CostInvoice{} = invoice, scope) do
     invoice = Ash.load!(invoice, :original_invoice, scope: scope)

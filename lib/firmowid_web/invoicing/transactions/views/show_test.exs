@@ -1092,6 +1092,16 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     paid_in_part =
       cost_invoice_fixture!(admin, Map.put(seller, :amount, Money.new!("PLN", "-400.00")))
 
+    overpaid =
+      cost_invoice_fixture!(
+        admin,
+        Map.merge(seller, %{
+          ksef_number: "KSEF-OVERPAID",
+          invoice_type: :vat,
+          amount: Money.new!("PLN", "30.00")
+        })
+      )
+
     foreign = cost_invoice_fixture!(admin_fixture(), seller)
     scope = Scope.new!(admin, admin.member.organization_id)
     Invoicing.connect_cost_invoice_transactions!(paid_in_part, [first_part.id], scope: scope)
@@ -1121,6 +1131,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     search |> element("#app-search-matching button", "Wszystkie") |> render_click()
     assert has_element?(search, "#app-search-option-#{paid_in_part.id}", "Dopasowana")
     refute has_element?(search, "#app-search-option-#{foreign.id}")
+    refute has_element?(search, "#app-search-option-#{overpaid.id}")
 
     # The window sends the chosen invoice to this page. One of another company links nothing, and
     # neither does any for a skipped transfer.

@@ -1071,8 +1071,11 @@ defmodule Firmowid.Invoicing do
                     "matches first (list_payment_proposals returns them at once), then wait for the user to say which " <>
                     "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
                     "and one transaction may pay several invoices (call once per invoice). A transaction assigned to " <>
-                    "a salary cannot be connected. Existing connections are kept. Requires an accountant or " <>
-                    "administrator."
+                    "a salary cannot be connected, and neither can any to a vat, upr or zal invoice whose amount and " <>
+                    "effective_amount are both positive: the seller owes a refund on it. Say then that a transfer that " <>
+                    "paid for the purchase in advance counts as a cost in the analysis once the user skips it on its " <>
+                    "page, and in the income tax forecast once it also has a cost category. Existing connections " <>
+                    "are kept. Requires an accountant or administrator."
 
       select [:id, :invoice_identifier]
       load [:transactions]
@@ -1408,6 +1411,7 @@ defmodule Firmowid.Invoicing do
 
       description "List the organization's cost invoices (bills received) in full, with seller and payment data taken from the latest correction where one has them. " <>
                     "Amounts are stored negative, positive only when the seller refunds them, and effective_amount adds the correction deltas recorded on the linked corrections to amount, in the same currency only. " <>
+                    "A positive amount on a vat, upr or zal invoice does not say what the purchase cost, so in a sum of costs pass merge_corrections, count only effective_amount minus amount (its corrections) and mention it. " <>
                     "invoice_source is ksef for an invoice imported from KSeF and document otherwise, and is_deletable is true only for one that was not imported from KSeF. " <>
                     "reconciliation_status is matched when a bank transaction is linked, skipped when skip_invoicing excludes it from matching, else pending, and transactions_join_assoc names the linked records in transaction_id. " <>
                     "is_in_ksef_digest and ksef_invoice_digest_item say whether and in which digest the invoice was already reported, and original_invoice_ksef_number links a correction to its original. " <>

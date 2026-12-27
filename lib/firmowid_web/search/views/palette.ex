@@ -594,8 +594,12 @@ defmodule FirmowidWeb.Search.Views.Palette do
     %{kinds: kinds, chosen: chosen, transaction: transaction, phrase: phrase, records: records} =
       socket.assigns
 
+    # For a transfer, only the invoices it can be linked to.
     found =
-      Map.new(records, fn {kind, records} -> {kind, SearchIndex.filter(records, phrase)} end)
+      Map.new(records, fn {kind, records} ->
+        records = if transaction, do: Enum.filter(records, & &1.linkable?), else: records
+        {kind, SearchIndex.filter(records, phrase)}
+      end)
 
     unmatched = if transaction, do: unmatched(found)
     matching = if transaction && socket.assigns.unmatched_only?, do: unmatched, else: found
