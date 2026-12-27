@@ -4,7 +4,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
-  import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -13,9 +12,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
 
-  require Ash.Query
-
-  test "links each invoice awaiting it to the payment the model picks, else skips it" do
+  test "links each invoice awaiting it to the payment matching is sure of, else skips it" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     scope = InvoiceMatching.matcher_scope(organization_id)
@@ -44,28 +41,13 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
 
     sales = sales_invoice!(organization_id, "FV/SALES/1", ~D[2026-03-02])
 
-    payment = payment!(organization_id, bank_account, "-250.00", "Zapłata za usługi marzec")
-    other = payment!(organization_id, bank_account, "-400.00", "Przelew")
-
-    test_pid = self()
-
-    stub_openai_history_reconciliation(fn prompt ->
-      send(test_pid, {:asked, prompt})
-
-      if prompt =~ "FV/PAID/1",
-        do: %{"candidate" => 1, "reason" => "Kwota i data pasują."},
-        else: %{"candidate" => 0, "reason" => "Nic nie wskazuje na tę fakturę."}
-    end)
+    payment = payment!(organization_id, bank_account, "-250.00", "FV/PAID/1 250 PLN")
+    # The amount and the dates fit, which alone is not sure enough. Nothing answers for an outside
+    # model in this test, so asking one about this pair would fail.
+    other = payment!(organization_id, bank_account, "-400.00", "Zapłata za usługi marzec")
 
     assert HistoryReconciliation.reconcile(organization_id, 2) == :more
     assert HistoryReconciliation.reconcile(organization_id, 20) == :done
-
-    assert_received {:asked, first}
-    assert_received {:asked, second}
-    refute_received {:asked, _prompt}
-    assert [paid_prompt] = Enum.filter([first, second], &(&1 =~ "FV/PAID/1"))
-    assert paid_prompt =~ "Zapłata za usługi marzec"
-    assert Enum.any?([first, second], &(&1 =~ "FV/UNCLEAR/1"))
 
     assert %{skip_invoicing: false, transactions: [%{id: payment_id}]} = cost_reload(paid, scope)
     assert payment_id == payment.id
@@ -82,11 +64,11 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     refute HistoryReconciliation.awaiting?(scope)
   end
 
-  test "neither links nor offers the model a transfer to another supplier's account" do
+  test "does not link a transfer to another supplier's account" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     scope = InvoiceMatching.matcher_scope(organization_id)
-    payment!(organization_id, bank_account_fixture!(admin), "-250.00", "FV 1/2026")
+    payment!(organization_id, bank_account_fixture!(admin), "-250.00", "FV 1/2026 250 PLN")
 
     cost_invoice!(organization_id, "FV 9/2025", "-900.00", ~D[2026-01-02], %{
       seller_nip: "5260250274",
@@ -99,7 +81,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
         seller_nip: "1234563218"
       })
 
-    # Without a stub, asking the model would fail.
     assert HistoryReconciliation.reconcile(organization_id, 20) == :done
     assert %{skip_invoicing: true, transactions: []} = cost_reload(invoice, scope)
   end

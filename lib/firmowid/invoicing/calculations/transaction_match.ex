@@ -3,8 +3,9 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
   How an invoice came to be connected to a transaction: `%{source: source, confidence_score: score}`,
   or nil when the event log has no record of that connection.
 
-  `source` is `:auto_match` (with the model's score), `:manual`, `:history_reconciliation` or
-  `:collective_identifier` (the title of the transfer named the invoice).
+  `source` is `:auto_match` (with the model's score), `:manual`, `:collective_identifier` (the
+  title of the transfer named the invoice) or `:history_reconciliation` (a link the KSeF history
+  import made on a language model's answer, which it no longer asks).
   The connection is the latest event that connects the transaction to the invoice, unless a
   later event disconnects it again. One query reads the events of all the invoices.
   """
