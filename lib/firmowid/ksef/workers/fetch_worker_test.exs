@@ -3228,6 +3228,104 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert amounts["GROSSDISCKOR/#{suffix}"] == [["100.00", "40.00", "160.00", "196.80"], free]
   end
 
+  # The line each invoice has and the differences its corrections state, each with its document's
+  # net and VAT, and the unit price and discount the last correction leaves it.
+  test "keeps the price and discount of a line its corrections state differences of", %{
+    organization_id: organization_id
+  } do
+    cases = [
+      # A discount of nothing leaves the price rounded as one without a discount: 10.00 / 3.
+      {"NONE",
+       [
+         {"<P_8B>1</P_8B><P_9A>10.00</P_9A><P_11>10.00</P_11>", "10.00", "2.30"},
+         {"<P_8B>2</P_8B><P_10>0.00</P_10><P_11>0.00</P_11>", "0.00", "0.00"}
+       ], "3.33333333", "0.00"},
+      # -20.00 / 3 rounded towards zero would leave a value the discount exceeds.
+      {"NEGATIVE",
+       [
+         {"<P_8B>2</P_8B><P_9A>-10.00</P_9A><P_10>-20.00</P_10><P_11>0.00</P_11>", "0.00", "0.00"},
+         {"<P_8B>1</P_8B><P_11>0.00</P_11>", "0.00", "0.00"}
+       ], "-6.66666667", "-20.00"},
+      {"REMOVED",
+       [
+         {"<P_8B>1</P_8B><P_9B>123.00</P_9B><P_10>12.30</P_10><P_11A>110.70</P_11A>", "90.00", "20.70"},
+         {"<P_8B>0</P_8B><P_10>-12.30</P_10><P_11A>12.30</P_11A>", "10.00", "2.30"}
+       ], "100.00000000", "0"},
+      # Half of a discount whose net does not divide, which must not show in the price.
+      {"PARTIAL",
+       [
+         {"<P_8B>2</P_8B><P_9B>123.00</P_9B><P_10>21.00</P_10><P_11A>225.00</P_11A>", "182.93", "42.07"},
+         {"<P_8B>-1</P_8B><P_9B>123.00</P_9B><P_10>-10.50</P_10><P_11A>-112.50</P_11A>", "-91.46", "-21.04"}
+       ], "100.00000000", "8.53658537"},
+      # The same line again keeps its price, though both net discounts were rounded down.
+      {"SAME-GROSS",
+       List.duplicate(
+         {"<P_8B>1</P_8B><P_9B>123.00</P_9B><P_10>0.04</P_10><P_11A>122.96</P_11A>", "99.97", "22.99"},
+         2
+       ), "100.00000000", "0.06504064"},
+      # So does one whose price, 10.00 / 3, was rounded up when it was imported.
+      {"SAME-NET", List.duplicate({"<P_8B>3</P_8B><P_10>1.00</P_10><P_11>9.00</P_11>", "9.00", "2.07"}, 2), "3.33333334",
+       "2.00"},
+      # A grosz more moves the price of a million units by the last decimal, which is no rounding.
+      {"LARGE",
+       [
+         {"<P_8B>1000000</P_8B><P_9A>1.00</P_9A><P_11>1000000.00</P_11>", "1000000.00", "230000.00"},
+         {"<P_8B>0</P_8B><P_10>0.00</P_10><P_11>0.01</P_11>", "0.01", "0.00"}
+       ], "1.00000001", "0.00"},
+      # 0.60 + 0.60 - 1.20 gross, each made net on its own.
+      {"PARTS",
+       [
+         {"<P_8B>10</P_8B><P_9B>12.30</P_9B><P_10>0.60</P_10><P_11A>122.40</P_11A>", "99.51", "22.89"},
+         {"<P_8B>0</P_8B><P_10>0.60</P_10><P_11A>-0.60</P_11A>", "-0.49", "-0.11"},
+         {"<P_8B>0</P_8B><P_10>-1.20</P_10><P_11A>1.20</P_11A>", "0.98", "0.22"}
+       ], "10.00000000", "0"}
+    ]
+
+    for {name, documents, _unit_price, _discount} <- cases do
+      original = "KSEF-DIFF-#{name}"
+
+      documents
+      |> Enum.with_index(fn {amounts, net, vat}, index ->
+        opts = [
+          rows:
+            "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A>#{amounts}" <>
+              "<P_12>23</P_12></FaWiersz>",
+          totals: {net, vat},
+          gross_total: Decimal.add(net, vat)
+        ]
+
+        opts = if index == 0, do: opts, else: [kind: "KOR", corrects: original] ++ opts
+
+        %{
+          ksef_number: if(index == 0, do: original, else: "#{original}-#{index}"),
+          xml: sales_invoice_xml("#{name}/#{index}", opts),
+          permanent_storage_date: "2026-03-08T09:0#{index}:00Z"
+        }
+      end)
+      |> import_sales_package!(organization_id)
+    end
+
+    lines =
+      SalesInvoice
+      |> Ash.Query.load(:sales_invoice_items)
+      |> then(
+        &SalesInvoice.list!(%{documents: true},
+          scope: sales_invoice_scope(organization_id),
+          query: &1
+        )
+      )
+      |> Map.new(fn %{sales_invoice_items: [item]} = invoice ->
+        {invoice.invoice_number, {to_string(item.unit_price), to_string(item.discount)}}
+      end)
+
+    assert Map.new(cases, fn {name, documents, _unit_price, _discount} ->
+             {name, lines["#{name}/#{length(documents) - 1}"]}
+           end) ==
+             Map.new(cases, fn {name, _documents, unit_price, discount} ->
+               {name, {unit_price, discount}}
+             end)
+  end
+
   # The net discount of a line given away does not divide, so its price must be rounded up.
   test "adds units to a gross-priced line discounted whole", %{organization_id: organization_id} do
     original = "KSEF-GROSSFREE-#{System.unique_integer([:positive])}"

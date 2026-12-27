@@ -38,6 +38,11 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   # The amounts a line of the state before shows, which a difference adds to its stated amounts.
   @totals [:net_value, :vat_value, :gross_value]
 
+  # Far above the rounding of any number of corrections and far below a grosz.
+  @discount_remainder Decimal.new("0.000001")
+  # The last of the 8 decimals a unit price has.
+  @price_unit Decimal.new("0.00000001")
+
   # The attributes of a line of the state before that the correction copies. The exchange rate is
   # copied only when the document states one for its own lines; otherwise `SetCurrencyRates` gives
   # the whole correction the rates of the invoice it corrects, which are the copied lines' too.
@@ -243,10 +248,17 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
     )
   end
 
-  # A line keeps the discount it had and takes the one the difference states.
+  # A line keeps the discount it had and takes the one the difference states. The net discounts of
+  # lines priced in gross are each rounded to 8 decimals, so ones that cancel may leave a few units of
+  # the last decimal, which are no discount.
   defp add_discount(discount, nil), do: discount
   defp add_discount(nil, discount), do: discount
-  defp add_discount(discount, difference_discount), do: Decimal.add(discount, difference_discount)
+
+  defp add_discount(discount, difference_discount) do
+    sum = Decimal.add(discount, difference_discount)
+
+    if Decimal.lt?(Decimal.abs(sum), @discount_remainder), do: Decimal.new(0), else: sum
+  end
 
   # A line keeps its place, its identity and its details, and takes the quantity, the discount and
   # the net value the difference gives it at a unit price that reproduces them. Its stated amounts
@@ -260,7 +272,7 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
       name: candidate.name,
       unit: candidate.unit,
       quantity: quantity,
-      unit_price: unit_price(net, discount, quantity),
+      unit_price: unit_price(candidate.unit_price, net, discount, quantity),
       discount: discount,
       vat_rate: candidate.vat_rate,
       gtu: candidate.gtu,
@@ -319,12 +331,30 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
     }
   end
 
-  # The unit price the line's net value before the discount gives, at the 8 decimals a price has.
-  # With a discount it is rounded up, so that a discount of the whole line stays within its value.
-  defp unit_price(net, nil, quantity), do: net |> Decimal.div(quantity) |> Decimal.round(8)
+  # The line keeps the price it had while that still gives its value before the discount, and takes
+  # the one that value gives otherwise. A price is off by less than a unit of its last decimal, so
+  # its value by less than that times the quantity, and a net discount by the remainder above.
+  defp unit_price(price, net, discount, quantity) do
+    discount = discount || Decimal.new(0)
+    value = Decimal.add(net, discount)
+    remainder = if Decimal.eq?(discount, 0), do: Decimal.new(0), else: @discount_remainder
+    tolerance = quantity |> Decimal.abs() |> Decimal.mult(@price_unit) |> Decimal.add(remainder)
+    difference = price |> Decimal.mult(quantity) |> Decimal.sub(value) |> Decimal.abs()
 
-  defp unit_price(net, discount, quantity),
-    do: net |> Decimal.add(discount) |> Decimal.div(quantity) |> Decimal.round(8, :ceiling)
+    if Decimal.lt?(difference, tolerance) and covers_discount?(price, quantity, discount),
+      do: price,
+      else: derived_price(Decimal.div(value, quantity), discount, quantity)
+  end
+
+  # Rounded away from zero only when the discount, one of the whole line, would otherwise exceed the
+  # line's value.
+  defp derived_price(exact, discount, quantity) do
+    price = Decimal.round(exact, 8)
+    if covers_discount?(price, quantity, discount), do: price, else: Decimal.round(exact, 8, :up)
+  end
+
+  defp covers_discount?(price, quantity, discount),
+    do: not (price |> Decimal.mult(quantity) |> Decimal.abs() |> Decimal.lt?(Decimal.abs(discount)))
 
   defp new_line(line) do
     %{
