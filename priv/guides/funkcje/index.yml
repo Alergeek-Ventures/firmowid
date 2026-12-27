@@ -92,6 +92,11 @@ hub:
           text: "Klient dostaje ją w PDF przed zapłatą, a fakturę VAT robisz z niej jednym kliknięciem."
           href: "/ksef"
           icon: hero-document-text
+        - name: "Faktury cykliczne"
+          text: "Co miesiąc, kwartał albo rok. Każdą zatwierdzasz jednym kliknięciem albo Firmowid sam wysyła ją do KSeF."
+          href: "/ksef"
+          icon: hero-arrow-path
+          feature: expected_invoices
         - name: "Tryb offline24"
           text: "Faktura wystawiona poza KSeF, a Firmowid pilnuje terminu, do którego trzeba ją dosłać."
           href: "/poradnik/tryb-offline-ksef"
@@ -266,7 +271,6 @@ hub:
     - "Nie prowadzi księgowości: rozliczenia z urzędem zostają w biurze rachunkowym albo u księgowej."
     - "Nie prowadzi magazynu."
     - "Nie zleca przelewów w banku."
-    - "Faktury cykliczne są niedługo dostępne."
   faq_heading: "Pytania o funkcje"
   faqs:
     - question: "Co jest w planie Darmowym?"
