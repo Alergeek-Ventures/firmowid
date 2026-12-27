@@ -27,21 +27,35 @@ defmodule FirmowidWeb.Auth.Plugs.ProviderConnection do
   def init(opts), do: opts
 
   @impl true
-  def call(%{path_info: ["auth", "user", _provider, "callback"]} = conn, _opts) do
-    case get_session(conn, @key) do
-      nil ->
+  def call(%{path_info: path_info} = conn, _opts) do
+    # Decoded as the routes are matched, so that an encoded address counts too.
+    case {conn.method, Enum.map(path_info, &URI.decode/1)} do
+      {"GET", ["auth", "user", _provider]} ->
+        leave(conn, get_session(conn, @key))
+
+      {_method, ["auth", "user", _provider, "callback"]} ->
+        come_back(conn, get_session(conn, @key))
+
+      _other ->
         conn
-
-      %{provider: provider, at: at} ->
-        conn = delete_session(conn, @key)
-
-        if now() - at <= @lifetime,
-          do: Ash.PlugHelpers.set_context(conn, %{private: %{connecting_provider: provider}}),
-          else: conn
     end
   end
 
-  def call(conn, _opts), do: conn
+  # The button's own redirect to the provider uses the mark up. A later visit, after a connection
+  # given up at the provider, is not the button's.
+  defp leave(conn, nil), do: conn
+  defp leave(conn, %{left?: true}), do: delete_session(conn, @key)
+  defp leave(conn, mark), do: put_session(conn, @key, Map.put(mark, :left?, true))
+
+  defp come_back(conn, nil), do: conn
+
+  defp come_back(conn, %{provider: provider, at: at}) do
+    conn = delete_session(conn, @key)
+
+    if now() - at <= @lifetime,
+      do: Ash.PlugHelpers.set_context(conn, %{private: %{connecting_provider: provider}}),
+      else: conn
+  end
 
   defp now, do: System.system_time(:second)
 end
