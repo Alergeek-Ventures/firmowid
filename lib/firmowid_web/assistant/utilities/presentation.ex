@@ -402,6 +402,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   defp reviewed("list_pro_formas", n), do: ngettext("%{count} pro forma", "%{count} pro formas", n)
 
+  defp reviewed("list_expected_invoices", n), do: ngettext("%{count} invoice forecast", "%{count} invoice forecasts", n)
+
   defp reviewed("suggest_transaction_invoices", n),
     do: ngettext("%{count} candidate invoice", "%{count} candidate invoices", n)
 
@@ -744,6 +746,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     found(Finances.list_expected_transactions(%{}, scope: scope, query: query))
   end
 
+  defp read_records(:expected_invoice, ids, scope) do
+    query = Ash.Query.filter(Firmowid.Invoicing.ExpectedInvoice, id in ^ids)
+
+    found(
+      Invoicing.list_expected_invoices(%{},
+        scope: scope,
+        query: query,
+        load: [:buyer_display_name_label]
+      )
+    )
+  end
+
   defp read_records(:employee, ids, scope) do
     Enum.flat_map(ids, fn id ->
       case Core.get_member(id, scope: scope, load: [:display_name]) do
@@ -887,6 +901,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       date: expected.date,
       path: Navigation.transactions_list_path(),
       kind: gettext("Expected transaction")
+    }
+  end
+
+  defp record(:expected_invoice, expected) do
+    %{
+      label: expected.buyer_display_name_label,
+      description: Enum.map_join(expected.items, ", ", & &1.name),
+      amount: expected.amount,
+      amount_tone: :income,
+      date: expected.issue_date,
+      path: Navigation.expected_invoice_show_path(expected),
+      kind: gettext("Invoice forecast")
     }
   end
 
@@ -1072,6 +1098,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("preview_pro_forma"), do: gettext("Check pro forma details")
 
   defp tool_label("create_invoice_draft_from_pro_forma"), do: gettext("Save an invoice draft from the pro forma")
+
+  defp tool_label("list_expected_invoices"), do: gettext("Search invoice forecasts")
+  defp tool_label("create_expected_invoice"), do: gettext("Add an invoice forecast")
+  defp tool_label("update_expected_invoice"), do: gettext("Change the invoice forecast")
+  defp tool_label("skip_expected_invoice"), do: gettext("Skip the invoice forecast")
+  defp tool_label("delete_expected_invoice"), do: gettext("Delete the invoice forecast")
+
+  defp tool_label("create_invoice_draft_from_expected_invoice"), do: gettext("Save an invoice draft from the forecast")
 
   defp tool_label("list_analysis_entries"), do: gettext("Search analysis entries")
   defp tool_label("list_analysis_tags"), do: gettext("Search analysis tags")

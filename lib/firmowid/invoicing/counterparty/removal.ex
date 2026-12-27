@@ -100,6 +100,7 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
     end
 
     has_many :pro_forma_invoices, Firmowid.Invoicing.ProFormaInvoice
+    has_many :expected_invoices, Firmowid.Invoicing.ExpectedInvoice
     has_many :projects, Firmowid.Timetracker.Project
   end
 
@@ -107,6 +108,7 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
     count :sales_invoice_count, :sales_invoices
     count :cost_invoice_count, :cost_invoices
     count :pro_forma_count, :pro_forma_invoices
+    count :expected_invoice_count, :expected_invoices
     count :project_count, :projects
   end
 
@@ -118,7 +120,9 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
     calculate :used?,
               :boolean,
               expr(
-                sales_invoice_count + cost_invoice_count + pro_forma_count + project_count > 0 or
+                sales_invoice_count + cost_invoice_count + pro_forma_count +
+                  expected_invoice_count +
+                  project_count > 0 or
                   fragment(
                     "EXISTS (SELECT 1 FROM sales_invoice_third_parties AS party WHERE party.organization_id = ? AND party.counterparty_id = ?)",
                     organization_id,
@@ -128,9 +132,14 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
                     "EXISTS (SELECT 1 FROM pro_forma_invoices AS p, unnest(p.third_parties) AS party WHERE p.organization_id = ? AND party->>'counterparty_id' = ?::text)",
                     organization_id,
                     id
+                  ) or
+                  fragment(
+                    "EXISTS (SELECT 1 FROM expected_invoices AS e, unnest(e.third_parties) AS party WHERE e.organization_id = ? AND party->>'counterparty_id' = ?::text)",
+                    organization_id,
+                    id
                   )
               ) do
-      description "Whether an invoice, a pro forma or a project names it, as the other party or as a third party."
+      description "Whether an invoice, a pro forma, an expected invoice or a project names it, as the other party or as a third party."
     end
   end
 end

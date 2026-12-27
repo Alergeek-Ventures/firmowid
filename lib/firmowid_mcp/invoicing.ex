@@ -64,6 +64,10 @@ defmodule FirmowidMcp.Invoicing do
     invoice of a pro forma, usually once it is paid, ask for the sale date and call
     create_invoice_draft_from_pro_forma, then offer to issue the saved draft with preview_sales_invoice. Pro formas
     are e-mailed, downloaded and deleted only in the Firmowid web app.
+
+    An expected invoice is a sales invoice the company plans to issue on a later day. Read them with
+    list_expected_invoices. It has no number, is not in KSeF and is not a sale, so never add it to sales. Expected
+    invoices are added, changed and issued only in the Firmowid web app.
     """
   end
 end

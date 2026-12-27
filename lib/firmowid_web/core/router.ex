@@ -426,6 +426,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/sprzedazowe/:id/edytuj", Invoicing.SalesInvoices.Views.Edit, :edit
       live "/sprzedazowe/:id", Invoicing.SalesInvoices.Views.Show, :show
       live "/pro-forma/:id", Invoicing.ProFormas.Views.Show, :show
+      live "/prognozy-faktur/:id", Invoicing.ExpectedInvoices.Views.Show, :show
       live "/transakcje/:id", Invoicing.Transactions.Views.Show, :show
 
       live "/analiza", Analysis.Views.Dashboard, :index

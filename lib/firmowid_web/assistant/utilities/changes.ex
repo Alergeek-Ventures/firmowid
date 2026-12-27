@@ -37,11 +37,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.ExpectedInvoice
+  alias Firmowid.Invoicing.ExpectedInvoice.Document
   alias Firmowid.Invoicing.InboxCosts
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
   alias Firmowid.Invoicing.Services.CounterpartyDetection
+  alias Firmowid.Invoicing.Services.ExpectedToInvoice
   alias Firmowid.Invoicing.Services.ProFormaToInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.Services.SalesInvoiceCopy
@@ -109,6 +112,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               copy_sales_invoice_to_draft create_invoice_draft_from_pro_forma
               create_expected_transaction update_expected_transaction
               restore_expected_transaction delete_expected_transaction delete_cost_invoice delete_sales_invoice_draft
+              create_expected_invoice update_expected_invoice skip_expected_invoice delete_expected_invoice
+              create_invoice_draft_from_expected_invoice
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
               create_sales_invoice_payment_reminder
               sync_bank_accounts add_cost_invoice_from_attachment read_cost_invoice_file_again
@@ -137,6 +142,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @spec warning(map(), Scope.t()) :: String.t() | nil
   def warning(%{name: "delete_expected_transaction"}, _scope),
     do: gettext("The expected transaction will be deleted for good. This cannot be undone.")
+
+  def warning(%{name: "delete_expected_invoice"}, _scope),
+    do: gettext("The invoice forecast will be deleted for good. An invoice created from it stays.")
 
   def warning(%{name: "delete_cost_invoice"}, _scope),
     do: gettext("The invoice and its file will be deleted for good, and its payments unlinked. This cannot be undone.")
@@ -855,6 +863,48 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
+  defp preview("create_expected_invoice", %{"input" => %{"expected_invoice" => input}}, scope) when is_map(input) do
+    changeset = Invoicing.changeset_to_create_expected_invoice(input, scope: scope)
+
+    with {:ok, _references, _changes} <- planned(changeset, [], []),
+         {:ok, expected} <- Ash.Changeset.apply_attributes(changeset) do
+      {:ok, counterparty_reference(nil, expected), expected_invoice_changes(nil, expected, scope)}
+    end
+  end
+
+  defp preview("update_expected_invoice", %{"id" => id, "input" => %{"expected_invoice" => input}}, scope)
+       when is_map(input) do
+    with {:ok, saved} <- open_expected_invoice(id, scope),
+         changeset = Invoicing.changeset_to_update_expected_invoice(saved, input, scope: scope),
+         {:ok, references, _changes} <- planned(changeset, [{:expected_invoice, id}], []),
+         {:ok, revised} <- Ash.Changeset.apply_attributes(changeset) do
+      case expected_invoice_changes(saved, revised, scope) do
+        [] -> unchanged(references)
+        changes -> {:ok, references ++ counterparty_reference(saved, revised), changes}
+      end
+    end
+  end
+
+  defp preview("skip_expected_invoice", %{"id" => id}, scope) do
+    with {:ok, _expected} <- open_expected_invoice(id, scope) do
+      {:ok, [{:expected_invoice, id}], [change(gettext("Status"), gettext("Forecast"), gettext("Skipped"))]}
+    end
+  end
+
+  defp preview("delete_expected_invoice", %{"id" => id}, scope) do
+    with {:ok, _expected} <- result(Invoicing.get_expected_invoice(id, scope: scope)),
+         do: {:ok, [{:expected_invoice, id}], []}
+  end
+
+  defp preview("create_invoice_draft_from_expected_invoice", %{"input" => %{"expected_invoice_id" => id}}, scope) do
+    with {:ok, expected} <- open_expected_invoice(id, scope),
+         data = ExpectedToInvoice.draft_input(expected),
+         {:ok, draft} <- result(Invoicing.preview_sales_invoice(%{invoice: data}, scope: scope)) do
+      {:ok, [{:expected_invoice, id} | counterparty_reference(nil, draft)],
+       invoice_changes(nil, draft) ++ settlement_changes(data.settlement_entries)}
+    end
+  end
+
   defp preview("update_sales_invoice_draft", %{"id" => id, "input" => input}, scope) when is_map(input) do
     with {:ok, invoice} <- invoice_input(input),
          {:ok, saved} <-
@@ -1100,6 +1150,35 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
          settlement_changes(data.settlement_entries)}
     end
   end
+
+  defp open_expected_invoice(id, scope) do
+    with {:ok, expected} <- result(Invoicing.get_expected_invoice(id, scope: scope)) do
+      case ExpectedInvoice.closed_message(expected) do
+        nil ->
+          {:ok, expected}
+
+        message ->
+          {:refused, [{:expected_invoice, id}], Gettext.gettext(Firmowid.Gettext, message)}
+      end
+    end
+  end
+
+  defp expected_invoice_changes(saved, revised, scope) do
+    [before, later] = Enum.map([saved, revised], &(&1 && expected_document(&1, scope)))
+
+    settlement =
+      if saved && settlement(saved) == settlement(revised),
+        do: [],
+        else: settlement_changes(revised.settlement_entries)
+
+    invoice_changes(before, later) ++ settlement
+  end
+
+  # The sale date follows the planned day, which the card shows as the issue date.
+  defp expected_document(expected, scope), do: %{Document.build(expected, scope) | sale_date: nil}
+
+  defp settlement(%{settlement_entries: entries}),
+    do: Enum.map(entries, &{&1.kind, Decimal.normalize(&1.amount), &1.reason})
 
   defp skip_changeset("skip_transaction_for_matching", transaction, scope),
     do: Finances.changeset_to_skip_transaction_for_matching(transaction, scope: scope)
