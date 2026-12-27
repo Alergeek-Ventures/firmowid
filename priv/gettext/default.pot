@@ -1716,6 +1716,7 @@ msgid "Account name"
 msgstr ""
 
 #: lib/firmowid/invoicing/pro_forma_email.ex
+#: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Account number"
@@ -7495,6 +7496,7 @@ msgid "Default %{currency}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/expected_invoices/components/planned_invoice_form.ex
+#: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Default account of the currency"
 msgstr ""
@@ -21958,6 +21960,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "The forecast follows the cycle again."
+msgstr ""
+
+#: lib/firmowid/invoicing/actions/invoice_from_expected.ex
+#, elixir-autogen, elixir-format
+msgid "The forecast has changed. Check it before you issue it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex

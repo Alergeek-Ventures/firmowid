@@ -22,8 +22,8 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Changes.SyncOccurrences do
   defp run(:update, _changeset, cycle, opts), do: Occurrences.sync(cycle, opts)
   defp run(:refresh, _changeset, cycle, opts), do: Occurrences.add_missing(cycle, opts)
 
-  defp run(:resume, _changeset, cycle, opts) do
-    Occurrences.skip_missed(cycle, opts)
+  defp run(:resume, %{data: %{paused_on: paused_on}}, cycle, opts) do
+    if paused_on, do: Occurrences.skip_missed(cycle, paused_on, opts)
     Occurrences.add_missing(cycle, opts)
   end
 

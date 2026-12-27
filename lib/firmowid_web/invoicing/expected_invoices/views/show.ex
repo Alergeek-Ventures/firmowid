@@ -419,7 +419,9 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
           {gettext("Net price"), price},
           {gettext("Amount"), &Money.to_string!(&1.amount)},
           {gettext("Planned issue date"), &Date.to_iso8601(&1.issue_date)},
-          {gettext("Payment term"), term}
+          {gettext("Payment term"), term},
+          {gettext("Account number"), &(&1.seller_account_number || gettext("Default account of the currency"))},
+          {gettext("Internal description"), &(&1.internal_note || "–")}
         ],
         {before, now} = {show.(planned), show.(expected)},
         before != now,

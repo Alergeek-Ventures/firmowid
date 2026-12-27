@@ -142,9 +142,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
     end
   end
 
-  # Issued, skipped or paused meanwhile, or not valid as an invoice: the message says which.
-  def take(%{action: :issue_expected_invoice, record_id: id}, scope) do
-    case Invoicing.issue_expected_invoice(id, scope: scope) do
+  # Issued, skipped, changed or paused meanwhile, or not valid as an invoice: the message says which.
+  def take(%{action: :issue_expected_invoice, record_id: id, seen_updated_at: seen}, scope) do
+    case Invoicing.issue_expected_invoice(id, %{seen_updated_at: seen}, scope: scope) do
       {:ok, invoice} ->
         {:done, gettext("Invoice %{number} was issued.", number: invoice.invoice_number)}
 

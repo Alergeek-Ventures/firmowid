@@ -113,10 +113,11 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
   end
 
   @doc "Skips what was planned while the cycle was paused, as nothing is issued retroactively."
-  @spec skip_missed(RecurringInvoice.t(), keyword()) :: :ok
-  def skip_missed(cycle, opts) do
+  @spec skip_missed(RecurringInvoice.t(), Date.t(), keyword()) :: :ok
+  def skip_missed(cycle, paused_on, opts) do
     for occurrence <- list(cycle, opts),
         open?(occurrence),
+        not Date.before?(occurrence.issue_date, paused_on),
         Date.before?(occurrence.issue_date, LocalDate.today()),
         do: Invoicing.skip_expected_invoice!(occurrence, opts)
 

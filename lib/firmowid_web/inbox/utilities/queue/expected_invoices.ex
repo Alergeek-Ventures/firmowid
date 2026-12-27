@@ -83,6 +83,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
         %{
           action: :issue_expected_invoice,
           record_id: expected.id,
+          seen_updated_at: expected.updated_at,
           label: pgettext("expected invoice", "Issue"),
           primary?: true
         },

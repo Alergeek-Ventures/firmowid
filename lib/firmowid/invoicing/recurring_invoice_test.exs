@@ -183,7 +183,14 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     [number | _] =
       Invoicing.get_next_numbers_for_series(today, [scope: scope], buyer_type: :company)
 
-    assert {:ok, invoice} = Invoicing.issue_expected_invoice(occurrence.id, scope: scope)
+    # What the person saw has to be what goes to KSeF.
+    seen = %{seen_updated_at: DateTime.shift(occurrence.updated_at, second: -1)}
+
+    assert {:error, %Invalid{}} =
+             Invoicing.issue_expected_invoice(occurrence.id, seen, scope: scope)
+
+    seen = %{seen_updated_at: occurrence.updated_at}
+    assert {:ok, invoice} = Invoicing.issue_expected_invoice(occurrence.id, seen, scope: scope)
 
     assert {invoice.invoice_number, invoice.issue_date, invoice.due_date} ==
              {number, today, Date.add(today, 14)}
@@ -248,6 +255,24 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     without_earlier = Enum.reject(all(scope), &(&1.id == earlier.id))
     steps = Occurrences.plan(cycle, without_earlier)
     refute Enum.any?(steps, fn {_action, period, _occurrence} -> period == earlier.period end)
+  end
+
+  test "a pause skips what falls in it, not what was already overdue", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    [overdue, missed | _] = open(scope)
+    today = LocalDate.today()
+    Ash.Seed.update!(overdue, %{issue_date: Date.add(today, -9)})
+    Ash.Seed.update!(missed, %{issue_date: Date.add(today, -2)})
+
+    cycle = Invoicing.pause_recurring_invoice!(cycle, scope: scope)
+    cycle = Ash.Seed.update!(cycle, %{paused_on: Date.add(today, -5)})
+    Invoicing.resume_recurring_invoice!(cycle, scope: scope)
+
+    ids = Enum.map(open(scope), & &1.id)
+    assert overdue.id in ids
+    refute missed.id in ids
   end
 
   test "nothing is issued from a paused cycle, and an ended one stays ended", %{
