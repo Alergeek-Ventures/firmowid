@@ -188,6 +188,37 @@ defmodule Firmowid.Assistant.ExpectedInvoiceToolsTest do
              Invoicing.get_expected_invoice!(id, scope: scope)
   end
 
+  test "a buyer is another one by what identifies them, not by how it is written", %{scope: scope} do
+    {:ok, %{"id" => id}} = create(scope, %{"buyer_email" => "acme@example.com"})
+    acme = Invoicing.get_expected_invoice!(id, scope: scope)
+
+    same = %{"buyer_id" => "PL " <> acme.buyer_id, "buyer_address" => "ul. Nowa 3, Kraków"}
+    assert {:ok, _changed} = update_forecast(scope, id, same)
+    assert Invoicing.get_expected_invoice!(id, scope: scope).buyer_email == "acme@example.com"
+
+    foreigner = %{
+      "invoice_type" => "foreign",
+      "buyer_type" => "individual",
+      "buyer_id" => nil,
+      "buyer_full_name" => nil,
+      "buyer_given_name" => "Anna",
+      "buyer_surname" => "Schmidt",
+      "buyer_country" => "DE"
+    }
+
+    {:ok, %{"id" => id}} = create(scope, foreigner)
+
+    other = %{
+      "buyer_given_name" => "Eva",
+      "buyer_surname" => "Braun",
+      "buyer_address" => "Hauptstr. 1, Berlin"
+    }
+
+    assert {:error, reason} = update_forecast(scope, id, other)
+    assert inspect(reason) =~ "Country is required"
+    assert {:ok, _changed} = update_forecast(scope, id, Map.put(other, "buyer_country", "DE"))
+  end
+
   test "the free plan adds no new ones and keeps those it has usable", %{scope: scope} do
     {:ok, %{"id" => id}} = create(scope, %{})
 

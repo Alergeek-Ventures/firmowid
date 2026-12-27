@@ -73,9 +73,12 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
     records = kind |> list(scope) |> Enum.map(&record/1)
 
     if dated?(kind),
-      do: Enum.sort_by(records, & &1.date, {:desc, Date}),
+      do: records |> Enum.sort_by(& &1.date, {:desc, Date}) |> forecasts_last(),
       else: Enum.sort_by(records, &{&1.archived?, normalize(&1.title || "")})
   end
+
+  # Their later dates would push the issued invoices off the short list of results.
+  defp forecasts_last(records), do: Enum.sort_by(records, &(&1.badge == :expected_invoice))
 
   @doc "Reads the one transaction, for the choice of the invoice it paid."
   @spec read_transaction(String.t(), Ash.Scope.t()) :: entry()

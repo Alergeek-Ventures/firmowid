@@ -9,7 +9,9 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.ExpectedInvoice
+  alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Invoicing.Services.ExpectedToInvoice
   alias Firmowid.Invoicing.Types.ProFormaItem
   alias Firmowid.Invoicing.Types.ThirdPartyInput
@@ -60,10 +62,12 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
   defp again_on_locked_row(changeset, _given, _context), do: changeset
 
   defp apply_input(changeset, given, context) do
-    data = changeset |> saved() |> without_replaced_buyer(given) |> Map.merge(given)
+    saved = saved(changeset)
+    data = saved |> without_replaced_buyer(given) |> Map.merge(given)
 
     with :ok <- check_date(given[:issue_date], changeset),
          :ok <- check_term(data[:payment_days]),
+         :ok <- check_country(saved, given),
          {:ok, preview} <-
            Invoicing.preview_sales_invoice(
              %{invoice: invoice(data)},
@@ -91,28 +95,52 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
 
   # Another buyer takes nothing of the previous one, so the input has to describe them whole.
   defp without_replaced_buyer(saved, given) do
-    if saved != %{} and another_buyer?(saved, given),
-      do: Map.drop(saved, @buyer_details),
-      else: saved
+    if another_buyer?(saved, given), do: Map.drop(saved, @buyer_details), else: saved
   end
-
-  # A company with the same tax ID only had its name corrected.
-  defp another_buyer?(%{buyer_type: :company, buyer_id: id} = saved, given) when is_binary(id),
-    do: changed?(saved, given, [:buyer_type, :buyer_id, :buyer_country])
 
   defp another_buyer?(saved, given) do
-    changed?(saved, given, [
-      :buyer_type,
-      :buyer_id,
-      :buyer_pesel,
-      :buyer_country,
-      :buyer_full_name,
-      :buyer_given_name,
-      :buyer_surname
-    ])
+    fields = [:buyer_type, :buyer_country, :buyer_id, :buyer_pesel, :counterparty_id]
+    # With the same ID, only the spelling of the name was corrected.
+    names =
+      if same_id?(saved, given),
+        do: [],
+        else: [:buyer_full_name, :buyer_given_name, :buyer_surname]
+
+    Enum.any?(fields ++ names, &replaced?(saved, given, &1))
   end
 
-  defp changed?(saved, given, fields), do: Enum.any?(fields, &(is_map_key(given, &1) and given[&1] != saved[&1]))
+  defp same_id?(%{buyer_type: :company, buyer_id: id}, _given) when is_binary(id), do: true
+
+  defp same_id?(saved, given) do
+    Enum.any?(
+      [:buyer_id, :buyer_pesel],
+      &(is_map_key(given, &1) and comparable(given, &1) == comparable(saved, &1))
+    )
+  end
+
+  # Filling in what was missing replaces nothing.
+  defp replaced?(saved, given, field) do
+    not is_nil(saved[field]) and is_map_key(given, field) and
+      comparable(given, field) != comparable(saved, field)
+  end
+
+  defp comparable(data, :buyer_id),
+    do: IdentifierNormalization.normalize_tax_id(data[:buyer_id], data[:buyer_country] || "PL")
+
+  defp comparable(data, :buyer_pesel), do: IdentifierNormalization.normalize_pesel(data[:buyer_pesel])
+
+  defp comparable(data, :buyer_country), do: data[:buyer_country] && CountryCodes.normalize(data[:buyer_country])
+
+  defp comparable(data, field), do: data[field]
+
+  # A missing country becomes Poland, a wrong guess when the buyer is replaced on a foreign invoice.
+  defp check_country(%{buyer_country: country} = saved, given) when country not in [nil, "PL"] do
+    if another_buyer?(saved, given) and not is_map_key(given, :buyer_country),
+      do: {:error, field: :buyer_country, message: gettext_noop("Country is required")},
+      else: :ok
+  end
+
+  defp check_country(_saved, _given), do: :ok
 
   # One already overdue can still be corrected without moving it.
   defp check_date(nil, %{action_type: :create}),
