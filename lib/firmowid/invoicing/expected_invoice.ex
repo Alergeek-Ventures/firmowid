@@ -197,6 +197,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       # On the locked row, so two open wizards cannot make two invoices.
       change get_and_lock_for_update()
       change {__MODULE__.Changes.RequireOpen, running_cycle?: true}
+      change set_attribute(:issue_failure, nil)
     end
 
     update :record_issue_failure do
