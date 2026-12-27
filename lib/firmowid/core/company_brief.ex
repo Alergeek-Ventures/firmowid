@@ -81,7 +81,8 @@ defmodule Firmowid.Core.CompanyBrief do
                                   amount: [
                                     type: :string,
                                     allow_nil?: false,
-                                    description: "Negative for a cost, positive for a correction that lowers one."
+                                    description:
+                                      "Negative for a cost, positive for a refund the seller owes, such as a correction."
                                   ],
                                   due_on: [type: :date]
                                 ]

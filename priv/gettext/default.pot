@@ -1652,6 +1652,11 @@ msgstr ""
 msgid "According to the transfers: %{value}"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "According to this invoice, the seller owes you %{amount}."
+msgstr ""
+
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
 msgctxt "sidebar"

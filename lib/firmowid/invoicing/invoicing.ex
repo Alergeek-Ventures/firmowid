@@ -237,7 +237,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List cost invoices as data for questions, summaries, analysis and tables in the conversation." <>
-                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization and retain signed Money amounts. effective_amount includes correction deltas; with merge_corrections sum it instead of amount. description says in a few words what was bought; for the lines, VAT and payment details of one invoice pass its id to get_cost_invoice. Use after/before keyset cursors with the same filters to navigate pages."
+                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization and retain signed Money amounts. effective_amount includes correction deltas; with merge_corrections sum it instead of amount. A positive amount is a refund the seller owes; on a vat, upr or zal invoice it does not say what the purchase cost, so in a sum of costs count only effective_amount minus amount (its corrections) and mention it. description says in a few words what was bought; for the lines, VAT and payment details of one invoice pass its id to get_cost_invoice. Use after/before keyset cursors with the same filters to navigate pages."
 
       action_parameters [:limit]
 
@@ -325,8 +325,10 @@ defmodule Firmowid.Invoicing do
       description "Read one cost invoice: what was bought, its lines, VAT, the seller, how and to which account it is " <>
                     "paid, and its corrections. Take the id from list_cost_invoices. internal_note, when set, is " <>
                     "the user's own text about it and goes before description. " <>
-                    "amount is negative for a cost and positive on a correction that lowers it; vat_amount is in PLN " <>
-                    "with the opposite sign. The effective_ fields count in the linked corrections, for the amount " <>
+                    "amount is what the document leaves to pay: negative for a cost, positive on a correction that " <>
+                    "lowers it and on an invoice whose advances or earlier overpayment exceed it, which the seller " <>
+                    "refunds. vat_amount is in PLN, positive on an invoice and negative on a correction that lowers it. " <>
+                    "The effective_ fields count in the linked corrections, for the amount " <>
                     "only those in the same currency; amount, vat_amount, description and items_list are the " <>
                     "document's own. When original_invoice is present, this is a linked correction: read the state " <>
                     "after it, also of the payment, from that invoice. " <>
@@ -1405,7 +1407,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List the organization's cost invoices (bills received) in full, with seller and payment data taken from the latest correction where one has them. " <>
-                    "Amounts are stored negative, and effective_amount adds the correction deltas recorded on the linked corrections to amount, in the same currency only. " <>
+                    "Amounts are stored negative, positive only when the seller refunds them, and effective_amount adds the correction deltas recorded on the linked corrections to amount, in the same currency only. " <>
                     "invoice_source is ksef for an invoice imported from KSeF and document otherwise, and is_deletable is true only for one that was not imported from KSeF. " <>
                     "reconciliation_status is matched when a bank transaction is linked, skipped when skip_invoicing excludes it from matching, else pending, and transactions_join_assoc names the linked records in transaction_id. " <>
                     "is_in_ksef_digest and ksef_invoice_digest_item say whether and in which digest the invoice was already reported, and original_invoice_ksef_number links a correction to its original. " <>

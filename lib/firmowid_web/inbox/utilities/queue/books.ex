@@ -212,7 +212,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       query: [sort: [updated_at: :desc]],
       load: @cost_loads
     )
-    |> Enum.filter(&(&1.effective_due_date && Date.before?(&1.effective_due_date, today)))
+    # The seller refunds a positive amount.
+    |> Enum.filter(
+      &((&1.effective_due_date && Date.before?(&1.effective_due_date, today)) and
+          not Money.positive?(&1.effective_amount))
+    )
     |> Enum.map(&payable_item(&1, nil, true, today))
   end
 

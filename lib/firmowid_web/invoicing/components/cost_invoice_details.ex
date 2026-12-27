@@ -475,6 +475,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         <%= cond do %>
           <% not @bank_connected? and @potential_transactions == [] -> %>
             {InvoicePage.no_bank_text()}
+          <% overpaid?(@invoice) -> %>
+            {gettext(
+              "According to this invoice, the seller owes you %{amount}.",
+              amount: @invoice.effective_amount
+            )}
           <% refund?(@invoice) -> %>
             {gettext(
               "The correction lowers the cost by %{amount}. When the refund reaches the account, Firmowid will match it to this correction.",
@@ -500,7 +505,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         invoice={@invoice}
         is_cost_invoice
         bank_connected?={@bank_connected?}
-        assistant?={@assistant?}
+        assistant?={@assistant? and not overpaid?(@invoice)}
         can_write={@can_write}
       />
     </InvoicePage.panel>
@@ -555,6 +560,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       cond do
         assigns.invoice.skip_invoicing -> InvoicePage.skipped_badge(assigns.bank_connected?)
         assigns.invoice.transactions != [] -> {"success", pgettext("invoice status", "Paid")}
+        overpaid?(assigns.invoice) -> {"neutral", gettext("Expected refund")}
         refund?(assigns.invoice) -> {"neutral", gettext("Correction")}
         overdue?(assigns.invoice) -> {"danger", gettext("Overdue")}
         true -> {"neutral", gettext("Awaiting payment")}
@@ -576,8 +582,14 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     end
   end
 
-  # A cost invoice with a positive amount is a correction the seller refunds.
+  # The seller refunds a cost invoice with a positive amount: mostly a correction.
   defp refund?(invoice), do: Money.positive?(invoice.effective_amount)
+
+  # The refund comes from the document itself, whose advances or earlier overpayment exceed it.
+  defp overpaid?(invoice), do: refund?(invoice) and states_refund?(invoice)
+
+  defp states_refund?(invoice),
+    do: Money.positive?(invoice.amount) and invoice.invoice_type not in [:kor, :kor_zal, :kor_roz]
 
   # An invoice may name an account although it is paid by card or in cash.
   defp to_transfer?(invoice) do
@@ -593,8 +605,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   end
 
   # The net amount of a PLN invoice whose VAT was read from the document.
-  defp net_amount(%{vat_amount: vat, effective_amount: %Money{currency: :PLN} = gross}) when vat != nil,
-    do: Money.sub!(Money.abs(gross), Money.new(:PLN, vat))
+  # An overpaid invoice states what is left to refund, not its gross.
+  defp net_amount(%{vat_amount: vat, effective_amount: %Money{currency: :PLN} = gross} = invoice) when vat != nil do
+    if !states_refund?(invoice), do: Money.sub!(Money.abs(gross), Money.new(:PLN, vat))
+  end
 
   defp net_amount(_invoice), do: nil
 

@@ -850,6 +850,7 @@ defmodule Firmowid.Analysis do
       args
       |> Map.put(:merge_corrections, true)
       |> Invoicing.list_cost_invoices!(load: [:effective_amount], scope: analysis_scope)
+      |> Enum.flat_map(&known_cost/1)
       |> Enum.split_with(&Money.positive?(&1.effective_amount))
 
     %{
@@ -938,6 +939,7 @@ defmodule Firmowid.Analysis do
         ],
         scope: analysis_scope
       )
+      |> Enum.flat_map(&known_cost/1)
       |> Enum.filter(&analysis_relevant_invoice?(&1, own_accounts))
 
     skipped_transactions =
@@ -966,6 +968,17 @@ defmodule Firmowid.Analysis do
       sales_invoices: Ash.load!(sales_invoices, [entity_tags: :tag_definition], scope: scope),
       cost_invoices: Ash.load!(cost_invoices, [entity_tags: :tag_definition], scope: scope)
     }
+  end
+
+  # An overpaid invoice states neither a cost nor an income (FIR-698), but its corrections do.
+  defp known_cost(%CostInvoice{} = invoice) do
+    corrections = Money.sub!(invoice.effective_amount, invoice.amount)
+
+    cond do
+      not CostInvoice.overpaid_earlier?(invoice) -> [invoice]
+      Money.zero?(corrections) -> []
+      true -> [%{invoice | effective_amount: corrections}]
+    end
   end
 
   # Each sales document counts what it asks for after its settlement, so an advance and the

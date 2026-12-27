@@ -16,6 +16,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
 
   import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
 
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Taxes.Forecast.Corrections
@@ -150,12 +151,12 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
     end)
   end
 
-  # A linked correction is settled with its invoice and has no transfers of its own, and a
-  # settlement invoice covered by its advances leaves nothing to pay.
+  # A linked correction is settled with its invoice and has no transfers of its own, and an
+  # invoice covered by its advances or an earlier overpayment leaves nothing to pay.
   defp input_entries(%{original_invoice: nil, amount: amount} = invoice, true) do
     gross = amount |> Money.to_decimal() |> Decimal.abs()
 
-    if Decimal.eq?(gross, 0) do
+    if Decimal.eq?(gross, 0) or CostInvoice.overpaid_earlier?(invoice) do
       input_entries(invoice, false)
     else
       currency = Atom.to_string(Money.to_currency_code(amount))

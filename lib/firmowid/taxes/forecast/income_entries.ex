@@ -51,6 +51,7 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   alias Firmowid.Analysis.OwnAccounts
   alias Firmowid.Core.Organization
   alias Firmowid.Currencies.Converter
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Taxes.Forecast.Corrections
   alias Firmowid.Taxes.Forecast.Income
   alias Firmowid.Taxes.Forecast.PublicOffices
@@ -75,7 +76,10 @@ defmodule Firmowid.Taxes.Forecast.IncomeEntries do
   @spec build(documents(), Organization.t(), OwnAccounts.t()) :: [Income.entry()]
   def build(documents, organization, own_accounts) do
     Enum.flat_map(documents.sales_invoices, &revenue/1) ++
-      Enum.flat_map(documents.cost_invoices, &invoice_cost(&1, organization.is_vat_payer)) ++
+      (documents.cost_invoices
+       # Their cost is not known (FIR-698).
+       |> Enum.reject(&CostInvoice.overpaid_earlier?/1)
+       |> Enum.flat_map(&invoice_cost(&1, organization.is_vat_payer))) ++
       Enum.flat_map(documents.salaries, &salary_cost/1) ++
       (documents.delegations |> Enum.reject(&omitted?/1) |> Enum.flat_map(&delegation_cost/1)) ++
       for(
