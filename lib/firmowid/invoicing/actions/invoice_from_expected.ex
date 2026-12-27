@@ -1,14 +1,19 @@
-defmodule Firmowid.Invoicing.Actions.DraftInvoiceFromExpected do
-  @moduledoc "Saves an expected invoice as a draft and links the two, or does neither."
+defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
+  @moduledoc """
+  Makes an expected invoice's VAT invoice and links the two, or does neither: a draft, or with
+  `issue?: true` an invoice issued today with the next number and sent to KSeF.
+  """
   use Ash.Resource.Actions.Implementation
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.Services.ExpectedToInvoice
+  alias Firmowid.LocalDate
 
   @impl true
-  def run(input, _action_opts, context) do
+  def run(input, action_opts, context) do
     opts =
       context
       |> Ash.Context.to_opts()
@@ -18,16 +23,14 @@ defmodule Firmowid.Invoicing.Actions.DraftInvoiceFromExpected do
         &Map.put(&1, :warn_on_transaction_hooks?, false)
       )
 
+    make = if action_opts[:issue?], do: &issue/2, else: &draft/2
+
     # An invoice left without its link would let the expected invoice be issued a second time.
     Ash.transact(
       [SalesInvoice, ExpectedInvoice],
       fn ->
         with {:ok, expected} <- ExpectedToInvoice.fetch(input.arguments.expected_invoice_id, opts),
-             {:ok, invoice} <-
-               Invoicing.draft_sales_invoice(
-                 %{input: ExpectedToInvoice.draft_input(expected)},
-                 opts
-               ),
+             {:ok, invoice} <- make.(expected, opts),
              {:ok, _linked} <-
                Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts),
              # A generic action's tool shows what it lists under `load`, but does not load it.
@@ -43,5 +46,18 @@ defmodule Firmowid.Invoicing.Actions.DraftInvoiceFromExpected do
       end,
       tenant: context.tenant
     )
+  end
+
+  defp draft(expected, opts), do: Invoicing.draft_sales_invoice(%{input: ExpectedToInvoice.draft_input(expected)}, opts)
+
+  defp issue(expected, opts) do
+    # Nobody chooses the number here, so no other issuance may take it meanwhile.
+    :ok = Numbering.lock_issuance(expected.organization_id)
+
+    [number | _] =
+      Invoicing.get_next_numbers_for_series(LocalDate.today(), opts, buyer_type: expected.buyer_type)
+
+    input = expected |> ExpectedToInvoice.draft_input() |> Map.put(:invoice_number, number)
+    Invoicing.issue_sales_invoice(%{input: input, outside_ksef: false}, opts)
   end
 end

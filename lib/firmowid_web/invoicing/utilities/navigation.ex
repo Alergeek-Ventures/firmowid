@@ -158,6 +158,14 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   def expected_invoice_show_path(%ExpectedInvoice{id: id}, return_to \\ nil),
     do: append_return_to(~p"/prognozy-faktur/#{id}", normalize_return_to(return_to))
 
+  @doc "Builds the path an expected invoice is changed on."
+  @spec expected_invoice_edit_path(ExpectedInvoice.t()) :: String.t()
+  def expected_invoice_edit_path(%ExpectedInvoice{id: id}), do: ~p"/prognozy-faktur/#{id}/edytuj"
+
+  @doc "Builds the path of a recurring invoice's settings."
+  @spec recurring_invoice_path(Ash.UUID.t()) :: String.t()
+  def recurring_invoice_path(id), do: ~p"/faktury-cykliczne/#{id}"
+
   @doc "Builds the path a pro forma's PDF is downloaded from."
   @spec pro_forma_pdf_path(ProFormaInvoice.t()) :: String.t()
   def pro_forma_pdf_path(%ProFormaInvoice{id: id}), do: ~p"/pro-forma/#{id}/pobierz"

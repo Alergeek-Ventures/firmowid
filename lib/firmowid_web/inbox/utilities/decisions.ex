@@ -5,6 +5,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
 
   use Gettext, backend: Firmowid.Gettext
 
+  import FirmowidWeb.Invoicing.FormHelpers, only: [error_text: 1]
+
   alias Ash.Error.Invalid
   alias Firmowid.Blobs
   alias Firmowid.Finances
@@ -136,6 +138,32 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
       {:done, gettext("The pro forma was deleted.")}
     else
       {:ok, _deleted_or_invoiced} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # Issued, skipped or paused meanwhile, or not valid as an invoice: the message says which.
+  def take(%{action: :issue_expected_invoice, record_id: id}, scope) do
+    case Invoicing.issue_expected_invoice(id, scope: scope) do
+      {:ok, invoice} ->
+        {:done, gettext("Invoice %{number} was issued.", number: invoice.invoice_number)}
+
+      {:error, %Invalid{} = error} ->
+        {:settled, error_text(error)}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  def take(%{action: :skip_expected_invoice, record_id: id}, scope) do
+    with {:ok, %{} = expected} <-
+           Invoicing.get_expected_invoice(id, scope: scope, not_found_error?: false),
+         {:ok, _skipped} <- Invoicing.skip_expected_invoice(expected, scope: scope) do
+      {:done, gettext("The forecast was skipped.")}
+    else
+      {:ok, nil} -> {:settled, gettext("Already settled.")}
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
       {:error, error} -> {:error, error}
     end
   end

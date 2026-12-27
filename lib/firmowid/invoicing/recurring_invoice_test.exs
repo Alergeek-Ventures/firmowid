@@ -86,7 +86,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     cycle: cycle
   } do
     [first | rest] = open(scope)
-    Invoicing.destroy_expected_invoice!(first, scope: scope)
+    Invoicing.remove_invoice_occurrence!(first, scope: scope)
 
     run = fn ->
       RecurringInvoicesWorker.perform(%Oban.Job{args: %{"organization_id" => scope.tenant}})

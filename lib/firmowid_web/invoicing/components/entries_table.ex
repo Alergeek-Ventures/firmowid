@@ -21,6 +21,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   alias FirmowidWeb.Analysis.Components.ProjectCell
   alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.MatchCell
+  alias FirmowidWeb.Invoicing.Components.Recurrence
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
@@ -1037,7 +1038,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         description={@description}
         expected_transaction={:income}
         expected_label={gettext("Invoice forecast")}
-        phone_label={gettext("Forecast")}
+        phone_label={expected_invoice_label(@invoicing_entry, @can_write_invoicing)}
       />
     </.link>
     """
@@ -1053,8 +1054,19 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp render_cell(%{column: "status", invoicing_entry: %ExpectedInvoice{}} = assigns) do
     ~H"""
+    <.link
+      :if={@can_write_invoicing and Recurrence.due?(@invoicing_entry)}
+      id={"issue-#{@invoicing_entry.id}"}
+      kind="unstyled"
+      navigate={Navigation.expected_invoice_show_path(@invoicing_entry, @return_to)}
+      class="flex h-6 w-32 items-center justify-center rounded-md bg-teal-700 px-2 text-caps-sm font-medium whitespace-nowrap text-white uppercase transition-colors duration-150 ease-out hover:bg-teal-800"
+    >
+      {pgettext("expected invoice", "Issue")}
+    </.link>
     <.forecast_pill
+      :if={not (@can_write_invoicing and Recurrence.due?(@invoicing_entry))}
       id={@invoicing_entry.id}
+      label={expected_invoice_label(@invoicing_entry, @can_write_invoicing)}
       tooltip={
         gettext("This is an invoice forecast — it has not been issued and does not count as a sale.")
       }
@@ -1897,6 +1909,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   attr :id, :string, required: true
   attr :tooltip, :string, required: true
+  attr :label, :string, default: nil
 
   defp forecast_pill(assigns) do
     ~H"""
@@ -1908,10 +1921,19 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       class="flex w-32 flex-row gap-2 overflow-hidden"
     >
       <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
-        {gettext("Forecast")}
+        {@label || gettext("Forecast")}
       </div>
     </div>
     """
+  end
+
+  defp expected_invoice_label(expected, can_write?) do
+    cond do
+      can_write? and Recurrence.due?(expected) -> gettext("To be issued")
+      expected.edited_at -> gettext("Changed")
+      expected.recurring_invoice_id -> pgettext("invoice forecast", "Recurring")
+      true -> gettext("Forecast")
+    end
   end
 
   attr :party, :string, default: nil
