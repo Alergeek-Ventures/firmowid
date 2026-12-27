@@ -24,6 +24,8 @@ defmodule Firmowid.Timetracker.LeaveRequest do
 
   require Resource
 
+  @already_decided_message gettext_noop("This request has already been decided. Refresh the page to see the decision.")
+
   postgres do
     table "leave_requests"
     repo Firmowid.Repo
@@ -213,15 +215,20 @@ defmodule Firmowid.Timetracker.LeaveRequest do
 
     update :accept do
       description "Admin accepts a pending leave request."
-      require_atomic? false
       accept []
+
+      # Atomic, so it checks the stored status: of two simultaneous decisions the first one stays.
+      validate attribute_equals(:status, :pending), message: @already_decided_message
+
       change transition_state(:accepted)
     end
 
     update :decline do
       description "Admin declines a pending leave request."
-      require_atomic? false
       accept []
+
+      # As in `:accept`.
+      validate attribute_equals(:status, :pending), message: @already_decided_message
 
       validate attribute_equals(:category, :leave),
         message: gettext_noop("only leave requests can be declined")
@@ -366,4 +373,15 @@ defmodule Firmowid.Timetracker.LeaveRequest do
       argument :year_end, :date, allow_nil?: false
     end
   end
+
+  @doc "The refusal of a decision on a request that someone has already accepted or declined."
+  @spec already_decided_message() :: String.t()
+  def already_decided_message, do: @already_decided_message
+
+  @doc "Whether an error of `:accept` or `:decline` says the request has already been decided."
+  @spec already_decided_error?(term()) :: boolean()
+  def already_decided_error?(%Ash.Error.Invalid{errors: errors}),
+    do: Enum.any?(errors, &match?(%{message: @already_decided_message}, &1))
+
+  def already_decided_error?(_error), do: false
 end

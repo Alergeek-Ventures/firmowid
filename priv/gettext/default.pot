@@ -23030,9 +23030,9 @@ msgstr ""
 msgid "This reminder already went out in the last few days."
 msgstr ""
 
-#: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid/timetracker/leave_request.ex
 #, elixir-autogen, elixir-format
-msgid "This request has already been decided."
+msgid "This request has already been decided. Refresh the page to see the decision."
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/decisions.ex

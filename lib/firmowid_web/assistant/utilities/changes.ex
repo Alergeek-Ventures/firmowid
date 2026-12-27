@@ -53,6 +53,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Taxes.TaxYear.Changes.FitLegalForm
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.DayWorkplace
+  alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
   alias Firmowid.Timetracker.Session
   alias FirmowidUI.Components.Inputs
@@ -1236,7 +1237,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
           unchanged(references)
 
         request.status != :pending ->
-          {:refused, references, gettext("This request has already been decided.")}
+          {:refused, references, Gettext.gettext(Firmowid.Gettext, LeaveRequest.already_decided_message())}
 
         decision == :declined and request.category != :leave ->
           {:refused, references, gettext("An absence can only be approved, not rejected.")}
