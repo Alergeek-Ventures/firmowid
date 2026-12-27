@@ -11,7 +11,8 @@ defmodule Firmowid.Finances.Transaction.Skipping do
       primary? true
       accept [:skip_invoicing]
 
-      change set_attribute(:auto_skipped, false) do
+      # Written even when the record was read before Firmowid skipped it, so the answer stays a person's.
+      change atomic_update(:auto_skipped, expr(false)) do
         where attribute_equals(:skip_invoicing, true)
       end
 
@@ -25,7 +26,8 @@ defmodule Firmowid.Finances.Transaction.Skipping do
       require_atomic? false
       validate NotMatched
       change set_attribute(:skip_invoicing, true)
-      change set_attribute(:auto_skipped, false)
+      # As above.
+      change atomic_update(:auto_skipped, expr(false))
       change filter(expr(reconciliation_status != :matched))
       change RecalculateForecasts
     end

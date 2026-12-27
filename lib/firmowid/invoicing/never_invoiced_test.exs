@@ -74,15 +74,15 @@ defmodule Firmowid.Invoicing.NeverInvoicedTest do
 
   # A bank and an invoice often name one company differently, but share more than a common word.
   test "takes ten common characters for one payee, and no fewer", context do
-    # "supermyjnia" once the spaces are gone.
-    skip_three!(context, "SUPERMYJNIA BABELEK")
-    cost_invoice!(context, "Super Myjnia Serwis Sp. z o.o.")
+    # "supermyjka" once the spaces are gone.
+    skip_three!(context, "SUPERMYJKA BABELEK")
+    cost_invoice!(context, "Super Myjka Serwis Sp. z o.o.")
     # "centralny" has nine.
     skip_three!(context, "Centralny Parking")
     cost_invoice!(context, "Centralny Ogród Sp. z o.o.")
 
     [similar, other] =
-      for payee <- ["SUPERMYJNIA BABELEK", "Centralny Parking"], do: transfer!(context, payee)
+      for payee <- ["SUPERMYJKA BABELEK", "Centralny Parking"], do: transfer!(context, payee)
 
     NeverInvoiced.skip(context.matcher)
     assert status(context, [similar, other]) == [:pending, :skipped]
@@ -94,7 +94,11 @@ defmodule Firmowid.Invoicing.NeverInvoicedTest do
     [recent, old] = for days_ago <- [10, 90], do: transfer!(context, "Zen Parking", days_ago)
     NeverInvoiced.skip(context.matcher)
     Finances.auto_skip_transaction!(old, scope: context.matcher)
-    assert status(context, [recent, old]) == [:skipped, :skipped]
+    # A person skips one more on a page opened before Firmowid did.
+    seen = transfer!(context, "Zen Parking")
+    Finances.auto_skip_transaction!(seen, scope: context.matcher)
+    Finances.skip_transaction_for_matching!(seen, scope: context.scope)
+    assert status(context, [recent, old, seen]) == [:skipped, :skipped, :skipped]
 
     assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
              Finances.auto_restore_transaction(Ash.reload!(hd(answered), scope: context.scope),
@@ -105,7 +109,7 @@ defmodule Firmowid.Invoicing.NeverInvoicedTest do
     NeverInvoiced.skip(context.matcher)
 
     assert status(context, [recent, old]) == [:pending, :pending]
-    assert status(context, answered) == [:skipped, :skipped, :skipped]
+    assert status(context, [seen | answered]) == [:skipped, :skipped, :skipped, :skipped]
 
     restored = Ash.reload!(recent, scope: context.scope)
     refute restored.auto_skipped
