@@ -119,7 +119,24 @@ config :firmowid,
   openai_api_key: System.get_env("OPENAI_API_KEY") || Application.get_env(:firmowid, :openai_api_key),
   google_client_id: System.get_env("GOOGLE_CLIENT_ID"),
   # use DATABASE_URL if set
-  google_client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
+  google_client_secret: System.get_env("GOOGLE_CLIENT_SECRET"),
+  # Each provider's button shows only when all of its values are set (see Firmowid.Core.IdentityProvider).
+  identity_providers: [
+    facebook: [
+      client_id: System.get_env("FACEBOOK_CLIENT_ID"),
+      client_secret: System.get_env("FACEBOOK_CLIENT_SECRET")
+    ],
+    microsoft: [
+      client_id: System.get_env("MICROSOFT_CLIENT_ID"),
+      client_secret: System.get_env("MICROSOFT_CLIENT_SECRET")
+    ],
+    apple: [
+      client_id: System.get_env("APPLE_CLIENT_ID"),
+      team_id: System.get_env("APPLE_TEAM_ID"),
+      private_key_id: System.get_env("APPLE_PRIVATE_KEY_ID"),
+      private_key: System.get_env("APPLE_PRIVATE_KEY")
+    ]
+  ]
 
 config :firmowid,
   oauth2_signing_secret: System.fetch_env!("OAUTH2_SIGNING_SECRET"),

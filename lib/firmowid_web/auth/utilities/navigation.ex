@@ -1,21 +1,29 @@
 defmodule FirmowidWeb.Auth.Utilities.Navigation do
   @moduledoc "Addresses and query vocabulary of the authentication pages."
 
-  @google_auth_path "/auth/user/google"
+  alias Firmowid.Core.IdentityProvider
 
   @doc """
-  Where the Google button on the sign-up or sign-in page submits its form, naming its page
-  (see `FirmowidWeb.Auth.Controllers.AuthController.start_google/2`).
+  Where a provider's button submits its form, naming its page (see
+  `FirmowidWeb.Auth.Controllers.AuthController.start_provider/2`). The sign-up flow's account
+  screen has its own address, which also marks the login as begun there (see
+  `FirmowidWeb.Onboarding.Controllers.LoginController`).
   """
-  @spec google_auth_path(:registration | :login) :: String.t()
-  def google_auth_path(page) do
-    @google_auth_path <> "?" <> URI.encode_query(strona: page_value(page))
-  end
+  @spec provider_auth_path(IdentityProvider.t(), :registration | :login | :onboarding) ::
+          String.t()
+  def provider_auth_path(provider, :onboarding), do: "/rejestracja/#{provider}"
 
-  @doc "The page named by the `strona` value of `google_auth_path/1`."
-  @spec google_auth_page(String.t()) :: :registration | :login
-  def google_auth_page("zarejestruj"), do: :registration
-  def google_auth_page("zaloguj"), do: :login
+  def provider_auth_path(provider, page),
+    do: provider_start_path(provider) <> "?" <> URI.encode_query(strona: page_value(page))
+
+  @doc "Where the strategy sends the visitor to the provider."
+  @spec provider_start_path(IdentityProvider.t()) :: String.t()
+  def provider_start_path(provider), do: "/auth/user/#{provider}"
+
+  @doc "The page named by the `strona` value of `provider_auth_path/2`."
+  @spec provider_auth_page(String.t()) :: :registration | :login
+  def provider_auth_page("zarejestruj"), do: :registration
+  def provider_auth_page("zaloguj"), do: :login
 
   defp page_value(:registration), do: "zarejestruj"
   defp page_value(:login), do: "zaloguj"

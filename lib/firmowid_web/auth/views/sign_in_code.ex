@@ -6,7 +6,9 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
   import FirmowidWeb.Auth.Components.AuthPage
   import FirmowidWeb.DesignSystem.Components.CoreComponents
 
+  alias Firmowid.Core.IdentityProvider
   alias Firmowid.Core.User
+  alias FirmowidWeb.Auth.Plugs.PendingIdentity
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
 
   # The address the code was sent to; the sign-in callback puts it in the session after sending.
@@ -16,6 +18,16 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
   @spec session_key() :: String.t()
   def session_key, do: @session_key
 
+  @doc "What a visitor whose provider does not vouch for their address reads above the code."
+  @spec prove_address(IdentityProvider.t(), String.t()) :: String.t()
+  def prove_address(provider, email) do
+    gettext(
+      "We sent a code to %{email} to check that this address is yours. Next time %{provider} alone will be enough.",
+      email: email,
+      provider: IdentityProvider.name(provider)
+    )
+  end
+
   def render(assigns) do
     ~H"""
     <.auth_page
@@ -23,7 +35,13 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
       back={~p"/zaloguj"}
       steady
       title={gettext("Enter the code from the email")}
-      lead={gettext("We sent a sign-in code to %{email}. It is valid for 15 minutes.", email: @email)}
+      lead={
+        if(@pending_provider,
+          do: prove_address(@pending_provider, @email),
+          else:
+            gettext("We sent a sign-in code to %{email}. It is valid for 15 minutes.", email: @email)
+        )
+      }
     >
       <.simple_form
         for={@form}
@@ -146,6 +164,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
   defp assign_page(socket, session, email) do
     socket
     |> assign(:email, email)
+    |> assign(:pending_provider, PendingIdentity.provider(session, email))
     |> assign(:form, to_form(%{"email" => email}, as: "user"))
     |> assign(:connecting_client, PendingAuthorization.client(session))
     |> assign(no_padding: true)

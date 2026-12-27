@@ -3,7 +3,7 @@ defmodule Firmowid.Core.User do
   @moduledoc """
   An account: the person who signs in.
 
-  Handles authentication (password + Google OAuth) and organization
+  Handles authentication (password, code and provider accounts) and organization
   membership; the person's name, avatar, role and profile details live on the
   organization `member`.
   No multitenancy — users sit above tenancy; the account may work in the
@@ -12,7 +12,8 @@ defmodule Firmowid.Core.User do
 
   Authentication is managed by `ash_authentication`:
   - Password strategy with Argon2 hashing
-  - Google OAuth2 with `UserIdentity` for provider links
+  - Google, Facebook, Microsoft and Apple (see `Firmowid.Core.IdentityProvider`), with
+    `UserIdentity` for provider links
   - A sign-in code sent by email, which also creates the account
   - Token-based confirmation and password reset
   """
@@ -24,25 +25,40 @@ defmodule Firmowid.Core.User do
 
   use Gettext, backend: Firmowid.Gettext
 
+  alias AshAuthentication.Strategy.OAuth2.IdentityChange
   alias AshAuthentication.Strategy.Password.PasswordValidation
   alias AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenChange
   alias AshAuthentication.Strategy.RememberMe.MaybeGenerateTokenPreparation
   alias Firmowid.Checks.OrganizationMemberAdmin
   alias Firmowid.Checks.RecentSignIn
   alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Core.IdentityProvider
   alias Firmowid.Core.Member
   alias Firmowid.Core.Secrets
   alias Firmowid.Core.Services.GoogleAvatarImporter
   alias Firmowid.Core.Services.SignInCodeRateLimiter
   alias Firmowid.Core.Terms
   alias Firmowid.Core.User.Actions.UpdateCurrentProfile
+  alias Firmowid.Core.User.Changes.ConnectToSignedInAccount
+  alias Firmowid.Core.User.Changes.KeepRememberedChoice
+  alias Firmowid.Core.User.Changes.RejectBlockedProviderAccount
   alias Firmowid.Core.User.Changes.RevokeAuthentication
+  alias Firmowid.Core.User.Changes.SignInWithProvider
   alias Firmowid.Core.UserIdentity
   alias Firmowid.Core.UserRole
   alias Firmowid.Resource
 
   require Ash.Query
   require Resource
+
+  @account_creating_actions [
+    :register_with_password,
+    :register_with_google,
+    :register_with_facebook,
+    :register_with_microsoft,
+    :register_with_apple,
+    :sign_in_with_otp
+  ]
 
   postgres do
     table "users"
@@ -77,6 +93,39 @@ defmodule Firmowid.Core.User do
         identity_resource UserIdentity
       end
 
+      # The `email_verified` these three trust is never the provider's own claim: `SignInWithProvider`
+      # replaces it with `IdentityProvider.proven_email?/2`, which is false for all of Facebook, and
+      # `ConnectToSignedInAccount` with the signed-in holder's own address.
+      oauth2 :facebook do
+        client_id Secrets
+        client_secret Secrets
+        redirect_uri Secrets
+        identity_resource UserIdentity
+        base_url "https://graph.facebook.com/v26.0"
+        authorize_url "https://www.facebook.com/v26.0/dialog/oauth"
+        token_url "/oauth/access_token"
+        user_url "/me?fields=id,email"
+        authorization_params scope: "email"
+        trust_email_verified? true
+      end
+
+      microsoft do
+        client_id Secrets
+        client_secret Secrets
+        redirect_uri Secrets
+        identity_resource UserIdentity
+        trust_email_verified? true
+      end
+
+      apple do
+        client_id Secrets
+        team_id Secrets
+        private_key_id Secrets
+        private_key Secrets
+        redirect_uri Secrets
+        identity_resource UserIdentity
+      end
+
       remember_me :remember_me do
         token_lifetime {30, :days}
       end
@@ -98,12 +147,16 @@ defmodule Firmowid.Core.User do
         monitor_fields [:email]
 
         # Google OAuth users are already verified by Google — skip the confirmation
-        # flow and set confirmed_at immediately on registration. A password reset
+        # flow and set confirmed_at immediately on registration. The other providers' actions
+        # take only a proven address (see `SignInWithProvider`). A password reset
         # proves the mailbox and replaces any password set before (with its sessions),
         # so it confirms the account too. So does a sign-in code, which reached the
         # mailbox (see `ClaimUnconfirmedAccount` for an account created before).
         auto_confirm_actions [
           :register_with_google,
+          :register_with_facebook,
+          :register_with_microsoft,
+          :register_with_apple,
           :password_reset_with_password,
           :sign_in_with_otp
         ]
@@ -149,6 +202,16 @@ defmodule Firmowid.Core.User do
     define :get_by_subject, action: :get_by_subject
     define :get_by_email, action: :get_by_email
     define :register_with_google, action: :register_with_google, args: [:user_info, :oauth_tokens]
+
+    define :register_with_facebook,
+      action: :register_with_facebook,
+      args: [:user_info, :oauth_tokens]
+
+    define :register_with_microsoft,
+      action: :register_with_microsoft,
+      args: [:user_info, :oauth_tokens]
+
+    define :register_with_apple, action: :register_with_apple, args: [:user_info, :oauth_tokens]
     define :request_otp, action: :request_otp, args: [:email]
     define :sign_in_with_otp, action: :sign_in_with_otp, args: [:email, :otp]
     define :claim_unconfirmed, action: :claim_unconfirmed
@@ -387,18 +450,73 @@ defmodule Firmowid.Core.User do
 
       change AshAuthentication.GenerateTokenChange
 
-      # Linking Google from the settings runs this action for the signed-in account: its
-      # session stays as remembered as it was.
-      change fn changeset, context ->
-        if context.actor,
-          do: Ash.Changeset.set_private_argument(changeset, :remember_me, false),
-          else: changeset
-      end
-
+      change KeepRememberedChoice
       change MaybeGenerateTokenChange
-      change Firmowid.Core.User.Changes.ConnectGoogleToSignedInAccount
-      change Firmowid.Core.User.Changes.RejectBlockedGoogleAccount
-      change AshAuthentication.Strategy.OAuth2.IdentityChange
+      change {ConnectToSignedInAccount, provider: :google}
+      change {RejectBlockedProviderAccount, provider: :google}
+      change IdentityChange
+    end
+
+    # ── Facebook, Microsoft and Apple ───────────────────────────────
+    # Like Google's, but an address the provider does not vouch for waits for a code.
+    create :register_with_facebook do
+      description "Register or sign in a user through the Facebook strategy."
+      argument :user_info, :map, allow_nil?: false
+      argument :oauth_tokens, :map, allow_nil?: false, sensitive?: true
+      argument :remember_me, :boolean, default: true, public?: false
+      upsert? true
+      upsert_identity :unique_email
+      upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
+
+      change {SignInWithProvider, provider: :facebook}
+      change AshAuthentication.GenerateTokenChange
+      change KeepRememberedChoice
+      change MaybeGenerateTokenChange
+      change {ConnectToSignedInAccount, provider: :facebook}
+      change {RejectBlockedProviderAccount, provider: :facebook}
+      change IdentityChange
+    end
+
+    create :register_with_microsoft do
+      description "Register or sign in a user through the Microsoft strategy."
+      argument :user_info, :map, allow_nil?: false
+      argument :oauth_tokens, :map, allow_nil?: false, sensitive?: true
+      argument :remember_me, :boolean, default: true, public?: false
+      upsert? true
+      upsert_identity :unique_email
+      upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
+
+      change {SignInWithProvider, provider: :microsoft}
+      change AshAuthentication.GenerateTokenChange
+      change KeepRememberedChoice
+      change MaybeGenerateTokenChange
+      change {ConnectToSignedInAccount, provider: :microsoft}
+      change {RejectBlockedProviderAccount, provider: :microsoft}
+      change IdentityChange
+    end
+
+    create :register_with_apple do
+      description "Register or sign in a user through the Apple strategy."
+      argument :user_info, :map, allow_nil?: false
+      argument :oauth_tokens, :map, allow_nil?: false, sensitive?: true
+      argument :remember_me, :boolean, default: true, public?: false
+      upsert? true
+      upsert_identity :unique_email
+      upsert_fields []
+      upsert_condition expr(false)
+      return_skipped_upsert? true
+
+      change {SignInWithProvider, provider: :apple}
+      change AshAuthentication.GenerateTokenChange
+      change KeepRememberedChoice
+      change MaybeGenerateTokenChange
+      change {ConnectToSignedInAccount, provider: :apple}
+      change {RejectBlockedProviderAccount, provider: :apple}
+      change IdentityChange
     end
 
     # ── Sign-in code actions ────────────────────────────────────────
@@ -424,6 +542,7 @@ defmodule Firmowid.Core.User do
       change Firmowid.Core.User.Changes.SetPendingPassword
       change Firmowid.Core.User.Changes.ClaimUnconfirmedAccount
       change AshAuthentication.Strategy.Otp.SignInChange
+      change Firmowid.Core.User.Changes.ConnectProvenIdentity
       change MaybeGenerateTokenChange
 
       metadata :token, :string, allow_nil?: false
@@ -556,35 +675,15 @@ defmodule Firmowid.Core.User do
       change {AshAuthentication.Strategy.Password.HashPasswordChange, strategy_name: :password}
     end
 
-    update :unlink_google do
-      description "Remove the linked Google identity from a user account."
+    update :disconnect_provider do
+      description "Disconnect a provider account; signing in with a code always remains."
       accept []
       require_atomic? false
+      argument :provider, :atom, allow_nil?: false, constraints: [one_of: IdentityProvider.all()]
 
-      change before_action(fn changeset, context ->
-               opts = Ash.Context.to_opts(context)
-
-               case Firmowid.Core.read_user_identity_for_strategy!(
-                      changeset.data.id,
-                      "google",
-                      opts
-                    ) do
-                 [] ->
-                   Ash.Changeset.add_error(changeset,
-                     message: gettext_noop("The Google account is not connected.")
-                   )
-
-                 [identity | _] ->
-                   case Ash.destroy(identity, opts) do
-                     :ok ->
-                       changeset
-
-                     {:error, _error} ->
-                       Ash.Changeset.add_error(changeset,
-                         message: gettext_noop("Could not disconnect the Google account.")
-                       )
-                   end
-               end
+      change after_action(fn changeset, user, _context ->
+               UserIdentity.disconnect(user, Ash.Changeset.get_argument(changeset, :provider))
+               {:ok, user}
              end)
     end
   end
@@ -718,7 +817,7 @@ defmodule Firmowid.Core.User do
       authorize_if OrganizationMemberAdmin
     end
 
-    bypass action(:unlink_google) do
+    bypass action(:disconnect_provider) do
       authorize_if expr(id == ^actor(:id))
     end
 
@@ -755,18 +854,18 @@ defmodule Firmowid.Core.User do
   changes do
     change Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange, on: [:update]
 
-    # Creating an account accepts the current terms (see `Terms`). Google's and the sign-in
+    # Creating an account accepts the current terms (see `Terms`). The providers' and the sign-in
     # code's actions upsert on the email, and for an existing account the conflicting row is skipped
     # (`upsert_condition expr(false)`); the two fields are not among its upsert fields either
     # (the confirmation add-on adds only `confirmed_at`). So accounts created before keep
     # both fields empty.
     change set_attribute(:terms_accepted_at, &DateTime.utc_now/0),
       on: [:create],
-      where: action_is([:register_with_password, :register_with_google, :sign_in_with_otp])
+      where: action_is(@account_creating_actions)
 
     change set_attribute(:terms_accepted_version, &Terms.version/0),
       on: [:create],
-      where: action_is([:register_with_password, :register_with_google, :sign_in_with_otp])
+      where: action_is(@account_creating_actions)
   end
 
   attributes do

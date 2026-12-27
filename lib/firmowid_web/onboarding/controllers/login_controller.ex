@@ -3,7 +3,7 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
   What of the sign-up flow's account screens needs a request of its own, for the session it writes.
 
   The account itself is made by the app's own authentication
-  (`FirmowidWeb.Auth.Controllers.AuthController`). Before it, Google's login is counted and marked
+  (`FirmowidWeb.Auth.Controllers.AuthController`). Before it, a provider's login is counted and marked
   (see `FirmowidWeb.Onboarding.Utilities.LoginIntent`), so that one that fails comes back to the
   account screen; and the password of a new account is kept aside while the code proves its address
   (see `FirmowidWeb.Auth.Plugs.PendingPassword`).
@@ -12,17 +12,22 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
 
   alias Firmowid.Analytics
   alias FirmowidWeb.Auth.Plugs.PendingPassword
+  alias FirmowidWeb.Auth.Utilities.Navigation, as: AuthNavigation
   alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Utilities.PosthogVisitor
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CodeRequest
   alias FirmowidWeb.Onboarding.Utilities.LoginIntent
 
-  @doc "Sends the visitor to Google."
-  def google(conn, _params) do
-    Analytics.capture_google_auth_started(%{page: :onboarding}, PosthogVisitor.from_conn(conn))
+  @doc "Sends the visitor to the provider the route names."
+  def provider(%{assigns: %{identity_provider: provider}} = conn, _params) do
+    Analytics.capture_provider_auth_started(
+      provider,
+      %{page: :onboarding},
+      PosthogVisitor.from_conn(conn)
+    )
 
-    conn |> LoginIntent.put() |> redirect(to: ~p"/auth/user/google")
+    conn |> LoginIntent.put() |> redirect(to: AuthNavigation.provider_start_path(provider))
   end
 
   @doc "Sends the code to the address of a new account and keeps its password for when the code comes back."

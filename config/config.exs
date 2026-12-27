@@ -37,6 +37,9 @@ config :ash,
   redact_sensitive_values_in_errors?: true,
   infer_generic_action_reactors?: false
 
+config :ash_authentication,
+  oauth2_interstitial_renderer: {FirmowidWeb.Auth.Plugs.ProviderPost, :render_repost}
+
 config :ash_oban, pro?: false
 
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase

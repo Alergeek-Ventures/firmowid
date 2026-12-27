@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Auth.Views.Login
   alias Auth.Views.SignInCode
   alias Delegations.Views.DelegationForm
+  alias Firmowid.Core.IdentityProvider
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidMcp.Utilities.ReadOnlyConnection
   alias FirmowidWeb.Core.Telemetry
@@ -63,6 +64,7 @@ defmodule FirmowidWeb.Core.Router do
     plug :fetch_session
     plug :fetch_live_flash
     plug :put_root_layout, html: {FirmowidWeb.Infrastructure.Layouts, :root}
+    plug FirmowidWeb.Auth.Plugs.ProviderPost
     plug :protect_from_forgery
     plug :put_secure_browser_headers
     plug FirmowidWeb.Infrastructure.Plugs.ContentSecurityPolicy
@@ -93,9 +95,11 @@ defmodule FirmowidWeb.Core.Router do
     plug FirmowidWeb.Onboarding.Plugs.ClientAddress
   end
 
-  # A sign-in code that creates an account gives it the password chosen before.
-  pipeline :pending_password do
+  # A sign-in code that creates an account gives it the password chosen before, and connects the
+  # provider account whose address it proves.
+  pipeline :pending_sign_in do
     plug FirmowidWeb.Auth.Plugs.PendingPassword
+    plug FirmowidWeb.Auth.Plugs.PendingIdentity
   end
 
   pipeline :api do
@@ -195,10 +199,13 @@ defmodule FirmowidWeb.Core.Router do
 
   scope "/", FirmowidWeb do
     ## MCP resource server
-    pipe_through [:browser, :pending_password]
+    pipe_through [:browser, :load_token_claims, :pending_sign_in]
 
     # Above auth_routes, whose forward of /auth takes every method.
-    post "/auth/user/google", AuthController, :start_google
+    for provider <- IdentityProvider.all() do
+      post "/auth/user/#{provider}", AuthController, :start_provider, assigns: %{identity_provider: provider}
+    end
+
     # An account with a password is made only once a code proved its address, never by the
     # password strategy's own route.
     post "/auth/user/password/register", RegistrationController, :closed
@@ -527,7 +534,10 @@ defmodule FirmowidWeb.Core.Router do
       live "/rejestracja/kod", Account, :code
     end
 
-    post "/rejestracja/google", LoginController, :google
+    for provider <- IdentityProvider.all() do
+      post "/rejestracja/#{provider}", LoginController, :provider, assigns: %{identity_provider: provider}
+    end
+
     post "/rejestracja/kod", LoginController, :code
     post "/rejestracja/haslo", LoginController, :password
     post "/rejestracja/haslo/kod", LoginController, :password_code

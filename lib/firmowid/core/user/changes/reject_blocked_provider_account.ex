@@ -1,12 +1,12 @@
-defmodule Firmowid.Core.User.Changes.RejectBlockedGoogleAccount do
+defmodule Firmowid.Core.User.Changes.RejectBlockedProviderAccount do
   @moduledoc """
-  Stops a Google sign-in of a blocked account (the User `:access_block` calculation) whose
-  Google identity is already linked, with an `AccessBlocked` error the sign-in callback
+  Stops a provider sign-in of a blocked account (the User `:access_block` calculation) whose
+  provider identity is already linked, with an `AccessBlocked` error the sign-in callback
   turns into the page explaining the block.
 
   The strategy resolves such a sign-in to the account linked to the identity, but
   `RequireActiveAccount` hides a blocked account from that read, so the strategy would
-  reject the sign-in without a reason. A blocked account signing in with Google for the first
+  reject the sign-in without a reason. A blocked account signing in with a provider for the first
   time gets past the strategy, and the callback explains the block from its result.
   It must run before `AshAuthentication.Strategy.OAuth2.IdentityChange`.
   """
@@ -17,10 +17,8 @@ defmodule Firmowid.Core.User.Changes.RejectBlockedGoogleAccount do
   alias Firmowid.Core.UserIdentity
   alias Firmowid.SystemActor
 
-  require Ash.Query
-
   defmodule AccessBlocked do
-    @moduledoc "A Google sign-in of a blocked account, with the account and its block."
+    @moduledoc "A provider sign-in of a blocked account, with the account and its block."
     use Splode.Error, fields: [:user, :block], class: :forbidden
 
     @impl true
@@ -29,11 +27,13 @@ defmodule Firmowid.Core.User.Changes.RejectBlockedGoogleAccount do
 
   @doc false
   @impl true
-  def change(changeset, _opts, _context) do
+  def change(changeset, opts, _context) do
+    provider = Keyword.fetch!(opts, :provider)
+
     Ash.Changeset.before_action(changeset, fn changeset ->
       uid = changeset |> Ash.Changeset.get_argument(:user_info) |> OAuth2.uid_from_user_info()
 
-      case uid && blocked_account(uid) do
+      case uid && blocked_account(provider, uid) do
         %User{access_block: block} = user ->
           Ash.Changeset.add_error(changeset, AccessBlocked.exception(user: user, block: block))
 
@@ -46,8 +46,9 @@ defmodule Firmowid.Core.User.Changes.RejectBlockedGoogleAccount do
   # Anything but a blocked account, including an identity without one, is left to the strategy.
   # The account is read as a system actor rather than in the authentication context, which
   # hides a blocked account; the block itself is computed as the account, like at sign-in.
-  defp blocked_account(uid) do
-    with {:ok, %UserIdentity{user_id: user_id}} when not is_nil(user_id) <- identity(uid),
+  defp blocked_account(provider, uid) do
+    with %UserIdentity{user_id: user_id} when not is_nil(user_id) <-
+           UserIdentity.connected(provider, uid),
          actor = %SystemActor{org_id: nil, role: :blocked_sign_in, user_id: user_id},
          {:ok, %User{} = user} <- User.get(user_id, actor: actor, not_found_error?: false),
          {:ok, %User{access_block: block} = user} when not is_nil(block) <-
@@ -56,12 +57,5 @@ defmodule Firmowid.Core.User.Changes.RejectBlockedGoogleAccount do
     else
       _not_blocked -> nil
     end
-  end
-
-  defp identity(uid) do
-    UserIdentity
-    |> Ash.Query.filter(strategy == "google" and uid == ^uid)
-    |> Ash.Query.set_context(%{private: %{ash_authentication?: true}})
-    |> Ash.read_one()
   end
 end
