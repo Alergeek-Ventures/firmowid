@@ -338,7 +338,9 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     # The refused one is tried again the next night.
     accept_ksef_submissions!(scope.tenant)
     run!(scope)
-    refute due.id in Enum.map(open(scope), & &1.id)
+    issued = Invoicing.get_expected_invoice!(due.id, scope: scope)
+    assert issued.sales_invoice_id
+    assert issued.issue_failure == nil
   end
 
   test "automatic issuing leaves to a person what is old or was already taken over", %{
