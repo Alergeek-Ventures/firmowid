@@ -89,8 +89,7 @@ Co znaczą kody:
 - Aplikacja sprawdza oczekującą fakturę co 10 sekund przez pierwsze 360 sprawdzeń, a potem sprawdza ją raz na godzinę.
 - Gdy KSeF anuluje przetwarzanie po swojej stronie, aplikacja wysyła fakturę ponownie, co najwyżej trzy razy po minucie.
 - Certyfikat logowania, wgrany albo wygenerowany przez Firmowid, odnawia się sam w tle, gdy do jego wygaśnięcia zostaje co najwyżej 30 dni.
-- Połączenie tokenem nie odnawia się samo. Token wytworzony przed 1 stycznia 2027 roku jest ważny do 30 listopada 2027 roku, a wytworzony od 1 stycznia do 30 września 2027 roku przez 90 dni (Dz.U. z 2026 r. poz. 1771).
-- Token wytworzony między 8 listopada a 31 grudnia 2026 roku KSeF może odrzucić już po 90 dniach, bo tak podaje specyfikacja jego API.
+- Połączenie tokenem nie odnawia się samo. Token wytworzony przed 1 stycznia 2027 roku jest ważny do 30 listopada 2027 roku, a późniejszy przez 90 dni albo przez okres wybrany przy wytwarzaniu, najwyżej 365 dni (Dz.U. z 2026 r. poz. 1771).
 - Certyfikat Offline odnawia się sam, gdy do jego wygaśnięcia zostaje co najwyżej 30 dni i połączenie logowania jeszcze nie wygasło.
 - Po włączeniu trybu offline24 aplikacja pobiera certyfikat Offline w tle i pokazuje tekst „Firmowid pobiera certyfikat Offline z KSeF”.
 - Powiadomienia o fakturach kosztowych z KSeF budują się w dni robocze o 09:00 i o 15:00 czasu polskiego.

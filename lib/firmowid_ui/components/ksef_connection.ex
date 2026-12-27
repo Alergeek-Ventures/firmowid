@@ -195,7 +195,7 @@ defmodule FirmowidUI.Components.KsefConnection do
               <p class="text-base font-semibold">{gettext("A token does not renew itself")}</p>
               <p class="mbs-1">
                 {gettext(
-                  "A token made before 1 January 2027 is valid until 30 November 2027, and one made from 1 January to 30 September 2027 for 90 days. We recommend connecting with a Trusted Profile or a KSeF certificate."
+                  "A token made before 1 January 2027 is valid until 30 November 2027. A later one is valid for 90 days or for the period chosen when it was made, up to 365 days. We recommend connecting with a Trusted Profile or a KSeF certificate."
                 )}
               </p>
             </div>

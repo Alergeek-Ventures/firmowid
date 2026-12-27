@@ -185,6 +185,7 @@ defmodule Firmowid.Ksef.Credential do
       description "Mark a credential as connected and ready to use."
       require_atomic? false
       public? false
+      argument :token_valid_until, :date
       change transition_state(:working)
     end
 

@@ -5,6 +5,8 @@ defmodule Firmowid.Ksef.CredentialMetadata do
 
   # How long a token is valid: § 13 ust. 3 of the KSeF regulation (Dz.U. 2025 poz. 1815),
   # added by Dz.U. 2026 poz. 1771, https://dziennikustaw.gov.pl/DU/2026/1771
+  # From 2027 a token may also be made for a chosen period of up to 365 days, which it does not
+  # carry: `Firmowid.Ksef.Workers.SessionWorker` asks KSeF for the day once it has signed in.
   @tokens_made_before_2027_valid_until ~D[2027-11-30]
   @later_tokens_valid_days 90
 
