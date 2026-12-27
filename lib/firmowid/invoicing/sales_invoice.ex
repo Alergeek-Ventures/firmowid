@@ -2105,6 +2105,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       destination_attribute :sales_invoice_id
     end
 
+    # The forecast the invoice was made from, if any; it leads to the cycle of a recurring one.
+    has_one :expected_invoice, Firmowid.Invoicing.ExpectedInvoice do
+      destination_attribute :sales_invoice_id
+    end
+
     has_many :email_deliveries, SalesInvoiceEmailDelivery do
       source_attribute :id
       destination_attribute :sales_invoice_id

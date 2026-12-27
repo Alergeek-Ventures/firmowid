@@ -128,10 +128,7 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
       |> invoice_attributes(arguments)
       |> Map.take(ExpectedInvoiceInput.fields())
       |> Map.merge(%{issue_date: today, payment_days: max(Date.diff(state.due_date, today), 0)})
-      |> Map.update!(
-        :sales_invoice_items,
-        &Enum.map(&1, fn item -> pattern_item(item, state, today) end)
-      )
+      |> Map.put(:sales_invoice_items, Enum.map(items(state), &pattern_item(&1, state, today)))
 
     Invoicing.start_recurring_invoice(
       pattern,
@@ -208,23 +205,32 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     end
   end
 
-  defp invoice_attributes(state, arguments) do
-    items =
-      state.items
-      |> Enum.sort_by(& &1.index)
-      |> Enum.with_index()
-      |> Enum.map(fn {item, index} ->
-        item
-        |> Map.take([:name, :quantity, :unit, :unit_price, :discount, :vat_rate])
-        |> Map.put(:index, index)
-      end)
+  defp items(state) do
+    state.items
+    |> Enum.sort_by(& &1.index)
+    |> Enum.with_index()
+    |> Enum.map(fn {item, index} ->
+      item
+      |> Map.take([:name, :quantity, :unit, :unit_price, :discount, :vat_rate])
+      |> Map.put(:index, index)
+    end)
+  end
 
+  # A repeated invoice may already name its month with a mark, which belongs only in the pattern.
+  defp invoice_items(%{repeat_rhythm: nil} = state), do: items(state)
+
+  defp invoice_items(state) do
+    today = LocalDate.today()
+    for item <- items(state), do: %{item | name: MonthInName.fill(item.name, today)}
+  end
+
+  defp invoice_attributes(state, arguments) do
     settlement_entries =
       Enum.map(state.settlement_entries, &Map.take(&1, [:kind, :amount, :reason]))
 
     state
     |> Map.take(@invoice_fields)
-    |> Map.put(:sales_invoice_items, items)
+    |> Map.put(:sales_invoice_items, invoice_items(state))
     |> Map.put(:settlement_entries, settlement_entries)
     |> Map.put(:third_parties, state.third_parties)
     |> Map.put(:invoice_number, Map.get(arguments, :invoice_number))

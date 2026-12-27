@@ -16,15 +16,15 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Changes.SyncOccurrences do
 
   defp run(:start, changeset, cycle, opts) do
     Occurrences.add_first(cycle, Ash.Changeset.get_argument(changeset, :sales_invoice_id), opts)
-    Occurrences.sync(cycle, nil, opts)
+    Occurrences.add_missing(cycle, opts)
   end
 
-  defp run(:sync, changeset, cycle, opts),
-    do: Occurrences.sync(cycle, Ash.Changeset.get_argument(changeset, :changes_from), opts)
+  defp run(:update, _changeset, cycle, opts), do: Occurrences.sync(cycle, opts)
+  defp run(:refresh, _changeset, cycle, opts), do: Occurrences.add_missing(cycle, opts)
 
   defp run(:resume, _changeset, cycle, opts) do
     Occurrences.skip_missed(cycle, opts)
-    Occurrences.sync(cycle, nil, opts)
+    Occurrences.add_missing(cycle, opts)
   end
 
   defp run(:finish, _changeset, cycle, opts), do: Occurrences.remove_open(cycle, opts)

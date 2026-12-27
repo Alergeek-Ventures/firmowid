@@ -7248,6 +7248,7 @@ msgstr ""
 msgid "Customer:"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Cycle"
@@ -7258,6 +7259,7 @@ msgstr ""
 msgid "Cycle paused"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/recurring_invoices/views/settings.ex
 #, elixir-autogen, elixir-format
@@ -16214,6 +16216,7 @@ msgstr ""
 msgid "Pause the cycle"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Paused"
@@ -21655,6 +21658,7 @@ msgstr ""
 msgid "The cycle has no invoices planned for the next three months."
 msgstr ""
 
+#: lib/firmowid/invoicing/expected_invoice.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "The cycle is paused, so this forecast is not on the invoice list. Resume the cycle to issue it."

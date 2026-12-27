@@ -61,9 +61,8 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
       description "Change the cycle; occurrences nobody edited follow from `changes_from` on."
       primary? true
       require_atomic? false
-      accept [:rhythm, :issue_day, :ends_on]
+      accept [:rhythm, :issue_day, :ends_on, :changes_from]
       argument :expected_invoice, ExpectedInvoiceInput, allow_nil?: false
-      argument :changes_from, :date
       argument :cleared, {:array, :atom}, default: []
 
       change get_and_lock_for_update()
@@ -72,7 +71,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
         where: [changing(:ends_on), present(:ends_on)]
 
       change ApplyInput
-      change {__MODULE__.Changes.SyncOccurrences, step: :sync}
+      change {__MODULE__.Changes.SyncOccurrences, step: :update}
     end
 
     update :pause do
@@ -107,7 +106,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
       require_atomic? false
       accept []
       change get_and_lock_for_update()
-      change {__MODULE__.Changes.SyncOccurrences, step: :sync}
+      change {__MODULE__.Changes.SyncOccurrences, step: :refresh}
     end
   end
 
@@ -173,6 +172,10 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
     attribute :ends_on, :date,
       public?: true,
       description: "The last day an invoice may fall on; null for no end."
+
+    attribute :changes_from, :date,
+      public?: true,
+      description: "The first day the last change applies to; occurrences planned before it keep the earlier data."
 
     attribute :paused_on, :date,
       public?: true,

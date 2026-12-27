@@ -12,7 +12,7 @@ defmodule Firmowid.Invoicing.Types.ExpectedInvoiceInput do
         |> Keyword.drop([:number, :due_date])
         |> Keyword.put(:payment_days,
           type: :integer,
-          constraints: [min: 0],
+          constraints: [min: 0, max: 3650],
           description: "The payment term in days, counted from the day the invoice is issued, such as 14."
         )
         |> Keyword.put(:issue_date,

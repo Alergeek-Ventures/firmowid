@@ -193,7 +193,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
 
       # On the locked row, so two open wizards cannot make two invoices.
       change get_and_lock_for_update()
-      change __MODULE__.Changes.RequireOpen
+      change {__MODULE__.Changes.RequireOpen, running_cycle?: true}
     end
 
     action :create_invoice_draft, :struct do
@@ -319,4 +319,13 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   def closed_message(%{skipped_at: at}) when not is_nil(at), do: gettext_noop("This forecast was skipped.")
 
   def closed_message(_open), do: nil
+
+  @doc "Why no invoice can be made from one now, as `closed_message/1`. Needs its `recurring_invoice` loaded."
+  @spec unissuable_message(t()) :: String.t() | nil
+  def unissuable_message(%{recurring_invoice: %{paused_on: %Date{}}} = expected) do
+    closed_message(expected) ||
+      gettext_noop("The cycle is paused, so this forecast is not on the invoice list. Resume the cycle to issue it.")
+  end
+
+  def unissuable_message(expected), do: closed_message(expected)
 end

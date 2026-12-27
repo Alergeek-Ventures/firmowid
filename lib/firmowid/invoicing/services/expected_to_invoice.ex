@@ -13,8 +13,9 @@ defmodule Firmowid.Invoicing.Services.ExpectedToInvoice do
   @doc "Reads an expected invoice that is still to be issued."
   @spec fetch(String.t(), keyword()) :: {:ok, ExpectedInvoice.t()} | {:error, term()}
   def fetch(id, opts) do
-    with {:ok, expected} <- Invoicing.get_expected_invoice(id, opts) do
-      case ExpectedInvoice.closed_message(expected) do
+    with {:ok, expected} <- Invoicing.get_expected_invoice(id, opts),
+         {:ok, expected} <- Ash.load(expected, :recurring_invoice, opts) do
+      case ExpectedInvoice.unissuable_message(expected) do
         nil -> {:ok, expected}
         message -> {:error, InvalidChanges.exception(message: message)}
       end

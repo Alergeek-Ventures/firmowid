@@ -10,7 +10,6 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Components.PlannedInvoiceForm d
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Ksef.VatRate
-  alias FirmowidWeb.Invoicing.FormHelpers
 
   @item_fields ~w(name quantity unit unit_price discount vat_rate)
 
@@ -93,9 +92,17 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Components.PlannedInvoiceForm d
     {input, Keyword.keys(empty)}
   end
 
-  # As people write prices: "2 600,00".
-  defp decimal(value),
-    do: value |> to_string() |> String.replace(~r/\s/u, "") |> String.replace(",", ".") |> FormHelpers.parse_decimal()
+  # As people write prices: "2 600,00". One that is not a number all through is refused, not cut short.
+  defp decimal(value) do
+    case value
+         |> to_string()
+         |> String.replace(~r/\s/u, "")
+         |> String.replace(",", ".")
+         |> Decimal.parse() do
+      {number, ""} -> number
+      _not_a_number -> nil
+    end
+  end
 
   attr :params, :map, required: true
   attr :planned, :map, required: true, doc: "the saved forecast or cycle"

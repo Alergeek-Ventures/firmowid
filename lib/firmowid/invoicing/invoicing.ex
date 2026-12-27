@@ -269,7 +269,9 @@ defmodule Firmowid.Invoicing do
         :buyer_display_name,
         :items,
         :skipped_at,
-        :sales_invoice_id
+        :sales_invoice_id,
+        :recurring_invoice_id,
+        :edited_at
       ]
     end
 

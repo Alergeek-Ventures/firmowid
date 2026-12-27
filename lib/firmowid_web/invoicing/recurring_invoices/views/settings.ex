@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
   import FirmowidWeb.Invoicing.FormHelpers, only: [error_text: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.RecurringInvoice
@@ -351,14 +352,20 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
         "rhythm" => to_string(cycle.rhythm),
         "issue_day" => to_string(cycle.issue_day),
         "ends_on" => to_string(cycle.ends_on),
-        "changes_from" =>
-          case socket.assigns.start_options do
-            [{_label, date} | _] -> date
-            [] -> ""
-          end
+        "changes_from" => start_from(cycle, Enum.map(socket.assigns.start_options, &elem(&1, 1)))
       })
 
-    assign(socket, params: params, error: nil, plan: plan(cycle, params, socket))
+    assign(socket,
+      params: params,
+      error: nil,
+      plan: plan(%{cycle | changes_from: changes_from(params)}, socket)
+    )
+  end
+
+  # The last change still to come stays the start, so another one does not bring it forward.
+  defp start_from(cycle, dates) do
+    saved = to_string(cycle.changes_from)
+    if saved in dates, do: saved, else: List.first(dates, "")
   end
 
   defp preview(socket, params) do
@@ -369,7 +376,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
 
     case Ash.Changeset.apply_attributes(changeset) do
       {:ok, changed} ->
-        assign(socket, params: params, error: nil, plan: plan(changed, params, socket))
+        assign(socket, params: params, error: nil, plan: plan(changed, socket))
 
       {:error, changeset} ->
         assign(socket, params: params, error: error_text(changeset.errors))
@@ -397,9 +404,11 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
     end
   end
 
-  defp plan(cycle, params, socket) do
-    for {action, period, occurrence} <-
-          Occurrences.plan(cycle, socket.assigns.occurrences, changes_from(params)) do
+  defp plan(cycle, socket) do
+    add? = PlanCatalog.includes?(socket.assigns.current_org.billing_plan, :expected_invoices)
+
+    for {action, period, occurrence} <- Occurrences.plan(cycle, socket.assigns.occurrences),
+        action != :add or add? do
       planned = Occurrences.planned(cycle, period)
 
       row(action, occurrence, planned)

@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
     scope = Scope.new!(admin, admin.member.organization_id)
     set_address!(scope)
     today = LocalDate.today()
-    input = Map.put(input(), :issue_date, today)
+    input = Map.merge(input(), %{issue_date: today, internal_note: "Call before issuing"})
 
     invoice =
       Invoicing.draft_sales_invoice!(
@@ -123,7 +123,16 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
     conn = log_in_user(conn, admin)
 
     {:ok, edit, _html} = live(conn, ~p"/prognozy-faktur/#{changed.id}/edytuj")
+    edit |> form("#expected-invoice-form", price("1.250,00")) |> render_submit()
+    assert has_element?(edit, "#expected-invoice-error")
     edit |> form("#expected-invoice-form", price("250,00")) |> render_submit()
+
+    {:ok, edit, _html} = live(conn, ~p"/prognozy-faktur/#{changed.id}/edytuj")
+    edit |> form("#expected-invoice-form", %{form: %{internal_note: ""}}) |> render_submit()
+    assert Invoicing.get_expected_invoice!(changed.id, scope: scope).internal_note == nil
+
+    {:ok, invoice_page, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    assert has_element?(invoice_page, "#cycle-settings")
 
     {:ok, settings, _html} = live(conn, ~p"/faktury-cykliczne/#{cycle.id}")
     settings |> form("#cycle-form", price("300,00")) |> render_submit()
