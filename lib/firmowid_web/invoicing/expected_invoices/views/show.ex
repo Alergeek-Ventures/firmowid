@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.Menu
+  import FirmowidWeb.Invoicing.FormHelpers, only: [error_text: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
@@ -310,17 +311,4 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
   defp status(%{sales_invoice: nil}), do: gettext("Skipped")
 
   defp status(expected), do: if(issued?(expected), do: gettext("Invoice issued"), else: gettext("Invoice draft"))
-
-  defp error_text(error) do
-    error
-    |> Ash.Error.to_error_class()
-    |> Map.get(:errors, [])
-    |> Enum.map(&{Map.get(&1, :message), Map.get(&1, :vars, [])})
-    |> Enum.reject(fn {message, _vars} -> message in [nil, ""] end)
-    |> Enum.map_join(", ", &FirmowidUI.Components.Inputs.translate_error/1)
-    |> case do
-      "" -> gettext("Something went wrong. Try again.")
-      text -> text
-    end
-  end
 end

@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Views.Show do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.Menu
+  import FirmowidWeb.Invoicing.FormHelpers, only: [error_text: 1]
   import FirmowidWeb.Invoicing.ProFormas.Components.ProFormaStatus
   import Phoenix.Component, except: [link: 1]
 
@@ -406,17 +407,4 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Views.Show do
 
   defp email_status_text(_pro_forma, {:error, _reason, _email}),
     do: gettext("We do not have the client's email address. You can download the PDF and send it yourself.")
-
-  defp error_text(error) do
-    error
-    |> Ash.Error.to_error_class()
-    |> Map.get(:errors, [])
-    |> Enum.map(&{Map.get(&1, :message), Map.get(&1, :vars, [])})
-    |> Enum.reject(fn {message, _vars} -> message in [nil, ""] end)
-    |> Enum.map_join(", ", &FirmowidUI.Components.Inputs.translate_error/1)
-    |> case do
-      "" -> gettext("Something went wrong. Try again.")
-      text -> text
-    end
-  end
 end

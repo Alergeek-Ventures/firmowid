@@ -297,18 +297,10 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       allow_nil? false
     end
 
-    belongs_to :counterparty, Firmowid.Invoicing.Counterparty do
-      allow_nil? true
-      public? true
-      attribute_writable? true
-    end
+    belongs_to :counterparty, Firmowid.Invoicing.Counterparty, allow_nil?: true, public?: true
 
     # The invoice made from it. Deleting its draft clears the link, so another can be made.
-    belongs_to :sales_invoice, SalesInvoice do
-      allow_nil? true
-      public? true
-      attribute_writable? true
-    end
+    belongs_to :sales_invoice, SalesInvoice, allow_nil?: true, public?: true
   end
 
   calculations do
