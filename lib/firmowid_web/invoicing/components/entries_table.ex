@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   alias Firmowid.Invoicing.TransactionGroup
   alias Firmowid.Ksef.SubmissionInfo
   alias FirmowidWeb.Analysis.Components.ProjectCell
+  alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.MatchCell
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -60,6 +61,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     default: true,
     doc:
       "whether the member sees which entries are matched; without it a sales invoice shows only its draft and KSeF state"
+
+  attr :bank_connected, :boolean,
+    default: true,
+    doc: "without a bank an invoice is marked as paid by hand instead of skipped in matching"
 
   attr :projects, :map,
     default: nil,
@@ -112,6 +117,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       |> assign_new(:return_to, fn -> nil end)
       |> assign_new(:can_write_invoicing, fn -> true end)
       |> assign_new(:matching_visible, fn -> true end)
+      |> assign_new(:bank_connected, fn -> true end)
       |> assign_new(:scope, fn -> nil end)
       |> assign_new(:projects, fn -> nil end)
       |> assign_new(:projects_loaded_at, fn -> nil end)
@@ -162,7 +168,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               "booking_date" -> "w-44"
               "due_date" -> "w-44"
               "value_date" -> "w-36"
-              "status" -> "w-40"
+              "status" -> if(@bank_connected, do: "w-40", else: "w-56")
               "amount" -> "w-44"
               _ -> ""
             end
@@ -217,6 +223,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             return_to={@return_to}
             can_write_invoicing={@can_write_invoicing}
             matching_visible={@matching_visible}
+            bank_connected={@bank_connected}
             scope={@scope}
             name_first_month={@name_first_month}
             expanded_group_ids={@expanded_group_ids}
@@ -447,6 +454,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       return_to={@return_to}
       can_write_invoicing={@can_write_invoicing}
       matching_visible={@matching_visible}
+      bank_connected={@bank_connected}
       scope={@scope}
       expanded_group_ids={@expanded_group_ids}
     />
@@ -478,6 +486,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       return_to={@return_to}
       can_write_invoicing={@can_write_invoicing}
       matching_visible={@matching_visible}
+      bank_connected={@bank_connected}
       scope={@scope}
       toggle={@toggle}
     />
@@ -500,6 +509,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         return_to={@return_to}
         can_write_invoicing={@can_write_invoicing}
         matching_visible={@matching_visible}
+        bank_connected={@bank_connected}
         scope={@scope}
         nested
       />
@@ -517,6 +527,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       return_to={@return_to}
       can_write_invoicing={@can_write_invoicing}
       matching_visible={@matching_visible}
+      bank_connected={@bank_connected}
       scope={@scope}
     />
     """
@@ -636,6 +647,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   attr :return_to, :string, required: true
   attr :can_write_invoicing, :boolean, required: true
   attr :matching_visible, :boolean, required: true
+  attr :bank_connected, :boolean, required: true
   attr :scope, :any, required: true
 
   attr :toggle, :any,
@@ -725,6 +737,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             return_to={@return_to}
             can_write_invoicing={@can_write_invoicing}
             matching_visible={@matching_visible}
+            bank_connected={@bank_connected}
             scope={@scope}
           />
           <.documents_toggle
@@ -1090,6 +1103,70 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  # Without a bank nothing is matched: an invoice is marked as paid, and the row says so in words.
+  # TODO(design-review): provisional: a green label with an undo button, in a status column wider
+  # than with a bank. Alternative: the icons of a skipped invoice, explained by the tooltip.
+  defp render_cell(%{column: "status", status: "skipped", bank_connected: false, invoicing_entry: %struct{}} = assigns)
+       when struct in [CostInvoice, SalesInvoice] do
+    ~H"""
+    <div
+      id={"#{@invoicing_entry.id}-container"}
+      phx-hook="Tippy"
+      data-tippy-delay="1000"
+      data-tippy-content={InvoicePage.skipped_text(false)}
+      class="flex w-48 flex-row gap-1.5 overflow-hidden"
+    >
+      <div
+        id={"#{@invoicing_entry.id}-label"}
+        class="flex h-6 flex-1 items-center justify-center rounded-md bg-moss-200 px-1.5 text-xs font-medium whitespace-nowrap text-moss-700"
+      >
+        {InvoicePage.skipped_title(false)}
+      </div>
+      <.status_button
+        :if={@can_write_invoicing}
+        id={"#{@invoicing_entry.id}-button"}
+        phx-click="toggle-skip-invoicing"
+        phx-value-id={@invoicing_entry.id}
+        phx-value-type={invoice_type(@invoicing_entry)}
+        icon="hero-arrow-uturn-left-micro"
+        class="w-7! shrink-0"
+        aria-label={gettext("Undo marking as paid")}
+        title={gettext("Undo marking as paid")}
+      />
+    </div>
+    """
+  end
+
+  defp render_cell(
+         %{
+           column: "status",
+           status: "unmatched",
+           bank_connected: false,
+           can_write_invoicing: true,
+           invoicing_entry: %struct{}
+         } = assigns
+       )
+       when struct in [CostInvoice, SalesInvoice] do
+    ~H"""
+    <div
+      id={"#{@invoicing_entry.id}-container"}
+      phx-hook="Tippy"
+      data-tippy-delay="1000"
+      data-tippy-content={InvoicePage.no_bank_text()}
+      class="flex w-48"
+    >
+      <.status_button
+        id={"#{@invoicing_entry.id}-button"}
+        phx-click="toggle-skip-invoicing"
+        phx-value-id={@invoicing_entry.id}
+        phx-value-type={invoice_type(@invoicing_entry)}
+        label={gettext("Mark as paid")}
+        class="w-full! font-medium normal-case!"
+      />
+    </div>
+    """
+  end
+
   # status cell is rendered differently (has a button)
   defp render_cell(%{column: "status", status: "skipped"} = assigns) do
     ~H"""
@@ -1269,6 +1346,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               "We synchronized transactions from your account - this means a document should be assigned to the expense. "
             )
 
+          _ when not @bank_connected ->
+            InvoicePage.no_bank_text()
+
           _ ->
             gettext(
               "You added a file containing a cost invoice. To confirm it has been paid, we will assign the matching transaction from your account - or click 'skip' to indicate it was paid another way (e.g. in cash)"
@@ -1340,6 +1420,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       status={@status}
       invoicing_entry={@invoicing_entry}
       can_write_invoicing={@can_write_invoicing}
+      bank_connected={@bank_connected}
       scope={@scope}
       return_to={@return_to}
     />
@@ -1538,6 +1619,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  defp invoice_type(%CostInvoice{}), do: "cost_invoice"
+  defp invoice_type(%SalesInvoice{}), do: "sales_invoice"
+
   defp status_for_entry(%Transaction{reconciliation_status: :pending}), do: "unmatched"
 
   defp status_for_entry(%Transaction{reconciliation_status: status}) when status in [:matched, :skipped],
@@ -1574,6 +1658,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   attr :return_to, :string, default: nil
   attr :can_write_invoicing, :boolean, default: true
   attr :matching_visible, :boolean, default: true
+  attr :bank_connected, :boolean, default: true
   attr :scope, :any, default: nil
 
   attr :projects, :map,
@@ -1697,6 +1782,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                     return_to={@return_to}
                     can_write_invoicing={@can_write_invoicing}
                     matching_visible={@matching_visible}
+                    bank_connected={@bank_connected}
                     scope={@scope}
                   />
                 </div>
@@ -1709,6 +1795,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                   return_to={@return_to}
                   can_write_invoicing={@can_write_invoicing}
                   matching_visible={@matching_visible}
+                  bank_connected={@bank_connected}
                   scope={@scope}
                 />
               <% end %>
