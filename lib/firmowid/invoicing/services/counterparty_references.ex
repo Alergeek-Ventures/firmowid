@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceThirdParty
   alias Firmowid.Invoicing.WizardState
@@ -25,6 +26,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
     CostInvoice,
     ProFormaInvoice,
     ExpectedInvoice,
+    RecurringInvoice,
     SalesInvoiceThirdParty,
     WizardState,
     Project
@@ -49,7 +51,12 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
 
     move_relations(organization_id, id, kept_id)
 
-    for table <- ["wizard_states", "pro_forma_invoices", "expected_invoices"],
+    for table <- [
+          "wizard_states",
+          "pro_forma_invoices",
+          "expected_invoices",
+          "recurring_invoices"
+        ],
         do: replace_in_parties(table, organization_id, id, %{counterparty_id: kept_id})
 
     :ok
@@ -104,7 +111,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
   # sobelow_skip ["SQL.Query"]
   # The table is one of those the guard names; every value is a parameter.
   defp replace_in_parties(table, organization_id, id, replacement)
-       when table in ["wizard_states", "pro_forma_invoices", "expected_invoices"] do
+       when table in ["wizard_states", "pro_forma_invoices", "expected_invoices", "recurring_invoices"] do
     Repo.query!(
       """
       UPDATE #{table}

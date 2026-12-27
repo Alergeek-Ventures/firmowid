@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
 
     * `:list` — expected invoices by planned date, optionally only the open ones
     * `:create` / `:update` — save data an invoice could be issued with, validated as one
+    * `:create_occurrence` / `:follow_cycle` — one of a recurring invoice, with the data of its cycle
     * `:skip` / `:unskip` — this one will not be issued, or will be after all
     * `:link_invoice` — remember the invoice made from it; one expected invoice gets one invoice
     * `:create_invoice_draft` — save that invoice as a draft and link it. In the browser
@@ -24,22 +25,20 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    notifiers: [Ash.Notifier.PubSub]
+    notifiers: [Ash.Notifier.PubSub],
+    fragments: [Firmowid.Invoicing.PlannedInvoice]
 
   use Gettext, backend: Firmowid.Gettext
 
-  alias AshMoney.Types.Money
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.IsSystemActor
   alias Firmowid.Checks.PlanIncludes
+  alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.Actions
+  alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Types.ExpectedInvoiceInput
-  alias Firmowid.Invoicing.Types.ProFormaItem
-  alias Firmowid.Invoicing.Types.SettlementEntryInput
-  alias Firmowid.Invoicing.Types.ThirdPartyInput
-  alias Firmowid.Invoicing.VatExemption
   alias Firmowid.Resource
 
   require Resource
@@ -85,6 +84,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       reference :organization, on_delete: :delete
       reference :counterparty, on_delete: :nilify
       reference :sales_invoice, on_delete: :nilify
+      reference :recurring_invoice, on_delete: :delete
     end
 
     custom_indexes do
@@ -108,6 +108,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       filter expr(is_nil(^arg(:date_from)) or issue_date >= ^arg(:date_from))
       filter expr(is_nil(^arg(:date_to)) or issue_date <= ^arg(:date_to))
       filter expr(is_nil(^arg(:open)) or is_open == ^arg(:open))
+
       prepare build(sort: [issue_date: :asc, id: :asc])
       pagination offset?: true, countable: true, required?: false, default_limit: 50
     end
@@ -121,6 +122,23 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       change __MODULE__.Changes.ApplyInput
     end
 
+    create :create_occurrence do
+      description "Add an occurrence of a recurring invoice, with the cycle's data."
+      accept [:recurring_invoice_id, :period, :sales_invoice_id]
+      validate present([:recurring_invoice_id, :period])
+      change __MODULE__.Changes.FollowCycle
+    end
+
+    update :follow_cycle do
+      description "Take the data from the cycle again, dropping a person's changes."
+      require_atomic? false
+      accept []
+      validate present(:recurring_invoice_id)
+      change get_and_lock_for_update()
+      change __MODULE__.Changes.RequireOpen
+      change __MODULE__.Changes.FollowCycle
+    end
+
     update :update do
       description "Change an expected invoice that is still to be issued; a null field stays as it is."
       primary? true
@@ -131,6 +149,10 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       change get_and_lock_for_update()
       change __MODULE__.Changes.RequireOpen
       change __MODULE__.Changes.ApplyInput
+
+      # From now on a change of the cycle leaves it alone.
+      change set_attribute(:edited_at, &DateTime.utc_now/0),
+        where: [present(:recurring_invoice_id)]
     end
 
     update :skip do
@@ -172,6 +194,13 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   end
 
   policies do
+    bypass [
+      {SystemActorRole, roles: [:recurring_invoicer]},
+      action([:read, :list, :create_occurrence, :follow_cycle, :destroy])
+    ] do
+      authorize_if always()
+    end
+
     policy IsSystemActor do
       forbid_if always()
     end
@@ -211,83 +240,22 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   attributes do
     uuid_v7_primary_key :id
 
-    attribute :issue_date, :date do
-      allow_nil? false
-      public? true
-      description "The day the invoice is planned to be issued."
-    end
-
-    attribute :payment_days, :integer do
-      allow_nil? false
-      public? true
-      constraints min: 0
-      description "The payment term in days, counted from the day the invoice is issued."
-    end
-
-    # What the client will be asked to pay: the lines' gross with the settlement's charges and
-    # deductions. Saved, so a list shows it without calculating every line.
-    attribute :amount, Money, allow_nil?: false, public?: true
-
     attribute :skipped_at, :utc_datetime do
       public? true
       description "When a person decided it will not be issued; null otherwise."
     end
 
-    attribute :invoice_type, :atom,
-      allow_nil?: false,
-      public?: true,
-      constraints: [one_of: [:poland, :foreign]]
+    attribute :period, :date do
+      public? true
 
-    attribute :payment_method, :atom,
-      public?: true,
-      constraints: [one_of: [:cash, :card, :voucher, :check, :credit, :transfer, :mobile]]
+      description "The first day of the month this occurrence of a recurring invoice is for; null for a single one."
+    end
 
-    attribute :currency, :string, allow_nil?: false, public?: true
-    attribute :is_reverse_charge, :boolean, allow_nil?: false, default: false, public?: true
-    # Nil until chosen: the issued invoice then takes the organization's usual choice.
-    attribute :is_cash_account, :boolean, public?: true
+    attribute :edited_at, :utc_datetime do
+      public? true
 
-    attribute :vat_exemption_type, :atom,
-      public?: true,
-      constraints: [one_of: VatExemption.valid_types()]
-
-    attribute :vat_exemption_basis, :string, public?: true, constraints: [max_length: 256]
-    attribute :invoice_note, :string, public?: true
-    # Visible inside Firmowid only, never on the document.
-    attribute :internal_note, :string
-    # Nil until chosen: the issued invoice then takes the default account of its currency.
-    attribute :seller_account_number, :string, public?: true
-
-    attribute :buyer_type, :atom,
-      allow_nil?: false,
-      public?: true,
-      constraints: [one_of: [:individual, :company]]
-
-    attribute :buyer_id, :string, public?: true
-    attribute :buyer_full_name, :string, public?: true
-    attribute :buyer_given_name, :string, public?: true
-    attribute :buyer_surname, :string, public?: true
-    attribute :buyer_pesel, :string, public?: true
-    attribute :buyer_display_name, :string, public?: true
-    attribute :buyer_address, :string, public?: true
-    attribute :buyer_country, :string, public?: true
-    attribute :buyer_address_country, :string, public?: true
-    attribute :buyer_other_tax_id, :boolean, allow_nil?: false, default: false, public?: true
-    attribute :buyer_email, :string, public?: true
-    attribute :buyer_phone, :string, public?: true
-    attribute :buyer_description, :string, public?: true
-
-    attribute :items, {:array, ProFormaItem}, allow_nil?: false, public?: true
-
-    attribute :settlement_entries, {:array, SettlementEntryInput},
-      allow_nil?: false,
-      default: [],
-      public?: true
-
-    attribute :third_parties, {:array, ThirdPartyInput},
-      allow_nil?: false,
-      default: [],
-      public?: true
+      description "When a person changed this occurrence, which the cycle no longer changes; null otherwise."
+    end
 
     Resource.firmowid_timestamps()
   end
@@ -297,32 +265,28 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       allow_nil? false
     end
 
-    belongs_to :counterparty, Firmowid.Invoicing.Counterparty, allow_nil?: true, public?: true
+    # The cycle it is an occurrence of; nil for one added on its own.
+    belongs_to :recurring_invoice, RecurringInvoice, allow_nil?: true, public?: true
 
     # The invoice made from it. Deleting its draft clears the link, so another can be made.
     belongs_to :sales_invoice, SalesInvoice, allow_nil?: true, public?: true
   end
 
   calculations do
-    calculate :is_open, :boolean, expr(is_nil(skipped_at) and is_nil(sales_invoice_id)) do
-      public? true
-      description "Whether it is still to be issued: neither skipped nor made into an invoice."
-    end
-
-    calculate :buyer_display_name_label,
-              :string,
+    calculate :is_open,
+              :boolean,
               expr(
-                cond do
-                  not is_nil(buyer_display_name) and buyer_display_name != "" ->
-                    buyer_display_name
+                is_nil(skipped_at) and is_nil(sales_invoice_id) and
+                  is_nil(recurring_invoice.paused_on)
+              ) do
+      public? true
 
-                  buyer_type == :company ->
-                    buyer_full_name
+      description "Whether it is still to be issued: not skipped, made into an invoice or paused with its cycle."
+    end
+  end
 
-                  true ->
-                    buyer_given_name <> " " <> buyer_surname
-                end
-              )
+  identities do
+    identity :unique_occurrence, [:recurring_invoice_id, :period]
   end
 
   @doc "Why nothing can be done with one that is no longer open, in English for Gettext, or nil."
