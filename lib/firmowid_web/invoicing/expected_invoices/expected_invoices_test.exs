@@ -18,9 +18,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
       admin = admin_fixture(%{plan: :mini})
       scope = Scope.new!(admin, admin.member.organization_id)
 
-      scope.tenant
-      |> Core.get_organization!(scope: scope)
-      |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
+      set_address!(scope)
 
       InvoicingFixtures.connect_ksef!(scope.tenant)
       expected = expected_invoice!(scope)
@@ -71,9 +69,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
     admin = admin_fixture(%{plan: :mini})
     scope = Scope.new!(admin, admin.member.organization_id)
 
-    scope.tenant
-    |> Core.get_organization!(scope: scope)
-    |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
+    set_address!(scope)
 
     expected = expected_invoice!(scope)
 
@@ -95,21 +91,84 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
            )
   end
 
-  defp expected_invoice!(scope) do
-    Invoicing.create_expected_invoice!(
-      %{
-        issue_date: Date.add(LocalDate.today(), 5),
-        payment_days: 14,
-        buyer_type: :company,
-        buyer_full_name: "Acme Sp. z o.o.",
-        buyer_id: "5261040828",
-        buyer_address: "ul. Polna 1, 00-001 Warszawa",
-        seller_account_number: "61109010140000071219812874",
-        sales_invoice_items: [
-          %{name: "Consulting", quantity: 1, unit: "szt.", unit_price: "1000", vat_rate: "23"}
-        ]
-      },
-      scope: scope
-    )
+  test "a person changes one occurrence, then its cycle, and pauses it", %{conn: conn} do
+    admin = admin_fixture(%{plan: :mini})
+    scope = Scope.new!(admin, admin.member.organization_id)
+    set_address!(scope)
+    today = LocalDate.today()
+    input = Map.put(input(), :issue_date, today)
+
+    invoice =
+      Invoicing.draft_sales_invoice!(
+        %{
+          input:
+            input
+            |> Map.drop([:issue_date, :payment_days])
+            |> Map.merge(%{ksef_invoice_kind: :vat, sale_date: today, due_date: today})
+        },
+        scope: scope
+      )
+
+    {:ok, cycle} =
+      Invoicing.start_recurring_invoice(
+        input,
+        invoice.id,
+        %{rhythm: :monthly, issue_day: today.day},
+        scope: scope
+      )
+
+    [changed | others] =
+      Invoicing.list_expected_invoices!(%{open: true}, scope: scope, page: false)
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, edit, _html} = live(conn, ~p"/prognozy-faktur/#{changed.id}/edytuj")
+    edit |> form("#expected-invoice-form", price("250,00")) |> render_submit()
+
+    {:ok, settings, _html} = live(conn, ~p"/faktury-cykliczne/#{cycle.id}")
+    settings |> form("#cycle-form", price("300,00")) |> render_submit()
+
+    assert unit_price(changed, scope) == Decimal.normalize(Decimal.new(250))
+    assert others != []
+
+    for other <- others,
+        do: assert(unit_price(other, scope) == Decimal.normalize(Decimal.new(300)))
+
+    settings |> element("#pause-cycle") |> render_click()
+    assert has_element?(settings, "#resume-cycle")
+    assert [] = Invoicing.list_expected_invoices!(%{open: true}, scope: scope, page: false)
+
+    conn = log_in_user(build_conn(), admin_fixture(%{plan: :mini}))
+    assert_raise Ecto.NoResultsError, fn -> live(conn, ~p"/faktury-cykliczne/#{cycle.id}") end
+  end
+
+  defp set_address!(scope) do
+    scope.tenant
+    |> Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
+  end
+
+  defp price(price), do: %{form: %{items: %{"0" => %{unit_price: price}}}}
+
+  defp unit_price(expected, scope) do
+    %{items: [item]} = Invoicing.get_expected_invoice!(expected.id, scope: scope)
+    Decimal.normalize(item.unit_price)
+  end
+
+  defp expected_invoice!(scope), do: Invoicing.create_expected_invoice!(input(), scope: scope)
+
+  defp input do
+    %{
+      issue_date: Date.add(LocalDate.today(), 5),
+      payment_days: 14,
+      buyer_type: :company,
+      buyer_full_name: "Acme Sp. z o.o.",
+      buyer_id: "5261040828",
+      buyer_address: "ul. Polna 1, 00-001 Warszawa",
+      seller_account_number: "61109010140000071219812874",
+      sales_invoice_items: [
+        %{name: "Consulting", quantity: 1, unit: "szt.", unit_price: "1000", vat_rate: "23"}
+      ]
+    }
   end
 end
