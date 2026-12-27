@@ -71,19 +71,6 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     assert Money.equal?(restored.amount, Money.new(:PLN, "2460.00"))
   end
 
-  test "a pause hides the occurrences and nothing is issued for it afterwards", %{
-    scope: scope,
-    cycle: cycle
-  } do
-    [missed | _later] = planned = open(scope)
-    cycle = Invoicing.pause_recurring_invoice!(cycle, scope: scope)
-    assert open(scope) == []
-
-    Ash.Seed.update!(missed, %{issue_date: Date.add(LocalDate.today(), -2)})
-    Invoicing.resume_recurring_invoice!(cycle, scope: scope)
-    assert Enum.map(open(scope), & &1.id) == planned |> tl() |> Enum.map(& &1.id)
-  end
-
   test "the daily run adds each occurrence once, and none on the free plan", %{
     scope: scope,
     cycle: cycle
@@ -257,16 +244,18 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     refute Enum.any?(steps, fn {_action, period, _occurrence} -> period == earlier.period end)
   end
 
-  test "a pause skips what falls in it, not what was already overdue", %{
-    scope: scope,
-    cycle: cycle
-  } do
+  test "a pause hides the occurrences and skips what falls in it, not what was already overdue",
+       %{
+         scope: scope,
+         cycle: cycle
+       } do
     [overdue, missed | _] = open(scope)
     today = LocalDate.today()
     Ash.Seed.update!(overdue, %{issue_date: Date.add(today, -9)})
     Ash.Seed.update!(missed, %{issue_date: Date.add(today, -2)})
 
     cycle = Invoicing.pause_recurring_invoice!(cycle, scope: scope)
+    assert open(scope) == []
     cycle = Ash.Seed.update!(cycle, %{paused_on: Date.add(today, -5)})
     Invoicing.resume_recurring_invoice!(cycle, scope: scope)
 
