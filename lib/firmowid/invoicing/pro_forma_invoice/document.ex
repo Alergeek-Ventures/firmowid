@@ -8,66 +8,20 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
 
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Invoicing.SalesInvoiceItem
-  alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
-  alias Firmowid.Invoicing.SalesInvoiceThirdParty
+  alias Firmowid.Invoicing.Services.InvoiceAssembly
   alias Firmowid.Invoicing.Types.ProFormaItem
   alias Firmowid.Invoicing.Types.ThirdPartyInput
-  alias Firmowid.SystemActor
-
-  @calculations [:amount, :amount_due, :buyer_id_type, :buyer_display_name_label]
 
   @doc "The document of an issued pro forma, with its amounts calculated."
   @spec from_pro_forma(ProFormaInvoice.t()) :: SalesInvoice.t()
   def from_pro_forma(%ProFormaInvoice{} = pro_forma) do
-    lines =
-      pro_forma.items
-      |> Enum.map(&Map.take(&1, ProFormaItem.fields()))
-      |> Enum.sort_by(& &1.index)
+    fields =
+      pro_forma
+      |> Map.take(ProFormaInvoice.document_fields())
+      |> Map.put(:invoice_number, pro_forma.number)
 
-    items =
-      lines
-      |> Enum.zip(SalesInvoiceItem.amounts(lines))
-      |> Enum.map(fn {line, amounts} -> struct(SalesInvoiceItem, Map.merge(line, amounts)) end)
-
-    entries =
-      pro_forma.settlement_entries
-      |> Enum.with_index()
-      |> Enum.map(fn {entry, index} ->
-        struct(
-          SalesInvoiceSettlementEntry,
-          entry |> Map.take([:kind, :amount, :reason]) |> Map.put(:index, index)
-        )
-      end)
-
-    parties =
-      pro_forma.third_parties
-      |> Enum.with_index()
-      |> Enum.map(fn {party, index} ->
-        struct(
-          SalesInvoiceThirdParty,
-          party |> Map.take(ThirdPartyInput.fields()) |> Map.put(:index, index)
-        )
-      end)
-
-    SalesInvoice
-    |> struct(Map.take(pro_forma, ProFormaInvoice.document_fields()))
-    |> Map.merge(SalesInvoiceItem.totals(items))
-    |> Map.merge(%{
-      id: pro_forma.id,
-      organization_id: pro_forma.organization_id,
-      invoice_number: pro_forma.number,
-      sales_invoice_items: items,
-      settlement_entries: entries,
-      settlement_charges: entries |> Enum.filter(&(&1.kind == :charge)) |> sum(:amount),
-      settlement_deductions: entries |> Enum.filter(&(&1.kind == :deduction)) |> sum(:amount),
-      third_parties: parties
-    })
-    |> Ash.load!(@calculations,
-      reuse_values?: true,
-      tenant: pro_forma.organization_id,
-      actor: %SystemActor{org_id: pro_forma.organization_id, role: :sales_invoice_processor}
-    )
+    pro_forma
+    |> InvoiceAssembly.document(fields)
     |> from_preview()
   end
 
@@ -122,6 +76,4 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
       third_parties: Enum.map(preview.third_parties, &Map.take(&1, ThirdPartyInput.fields()))
     })
   end
-
-  defp sum(records, field), do: Enum.reduce(records, Decimal.new(0), &Decimal.add(Map.fetch!(&1, field), &2))
 end

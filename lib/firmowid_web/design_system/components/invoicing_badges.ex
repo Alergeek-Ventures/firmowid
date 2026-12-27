@@ -79,13 +79,17 @@ defmodule FirmowidWeb.DesignSystem.Components.InvoicingBadges do
   end
 
   @doc """
-  Renders the badge of an expected transaction, shaped like the small invoice source badge
+  Renders the badge of an expected transaction or invoice, shaped like the small invoice source badge
   and coloured by the side of the books it lands on.
   """
   @spec expected_transaction_badge(map()) :: Rendered.t()
   variant :direction, ~w(income expense),
     default: "expense",
     doc: "Whether the expected money comes in (income) or goes out (expense)."
+
+  attr :label, :string,
+    default: nil,
+    doc: "What is expected, for screen readers; a transaction by default."
 
   attr :class, :any, default: nil, doc: "Additional classes merged into the badge root."
 
@@ -100,7 +104,7 @@ defmodule FirmowidWeb.DesignSystem.Components.InvoicingBadges do
         @class
       ]}
     >
-      <span class="sr-only">{gettext("Expected transaction")}</span>
+      <span class="sr-only">{@label || gettext("Expected transaction")}</span>
       <Lucideicons.radar class="size-4" aria-hidden="true" />
     </div>
     """

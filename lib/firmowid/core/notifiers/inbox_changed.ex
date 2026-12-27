@@ -1,7 +1,7 @@
 defmodule Firmowid.Core.Notifiers.InboxChanged do
   @moduledoc """
   Tells the organization's open pages that something the inbox shows changed: the team's requests,
-  trips, contracts and salaries, invoices, pro formas, transfers, expected payments, Stripe payments
+  trips, contracts and salaries, invoices, pro formas, expected invoices, transfers, expected payments, Stripe payments
   and refunds, the bank, KSeF and Stripe connections, the company's own settings, tax settings, its
   decision on new terms, counterparties, a cost invoice file that could not be read, a work session, where a member works today or an item the
   company put aside.
@@ -35,6 +35,7 @@ defmodule Firmowid.Core.Notifiers.InboxChanged do
     Firmowid.Finances.Transaction,
     Firmowid.Invoicing.CostInvoice,
     Firmowid.Invoicing.Counterparty,
+    Firmowid.Invoicing.ExpectedInvoice,
     Firmowid.Invoicing.ProFormaInvoice,
     Firmowid.Invoicing.SalesInvoice,
     Firmowid.Invoicing.SkippedKsefSalesInvoice,

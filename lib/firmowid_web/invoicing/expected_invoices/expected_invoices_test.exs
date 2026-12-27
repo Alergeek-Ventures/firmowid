@@ -1,0 +1,84 @@
+defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
+  @moduledoc false
+  use FirmowidWeb.ConnCase
+
+  import Firmowid.AccountsFixtures
+  import Phoenix.LiveViewTest
+
+  alias Firmowid.Core
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.WizardState
+  alias Firmowid.InvoicingFixtures
+  alias Firmowid.LocalDate
+  alias Firmowid.Scope
+
+  test "a forecast stands on the invoice list until one invoice is issued from it", %{conn: conn} do
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      admin = admin_fixture()
+      scope = Scope.new!(admin, admin.member.organization_id)
+
+      scope.tenant
+      |> Core.get_organization!(scope: scope)
+      |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
+
+      InvoicingFixtures.connect_ksef!(scope.tenant)
+      expected = expected_invoice!(scope)
+      conn = log_in_user(conn, admin)
+
+      {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+      render_async(list)
+      assert has_element?(list, "##{expected.id}-row", "Acme Sp. z o.o.")
+
+      {:ok, page, _html} = live(conn, ~p"/prognozy-faktur/#{expected.id}")
+      page |> element("#issue-expected-invoice") |> render_click()
+      {wizard_path, _flash} = assert_redirect(page)
+      {:ok, second_wizard} = WizardState.create_from_expected_invoice(expected.id, scope: scope)
+
+      # The invoice exists only once it is issued.
+      assert [] = Invoicing.list_sales_invoices!(scope: scope)
+
+      {:ok, wizard, _html} = live(conn, wizard_path)
+      assert has_element?(wizard, "#confirm-invoice-button:not([disabled])")
+
+      %{"szkic_kreatora" => id} =
+        wizard_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+
+      {:ok, invoice} = WizardState.issue(id, %{invoice_number: "FV/1/2026"}, scope: scope)
+      invoice = Ash.load!(invoice, [:amount_due], scope: scope)
+      assert Money.equal?(invoice.amount_due, expected.amount)
+      assert invoice.due_date == Date.add(LocalDate.today(), 14)
+
+      assert Invoicing.get_expected_invoice!(expected.id, scope: scope).sales_invoice_id ==
+               invoice.id
+
+      # A second wizard, opened before the invoice was issued, issues nothing.
+      assert {:error, _already_created} =
+               WizardState.issue(second_wizard.id, %{invoice_number: "FV/99/2026"}, scope: scope)
+
+      assert [_only_one] = Invoicing.list_sales_invoices!(scope: scope)
+
+      {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+      render_async(list)
+      refute has_element?(list, "##{expected.id}-row")
+      assert has_element?(list, "##{invoice.id}-row")
+    end)
+  end
+
+  defp expected_invoice!(scope) do
+    Invoicing.create_expected_invoice!(
+      %{
+        issue_date: Date.add(LocalDate.today(), 5),
+        payment_days: 14,
+        buyer_type: :company,
+        buyer_full_name: "Acme Sp. z o.o.",
+        buyer_id: "5261040828",
+        buyer_address: "ul. Polna 1, 00-001 Warszawa",
+        seller_account_number: "61109010140000071219812874",
+        sales_invoice_items: [
+          %{name: "Consulting", quantity: 1, unit: "szt.", unit_price: "1000", vat_rate: "23"}
+        ]
+      },
+      scope: scope
+    )
+  end
+end

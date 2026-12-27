@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CounterpartyThirdParty
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.KsefInvoiceDigest
   alias Firmowid.Invoicing.PaymentProposals
@@ -45,6 +46,10 @@ defmodule Firmowid.Invoicing do
 
   # Said by every pro forma tool, so a model that reads one of them alone does not take it for an invoice.
   @not_an_invoice "A pro forma is not an invoice: it never goes to KSeF and counts towards neither sales nor taxes. "
+
+  # Said by the expected invoice tools for the same reason.
+  @only_expected "An expected invoice is a forecast, not an invoice: it has no number, is not in KSeF and must never " <>
+                   "be added to sales, revenue or taxes. "
 
   tools do
     tool :list_sales_invoices, SalesInvoice, :list do
@@ -226,6 +231,111 @@ defmodule Firmowid.Invoicing do
                     "A pro forma has no GTU codes or annex 15 marks: when the invoice needs them, or is an advance " <>
                     "invoice for a payment received in full before the sale, change the draft with " <>
                     "update_sales_invoice_draft."
+
+      load [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
+    end
+
+    tool :list_expected_invoices, ExpectedInvoice, :list do
+      annotations title: "List expected invoices",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "List the sales invoices the company expects to issue later, the earliest planned day first. " <>
+                    @only_expected <>
+                    "amount is what the buyer will be asked to pay. Pass open: true for those still to be issued. " <>
+                    "sales_invoice_id is the invoice made from it, left out while there is none, and skipped_at " <>
+                    "tells that a person decided not to issue it. Use limit and offset to navigate pages."
+
+      action_parameters [:limit, :offset]
+
+      select [
+        :id,
+        :issue_date,
+        :payment_days,
+        :amount,
+        :currency,
+        :counterparty_id,
+        # MCP privacy redacts an individual's buyer_id, which it recognizes by buyer_type
+        :buyer_type,
+        :buyer_id,
+        :buyer_full_name,
+        :buyer_given_name,
+        :buyer_surname,
+        :buyer_display_name,
+        :items,
+        :skipped_at,
+        :sales_invoice_id
+      ]
+    end
+
+    tool :create_expected_invoice, ExpectedInvoice, :create do
+      annotations title: "Add expected invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Save one sales invoice the company will issue on a later day, such as one stage of a contract. " <>
+                    @only_expected <>
+                    "It shows in the invoice list as a forecast in the month of issue_date. Each call saves one, so " <>
+                    "for a contract with six invoices make six calls in the same plan, each with its own issue_date, " <>
+                    "item names and prices. Put the fields in expected_invoice. Required: issue_date, payment_days, " <>
+                    "buyer_type, buyer_full_name (or given name and surname), buyer_id (tax ID) for companies, " <>
+                    "buyer_address and sales_invoice_items with name, quantity, unit, net unit_price and vat_rate " <>
+                    "such as \"23\". PLN, Poland and payment by transfer are filled in when omitted."
+
+      select [:id, :issue_date, :payment_days, :amount]
+    end
+
+    tool :update_expected_invoice, ExpectedInvoice, :update do
+      annotations title: "Change expected invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Change one expected invoice that is still to be issued; the others stay as they are. " <>
+                    "Leave a field null to keep it. sales_invoice_items replace all the saved lines, so pass every line."
+
+      select [:id, :issue_date, :payment_days, :amount]
+    end
+
+    tool :skip_expected_invoice, ExpectedInvoice, :skip do
+      annotations title: "Skip expected invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Mark that an expected invoice will not be issued, when the user says so. It leaves the invoice " <>
+                    "list but stays saved. Use delete_expected_invoice only for one added by mistake."
+
+      select [:id, :skipped_at]
+    end
+
+    tool :delete_expected_invoice, ExpectedInvoice, :destroy do
+      annotations title: "Delete expected invoice",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Delete an expected invoice added by mistake. An invoice already made from it stays."
+    end
+
+    tool :create_invoice_draft_from_expected_invoice, ExpectedInvoice, :create_invoice_draft do
+      annotations title: "Save invoice draft from an expected invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: false,
+                  open_world_hint: false
+
+      description "Save a VAT invoice draft with the buyer, lines and payment details of an expected invoice, only " <>
+                    "when the user asks to issue it. The draft has no number and is not issued: to issue it, call " <>
+                    "preview_sales_invoice with its id as invoice_id. The sale date is the planned day, or today when " <>
+                    "that day is still ahead, and the payment term counts from today. One expected invoice gets one " <>
+                    "invoice; deleting the draft makes another possible."
 
       load [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]]
     end
@@ -1885,6 +1995,18 @@ defmodule Firmowid.Invoicing do
       define :send_pro_forma_email, action: :send_email
       define :link_pro_forma_invoice, action: :link_invoice
       define :destroy_pro_forma, action: :destroy
+    end
+
+    resource ExpectedInvoice do
+      define :list_expected_invoices, action: :list
+      define :get_expected_invoice, action: :read, get_by: [:id]
+      define :create_expected_invoice, action: :create, args: [:expected_invoice]
+      define :update_expected_invoice, action: :update, args: [:expected_invoice]
+      define :skip_expected_invoice, action: :skip
+      define :unskip_expected_invoice, action: :unskip
+      define :link_expected_invoice, action: :link_invoice
+      define :create_invoice_draft_from_expected_invoice, action: :create_invoice_draft
+      define :destroy_expected_invoice, action: :destroy
     end
 
     resource Firmowid.Invoicing.SalesInvoiceTransaction

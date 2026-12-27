@@ -12,6 +12,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CounterpartyThirdParty
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceThirdParty
@@ -23,6 +24,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
     SalesInvoice,
     CostInvoice,
     ProFormaInvoice,
+    ExpectedInvoice,
     SalesInvoiceThirdParty,
     WizardState,
     Project
@@ -47,7 +49,7 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
 
     move_relations(organization_id, id, kept_id)
 
-    for table <- ["wizard_states", "pro_forma_invoices"],
+    for table <- ["wizard_states", "pro_forma_invoices", "expected_invoices"],
         do: replace_in_parties(table, organization_id, id, %{counterparty_id: kept_id})
 
     :ok
@@ -98,11 +100,11 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
     :ok
   end
 
-  # Unfinished wizards and pro formas keep their third parties as an array of JSON objects.
+  # Unfinished wizards, pro formas and expected invoices keep their third parties as an array of JSON objects.
   # sobelow_skip ["SQL.Query"]
-  # The table is one of the two the guard names; every value is a parameter.
+  # The table is one of those the guard names; every value is a parameter.
   defp replace_in_parties(table, organization_id, id, replacement)
-       when table in ["wizard_states", "pro_forma_invoices"] do
+       when table in ["wizard_states", "pro_forma_invoices", "expected_invoices"] do
     Repo.query!(
       """
       UPDATE #{table}

@@ -134,6 +134,12 @@ defmodule Firmowid.Assistant.Prompt do
     i wywołaj create_invoice_draft_from_pro_forma: zapisze szkic faktury VAT, a do jego wystawienia
     służy preview_sales_invoice z invoice_id szkicu. Z jednej pro formy powstaje jedna faktura.
     Pro formy nie wyślesz e-mailem ani nie usuniesz; robi się to na jej stronie w aplikacji.
+    Prognoza faktury to faktura, którą firma dopiero wystawi w wybranym dniu. Nie ma numeru, nie trafia
+    do KSeF i nie liczy się do sprzedaży ani podatków. Gdy użytkownik chce wpisać faktury z góry, na
+    przykład na cały okres umowy, zbierz dane jak do faktury i wywołaj w jednym planie
+    create_expected_invoice osobno dla każdej z nich, z jej własnym dniem, nazwą pozycji i kwotą.
+    Gdy chce wystawić fakturę z prognozy, wywołaj create_invoice_draft_from_expected_invoice, a potem
+    preview_sales_invoice z invoice_id szkicu. Jedna prognoza daje jedną fakturę.
     Szkic zapisuj create_sales_invoice_draft tylko wtedy, gdy użytkownik chce wystawić fakturę
     później. Podłączanie banku, nawiązywanie połączenia z KSeF, wysyłanie innych e-maili ani inne
     działania zewnętrzne nie są dostępne. Istniejące faktury można odczytywać bez połączenia z KSeF.

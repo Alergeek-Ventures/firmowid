@@ -262,7 +262,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   defp invoice_screen?(%{socket: %{view: view}} = assigns) do
     case Module.split(view) do
       ["FirmowidWeb", "Invoicing", kind | _]
-      when kind in ["SalesInvoices", "CostInvoices", "ProFormas"] ->
+      when kind in ["SalesInvoices", "CostInvoices", "ProFormas", "ExpectedInvoices"] ->
         true
 
       ["FirmowidWeb", "Invoicing", "Views", "Index"] ->

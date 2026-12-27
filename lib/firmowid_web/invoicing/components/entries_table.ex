@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
@@ -668,6 +669,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           %CostInvoice{} -> Money.to_decimal(assigns.invoicing_entry.effective_amount)
           %SalesInvoice{} -> Money.to_decimal(assigns.invoicing_entry.effective_amount)
           %ProFormaInvoice{} -> Money.to_decimal(assigns.invoicing_entry.amount)
+          %ExpectedInvoice{} -> Money.to_decimal(assigns.invoicing_entry.amount)
         end
       )
       |> assign(:is_draft, draft?(assigns.invoicing_entry))
@@ -913,7 +915,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp document_number(%CostInvoice{invoice_identifier: identifier}), do: identifier
 
   defp draft?(%SalesInvoice{invoice_number: number}), do: is_nil(number)
-  defp draft?(%struct{}), do: struct in [ProFormaInvoice, ExpectedTransaction]
+  defp draft?(%struct{}), do: struct in [ProFormaInvoice, ExpectedInvoice, ExpectedTransaction]
 
   # The project column takes part of the room the party may use on wide screens.
   defp party_width_styles(nil), do: "max-w-[50vw] max-md:max-w-none"
@@ -943,10 +945,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp mobile_cell_styles(_status_or_second_date), do: "max-md:hidden"
 
-  # An expectation has no projects of its own; its linked transaction carries them. A pro forma
-  # is not analysed; the invoice made from it is.
+  # An expectation has no projects of its own; its linked transaction carries them. A pro forma and
+  # an expected invoice are not analysed; the invoice made from one is.
   defp render_cell(%{column: "project", invoicing_entry: %struct{}} = assigns)
-       when struct in [ExpectedTransaction, ProFormaInvoice], do: ~H""
+       when struct in [ExpectedTransaction, ExpectedInvoice, ProFormaInvoice], do: ~H""
 
   defp render_cell(%{column: "project"} = assigns) do
     ~H"""
@@ -965,7 +967,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   # amount is differently rendered (has a background color that fills the cell)
   defp render_cell(%{column: "amount", invoicing_entry: %struct{}} = assigns)
-       when struct in [ExpectedTransaction, ProFormaInvoice] do
+       when struct in [ExpectedTransaction, ExpectedInvoice, ProFormaInvoice] do
     ~H"""
     <div class="relative py-2 pr-5 text-right">
       {@invoicing_entry.amount}
@@ -1021,19 +1023,51 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  defp render_cell(%{column: "party", invoicing_entry: %ExpectedInvoice{} = expected} = assigns) do
+    assigns =
+      assign(assigns,
+        navigate: Navigation.expected_invoice_show_path(expected, assigns.return_to),
+        description: Enum.map_join(expected.items, ", ", & &1.name)
+      )
+
+    ~H"""
+    <.link kind="unstyled" navigate={@navigate} class="hover:underline">
+      <.party_cell_content
+        party={@invoicing_entry.buyer_display_name_label}
+        description={@description}
+        expected_transaction={:income}
+        expected_label={gettext("Invoice forecast")}
+        phone_label={gettext("Forecast")}
+      />
+    </.link>
+    """
+  end
+
+  defp render_cell(%{column: "due_date", invoicing_entry: %ExpectedInvoice{} = expected} = assigns) do
+    assigns = assign(assigns, :value, Date.add(expected.issue_date, expected.payment_days))
+
+    ~H"""
+    <.date_value date={@value} />
+    """
+  end
+
+  defp render_cell(%{column: "status", invoicing_entry: %ExpectedInvoice{}} = assigns) do
+    ~H"""
+    <.forecast_pill
+      id={@invoicing_entry.id}
+      tooltip={
+        gettext("This is an invoice forecast — it has not been issued and does not count as a sale.")
+      }
+    />
+    """
+  end
+
   defp render_cell(%{column: "status", invoicing_entry: %ExpectedTransaction{}} = assigns) do
     ~H"""
-    <div
-      id={"status-#{@invoicing_entry.id}"}
-      phx-hook="Tippy"
-      data-tippy-delay="1000"
-      data-tippy-content={gettext("Expected transaction — not included in the bank balance.")}
-      class="flex w-32 flex-row gap-2 overflow-hidden"
-    >
-      <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
-        {gettext("Forecast")}
-      </div>
-    </div>
+    <.forecast_pill
+      id={@invoicing_entry.id}
+      tooltip={gettext("Expected transaction — not included in the bank balance.")}
+    />
     """
   end
 
@@ -1861,11 +1895,34 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  attr :id, :string, required: true
+  attr :tooltip, :string, required: true
+
+  defp forecast_pill(assigns) do
+    ~H"""
+    <div
+      id={"status-#{@id}"}
+      phx-hook="Tippy"
+      data-tippy-delay="1000"
+      data-tippy-content={@tooltip}
+      class="flex w-32 flex-row gap-2 overflow-hidden"
+    >
+      <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
+        {gettext("Forecast")}
+      </div>
+    </div>
+    """
+  end
+
   attr :party, :string, default: nil
   attr :description, :string, default: nil
   attr :bank_badge, :any, default: nil
   attr :invoice_source_badge_variant, :string, default: nil
   attr :expected_transaction, :atom, default: nil, values: [nil, :income, :expense]
+
+  attr :expected_label, :string,
+    default: nil,
+    doc: "what is expected, when it is not a transaction"
 
   attr :phone_label, :string,
     default: nil,
@@ -1884,6 +1941,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       <.expected_transaction_badge
         :if={@expected_transaction}
         direction={Atom.to_string(@expected_transaction)}
+        label={@expected_label}
         class="shrink-0"
       />
       <%!-- From xl one line, cut as a whole, which lets the column size to its full text, and

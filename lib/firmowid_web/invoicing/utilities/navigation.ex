@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Infrastructure.Utilities.Navigation, as: InfrastructureNavigation
@@ -151,6 +152,11 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   @spec pro_forma_show_path(ProFormaInvoice.t(), return_destination()) :: String.t()
   def pro_forma_show_path(%ProFormaInvoice{id: id}, return_to \\ nil),
     do: append_return_to(~p"/pro-forma/#{id}", normalize_return_to(return_to))
+
+  @doc "Builds the path of an expected invoice's page with an optional return destination."
+  @spec expected_invoice_show_path(ExpectedInvoice.t(), return_destination()) :: String.t()
+  def expected_invoice_show_path(%ExpectedInvoice{id: id}, return_to \\ nil),
+    do: append_return_to(~p"/prognozy-faktur/#{id}", normalize_return_to(return_to))
 
   @doc "Builds the path a pro forma's PDF is downloaded from."
   @spec pro_forma_pdf_path(ProFormaInvoice.t()) :: String.t()

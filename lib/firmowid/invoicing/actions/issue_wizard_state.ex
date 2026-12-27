@@ -3,6 +3,7 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   use Ash.Resource.Actions.Implementation
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.ProFormaInvoice.Document
   alias Firmowid.Invoicing.SalesInvoice
@@ -67,9 +68,10 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     end
   end
 
-  defp issue_and_link(%{pro_forma_id: nil} = state, arguments, opts), do: issue(state, arguments, opts)
+  defp issue_and_link(%{pro_forma_id: nil, expected_invoice_id: nil} = state, arguments, opts),
+    do: issue(state, arguments, opts)
 
-  # All or nothing: an invoice left without its link would let the pro forma get a second one.
+  # All or nothing: an invoice left without its link would let its source get a second one.
   defp issue_and_link(state, arguments, opts) do
     opts =
       Keyword.update(
@@ -80,19 +82,27 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
       )
 
     Ash.transact(
-      [SalesInvoice, ProFormaInvoice],
+      [SalesInvoice, ProFormaInvoice, ExpectedInvoice],
       fn ->
         with {:ok, invoice} <- issue(state, arguments, opts),
              {:ok, _invoice} <- connect_transfer(invoice, state.transaction_id, opts),
-             {:ok, pro_forma} <- Invoicing.get_pro_forma(state.pro_forma_id, opts),
-             {:ok, _pro_forma} <-
-               Invoicing.link_pro_forma_invoice(pro_forma, %{sales_invoice_id: invoice.id}, opts) do
+             {:ok, _source} <- link_source(state, invoice, opts) do
           # `Ash.transact/3` wraps it in an ok tuple.
           invoice
         end
       end,
       tenant: state.organization_id
     )
+  end
+
+  defp link_source(%{expected_invoice_id: nil} = state, invoice, opts) do
+    with {:ok, pro_forma} <- Invoicing.get_pro_forma(state.pro_forma_id, opts),
+         do: Invoicing.link_pro_forma_invoice(pro_forma, %{sales_invoice_id: invoice.id}, opts)
+  end
+
+  defp link_source(state, invoice, opts) do
+    with {:ok, expected} <- Invoicing.get_expected_invoice(state.expected_invoice_id, opts),
+         do: Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts)
   end
 
   defp connect_transfer(invoice, nil, _opts), do: {:ok, invoice}

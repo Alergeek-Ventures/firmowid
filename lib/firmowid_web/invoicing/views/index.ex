@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
@@ -132,6 +133,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       Endpoint.subscribe("pro_forma_invoice:created:#{organization_id}")
       Endpoint.subscribe("pro_forma_invoice:updated:#{organization_id}")
       Endpoint.subscribe("pro_forma_invoice:destroyed:#{organization_id}")
+      Endpoint.subscribe("expected_invoice:created:#{organization_id}")
+      Endpoint.subscribe("expected_invoice:updated:#{organization_id}")
+      Endpoint.subscribe("expected_invoice:destroyed:#{organization_id}")
       if socket.assigns.matching_visible?, do: EntityTag.subscribe(organization_id)
       # Ash PubSub — finances
       Endpoint.subscribe("transaction:updated:#{organization_id}")
@@ -577,7 +581,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     {:noreply, debounce_refetch(socket, :invoicing_entries, 10_000)}
   end
 
-  def handle_info(%Broadcast{payload: %Notification{resource: ExpectedTransaction}}, socket) do
+  def handle_info(%Broadcast{payload: %Notification{resource: resource}}, socket)
+      when resource in [ExpectedTransaction, ExpectedInvoice] do
     active_months =
       get_active_months(socket.assigns) ++
         [Date.beginning_of_month(Date.utc_today())]
@@ -1184,6 +1189,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       :pro_formas ->
         list_pro_formas(from, to, scope)
 
+      :expected_invoices ->
+        Invoicing.list_expected_invoices!(%{date_from: from, date_to: to, open: true},
+          load: [:buyer_display_name_label],
+          scope: scope
+        )
+
       {:transactions, args} ->
         list_transactions(from, to, args, scope)
 
@@ -1198,8 +1209,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   @issued %{date_field: :issue_date}
 
   # The side filters of the lists: sales or purchase invoices, incoming or outgoing transactions.
-  # A pro forma stands among the sales invoices, though it is none.
-  defp entry_reads(:invoices, :sprzedazowe), do: [{:sales_invoices, @issued}, :pro_formas]
+  # A pro forma and an expected invoice stand among the sales invoices, though they are none.
+  defp entry_reads(:invoices, :sprzedazowe), do: [{:sales_invoices, @issued}, :pro_formas, :expected_invoices]
+
   defp entry_reads(:invoices, :zakupowe), do: [{:cost_invoices, @issued}]
 
   # Invoices of both sides still waiting for a payment; matching one takes it off the list.
@@ -1211,7 +1223,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   defp entry_reads(:transactions, :niedopasowane), do: [{:transactions, %{reconciliation: :pending}}]
 
-  defp entry_reads(:invoices, _subfilter), do: [{:cost_invoices, @issued}, {:sales_invoices, @issued}, :pro_formas]
+  defp entry_reads(:invoices, _subfilter),
+    do: [{:cost_invoices, @issued}, {:sales_invoices, @issued}, :pro_formas, :expected_invoices]
 
   defp entry_reads(:transactions, _subfilter), do: [{:transactions, %{}}, :expected_transactions]
 
@@ -1289,6 +1302,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         scope: scope
       )
 
+    expected_invoice_dates =
+      Invoicing.list_expected_invoices!(%{open: true},
+        query: [select: [:issue_date]],
+        scope: scope
+      )
+
     cost_dates =
       if assigns.costs_visible?,
         do: Invoicing.list_cost_invoices!(query: [select: [:issue_date]], scope: scope),
@@ -1305,7 +1324,10 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         {[], []}
       end
 
-    (Enum.map(sales_dates ++ pro_forma_dates ++ cost_dates, & &1.issue_date) ++
+    (Enum.map(
+       sales_dates ++ pro_forma_dates ++ expected_invoice_dates ++ cost_dates,
+       & &1.issue_date
+     ) ++
        Enum.map(transaction_dates, & &1.booking_date) ++ Enum.map(expected_dates, & &1.date))
     |> Enum.map(&Date.beginning_of_month/1)
     |> Enum.uniq()
@@ -1315,7 +1337,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   defp order_entries_for_display(entries) do
     Enum.sort(entries, fn a, b ->
       cond do
-        # Draft invoices, pro formas and expected transactions first.
+        # Draft invoices, pro formas and forecasts first.
         entry_draft?(a) != entry_draft?(b) ->
           entry_draft?(a)
 
@@ -1340,6 +1362,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   defp entry_date(%SalesInvoice{issue_date: date}), do: date
   defp entry_date(%CostInvoice{issue_date: date}), do: date
   defp entry_date(%ProFormaInvoice{issue_date: date}), do: date
+  defp entry_date(%ExpectedInvoice{issue_date: date}), do: date
   defp entry_date(%Transaction{booking_date: date}), do: date
   defp entry_date(%ExpectedTransaction{date: date}), do: date
   defp entry_date(%TransactionGroup{date: date}), do: date
@@ -1348,7 +1371,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   defp entry_matched?(%SalesInvoice{} = invoice), do: invoice.reconciliation_status in [:matched, :skipped]
 
   # Listed only until an invoice is made from it.
-  defp entry_matched?(%ProFormaInvoice{}), do: false
+  defp entry_matched?(%struct{}) when struct in [ProFormaInvoice, ExpectedInvoice], do: false
 
   defp entry_matched?(%CostInvoice{} = invoice), do: invoice.transactions != [] or invoice.skip_invoicing
 
@@ -1363,6 +1386,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   # Expectations remain drafts until their linked transaction replaces them in the list.
   defp entry_draft?(%SalesInvoice{invoice_number: num}), do: is_nil(num)
   defp entry_draft?(%ProFormaInvoice{}), do: true
+  defp entry_draft?(%ExpectedInvoice{}), do: true
   defp entry_draft?(%ExpectedTransaction{}), do: true
   defp entry_draft?(_), do: false
 

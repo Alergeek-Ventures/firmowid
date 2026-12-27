@@ -29,6 +29,7 @@ defmodule Firmowid.Invoicing.WizardState do
   alias Firmowid.Invoicing.Actions.IssueWizardState
   alias Firmowid.Invoicing.Calculations
   alias Firmowid.Invoicing.Changes
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Validations
@@ -42,6 +43,7 @@ defmodule Firmowid.Invoicing.WizardState do
     references do
       reference :organization, on_delete: :delete, index?: true
       reference :pro_forma, on_delete: :nilify, index?: true
+      reference :expected_invoice, on_delete: :nilify, index?: true
       reference :transaction, on_delete: :nilify, index?: true
     end
 
@@ -57,6 +59,7 @@ defmodule Firmowid.Invoicing.WizardState do
   code_interface do
     define :create, action: :create
     define :create_from_pro_forma, args: [:pro_forma_id]
+    define :create_from_expected_invoice, args: [:expected_invoice_id]
     define :update_counterparty, action: :update_counterparty
     define :update_buyer_details, action: :update_buyer_details
     define :clear_counterparty, action: :clear_counterparty
@@ -143,6 +146,13 @@ defmodule Firmowid.Invoicing.WizardState do
         description: "The transfer that paid the pro forma: the sale date is its booking date, otherwise today."
 
       change Changes.FillWizardFromProForma
+    end
+
+    create :create_from_expected_invoice do
+      description "Create a wizard draft of an expected invoice, complete up to the preview step."
+      accept []
+      argument :expected_invoice_id, :uuid, allow_nil?: false
+      change Changes.FillWizardFromExpectedInvoice
     end
 
     update :update_counterparty do
@@ -539,6 +549,11 @@ defmodule Firmowid.Invoicing.WizardState do
 
     # The pro forma whose invoice this is, and the transfer that paid it. Issuing links both.
     belongs_to :pro_forma, ProFormaInvoice do
+      allow_nil? true
+    end
+
+    # The expected invoice this one is made from. Issuing links the two.
+    belongs_to :expected_invoice, ExpectedInvoice do
       allow_nil? true
     end
 
