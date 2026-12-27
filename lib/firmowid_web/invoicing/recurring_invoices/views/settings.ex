@@ -338,7 +338,13 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
       occurrences: occurrences,
       open: open,
       issued: occurrences |> Enum.filter(& &1.sales_invoice) |> Enum.take(-6),
-      start_options: Enum.map(open, &{Recurrence.full_date(&1.issue_date), Date.to_iso8601(&1.issue_date)})
+      # One moved by hand past the horizon would leave the months before it without an invoice.
+      start_options:
+        for(
+          %{issue_date: date} <- open,
+          not Date.after?(date, Occurrences.horizon()),
+          do: {Recurrence.full_date(date), Date.to_iso8601(date)}
+        )
     )
   end
 
@@ -365,7 +371,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
   # The last change still to come stays the start, so another one does not bring it forward.
   defp start_from(cycle, dates) do
     saved = to_string(cycle.changes_from)
-    if saved in dates, do: saved, else: List.first(dates, "")
+    Enum.find(dates, List.last(dates, ""), &(&1 >= saved))
   end
 
   defp preview(socket, params) do

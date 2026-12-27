@@ -900,7 +900,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview("create_invoice_draft_from_expected_invoice", %{"input" => %{"expected_invoice_id" => id}}, scope) do
-    with {:ok, expected} <- open_expected_invoice(id, scope),
+    with {:ok, expected} <-
+           open_expected_invoice(id, scope, &ExpectedInvoice.unissuable_message/1),
          data = ExpectedToInvoice.draft_input(expected),
          {:ok, draft} <- result(Invoicing.preview_sales_invoice(%{invoice: data}, scope: scope)) do
       {:ok, [{:expected_invoice, id} | counterparty_reference(nil, draft)],
@@ -1154,15 +1155,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  defp open_expected_invoice(id, scope) do
+  defp open_expected_invoice(id, scope, refusal \\ &ExpectedInvoice.closed_message/1) do
     with {:ok, expected} <-
            result(
              Invoicing.get_expected_invoice(id,
                scope: scope,
-               load: [counterparty: [:display_label]]
+               load: [:recurring_invoice, counterparty: [:display_label]]
              )
            ) do
-      case ExpectedInvoice.closed_message(expected) do
+      case refusal.(expected) do
         nil ->
           {:ok, expected}
 

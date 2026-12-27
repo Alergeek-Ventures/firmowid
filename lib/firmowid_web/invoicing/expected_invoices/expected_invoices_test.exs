@@ -143,6 +143,24 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.ExpectedInvoicesTest do
     for other <- others,
         do: assert(unit_price(other, scope) == Decimal.normalize(Decimal.new(300)))
 
+    # A change that applies from a later day keeps to it when the form is saved again.
+    [later | _] = others
+    day = if today.day == 1, do: 2, else: 1
+
+    Invoicing.update_recurring_invoice!(
+      cycle,
+      %{payment_days: 30},
+      %{issue_day: day, changes_from: later.issue_date},
+      scope: scope
+    )
+
+    {:ok, settings, _html} = live(conn, ~p"/faktury-cykliczne/#{cycle.id}")
+
+    refute has_element?(
+             settings,
+             "#cycle-changes-from option[selected][value='#{changed.issue_date}']"
+           )
+
     settings |> element("#pause-cycle") |> render_click()
     assert has_element?(settings, "#resume-cycle")
     assert [] = Invoicing.list_expected_invoices!(%{open: true}, scope: scope, page: false)
