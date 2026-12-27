@@ -110,7 +110,12 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
 
   defp link_source(state, invoice, opts) do
     with {:ok, expected} <- Invoicing.get_expected_invoice(state.expected_invoice_id, opts),
-         do: Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts)
+         do:
+           Invoicing.link_expected_invoice(
+             expected,
+             %{sales_invoice_id: invoice.id, issued_automatically: false},
+             opts
+           )
   end
 
   # Only an ordinary invoice repeats, and one made from a forecast already has its plan.

@@ -14,8 +14,11 @@ defmodule Firmowid.Repo.Migrations.AddAutomaticIssuing do
 
     alter table(:expected_invoices) do
       add :issue_failure, {:array, :map}
-      add :issued_automatically, :boolean, null: false, default: false
+      add :issued_automatically, :boolean
     end
+
+    # A person made every invoice so far.
+    execute "UPDATE expected_invoices SET issued_automatically = false WHERE sales_invoice_id IS NOT NULL"
 
     alter table(:recurring_invoices) do
       add :automatic_from, :date

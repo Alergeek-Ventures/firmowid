@@ -382,6 +382,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
         "issue_day" => to_string(cycle.issue_day),
         "ends_on" => to_string(cycle.ends_on),
         "automatic" => to_string(cycle.automatic_from != nil),
+        "saved_automatic" => to_string(cycle.automatic_from != nil),
         "changes_from" => start_from(cycle, Enum.map(socket.assigns.start_options, &elem(&1, 1)))
       })
 
@@ -422,7 +423,8 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
        rhythm: params["rhythm"],
        issue_day: params["issue_day"],
        ends_on: ends_on,
-       automatic: params["automatic"] == "true",
+       # Only when changed here, so an open page does not bring back what another person switched off.
+       automatic: if(params["automatic"] != params["saved_automatic"], do: params["automatic"] == "true"),
        changes_from: changes_from(params),
        cleared: cleared
      }}

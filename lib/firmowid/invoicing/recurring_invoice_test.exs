@@ -3,6 +3,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
   import Firmowid.InvoicingFixtures
 
   alias Ash.Error.Forbidden
@@ -16,6 +17,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
   alias Firmowid.Invoicing.Workers.RecurringInvoicesWorker
   alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
   alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices
 
   setup do
@@ -333,14 +335,65 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     assert [%{"message" => _reason}] = failed.issue_failure
     assert [%{id: "expected-invoice-failure-" <> _id}] = inbox(scope)
 
-    # Only corrected data is tried again.
+    # The refused one is tried again the next night.
     accept_ksef_submissions!(scope.tenant)
     run!(scope)
-    assert due.id in Enum.map(open(scope), & &1.id)
-
-    Invoicing.update_expected_invoice!(failed, %{payment_days: 7}, scope: scope)
-    run!(scope)
     refute due.id in Enum.map(open(scope), & &1.id)
+  end
+
+  test "automatic issuing leaves to a person what is old or was already taken over", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    accept_ksef_submissions!(scope.tenant)
+    today = LocalDate.today()
+    cycle = Invoicing.update_recurring_invoice!(cycle, %{}, %{automatic: true}, scope: scope)
+    cycle = Ash.Seed.update!(cycle, %{automatic_from: Date.add(today, -60)})
+    [old, taken, late] = open(scope)
+    Ash.Seed.update!(old, %{issue_date: Date.add(today, -30)})
+    Ash.Seed.update!(taken, %{issue_date: today})
+    Ash.Seed.update!(late, %{issue_date: Date.add(today, -1)})
+
+    %{expected_invoice_id: taken.id}
+    |> Invoicing.create_invoice_draft_from_expected_invoice!(scope: scope)
+    |> Invoicing.destroy_sales_invoice!(scope: scope)
+
+    # The job still holds the cycle from before a person took over.
+    by_hand = Invoicing.update_recurring_invoice!(cycle, %{}, %{automatic: false}, scope: scope)
+    actor = %SystemActor{org_id: scope.tenant, role: :recurring_invoicer}
+    assert [] = Occurrences.issue_due(cycle, actor: actor, tenant: scope.tenant)
+    assert Enum.all?(all(scope), &is_nil(&1.issue_failure))
+
+    assert late.id in Enum.map(open(scope), & &1.id)
+
+    Ash.Seed.update!(by_hand, %{automatic_from: cycle.automatic_from})
+    run!(scope)
+    assert Enum.sort(Enum.map(open(scope), & &1.id)) == Enum.sort([old.id, taken.id])
+  end
+
+  test "an automatic invoice takes the default account of its currency", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    accept_ksef_submissions!(scope.tenant)
+
+    account =
+      bank_account_fixture_for_organization!(scope.tenant, %{is_default: true, currency: "PLN"})
+
+    Invoicing.update_recurring_invoice!(
+      cycle,
+      %{},
+      %{automatic: true, cleared: [:seller_account_number]},
+      scope: scope
+    )
+
+    [due | _] = open(scope)
+    Ash.Seed.update!(due, %{issue_date: LocalDate.today()})
+    run!(scope)
+
+    issued = Invoicing.get_expected_invoice!(due.id, scope: scope, load: [:sales_invoice])
+    assert issued.issue_failure == nil
+    assert issued.sales_invoice.seller_account_number == account.iban
   end
 
   defp run!(scope), do: :ok = RecurringInvoicesWorker.perform(%Oban.Job{args: %{"organization_id" => scope.tenant}})

@@ -19,13 +19,18 @@ defmodule Firmowid.Invoicing.Workers.RecurringInvoicesWorker do
       tenant: organization_id
     }
 
-    for cycle <- Invoicing.list_recurring_invoices!(scope: scope) do
-      cycle
-      |> Invoicing.refresh_recurring_invoice!(scope: scope)
-      |> Occurrences.issue_due(scope: scope)
-    end
+    errors =
+      Enum.flat_map(Invoicing.list_recurring_invoices!(scope: scope), fn cycle ->
+        cycle
+        |> Invoicing.refresh_recurring_invoice!(scope: scope)
+        |> Occurrences.issue_due(scope: scope)
+      end)
 
-    :ok
+    # The job runs again and passes over what was issued.
+    case errors do
+      [] -> :ok
+      [error | _others] -> raise error
+    end
   end
 
   def perform(%Oban.Job{}), do: Firmowid.Oban.insert_per_organization(__MODULE__)
