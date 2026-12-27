@@ -96,20 +96,19 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
     by_hand = expected |> Map.put(:issue_failure, nil) |> item(today, number)
 
     reason = %{
-      label: gettext("Reason"),
+      label: pgettext("sales invoice settlement", "Reason"),
       value: messages_text(IssueFailure.load(expected.issue_failure))
     }
 
     by_hand
     |> Map.merge(%{
       id: "expected-invoice-failure-#{expected.id}",
+      section: :fix,
       title: gettext("The invoice could not be issued"),
       facts: [reason | by_hand.facts],
-      note: gettext("The invoice got no number and did not go to KSeF. Correct the forecast, and then issue it."),
-      action: pgettext("expected invoice", "Correct"),
-      href: InvoicingNavigation.expected_invoice_edit_path(expected),
       page: %{label: gettext("Open the forecast"), href: page}
     })
+    |> Map.merge(correction(expected, number))
     |> Map.replace_lazy(:decisions, fn decisions ->
       Enum.map(decisions, &%{&1 | primary?: false})
     end)
@@ -147,6 +146,17 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
       },
       steps(expected, page, number)
     )
+  end
+
+  # Without KSeF the reason is not in the forecast, so its page is where to go on.
+  defp correction(_expected, nil), do: %{}
+
+  defp correction(expected, _number) do
+    %{
+      note: gettext("The invoice got no number and did not go to KSeF. Correct the forecast, and then issue it."),
+      action: pgettext("expected invoice", "Correct"),
+      href: InvoicingNavigation.expected_invoice_edit_path(expected)
+    }
   end
 
   defp steps(expected, _page, number) when is_binary(number) do
