@@ -127,15 +127,16 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Components.PlannedInvoiceForm d
           name={"form[items][#{index}][#{field}]"}
           value={item[field]}
         />
-        <.input
-          id={"planned-invoice-item-#{index}-name"}
-          name={"form[items][#{index}][name]"}
-          value={item["name"]}
-          label={gettext("Item")}
-          container_class="max-sm:col-span-2"
-          phx-debounce="300"
-          required
-        />
+        <div class="max-sm:col-span-2">
+          <.input
+            id={"planned-invoice-item-#{index}-name"}
+            name={"form[items][#{index}][name]"}
+            value={item["name"]}
+            label={gettext("Item")}
+            phx-debounce="300"
+            required
+          />
+        </div>
         <.input
           id={"planned-invoice-item-#{index}-quantity"}
           name={"form[items][#{index}][quantity]"}
