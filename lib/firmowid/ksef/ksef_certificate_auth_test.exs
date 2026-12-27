@@ -7,6 +7,7 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
   import Firmowid.Ksef.KsefTestHelpers, only: [jwt: 1]
 
   alias Ash.Error.Invalid
+  alias Firmowid.Core
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
@@ -194,6 +195,62 @@ defmodule Firmowid.Ksef.CertificateAuthTest do
 
     assert Credential.get_internal!(scope: scope) == nil
     assert Ksef.get_credential!(scope: scope) == nil
+  end
+
+  test "a token connection ends on the day KSeF gives for the token, and keeps it when KSeF does not answer",
+       %{scope: scope, credentials: credentials, access_token: access_token} do
+    Application.put_env(:firmowid, :now, ~U[2027-01-05 12:00:00Z])
+    Cachex.put(:ksef, {:public_key, "KsefTokenEncryption"}, credentials.ksef_public_key)
+
+    on_exit(fn ->
+      Application.delete_env(:firmowid, :now)
+      Cachex.del(:ksef, {:public_key, "KsefTokenEncryption"})
+    end)
+
+    nip = Core.get_organization!(scope.tenant, scope: scope).nip
+    token = "20270105-EC-0000000000-0000000000-00|nip-#{nip}|0000"
+    session = %{scope | actor: %SystemActor{org_id: scope.tenant, role: :ksef_session}}
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert %{expires_on: ~D[2027-04-05]} =
+               Credential.authenticate_with_token!(token, scope: scope)
+
+      stub_token_validity(access_token, fn conn ->
+        Req.Test.json(conn, %{"validTo" => "2027-12-31T22:59:59.9999999+00:00"})
+      end)
+
+      assert :ok = perform_job(SessionWorker, %{"organization_id" => scope.tenant})
+
+      assert %{status: :working, expires_on: ~D[2027-12-31]} =
+               Credential.get_internal!(scope: session)
+
+      stub_token_validity(access_token, &Plug.Conn.send_resp(&1, 403, ""))
+      assert :ok = perform_job(SessionWorker, %{"organization_id" => scope.tenant})
+
+      assert %{status: :working, expires_on: ~D[2027-12-31]} =
+               Credential.get_internal!(scope: session)
+    end)
+  end
+
+  defp stub_token_validity(access_token, respond) do
+    Req.Test.stub(:ksef_domain_certificate_api, fn conn ->
+      case conn.request_path do
+        "/tokens/rev2/20270105-EC-0000000000-0000000000-00" ->
+          assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer #{access_token}"]
+          respond.(conn)
+
+        "/auth/ksef-token" ->
+          conn
+          |> Plug.Conn.put_status(202)
+          |> Req.Test.json(%{
+            "referenceNumber" => "authentication-ref",
+            "authenticationToken" => %{"token" => "temporary-token"}
+          })
+
+        _path ->
+          successful_ksef_response(conn, access_token, jwt(7 * 86_400))
+      end
+    end)
   end
 
   test "renews the session after a certificate rollover instead of failing during it",

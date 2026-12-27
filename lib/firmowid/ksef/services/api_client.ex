@@ -16,6 +16,7 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   alias Firmowid.Core.Nip
   alias Firmowid.Ksef.Services.Encryption
   alias Firmowid.Ksef.Services.XadesSigner
+  alias Firmowid.LocalDate
 
   defp request do
     ksef_config = Application.fetch_env!(:firmowid, :ksef)
@@ -364,6 +365,20 @@ defmodule Firmowid.Ksef.Services.ApiClient do
 
       {:error, _reason} = error ->
         error
+    end
+  end
+
+  @doc "Fetches the last day, in Poland, the KSeF token is valid. KSeF answers from 1 January 2027."
+  @spec fetch_token_valid_until(String.t(), String.t()) :: {:ok, Date.t()} | {:error, term()}
+  def fetch_token_valid_until(access_token, ksef_token) do
+    [reference_number | _rest] = String.split(ksef_token, "|")
+
+    case Req.get(request(access_token), url: "/tokens/rev2/#{reference_number}") do
+      {:ok, %{status: 200, body: %{"validTo" => valid_to}}} when is_binary(valid_to) ->
+        {:ok, valid_to |> parse_datetime!() |> LocalDate.of()}
+
+      response ->
+        handle_response(response)
     end
   end
 

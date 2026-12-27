@@ -32,6 +32,7 @@ defmodule Firmowid.Invoicing.FailureReporter do
           | :ksef_session_close
           | :ksef_verification
           | :ksef_fetch
+          | :ksef_token_validity
           | :ksef_document
           | :preview
           | :counterparty_selection

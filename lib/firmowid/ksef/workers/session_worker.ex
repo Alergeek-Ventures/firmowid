@@ -23,6 +23,7 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.Services.ApiClient
+  alias Firmowid.LocalDate
   alias Firmowid.Repo
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -39,6 +40,9 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
     :unsupported_ec_curve,
     :unsupported_key_algorithm
   ]
+
+  # The day KSeF starts telling how long a token is valid (GET /tokens/rev2/{referenceNumber}).
+  @token_validity_available_from ~D[2027-01-01]
 
   @certificate_refresh_snooze_seconds 300
   @certificate_refresh_snoozes 24
@@ -144,7 +148,9 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
        ) do
     with {:ok, _cached?} <- put_access_token(organization_id, access_token),
          {:ok, _job} <- schedule_reauthentication(refresh_token, organization_id),
-         {:ok, _credential} <- Credential.mark_working(credential, scope: scope) do
+         token_valid_until = token_valid_until(credential, access_token),
+         {:ok, _credential} <-
+           Credential.mark_working(credential, %{token_valid_until: token_valid_until}, scope: scope) do
       if status == :authenticating do
         fetch_first_invoices(scope)
       end
@@ -152,6 +158,24 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
       :ok
     end
   end
+
+  # The session works without this date, so a failed question is reported and the stored day stays.
+  defp token_valid_until(%Credential{auth_type: :token} = credential, access_token) do
+    if Date.before?(LocalDate.today(), @token_validity_available_from) do
+      nil
+    else
+      case ApiClient.fetch_token_valid_until(access_token, credential.credentials) do
+        {:ok, valid_until} ->
+          valid_until
+
+        {:error, reason} ->
+          FailureReporter.report(reason, :ksef_token_validity, credential.organization_id)
+          credential.expires_on
+      end
+    end
+  end
+
+  defp token_valid_until(%Credential{}, _access_token), do: nil
 
   # Connecting imports the organization's whole KSeF history, in the windows the fetch worker walks.
   defp fetch_first_invoices(scope) do
