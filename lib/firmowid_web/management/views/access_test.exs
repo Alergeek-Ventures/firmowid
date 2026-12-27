@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Repo
   alias Firmowid.Scope
   alias FirmowidWeb.Core.Router
@@ -390,27 +391,34 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
         organization_id: organization_id
       })
 
-    expected_invoice =
-      Ash.Seed.seed!(ExpectedInvoice, %{
-        invoice_type: :poland,
-        issue_date: ~D[2026-09-10],
-        payment_days: 14,
-        currency: "PLN",
-        amount: Money.new!("PLN", Decimal.new(123)),
-        buyer_type: :company,
-        buyer_full_name: "Own Buyer",
-        items: [
-          %{
-            index: 1,
-            name: "Own service",
-            quantity: Decimal.new(1),
-            unit: "szt.",
-            unit_price: Decimal.new(100),
-            vat_rate: "23"
-          }
-        ],
-        organization_id: organization_id
-      })
+    planned_invoice = %{
+      invoice_type: :poland,
+      issue_date: ~D[2026-09-10],
+      payment_days: 14,
+      currency: "PLN",
+      amount: Money.new!("PLN", Decimal.new(123)),
+      buyer_type: :company,
+      buyer_full_name: "Own Buyer",
+      items: [
+        %{
+          index: 1,
+          name: "Own service",
+          quantity: Decimal.new(1),
+          unit: "szt.",
+          unit_price: Decimal.new(100),
+          vat_rate: "23"
+        }
+      ],
+      organization_id: organization_id
+    }
+
+    expected_invoice = Ash.Seed.seed!(ExpectedInvoice, planned_invoice)
+
+    recurring_invoice =
+      Ash.Seed.seed!(
+        RecurringInvoice,
+        Map.merge(planned_invoice, %{rhythm: :monthly, issue_day: 10})
+      )
 
     transaction =
       Ash.Seed.seed!(Transaction, %{
@@ -437,6 +445,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       sales_invoice: sales_invoice,
       pro_forma: pro_forma,
       expected_invoice: expected_invoice,
+      recurring_invoice: recurring_invoice,
       transaction: transaction,
       markers: []
     }
@@ -479,6 +488,7 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       "sprzedazowe" => & &1.sales_invoice,
       "pro-forma" => & &1.pro_forma,
       "prognozy-faktur" => & &1.expected_invoice,
+      "faktury-cykliczne" => & &1.recurring_invoice,
       "transakcje" => & &1.transaction
     }
 
