@@ -5,6 +5,8 @@ defmodule Firmowid.Invoicing.NeverInvoicedTest do
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
 
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
   alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
@@ -64,18 +66,50 @@ defmodule Firmowid.Invoicing.NeverInvoicedTest do
     skip_three!(context, "MYJNIA BABELEK SP Z O O WARSZAWA")
     next = transfer!(context, "MYJNIA BABELEK SP Z O O WARSZAWA")
 
-    Ash.Seed.seed!(CostInvoice, %{
-      seller: "Myjnia Bąbelek Sp. z o.o.",
-      invoice_identifier: "FV/1/2026",
-      sale_date: ~D[2026-01-10],
-      issue_date: ~D[2026-01-10],
-      due_date: ~D[2026-01-24],
-      amount: Money.new!("PLN", "-500.00"),
-      organization_id: context.scope.tenant
-    })
+    cost_invoice!(context, "Myjnia Bąbelek Sp. z o.o.")
 
     NeverInvoiced.skip(context.matcher)
     assert status(context, [next]) == [:pending]
+  end
+
+  # A bank and an invoice often name one company differently, but share more than a common word.
+  test "takes ten common characters for one payee, and no fewer", context do
+    # "supermyjnia" once the spaces are gone.
+    skip_three!(context, "SUPERMYJNIA BABELEK")
+    cost_invoice!(context, "Super Myjnia Serwis Sp. z o.o.")
+    # "centralny" has nine.
+    skip_three!(context, "Centralny Parking")
+    cost_invoice!(context, "Centralny Ogród Sp. z o.o.")
+
+    [similar, other] =
+      for payee <- ["SUPERMYJNIA BABELEK", "Centralny Parking"], do: transfer!(context, payee)
+
+    NeverInvoiced.skip(context.matcher)
+    assert status(context, [similar, other]) == [:pending, :skipped]
+  end
+
+  # Such a document shows that Firmowid guessed wrong, also about transfers skipped long ago.
+  test "takes its own skips back once a document appears, and no person's", context do
+    answered = skip_three!(context, "Zen Parking")
+    [recent, old] = for days_ago <- [10, 90], do: transfer!(context, "Zen Parking", days_ago)
+    NeverInvoiced.skip(context.matcher)
+    Finances.auto_skip_transaction!(old, scope: context.matcher)
+    assert status(context, [recent, old]) == [:skipped, :skipped]
+
+    assert {:error, %Invalid{errors: [%StaleRecord{}]}} =
+             Finances.auto_restore_transaction(Ash.reload!(hd(answered), scope: context.scope),
+               scope: context.matcher
+             )
+
+    cost_invoice!(context, "Zen Parking Sp. z o.o.")
+    NeverInvoiced.skip(context.matcher)
+
+    assert status(context, [recent, old]) == [:pending, :pending]
+    assert status(context, answered) == [:skipped, :skipped, :skipped]
+
+    restored = Ash.reload!(recent, scope: context.scope)
+    refute restored.auto_skipped
+    refute Finances.skip_transaction_for_matching!(restored, scope: context.scope).auto_skipped
   end
 
   # Skipping a payout or a transfer between own accounts would keep it from being assigned.
@@ -92,6 +126,18 @@ defmodule Firmowid.Invoicing.NeverInvoicedTest do
     for _ <- 1..3 do
       context |> transfer!(payee) |> Finances.skip_transaction_for_matching!(scope: context.scope)
     end
+  end
+
+  defp cost_invoice!(%{scope: scope}, seller) do
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: seller,
+      invoice_identifier: "FV/#{System.unique_integer([:positive])}",
+      sale_date: ~D[2026-01-10],
+      issue_date: ~D[2026-01-10],
+      due_date: ~D[2026-01-24],
+      amount: Money.new!("PLN", "-500.00"),
+      organization_id: scope.tenant
+    })
   end
 
   defp status(%{scope: scope}, transfers) do

@@ -6,7 +6,8 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     * `"matching"` (cron) — enqueues one `"match_organization"` job per organization,
     * `"match_organization"` — matches all pending cost and sales invoices of one
-      organization and skips the transfers to payees that never send an invoice.
+      organization, skips the transfers to payees that never send an invoice and returns those of
+      a payee that has a document after all.
 
   Matching after a new cost invoice or a bank sync runs in the listeners of
   `Firmowid.Invoicing.Signals.cost_invoice_created` and

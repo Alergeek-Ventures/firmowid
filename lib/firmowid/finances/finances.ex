@@ -591,6 +591,7 @@ defmodule Firmowid.Finances do
 
       define :skip_transaction_for_matching, action: :skip_for_matching
       define :auto_skip_transaction, action: :auto_skip
+      define :auto_restore_transaction, action: :auto_restore
       define :restore_transaction_for_matching, action: :restore_for_matching
       define :list_monthly_salaries, action: :monthly_salaries, args: [:month]
       define :connect_transaction_salary, action: :connect_salary

@@ -4,9 +4,10 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
   to payees people keep skipping, such as a parking meter, which Firmowid then skips on its own.
 
   A payee is known by its name. Firmowid learns it once people skipped several of its transfers,
-  none was ever matched with anything and no document in Firmowid bears its name. Nothing is stored
-  about the payee: a person who restores a transfer Firmowid skipped (`auto_skipped`) ends it, and
-  so does the first document or match.
+  none was ever matched with anything and no document in Firmowid bears a similar name. Nothing is
+  stored about the payee: a person who restores a transfer Firmowid skipped (`auto_skipped`) ends it,
+  and so does the first match or document. A document also returns to pending what Firmowid had
+  skipped.
   """
 
   alias Ash.Error.Changes.StaleRecord
@@ -39,14 +40,28 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
   # rule first runs or a bank is connected. A large number takes everything that waits.
   @days_back 60
 
+  # A bank often names a payee otherwise than its invoice does: this many characters of the two names
+  # in a row make them one.
+  @shared_characters 10
+
   @doc """
   Skips the pending transfers to every payee Firmowid learned, booked in the last #{@days_back} days
-  but not in the last #{@invoice_wait_days}.
+  but not in the last #{@invoice_wait_days}. First returns to pending those it skipped earlier to a
+  payee that has a document now, however old.
   """
   @spec skip(Scope.t()) :: :ok
   def skip(scope) do
     query = Ash.Query.filter(Transaction, not is_nil(creditor_name))
-    _learned = query |> often_skipped(scope) |> skip_learned(scope)
+    payees = often_skipped(query, scope)
+    skipped = auto_skipped(query, scope)
+
+    # The documents are read only when a transfer may depend on them.
+    if payees != [] or skipped != [] do
+      documented = documented(scope)
+      restore_documented(skipped, documented, scope)
+      skip_learned(payees, documented, scope)
+    end
+
     :ok
   end
 
@@ -60,11 +75,12 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
   def answered?(transaction, scope) do
     payee = payee(transaction)
 
-    Transaction
-    |> Ash.Query.filter(string_downcase(creditor_name) == ^payee)
-    |> often_skipped(scope)
-    |> skip_learned(scope)
-    |> Enum.any?()
+    payees =
+      Transaction
+      |> Ash.Query.filter(string_downcase(creditor_name) == ^payee)
+      |> often_skipped(scope)
+
+    payees != [] and Enum.any?(skip_learned(payees, documented(scope), scope))
   end
 
   @doc "Leaves out taxes, transfers between own accounts and payouts to the team."
@@ -122,9 +138,31 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
         do: payee
   end
 
-  defp skip_learned([], _scope), do: []
+  # Those Firmowid skipped that still are.
+  defp auto_skipped(query, scope) do
+    Finances.list_transactions!(%{reconciliation: :skipped},
+      scope: scope,
+      query: Ash.Query.filter(query, auto_skipped)
+    )
+  end
 
-  defp skip_learned(payees, scope) do
+  # A document that appeared after Firmowid skipped tells that it guessed wrong.
+  defp restore_documented(skipped, documented, scope) do
+    for {payee, transfers} <- Enum.group_by(skipped, &payee/1),
+        documented?(payee, documented),
+        transfer <- transfers do
+      transfer |> Finances.auto_restore_transaction(scope: scope) |> allow_settled()
+    end
+  end
+
+  # Somebody may have settled the transfer meanwhile.
+  defp allow_settled({:ok, _transfer}), do: :ok
+  defp allow_settled({:error, %Invalid{errors: [%StaleRecord{}]}}), do: :ok
+  defp allow_settled({:error, error}), do: raise(error)
+
+  defp skip_learned([], _documented, _scope), do: []
+
+  defp skip_learned(payees, documented, scope) do
     transfers = transfers(payees, scope)
     invoiceable = transfers |> reject_uninvoiced(scope) |> Enum.group_by(&payee/1)
 
@@ -133,8 +171,6 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
           matched?(transfer) or restored?(transfer),
           into: MapSet.new(),
           do: payee(transfer)
-
-    documented = documented(scope)
 
     learned =
       Map.reject(invoiceable, fn {payee, transfers} ->
@@ -191,12 +227,7 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
     offered_ids = MapSet.new(offered, fn {_invoice, transaction, _score} -> transaction.id end)
 
     for transfer <- pending, not MapSet.member?(offered_ids, transfer.id) do
-      case Finances.auto_skip_transaction(transfer, scope: scope) do
-        {:ok, _skipped} -> :ok
-        # Somebody settled it meanwhile.
-        {:error, %Invalid{errors: [%StaleRecord{}]}} -> :ok
-        {:error, error} -> raise error
-      end
+      transfer |> Finances.auto_skip_transaction(scope: scope) |> allow_settled()
     end
   end
 
@@ -217,18 +248,32 @@ defmodule Firmowid.Invoicing.NeverInvoiced do
       Enum.flat_map(cost_invoices, &[&1.seller, &1.seller_display_name]) ++
         Enum.map(expected, & &1.counterparty_name)
 
-    for name <- names,
-        key = key(name),
-        key != "",
-        uniq: true,
-        do: key
+    keys =
+      for name <- names,
+          key = key(name),
+          key != "",
+          uniq: true,
+          do: key
+
+    %{keys: keys, pieces: keys |> Enum.flat_map(&pieces/1) |> MapSet.new()}
   end
 
   # A bank writes "ACME SP Z O O WARSZAWA" for the seller "Acme". Taking two payees for one only
-  # means that Firmowid keeps asking.
-  defp documented?(payee, documented) do
+  # means that Firmowid keeps asking, or asks again about transfers it had skipped.
+  defp documented?(payee, %{keys: keys, pieces: pieces}) do
     key = key(payee)
-    Enum.any?(documented, &(String.contains?(key, &1) or String.contains?(&1, key)))
+
+    Enum.any?(keys, &(String.contains?(key, &1) or String.contains?(&1, key))) or
+      Enum.any?(pieces(key), &MapSet.member?(pieces, &1))
+  end
+
+  # Every run of @shared_characters characters of the name, spaces aside; a shorter name has none.
+  defp pieces(key) do
+    key
+    |> String.replace(" ", "")
+    |> String.graphemes()
+    |> Enum.chunk_every(@shared_characters, 1, :discard)
+    |> Enum.map(&Enum.join/1)
   end
 
   # Without legal forms, wherever they stand, and without Polish letters, which banks drop.

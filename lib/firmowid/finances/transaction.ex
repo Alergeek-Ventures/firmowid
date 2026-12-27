@@ -295,7 +295,8 @@ defmodule Firmowid.Finances.Transaction do
       default false
 
       description "Whether Firmowid skipped this transfer on its own, as people skipped earlier ones to its payee. " <>
-                    "It stays true when a person restores the transfer, which tells Firmowid to ask about the payee again."
+                    "It stays true when a person restores the transfer, which tells Firmowid to ask about the payee again. " <>
+                    "It turns false when Firmowid returns the transfer itself, as a document with a similar name appeared."
     end
 
     attribute :internal_note, :string, constraints: [max_length: 10_000]

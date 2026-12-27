@@ -40,6 +40,16 @@ defmodule Firmowid.Finances.Transaction.Skipping do
       change RecalculateForecasts
     end
 
+    update :auto_restore do
+      description "Take back Firmowid's own skip; a transfer somebody settled meanwhile stays as it is."
+      accept []
+      require_atomic? false
+      change set_attribute(:skip_invoicing, false)
+      change set_attribute(:auto_skipped, false)
+      change filter(expr(reconciliation_status == :skipped and auto_skipped))
+      change RecalculateForecasts
+    end
+
     update :restore_for_matching do
       description "Return a skipped transaction to pending matching; a pending one stays unchanged."
       accept []

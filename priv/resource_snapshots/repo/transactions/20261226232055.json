@@ -134,6 +134,18 @@
     },
     {
       "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "revolut_transaction_code",
+      "type": "text"
+    },
+    {
+      "allow_nil?": true,
       "default": "false",
       "generated?": false,
       "precision": null,
@@ -397,7 +409,7 @@
     }
   ],
   "has_create_action": true,
-  "hash": "335E1B9BEB6385FDF71BB35ADFB5F07B73C21A7D9AFFC6962230F2BF488081DF",
+  "hash": "D8CBA9B2285C43FB71E4171B9B8399AC977CAC057A06DF74594E9486EBF42181",
   "identities": [
     {
       "all_tenants?": false,
