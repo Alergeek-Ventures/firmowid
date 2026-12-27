@@ -227,11 +227,13 @@ defmodule Firmowid.Finances.BankAccount do
     end
 
     # invoice_matcher, cost_invoice_processor, billing_snapshotter,
-    # analysis_classifier, tax_forecaster, guidance_mailer and support_request: read-only access
+    # analysis_classifier, tax_forecaster, guidance_mailer and support_request: read-only access.
+    # sales_invoice_processor prints the default account of the currency on an invoice.
     bypass {SystemActorRole,
             roles: [
               :invoice_matcher,
               :cost_invoice_processor,
+              :sales_invoice_processor,
               :billing_snapshotter,
               :analysis_classifier,
               :tax_forecaster,

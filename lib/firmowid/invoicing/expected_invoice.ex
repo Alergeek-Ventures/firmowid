@@ -138,7 +138,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
 
     create :create_occurrence do
       description "Add an occurrence of a recurring invoice, with the cycle's data."
-      accept [:recurring_invoice_id, :period, :sales_invoice_id]
+      accept [:recurring_invoice_id, :period, :sales_invoice_id, :issued_automatically]
       validate present([:recurring_invoice_id, :period])
       change __MODULE__.Changes.FollowCycle
     end
@@ -295,9 +295,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
     end
 
     attribute :issued_automatically, :boolean do
-      allow_nil? false
-      default false
-      description "Whether Firmowid issued its invoice by itself."
+      description "Whether Firmowid or a person made its invoice; null when it never had one. Stays when the draft is deleted."
     end
 
     attribute :edited_at, :utc_datetime do

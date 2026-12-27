@@ -9809,6 +9809,11 @@ msgstr ""
 msgid "Firmowid will adapt to your industry. You can change it later in the company settings."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid will also try to issue it by itself early on %{date}."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid will issue a numbered invoice and send it to KSeF. This cannot be undone. If an earlier attempt failed and its cause is still there, no invoice will be issued. A Polish company receives the invoice from KSeF; any other buyer gets it by email once KSeF accepts it, if Stripe has their address. If the payment was refunded, a correction may follow, also sent to KSeF."

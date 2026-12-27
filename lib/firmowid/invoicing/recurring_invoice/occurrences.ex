@@ -19,6 +19,9 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
 
   @months_ahead 3
 
+  # How long after its day an occurrence may still be issued without a person.
+  @catch_up_days 3
+
   @typedoc """
   What a change of the cycle does to an occurrence: `:follow` takes the new data, `:add` and
   `:remove` it, `:edited` and `:earlier` (planned before the change applies) leave it as it is.
@@ -83,7 +86,12 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
   @spec add_first(RecurringInvoice.t(), Ash.UUID.t(), keyword()) :: :ok
   def add_first(cycle, sales_invoice_id, opts) do
     period = Date.beginning_of_month(cycle.issue_date)
-    create(cycle, %{period: period, sales_invoice_id: sales_invoice_id}, opts)
+
+    create(
+      cycle,
+      %{period: period, sales_invoice_id: sales_invoice_id, issued_automatically: false},
+      opts
+    )
   end
 
   @doc "Adds the occurrences that came into view and leaves the others as they are."
@@ -115,57 +123,89 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
   end
 
   @doc """
-  Issues the occurrences whose day has come, when the cycle is automatic. One that cannot be issued
-  keeps the reason and waits for a person; it is tried again only once its data changes.
+  The night Firmowid will issue an open occurrence by itself, or nil when a person has to.
+
+  An occurrence that failed is tried again each night, but only for a few days: an old one, as after a
+  break in the plan, is no longer issued without a person. Neither is one whose draft was deleted.
   """
-  @spec issue_due(RecurringInvoice.t(), keyword()) :: :ok
-  def issue_due(%{automatic_from: %Date{} = from, paused_on: nil} = cycle, opts) do
-    if includes_recurring?(cycle, opts) do
-      due = [
-        recurring_invoice_id: cycle.id,
-        issue_date: [greater_than_or_equal: from],
-        issue_failure: [is_nil: true]
-      ]
+  @spec automatic_on(ExpectedInvoice.t(), RecurringInvoice.t() | nil, atom()) :: Date.t() | nil
+  def automatic_on(
+        %{issued_automatically: nil, issue_date: date},
+        %{automatic_from: %Date{} = from, paused_on: nil},
+        billing_plan
+      ) do
+    night = Enum.max([date, Date.add(LocalDate.today(), 1)], Date)
 
-      for occurrence <-
-            Invoicing.list_expected_invoices!(
-              %{open: true, date_to: LocalDate.today()},
-              Keyword.merge(opts, page: false, query: [filter: due])
-            ),
-          do: issue(occurrence, opts)
-    end
-
-    :ok
+    if PlanCatalog.includes?(billing_plan, :expected_invoices) and
+         not Date.before?(date, from) and Date.diff(night, date) <= @catch_up_days,
+       do: night
   end
 
-  def issue_due(_by_hand, _opts), do: :ok
+  def automatic_on(_occurrence, _by_hand, _billing_plan), do: nil
 
-  # Only a refusal of the invoice's data is the person's to settle; anything else fails the job,
-  # which runs again and passes over what was issued.
+  @doc """
+  Issues the occurrences whose day has come, when the cycle is automatic. One that is refused keeps
+  the reason. Returns the unexpected errors, so one invoice does not hold back the others.
+  """
+  @spec issue_due(RecurringInvoice.t(), keyword()) :: [Exception.t()]
+  def issue_due(%{automatic_from: %Date{} = from, paused_on: nil} = cycle, opts) do
+    if includes_recurring?(cycle, opts) do
+      today = LocalDate.today()
+
+      due = [
+        recurring_invoice_id: cycle.id,
+        issue_date: [
+          greater_than_or_equal: Enum.max([from, Date.add(today, -@catch_up_days)], Date)
+        ],
+        issued_automatically: [is_nil: true]
+      ]
+
+      %{open: true, date_to: today}
+      |> Invoicing.list_expected_invoices!(Keyword.merge(opts, page: false, query: [filter: due]))
+      |> Enum.flat_map(&issue(&1, opts))
+    else
+      []
+    end
+  end
+
+  def issue_due(_by_hand, _opts), do: []
+
   defp issue(occurrence, opts) do
     seen = %{seen_updated_at: occurrence.updated_at}
 
-    case Invoicing.issue_expected_invoice(occurrence.id, seen, opts) do
-      {:ok, _invoice} -> :ok
-      {:error, %Invalid{} = error} -> record_failure(occurrence, error, opts)
-      {:error, error} -> raise error
+    # Read again, as somebody can pause the cycle or take over issuing while the job runs.
+    with true <- automatic_now?(occurrence, opts),
+         {:error, error} <- Invoicing.issue_expected_invoice(occurrence.id, seen, opts) do
+      refused(occurrence, error, opts)
+    else
+      _issued_or_by_hand -> []
     end
   end
 
-  # Refused because somebody issued, skipped or changed it just now, it has nothing to settle.
-  defp record_failure(occurrence, error, opts) do
+  defp automatic_now?(occurrence, opts) do
+    query = [filter: [id: occurrence.recurring_invoice_id]]
+
+    match?(
+      [%{automatic_from: %Date{}, paused_on: nil}],
+      Invoicing.list_recurring_invoices!(Keyword.put(opts, :query, query))
+    )
+  end
+
+  # Only a refusal of the invoice's data is the person's to settle, and not when somebody issued,
+  # skipped, changed or paused it just now.
+  defp refused(occurrence, %Invalid{} = error, opts) do
     current = Invoicing.get_expected_invoice!(occurrence.id, opts)
+    failure = IssueFailure.dump(error)
 
-    if open?(current) and DateTime.compare(current.updated_at, occurrence.updated_at) == :eq do
-      Invoicing.record_expected_invoice_failure!(
-        current,
-        %{issue_failure: IssueFailure.dump(error)},
-        opts
-      )
+    if open?(current) and current.issue_failure != failure and automatic_now?(occurrence, opts) and
+         DateTime.compare(current.updated_at, occurrence.updated_at) == :eq do
+      Invoicing.record_expected_invoice_failure!(current, %{issue_failure: failure}, opts)
     end
 
-    :ok
+    []
   end
+
+  defp refused(_occurrence, error, _opts), do: [error]
 
   @doc "Skips what was planned while the cycle was paused, as nothing is issued retroactively."
   @spec skip_missed(RecurringInvoice.t(), Date.t(), keyword()) :: :ok

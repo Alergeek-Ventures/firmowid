@@ -21,11 +21,12 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.IssueFailure do
       else: messages
   end
 
-  defp dump_vars(vars) do
-    for {key, value} <- vars, into: %{} do
-      {to_string(key), if(is_integer(value) or is_binary(value), do: value, else: inspect(value))}
-    end
-  end
+  defp dump_vars(vars), do: Map.new(vars, fn {key, value} -> {to_string(key), dump_value(value)} end)
+
+  defp dump_value(value) when is_integer(value) or is_binary(value), do: value
+  defp dump_value(%module{} = value) when module in [Decimal, Date], do: to_string(value)
+  defp dump_value(value) when is_atom(value), do: to_string(value)
+  defp dump_value(value), do: inspect(value)
 
   @doc "The saved messages, as Gettext takes them."
   @spec load([map()] | nil) :: [message()]

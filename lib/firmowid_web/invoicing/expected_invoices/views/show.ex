@@ -193,11 +193,11 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
                   )}
                 </.alert>
                 <InvoicePage.panel_text>
-                  {if(issued_by_itself?(@expected),
+                  {if(automatic_on = automatic_on(@expected, @current_org),
                     do:
                       gettext(
                         "Firmowid will issue this invoice on %{date} and send it to KSeF. Until then you can change or skip it.",
-                        date: Recurrence.full_date(@expected.issue_date)
+                        date: Recurrence.full_date(automatic_on)
                       ),
                     else:
                       gettext(
@@ -447,10 +447,8 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
 
   defp price(item, currency), do: currency |> Money.new(item.unit_price) |> Money.to_string!()
 
-  defp issued_by_itself?(%{recurring_invoice: %{automatic_from: %Date{} = from}, issue_failure: nil, issue_date: date}),
-    do: Date.after?(date, LocalDate.today()) and not Date.before?(date, from)
-
-  defp issued_by_itself?(_by_hand), do: false
+  defp automatic_on(expected, organization),
+    do: Occurrences.automatic_on(expected, expected.recurring_invoice, organization.billing_plan)
 
   defp issued?(%{sales_invoice: %{invoice_number: number}}), do: not is_nil(number)
   defp issued?(_expected), do: false

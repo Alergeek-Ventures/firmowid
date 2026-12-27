@@ -11,8 +11,10 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
   import FirmowidWeb.Inbox.Utilities.Queue.Format, only: [money: 1, short_legal_forms: 1]
   import FirmowidWeb.Invoicing.FormHelpers, only: [messages_text: 1]
 
+  alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice.IssueFailure
+  alias Firmowid.Invoicing.RecurringInvoice.Occurrences
   alias Firmowid.Ksef
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
@@ -28,24 +30,43 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
       load: [:buyer_display_name_label, :recurring_invoice],
       page: false
     )
-    |> Enum.reject(&issued_by_itself?(&1, today))
+    |> with_automatic_nights(scope)
+    # Its day has not come yet, so there is nothing for a person to do.
+    |> Enum.reject(fn {expected, night} ->
+      night && is_nil(expected.issue_failure) && Date.after?(expected.issue_date, today)
+    end)
     |> case do
       [] ->
         []
 
-      expected ->
-        numbers = if Ksef.connected?(scope), do: next_numbers(expected, scope, today), else: %{}
-        Enum.map(expected, &item(&1, today, numbers[&1.buyer_type]))
+      planned ->
+        numbers =
+          if Ksef.connected?(scope),
+            do: planned |> Enum.map(&elem(&1, 0)) |> next_numbers(scope, today),
+            else: %{}
+
+        for {expected, night} <- planned,
+            do: expected |> item(today, numbers[expected.buyer_type]) |> add_night(night)
     end
   end
 
-  # Its day has not come yet, so there is nothing for a person to do.
-  defp issued_by_itself?(%{recurring_invoice: %{automatic_from: %Date{} = from}} = expected, today),
-    do:
-      is_nil(expected.issue_failure) and Date.after?(expected.issue_date, today) and
-        not Date.before?(expected.issue_date, from)
+  defp with_automatic_nights([], _scope), do: []
 
-  defp issued_by_itself?(_expected, _today), do: false
+  defp with_automatic_nights(expected, scope) do
+    plan = Core.get_organization!(scope.tenant, scope: scope).billing_plan
+    Enum.map(expected, &{&1, Occurrences.automatic_on(&1, &1.recurring_invoice, plan)})
+  end
+
+  defp add_night(item, nil), do: item
+
+  defp add_night(item, night) do
+    automatic =
+      gettext("Firmowid will also try to issue it by itself early on %{date}.",
+        date: Calendar.strftime(night, "%d.%m.%Y")
+      )
+
+    Map.update!(item, :note, &"#{&1} #{automatic}")
+  end
 
   # Nobody was there when it went to KSeF, so the inbox says it did.
   defp issued_items(scope, today) do
@@ -102,7 +123,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
 
     by_hand
     |> Map.merge(%{
-      id: "expected-invoice-failure-#{expected.id}",
+      # Another reason is a new problem, also when the previous one was hidden.
+      id: "expected-invoice-failure-#{expected.id}-#{:erlang.phash2(expected.issue_failure)}",
       section: :fix,
       title: gettext("The invoice could not be issued"),
       facts: [reason | by_hand.facts],
