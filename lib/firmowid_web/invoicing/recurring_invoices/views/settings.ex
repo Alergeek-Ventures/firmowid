@@ -331,7 +331,9 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
     open =
       Enum.filter(
         occurrences,
-        &(Occurrences.open?(&1) and not Date.before?(&1.issue_date, today))
+        &(Occurrences.open?(&1) and
+            (not Date.before?(&1.issue_date, today) or
+               overdue_before_pause?(&1, socket.assigns.cycle)))
       )
 
     assign(socket,
@@ -341,6 +343,11 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
       start_options: start_options(socket.assigns.cycle, open, today)
     )
   end
+
+  # Resuming brings these back too, see `Occurrences.skip_missed/3`.
+  defp overdue_before_pause?(_occurrence, %{paused_on: nil}), do: false
+
+  defp overdue_before_pause?(occurrence, cycle), do: Date.before?(occurrence.issue_date, cycle.paused_on)
 
   # The days a change may apply from. One moved by hand past the horizon would leave the months before
   # it without an invoice. The start of the last change stays, also when no forecast falls on it now.
