@@ -460,10 +460,17 @@ defmodule Firmowid.Sentry do
   # for example the SQLSTATE of a Postgrex error.
   defp put_exception_kind(tags, nil), do: tags
 
-  defp put_exception_kind(tags, exception), do: Map.put_new(tags, :error_kind, ErrorKind.classify(exception))
+  defp put_exception_kind(tags, exception),
+    do: tags |> Map.put_new(:error_kind, ErrorKind.classify(exception)) |> cut_error_kind()
+
+  # Sentry discards a tag over 200 characters, and a kind that names several fields can be longer.
+  defp cut_error_kind(%{error_kind: kind} = tags) when is_binary(kind),
+    do: %{tags | error_kind: String.slice(kind, 0, 200)}
+
+  defp cut_error_kind(tags), do: tags
 
   defp scrub_tags(nil), do: nil
-  defp scrub_tags(tags) when is_map(tags), do: scalar_map(tags, @tag_keys)
+  defp scrub_tags(tags) when is_map(tags), do: tags |> scalar_map(@tag_keys) |> cut_error_kind()
   defp scrub_tags(_tags), do: %{}
 
   defp scrub_extra(extra) when is_map(extra) do

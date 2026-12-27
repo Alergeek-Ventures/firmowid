@@ -54,4 +54,15 @@ defmodule Firmowid.SentryTest do
     refute report =~ @address
     refute report =~ "secret"
   end
+
+  # Sentry discards a longer tag, and with it the reason.
+  test "an error kind given by the caller is cut to the length Sentry keeps" do
+    event =
+      SentrySDK.Event.create_event(
+        exception: RuntimeError.exception("secret"),
+        tags: %{error_kind: String.duplicate("k", 300)}
+      )
+
+    assert Sentry.before_send(event).tags.error_kind == String.duplicate("k", 200)
+  end
 end

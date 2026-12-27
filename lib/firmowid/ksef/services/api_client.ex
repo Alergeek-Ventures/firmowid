@@ -563,8 +563,7 @@ defmodule Firmowid.Ksef.Services.ApiClient do
           100 -> :pending
           200 -> {:ok, body["package"]}
           210 -> {:error, :expired}
-          500 -> {:error, :retry}
-          _ -> {:error, body["status"]}
+          _ -> {:error, {:export_failed, status_code, body["status"]}}
         end
 
       response ->
