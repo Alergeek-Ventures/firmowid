@@ -29,7 +29,15 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
     Ash.transact(
       [SalesInvoice, ExpectedInvoice],
       fn ->
-        with {:ok, expected} <- ExpectedToInvoice.fetch(input.arguments.expected_invoice_id, opts),
+        # Nobody chooses the number here, so no other issuance may take it meanwhile. Before the
+        # forecast is locked, as the wizard does.
+        if action_opts[:issue?], do: :ok = Numbering.lock_issuance(context.tenant)
+
+        # Locked, so the invoice has what the forecast says once a change being saved is through.
+        locked = Keyword.put(opts, :query, lock: :for_update)
+
+        with {:ok, expected} <-
+               ExpectedToInvoice.fetch(input.arguments.expected_invoice_id, locked),
              {:ok, invoice} <- make.(expected, opts),
              {:ok, _linked} <-
                Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts),
@@ -51,9 +59,6 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
   defp draft(expected, opts), do: Invoicing.draft_sales_invoice(%{input: ExpectedToInvoice.draft_input(expected)}, opts)
 
   defp issue(expected, opts) do
-    # Nobody chooses the number here, so no other issuance may take it meanwhile.
-    :ok = Numbering.lock_issuance(expected.organization_id)
-
     [number | _] =
       Invoicing.get_next_numbers_for_series(LocalDate.today(), opts, buyer_type: expected.buyer_type)
 

@@ -21,12 +21,13 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
   alias Firmowid.Repo
   alias Firmowid.Timetracker.Project
 
+  # Cycles before their occurrences, the order in which a cycle locks them.
   @resources [
     SalesInvoice,
     CostInvoice,
     ProFormaInvoice,
-    ExpectedInvoice,
     RecurringInvoice,
+    ExpectedInvoice,
     SalesInvoiceThirdParty,
     WizardState,
     Project
@@ -54,8 +55,8 @@ defmodule Firmowid.Invoicing.Services.CounterpartyReferences do
     for table <- [
           "wizard_states",
           "pro_forma_invoices",
-          "expected_invoices",
-          "recurring_invoices"
+          "recurring_invoices",
+          "expected_invoices"
         ],
         do: replace_in_parties(table, organization_id, id, %{counterparty_id: kept_id})
 

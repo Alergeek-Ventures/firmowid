@@ -218,7 +218,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   policies do
     bypass [
       {SystemActorRole, roles: [:recurring_invoicer]},
-      action([:read, :list, :create_occurrence, :follow_cycle, :remove_occurrence])
+      action([:read, :list, :create_occurrence])
     ] do
       authorize_if always()
     end

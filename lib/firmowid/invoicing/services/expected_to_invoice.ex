@@ -10,11 +10,12 @@ defmodule Firmowid.Invoicing.Services.ExpectedToInvoice do
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.LocalDate
 
-  @doc "Reads an expected invoice that is still to be issued."
+  @doc "Reads an expected invoice that is still to be issued; `:query` in the options may lock it."
   @spec fetch(String.t(), keyword()) :: {:ok, ExpectedInvoice.t()} | {:error, term()}
   def fetch(id, opts) do
     with {:ok, expected} <- Invoicing.get_expected_invoice(id, opts),
-         {:ok, expected} <- Ash.load(expected, :recurring_invoice, opts) do
+         {:ok, expected} <-
+           Ash.load(expected, :recurring_invoice, Keyword.delete(opts, :query)) do
       case ExpectedInvoice.unissuable_message(expected) do
         nil -> {:ok, expected}
         message -> {:error, InvalidChanges.exception(message: message)}

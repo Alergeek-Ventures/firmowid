@@ -1,5 +1,5 @@
 defmodule Firmowid.Invoicing.RecurringInvoice.EditRaceTest do
-  @moduledoc "A person's edit saved while the cycle changes its occurrences is not overwritten."
+  @moduledoc "What a person does with an occurrence while its cycle changes it."
 
   # The race needs independent connections; sandboxed async tests can exhaust the pool.
   use Firmowid.DataCase, async: false
@@ -33,6 +33,26 @@ defmodule Firmowid.Invoicing.RecurringInvoice.EditRaceTest do
     edited = independently(fn -> Invoicing.get_expected_invoice!(occurrence.id, scope: scope) end)
     assert edited.payment_days == 7
     assert edited.edited_at
+  end
+
+  test "an invoice is made with what the forecast says after a change being saved" do
+    {scope, cycle, occurrence} = committed_cycle()
+
+    changing =
+      paused(["expected_invoices", "ORDER BY", "FOR UPDATE"], fn ->
+        Invoicing.update_recurring_invoice!(cycle, %{payment_days: 30}, scope: scope)
+      end)
+
+    drafting =
+      blocked(fn ->
+        Invoicing.create_invoice_draft_from_expected_invoice!(
+          %{expected_invoice_id: occurrence.id},
+          scope: scope
+        )
+      end)
+
+    assert {:ok, _changed} = resume(changing)
+    assert Task.await(drafting, 10_000).due_date == Date.add(LocalDate.today(), 30)
   end
 
   # Another connection sees only committed rows, so they are removed after the test.
