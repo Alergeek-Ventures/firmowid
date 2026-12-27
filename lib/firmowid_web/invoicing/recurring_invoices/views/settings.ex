@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
                     <s :if={row.before} class="text-grey-600">{Money.to_string!(row.before)}</s>
                     <span
                       :if={row.amount}
-                      class={if(row.before, do: "font-medium text-teal-700", else: "text-grey-900")}
+                      class={[if(row.before, do: "font-medium text-teal-700", else: "text-grey-900")]}
                     >
                       {Money.to_string!(row.amount)}
                     </span>

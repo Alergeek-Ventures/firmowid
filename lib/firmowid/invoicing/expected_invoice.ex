@@ -25,8 +25,6 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   use Ash.Resource,
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer],
-    notifiers: [Ash.Notifier.PubSub],
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     fragments: [Firmowid.Invoicing.PlannedInvoice]
 

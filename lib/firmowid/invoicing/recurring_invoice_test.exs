@@ -3,13 +3,16 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.InvoicingFixtures
 
   alias Ash.Error.Forbidden
+  alias Ash.Error.Invalid
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.RecurringInvoice.MonthInName
   alias Firmowid.Invoicing.RecurringInvoice.Occurrences
   alias Firmowid.Invoicing.RecurringInvoice.Schedule
+  alias Firmowid.Invoicing.WizardState
   alias Firmowid.Invoicing.Workers.RecurringInvoicesWorker
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -120,6 +123,109 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     assert Invoicing.list_recurring_invoices!(scope: other) == []
     assert {:error, %Forbidden{}} = start(other, Ash.UUIDv7.generate())
   end
+
+  test "issuing the wizard's invoice starts its cycle, once and with the month moving", %{
+    scope: scope
+  } do
+    today = LocalDate.today()
+    month = MonthInName.fill("Care, [miesiąc]", today)
+
+    wizard =
+      %{organization_id: scope.tenant, ksef_invoice_kind: :vat}
+      |> WizardState.create!(scope: scope)
+      |> WizardState.update_counterparty!(
+        buyer()
+        |> Map.take([:buyer_type, :buyer_full_name, :buyer_id, :buyer_address])
+        |> Map.put(:buyer_country, "PL"),
+        scope: scope
+      )
+      |> WizardState.update_items!(
+        %{currency: "PLN", items: [Map.put(line(month, "1000"), :index, 0)]},
+        scope: scope
+      )
+      |> WizardState.update_payment!(
+        %{
+          sale_date: today,
+          due_date: Date.add(today, 14),
+          payment_method: :transfer,
+          seller_account_number: "61109010140000071219812874",
+          repeat_rhythm: :quarterly,
+          repeat_day: 31
+        },
+        scope: scope
+      )
+
+    invoice = WizardState.issue!(wizard.id, %{draft: true}, scope: scope)
+
+    [cycle] = scope |> cycles() |> Enum.filter(&(&1.rhythm == :quarterly))
+    occurrences = Enum.filter(all(scope), &(&1.recurring_invoice_id == cycle.id))
+
+    assert [%{sales_invoice_id: id} | planned] = occurrences
+    assert id == invoice.id
+    assert cycle.payment_days == 14
+
+    for occurrence <- planned do
+      assert occurrence.issue_date == Date.end_of_month(occurrence.issue_date)
+
+      assert hd(occurrence.items).name ==
+               MonthInName.fill("Care, [miesiąc]", occurrence.issue_date)
+    end
+  end
+
+  test "a forecast is issued in one step, once, with the next number and dates counted from today",
+       %{scope: scope} do
+    [occurrence | _later] = open(scope)
+    today = LocalDate.today()
+
+    [number | _] =
+      Invoicing.get_next_numbers_for_series(today, [scope: scope], buyer_type: :company)
+
+    assert {:ok, invoice} = Invoicing.issue_expected_invoice(occurrence.id, scope: scope)
+
+    assert {invoice.invoice_number, invoice.issue_date, invoice.due_date} ==
+             {number, today, Date.add(today, 14)}
+
+    assert Money.equal?(invoice.amount, occurrence.amount)
+
+    assert {:error, %Invalid{}} =
+             Invoicing.issue_expected_invoice(occurrence.id, scope: scope)
+
+    refute occurrence.id in Enum.map(open(scope), & &1.id)
+
+    reader = scope.tenant |> user_in_org_fixture(%{role: :invoicing}) |> Scope.new!(scope.tenant)
+    [next | _] = open(scope)
+
+    assert {:error, %Forbidden{}} =
+             Invoicing.issue_expected_invoice(next.id, scope: reader)
+  end
+
+  test "a person skips an occurrence, as a deleted one would come back", %{scope: scope} do
+    [occurrence | _] = open(scope)
+
+    assert {:error, %Invalid{}} =
+             Invoicing.destroy_expected_invoice(occurrence, scope: scope)
+
+    Invoicing.skip_expected_invoice!(occurrence, scope: scope)
+    :ok = RecurringInvoicesWorker.perform(%Oban.Job{args: %{"organization_id" => scope.tenant}})
+    refute occurrence.period in Enum.map(open(scope), & &1.period)
+  end
+
+  test "moving the day of issue into the past keeps this month's invoice to be issued", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    [occurrence | _] = open(scope)
+
+    assert {:follow, period, _occurrence} =
+             %{cycle | issue_day: 1}
+             |> Occurrences.plan(all(scope), nil)
+             |> Enum.find(&(elem(&1, 1) == occurrence.period))
+
+    assert period == occurrence.period
+  end
+
+  defp all(scope), do: Invoicing.list_expected_invoices!(%{}, scope: scope, page: false)
+  defp cycles(scope), do: Invoicing.list_recurring_invoices!(scope: scope)
 
   defp company!(plan) do
     admin = admin_fixture(%{plan: plan})

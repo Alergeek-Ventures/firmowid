@@ -23,6 +23,8 @@ sources:
   - lib/firmowid_web/invoicing/pro_formas/views/show.ex
   - lib/firmowid/invoicing/expected_invoice.ex
   - lib/firmowid_web/invoicing/expected_invoices/views/show.ex
+  - lib/firmowid/invoicing/recurring_invoice.ex
+  - lib/firmowid_web/invoicing/recurring_invoices/views/settings.ex
   - lib/firmowid/ai_tools.ex
   - lib/firmowid/assistant/invoice_card.ex
 ---
@@ -43,6 +45,7 @@ sources:
 - **Anulowana** znaczy, że korekta sprowadziła kwotę faktury do zera; osobnego anulowania w KSeF nie ma.
 - **Pro forma** to prośba o zapłatę, nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Wystawionej nie da się zmienić.
 - **Prognoza** to faktura, którą firma dopiero wystawi w planowanym dniu. Nie ma numeru, nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Pominięta znika z listy, ale znajdzie ją wyszukiwarka.
+- **Cykl** (faktura cykliczna) to faktura powtarzana co miesiąc, kwartał albo rok. Jej kolejne wystąpienia to zwykłe prognozy, widoczne około trzech miesięcy naprzód: na liście mają status „Cykliczna”, a zmienione ręcznie „Zmieniona”. Pojedyncza prognoza ma status „Prognoza”. W dniu wystawienia status zastępuje przycisk „Wystaw”.
 - **Zapłacono** znaczy, że faktura ma połączoną transakcję bankową albo była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
 - **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką.
 - Statusu „częściowo opłacona” nie ma.
@@ -114,6 +117,8 @@ sources:
 - Prognozy faktur: `list_expected_invoices` z `open` ustawionym na prawdę podaje te do wystawienia. Kwot prognoz nigdy nie dodawaj do sprzedaży.
 - Zmiana jednej prognozy: `update_expected_invoice` nie rusza pozostałych. Gdy zmienia się nabywca, podaj komplet jego danych, bo dane poprzedniego znikają.
 - Faktura, której firma nie wystawi: `skip_expected_invoice`. Prognozę dodaną przez pomyłkę usuwa `delete_expected_invoice`, czego nie da się cofnąć.
+- Faktury cykliczne ustawia się w aplikacji, narzędzia do nich nie ma. Nowy cykl: w kroku „Termin i forma płatności” kreatora, w części „Powtarzanie”. Zmiana wszystkich kolejnych faktur, wstrzymanie i zakończenie: „Ustawienia cyklu” na stronie prognozy. Jedno wystąpienie, z `recurring_invoice_id`, zmieniasz jak inną prognozę: `update_expected_invoice` rusza tylko je i od tej pory cykl go nie zmienia. Nie usuwaj go, tylko pomiń.
+- Prośba o stałą fakturę co miesiąc: powiedz o cyklu w kreatorze. Nie dodawaj zamiast niego serii pojedynczych prognoz, chyba że użytkownik chce osobnych faktur, na przykład etapów umowy.
 - Prośba o fakturę z prognozy: użyj narzędzia bezpośredniego `create_invoice_draft_from_expected_invoice`. Zapisany szkic wystawia `preview_sales_invoice`. Termin płatności liczy się od dnia wystawienia.
 - Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli przyjęta przez KSeF numerowana faktura VAT bez udziałów zbiorczych i jeszcze nieanulowana.
 - Asystent przygotowuje korektę zerującą z przyczyną do 256 znaków zamiast narzędzia anulowania, a wystawienie czeka na zatwierdzenie użytkownika na karcie.
@@ -150,7 +155,9 @@ sources:
 - Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
 - Edycja: szkic edytujesz z „Edytuj fakturę”, a wystawioną fakturę zmieniasz wyłącznie korektą.
 - Pro forma: asystent ją wystawi i zapisze z niej szkic faktury, a pobranie PDF, wysłanie e-mailem i usunięcie są na jej stronie (/pro-forma/<id>). Z jednej pro formy powstaje jedna faktura.
-- Prognoza faktury: wpisuje ją asystent, a na jej stronie (/prognozy-faktur/<id>) przycisk „Wystaw fakturę” otwiera wypełniony kreator na podglądzie. W „Więcej akcji” są „Pomiń” i „Usuń”. Z jednej prognozy powstaje jedna faktura.
+- Prognoza faktury: wpisuje ją asystent, a na jej stronie (/prognozy-faktur/<id>) przycisk „Wystaw fakturę” otwiera wypełniony kreator na podglądzie. „Edytuj” zmienia tylko tę prognozę. W „Więcej akcji” są „Pomiń” i, poza cyklem, „Usuń”. Z jednej prognozy powstaje jedna faktura.
+- W dniu wystawienia i tydzień przed nim prognoza jest w Skrzynce jako „Faktura do wystawienia”. „Wystaw” wystawia ją jednym kliknięciem z dzisiejszą datą i kolejnym numerem i wysyła do KSeF. Bez połączenia z KSeF przycisk prowadzi na stronę prognozy. Sam Firmowid niczego nie wystawia.
+- „Ustawienia cyklu” (/faktury-cykliczne/<id>) pokazują obok formularza „Co się zmieni”. „Wstrzymaj cykl” chowa prognozy, a „Wznów cykl” je przywraca; faktur za czas przerwy nikt nie wystawi wstecz. „Przywróć z cyklu” na stronie zmienionej prognozy cofa ręczne zmiany.
 - Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.

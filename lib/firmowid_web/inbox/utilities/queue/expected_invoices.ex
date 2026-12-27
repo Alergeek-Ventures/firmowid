@@ -27,12 +27,23 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
         []
 
       expected ->
-        connected? = Ksef.connected?(scope)
-        Enum.map(expected, &item(&1, today, connected?))
+        numbers = if Ksef.connected?(scope), do: next_numbers(expected, scope, today), else: %{}
+        Enum.map(expected, &item(&1, today, numbers[&1.buyer_type]))
     end
   end
 
-  defp item(expected, today, connected?) do
+  # The numbers issuing gives (`Firmowid.Invoicing.Actions.InvoiceFromExpected`), by kind of buyer.
+  # Each item names the next one, so after one is issued the others follow.
+  defp next_numbers(expected, scope, today) do
+    for buyer_type <- expected |> Enum.map(& &1.buyer_type) |> Enum.uniq(), into: %{} do
+      [number | _] =
+        Invoicing.get_next_numbers_for_series(today, [scope: scope], buyer_type: buyer_type)
+
+      {buyer_type, number}
+    end
+  end
+
+  defp item(expected, today, number) do
     page = InvoicingNavigation.expected_invoice_show_path(expected)
 
     Map.merge(
@@ -59,14 +70,14 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
             value: ngettext("%{count} day", "%{count} days", expected.payment_days)
           }
         ],
-        note: note(expected, today, connected?),
+        note: note(expected, today, number),
         page: %{label: gettext("Open the forecast"), href: page}
       },
-      steps(expected, page, connected?)
+      steps(expected, page, number)
     )
   end
 
-  defp steps(expected, _page, true) do
+  defp steps(expected, _page, number) when is_binary(number) do
     %{
       decisions: [
         %{
@@ -85,14 +96,14 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
     }
   end
 
-  defp steps(_expected, page, false), do: %{action: pgettext("expected invoice", "Issue"), href: page}
+  defp steps(_expected, page, nil), do: %{action: pgettext("expected invoice", "Issue"), href: page}
 
-  defp note(_expected, _today, false), do: gettext("KSeF is not connected, so check the invoice before you issue it.")
+  defp note(_expected, _today, nil), do: gettext("KSeF is not connected, so check the invoice before you issue it.")
 
-  defp note(expected, today, true) do
+  defp note(expected, today, number) do
     gettext(
-      "The invoice gets today's issue date, %{date}, the payment date %{due_date} and goes to KSeF.",
-      date: Calendar.strftime(today, "%d.%m.%Y"),
+      "The invoice gets the number %{number}, today's date and the payment date %{due_date}, and goes to KSeF.",
+      number: number,
       due_date: Calendar.strftime(Date.add(today, expected.payment_days), "%d.%m.%Y")
     )
   end
