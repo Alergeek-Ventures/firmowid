@@ -8,6 +8,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.CostInvoiceTransfers
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SkippedKsefCostInvoice
@@ -187,29 +188,37 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert [_invoice] = cost_invoices_by_ksef_number([ksef_number], scope)
   end
 
-  # A settlement invoice (ROZ) shows the amount left after advance invoices; it is
-  # negative when the advances exceed the total, so the seller owes a refund.
-  test "imports a settlement invoice whose advances exceed its total as a refund", %{
+  # The amount is what the document leaves to pay: P_15 of a settlement invoice (ROZ) is negative
+  # when the advances exceed it, and any invoice may deduct an earlier overpayment (Rozliczenie).
+  test "imports an invoice the seller owes a refund for, and never asks to pay it", %{
     organization_id: organization_id,
     scope: scope
   } do
-    ksef_number = "KSEF-ROZ-#{System.unique_integer([:positive])}"
+    suffix = System.unique_integer([:positive])
     encryption_data = Encryption.generate_encryption_data()
+
+    # Issued today: an older one would be settled as history, never asked to be paid.
+    issue_date = Date.to_iso8601(Date.utc_today())
+
+    documents = [
+      {"ROZ", [kind: "ROZ", total_amount: "-2027.08"], "2027.08"},
+      {"VAT", [total_amount: "-40.00"], "40.00"},
+      {"VAT-OVERPAID", [total_amount: "100.00", deduction: "130.00"], "30.00"},
+      {"UPR-OVERPAID", [kind: "UPR", total_amount: "100.00", deduction: "130.00"], "30.00"},
+      {"ZAL-OVERPAID", [kind: "ZAL", total_amount: "100.00", deduction: "130.00"], "30.00"},
+      {"VAT-COVERED", [total_amount: "100.00", deduction: "100.00"], "0.00"},
+      {"VAT-PAYABLE", [total_amount: "100.00", deduction: "60.00"], "-40.00"}
+    ]
 
     {zip_binary, encrypted_package} =
       build_encrypted_package(
-        [
+        for {name, opts, _amount} <- documents do
           %{
-            ksef_number: ksef_number,
-            xml:
-              invoice_xml(
-                invoice_identifier: "ROZ/2026/001",
-                total_amount: "-2027.08",
-                kind: "ROZ"
-              ),
+            ksef_number: "KSEF-#{name}-#{suffix}",
+            xml: invoice_xml([invoice_identifier: name, issue_date: issue_date] ++ opts),
             permanent_storage_date: "2026-03-06T12:34:56Z"
           }
-        ],
+        end,
         encryption_data
       )
 
@@ -238,10 +247,25 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                poll_export_args(organization_id, encryption_data, "export-ref-roz")
              )
 
-    [invoice] = cost_invoices_by_ksef_number([ksef_number], scope)
+    amounts =
+      for {name, _opts, _amount} <- documents, into: %{} do
+        [invoice] = cost_invoices_by_ksef_number(["KSEF-#{name}-#{suffix}"], scope)
 
-    assert invoice.invoice_type == :roz
-    assert Decimal.equal?(Money.to_decimal(invoice.amount), Decimal.new("2027.08"))
+        {name, {invoice.invoice_type, invoice.amount |> Money.to_decimal() |> Decimal.round(2) |> Decimal.to_string()}}
+      end
+
+    assert amounts ==
+             Map.new(documents, fn {name, opts, amount} ->
+               {name, {%{"ROZ" => :roz, "UPR" => :upr, "ZAL" => :zal}[opts[:kind]] || :vat, amount}}
+             end)
+
+    assert [%{transfer: %{amount: to_pay}}] = CostInvoiceTransfers.list(scope)
+    assert Money.equal?(to_pay, Money.new(:PLN, "40.00"))
+
+    assert [%{invoice_identifier: "VAT-PAYABLE"}] =
+             Invoicing.list_cost_invoices!(%{overdue_on: ~D[2026-04-01], merge_corrections: true},
+               scope: scope
+             )
   end
 
   test "lists each cost invoice it fails to import in the job meta and still counts as a fetch",
@@ -254,7 +278,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     failed_number = "KSEF-FAILED-#{System.unique_integer([:positive])}"
     encryption_data = Encryption.generate_encryption_data()
 
-    # A VAT invoice cannot be due from the seller, so the negative amount fails validation.
+    # An invoice without a number cannot be saved.
     {zip_binary, encrypted_package} =
       build_encrypted_package(
         [
@@ -265,7 +289,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
           },
           %{
             ksef_number: failed_number,
-            xml: invoice_xml(invoice_identifier: "FV/2026/002", total_amount: "-10.00"),
+            xml: invoice_xml(invoice_identifier: "", total_amount: "10.00"),
             permanent_storage_date: "2026-03-06T12:34:56Z"
           }
         ],
@@ -308,7 +332,10 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                }
              } = Repo.get!(Oban.Job, job.id, prefix: "oban")
 
-      kind = "Elixir.Ash.Error.Invalid:Elixir.Ash.Error.Changes.InvalidAttribute:field=amount"
+      kind =
+        "Elixir.Ash.Error.Invalid:Elixir.Ash.Error.Changes.InvalidChanges" <>
+          ":field=seller+sale_date+issue_date+items_list+amount+invoice_identifier"
+
       assert error =~ ~s(UnsavedInvoicesError{count: 1, error_kinds: ["create:#{kind}"]})
       assert reason =~ "stage=create error_kind=#{kind}"
 
@@ -326,7 +353,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     older_number = "KSEF-OLDER-#{System.unique_integer([:positive])}"
     newest_number = "KSEF-NEWEST-#{System.unique_integer([:positive])}"
 
-    stub_package = fn newest_amount ->
+    stub_package = fn newest_identifier ->
       {zip_binary, encrypted_package} =
         build_encrypted_package(
           [
@@ -337,7 +364,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
             },
             %{
               ksef_number: newest_number,
-              xml: invoice_xml(invoice_identifier: "FV/2026/002", total_amount: newest_amount),
+              xml: invoice_xml(invoice_identifier: newest_identifier, total_amount: "20.00"),
               permanent_storage_date: "2026-03-07T12:34:56Z"
             }
           ],
@@ -368,12 +395,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         |> FetchWorker.new()
         |> Oban.insert!()
 
-      # A VAT invoice cannot be due from the seller, so the negative amount fails validation.
-      stub_package.("-10.00")
+      # An invoice without a number cannot be saved.
+      stub_package.("")
       assert {%{failure: 1}, _log} = with_log(fn -> Oban.drain_queue(queue: :ksef_fetch) end)
       assert Ksef.last_cost_fetch_at(scope, started_at) == nil
 
-      stub_package.("20.00")
+      stub_package.("FV/2026/002")
       :ok = Oban.retry_job(job.id)
       assert %{success: 1} = Oban.drain_queue(queue: :ksef_fetch)
       assert %DateTime{} = Ksef.last_cost_fetch_at(scope, started_at)
@@ -401,11 +428,11 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       newer_number = "KSEF-NEWER-#{System.unique_integer([:positive])}"
       now = DateTime.utc_now(:second)
 
-      # A VAT invoice cannot be due from the seller, so the negative amount fails validation.
-      failing = fn amount ->
+      # An invoice without a number cannot be saved.
+      failing = fn identifier ->
         %{
           ksef_number: failing_number,
-          xml: invoice_xml(invoice_identifier: "FV/2026/001", total_amount: amount),
+          xml: invoice_xml(invoice_identifier: identifier, total_amount: "10.00"),
           permanent_storage_date: now |> DateTime.shift(day: -3) |> DateTime.to_iso8601()
         }
       end
@@ -426,7 +453,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
       Oban.Testing.with_testing_mode(:manual, fn ->
         # The first fetch: the job uses up its attempts on the failing invoice.
-        first = run_cost_fetch!(scope, [failing.("-10.00") | newer])
+        first = run_cost_fetch!(scope, [failing.("") | newer])
         assert first.state == "discarded"
         assert first.meta["failed"] == 1
 
@@ -437,7 +464,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                  SkippedKsefCostInvoice.read!(scope: session_scope)
 
         # The next one, with the cause fixed: KSeF would now serve an invoice that imports.
-        second = run_cost_fetch!(scope, [failing.("10.00") | newer])
+        second = run_cost_fetch!(scope, [failing.("FV/2026/001") | newer])
         assert second.state == "completed"
 
         assert length(cost_invoices_by_ksef_number([failing_number], scope)) == 1,
@@ -3663,6 +3690,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
           <P_9A>#{total_amount}</P_9A>
         </FaWiersz>
         #{if deposit = opts[:deposit], do: "<Rozliczenie><Obciazenia><Kwota>#{deposit}</Kwota><Powod>Kaucja</Powod></Obciazenia></Rozliczenie>"}
+        #{if deduction = opts[:deduction], do: "<Rozliczenie><Odliczenia><Kwota>#{deduction}</Kwota><Powod>Nadpłata</Powod></Odliczenia></Rozliczenie>"}
       </Fa>
     </Faktura>
     """

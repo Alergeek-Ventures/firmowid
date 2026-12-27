@@ -125,6 +125,26 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
     assert Decimal.equal?(entry.amount, Decimal.new(0))
   end
 
+  # Under cash accounting VAT waits for the payment, and an earlier overpayment already made it.
+  test "an overpaid cost invoice counts its VAT without a transfer" do
+    invoice = %{
+      invoice_type: :vat,
+      amount: Money.new(:PLN, "30.00"),
+      vat_amount: Decimal.new("18.70"),
+      original_invoice: nil,
+      transactions: [],
+      sale_date: ~D[2026-02-10],
+      issue_date: ~D[2026-02-10],
+      ksef_permanent_storage_date: nil
+    }
+
+    assert VatEntries.build([], [invoice], true) == [
+             %{side: :input, amount: Decimal.new("18.70"), date: ~D[2026-02-10]}
+           ]
+
+    assert VatEntries.build([], [%{invoice | invoice_type: :roz}], true) == []
+  end
+
   test "a correction to zero of an imported invoice leaves no VAT" do
     invoice = imported_invoice()
     entries = VatEntries.build([invoice, cancellation(invoice)], [], false)

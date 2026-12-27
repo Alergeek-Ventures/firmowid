@@ -103,9 +103,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
                        "cost_invoices_non_correction_amount_non_positive",
                        check: """
                        COALESCE((invoice_type)::text = ANY ((ARRAY['kor'::character varying, 'kor_zal'::character varying, 'kor_roz'::character varying, 'roz'::character varying])::text[]), false)
+                       OR ksef_number IS NOT NULL
                        OR (amount).amount <= (0)::numeric
                        """,
-                       message: "must be <= 0 except for corrections and settlement invoices"
+                       message: "must be <= 0 except for corrections, settlement invoices and invoices from KSeF"
     end
 
     references do
@@ -514,10 +515,6 @@ defmodule Firmowid.Invoicing.CostInvoice do
       change {BindInvoiceCounterparty, tax_id: :seller_nip, country: :seller_country_code, nip_country?: true}
 
       change ReconcileHistory
-
-      change fn changeset, _context ->
-        validate_amount_sign(changeset)
-      end
 
       emit Signals, :cost_invoice_created, fields: [cost_invoice_id: :id]
 
@@ -1426,9 +1423,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
   end
 
   # Cost invoices represent money going out, so amount is stored as negative
-  # (convention matching bank transaction sign). Only corrections and settlement
+  # (convention matching bank transaction sign). In a file only corrections and settlement
   # invoices may flip the sign: a settlement invoice (ROZ) shows the amount left to
-  # pay after advance invoices, which is negative when the advances exceed it.
+  # pay after advance invoices, which is negative when the advances exceed it. An invoice
+  # from KSeF may too, whatever its type: it states an earlier overpayment as a deduction.
   defp validate_amount_sign(changeset) do
     invoice_type = Ash.Changeset.get_attribute(changeset, :invoice_type)
     amount = Ash.Changeset.get_attribute(changeset, :amount)
@@ -1447,6 +1445,15 @@ defmodule Firmowid.Invoicing.CostInvoice do
         changeset
     end
   end
+
+  @doc """
+  Whether the invoice deducts an earlier overpayment above its total. Its amount is then the refund
+  left, which says nothing about what the purchase cost. The refund of a correction or of a settlement
+  invoice does: the documents they settle count too.
+  """
+  @spec overpaid_earlier?(%{:amount => Money.t(), optional(any()) => any()}) :: boolean()
+  def overpaid_earlier?(%{amount: amount} = invoice),
+    do: Money.positive?(amount) and invoice.invoice_type not in @positive_amount_invoice_types
 
   @doc "The title of a transfer that pays the invoice (`Firmowid.Invoicing.TransferTitle`)."
   @spec transfer_title(%{

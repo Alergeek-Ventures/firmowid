@@ -10,6 +10,8 @@ defmodule Firmowid.Analysis.AnalysisTest do
   alias Firmowid.Analysis.Entry
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InboxCosts
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
@@ -135,6 +137,58 @@ defmodule Firmowid.Analysis.AnalysisTest do
 
     # The advance's 123.00 and the 123.00 left on the settlement, not its whole 246.00 gross.
     assert Decimal.equal?(march.totals.total_income, Decimal.new("246.00"))
+  end
+
+  # 100.00 less an earlier overpayment of 130.00: the 30.00 to refund is neither income nor the cost.
+  test "an overpaid cost invoice counts as no income, also once skipped" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+
+    [waiting, _skipped] =
+      for {number, skipped?} <- [{"KSEF-WAITING", false}, {"KSEF-SKIPPED", true}] do
+        Ash.Seed.seed!(CostInvoice, %{
+          due_date: ~D[2026-03-15],
+          seller: "Acme Energia Sp. z o.o.",
+          invoice_identifier: number,
+          ksef_number: "#{number}-#{System.unique_integer([:positive])}",
+          invoice_type: :vat,
+          sale_date: ~D[2026-03-10],
+          issue_date: ~D[2026-03-10],
+          amount: Money.new!(:PLN, "30.00"),
+          skip_invoicing: skipped?,
+          organization_id: organization_id
+        })
+      end
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.unpaid.income, 0)
+    assert Decimal.equal?(march.totals.total_income, 0)
+    assert Decimal.equal?(march.totals.total_expenses, 0)
+
+    # Skipped as history, it is past its due date but nothing to pay.
+    assert InboxCosts.list(:skipped, scope) == []
+
+    # Its correction states a cost of its own.
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: "Acme Energia Sp. z o.o.",
+      invoice_identifier: "KSEF-WAITING-KOR",
+      ksef_number: "KSEF-KOR-#{System.unique_integer([:positive])}",
+      original_invoice_ksef_number: waiting.ksef_number,
+      invoice_type: :kor,
+      sale_date: ~D[2026-03-10],
+      issue_date: ~D[2026-03-10],
+      amount: Money.new!(:PLN, "-50.00"),
+      organization_id: organization_id
+    })
+
+    summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+    march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+
+    assert Decimal.equal?(march.unpaid.income, 0)
+    assert Decimal.equal?(Decimal.abs(march.unpaid.expenses), 50)
   end
 
   test "a settlement invoice whose advance exceeds it lowers income by the refund" do

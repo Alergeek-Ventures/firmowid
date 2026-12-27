@@ -266,8 +266,10 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
       %{}
       |> CostInvoice.query_to_list(scope: scope)
       |> Ash.Query.filter(is_nil(counterparty_id))
-      |> Ash.Query.select(~w(invoice_identifier issue_date amount ksef_number seller seller_display_name seller_nip
-           seller_country_code seller_address seller_email seller_phone)a)
+      |> Ash.Query.select(
+        ~w(invoice_identifier issue_date amount invoice_type ksef_number seller seller_display_name seller_nip
+           seller_country_code seller_address seller_email seller_phone)a
+      )
       |> then(&CostInvoice.list!(query: &1, scope: scope))
       |> Enum.map(&cost_entry/1)
 
@@ -297,8 +299,9 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
       kind: :cost,
       number: invoice.invoice_identifier,
       issue_date: invoice.issue_date,
-      # Costs are stored negative, and a correction that lowers one positive.
-      amount: Money.negate!(invoice.amount),
+      # Costs are stored negative, and a correction that lowers one positive. An overpaid invoice
+      # does not state its cost (FIR-698).
+      amount: if(!CostInvoice.overpaid_earlier?(invoice), do: Money.negate!(invoice.amount)),
       ksef?: not is_nil(invoice.ksef_number),
       party: party,
       group_key: group_key(party)
@@ -684,12 +687,17 @@ defmodule Firmowid.Invoicing.Services.CounterpartyDetection do
       String.trim("#{invoice.buyer_given_name} #{invoice.buyer_surname}")
   end
 
+  # With an amount unknown there is no total.
   defp totals(invoices) do
-    invoices
-    |> Enum.map(& &1.amount)
-    |> Enum.reject(&is_nil/1)
-    |> Enum.group_by(& &1.currency)
-    |> Enum.map(fn {_currency, amounts} -> Enum.reduce(amounts, &Money.add!/2) end)
+    amounts = Enum.map(invoices, & &1.amount)
+
+    if Enum.any?(amounts, &is_nil/1) do
+      []
+    else
+      amounts
+      |> Enum.group_by(& &1.currency)
+      |> Enum.map(fn {_currency, amounts} -> Enum.reduce(amounts, &Money.add!/2) end)
+    end
   end
 
   # A seller of unknown country may match a counterparty of any.
