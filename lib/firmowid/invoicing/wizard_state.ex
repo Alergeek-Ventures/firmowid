@@ -331,7 +331,8 @@ defmodule Firmowid.Invoicing.WizardState do
         :repeat_rhythm,
         :repeat_day,
         :repeat_until,
-        :repeat_moves_month
+        :repeat_moves_month,
+        :repeat_automatically
       ]
 
       validate {Validations.NotInPast, field: :repeat_until},
@@ -558,6 +559,9 @@ defmodule Firmowid.Invoicing.WizardState do
 
     # Whether a month in an item's name moves with each invoice of the cycle.
     attribute :repeat_moves_month, :boolean, allow_nil?: false, default: true, public?: true
+
+    # Whether Firmowid issues the next ones by itself, or shows each in the inbox first.
+    attribute :repeat_automatically, :boolean, allow_nil?: false, default: false, public?: true
 
     create_timestamp :inserted_at, type: :utc_datetime, public?: true
     update_timestamp :updated_at, type: :utc_datetime, public?: true

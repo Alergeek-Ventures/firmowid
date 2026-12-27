@@ -41,10 +41,14 @@ defmodule FirmowidWeb.Invoicing.FormHelpers do
     |> Map.get(:errors, [])
     |> Enum.map(&{Map.get(&1, :message), Map.get(&1, :vars, [])})
     |> Enum.reject(fn {message, _vars} -> message in [nil, ""] end)
-    |> Enum.map_join(", ", &FirmowidUI.Components.Inputs.translate_error/1)
+    |> messages_text()
     |> case do
       "" -> gettext("Something went wrong. Try again.")
       text -> text
     end
   end
+
+  @doc "Messages with their variables in the interface language, in one line."
+  @spec messages_text([{String.t(), keyword()}]) :: String.t()
+  def messages_text(messages), do: Enum.map_join(messages, ", ", &FirmowidUI.Components.Inputs.translate_error/1)
 end

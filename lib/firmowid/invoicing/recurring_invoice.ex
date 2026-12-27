@@ -52,8 +52,10 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
       accept [:rhythm, :issue_day, :ends_on]
       argument :expected_invoice, ExpectedInvoiceInput, allow_nil?: false
       argument :sales_invoice_id, :uuid, allow_nil?: false
+      argument :automatic, :boolean
 
       change ApplyInput
+      change __MODULE__.Changes.SetAutomaticFrom
       change {__MODULE__.Changes.SyncOccurrences, step: :start}
     end
 
@@ -64,6 +66,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
       accept [:rhythm, :issue_day, :ends_on, :changes_from]
       argument :expected_invoice, ExpectedInvoiceInput, allow_nil?: false
       argument :cleared, {:array, :atom}, default: []
+      argument :automatic, :boolean
 
       change get_and_lock_for_update()
 
@@ -71,6 +74,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
         where: [changing(:ends_on), present(:ends_on)]
 
       change ApplyInput
+      change __MODULE__.Changes.SetAutomaticFrom
       change {__MODULE__.Changes.SyncOccurrences, step: :update}
     end
 
@@ -176,6 +180,10 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
     attribute :changes_from, :date,
       public?: true,
       description: "The first day the last change applies to; occurrences planned before it keep the earlier data."
+
+    attribute :automatic_from, :date,
+      public?: true,
+      description: "The first day Firmowid issues the occurrences by itself; null when a person issues each one."
 
     attribute :paused_on, :date,
       public?: true,

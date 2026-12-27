@@ -133,7 +133,12 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     Invoicing.start_recurring_invoice(
       pattern,
       invoice.id,
-      %{rhythm: rhythm, issue_day: state.repeat_day || today.day, ends_on: state.repeat_until},
+      %{
+        rhythm: rhythm,
+        issue_day: state.repeat_day || today.day,
+        ends_on: state.repeat_until,
+        automatic: state.repeat_automatically
+      },
       opts
     )
   end

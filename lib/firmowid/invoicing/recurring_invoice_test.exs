@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
   alias Firmowid.Invoicing.Workers.RecurringInvoicesWorker
   alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices
 
   setup do
     scope = company!(:mini)
@@ -281,6 +282,70 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     assert [%{sales_invoice_id: issued}] = all(scope)
     assert issued
   end
+
+  test "an automatic cycle issues each invoice on its day, once, and nothing from before", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    accept_ksef_submissions!(scope.tenant)
+    today = LocalDate.today()
+    [overdue, due, later] = open(scope)
+    Ash.Seed.update!(due, %{issue_date: today})
+    run!(scope)
+    assert length(open(scope)) == 3
+
+    cycle = Invoicing.update_recurring_invoice!(cycle, %{}, %{automatic: true}, scope: scope)
+    Ash.Seed.update!(due, %{issue_date: today})
+    Ash.Seed.update!(overdue, %{issue_date: Date.add(today, -1)})
+
+    set_plan!(scope, :free)
+    run!(scope)
+    assert length(open(scope)) == 3
+
+    set_plan!(scope, :mini)
+    run!(scope)
+    run!(scope)
+
+    assert Enum.map(open(scope), & &1.id) == [overdue.id, later.id]
+    issued = Invoicing.get_expected_invoice!(due.id, scope: scope, load: [:sales_invoice])
+    assert issued.issued_automatically
+    assert issued.sales_invoice.issue_date == today
+    assert issued.sales_invoice.invoice_number
+
+    [item] = Enum.filter(inbox(scope), &(&1.section == :info))
+    assert item.title =~ issued.sales_invoice.invoice_number
+
+    cycle = Invoicing.update_recurring_invoice!(cycle, %{}, %{automatic: false}, scope: scope)
+    assert cycle.automatic_from == nil
+  end
+
+  test "an invoice that cannot be issued automatically waits for a person with the reason", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    Invoicing.update_recurring_invoice!(cycle, %{}, %{automatic: true}, scope: scope)
+    [due | _] = open(scope)
+    Ash.Seed.update!(due, %{issue_date: LocalDate.today()})
+
+    # KSeF is not connected.
+    run!(scope)
+    failed = Invoicing.get_expected_invoice!(due.id, scope: scope)
+    assert [%{"message" => _reason}] = failed.issue_failure
+    assert [%{id: "expected-invoice-failure-" <> _id}] = inbox(scope)
+
+    # Only corrected data is tried again.
+    accept_ksef_submissions!(scope.tenant)
+    run!(scope)
+    assert due.id in Enum.map(open(scope), & &1.id)
+
+    Invoicing.update_expected_invoice!(failed, %{payment_days: 7}, scope: scope)
+    run!(scope)
+    refute due.id in Enum.map(open(scope), & &1.id)
+  end
+
+  defp run!(scope), do: :ok = RecurringInvoicesWorker.perform(%Oban.Job{args: %{"organization_id" => scope.tenant}})
+
+  defp inbox(scope), do: ExpectedInvoices.items(scope, LocalDate.today())
 
   defp all(scope), do: Invoicing.list_expected_invoices!(%{}, scope: scope, page: false)
   defp cycles(scope), do: Invoicing.list_recurring_invoices!(scope: scope)
