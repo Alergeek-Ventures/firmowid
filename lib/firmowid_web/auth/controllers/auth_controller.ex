@@ -592,6 +592,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
     conn
     |> LoginIntent.delete()
     |> ProviderConnection.put(provider)
+    |> put_session(:return_to, SettingsNavigation.canonical_path(:account))
     |> redirect(to: Navigation.provider_start_path(provider))
   end
 

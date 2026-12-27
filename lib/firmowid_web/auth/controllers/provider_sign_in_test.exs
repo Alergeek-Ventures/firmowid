@@ -308,6 +308,17 @@ defmodule FirmowidWeb.Auth.Controllers.ProviderSignInTest do
       assert connected(ctx.user, "facebook") == []
     end
 
+    test "is not resumed by a visit to the start address once given up at the provider", ctx do
+      answer_with(ctx, %{"id" => "fb-stranger", "email" => "stranger@example.com"})
+      settings = Navigation.provider_auth_path(:facebook, :settings)
+
+      {given_up, _params} =
+        ctx.conn |> log_in_user(ctx.user) |> post(settings) |> recycle() |> start(:facebook)
+
+      given_up |> recycle() |> come_back(:facebook)
+      assert connected(ctx.user, "facebook") == []
+    end
+
     test "takes an account with another address right after signing in, and disconnects it",
          ctx do
       answer_with(ctx, %{"id" => "fb-private", "email" => "private@example.com"})
@@ -318,6 +329,7 @@ defmodule FirmowidWeb.Auth.Controllers.ProviderSignInTest do
       assert has_element?(view, ~s|#connect-facebook[method=post][action="#{action}"] button|)
 
       connected = sign_in(conn, :facebook, :settings)
+      assert redirected_to(connected) == ~p"/ustawienia/konto"
       assert signed_in_as(connected) == ctx.user.id
       assert connected(ctx.user, "facebook") == ["fb-private"]
 
