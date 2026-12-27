@@ -44,8 +44,21 @@ defmodule Firmowid.ErrorKind do
 
   defp classify(%Ecto.ConstraintError{type: type}, _depth), do: "Elixir.Ecto.ConstraintError" <> constraint_suffix(type)
 
-  defp classify(%Ash.Error.Changes.InvalidAttribute{private_vars: vars}, _depth),
-    do: "Elixir.Ash.Error.Changes.InvalidAttribute" <> constraint_suffix(vars[:constraint_type])
+  # A field is named by our schema; the error's message, vars and value may hold the user's data.
+  defp classify(%Ash.Error.Changes.InvalidAttribute{field: field, private_vars: vars}, _depth),
+    do: "Elixir.Ash.Error.Changes.InvalidAttribute" <> field_suffix([field]) <> constraint_suffix(vars[:constraint_type])
+
+  defp classify(%Ash.Error.Changes.InvalidChanges{fields: fields}, _depth),
+    do: "Elixir.Ash.Error.Changes.InvalidChanges" <> field_suffix(fields)
+
+  defp classify(%Ash.Error.Changes.Required{field: field}, _depth),
+    do: "Elixir.Ash.Error.Changes.Required" <> field_suffix([field])
+
+  # Oban wraps what a worker returned, `{:error, reason}`, in its own exception.
+  defp classify(%Oban.PerformError{reason: {_outcome, reason}}, depth), do: classify(reason, depth)
+
+  # Our own exceptions that sum up several failures carry the kinds this module gave them.
+  defp classify(%{__exception__: true, error_kinds: [_ | _] = kinds}, _depth), do: Enum.join(kinds, ",")
 
   # Ash keeps only the text of an exception it caught or of an error term an action returned: the
   # exception's module with a database error's SQLSTATE, or the term's leading atom, names it.
@@ -82,9 +95,9 @@ defmodule Firmowid.ErrorKind do
   defp classify({kind, status}, _depth) when is_atom(kind) and status in 100..599,
     do: Atom.to_string(kind) <> ":#{status}"
 
-  # A code an API names its refusal with, such as VIES's `{:vies_user_error, "MS_UNAVAILABLE"}`.
-  # Only upper-case words pass, so no number, identifier or message reaches the tag.
-  defp classify({kind, code}, _depth) when is_atom(kind) and is_binary(code) do
+  # A code a VAT register names its refusal with, such as `{:vies_user_error, "MS_UNAVAILABLE"}`.
+  # Only upper-case words of these registers pass: elsewhere such a word can be a company's name.
+  defp classify({kind, code}, _depth) when kind in [:vies_user_error, :white_list_status] and is_binary(code) do
     if Regex.match?(~r/\A[A-Z]+(_[A-Z]+)*\z/, code) and byte_size(code) <= 64,
       do: Atom.to_string(kind) <> ":" <> code,
       else: Atom.to_string(kind) <> ":binary"
@@ -127,6 +140,13 @@ defmodule Firmowid.ErrorKind do
     case Regex.run(~r/\Aunknown error: [[{]?:?([a-z_]\w*)/, text) do
       [_text, atom] -> ":" <> atom
       nil -> ""
+    end
+  end
+
+  defp field_suffix(fields) do
+    case for field <- List.wrap(fields), is_atom(field) and not is_nil(field), do: field do
+      [] -> ""
+      fields -> ":field=" <> Enum.join(fields, "+")
     end
   end
 

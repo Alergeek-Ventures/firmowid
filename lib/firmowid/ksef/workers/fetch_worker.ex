@@ -61,6 +61,23 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   require Ash.Query
   require Logger
 
+  defmodule UnsavedInvoicesError do
+    @moduledoc """
+    KSeF cost invoices a fetch could not save. `error_kinds` name the stage and the
+    `Firmowid.ErrorKind` of each distinct failure; the job meta lists the invoices.
+    """
+    defexception [:count, :error_kinds]
+
+    @type t :: %__MODULE__{count: pos_integer(), error_kinds: [String.t(), ...]}
+
+    @impl true
+    # KSeF numbers contain the seller's NIP, so they stay in the job meta, which Sentry does not get.
+    def message(%{count: count, error_kinds: error_kinds}) do
+      "Failed to save #{count} KSeF cost invoice(s), listed in failed_invoices in the job meta: " <>
+        Enum.join(error_kinds, "; ")
+    end
+  end
+
   @snooze_seconds 30
   @max_snooze_count 120
 
@@ -144,8 +161,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     snooze_count = Map.get(job.meta, "snoozed", 0)
 
     if snooze_count >= @max_snooze_count do
-      {:error,
-       "KSeF export polling exceeded maximum #{@max_snooze_count} snoozes (~#{div(@max_snooze_count * @snooze_seconds, 60)} minutes)"}
+      {:error, :export_not_ready_in_time}
     else
       {:snooze, @snooze_seconds}
     end
@@ -398,16 +414,15 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
           :ok ->
             :ok
 
-          {:error, reason} = error ->
+          {:error, %{reason: reason}} = error ->
             report_invoice_failure(reason, scope.tenant)
             record_skipped(ksef_number, metadata, reason, scope)
             error
         end
       end)
 
-    # KSeF numbers contain the seller's NIP, so they stay in the job meta, which Sentry does not get.
     failed_invoices =
-      for {{ksef_number, _xml_content}, {:error, reason}} <-
+      for {{ksef_number, _xml_content}, {:error, %{reason: reason}}} <-
             Enum.zip(new_invoices, results),
           do: %{ksef_number: ksef_number, reason: reason}
 
@@ -427,18 +442,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       is_truncated: is_truncated
     }
 
-    case failed_invoices do
-      [] ->
-        stamp_job_meta(job, summary)
-        :ok
+    stamp_job_meta(job, summary)
 
-      _ ->
-        stamp_job_meta(job, summary)
-
-        reasons = failed_invoices |> Enum.map(& &1.reason) |> Enum.uniq() |> Enum.join("; ")
-
-        {:error,
-         "Failed to process #{length(failed_invoices)} invoice(s), listed in failed_invoices in the job meta: #{reasons}"}
+    if failed_invoices == [] do
+      :ok
+    else
+      error_kinds = for {:error, failure} <- results, uniq: true, do: failure.error_kind
+      {:error, %UnsavedInvoicesError{count: length(failed_invoices), error_kinds: error_kinds}}
     end
   end
 
@@ -522,8 +532,17 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       |> handle_blob_upload_result(ksef_number, attrs, scope, path)
     else
       {:error, reason} ->
-        {:error, "Failed to create cost invoice from XML: stage=parse error_kind=#{ErrorKind.classify(reason)}"}
+        save_failure(:parse, ErrorKind.classify(reason))
     end
+  end
+
+  # `error_kind` goes to Sentry; `reason` to the log, the job meta and the skipped invoice's record.
+  defp save_failure(stage, error_kind) do
+    {:error,
+     %{
+       error_kind: "#{stage}:#{error_kind}",
+       reason: "Failed to save cost invoice from XML: stage=#{stage} error_kind=#{error_kind}"
+     }}
   end
 
   defp enrich_cost_invoice_with_metadata(attrs, ksef_number, ksef_metadata, organization_id) do
@@ -592,12 +611,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     if blob_checksum_conflict?(error) do
       handle_duplicate_blob(ksef_number, attrs, scope, path)
     else
-      {:error, "Failed to upload cost invoice from XML: stage=upload error_kind=#{ErrorKind.classify(error)}"}
+      save_failure(:upload, ErrorKind.classify(error))
     end
   end
 
   defp handle_blob_upload_result({:error, reason}, _ksef_number, _attrs, _scope, _path) do
-    {:error, "Failed to upload cost invoice from XML: stage=upload error_kind=#{ErrorKind.classify(reason)}"}
+    save_failure(:upload, ErrorKind.classify(reason))
   end
 
   defp handle_duplicate_blob(ksef_number, attrs, scope, path) do
@@ -610,15 +629,16 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
         :ok
 
       {:ok, _blob, %CostInvoice{} = existing_invoice} ->
-        {:error,
-         "Checksum collision while creating cost invoice: stage=upload existing_invoice_id=#{existing_invoice.id}"}
+        Logger.error("KSeF invoice has the file of another cost invoice: existing_invoice_id=#{existing_invoice.id}")
+
+        save_failure(:upload, "checksum_collision")
 
       {:ok, blob, nil} ->
         Logger.info("Found orphan KSeF blob, creating cost invoice")
         create_cost_invoice_for_blob(blob, attrs)
 
       {:error, :not_found} ->
-        {:error, "Duplicate blob conflict but blob not found by checksum"}
+        save_failure(:upload, "duplicate_blob_not_found")
     end
   end
 
@@ -630,7 +650,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
         :ok
 
       {:error, reason} ->
-        {:error, "Failed to create cost invoice from XML: stage=create error_kind=#{ErrorKind.classify(reason)}"}
+        save_failure(:create, ErrorKind.classify(reason))
     end
   end
 

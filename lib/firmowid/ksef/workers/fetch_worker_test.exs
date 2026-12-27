@@ -308,8 +308,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
                }
              } = Repo.get!(Oban.Job, job.id, prefix: "oban")
 
-      assert error =~ "Failed to process 1 invoice(s), "
-      assert reason =~ "stage=create"
+      kind = "Elixir.Ash.Error.Invalid:Elixir.Ash.Error.Changes.InvalidAttribute:field=amount"
+      assert error =~ ~s(UnsavedInvoicesError{count: 1, error_kinds: ["create:#{kind}"]})
+      assert reason =~ "stage=create error_kind=#{kind}"
 
       # The job failed, but the package was read, so newer invoices are not missing.
       assert %DateTime{} = Ksef.last_cost_fetch_at(scope, started_at)
