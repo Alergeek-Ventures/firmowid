@@ -6,6 +6,9 @@ defmodule FirmowidWeb.Auth.Plugs.ProviderPost do
   carries no CSRF token of ours. The answer is protected by the `state` and `nonce` the strategy
   keeps in the session and checks. The browser leaves the `SameSite=Lax` session out of that post,
   so the strategy answers with a page that posts the same fields again from our own site.
+
+  Any site can post here, so an answer that came without a session never writes one: the new cookie
+  would replace the visitor's own and sign them out.
   """
   @behaviour Plug
 
@@ -16,8 +19,11 @@ defmodule FirmowidWeb.Auth.Plugs.ProviderPost do
   def init(opts), do: opts
 
   @impl true
-  def call(%{method: "POST", path_info: ["auth", "user", "apple", "callback"]} = conn, _opts),
-    do: put_private(conn, :plug_skip_csrf_protection, true)
+  def call(%{method: "POST", path_info: ["auth", "user", "apple", "callback"]} = conn, _opts) do
+    conn = put_private(conn, :plug_skip_csrf_protection, true)
+
+    if get_session(conn) == %{}, do: configure_session(conn, ignore: true), else: conn
+  end
 
   def call(conn, _opts), do: conn
 

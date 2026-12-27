@@ -9,7 +9,7 @@ defmodule FirmowidWeb.Auth.Utilities.Navigation do
   screen has its own address, which also marks the login as begun there (see
   `FirmowidWeb.Onboarding.Controllers.LoginController`).
   """
-  @spec provider_auth_path(IdentityProvider.t(), :registration | :login | :onboarding) ::
+  @spec provider_auth_path(IdentityProvider.t(), :registration | :login | :onboarding | :settings) ::
           String.t()
   def provider_auth_path(provider, :onboarding), do: "/rejestracja/#{provider}"
 
@@ -27,4 +27,5 @@ defmodule FirmowidWeb.Auth.Utilities.Navigation do
 
   defp page_value(:registration), do: "zarejestruj"
   defp page_value(:login), do: "zaloguj"
+  defp page_value(:settings), do: "ustawienia"
 end

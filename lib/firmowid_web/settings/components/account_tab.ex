@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
   alias Firmowid.Core.IdentityProvider
   alias Firmowid.TimeFormatter
   alias FirmowidUI.Components.Inputs
+  alias FirmowidWeb.Auth.Utilities.Navigation, as: AuthNavigation
   alias FirmowidWeb.Settings.Components.Helpers
   alias Phoenix.LiveView.Rendered
 
@@ -441,18 +442,18 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
                 {gettext("Disconnect")}
               </.button>
             <% else %>
-              <.button
+              <.form
                 :if={@recent_sign_in?}
-                type="button"
-                variant="outline"
-                size="small"
-                phx-click="connect_provider"
-                phx-value-provider={provider}
-                class="gap-2"
+                for={%{}}
+                id={"connect-#{provider}"}
+                action={AuthNavigation.provider_auth_path(provider, :settings)}
+                method="post"
               >
-                <.provider_icon provider={provider} />
-                {gettext("Connect")}
-              </.button>
+                <.button type="submit" variant="outline" size="small" class="gap-2">
+                  <.provider_icon provider={provider} />
+                  {gettext("Connect")}
+                </.button>
+              </.form>
               <span :if={not @recent_sign_in?}>{gettext("None")}</span>
             <% end %>
           </div>

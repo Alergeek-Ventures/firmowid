@@ -75,6 +75,7 @@ defmodule FirmowidWeb.Auth.Views.SignInCode do
       >
         <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
         <input type="hidden" name={@form[:email].name} value={@email} />
+        <input type="hidden" name="ponownie" value="1" />
         <.button variant="link">{gettext("Send a new code")}</.button>
       </form>
     </.auth_page>

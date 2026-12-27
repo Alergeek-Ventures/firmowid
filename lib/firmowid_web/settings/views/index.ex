@@ -953,8 +953,9 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  def handle_event("connect_provider", %{"provider" => provider}, socket) do
-    {:noreply, redirect(socket, to: AuthNavigation.provider_start_path(offered_provider(provider)))}
+  # The other providers' buttons post a form (see `FirmowidWeb.Auth.Plugs.ProviderConnection`).
+  def handle_event("connect_provider", %{"provider" => "google"}, socket) do
+    {:noreply, redirect(socket, to: AuthNavigation.provider_start_path(:google))}
   end
 
   def handle_event("disconnect_provider", %{"provider" => provider}, socket) do

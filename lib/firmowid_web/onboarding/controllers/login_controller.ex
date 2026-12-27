@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
   use FirmowidWeb, :controller
 
   alias Firmowid.Analytics
+  alias FirmowidWeb.Auth.Plugs.PendingIdentity
   alias FirmowidWeb.Auth.Plugs.PendingPassword
   alias FirmowidWeb.Auth.Utilities.Navigation, as: AuthNavigation
   alias FirmowidWeb.Auth.Views.SignInCode
@@ -53,10 +54,10 @@ defmodule FirmowidWeb.Onboarding.Controllers.LoginController do
 
   @doc """
   Opens the screen of the code for the address one was just sent to (see the account screen). The
-  visitor chose the code there, so a password that waited is forgotten.
+  visitor chose the code there, so a password or a provider account that waited is forgotten.
   """
   def code(conn, %{"email" => email}) when is_binary(email),
-    do: conn |> PendingPassword.forget() |> open_code_screen(email, "first")
+    do: conn |> PendingPassword.forget() |> PendingIdentity.forget() |> open_code_screen(email, "first")
 
   defp send_first_code(conn, email, password) do
     case CodeRequest.send_for_password(conn, email, password, :sign_up) do

@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.CodeRequest do
   alias AshAuthentication.Info
   alias AshAuthentication.Strategy
   alias Firmowid.Core.User
+  alias FirmowidWeb.Auth.Plugs.PendingIdentity
   alias FirmowidWeb.Auth.Plugs.PendingPassword
 
   @email_format ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -35,7 +36,7 @@ defmodule FirmowidWeb.Onboarding.Utilities.CodeRequest do
           {:ok, Plug.Conn.t()} | {:error, :limit}
   def send_for_password(conn, email, password, code_screen) do
     with :ok <- send_code(email, code_screen),
-         do: {:ok, PendingPassword.put(conn, email, password)}
+         do: {:ok, conn |> PendingIdentity.forget() |> PendingPassword.put(email, password)}
   end
 
   @doc "What is said when the limit of the requests is reached (see the User `rate_limit` section)."

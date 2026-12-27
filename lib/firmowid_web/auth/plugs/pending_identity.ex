@@ -10,7 +10,9 @@ defmodule FirmowidWeb.Auth.Plugs.PendingIdentity do
   As a plug of the code strategy's routes it hands the provider account to the code sign-in, which
   connects it only when the code was for the same address
   (`Firmowid.Core.User.Changes.ConnectProvenIdentity`). Every sign-in renews the session, which
-  drops it, used or not.
+  drops it, used or not. So does any other way of logging in begun instead: whoever asks for a code
+  on the login page may be the next person at the same browser. Only the "new code" of the code's own
+  screen, marked with `ponownie`, keeps it.
   """
   @behaviour Plug
 
@@ -24,6 +26,10 @@ defmodule FirmowidWeb.Auth.Plugs.PendingIdentity do
   @spec put(Plug.Conn.t(), atom(), String.t(), String.t()) :: Plug.Conn.t()
   def put(conn, provider, uid, email),
     do: put_session(conn, @key, %{provider: provider, uid: uid, email: email, at: now()})
+
+  @doc "Forgets the provider account."
+  @spec forget(Plug.Conn.t()) :: Plug.Conn.t()
+  def forget(conn), do: delete_session(conn, @key)
 
   @doc "Whose account waits for a code to `email`, in the session a LiveView is mounted with; `nil` when none does."
   @spec provider(map(), String.t()) :: atom() | nil
@@ -53,6 +59,9 @@ defmodule FirmowidWeb.Auth.Plugs.PendingIdentity do
         Ash.PlugHelpers.set_context(conn, Map.put(context, :private, private))
     end
   end
+
+  def call(%{method: "POST", path_info: ["auth", "user", "otp", "request"], params: params} = conn, _opts),
+    do: if(params["ponownie"], do: conn, else: forget(conn))
 
   def call(conn, _opts), do: conn
 

@@ -100,6 +100,7 @@ defmodule FirmowidWeb.Core.Router do
   pipeline :pending_sign_in do
     plug FirmowidWeb.Auth.Plugs.PendingPassword
     plug FirmowidWeb.Auth.Plugs.PendingIdentity
+    plug FirmowidWeb.Auth.Plugs.ProviderConnection
   end
 
   pipeline :api do
@@ -199,7 +200,7 @@ defmodule FirmowidWeb.Core.Router do
 
   scope "/", FirmowidWeb do
     ## MCP resource server
-    pipe_through [:browser, :load_token_claims, :pending_sign_in]
+    pipe_through [:browser, :pending_sign_in]
 
     # Above auth_routes, whose forward of /auth takes every method.
     for provider <- IdentityProvider.all() do

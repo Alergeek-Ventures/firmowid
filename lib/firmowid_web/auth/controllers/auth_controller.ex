@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   alias Firmowid.Core.User.Changes.SignInWithProvider.EmailNotProven
   alias FirmowidWeb.Auth.Plugs.PendingIdentity
   alias FirmowidWeb.Auth.Plugs.PendingPassword
+  alias FirmowidWeb.Auth.Plugs.ProviderConnection
   alias FirmowidWeb.Auth.Utilities.Navigation
   alias FirmowidWeb.Auth.Views.SignInCode
   alias FirmowidWeb.Infrastructure.Plugs.Locale
@@ -583,7 +584,17 @@ defmodule FirmowidWeb.Auth.Controllers.AuthController do
   used to count as an attempt. A direct visit or another flow goes straight to the
   OAuth start and is not counted. Nothing is stored on the visitor's device: the callback
   is told apart by whether the visitor is already signed in (see `success/4`).
+
+  The settings' buttons submit here too. They connect a provider to the signed-in account, so they
+  are not counted, but marked (see `FirmowidWeb.Auth.Plugs.ProviderConnection`).
   """
+  def start_provider(%{assigns: %{identity_provider: provider}} = conn, %{"strona" => "ustawienia"}) do
+    conn
+    |> LoginIntent.delete()
+    |> ProviderConnection.put(provider)
+    |> redirect(to: Navigation.provider_start_path(provider))
+  end
+
   def start_provider(%{assigns: %{identity_provider: provider}} = conn, %{"strona" => page}) do
     Analytics.capture_provider_auth_started(
       provider,
