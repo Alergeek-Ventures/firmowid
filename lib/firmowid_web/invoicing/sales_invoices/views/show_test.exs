@@ -399,6 +399,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
 
   test "allows skipping invoice from details", %{conn: conn} do
     admin = admin_fixture()
+    bank_account_fixture!(admin, %{gocardless_id: "account"})
     invoice = sales_invoice_fixture!(admin)
     conn = log_in_user(conn, admin)
 
@@ -412,11 +413,35 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
       |> render_click()
 
     assert skipped_html =~ ~s(data-state="skipped")
+    assert has_element?(view, "#invoice-status-badge", "Pominięta")
 
     skipped_invoice =
       Invoicing.get_sales_invoice!(invoice.id, scope: scope_for(admin))
 
     assert skipped_invoice.skip_invoicing
+  end
+
+  test "without a bank the invoice is marked as paid, and the mark can be undone", %{conn: conn} do
+    admin = admin_fixture()
+    # Typed in by hand, so no transfers come from it.
+    bank_account_fixture!(admin)
+    invoice = sales_invoice_fixture!(admin)
+    conn = log_in_user(conn, admin)
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    refute has_element?(view, "#invoice-payment button", "Pomiń")
+
+    view |> element("#invoice-payment button", "Oznacz jako opłaconą") |> render_click()
+    assert has_element?(view, "#invoice-status-badge", "Opłacona poza bankiem")
+    assert Invoicing.get_sales_invoice!(invoice.id, scope: scope_for(admin)).skip_invoicing
+
+    {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+    render_async(list)
+    assert has_element?(list, "##{invoice.id}-label", "Opłacona poza bankiem")
+
+    view |> element("#invoice-unskip-button") |> render_click()
+    refute has_element?(view, "#invoice-status-badge", "Opłacona poza bankiem")
+    refute Invoicing.get_sales_invoice!(invoice.id, scope: scope_for(admin)).skip_invoicing
   end
 
   test "preserves transaction return context for back and edit navigation", %{conn: conn} do

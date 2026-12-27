@@ -65,6 +65,10 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
           :account_change,
           [cost_invoice] |> SellerAccount.changes(scope) |> Map.get(cost_invoice.id)
         )
+        |> assign(
+          :bank_connected?,
+          Ash.load!(socket.assigns.current_org, :bank_connected?, scope: scope).bank_connected?
+        )
         |> assign(:next_cost_toast, nil)
         |> assign(:current_user, current_user)
         |> assign(:return_to, return_to)
@@ -95,6 +99,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
       invoice={@invoice}
       potential_transactions={@potential_transactions}
       account_change={@account_change}
+      bank_connected?={@bank_connected?}
       current_user={@current_user}
       return_to={@return_to}
       open_document={@open_document}
@@ -113,7 +118,12 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     socket = assign(socket, :invoice, invoice)
 
     if invoice.skip_invoicing do
-      {:noreply, offer_next_cost(socket, gettext("Invoice skipped."))}
+      message =
+        if socket.assigns.bank_connected?,
+          do: gettext("Invoice skipped."),
+          else: gettext("Invoice marked as paid.")
+
+      {:noreply, offer_next_cost(socket, message)}
     else
       {:noreply, withdraw_next_cost(socket)}
     end

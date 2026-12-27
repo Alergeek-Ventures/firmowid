@@ -11357,6 +11357,11 @@ msgstr ""
 msgid "Invoice list in Firmowid: sales and cost invoices for December with the contractor, dates, status and amount"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice marked as paid."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/match_cell.ex
 #: lib/firmowid_web/invoicing/views/index.ex
 #, elixir-autogen, elixir-format
@@ -11645,6 +11650,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Is my result getting better month by month?"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Is the invoice already paid? Mark it and Firmowid will stop waiting for the payment."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -13057,6 +13067,12 @@ msgctxt "month name in a date"
 msgid "March"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Mark as paid"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Mark invoices or transactions with the category %{filter} and they will appear here."
@@ -13911,6 +13927,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "No attached documents."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "No bank account is connected, so Firmowid does not see payments."
 msgstr ""
 
 #: lib/firmowid_web/management/views/employees.html.heex
@@ -15735,6 +15756,11 @@ msgstr ""
 msgid "Paid on %{date}, and Firmowid has no invoice for it."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Paid outside the bank"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/pricing.ex
 #, elixir-autogen, elixir-format
 msgid "Paid plans are free for the first 60 days."
@@ -15875,6 +15901,7 @@ msgid "Payer"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -18105,8 +18132,7 @@ msgstr ""
 msgid "Search work sessions"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
 msgstr ""
@@ -18610,9 +18636,7 @@ msgstr ""
 msgid "Settle “%{today}” and “%{soon}”."
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Settled outside the system"
 msgstr ""
@@ -19111,8 +19135,7 @@ msgctxt "counterparty suggestions"
 msgid "Skipped"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Skipped"
@@ -21573,6 +21596,11 @@ msgstr ""
 msgid "The invoice is marked as already paid or settles other amounts."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is marked as paid, so Firmowid is not waiting for a payment."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is not marked as reverse charge."
@@ -23949,6 +23977,12 @@ msgstr ""
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
 msgid "Undo"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Undo marking as paid"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -27982,6 +28016,12 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "paid %{date}"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice payment status"
+msgid "paid outside the bank"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex

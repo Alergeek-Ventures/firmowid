@@ -63,6 +63,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     default: nil,
     doc: "The `SellerAccount.change/0` of this invoice; shown while the invoice waits for a transfer."
 
+  attr :bank_connected?, :boolean,
+    required: true,
+    doc: "without a bank the invoice is marked as paid instead of skipped"
+
   attr :current_user, :map, required: true
   attr :return_to, :string, default: nil
   attr :scope, :map, required: true
@@ -159,7 +163,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           </.menu>
         </:actions>
         <:summary>
-          <InvoicePage.summary_item label={amount_label(@invoice)} first>
+          <InvoicePage.summary_item label={amount_label(@invoice, @bank_connected?)} first>
             <InvoicePage.summary_amount accent="rust" amount={@invoice.effective_amount} />
           </InvoicePage.summary_item>
           <InvoicePage.summary_item label={
@@ -188,7 +192,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           </InvoicePage.summary_item>
           <InvoicePage.summary_item label={gettext("Status")}>
             <div class="flex flex-wrap gap-2">
-              <.status_badge invoice={@invoice} />
+              <.status_badge invoice={@invoice} bank_connected?={@bank_connected?} />
               <InvoicePage.status_badge
                 :if={@announced_change}
                 id="invoice-account-badge"
@@ -343,6 +347,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
             announced_change={@announced_change}
             copied_change={@copied_change}
             can_write={@can_write_invoicing?}
+            bank_connected?={@bank_connected?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
 
@@ -395,6 +400,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     doc: "also set for an invoice paid by card or in cash, whose account can still be copied"
 
   attr :can_write, :boolean, required: true
+  attr :bank_connected?, :boolean, required: true
   attr :assistant?, :boolean, required: true
 
   defp payment_panel(%{invoice: %{skip_invoicing: true}} = assigns) do
@@ -403,14 +409,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       id="invoice-payment"
       align="start"
       data-state="skipped"
-      title={gettext("Settled outside the system")}
+      title={InvoicePage.skipped_title(@bank_connected?)}
     >
-      <:action><InvoicePage.skipped_status can_write={@can_write} /></:action>
-      <InvoicePage.panel_text>
-        {gettext(
-          "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
-        )}
-      </InvoicePage.panel_text>
+      <:action>
+        <InvoicePage.skipped_status can_write={@can_write} bank_connected?={@bank_connected?} />
+      </:action>
+      <InvoicePage.panel_text>{InvoicePage.skipped_text(@bank_connected?)}</InvoicePage.panel_text>
     </InvoicePage.panel>
     """
   end
@@ -456,7 +460,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       id="invoice-payment"
       align="start"
       data-state="open"
-      title={if(refund?(@invoice), do: gettext("Expected refund"), else: gettext("Match payment"))}
+      title={open_panel_title(@invoice, @bank_connected?)}
     >
       <:action>
         <.transfer_details invoice={@invoice} account_change={@copied_change} />
@@ -469,6 +473,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       />
       <InvoicePage.panel_text>
         <%= cond do %>
+          <% not @bank_connected? and @potential_transactions == [] -> %>
+            {InvoicePage.no_bank_text()}
           <% refund?(@invoice) -> %>
             {gettext(
               "The correction lowers the cost by %{amount}. When the refund reaches the account, Firmowid will match it to this correction.",
@@ -493,11 +499,20 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       <InvoicePage.other_options
         invoice={@invoice}
         is_cost_invoice
+        bank_connected?={@bank_connected?}
         assistant?={@assistant?}
         can_write={@can_write}
       />
     </InvoicePage.panel>
     """
+  end
+
+  defp open_panel_title(invoice, bank_connected?) do
+    cond do
+      refund?(invoice) -> gettext("Expected refund")
+      bank_connected? -> gettext("Match payment")
+      true -> gettext("Payment")
+    end
   end
 
   defp disconnect_button(assigns) do
@@ -533,11 +548,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   end
 
   attr :invoice, CostInvoice, required: true
+  attr :bank_connected?, :boolean, required: true
 
   defp status_badge(assigns) do
     {tone, label} =
       cond do
-        assigns.invoice.skip_invoicing -> {"neutral", gettext("Skipped")}
+        assigns.invoice.skip_invoicing -> InvoicePage.skipped_badge(assigns.bank_connected?)
         assigns.invoice.transactions != [] -> {"success", pgettext("invoice status", "Paid")}
         refund?(assigns.invoice) -> {"neutral", gettext("Correction")}
         overdue?(assigns.invoice) -> {"danger", gettext("Overdue")}
@@ -551,9 +567,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     """
   end
 
-  defp amount_label(invoice) do
+  defp amount_label(invoice, bank_connected?) do
     cond do
       invoice.transactions != [] -> pgettext("invoice amount", "Paid")
+      invoice.skip_invoicing and not bank_connected? -> pgettext("invoice amount", "Paid")
       refund?(invoice) -> gettext("Total to refund")
       true -> gettext("To pay")
     end

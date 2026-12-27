@@ -86,6 +86,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
 
   test "allows skipping invoice from details", %{conn: conn} do
     admin = admin_fixture()
+    bank_account_fixture!(admin, %{gocardless_id: "account"})
     invoice = cost_invoice_fixture!(admin)
     conn = log_in_user(conn, admin)
 
@@ -118,7 +119,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     {:ok, accountant_view, _html} =
       build_conn() |> log_in_user(accountant) |> live(~p"/kosztowe/#{invoice.id}")
 
-    assert has_element?(accountant_view, "button", "Pomiń")
+    assert has_element?(accountant_view, "button", "Oznacz jako opłaconą")
     refute has_element?(accountant_view, delete_button)
   end
 

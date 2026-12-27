@@ -94,6 +94,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
         |> assign(:invoice, sales_invoice)
         |> assign(:logo_url, logo_url)
         |> assign(:matching_visible?, matching_visible?)
+        |> assign(
+          :bank_connected?,
+          Ash.load!(socket.assigns.current_org, :bank_connected?, scope: scope).bank_connected?
+        )
         |> assign(:potential_transactions, potential_transactions)
         |> assign(:preview_url, "")
         |> assign(:preview_type, :html)
@@ -121,6 +125,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
       firmowid_branding={Invoicing.firmowid_branding?(@current_org)}
       potential_transactions={@potential_transactions}
       matching_visible?={@matching_visible?}
+      bank_connected?={@bank_connected?}
       current_user={@current_user}
       return_to={@return_to}
       open_cancel_action={@cancel_action}

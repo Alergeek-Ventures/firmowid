@@ -227,6 +227,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     required: true,
     doc: "whether the member sees the invoice's payment matching, which the invoice's own fields do not tell"
 
+  attr :bank_connected?, :boolean,
+    required: true,
+    doc: "without a bank the invoice is marked as paid instead of skipped"
+
   attr :show_vat_for_sales_invoice, :boolean, default: true
   attr :firmowid_branding, :boolean, required: true
   attr :current_user, :map, required: true
@@ -347,7 +351,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           </.menu>
         </:actions>
         <:summary>
-          <InvoicePage.summary_item label={amount_label(@invoice, @payment_state)} first>
+          <InvoicePage.summary_item label={amount_label(@payment_state, @bank_connected?)} first>
             <InvoicePage.summary_amount
               accent="teal"
               amount={
@@ -896,6 +900,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             state={@payment_state}
             potential_transactions={@potential_transactions}
             can_write={@can_write_invoicing?}
+            bank_connected?={@bank_connected?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
 
@@ -939,6 +944,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   attr :state, :atom, required: true
   attr :potential_transactions, :list, required: true
   attr :can_write, :boolean, required: true
+  attr :bank_connected?, :boolean, required: true
   attr :assistant?, :boolean, required: true
 
   # A draft made from a pro forma that a transfer has already paid.
@@ -1019,14 +1025,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       id="invoice-payment"
       align="start"
       data-state={@state}
-      title={gettext("Settled outside the system")}
+      title={InvoicePage.skipped_title(@bank_connected?)}
     >
-      <:action><InvoicePage.skipped_status can_write={@can_write} /></:action>
-      <InvoicePage.panel_text>
-        {gettext(
-          "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
-        )}
-      </InvoicePage.panel_text>
+      <:action>
+        <InvoicePage.skipped_status can_write={@can_write} bank_connected?={@bank_connected?} />
+      </:action>
+      <InvoicePage.panel_text>{InvoicePage.skipped_text(@bank_connected?)}</InvoicePage.panel_text>
     </InvoicePage.panel>
     """
   end
@@ -1059,11 +1063,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       id="invoice-payment"
       align="start"
       data-state={@state}
-      title={gettext("Match incoming payment")}
+      title={if(@bank_connected?, do: gettext("Match incoming payment"), else: gettext("Payment"))}
     >
       <:action><.payment_details invoice={@invoice} /></:action>
       <InvoicePage.panel_text>
         <%= cond do %>
+          <% not @bank_connected? and @potential_transactions == [] -> %>
+            {InvoicePage.no_bank_text()}
           <% @state == :overdue -> %>
             {ngettext(
               "%{count} day has passed since the due date. Check whether the payment went to another company account, or match the right transaction.",
@@ -1089,6 +1095,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       <InvoicePage.other_options
         invoice={@invoice}
         is_cost_invoice={false}
+        bank_connected?={@bank_connected?}
         assistant?={@assistant?}
         can_write={@can_write}
       />
@@ -1230,12 +1237,14 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp overdue?(invoice),
     do: invoice.effective_due_date != nil and Date.before?(invoice.effective_due_date, LocalDate.today())
 
+  defp status(:skipped, bank_connected?), do: InvoicePage.skipped_badge(bank_connected?)
+  defp status(state, _bank_connected?), do: status(state)
+
   defp status(:draft), do: {"neutral", gettext("Draft")}
   defp status(:cancelled), do: {"neutral", gettext("Cancelled")}
   defp status(:paid_on_issue), do: {"success", pgettext("invoice status", "Paid")}
   defp status(:matched), do: {"success", pgettext("invoice status", "Paid")}
   defp status(:settled_by_advances), do: {"success", gettext("Paid by advances")}
-  defp status(:skipped), do: {"neutral", gettext("Skipped")}
   defp status(:submitting), do: {"neutral", gettext("Sending to KSeF")}
   defp status(:ksef_failed), do: {"danger", gettext("Sending failed")}
   defp status(:awaiting_ksef), do: {"neutral", gettext("Awaiting KSeF")}
@@ -1243,10 +1252,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp status(:open), do: {"neutral", gettext("Awaiting incoming payment")}
   defp status(:refund), do: {"neutral", gettext("Correction")}
 
-  defp amount_label(_invoice, state) when state in [:paid_on_issue, :matched], do: pgettext("invoice amount", "Paid")
+  defp amount_label(state, _bank_connected?) when state in [:paid_on_issue, :matched],
+    do: pgettext("invoice amount", "Paid")
 
-  defp amount_label(_invoice, :refund), do: gettext("Total to refund")
-  defp amount_label(_invoice, _state), do: gettext("To receive")
+  defp amount_label(:skipped, false = _bank_connected?), do: pgettext("invoice amount", "Paid")
+  defp amount_label(:refund, _bank_connected?), do: gettext("Total to refund")
+  defp amount_label(_state, _bank_connected?), do: gettext("To receive")
 
   defp edit_label(%{is_draft: true}), do: gettext("Edit invoice")
   defp edit_label(_invoice), do: gettext("Issue correction invoice")
@@ -1380,7 +1391,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       paid_on_issue?: paid_on_issue?,
       # Advances paid on different days leave an invoice they settle without a date to show.
       has_payment_term?: not paid_on_issue? and state != :settled_by_advances,
-      status: status(state),
+      status: status(state, socket.assigns.bank_connected?),
       open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
     )
   end

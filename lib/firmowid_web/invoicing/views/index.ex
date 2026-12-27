@@ -112,7 +112,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         can_upload?: Ash.can?({CostInvoice, :create}, scope),
         costs_visible?: Ash.can?({CostInvoice, :list}, scope),
         matching_visible?: Ash.can?({SalesInvoiceTransaction, :read}, scope),
-        connections_visible?: Ash.can?({Requisition, :read}, scope)
+        connections_visible?: Ash.can?({Requisition, :read}, scope),
+        bank_connected?: Ash.load!(socket.assigns.current_org, :bank_connected?, scope: scope).bank_connected?
       )
 
     if connected?(socket) do
@@ -372,6 +373,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         return_to={Navigation.invoicing_index_path(@params)}
         can_write_invoicing={can_write_invoicing?(@current_user)}
         matching_visible={@matching_visible?}
+        bank_connected={@bank_connected?}
         scope={@ash_scope}
         projects={@projects_column}
         projects_loaded_at={@projects_loaded_at}

@@ -603,7 +603,14 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :assistant?, :boolean, default: false
   attr :can_write, :boolean, default: false
 
+  attr :bank_connected?, :boolean,
+    required: true,
+    doc: "without a bank there is no transfer to search for: the invoice is marked as paid by hand"
+
   def other_options(assigns) do
+    # Without a bank there are no older transactions the assistant could search.
+    assigns = assign(assigns, :assistant?, assigns.assistant? and assigns.bank_connected?)
+
     ~H"""
     <div
       :if={@assistant? or @can_write}
@@ -641,14 +648,19 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         class="flex flex-col items-start gap-3 @md:flex-row @md:justify-between @md:gap-4"
       >
         <p class="max-w-[325px] text-sm text-grey-700 not-in-data-invoice-screen:role-body">
-          <%= if @is_cost_invoice do %>
-            {gettext(
-              "Paid in cash or from an account outside Firmowid? Skip searching for the transfer and the invoice will be settled outside the system."
-            )}
-          <% else %>
-            {gettext(
-              "Did the client pay in cash or to an account outside Firmowid? Skip searching for the payment and the invoice will be settled outside the system."
-            )}
+          <%= cond do %>
+            <% not @bank_connected? -> %>
+              {gettext(
+                "Is the invoice already paid? Mark it and Firmowid will stop waiting for the payment."
+              )}
+            <% @is_cost_invoice -> %>
+              {gettext(
+                "Paid in cash or from an account outside Firmowid? Skip searching for the transfer and the invoice will be settled outside the system."
+              )}
+            <% true -> %>
+              {gettext(
+                "Did the client pay in cash or to an account outside Firmowid? Skip searching for the payment and the invoice will be settled outside the system."
+              )}
           <% end %>
         </p>
         <%!-- Figma "Płatność / Status rozliczenia": on Skip the status tile grows and turns
@@ -667,10 +679,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
             phx-click="toggle-invoicing"
             variant="tertiary"
             size="small"
-            class="relative w-[111px] overflow-hidden group-data-skipping/skip:w-[66px] group-data-skipping/skip:transition-[width,scale,background-color] group-data-skipping/skip:duration-300 group-data-skipping/skip:ease-in-out"
+            class={[
+              "relative overflow-hidden group-data-skipping/skip:w-[66px] group-data-skipping/skip:transition-[width,scale,background-color] group-data-skipping/skip:duration-300 group-data-skipping/skip:ease-in-out",
+              if(@bank_connected?, do: "w-[111px]", else: "w-46")
+            ]}
           >
             <span class="transition-opacity duration-100 ease-out group-data-skipping/skip:opacity-0">
-              {gettext("Skip")}
+              {skip_label(@bank_connected?)}
             </span>
             <.figma_icon
               name="return"
@@ -690,14 +705,28 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   @spec skipped_status(map()) :: Rendered.t()
   attr :can_write, :boolean, required: true
 
+  attr :bank_connected?, :boolean,
+    required: true,
+    doc: "without a bank the invoice was marked as paid by hand, and the undo says so"
+
   def skipped_status(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :undo_label,
+        if(assigns.bank_connected?,
+          do: gettext("Undo skipping"),
+          else: gettext("Undo marking as paid")
+        )
+      )
+
     ~H"""
     <%!-- On undo it turns back into "Skip" in place first (InvoiceMotion): the tile shrinks
          to 40px and whitens, the button widens to 111px and shows its label again. --%>
     <div class="group/skip flex shrink-0 gap-2" data-skip-group data-motion-anchor>
       <span
         class="flex h-7.5 w-[66px] shrink-0 items-center justify-center rounded-sm border border-moss-200 bg-moss-200 text-moss-700 transition-[width,background-color,border-color,color] duration-300 ease-in-out group-data-skipping/skip:w-10 group-data-skipping/skip:border-grey-200 group-data-skipping/skip:bg-white group-data-skipping/skip:text-grey-900"
-        title={gettext("Settled outside the system")}
+        title={skipped_title(@bank_connected?)}
       >
         <.figma_icon name="card" class="size-4" />
       </span>
@@ -707,11 +736,17 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         type="button"
         variant="tertiary"
         size="small"
-        class="relative w-[66px] shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out group-data-skipping/skip:w-[111px]"
+        class={[
+          "relative w-[66px] shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out",
+          if(@bank_connected?,
+            do: "group-data-skipping/skip:w-[111px]",
+            else: "group-data-skipping/skip:w-46"
+          )
+        ]}
         phx-hook="InvoiceMotion"
         phx-click="toggle-invoicing"
-        aria-label={gettext("Undo skipping")}
-        title={gettext("Undo skipping")}
+        aria-label={@undo_label}
+        title={@undo_label}
       >
         <.figma_icon
           name="return"
@@ -721,12 +756,41 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           class="absolute inset-0 m-auto flex items-center justify-center opacity-0 transition-opacity duration-150 ease-out group-data-skipping/skip:opacity-100 group-data-skipping/skip:delay-150"
           aria-hidden="true"
         >
-          {gettext("Skip")}
+          {skip_label(@bank_connected?)}
         </span>
       </.button>
     </div>
     """
   end
+
+  defp skip_label(true = _bank_connected?), do: gettext("Skip")
+  defp skip_label(false), do: gettext("Mark as paid")
+
+  @doc "The title of the payment panel of a skipped invoice."
+  @spec skipped_title(boolean()) :: String.t()
+  def skipped_title(true = _bank_connected?), do: gettext("Settled outside the system")
+  def skipped_title(false), do: gettext("Paid outside the bank")
+
+  @doc "What the payment panel of a skipped invoice says."
+  @spec skipped_text(boolean()) :: String.t()
+  def skipped_text(true = _bank_connected?),
+    do:
+      gettext(
+        "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
+      )
+
+  def skipped_text(false), do: gettext("The invoice is marked as paid, so Firmowid is not waiting for a payment.")
+
+  # TODO(design-review): provisional: without a bank the status is green, as "Paid" is.
+  # Alternative: the neutral grey of "Skipped".
+  @doc "The tone and the label of a skipped invoice's status badge."
+  @spec skipped_badge(boolean()) :: {String.t(), String.t()}
+  def skipped_badge(true = _bank_connected?), do: {"neutral", gettext("Skipped")}
+  def skipped_badge(false), do: {"success", gettext("Paid outside the bank")}
+
+  @doc "What an open invoice's payment panel and row say when no bank is connected."
+  @spec no_bank_text() :: String.t()
+  def no_bank_text, do: gettext("No bank account is connected, so Firmowid does not see payments.")
 
   @doc """
   Renders the Figma "Status buttony" Type=Komplet: the green "Complete" tile and, to undo,

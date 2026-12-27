@@ -42,7 +42,8 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
      assign(socket,
        can_archive?: Ash.can?({Counterparty, :archive}, scope),
        costs_visible?: Ash.can?({CostInvoice, :list}, scope),
-       payments_visible?: Ash.can?({SalesInvoiceTransaction, :read}, scope)
+       payments_visible?: Ash.can?({SalesInvoiceTransaction, :read}, scope),
+       bank_connected?: Ash.load!(socket.assigns.current_org, :bank_connected?, scope: scope).bank_connected?
      )}
   end
 
@@ -203,6 +204,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         invoices={@invoices}
         limit={@invoice_limit}
         payments_visible?={@payments_visible?}
+        bank_connected?={@bank_connected?}
         class="col-start-2"
       />
     </div>
@@ -834,6 +836,10 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   attr :limit, :integer
   attr :payments_visible?, :boolean, required: true
 
+  attr :bank_connected?, :boolean,
+    required: true,
+    doc: "without a bank a skipped invoice was marked as paid by hand, and its status says so"
+
   defp invoices_section(assigns) do
     ~H"""
     <section class={[
@@ -872,10 +878,11 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       <% else %>
         <div class={[
           "grid gap-x-6 gap-y-2 max-md:grid-cols-1",
-          if(@payments_visible?,
-            do: "grid-cols-[220px_min-content_1fr_140px_123px_min-content]",
-            else: "grid-cols-[220px_min-content_1fr_140px_min-content]"
-          )
+          cond do
+            not @payments_visible? -> "grid-cols-[220px_min-content_1fr_140px_min-content]"
+            @bank_connected? -> "grid-cols-[220px_min-content_1fr_140px_123px_min-content]"
+            true -> "grid-cols-[200px_min-content_1fr_120px_max-content_min-content]"
+          end
         ]}>
           <div class="col-span-full grid grid-cols-subgrid px-2 py-1 role-table-header max-md:hidden">
             <p>{gettext("Invoice number")}</p>
@@ -911,7 +918,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
                 :if={@payments_visible?}
                 class="flex max-md:order-2 max-md:ml-auto"
               >
-                <.invoice_status_badge invoice={invoice} />
+                <.invoice_status_badge invoice={invoice} bank_connected?={@bank_connected?} />
               </div>
               <.link
                 kind="unstyled"
@@ -975,7 +982,10 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
       :stats,
       if(payments_visible?, do: build_stats(counterparty, sales_invoices, cost_invoices))
     )
-    |> assign(:invoices, filter_invoices(invoices, invoice_filter))
+    |> assign(
+      :invoices,
+      filter_invoices(invoices, invoice_filter, socket.assigns.bank_connected?)
+    )
     |> assign(:page_title, counterparty.display_label)
     |> assign(:invoice_limit, invoice_limit)
   end
@@ -1041,11 +1051,16 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp newer?(_invoice, %{issue_date: nil}), do: true
   defp newer?(invoice, other), do: Date.compare(invoice.issue_date, other.issue_date) != :lt
 
-  defp filter_invoices(invoices, :all), do: invoices
+  defp filter_invoices(invoices, :all, _bank_connected?), do: invoices
 
-  defp filter_invoices(invoices, :unpaid), do: Enum.filter(invoices, &(&1.reconciliation_status == :pending))
+  defp filter_invoices(invoices, :unpaid, _bank_connected?),
+    do: Enum.filter(invoices, &(&1.reconciliation_status == :pending))
 
-  defp filter_invoices(invoices, :paid), do: Enum.filter(invoices, &(&1.reconciliation_status == :matched))
+  defp filter_invoices(invoices, :paid, true), do: Enum.filter(invoices, &(&1.reconciliation_status == :matched))
+
+  # Without a bank a skipped invoice reads as paid, so it belongs with the paid ones.
+  defp filter_invoices(invoices, :paid, false),
+    do: Enum.filter(invoices, &(&1.reconciliation_status in [:matched, :skipped]))
 
   defp invoice_path(%{kind: :sales, id: id}, return_to), do: InvoicingNavigation.sales_invoice_show_path(id, return_to)
 
@@ -1131,6 +1146,11 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   defp kind_chip_styles(:cost), do: "bg-rust-100! text-rust-700!"
 
+  defp invoice_status(:skipped, false = _bank_connected?),
+    do: {pgettext("invoice payment status", "paid outside the bank"), "bg-teal-100! text-teal-700!"}
+
+  defp invoice_status(status, _bank_connected?), do: invoice_status(status)
+
   defp invoice_status(:pending), do: {pgettext("invoice payment status", "unpaid"), "bg-rust-100! text-rust-700!"}
 
   defp invoice_status(:skipped), do: {pgettext("invoice payment status", "skipped"), "bg-grey-200! text-grey-700!"}
@@ -1165,9 +1185,12 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp invoice_limit, do: 6
 
   attr :invoice, :map, required: true
+  attr :bank_connected?, :boolean, required: true
 
   def invoice_status_badge(assigns) do
-    {label, class_name} = invoice_status(assigns.invoice.reconciliation_status)
+    {label, class_name} =
+      invoice_status(assigns.invoice.reconciliation_status, assigns.bank_connected?)
+
     assigns = assign(assigns, :label, label)
     assigns = assign(assigns, :class_name, class_name)
 
