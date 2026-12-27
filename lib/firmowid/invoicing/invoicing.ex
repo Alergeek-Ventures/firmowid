@@ -2016,6 +2016,7 @@ defmodule Firmowid.Invoicing do
       define :skip_expected_invoice, action: :skip
       define :unskip_expected_invoice, action: :unskip
       define :link_expected_invoice, action: :link_invoice
+      define :record_expected_invoice_failure, action: :record_issue_failure
       define :create_invoice_draft_from_expected_invoice, action: :create_invoice_draft
       define :destroy_expected_invoice, action: :destroy
     end

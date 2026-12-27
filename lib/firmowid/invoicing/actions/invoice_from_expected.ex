@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.Services.ExpectedToInvoice
   alias Firmowid.LocalDate
+  alias Firmowid.SystemActor
 
   @impl true
   def run(input, action_opts, context) do
@@ -25,6 +26,8 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
         &Map.put(&1, :warn_on_transaction_hooks?, false)
       )
 
+    automatic? = match?(%SystemActor{}, context.actor)
+    sales_opts = if automatic?, do: Keyword.put(opts, :actor, sales_actor(context)), else: opts
     make = if action_opts[:issue?], do: &issue/2, else: &draft/2
 
     # An invoice left without its link would let the expected invoice be issued a second time.
@@ -41,15 +44,19 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
         with {:ok, expected} <-
                ExpectedToInvoice.fetch(input.arguments.expected_invoice_id, locked),
              :ok <- check_seen(expected, input.arguments[:seen_updated_at]),
-             {:ok, invoice} <- make.(expected, opts),
+             {:ok, invoice} <- make.(expected, sales_opts),
              {:ok, _linked} <-
-               Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts),
+               Invoicing.link_expected_invoice(
+                 expected,
+                 %{sales_invoice_id: invoice.id, issued_automatically: automatic?},
+                 opts
+               ),
              # A generic action's tool shows what it lists under `load`, but does not load it.
              {:ok, invoice} <-
                Ash.load(
                  invoice,
                  [:amount, sales_invoice_items: [:net_value, :vat_value, :gross_value]],
-                 opts
+                 sales_opts
                ) do
           # `Ash.transact/3` wraps it in an ok tuple.
           invoice
@@ -58,6 +65,9 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
       tenant: context.tenant
     )
   end
+
+  # The daily run issues with the role every invoice of a background process is issued with.
+  defp sales_actor(context), do: %SystemActor{org_id: context.tenant, role: :sales_invoice_processor}
 
   # Nobody sees a preview here, and what goes to KSeF cannot be taken back.
   defp check_seen(_expected, nil), do: :ok

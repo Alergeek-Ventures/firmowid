@@ -1,12 +1,14 @@
 defmodule Firmowid.Invoicing.Workers.RecurringInvoicesWorker do
   @moduledoc """
-  Adds the occurrences of recurring invoices that came into view (`Firmowid.Invoicing.RecurringInvoice`).
+  Adds the occurrences of recurring invoices that came into view and issues those of automatic cycles
+  whose day has come (`Firmowid.Invoicing.RecurringInvoice`).
 
   The daily cron run (no args) queues one job per organization.
   """
   use Oban.Worker, queue: :default, max_attempts: 3
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.RecurringInvoice.Occurrences
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -17,8 +19,11 @@ defmodule Firmowid.Invoicing.Workers.RecurringInvoicesWorker do
       tenant: organization_id
     }
 
-    for cycle <- Invoicing.list_recurring_invoices!(scope: scope),
-        do: Invoicing.refresh_recurring_invoice!(cycle, scope: scope)
+    for cycle <- Invoicing.list_recurring_invoices!(scope: scope) do
+      cycle
+      |> Invoicing.refresh_recurring_invoice!(scope: scope)
+      |> Occurrences.issue_due(scope: scope)
+    end
 
     :ok
   end

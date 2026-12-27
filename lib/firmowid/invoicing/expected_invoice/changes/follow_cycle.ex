@@ -13,7 +13,11 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.FollowCycle do
       case Invoicing.get_recurring_invoice(id, Ash.Context.to_opts(context)) do
         {:ok, cycle} ->
           planned = Occurrences.planned(cycle, Ash.Changeset.get_attribute(changeset, :period))
-          Ash.Changeset.force_change_attributes(changeset, Map.put(planned, :edited_at, nil))
+
+          Ash.Changeset.force_change_attributes(
+            changeset,
+            Map.merge(planned, %{edited_at: nil, issue_failure: nil})
+          )
 
         {:error, error} ->
           Ash.Changeset.add_error(changeset, error)

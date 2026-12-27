@@ -229,6 +229,11 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
             options={@start_options}
           />
         </div>
+        <Recurrence.issuing_choice
+          id="cycle-issuing"
+          name="form[automatic]"
+          automatic?={@params["automatic"] == "true"}
+        />
         <PlannedInvoiceForm.note params={@params} />
       </div>
       <.alert :if={@error} id="cycle-error" tone="danger">{@error}</.alert>
@@ -376,6 +381,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
         "rhythm" => to_string(cycle.rhythm),
         "issue_day" => to_string(cycle.issue_day),
         "ends_on" => to_string(cycle.ends_on),
+        "automatic" => to_string(cycle.automatic_from != nil),
         "changes_from" => start_from(cycle, Enum.map(socket.assigns.start_options, &elem(&1, 1)))
       })
 
@@ -416,6 +422,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
        rhythm: params["rhythm"],
        issue_day: params["issue_day"],
        ends_on: ends_on,
+       automatic: params["automatic"] == "true",
        changes_from: changes_from(params),
        cleared: cleared
      }}

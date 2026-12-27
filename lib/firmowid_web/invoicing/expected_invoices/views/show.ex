@@ -4,14 +4,16 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Alert
   import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.Menu
-  import FirmowidWeb.Invoicing.FormHelpers, only: [error_text: 1]
+  import FirmowidWeb.Invoicing.FormHelpers, only: [error_text: 1, messages_text: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ExpectedInvoice.Document
+  alias Firmowid.Invoicing.ExpectedInvoice.IssueFailure
   alias Firmowid.Invoicing.RecurringInvoice.Occurrences
   alias Firmowid.Invoicing.WizardState
   alias Firmowid.LocalDate
@@ -185,9 +187,22 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
                   )}
                 </InvoicePage.panel_text>
               <% true -> %>
+                <.alert :if={@expected.issue_failure} id="expected-invoice-failure" tone="danger">
+                  {gettext("Firmowid could not issue this invoice automatically: %{reason}",
+                    reason: messages_text(IssueFailure.load(@expected.issue_failure))
+                  )}
+                </.alert>
                 <InvoicePage.panel_text>
-                  {gettext(
-                    "This is a forecast: it has no number, is not in KSeF and does not count as a sale. You check the invoice before it is issued."
+                  {if(issued_by_itself?(@expected),
+                    do:
+                      gettext(
+                        "Firmowid will issue this invoice on %{date} and send it to KSeF. Until then you can change or skip it.",
+                        date: Recurrence.full_date(@expected.issue_date)
+                      ),
+                    else:
+                      gettext(
+                        "This is a forecast: it has no number, is not in KSeF and does not count as a sale. You check the invoice before it is issued."
+                      )
                   )}
                 </InvoicePage.panel_text>
                 <.button
@@ -431,6 +446,11 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Show do
   defp differences(_unchanged), do: []
 
   defp price(item, currency), do: currency |> Money.new(item.unit_price) |> Money.to_string!()
+
+  defp issued_by_itself?(%{recurring_invoice: %{automatic_from: %Date{} = from}, issue_failure: nil, issue_date: date}),
+    do: Date.after?(date, LocalDate.today()) and not Date.before?(date, from)
+
+  defp issued_by_itself?(_by_hand), do: false
 
   defp issued?(%{sales_invoice: %{invoice_number: number}}), do: not is_nil(number)
   defp issued?(_expected), do: false

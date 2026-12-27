@@ -70,7 +70,7 @@ defmodule Firmowid.SystemActor do
     invoices and the register data of its own NIP, which it caches.
 
   - `:recurring_invoicer` — adds the occurrences of an organization's recurring invoices and
-    keeps them in step with their cycles.
+    issues those of automatic cycles; the invoice itself is issued as `:sales_invoice_processor`.
 
   - `:cross_tenant_reader` — reads every organization and lists the organizations
     connected to KSeF. Schedulers use it to enumerate organizations and hand

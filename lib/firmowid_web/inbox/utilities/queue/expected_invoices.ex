@@ -1,6 +1,7 @@
 defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
   @moduledoc """
-  Invoice forecasts whose day has come or comes within a week, issued with one click.
+  Invoice forecasts whose day has come or comes within a week, issued with one click, those Firmowid
+  could not issue by itself, and the invoices it did issue in the last week.
 
   Without a KSeF connection the click leads to the forecast's page, where the invoice can be issued
   outside KSeF.
@@ -8,27 +9,74 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
   use Gettext, backend: Firmowid.Gettext
 
   import FirmowidWeb.Inbox.Utilities.Queue.Format, only: [money: 1, short_legal_forms: 1]
+  import FirmowidWeb.Invoicing.FormHelpers, only: [messages_text: 1]
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.ExpectedInvoice.IssueFailure
   alias Firmowid.Ksef
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
 
-  @doc "The open forecasts planned for `today`, earlier or within the next week."
+  @doc "The open forecasts a person has to issue by the end of the next week, and those issued automatically."
   @spec items(Ash.Scope.t(), Date.t()) :: [Item.t()]
-  def items(scope, today) do
-    case Invoicing.list_expected_invoices!(
-           %{open: true, date_to: Date.add(today, Item.soon_days())},
-           scope: scope,
-           load: [:buyer_display_name_label],
-           page: false
-         ) do
+  def items(scope, today), do: open_items(scope, today) ++ issued_items(scope, today)
+
+  defp open_items(scope, today) do
+    %{open: true, date_to: Date.add(today, Item.soon_days())}
+    |> Invoicing.list_expected_invoices!(
+      scope: scope,
+      load: [:buyer_display_name_label, :recurring_invoice],
+      page: false
+    )
+    |> Enum.reject(&issued_by_itself?(&1, today))
+    |> case do
       [] ->
         []
 
       expected ->
         numbers = if Ksef.connected?(scope), do: next_numbers(expected, scope, today), else: %{}
         Enum.map(expected, &item(&1, today, numbers[&1.buyer_type]))
+    end
+  end
+
+  # Its day has not come yet, so there is nothing for a person to do.
+  defp issued_by_itself?(%{recurring_invoice: %{automatic_from: %Date{} = from}} = expected, today),
+    do:
+      is_nil(expected.issue_failure) and Date.after?(expected.issue_date, today) and
+        not Date.before?(expected.issue_date, from)
+
+  defp issued_by_itself?(_expected, _today), do: false
+
+  # Nobody was there when it went to KSeF, so the inbox says it did.
+  defp issued_items(scope, today) do
+    issued = [
+      issued_automatically: true,
+      sales_invoice: [issue_date: [greater_than: Date.add(today, -Item.soon_days())]]
+    ]
+
+    for %{sales_invoice: %{invoice_number: number} = invoice} = expected when is_binary(number) <-
+          Invoicing.list_expected_invoices!(%{open: false},
+            scope: scope,
+            load: [:buyer_display_name_label, :sales_invoice],
+            page: false,
+            query: [filter: issued]
+          ) do
+      %{
+        id: "expected-invoice-issued-#{expected.id}",
+        section: :info,
+        category: :sales,
+        side: :sales,
+        icon: "repeat",
+        title: gettext("Invoice %{number} was issued automatically", number: number),
+        amount: money(expected.amount),
+        income?: true,
+        context: nil,
+        person: short_legal_forms(expected.buyer_display_name_label),
+        page: %{
+          label: gettext("Open the invoice"),
+          href: InvoicingNavigation.sales_invoice_show_path(invoice)
+        }
+      }
     end
   end
 
@@ -41,6 +89,30 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedInvoices do
 
       {buyer_type, number}
     end
+  end
+
+  defp item(%{issue_failure: [_ | _]} = expected, today, number) do
+    page = InvoicingNavigation.expected_invoice_show_path(expected)
+    by_hand = expected |> Map.put(:issue_failure, nil) |> item(today, number)
+
+    reason = %{
+      label: gettext("Reason"),
+      value: messages_text(IssueFailure.load(expected.issue_failure))
+    }
+
+    by_hand
+    |> Map.merge(%{
+      id: "expected-invoice-failure-#{expected.id}",
+      title: gettext("The invoice could not be issued"),
+      facts: [reason | by_hand.facts],
+      note: gettext("The invoice got no number and did not go to KSeF. Correct the forecast, and then issue it."),
+      action: pgettext("expected invoice", "Correct"),
+      href: InvoicingNavigation.expected_invoice_edit_path(expected),
+      page: %{label: gettext("Open the forecast"), href: page}
+    })
+    |> Map.replace_lazy(:decisions, fn decisions ->
+      Enum.map(decisions, &%{&1 | primary?: false})
+    end)
   end
 
   defp item(expected, today, number) do

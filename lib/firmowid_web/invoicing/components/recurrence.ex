@@ -33,14 +33,59 @@ defmodule FirmowidWeb.Invoicing.Components.Recurrence do
   defp day_label(day), do: gettext("Day %{day}", day: day)
 
   @doc "The whole rhythm in one line, such as \"Every month, day 1, no end date\"."
-  @spec summary(%{rhythm: atom(), issue_day: 1..31, ends_on: Date.t() | nil}) :: String.t()
-  def summary(%{rhythm: rhythm, issue_day: day, ends_on: ends_on}) do
+  @spec summary(%{
+          :rhythm => atom(),
+          :issue_day => 1..31,
+          :ends_on => Date.t() | nil,
+          :automatic_from => Date.t() | nil,
+          optional(any()) => any()
+        }) :: String.t()
+  def summary(%{rhythm: rhythm, issue_day: day, ends_on: ends_on} = cycle) do
     ending =
       if ends_on,
         do: gettext("until %{date}", date: full_date(ends_on)),
         else: gettext("no end date")
 
-    Enum.join([rhythm_label(rhythm), String.downcase(day_label(day)), ending], ", ")
+    automatic = if cycle.automatic_from, do: [gettext("issued automatically")], else: []
+
+    Enum.join([rhythm_label(rhythm), String.downcase(day_label(day)), ending] ++ automatic, ", ")
+  end
+
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :automatic?, :boolean, required: true
+
+  @doc "The choice between seeing each invoice first and having it issued automatically."
+  def issuing_choice(assigns) do
+    ~H"""
+    <fieldset id={@id} class="grid gap-3 sm:grid-cols-2">
+      <legend class="sr-only">{gettext("Issuing the next invoices")}</legend>
+      <label
+        :for={
+          {value, checked?, label, description} <- [
+            {"false", !@automatic?, gettext("Show me first"),
+             gettext("On its day it waits in the inbox.")},
+            {"true", @automatic?, gettext("Issue automatically"),
+             gettext("It goes straight to KSeF. Only a correction can fix a mistake.")}
+          ]
+        }
+        class="flex cursor-pointer items-start gap-3 rounded-sm border border-grey-200 p-3 has-checked:border-grey-900"
+      >
+        <input
+          type="radio"
+          id={"#{@id}-#{value}"}
+          name={@name}
+          value={value}
+          checked={checked?}
+          class="mbs-0.5 size-4 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-grey-300 bg-white checked:border-5 checked:border-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-grey-900"
+        />
+        <span class="flex flex-col gap-0.5 text-sm">
+          <span class="font-medium text-grey-900">{label}</span>
+          <span class="text-grey-600">{description}</span>
+        </span>
+      </label>
+    </fieldset>
+    """
   end
 
   @doc "A day without its year, as the occurrences of the coming months are listed."

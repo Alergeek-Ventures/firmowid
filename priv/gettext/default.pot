@@ -6173,6 +6173,12 @@ msgstr ""
 msgid "Copyright remuneration requires separate eligibility and cost allocation."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
+#, elixir-autogen, elixir-format
+msgctxt "expected invoice"
+msgid "Correct"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Correct %{count} party to go on"
@@ -9602,6 +9608,11 @@ msgstr ""
 msgid "Firmowid could not handle these payments and refunds automatically."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid could not issue this invoice automatically: %{reason}"
+msgstr ""
+
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid did not issue the invoice for this payment. Correct the invoice by hand."
@@ -9801,6 +9812,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid will issue a numbered invoice and send it to KSeF. This cannot be undone. If an earlier attempt failed and its cause is still there, no invoice will be issued. A Polish company receives the invoice from KSeF; any other buyer gets it by email once KSeF accepts it, if Stripe has their address. If the payment was refunded, a correction may follow, also sent to KSeF."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid will issue this invoice on %{date} and send it to KSeF. Until then you can change or skip it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
@@ -10074,7 +10090,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_repeat.ex
 #, elixir-autogen, elixir-format
-msgid "Forecasts appear on the invoice list three months ahead, and you can change each one. On its day an invoice waits in the inbox, and nothing goes to KSeF until you issue it."
+msgid "Forecasts appear on the invoice list three months ahead, and you can change each one."
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
@@ -11491,6 +11507,11 @@ msgstr ""
 msgid "Invoice %{number} after correction %{correction}"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Invoice %{number} was issued automatically"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/decisions.ex
 #, elixir-autogen, elixir-format
 msgid "Invoice %{number} was issued."
@@ -11965,6 +11986,11 @@ msgstr ""
 msgid "Issue another"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/recurrence.ex
+#, elixir-autogen, elixir-format
+msgid "Issue automatically"
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
 #, elixir-autogen, elixir-format
@@ -12158,6 +12184,11 @@ msgstr ""
 msgid "Issuing the invoice"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/recurrence.ex
+#, elixir-autogen, elixir-format
+msgid "Issuing the next invoices"
+msgstr ""
+
 #: lib/firmowid_ui/invoicing/components/issuance.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
@@ -12202,6 +12233,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "It gives access to data only to authorized persons bound by confidentiality."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/recurrence.ex
+#, elixir-autogen, elixir-format
+msgid "It goes straight to KSeF. Only a correction can fix a mistake."
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
@@ -15174,6 +15210,11 @@ msgstr ""
 msgid "On every 100 zł of income I lose %{lost}. Each złoty of every 100 is %{amount} in this period. What would get me back above zero?"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/recurrence.ex
+#, elixir-autogen, elixir-format
+msgid "On its day it waits in the inbox."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "On our team, only people who have been granted permission have access to customer data, and we record every access to a customer account. The rules are described in the Terms of Service, §21(8) and (9)."
@@ -15596,6 +15637,7 @@ msgid "Open the inbox"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/item_panel.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoice"
@@ -17352,6 +17394,7 @@ msgstr ""
 
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr ""
@@ -19306,6 +19349,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/pro_formas/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Show invoice"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/recurrence.ex
+#, elixir-autogen, elixir-format
+msgid "Show me first"
 msgstr ""
 
 #: lib/firmowid_web/search/views/palette.ex
@@ -22029,6 +22077,7 @@ msgid "The invoice and its file will be deleted for good, and its payments unlin
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice could not be issued"
@@ -22079,6 +22128,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice goes to KSeF"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice got no number and did not go to KSeF. Correct the forecast, and then issue it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
@@ -28210,6 +28264,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "issued %{time}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/recurrence.ex
+#, elixir-autogen, elixir-format
+msgid "issued automatically"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex

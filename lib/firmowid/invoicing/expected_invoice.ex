@@ -165,6 +165,9 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       change __MODULE__.Changes.RequireOpen
       change __MODULE__.Changes.ApplyInput
 
+      # The corrected data can be issued automatically again.
+      change set_attribute(:issue_failure, nil)
+
       # From now on a change of the cycle leaves it alone.
       change set_attribute(:edited_at, &DateTime.utc_now/0),
         where: [present(:recurring_invoice_id)]
@@ -189,11 +192,20 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
     update :link_invoice do
       description "Remember the invoice made from it. Fails when it already has one or was skipped."
       require_atomic? false
-      accept [:sales_invoice_id]
+      accept [:sales_invoice_id, :issued_automatically]
 
       # On the locked row, so two open wizards cannot make two invoices.
       change get_and_lock_for_update()
       change {__MODULE__.Changes.RequireOpen, running_cycle?: true}
+    end
+
+    update :record_issue_failure do
+      description "Remember why Firmowid could not issue it by itself; a person takes over."
+      require_atomic? false
+      accept [:issue_failure]
+
+      change get_and_lock_for_update()
+      change __MODULE__.Changes.RequireOpen
     end
 
     action :create_invoice_draft, :struct do
@@ -222,7 +234,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
   policies do
     bypass [
       {SystemActorRole, roles: [:recurring_invoicer]},
-      action([:read, :list, :create_occurrence])
+      action([:read, :list, :create_occurrence, :issue, :link_invoice, :record_issue_failure])
     ] do
       authorize_if always()
     end
@@ -275,6 +287,17 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       public? true
 
       description "The first day of the month this occurrence of a recurring invoice is for; null for a single one."
+    end
+
+    # See `Firmowid.Invoicing.ExpectedInvoice.IssueFailure`.
+    attribute :issue_failure, {:array, :map} do
+      description "Why it could not be issued automatically; null otherwise."
+    end
+
+    attribute :issued_automatically, :boolean do
+      allow_nil? false
+      default false
+      description "Whether Firmowid issued its invoice by itself."
     end
 
     attribute :edited_at, :utc_datetime do

@@ -70,7 +70,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceRepeat do
           Recurrence.summary(%{
             rhythm: @draft.repeat_rhythm,
             issue_day: @draft.repeat_day || LocalDate.today().day,
-            ends_on: @draft.repeat_until
+            ends_on: @draft.repeat_until,
+            automatic_from: if(@draft.repeat_automatically, do: LocalDate.today())
           })
       )}
     </p>
@@ -162,9 +163,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceRepeat do
     </ul>
     <p class="max-w-prose text-sm text-grey-600">
       {gettext(
-        "Forecasts appear on the invoice list three months ahead, and you can change each one. On its day an invoice waits in the inbox, and nothing goes to KSeF until you issue it."
+        "Forecasts appear on the invoice list three months ahead, and you can change each one."
       )}
     </p>
+    <Recurrence.issuing_choice
+      id="invoice-repeat-issuing"
+      name={@form[:repeat_automatically].name}
+      automatic?={@form[:repeat_automatically].value in [true, "true"]}
+    />
     """
   end
 

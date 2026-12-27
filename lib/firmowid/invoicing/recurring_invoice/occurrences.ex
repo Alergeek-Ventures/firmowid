@@ -5,10 +5,12 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
   Runs in the transaction that changes the cycle and holds its row, so two changes cannot add the
   same occurrence. An occurrence that was issued, skipped or edited by a person is never touched.
   """
+  alias Ash.Error.Invalid
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice
+  alias Firmowid.Invoicing.ExpectedInvoice.IssueFailure
   alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Invoicing.RecurringInvoice.MonthInName
   alias Firmowid.Invoicing.RecurringInvoice.Schedule
@@ -110,6 +112,59 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
     end
 
     add_missing(cycle, opts)
+  end
+
+  @doc """
+  Issues the occurrences whose day has come, when the cycle is automatic. One that cannot be issued
+  keeps the reason and waits for a person; it is tried again only once its data changes.
+  """
+  @spec issue_due(RecurringInvoice.t(), keyword()) :: :ok
+  def issue_due(%{automatic_from: %Date{} = from, paused_on: nil} = cycle, opts) do
+    if includes_recurring?(cycle, opts) do
+      due = [
+        recurring_invoice_id: cycle.id,
+        issue_date: [greater_than_or_equal: from],
+        issue_failure: [is_nil: true]
+      ]
+
+      for occurrence <-
+            Invoicing.list_expected_invoices!(
+              %{open: true, date_to: LocalDate.today()},
+              Keyword.merge(opts, page: false, query: [filter: due])
+            ),
+          do: issue(occurrence, opts)
+    end
+
+    :ok
+  end
+
+  def issue_due(_by_hand, _opts), do: :ok
+
+  # Only a refusal of the invoice's data is the person's to settle; anything else fails the job,
+  # which runs again and passes over what was issued.
+  defp issue(occurrence, opts) do
+    seen = %{seen_updated_at: occurrence.updated_at}
+
+    case Invoicing.issue_expected_invoice(occurrence.id, seen, opts) do
+      {:ok, _invoice} -> :ok
+      {:error, %Invalid{} = error} -> record_failure(occurrence, error, opts)
+      {:error, error} -> raise error
+    end
+  end
+
+  # Refused because somebody issued, skipped or changed it just now, it has nothing to settle.
+  defp record_failure(occurrence, error, opts) do
+    current = Invoicing.get_expected_invoice!(occurrence.id, opts)
+
+    if open?(current) and DateTime.compare(current.updated_at, occurrence.updated_at) == :eq do
+      Invoicing.record_expected_invoice_failure!(
+        current,
+        %{issue_failure: IssueFailure.dump(error)},
+        opts
+      )
+    end
+
+    :ok
   end
 
   @doc "Skips what was planned while the cycle was paused, as nothing is issued retroactively."
