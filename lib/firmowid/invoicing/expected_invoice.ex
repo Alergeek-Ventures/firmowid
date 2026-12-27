@@ -24,8 +24,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    notifiers: [Ash.Notifier.PubSub],
-    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
+    notifiers: [Ash.Notifier.PubSub]
 
   use Gettext, backend: Firmowid.Gettext
 
@@ -128,9 +127,9 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       accept []
       argument :expected_invoice, ExpectedInvoiceInput, allow_nil?: false
 
-      change __MODULE__.Changes.ApplyInput
       change get_and_lock_for_update()
       change __MODULE__.Changes.RequireOpen
+      change __MODULE__.Changes.ApplyInput
     end
 
     update :skip do

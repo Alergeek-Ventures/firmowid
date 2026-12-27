@@ -21,7 +21,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :counterparties}
 
-  @counts [:sales_invoice_count, :cost_invoice_count, :pro_forma_count, :project_count]
+  @counts [
+    :sales_invoice_count,
+    :cost_invoice_count,
+    :pro_forma_count,
+    :expected_invoice_count,
+    :project_count
+  ]
 
   @impl true
   def mount(%{"id" => id} = params, _session, socket) do
@@ -264,11 +270,13 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
   end
 
   defp counts_label(counterparties) do
-    [invoices, pro_formas, projects] = totals(counterparties)
+    [invoices, pro_formas, forecasts, projects] = totals(counterparties)
 
     [
       ngettext("%{count} invoice", "%{count} invoices", invoices),
       pro_formas > 0 && ngettext("%{count} pro forma", "%{count} pro formas", pro_formas),
+      forecasts > 0 &&
+        ngettext("%{count} invoice forecast", "%{count} invoice forecasts", forecasts),
       ngettext("%{count} project", "%{count} projects", projects)
     ]
     |> Enum.filter(& &1)
@@ -279,6 +287,7 @@ defmodule FirmowidWeb.Management.Views.CounterpartyMerge do
     for fields <- [
           [:sales_invoice_count, :cost_invoice_count],
           [:pro_forma_count],
+          [:expected_invoice_count],
           [:project_count]
         ],
         do:
