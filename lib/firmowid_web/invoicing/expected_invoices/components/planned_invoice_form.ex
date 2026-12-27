@@ -102,7 +102,11 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Components.PlannedInvoiceForm d
   attr :show_vat, :boolean, required: true
 
   def items(assigns) do
-    assigns = assign(assigns, :vat_rates, vat_rates(assigns.planned, assigns.show_vat))
+    assigns =
+      assign(assigns,
+        vat_rates: vat_rates(assigns.planned, assigns.show_vat),
+        removable?: length(assigns.params["items"]) > 1
+      )
 
     ~H"""
     <div id="planned-invoice-items" class="flex flex-col gap-4">
@@ -111,10 +115,10 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Components.PlannedInvoiceForm d
         id={"planned-invoice-item-#{index}"}
         class={[
           "grid grid-cols-2 items-end gap-4 max-sm:border-b max-sm:border-grey-100 max-sm:pb-4",
-          if(@vat_rates,
-            do: "sm:grid-cols-[minmax(0,1fr)_5rem_8.5rem_6rem_2rem]",
-            else: "sm:grid-cols-[minmax(0,1fr)_5rem_8.5rem_2rem]"
-          )
+          @vat_rates && !@removable? && "sm:grid-cols-[minmax(0,1fr)_5rem_8.5rem_6rem]",
+          @vat_rates && @removable? && "sm:grid-cols-[minmax(0,1fr)_5rem_8.5rem_6rem_2rem]",
+          !@vat_rates && !@removable? && "sm:grid-cols-[minmax(0,1fr)_5rem_8.5rem]",
+          !@vat_rates && @removable? && "sm:grid-cols-[minmax(0,1fr)_5rem_8.5rem_2rem]"
         ]}
       >
         <input
@@ -160,7 +164,7 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Components.PlannedInvoiceForm d
           options={VatRate.select_options_short(Enum.uniq([item["vat_rate"] | @vat_rates]))}
         />
         <.button
-          :if={length(@params["items"]) > 1}
+          :if={@removable?}
           type="button"
           variant="icon"
           class="size-8 justify-self-end"

@@ -3,7 +3,10 @@ defmodule Firmowid.Invoicing.PlannedInvoice do
   The data of an invoice still to be issued, shared by `Firmowid.Invoicing.ExpectedInvoice` and by
   `Firmowid.Invoicing.RecurringInvoice`, the pattern its occurrences copy.
   """
-  use Spark.Dsl.Fragment, of: Ash.Resource
+  use Spark.Dsl.Fragment,
+    of: Ash.Resource,
+    authorizers: [Ash.Policy.Authorizer],
+    notifiers: [Ash.Notifier.PubSub]
 
   alias AshMoney.Types.Money
   alias Firmowid.Invoicing.Types.ProFormaItem
