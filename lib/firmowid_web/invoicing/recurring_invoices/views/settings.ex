@@ -338,14 +338,25 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
       occurrences: occurrences,
       open: open,
       issued: occurrences |> Enum.filter(& &1.sales_invoice) |> Enum.take(-6),
-      # One moved by hand past the horizon would leave the months before it without an invoice.
-      start_options:
-        for(
-          %{issue_date: date} <- open,
-          not Date.after?(date, Occurrences.horizon()),
-          do: {Recurrence.full_date(date), Date.to_iso8601(date)}
-        )
+      start_options: start_options(socket.assigns.cycle, open, today)
     )
+  end
+
+  # The days a change may apply from. One moved by hand past the horizon would leave the months before
+  # it without an invoice. The start of the last change stays, also when no forecast falls on it now.
+  defp start_options(cycle, open, today) do
+    saved =
+      if cycle.changes_from && Date.after?(cycle.changes_from, today),
+        do: [cycle.changes_from],
+        else: []
+
+    planned =
+      for %{issue_date: date} <- open, not Date.after?(date, Occurrences.horizon()), do: date
+
+    (saved ++ planned)
+    |> Enum.uniq()
+    |> Enum.sort(Date)
+    |> Enum.map(&{Recurrence.full_date(&1), Date.to_iso8601(&1)})
   end
 
   defp start_form(socket) do
@@ -371,7 +382,7 @@ defmodule FirmowidWeb.Invoicing.RecurringInvoices.Views.Settings do
   # The last change still to come stays the start, so another one does not bring it forward.
   defp start_from(cycle, dates) do
     saved = to_string(cycle.changes_from)
-    Enum.find(dates, List.last(dates, ""), &(&1 >= saved))
+    if saved in dates, do: saved, else: List.first(dates, "")
   end
 
   defp preview(socket, params) do

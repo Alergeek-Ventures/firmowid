@@ -17,7 +17,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           required(:record_id) => String.t(),
           required(:label) => String.t(),
           required(:primary?) => boolean(),
-          optional(:confirm) => String.t()
+          optional(:confirm) => String.t(),
+          optional(:seen_updated_at) => DateTime.t()
         }
   @type fact :: %{
           required(:label) => String.t(),

@@ -211,6 +211,10 @@ defmodule Firmowid.Invoicing.ExpectedInvoice do
       description "Issue an expected invoice today, with the next number, send it to KSeF and link the two."
       constraints instance_of: SalesInvoice
       argument :expected_invoice_id, :uuid_v7, allow_nil?: false
+
+      argument :seen_updated_at, :utc_datetime_usec,
+        description: "The `updated_at` of the forecast the person saw; one changed since is not issued."
+
       run {Actions.InvoiceFromExpected, issue?: true}
     end
   end

@@ -4,7 +4,9 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
   `issue?: true` an invoice issued today with the next number and sent to KSeF.
   """
   use Ash.Resource.Actions.Implementation
+  use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Error.Changes.InvalidChanges
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.SalesInvoice
@@ -38,6 +40,7 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
 
         with {:ok, expected} <-
                ExpectedToInvoice.fetch(input.arguments.expected_invoice_id, locked),
+             :ok <- check_seen(expected, input.arguments[:seen_updated_at]),
              {:ok, invoice} <- make.(expected, opts),
              {:ok, _linked} <-
                Invoicing.link_expected_invoice(expected, %{sales_invoice_id: invoice.id}, opts),
@@ -54,6 +57,17 @@ defmodule Firmowid.Invoicing.Actions.InvoiceFromExpected do
       end,
       tenant: context.tenant
     )
+  end
+
+  # Nobody sees a preview here, and what goes to KSeF cannot be taken back.
+  defp check_seen(_expected, nil), do: :ok
+
+  defp check_seen(expected, seen) do
+    if DateTime.compare(expected.updated_at, seen) == :eq,
+      do: :ok,
+      else:
+        {:error,
+         InvalidChanges.exception(message: gettext_noop("The forecast has changed. Check it before you issue it."))}
   end
 
   defp draft(expected, opts), do: Invoicing.draft_sales_invoice(%{input: ExpectedToInvoice.draft_input(expected)}, opts)
