@@ -44,6 +44,7 @@ defmodule Firmowid.Repo.Migrations.AddRecurringInvoices do
       add :rhythm, :text, null: false
       add :issue_day, :bigint, null: false
       add :ends_on, :date
+      add :changes_from, :date
       add :paused_on, :date
 
       add :inserted_at, :utc_datetime,
@@ -152,6 +153,7 @@ defmodule Firmowid.Repo.Migrations.AddRecurringInvoices do
       remove :updated_at
       remove :inserted_at
       remove :paused_on
+      remove :changes_from
       remove :ends_on
       remove :issue_day
       remove :rhythm

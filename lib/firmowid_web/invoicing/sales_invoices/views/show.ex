@@ -37,6 +37,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     corrections: [:amount, :email_deliveries, :third_parties, sales_invoice_items: @item_calcs],
     corrected_invoice: :corrections,
     email_deliveries: [],
+    expected_invoice: :recurring_invoice,
     latest_correction: [:amount, :amount_due, :third_parties, sales_invoice_items: @item_calcs]
   ]
 

@@ -48,18 +48,18 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
     })
   end
 
-  @doc "What the cycle, changed from `from` on, does to its open occurrences, by period."
-  @spec plan(RecurringInvoice.t(), [ExpectedInvoice.t()], Date.t() | nil) :: [step()]
-  def plan(cycle, existing, from) do
+  @doc "What the cycle, which applies from its `changes_from` on, does to its open occurrences, by period."
+  @spec plan(RecurringInvoice.t(), [ExpectedInvoice.t()]) :: [step()]
+  def plan(cycle, existing) do
     today = LocalDate.today()
-    from = Enum.max([from || today, today], Date)
+    from = Enum.max([cycle.changes_from || today, today], Date)
     scheduled = Schedule.periods(cycle, horizon())
 
     kept = for occurrence <- existing, open?(occurrence), do: step(occurrence, scheduled, from)
 
     added =
       for period <- scheduled -- Enum.map(existing, & &1.period),
-          not Date.before?(Schedule.date(cycle, period), today),
+          not Date.before?(Schedule.date(cycle, period), from),
           do: {:add, period, nil}
 
     Enum.sort_by(kept ++ added, &elem(&1, 1), Date)
@@ -84,24 +84,32 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
     create(cycle, %{period: period, sales_invoice_id: sales_invoice_id}, opts)
   end
 
-  @doc "Adds the missing occurrences and brings the others, planned from `from` on, up to date."
-  @spec sync(RecurringInvoice.t(), Date.t() | nil, keyword()) :: :ok
-  def sync(%{paused_on: %Date{}}, _from, _opts), do: :ok
+  @doc "Adds the occurrences that came into view and leaves the others as they are."
+  @spec add_missing(RecurringInvoice.t(), keyword()) :: :ok
+  def add_missing(%{paused_on: %Date{}}, _opts), do: :ok
 
-  def sync(cycle, from, opts) do
+  def add_missing(cycle, opts) do
     # A plan without recurring invoices keeps what it has and gets no new ones.
-    add? = includes_recurring?(cycle, opts)
+    if includes_recurring?(cycle, opts) do
+      for {:add, period, nil} <- plan(cycle, list(cycle, opts)),
+          do: create(cycle, %{period: period}, opts)
+    end
 
-    for {action, period, occurrence} <- plan(cycle, list(cycle, opts), from) do
+    :ok
+  end
+
+  @doc "Brings the open occurrences in step with a changed cycle and adds the missing ones."
+  @spec sync(RecurringInvoice.t(), keyword()) :: :ok
+  def sync(cycle, opts) do
+    for {action, _period, occurrence} <- plan(cycle, list(cycle, opts)) do
       case action do
         :follow -> Invoicing.follow_recurring_invoice!(occurrence, opts)
         :remove -> Invoicing.remove_invoice_occurrence!(occurrence, opts)
-        :add when add? -> create(cycle, %{period: period}, opts)
         _left_alone -> :ok
       end
     end
 
-    :ok
+    add_missing(cycle, opts)
   end
 
   @doc "Skips what was planned while the cycle was paused, as nothing is issued retroactively."
@@ -118,8 +126,9 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
   @doc "Removes every occurrence that was not issued."
   @spec remove_open(RecurringInvoice.t(), keyword()) :: :ok
   def remove_open(cycle, opts) do
+    # Also the skipped ones, which someone could otherwise bring back into an ended cycle.
     for occurrence <- list(cycle, opts),
-        open?(occurrence),
+        is_nil(occurrence.sales_invoice_id),
         do: Invoicing.remove_invoice_occurrence!(occurrence, opts)
 
     :ok
@@ -129,8 +138,10 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Occurrences do
   @spec open?(ExpectedInvoice.t()) :: boolean()
   def open?(occurrence), do: is_nil(occurrence.sales_invoice_id) and is_nil(occurrence.skipped_at)
 
+  # Locked, so an occurrence edited or issued at the same time is neither overwritten nor removed.
   defp list(cycle, opts) do
-    opts = Keyword.merge(opts, page: false, query: [filter: [recurring_invoice_id: cycle.id]])
+    query = [filter: [recurring_invoice_id: cycle.id], lock: :for_update]
+    opts = Keyword.merge(opts, page: false, query: query)
     Invoicing.list_expected_invoices!(%{}, opts)
   end
 

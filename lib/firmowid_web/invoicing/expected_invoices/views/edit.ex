@@ -149,9 +149,12 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Edit do
 
   def handle_event("save", %{"form" => submitted}, socket) do
     params = PlannedInvoiceForm.merge(socket.assigns.params, submitted)
-    {input, extra} = to_input(params)
+    {input, cleared} = to_input(params)
 
-    case Invoicing.update_expected_invoice(socket.assigns.expected, input, extra, scope: socket.assigns.ash_scope) do
+    case Invoicing.update_expected_invoice(socket.assigns.expected, input,
+           scope: socket.assigns.ash_scope,
+           private_arguments: %{cleared: cleared}
+         ) do
       {:ok, expected} ->
         {:noreply,
          socket
@@ -165,11 +168,12 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Edit do
 
   # The amount an invoice with this data would have, or why there can be none.
   defp preview(socket, params) do
-    {input, extra} = to_input(params)
+    {input, cleared} = to_input(params)
 
     changeset =
-      Invoicing.changeset_to_update_expected_invoice(socket.assigns.expected, input, extra,
-        scope: socket.assigns.ash_scope
+      Invoicing.changeset_to_update_expected_invoice(socket.assigns.expected, input,
+        scope: socket.assigns.ash_scope,
+        private_arguments: %{cleared: cleared}
       )
 
     if changeset.valid?,
@@ -184,6 +188,6 @@ defmodule FirmowidWeb.Invoicing.ExpectedInvoices.Views.Edit do
 
   defp to_input(params) do
     {input, cleared} = PlannedInvoiceForm.to_input(params)
-    {Map.put(input, :issue_date, params["issue_date"]), %{cleared: cleared}}
+    {Map.put(input, :issue_date, params["issue_date"]), cleared}
   end
 end

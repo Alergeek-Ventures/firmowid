@@ -57,6 +57,18 @@
       "references": null,
       "scale": null,
       "size": null,
+      "source": "changes_from",
+      "type": "date"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
       "source": "paused_on",
       "type": "date"
     },
@@ -526,7 +538,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "7642792793ABB8C71D8AB95A66B39B965FDFEEDFCBFBDBB8A4388933A8A64A79",
+  "hash": "BB8438E305CFF99C14B5CD3C2D01DA60571494C30E3F3E8D8C9D918FABEC36C5",
   "identities": [],
   "multitenancy": {
     "attribute": "organization_id",

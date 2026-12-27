@@ -19,11 +19,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   alias Firmowid.Ksef.SubmissionInfo
   alias Firmowid.LocalDate
   alias FirmowidUI.Components.Inputs
+  alias FirmowidUI.Components.Link
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoiceDownloadModal
   alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.InvoiceTimeline
+  alias FirmowidWeb.Invoicing.Components.Recurrence
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
   @impl true
@@ -903,6 +905,27 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             bank_connected?={@bank_connected?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
           />
+
+          <InvoicePage.panel
+            :if={cycle = @invoice.expected_invoice && @invoice.expected_invoice.recurring_invoice}
+            id="invoice-cycle"
+            title={gettext("Cycle")}
+          >
+            <:action>
+              <Link.link
+                id="cycle-settings"
+                kind="button"
+                variant="outline"
+                size="small"
+                navigate={Navigation.recurring_invoice_path(cycle.id)}
+              >
+                {gettext("Cycle settings")}
+              </Link.link>
+            </:action>
+            <InvoicePage.panel_text>
+              {if(cycle.paused_on, do: gettext("Paused"), else: Recurrence.summary(cycle))}
+            </InvoicePage.panel_text>
+          </InvoicePage.panel>
 
           <InvoicePage.panel id="invoice-description" title={gettext("Internal description")}>
             <InvoiceDetails.internal_note_form

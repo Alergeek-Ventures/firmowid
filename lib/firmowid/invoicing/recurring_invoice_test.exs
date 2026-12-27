@@ -128,7 +128,9 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     scope: scope
   } do
     today = LocalDate.today()
-    month = MonthInName.fill("Care, [miesiąc]", today)
+    # One month written out, the other already as a mark.
+    name = MonthInName.fill("Care, [miesiąc]", today) <> ", [poprzedni miesiąc]"
+    pattern = "Care, [miesiąc], [poprzedni miesiąc]"
 
     wizard =
       %{organization_id: scope.tenant, ksef_invoice_kind: :vat}
@@ -140,7 +142,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
         scope: scope
       )
       |> WizardState.update_items!(
-        %{currency: "PLN", items: [Map.put(line(month, "1000"), :index, 0)]},
+        %{currency: "PLN", items: [Map.put(line(name, "1000"), :index, 0)]},
         scope: scope
       )
       |> WizardState.update_payment!(
@@ -150,7 +152,7 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
           payment_method: :transfer,
           seller_account_number: "61109010140000071219812874",
           repeat_rhythm: :quarterly,
-          repeat_day: 31
+          repeat_day: today.day
         },
         scope: scope
       )
@@ -164,12 +166,12 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     assert id == invoice.id
     assert cycle.payment_days == 14
 
-    for occurrence <- planned do
-      assert occurrence.issue_date == Date.end_of_month(occurrence.issue_date)
+    invoice = Ash.load!(invoice, :sales_invoice_items, scope: scope)
+    assert [%{name: first_name}] = invoice.sales_invoice_items
+    assert first_name == MonthInName.fill(pattern, today)
 
-      assert hd(occurrence.items).name ==
-               MonthInName.fill("Care, [miesiąc]", occurrence.issue_date)
-    end
+    assert [%{items: [%{name: next_name}], issue_date: next_date}] = planned
+    assert next_name == MonthInName.fill(pattern, next_date)
   end
 
   test "a forecast is issued in one step, once, with the next number and dates counted from today",
@@ -215,14 +217,55 @@ defmodule Firmowid.Invoicing.RecurringInvoiceTest do
     scope: scope,
     cycle: cycle
   } do
+    today = LocalDate.today()
+    period = Date.beginning_of_month(today)
     [occurrence | _] = open(scope)
+    occurrence = %{occurrence | issue_date: today, period: period}
+    cycle = %{cycle | issue_date: Date.shift(period, month: -1), issue_day: 1}
 
-    assert {:follow, period, _occurrence} =
-             %{cycle | issue_day: 1}
-             |> Occurrences.plan(all(scope), nil)
-             |> Enum.find(&(elem(&1, 1) == occurrence.period))
+    assert {:follow, ^period, _occurrence} = cycle |> Occurrences.plan([occurrence]) |> hd()
+  end
 
-    assert period == occurrence.period
+  test "a change applies from its day on, also after the next daily run", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    [earlier, later | _] = open(scope)
+
+    {:ok, cycle} =
+      Invoicing.update_recurring_invoice(
+        cycle,
+        %{payment_days: 30},
+        %{changes_from: later.issue_date},
+        scope: scope
+      )
+
+    Invoicing.refresh_recurring_invoice!(cycle, scope: scope)
+    assert Invoicing.get_expected_invoice!(earlier.id, scope: scope).payment_days == 14
+    assert Invoicing.get_expected_invoice!(later.id, scope: scope).payment_days == 30
+
+    # Nor does a denser rhythm add an invoice before that day.
+    without_earlier = Enum.reject(all(scope), &(&1.id == earlier.id))
+    steps = Occurrences.plan(cycle, without_earlier)
+    refute Enum.any?(steps, fn {_action, period, _occurrence} -> period == earlier.period end)
+  end
+
+  test "nothing is issued from a paused cycle, and an ended one stays ended", %{
+    scope: scope,
+    cycle: cycle
+  } do
+    accept_ksef_submissions!(scope.tenant)
+    [occurrence, skipped | _] = open(scope)
+    wizard = WizardState.create_from_expected_invoice!(occurrence.id, scope: scope)
+    Invoicing.skip_expected_invoice!(skipped, scope: scope)
+    cycle = Invoicing.pause_recurring_invoice!(cycle, scope: scope)
+
+    assert {:error, %Invalid{}} = Invoicing.issue_expected_invoice(occurrence.id, scope: scope)
+    assert {:error, _paused} = WizardState.issue(wizard.id, %{draft: true}, scope: scope)
+
+    Invoicing.finish_recurring_invoice!(cycle, scope: scope)
+    assert [%{sales_invoice_id: issued}] = all(scope)
+    assert issued
   end
 
   defp all(scope), do: Invoicing.list_expected_invoices!(%{}, scope: scope, page: false)

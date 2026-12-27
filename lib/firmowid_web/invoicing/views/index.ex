@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.TransactionGroup
@@ -136,6 +137,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       Endpoint.subscribe("expected_invoice:created:#{organization_id}")
       Endpoint.subscribe("expected_invoice:updated:#{organization_id}")
       Endpoint.subscribe("expected_invoice:destroyed:#{organization_id}")
+      Endpoint.subscribe("recurring_invoice:updated:#{organization_id}")
       if socket.assigns.matching_visible?, do: EntityTag.subscribe(organization_id)
       # Ash PubSub — finances
       Endpoint.subscribe("transaction:updated:#{organization_id}")
@@ -582,7 +584,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   end
 
   def handle_info(%Broadcast{payload: %Notification{resource: resource}}, socket)
-      when resource in [ExpectedTransaction, ExpectedInvoice] do
+      when resource in [ExpectedTransaction, ExpectedInvoice, RecurringInvoice] do
     active_months =
       get_active_months(socket.assigns) ++
         [Date.beginning_of_month(Date.utc_today())]
