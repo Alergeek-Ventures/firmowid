@@ -124,6 +124,7 @@ defmodule Firmowid.Analytics do
     :signed_in,
     :access_blocked,
     :email_not_proven,
+    :password_account_exists,
     :error
   ]
 

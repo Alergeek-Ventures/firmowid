@@ -204,8 +204,35 @@ defmodule FirmowidWeb.Auth.Controllers.ProviderSignInTest do
 
       conn = sign_in(ctx.conn, :facebook)
       assert redirected_to(conn) == ~p"/zaloguj"
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Facebook"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "nie podał"
       refute_email_sent()
+    end
+
+    test "is not needed once the provider account is connected", ctx do
+      Ash.Seed.seed!(Core.UserIdentity, %{user_id: ctx.user.id, strategy: "facebook", uid: "fb-1"})
+
+      answer_with(ctx, %{"id" => "fb-1"})
+
+      assert ctx.conn |> sign_in(:facebook) |> signed_in_as() == ctx.user.id
+    end
+
+    test "waits through a new code, but not for the next person at the browser", ctx do
+      answer_with(ctx, %{"id" => "fb-1", "email" => ctx.email})
+      waiting = sign_in(ctx.conn, :facebook)
+      request = %{"user" => %{"email" => ctx.email}}
+
+      again =
+        waiting
+        |> recycle()
+        |> post(~p"/auth/user/otp/request", Map.put(request, "ponownie", "1"))
+
+      assert get_session(again, :pending_identity)
+
+      from_login = waiting |> recycle() |> post(~p"/auth/user/otp/request", request)
+      refute get_session(from_login, :pending_identity)
+
+      from_sign_up = waiting |> recycle() |> post(~p"/rejestracja/kod", %{"email" => ctx.email})
+      refute get_session(from_sign_up, :pending_identity)
     end
 
     test "is what any Microsoft directory can write into its claims", ctx do
@@ -261,17 +288,36 @@ defmodule FirmowidWeb.Auth.Controllers.ProviderSignInTest do
     assert connected(ctx.user, "apple") == ["apple-1"]
   end
 
+  test "a post from another site leaves the visitor's session alone", %{conn: conn} do
+    params = %{"_ash_authentication_reflected" => "1"}
+
+    conn =
+      capture_conn(fn ->
+        conn |> with_csrf_protection() |> post("/auth/user/apple/callback", params)
+      end)
+
+    assert redirected_to(conn) == ~p"/zaloguj"
+    refute Map.has_key?(conn.resp_cookies, "_firmowid_key")
+  end
+
   describe "connecting in the settings" do
+    test "needs the settings' own button, not just a visit to the start address", ctx do
+      answer_with(ctx, %{"id" => "fb-stranger", "email" => "stranger@example.com"})
+
+      ctx.conn |> log_in_user(ctx.user) |> come_back(:facebook)
+      assert connected(ctx.user, "facebook") == []
+    end
+
     test "takes an account with another address right after signing in, and disconnects it",
          ctx do
       answer_with(ctx, %{"id" => "fb-private", "email" => "private@example.com"})
       conn = log_in_user(ctx.conn, ctx.user)
 
       {:ok, view, _html} = live(conn, ~p"/ustawienia/konto")
-      view |> element("#provider-facebook button") |> render_click()
-      assert_redirect(view, "/auth/user/facebook")
+      action = Navigation.provider_auth_path(:facebook, :settings)
+      assert has_element?(view, ~s|#connect-facebook[method=post][action="#{action}"] button|)
 
-      connected = come_back(conn, :facebook)
+      connected = sign_in(conn, :facebook, :settings)
       assert signed_in_as(connected) == ctx.user.id
       assert connected(ctx.user, "facebook") == ["fb-private"]
 
@@ -293,7 +339,7 @@ defmodule FirmowidWeb.Auth.Controllers.ProviderSignInTest do
         uid: "fb-taken"
       })
 
-      refused = ctx.conn |> log_in_user(ctx.user) |> come_back(:facebook)
+      refused = ctx.conn |> log_in_user(ctx.user) |> sign_in(:facebook, :settings)
 
       assert settings_after(refused) =~
                "To konto Facebook jest już połączone z innym kontem Firmowid."
@@ -315,7 +361,7 @@ defmodule FirmowidWeb.Auth.Controllers.ProviderSignInTest do
       refute has_element?(view, "#provider-facebook button")
       assert has_element?(view, "#sign_in_again_to_connect_form")
 
-      refused = come_back(old_session, :facebook)
+      refused = sign_in(old_session, :facebook, :settings)
       assert settings_after(refused) =~ "Zaloguj się ponownie, aby połączyć kolejne konto."
       assert connected(ctx.user, "facebook") == []
     end

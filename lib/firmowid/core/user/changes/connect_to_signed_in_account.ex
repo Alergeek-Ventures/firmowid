@@ -11,7 +11,9 @@ defmodule Firmowid.Core.User.Changes.ConnectToSignedInAccount do
   own address; another address ends in the same `OtherAccount` error, which does not say which of
   the two it was, so the settings do not tell whether an address has an account. The other
   providers often carry another address (a private one, a phone's Apple account), so they take any,
-  but only right after signing in (`Firmowid.Checks.RecentSignIn`), or end in `SignInAgain`.
+  but only right after signing in (`Firmowid.Checks.RecentSignIn`) and from the settings' own button,
+  whose mark comes in the action's private context (`:connecting_provider`, see
+  `FirmowidWeb.Auth.Plugs.ProviderConnection`). Anything else ends in `SignInAgain`.
 
   The strategy also allows one identity of a provider per account, so the one connected before is
   removed here, in the action's transaction: it stays when the new one is not connected.
@@ -70,7 +72,8 @@ defmodule Firmowid.Core.User.Changes.ConnectToSignedInAccount do
 
   defp connect(changeset, provider, uid, user) do
     cond do
-      provider != :google and not RecentSignIn.match?(user, %{}, []) ->
+      provider != :google and
+          not (begun_in_settings?(changeset, provider) and RecentSignIn.match?(user, %{}, [])) ->
         Ash.Changeset.add_error(changeset, SignInAgain.exception([]))
 
       not own_address?(changeset, user) or connected_to_other?(provider, uid, user) ->
@@ -81,6 +84,9 @@ defmodule Firmowid.Core.User.Changes.ConnectToSignedInAccount do
         changeset
     end
   end
+
+  defp begun_in_settings?(changeset, provider),
+    do: match?(%{private: %{connecting_provider: ^provider}}, changeset.context)
 
   defp own_address?(changeset, user),
     do: Ash.CiString.compare(Ash.Changeset.get_attribute(changeset, :email), user.email) == :eq

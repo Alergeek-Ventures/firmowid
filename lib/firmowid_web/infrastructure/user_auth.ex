@@ -265,19 +265,6 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
   end
 
   @doc """
-  Plug of the authentication routes: puts the session token's claims on the signed-in user, which
-  tell whether they signed in recently (see `Firmowid.Checks.RecentSignIn`).
-  """
-  @spec load_token_claims(Plug.Conn.t(), term()) :: Plug.Conn.t()
-  def load_token_claims(%{assigns: %{current_user: %User{} = user}} = conn, _opts) do
-    conn
-    |> assign(:current_user, put_token_claims(user, get_session(conn)))
-    |> Helpers.set_actor(:user)
-  end
-
-  def load_token_claims(conn, _opts), do: conn
-
-  @doc """
   Plug: Requires authenticated user with organization (browser).
   """
   def require_authenticated_user_with_organization(conn, _opts) do
