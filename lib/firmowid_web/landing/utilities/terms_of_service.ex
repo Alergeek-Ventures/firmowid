@@ -145,7 +145,7 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
           {:ol,
            [
              gettext(
-               "An Account may be created by an adult, by providing an e-mail address and password or by signing in with a Google account."
+               "An Account may be created by an adult, by providing an e-mail address and setting a password, by entering a code sent to their e-mail address, or by signing in with a Google, Facebook or Apple account."
              ),
              gettext(
                "By creating an Account, the person accepts the Terms of Service and confirms that they have read the Privacy Policy. The Service Provider records with the Account the date of acceptance and the versions of the Terms of Service and the Privacy Policy."
@@ -158,7 +158,7 @@ defmodule FirmowidWeb.Landing.Utilities.TermsOfService do
              ),
              gettext("The User provides true data and updates it when it changes."),
              gettext(
-               "The User does not share their password with other persons. Each person should have their own Account. An Account created by signing in with a Google account has no password. The User may set one using the “Forgot your password?” link on the sign-in page; they then receive an e-mail with a link to set the password."
+               "The User does not share their password with other persons. Each person should have their own Account. An Account created with only a code sent by e-mail or by signing in with a Google, Facebook or Apple account has no password. The User may set one using the “Forgot your password?” link on the sign-in page; they then receive an e-mail with a link to set the password."
              ),
              gettext("Actions performed after signing in to an Account are deemed to be actions of that User."),
              gettext(

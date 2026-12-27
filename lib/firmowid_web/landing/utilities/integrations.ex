@@ -309,7 +309,7 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           ),
         data:
           gettext(
-            "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form becomes a ticket in PostHog with its text and your account's e-mail address; a note only our team sees adds your role, the company, the page you sent it from, your browser and a link to your session recording. Screenshots and files you add to the message stay in Firmowid's storage, and the note links them for our team. The data is in the EU; events are kept for 7 years and recordings for 30 days."
+            "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, Facebook or Apple, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form becomes a ticket in PostHog with its text and your account's e-mail address; a note only our team sees adds your role, the company, the page you sent it from, your browser and a link to your session recording. Screenshots and files you add to the message stay in Firmowid's storage, and the note links them for our team. The data is in the EU; events are kept for 7 years and recordings for 30 days."
           ),
         activation:
           gettext(
@@ -332,6 +332,28 @@ defmodule FirmowidWeb.Landing.Utilities.Integrations do
           ),
         activation:
           gettext("When you sign in with Google and when the counterparty list shows a company whose website we found.")
+      },
+      %{
+        name: "Facebook",
+        purpose: gettext("Signing in with Facebook."),
+        data:
+          gettext(
+            "Facebook passes us your e-mail address and account identifier, and learns that you use Firmowid. We keep the identifier until you disconnect the account in the settings, and the e-mail address if you create your Firmowid account with it; we do not keep Facebook's sign-in tokens."
+          ),
+        activation:
+          gettext("Once we turn it on: when you sign in with Facebook or connect a Facebook account in the settings.")
+      },
+      %{
+        name: "Apple",
+        purpose: gettext("Signing in with Apple and forwarding the messages we send to a relay address."),
+        data:
+          gettext(
+            "Apple passes us your e-mail address, or a relay address that hides it (“Hide My Email”), and your account identifier, and learns that you use Firmowid. We keep the identifier until you disconnect the account in the settings, and the address if you create your Firmowid account with it; we do not keep Apple's sign-in tokens. Apple forwards the messages we send to a relay address, including their content."
+          ),
+        activation:
+          gettext(
+            "Once we turn it on: when you sign in with Apple or connect an Apple account in the settings, and when we write to a relay address."
+          )
       },
       %{
         name: gettext("Public registers"),

@@ -49,7 +49,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
           permanent?: true,
           due_on: Terms.effective_on(),
           icon: "scroll-text",
-          title: gettext("Changes to the Privacy Policy"),
+          title: gettext("Changes to the Terms of Service and the Privacy Policy"),
           context: terms_context(decision),
           note: Amendment.without_acceptance(),
           person: nil,
@@ -69,7 +69,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
   defp terms_context(nil),
     do:
       gettext(
-        "Before you pay a supplier, you will check their account on the VAT white list, and we will pass that account's number to the register. There are also rules for questions from an AI app without a Firmowid account."
+        "One password fewer to remember: once we turn it on, you will also be able to sign in with Facebook or Apple. The provider you choose will pass us only your e-mail address and account identifier. If you do not sign in with them, nothing changes for you."
       )
 
   # Usage is counted only while a decision day is set. Nothing once the usage

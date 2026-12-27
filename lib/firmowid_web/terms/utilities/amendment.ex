@@ -28,6 +28,18 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
   defp current do
     [
       %{
+        title: gettext("You will be able to sign in with Facebook or Apple, without remembering a password"),
+        body:
+          gettext(
+            "One password fewer to remember: once we turn it on, you will also be able to sign in with an account you already have. The provider you choose will pass us only your e-mail address and account identifier, and if you hide your address, Apple will forward our messages to you. If you do not sign in with Facebook or Apple, nothing changes for you."
+          )
+      }
+    ]
+  end
+
+  defp previous do
+    [
+      %{
         title: gettext("Check a supplier's account before you pay"),
         body:
           gettext(
@@ -40,12 +52,8 @@ defmodule FirmowidWeb.Terms.Utilities.Amendment do
           gettext(
             "Once we turn it on, you will be able to check a company by its NIP this way, for example. We will not store the content of questions and answers."
           )
-      }
-    ]
-  end
-
-  defp previous do
-    [
+      },
+      # From the version of 2026-12-29: an owner who has accepted neither agrees to it here too.
       %{
         title: gettext("The assistant on Claude, with memory"),
         body:

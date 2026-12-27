@@ -76,7 +76,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
            [
              {:lead, gettext("Account and sign-in."),
               gettext(
-                "E-mail address, password in hashed form, first and last name, profile photo, language, date of birth (if you provide it), Google account identifier when signing in with Google, consents granted to AI apps, hashes of API keys. Purpose: creating and maintaining the account. Basis: performance of a contract (Article 6(1)(b) GDPR)."
+                "E-mail address, password in hashed form, first and last name, profile photo, language, date of birth (if you provide it), the identifier of your Google, Facebook or Apple account if you use it to sign in, consents granted to AI apps, hashes of API keys. You can disconnect a Google, Facebook or Apple account in the settings; we then delete its identifier. Purpose: creating and maintaining the account. Basis: performance of a contract (Article 6(1)(b) GDPR)."
               )},
              {:lead, gettext("Organization and subscription."),
               gettext(
@@ -92,7 +92,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
               )},
              {:lead, gettext("Approximate location."),
               gettext(
-                "PostHog determines the approximate location (country, region, city) from the IP address. Neither PostHog nor we store the IP address itself. Location is attached to events from the browser and to events that our server sends when you submit the registration form, sign in with Google, create an account, sign in or connect an account. These server events have a location even after you click “Reject”: in that case the server passes your IP address to PostHog, and PostHog stores the location in your profile. Purpose: account security and registration statistics. Basis: our legitimate interest (point f). You may object."
+                "PostHog determines the approximate location (country, region, city) from the IP address. Neither PostHog nor we store the IP address itself. Location is attached to events from the browser and to events that our server sends when you submit the registration form, sign in with Google, Facebook or Apple, create an account, sign in or connect an account. These server events have a location even after you click “Reject”: in that case the server passes your IP address to PostHog, and PostHog stores the location in your profile. Purpose: account security and registration statistics. Basis: our legitimate interest (point f). You may object."
               )},
              {:lead, gettext("Analytics in the browser."),
               gettext(
@@ -144,10 +144,10 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                "You give us most of the data directly: during registration, in the settings and in correspondence."
              ),
              gettext(
-               "We receive some data from others: from Google when you sign in with a Google account (e-mail address, first and last name, account identifier), from Stripe (payment status), from the organization administrator who invited you or added your data, and from public registers (VAT white list, KRS, CEIDG, GUS, VIES) when a company is checked by its NIP number."
+               "We receive some data from others: from Google when you sign in with a Google account (e-mail address, first and last name, account identifier), from Facebook or Apple when you sign in with that provider's account (e-mail address, account identifier), from Stripe (payment status), from the organization administrator who invited you or added your data, and from public registers (VAT white list, KRS, CEIDG, GUS, VIES) when a company is checked by its NIP number."
              ),
              gettext(
-               "Providing data is voluntary. Without an e-mail address and password or a Google account, you cannot create an account. Without company data, you cannot issue an invoice or buy a plan."
+               "Providing data is voluntary. Without an e-mail address, which you enter yourself or pass to us by signing in with a Google, Facebook or Apple account, you cannot create an account. Without company data, you cannot issue an invoice or buy a plan."
              )
            ]}
         ]
@@ -272,6 +272,20 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                )
              ],
              [
+               "Meta Platforms Ireland Limited (Facebook)",
+               gettext("when you sign in with a Facebook account or connect it in the settings"),
+               gettext("Facebook passes us your e-mail address and account identifier, and learns that you use Firmowid")
+             ],
+             [
+               "Apple Distribution International Limited",
+               gettext(
+                 "when you sign in with an Apple account or connect it in the settings; when we write to a relay address that hides your e-mail address (“Hide My Email”)"
+               ),
+               gettext(
+                 "Apple passes us your e-mail address, or a relay address that hides it, and your account identifier, and learns that you use Firmowid; it forwards the messages we send to a relay address"
+               )
+             ],
+             [
                gettext("Provider of the AI app chosen by the user, e.g. OpenAI (ChatGPT), Anthropic (Claude), Cursor"),
                gettext("when a user connects an AI app via MCP, or someone asks through it without an account"),
                gettext(
@@ -312,7 +326,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
            [
              gettext("The application's servers, database and files are in Poland (Warsaw)."),
              gettext(
-               "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI, Anthropic and OpenRouter on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
+               "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI, Anthropic and OpenRouter on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. The Irish company Apple Distribution International transfers data outside the EEA on the basis of standard contractual clauses. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
              ),
              gettext(
                "Cloudflare routes traffic through servers in many countries. Where data goes outside the EEA to a country other than the USA, the transfer is based on standard contractual clauses."
