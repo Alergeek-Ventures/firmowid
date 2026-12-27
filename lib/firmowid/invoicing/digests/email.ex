@@ -236,21 +236,45 @@ defmodule Firmowid.Invoicing.Digests.Email do
   end
 
   defp row(invoice, summary) do
-    matched? = Map.get(summary, :matched?, false)
+    state = state(invoice, summary)
 
     %{
       seller: invoice_seller(invoice),
       items: items_line(Map.get(invoice, :items_list, [])),
       details: details_line(invoice),
       amount: Money.to_string!(invoice.amount),
-      matched?: matched?,
-      status: status(matched?, Map.get(summary, :top_suggestions, []))
+      state: state,
+      status: status_label(state)
     }
   end
 
-  defp status(true, _suggestions), do: gettext("Transfer matched")
-  defp status(false, []), do: gettext("No transfer")
-  defp status(false, _suggestions), do: gettext("Possible transfer")
+  # A positive amount is never to be paid: the seller refunds it, or a correction lowers the invoice
+  # it belongs to, which may itself still wait for payment.
+  defp state(invoice, summary) do
+    cond do
+      Map.get(summary, :matched?, false) ->
+        :matched
+
+      Money.positive?(invoice.effective_amount) and
+          invoice.invoice_type in [:kor, :kor_zal, :kor_roz] ->
+        :correction
+
+      Money.positive?(invoice.effective_amount) ->
+        :refund
+
+      Map.get(summary, :top_suggestions, []) == [] ->
+        :no_transfer
+
+      true ->
+        :possible_transfer
+    end
+  end
+
+  defp status_label(:matched), do: gettext("Transfer matched")
+  defp status_label(:correction), do: gettext("Correction")
+  defp status_label(:refund), do: gettext("Expected refund")
+  defp status_label(:no_transfer), do: gettext("No transfer")
+  defp status_label(:possible_transfer), do: gettext("Possible transfer")
 
   defp invoice_summary(invoice_summaries, invoice), do: Map.get(invoice_summaries, invoice.id, %{})
 
@@ -261,9 +285,19 @@ defmodule Firmowid.Invoicing.Digests.Email do
 
   defp intro(rows) do
     count = length(rows)
-    unmatched = Enum.count(rows, &(not &1.matched?))
-    "#{arrival(count)} #{matching(count, unmatched)}"
+    unmatched = Enum.count(rows, &(&1.state != :matched))
+    waiting? = Enum.any?(rows, &(&1.state in [:no_transfer, :possible_transfer]))
+
+    matching =
+      if unmatched > 0 and not waiting?,
+        do: nothing_to_pay(count),
+        else: matching(count, unmatched)
+
+    "#{arrival(count)} #{matching}"
   end
+
+  defp nothing_to_pay(1), do: gettext("There is nothing to pay on it.")
+  defp nothing_to_pay(_count), do: gettext("There is nothing to pay on any of them.")
 
   defp arrival(1), do: gettext("A new cost invoice has arrived in KSeF.")
 

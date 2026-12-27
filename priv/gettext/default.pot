@@ -6114,6 +6114,7 @@ msgstr ""
 msgid "Correct this version"
 msgstr ""
 
+#: lib/firmowid/invoicing/digests/email.ex
 #: lib/firmowid_web/hours_record/components/change_request.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -9075,6 +9076,7 @@ msgctxt "transaction page"
 msgid "Expected payment · %{description}"
 msgstr ""
 
+#: lib/firmowid/invoicing/digests/email.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Expected refund"
@@ -22498,6 +22500,16 @@ msgstr ""
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "There is nothing here yet."
+msgstr ""
+
+#: lib/firmowid/invoicing/digests/email.ex
+#, elixir-autogen, elixir-format
+msgid "There is nothing to pay on any of them."
+msgstr ""
+
+#: lib/firmowid/invoicing/digests/email.ex
+#, elixir-autogen, elixir-format
+msgid "There is nothing to pay on it."
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
