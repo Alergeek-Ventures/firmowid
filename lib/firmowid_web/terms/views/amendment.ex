@@ -39,7 +39,7 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
       {:ok,
        socket
        |> assign(
-         page_title: gettext("Changes to the Privacy Policy"),
+         page_title: gettext("Changes to the Terms of Service and the Privacy Policy"),
          # A page of its own, without the app navigation.
          focused: true,
          no_padding: true,
@@ -186,7 +186,8 @@ defmodule FirmowidWeb.Terms.Views.Amendment do
   defp heading(true, true, organization, _date),
     do: gettext("%{organization} is waiting for you to accept the changes", organization: organization)
 
-  defp heading(true, false, _organization, date), do: gettext("Changes to the Privacy Policy from %{date}", date: date)
+  defp heading(true, false, _organization, date),
+    do: gettext("Changes to the Terms of Service and the Privacy Policy from %{date}", date: date)
 
   defp heading(false, true, organization, _date),
     do: gettext("%{organization} is waiting for the changes to be accepted", organization: organization)

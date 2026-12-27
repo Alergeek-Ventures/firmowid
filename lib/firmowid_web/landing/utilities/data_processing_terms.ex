@@ -233,7 +233,7 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
            ], subprocessors()},
           {:p,
            gettext(
-             "Providers to which the Service Provider passes data as a controller. They do not process Customer Data on the Customer's behalf and are not sub-processors; they are listed here for transparency. Google acts as a separate controller when a User signs in with a Google account."
+             "Providers to which the Service Provider passes data as a controller. They do not process Customer Data on the Customer's behalf and are not sub-processors; they are listed here for transparency. Google, Meta (Facebook) and Apple act as separate controllers when a User signs in with an account from one of these providers."
            )},
           {:table,
            [
@@ -329,6 +329,7 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
   end
 
   defp controller_providers do
+    scc = gettext("standard contractual clauses")
     dpf = gettext("DPF program")
     eu_us = gettext("European Union and USA")
 
@@ -346,6 +347,20 @@ defmodule FirmowidWeb.Landing.Utilities.DataProcessingTerms do
         gettext("e-mail, name, photo; counterparty website address"),
         eu_us,
         dpf
+      ],
+      [
+        "Meta Platforms Ireland Limited, Merrion Road, Dublin 4",
+        gettext("Facebook sign-in"),
+        gettext("e-mail address, account identifier"),
+        eu_us,
+        dpf
+      ],
+      [
+        "Apple Distribution International Limited, Hollyhill Industrial Estate, Hollyhill, Cork",
+        gettext("Apple sign-in, forwarding messages sent to the User's relay address"),
+        gettext("e-mail address, account identifier, content of the forwarded messages"),
+        eu_us,
+        scc
       ]
     ]
   end

@@ -19,8 +19,8 @@ defmodule Firmowid.Core.Terms do
 
   alias Firmowid.LocalDate
 
-  @version "2027-01-14"
-  @previous_version "2026-12-29"
+  @version "2027-01-29"
+  @previous_version "2027-01-14"
 
   @doc "The current version of the Terms of Service and the Privacy Policy."
   @spec version() :: String.t()

@@ -2505,7 +2505,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
-msgid "An Account may be created by an adult, by providing an e-mail address and password or by signing in with a Google account."
+msgid "An Account may be created by an adult, by providing an e-mail address and setting a password, by entering a code sent to their e-mail address, or by signing in with a Google, Facebook or Apple account."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -2803,6 +2803,21 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Anyone with this link can see the invoice and download the PDF without logging in. The same link goes into the email with the invoice."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
+msgid "Apple passes us your e-mail address, or a relay address that hides it (“Hide My Email”), and your account identifier, and learns that you use Firmowid. We keep the identifier until you disconnect the account in the settings, and the address if you create your Firmowid account with it; we do not keep Apple's sign-in tokens. Apple forwards the messages we send to a relay address, including their content."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Apple passes us your e-mail address, or a relay address that hides it, and your account identifier, and learns that you use Firmowid; it forwards the messages we send to a relay address"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Apple sign-in, forwarding messages sent to the User's relay address"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_tax_details.ex
@@ -3545,11 +3560,6 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "Before you make a choice in the banner, the browser sends anonymous events, without cookies, with a random identifier that is not stored. On the registration and sign-in pages, our server also sends anonymous events, unless analytics has been rejected. After you click “Accept”, we store analytics cookies and link browser events to the account. After you click “Reject”, the browser sends nothing. Basis: before the choice, our legitimate interest (point f); after acceptance, consent (point a). You may withdraw consent at any time."
-msgstr ""
-
-#: lib/firmowid_web/inbox/utilities/queue/settings.ex
-#, elixir-autogen, elixir-format
-msgid "Before you pay a supplier, you will check their account on the VAT white list, and we will pass that account's number to the register. There are also rules for questions from an AI app without a Firmowid account."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/seller_account_warning.ex
@@ -4376,12 +4386,12 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue/settings.ex
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
-msgid "Changes to the Privacy Policy"
+msgid "Changes to the Terms of Service and the Privacy Policy"
 msgstr ""
 
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
-msgid "Changes to the Privacy Policy from %{date}"
+msgid "Changes to the Terms of Service and the Privacy Policy from %{date}"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -8148,7 +8158,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "E-mail address, password in hashed form, first and last name, profile photo, language, date of birth (if you provide it), Google account identifier when signing in with Google, consents granted to AI apps, hashes of API keys. Purpose: creating and maintaining the account. Basis: performance of a contract (Article 6(1)(b) GDPR)."
+msgid "E-mail address, password in hashed form, first and last name, profile photo, language, date of birth (if you provide it), the identifier of your Google, Facebook or Apple account if you use it to sign in, consents granted to AI apps, hashes of API keys. You can disconnect a Google, Facebook or Apple account in the settings; we then delete its identifier. Purpose: creating and maintaining the account. Basis: performance of a contract (Article 6(1)(b) GDPR)."
 msgstr ""
 
 #: lib/firmowid_web/admin/views/accounts_without_organization.ex
@@ -8873,7 +8883,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
-msgid "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form becomes a ticket in PostHog with its text and your account's e-mail address; a note only our team sees adds your role, the company, the page you sent it from, your browser and a link to your session recording. Screenshots and files you add to the message stay in Firmowid's storage, and the note links them for our team. The data is in the EU; events are kept for 7 years and recordings for 30 days."
+msgid "Events about how the application is used, without invoice contents or counterparty data. For a signed-in account the events are linked to the account and the company, and our server sets the account's e-mail address on its PostHog profile. Our server also asks PostHog which features to turn on for your account, sending the account's identifier and e-mail address, the company and your role. Events from your browser carry your IP address, and so do the events our server sends when you submit the registration form, start or finish signing in with Google, Facebook or Apple, create your account or sign in. PostHog uses the address to determine an approximate location (country, region, city, time zone and the coordinates of the city's centre) and does not store the address. After you accept analytics, also a recording of your session in the application: all text and form fields are masked; images, icons, document previews and embedded pages are not recorded; page addresses are recorded without record identifiers, search text and tokens. The recording is linked to your account and shows the layout and styling of the page, the size of your window, your clicks, scrolling and mouse movement, your typing, shown as an asterisk for every character, and whether checkboxes are ticked. A message from the support form becomes a ticket in PostHog with its text and your account's e-mail address; a note only our team sees adds your role, the company, the page you sent it from, your browser and a link to your session recording. Screenshots and files you add to the message stay in Firmowid's storage, and the note links them for our team. The data is in the EU; events are kept for 7 years and recordings for 30 days."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -9054,6 +9064,21 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "External services"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "Facebook passes us your e-mail address and account identifier, and learns that you use Firmowid"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
+msgid "Facebook passes us your e-mail address and account identifier, and learns that you use Firmowid. We keep the identifier until you disconnect the account in the settings, and the e-mail address if you create your Firmowid account with it; we do not keep Facebook's sign-in tokens."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "Facebook sign-in"
 msgstr ""
 
 #: lib/firmowid/invoicing/third_party_role.ex
@@ -14813,6 +14838,16 @@ msgstr ""
 msgid "Once we turn it on, you will be able to check a company by its NIP this way, for example. We will not store the content of questions and answers."
 msgstr ""
 
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
+msgid "Once we turn it on: when you sign in with Apple or connect an Apple account in the settings, and when we write to a relay address."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
+msgid "Once we turn it on: when you sign in with Facebook or connect a Facebook account in the settings."
+msgstr ""
+
 #: lib/firmowid_web/terms/utilities/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Once you accept, the assistant moves to Claude models by Anthropic, through OpenRouter, and will remember your earlier conversations. Your data is not used to train models."
@@ -14832,6 +14867,16 @@ msgstr ""
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
 #, elixir-autogen, elixir-format
 msgid "One bank includes all your accounts in it."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#, elixir-autogen, elixir-format
+msgid "One password fewer to remember: once we turn it on, you will also be able to sign in with Facebook or Apple. The provider you choose will pass us only your e-mail address and account identifier. If you do not sign in with them, nothing changes for you."
+msgstr ""
+
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "One password fewer to remember: once we turn it on, you will also be able to sign in with an account you already have. The provider you choose will pass us only your e-mail address and account identifier, and if you hide your address, Apple will forward our messages to you. If you do not sign in with Facebook or Apple, nothing changes for you."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -16215,7 +16260,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "PostHog determines the approximate location (country, region, city) from the IP address. Neither PostHog nor we store the IP address itself. Location is attached to events from the browser and to events that our server sends when you submit the registration form, sign in with Google, create an account, sign in or connect an account. These server events have a location even after you click “Reject”: in that case the server passes your IP address to PostHog, and PostHog stores the location in your profile. Purpose: account security and registration statistics. Basis: our legitimate interest (point f). You may object."
+msgid "PostHog determines the approximate location (country, region, city) from the IP address. Neither PostHog nor we store the IP address itself. Location is attached to events from the browser and to events that our server sends when you submit the registration form, sign in with Google, Facebook or Apple, create an account, sign in or connect an account. These server events have a location even after you click “Reject”: in that case the server passes your IP address to PostHog, and PostHog stores the location in your profile. Purpose: account security and registration statistics. Basis: our legitimate interest (point f). You may object."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -16608,12 +16653,12 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
-msgid "Providers to which the Service Provider passes data as a controller. They do not process Customer Data on the Customer's behalf and are not sub-processors; they are listed here for transparency. Google acts as a separate controller when a User signs in with a Google account."
+msgid "Providers to which the Service Provider passes data as a controller. They do not process Customer Data on the Customer's behalf and are not sub-processors; they are listed here for transparency. Google, Meta (Facebook) and Apple act as separate controllers when a User signs in with an account from one of these providers."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "Providing data is voluntary. Without an e-mail address and password or a Google account, you cannot create an account. Without company data, you cannot issue an invoice or buy a plan."
+msgid "Providing data is voluntary. Without an e-mail address, which you enter yourself or pass to us by signing in with a Google, Facebook or Apple account, you cannot create an account. Without company data, you cannot issue an invoice or buy a plan."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -18966,6 +19011,16 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
+msgid "Signing in with Apple and forwarding the messages we send to a relay address."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
+msgid "Signing in with Facebook."
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/integrations.ex
+#, elixir-autogen, elixir-format
 msgid "Signing in with Google, the profile picture and icons of counterparties' websites."
 msgstr ""
 
@@ -19134,7 +19189,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI, Anthropic and OpenRouter on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
+msgid "Some of the providers listed in §6 are US companies or store data there. We transfer data to OpenAI, Anthropic and OpenRouter on the basis of the European Commission's standard contractual clauses. We transfer data to Resend on the basis of standard contractual clauses. To the other US companies, on the basis of the Commission's decision on the EU-U.S. Data Privacy Framework (DPF) program, which they have joined. The Irish company Apple Distribution International transfers data outside the EEA on the basis of standard contractual clauses. Sentry and PostHog store our data in the EU, but as US companies they have also joined the DPF."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/records.ex
@@ -20458,7 +20513,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
-msgid "The User does not share their password with other persons. Each person should have their own Account. An Account created by signing in with a Google account has no password. The User may set one using the “Forgot your password?” link on the sign-in page; they then receive an e-mail with a link to set the password."
+msgid "The User does not share their password with other persons. Each person should have their own Account. An Account created with only a code sent by e-mail or by signing in with a Google, Facebook or Apple account has no password. The User may set one using the “Forgot your password?” link on the sign-in page; they then receive an e-mail with a link to set the password."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -24797,7 +24852,7 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
-msgid "We receive some data from others: from Google when you sign in with a Google account (e-mail address, first and last name, account identifier), from Stripe (payment status), from the organization administrator who invited you or added your data, and from public registers (VAT white list, KRS, CEIDG, GUS, VIES) when a company is checked by its NIP number."
+msgid "We receive some data from others: from Google when you sign in with a Google account (e-mail address, first and last name, account identifier), from Facebook or Apple when you sign in with that provider's account (e-mail address, account identifier), from Stripe (payment status), from the organization administrator who invited you or added your data, and from public registers (VAT white list, KRS, CEIDG, GUS, VIES) when a company is checked by its NIP number."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -26173,6 +26228,11 @@ msgstr ""
 msgid "You today"
 msgstr ""
 
+#: lib/firmowid_web/terms/utilities/amendment.ex
+#, elixir-autogen, elixir-format
+msgid "You will be able to sign in with Facebook or Apple, without remembering a password"
+msgstr ""
+
 #: lib/firmowid_web/organization/components/onboarding_header.ex
 #, elixir-autogen, elixir-format
 msgid "You will come back here after logging in again."
@@ -27045,6 +27105,16 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "during an entry the Service does not collect analytics data; technical error reports are sent as usual,"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "e-mail address, account identifier"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/data_processing_terms.ex
+#, elixir-autogen, elixir-format
+msgid "e-mail address, account identifier, content of the forwarded messages"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -28610,7 +28680,17 @@ msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
+msgid "when you sign in with a Facebook account or connect it in the settings"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
 msgid "when you sign in with a Google account; when the counterparty list shows a company's website icon"
+msgstr ""
+
+#: lib/firmowid_web/landing/utilities/privacy_policy.ex
+#, elixir-autogen, elixir-format
+msgid "when you sign in with an Apple account or connect it in the settings; when we write to a relay address that hides your e-mail address (“Hide My Email”)"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
