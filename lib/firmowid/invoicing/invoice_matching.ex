@@ -580,6 +580,53 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
+  @doc """
+  What keeps the pass, run now, from linking the pair as a part of a group (`Matching.JointPayment`),
+  seen from the invoice and from the transfer: `:certain` from the side that would link it. Links nothing.
+  """
+  @spec judge_joint_pair(CostInvoice | SalesInvoice, Ash.UUID.t(), Ash.UUID.t(), Scope.t()) ::
+          %{invoice: Matching.Certainty.judgement(), transfer: Matching.Certainty.judgement()}
+  def judge_joint_pair(resource, invoice_id, transaction_id, scope) do
+    {collective, transactions} = pending_transactions_of(resource, scope)
+    invoices = resource |> all_invoices_to_match(scope) |> without_settled(scope)
+    {convertible, unconvertible} = split_unconvertible(transactions, invoices)
+    rule = load_rule(resource, all_invoices_to_match(resource, scope), transactions, scope)
+    {certain, failed} = certain_pairs(invoices, convertible, rule, scope)
+    found = joint_payments(invoices, transactions, scope)
+    groups = certain_groups(found, collective, scope)
+    unrivalled = unrivalled_groups(groups, certain)
+
+    invoice = Enum.find(found.joint.invoices, &(&1.id == invoice_id))
+    transaction = Enum.find(found.joint.transactions, &(&1.id == transaction_id))
+
+    judge = fn
+      {:error, reason}, _group ->
+        {:uncertain, reason}
+
+      {:ok, partners}, group ->
+        group = Enum.map(partners, group)
+
+        cond do
+          {invoice, transaction} not in group -> {:uncertain, :another_set}
+          unjudged?(group, failed, unconvertible) -> {:uncertain, :failed}
+          group in unrivalled -> :certain
+          group in groups -> {:uncertain, :rival}
+          # A transfer of it was booked before the rule started, a person refused a pair of it, or a
+          # collective transfer that waits names one of its invoices.
+          true -> {:uncertain, :left_out}
+        end
+    end
+
+    if invoice && transaction do
+      %{
+        invoice: judge.(Matching.JointPayment.transactions(found.joint, invoice), &{invoice, &1}),
+        transfer: judge.(Matching.JointPayment.invoices(found.joint, transaction), &{&1, transaction})
+      }
+    else
+      %{invoice: {:uncertain, :not_pending}, transfer: {:uncertain, :not_pending}}
+    end
+  end
+
   # One invoice.
   defp judge_rivals([invoice] = invoices, transactions, rule, scope) do
     # The pass leaves these transfers out before it compares the pairs.
@@ -677,6 +724,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
       {:error, error} ->
         Logger.warning("Automatic matching goes without joint_payment: #{ErrorKind.classify(error)}")
+
         {no_joint_payments(), [{{hd(invoices).__struct__, :joint_payment}, error}]}
     end
   end
@@ -723,7 +771,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   # A group is all of something, so it is looked for again among everything that is pending under the
   # lock, with what its transfers have left there.
   defp still_group?([%resource{} | _] = invoices, transactions, scope) do
-    group = MapSet.new(for invoice <- invoices, transaction <- transactions, do: {invoice.id, transaction.id})
+    group =
+      MapSet.new(for invoice <- invoices, transaction <- transactions, do: {invoice.id, transaction.id})
+
     fresh = Map.new(transactions, &{&1.id, &1})
     {collective, pending} = pending_transactions_of(resource, scope)
 
@@ -1133,8 +1183,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     # When one of them cannot be read, any of the invoices may be among those it names.
     case if(groups == [], do: {MapSet.new(), []}, else: named_by_collective(collective, scope)) do
-      {named, []} -> Enum.reject(groups, fn group -> Enum.any?(group, &(invoice_key(elem(&1, 0)) in named)) end)
-      {_named, _failures} -> []
+      {named, []} ->
+        Enum.reject(groups, fn group -> Enum.any?(group, &(invoice_key(elem(&1, 0)) in named)) end)
+
+      {_named, _failures} ->
+        []
     end
   end
 
@@ -1224,7 +1277,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     * `:still?` - asked last, under the lock, with the list of the transactions read there: whether
       what else the pair was judged by still holds.
   """
-  @spec link_unsettled(Transaction.t() | [Transaction.t(), ...], [struct()], map(), Scope.t(), keyword()) ::
+  @spec link_unsettled(
+          Transaction.t() | [Transaction.t(), ...],
+          [struct()],
+          map(),
+          Scope.t(),
+          keyword()
+        ) ::
           {:ok, :linked | :settled} | {:error, term()}
   def link_unsettled(transactions, invoices, match, scope, opts \\ []) do
     transactions = List.wrap(transactions)

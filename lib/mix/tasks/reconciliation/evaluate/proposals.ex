@@ -28,6 +28,10 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   The pass ran on the very state that is explained, with both records there, so `nothing` is not a matter
   of time: it means the pass has a rule that `judge_pair/4` does not know, and should not occur.
 
+  For a pair of an invoice with several transfers in history, or of a transfer with several invoices, it
+  also asks what kept the pass from linking the whole group, seen from the invoice and from the transfer
+  (`InvoiceMatching.judge_joint_pair/4`).
+
   The inbox shows less than it recommends: an item put aside until a day is hidden by its page, not by
   `recommendations/3`.
   """
@@ -64,8 +68,12 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
           inbox: :this | :another | :none,
           kept_by: String.t() | nil,
           features: %ParametrizedResult{} | nil,
-          score: float() | nil
+          score: float() | nil,
+          joint: joint() | nil
         }
+
+  @typedoc "What kept the pass from linking a group with this pair, seen from either side."
+  @type joint :: %{invoice: atom(), transfer: atom()}
 
   @typedoc "Pairs the inbox recommends, those the pass linked just now and those it linked in earlier hours."
   @type pairs :: %{
@@ -102,10 +110,10 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   @doc """
   Where the invoice and the transaction of a pair stand in each other's list and in the inbox, their
   score, and what kept the pass from linking them: nil when it did. A pair without the dates the model
-  compares has no features and no score.
+  compares has no features and no score. `several?` says whether history has others for one of the two.
   """
-  @spec look(:cost | :sales, History.pair(), pairs(), Scope.t()) :: proposal()
-  def look(side, {invoice_id, transaction_id} = pair, pairs, scope) do
+  @spec look(:cost | :sales, History.pair(), pairs(), boolean(), Scope.t()) :: proposal()
+  def look(side, {invoice_id, transaction_id} = pair, pairs, several?, scope) do
     {resource, load} = @invoices[side]
     invoice = Ash.get!(resource, invoice_id, load: load, scope: scope)
 
@@ -115,13 +123,6 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
     transactions = InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
     invoices = InvoiceMatching.get_potential_invoices_for_transaction(transaction, scope)
 
-    inbox =
-      cond do
-        pair in pairs.recommended -> :this
-        shares_record?(pairs.recommended, pair) -> :another
-        true -> :none
-      end
-
     features =
       if Windowing.date_window(invoice),
         do: ParametrizedResult.generate_parametrized_result(invoice, transaction)
@@ -129,11 +130,31 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
     %{
       transactions: rank(transactions, transaction_id) || missing(invoice, transaction),
       invoices: rank(invoices, invoice_id) || missing_invoice(invoice, transaction, scope),
-      inbox: inbox,
+      inbox: inbox(pair, pairs.recommended),
       kept_by: if(pair not in pairs.made_now, do: kept_by(invoice, transaction, pairs, scope)),
       features: features,
-      score: features && RegressionPredictor.score(features)
+      score: features && RegressionPredictor.score(features),
+      joint: if(several?, do: joint(resource, invoice, transaction, scope))
     }
+  end
+
+  defp inbox(pair, recommended) do
+    cond do
+      pair in recommended -> :this
+      shares_record?(recommended, pair) -> :another
+      true -> :none
+    end
+  end
+
+  defp joint(resource, invoice, transaction, scope) do
+    judged = InvoiceMatching.judge_joint_pair(resource, invoice.id, transaction.id, scope)
+
+    word = fn
+      :certain -> :certain
+      {:uncertain, reason} -> reason
+    end
+
+    %{invoice: word.(judged.invoice), transfer: word.(judged.transfer)}
   end
 
   defp kept_by(%resource{} = invoice, transaction, pairs, scope) do
