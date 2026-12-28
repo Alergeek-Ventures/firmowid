@@ -226,6 +226,62 @@ defmodule Firmowid.Analysis.AnalysisTest do
              Invoicing.connect_cost_invoice_transactions(waiting, [payment.id], scope: scope)
   end
 
+  test "an invoice paid in part counts what came as income and only the rest as unpaid" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+    bank_account = bank_account_fixture!(user)
+    invoice = seed_sales_invoice!(organization_id, "FV/1/2026", Decimal.new("1000"))
+
+    [part, rest, draft_part] =
+      for amount <- ["1000.00", "230.00", "1000.00"] do
+        Ash.Seed.seed!(Transaction, %{
+          bank_account_id: bank_account.id,
+          organization_id: organization_id,
+          amount: Money.new!("PLN", amount),
+          debtor_name: "Acme Sp. z o.o.",
+          booking_date: ~D[2026-03-10],
+          value_date: ~D[2026-03-10]
+        })
+      end
+
+    # Income in PLN and in the original currency, what is unpaid, and the amount of the one entry.
+    counted = fn month ->
+      summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+      figures = Enum.find(summary.months, &(&1.month == month))
+      %{entries: entries} = Entry.list!(month, month, scope: scope)
+
+      Enum.map(
+        [
+          figures.totals.total_income,
+          figures.totals_by_currency["PLN"].total_income,
+          figures.unpaid.income | Enum.map(entries, & &1.amount)
+        ],
+        &(&1 |> Decimal.round(2) |> Decimal.to_string())
+      )
+    end
+
+    Invoicing.connect_sales_invoice_transactions!(invoice, [part.id], scope: scope)
+    assert counted.(~D[2026-03-01]) == ["1000.00", "1000.00", "230.00", "1000.00"]
+
+    # Skipping the rest says that it was settled elsewhere.
+    skipped = Invoicing.skip_sales_invoice!(invoice, scope: scope)
+    assert counted.(~D[2026-03-01]) == ["1230.00", "1230.00", "0.00", "1230.00"]
+
+    skipped
+    |> Invoicing.restore_sales_invoice!(scope: scope)
+    |> Invoicing.connect_sales_invoice_transactions!([rest.id], scope: scope)
+
+    assert counted.(~D[2026-03-01]) == ["1230.00", "1230.00", "0.00", "1230.00"]
+
+    # A draft is never listed as unpaid, so it counts whole.
+    draft =
+      seed_sales_invoice!(organization_id, nil, Decimal.new("1000"), :vat, sale_date: ~D[2026-04-02])
+
+    Invoicing.connect_sales_invoice_transactions!(draft, [draft_part.id], scope: scope)
+    assert counted.(~D[2026-04-01]) == ["1230.00", "1230.00", "0.00", "1230.00"]
+  end
+
   test "a settlement invoice whose advance exceeds it lowers income by the refund" do
     user = admin_fixture()
     organization_id = user.member.organization_id
