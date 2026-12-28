@@ -300,7 +300,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       </div>
       <.collective_sum :if={@collective} transaction={@transaction} collective={@collective} />
       <%!-- No invoice can be linked to a transfer that meets an expected payment
-           (`invoice_matchable?`), so there the assistant has nothing to look for. --%>
+           (`invoice_matchable?`), so there the assistant has nothing to look for and an
+           upload nothing to link to. --%>
       <.options
         transaction={@transaction}
         assistant?={@assistant? and @state == :matched}
@@ -310,7 +311,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         can_skip?={false}
         heading?
       >
-        <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
+        <:invoice_upload :for={upload <- @invoice_upload} :if={@state == :matched}>
+          {render_slot(upload)}
+        </:invoice_upload>
       </.options>
     </InvoicePage.panel>
     """
@@ -792,7 +795,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   @doc "Whether the matching panel offers the `invoice_upload` slot in the transaction's state."
   @spec offers_invoice_upload?(Transaction.t()) :: boolean()
-  def offers_invoice_upload?(transaction), do: state(transaction) not in [:salary, :delegation, :skipped]
+  def offers_invoice_upload?(transaction), do: state(transaction) not in [:expected, :salary, :delegation, :skipped]
 
   defp state(%Transaction{has_salary?: true}), do: :salary
   defp state(%Transaction{has_delegation?: true}), do: :delegation
