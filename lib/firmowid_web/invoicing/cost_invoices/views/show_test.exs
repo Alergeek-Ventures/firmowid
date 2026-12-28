@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
   import Firmowid.FinancesFixtures
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Blobs.Blob
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -105,6 +106,42 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
       Invoicing.get_cost_invoice!(invoice.id, scope: scope_for(admin))
 
     assert skipped_invoice.skip_invoicing
+  end
+
+  test "tells how to find a correction's refund instead of promising to match it", %{conn: conn} do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    bank_account_fixture!(admin, %{gocardless_id: "account"})
+
+    # With its document stored, the page does not ask KSeF for it.
+    blob =
+      Ash.Seed.seed!(Blob, %{
+        organization_id: admin.member.organization_id,
+        blob_path: "#{admin.member.organization_id}/refunded.pdf",
+        blob_checksum: String.duplicate("0", 64),
+        original_filename: "refunded.pdf"
+      })
+
+    invoice = cost_invoice_fixture!(admin, %{ksef_number: "KSEF-REFUNDED", blob_id: blob.id})
+
+    cost_invoice_fixture!(admin, %{
+      invoice_type: :kor,
+      original_invoice_ksef_number: "KSEF-REFUNDED",
+      amount: Money.new!("PLN", "150.00")
+    })
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+
+    assert has_element?(view, "#invoice-assistant")
+
+    assert has_element?(
+             view,
+             "#invoice-payment",
+             Gettext.gettext(
+               Firmowid.Gettext,
+               "The correction lowers the cost by %{amount}. When the refund reaches the account, ask Firmowid to find it.",
+               amount: Money.new!("PLN", "50.00")
+             )
+           )
   end
 
   test "offers deletion only to a member who may delete the invoice", %{conn: conn} do
