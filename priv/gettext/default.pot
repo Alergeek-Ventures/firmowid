@@ -5164,6 +5164,11 @@ msgstr ""
 msgid "Clear invoice wizard"
 msgstr ""
 
+#: lib/firmowid_web/management/components/list_toolbar.ex
+#, elixir-autogen, elixir-format
+msgid "Clear search"
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "Clear the identifier"
@@ -14696,11 +14701,6 @@ msgstr ""
 msgid "No invoices for the selected filter."
 msgstr ""
 
-#: lib/firmowid_web/inbox/views/index.ex
-#, elixir-autogen, elixir-format
-msgid "No items match your search."
-msgstr ""
-
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "No items to preview"
@@ -15168,6 +15168,7 @@ msgstr ""
 msgid "Nothing is waiting for your decision."
 msgstr ""
 
+#: lib/firmowid_web/management/components/list_toolbar.ex
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing matches “%{phrase}”."
@@ -24746,6 +24747,11 @@ msgstr ""
 #: lib/firmowid_web/search/views/palette.ex
 #, elixir-autogen, elixir-format
 msgid "Try a part of the name or the number, or the amount alone."
+msgstr ""
+
+#: lib/firmowid_web/management/components/list_toolbar.ex
+#, elixir-autogen, elixir-format
+msgid "Try another phrase or clear the search."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/pricing.ex

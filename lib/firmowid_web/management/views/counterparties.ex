@@ -12,7 +12,6 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   import FirmowidWeb.Invoicing.Components.CounterpartyList
   import FirmowidWeb.Management.Components.ListToolbar
   import FirmowidWeb.Management.Components.SidePanel
-  import FirmowidWeb.Search.Components.SearchButton, only: [search_button: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
@@ -21,6 +20,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
+  alias FirmowidWeb.Search.Utilities.SearchIndex
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :counterparties}
 
@@ -52,6 +52,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     socket =
       socket
       |> assign(:params, params)
+      |> assign(:search, params["szukaj"] || "")
       |> assign(:type_filter, Navigation.parse_counterparty_type(params["typ"]))
       |> assign_counterparties()
       |> assign_form()
@@ -60,6 +61,10 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   end
 
   @impl true
+  def handle_event("search", %{"szukaj" => search}, socket) do
+    {:noreply, refresh_page(socket, Map.put(socket.assigns.params, "szukaj", String.trim(search)), replace: true)}
+  end
+
   def handle_event("toggle_type", %{"typ" => type}, socket) do
     next_type =
       case {socket.assigns.type_filter, Navigation.parse_counterparty_type(type)} do
@@ -126,10 +131,9 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     ]
 
     counterparties =
-      Invoicing.list_counterparties!(filters,
-        load: load,
-        scope: scope
-      )
+      filters
+      |> Invoicing.list_counterparties!(load: load, scope: scope)
+      |> SearchIndex.narrow(socket.assigns.search)
 
     # Only who may merge them is told.
     duplicates =
@@ -148,7 +152,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     )
   end
 
-  defp refresh_page(socket, params) do
+  defp refresh_page(socket, params, opts \\ []) do
     params =
       Map.reject(params, fn
         {_k, ""} -> true
@@ -156,7 +160,10 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
         _other -> false
       end)
 
-    push_patch(socket, to: Navigation.counterparties_path(socket.assigns.live_action, params))
+    push_patch(socket,
+      to: Navigation.counterparties_path(socket.assigns.live_action, params),
+      replace: Keyword.get(opts, :replace, false)
+    )
   end
 
   defp counterparty_path(counterparty, live_action, params) do

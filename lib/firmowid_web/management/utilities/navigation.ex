@@ -23,9 +23,9 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
                                  end)
   @counterparty_param_keys ~w(filtr_faktur powrot_do nalezy_do)
   @counterparty_merge_param_keys ~w(filtr_faktur powrot_do duplikat)
-  @counterparties_param_keys ~w(typ)
-  @employees_param_keys ~w(miesiac)
-  @projects_param_keys ~w(miesiac)
+  @counterparties_param_keys ~w(szukaj typ)
+  @employees_param_keys ~w(miesiac szukaj)
+  @projects_param_keys ~w(miesiac szukaj)
   @show_param_keys ~w(miesiac)
   @employee_param_keys ~w(miesiac widok)
   @param_atom_keys %{
@@ -33,6 +33,7 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
     "powrot_do" => :powrot_do,
     "nalezy_do" => :nalezy_do,
     "duplikat" => :duplikat,
+    "szukaj" => :szukaj,
     "typ" => :typ,
     "miesiac" => :miesiac,
     "widok" => :widok
@@ -356,6 +357,9 @@ defmodule FirmowidWeb.Management.Utilities.Navigation do
 
   defp normalize_counterparties_return_params(params) do
     Enum.reduce_while(params, {:ok, %{}}, fn
+      {"szukaj", value}, {:ok, normalized_params} when is_binary(value) ->
+        {:cont, {:ok, Map.put(normalized_params, "szukaj", value)}}
+
       {"typ", value}, {:ok, normalized_params} when is_binary(value) ->
         case parse_counterparty_type(value) do
           nil ->

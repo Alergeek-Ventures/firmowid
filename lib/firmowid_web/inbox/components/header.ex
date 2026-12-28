@@ -208,6 +208,11 @@ defmodule FirmowidWeb.Inbox.Components.Header do
             }
             input.blur()
           }
+          this.el.addEventListener("search:clear", () => {
+            input.value = ""
+            input.dispatchEvent(new Event("input", {bubbles: true}))
+            input.focus()
+          })
           this.el.addEventListener("pointerdown", (e) => {
             if (e.target.closest("[data-search-close]")) e.preventDefault()
           })

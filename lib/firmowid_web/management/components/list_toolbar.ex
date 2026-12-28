@@ -1,33 +1,33 @@
 defmodule FirmowidWeb.Management.Components.ListToolbar do
   @moduledoc """
   The toolbar above the Team, Projects and Counterparties lists: the month, the list scope and
-  the button of the shared search, or an expanding search of its own.
+  an expanding search.
 
-  The hosting LiveView handles the `change-month` event, and `search` with the expanding search.
+  The hosting LiveView handles the `change-month` and `search` events.
   """
 
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.EmptyState
   import FirmowidWeb.DesignSystem.Components.Fields, only: [search_field: 1]
   import FirmowidWeb.DesignSystem.Components.MonthPicker
-  import FirmowidWeb.Search.Components.SearchButton, only: [search_button: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Phoenix.LiveView.Rendered
 
-  @doc "Renders the month picker and the button of the shared search, with the slot between them."
+  @doc "Renders the month picker and the expanding search, with the slot between them."
   @spec month_and_search(map()) :: Rendered.t()
   attr :selected_date, Date, required: true
   attr :active_months, :list, required: true
-  attr :search_kinds, :list, required: true, doc: "what the list holds, see `SearchButton`"
-  attr :search_label, :string, required: true
+  attr :search, :string, required: true
+  attr :search_label, :string, required: true, doc: "the placeholder and label of the search"
   slot :inner_block, doc: "Controls between the month and the search, such as the list scope."
 
   def month_and_search(assigns) do
     ~H"""
-    <div class="flex items-center gap-4 max-md:flex-wrap max-md:gap-3">
+    <form class="flex items-center gap-4 max-md:flex-wrap max-md:gap-3" phx-submit="search">
       <.month_picker
         id="month"
         show_on_mobile
@@ -38,8 +38,8 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
 
       {render_slot(@inner_block)}
 
-      <.search_button kinds={@search_kinds} label={@search_label} />
-    </div>
+      <.expanding_search search={@search} search_label={@search_label} />
+    </form>
     """
   end
 
@@ -51,6 +51,12 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
   attr :search, :string, required: true
   attr :search_label, :string, required: true, doc: "the placeholder and label of the search"
 
+  attr :id, :string,
+    default: "search-container",
+    doc: "another for each list a LiveView patches between"
+
+  attr :class, :any, default: nil
+
   def expanding_search(assigns) do
     ~H"""
     <%!-- Figma "Wyszukiwarka rozwijana": a square tertiary button that widens into the search
@@ -59,11 +65,14 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
          transparent button over it catches the click. The hook keeps the state, so the
          server's answers to typing do not collapse the field. --%>
     <div
-      id="search-container"
+      id={@id}
       phx-hook=".ExpandingSearch"
       phx-update="ignore"
       data-expanded={to_string(@search != "")}
-      class="group relative w-9 overflow-hidden rounded-sm transition-[width] duration-300 ease-out data-[expanded=true]:w-60 max-md:data-[expanded=true]:w-full data-[expanded=false]:[&_input]:border-transparent data-[expanded=false]:[&_input]:bg-grey-200 data-[expanded=false]:[&_input]:placeholder:text-transparent data-[expanded=false]:hover:[&_input]:bg-grey-300 data-[expanded=false]:[&_svg]:stroke-[2.4] data-[expanded=false]:[&_svg]:text-grey-900"
+      class={[
+        "group relative w-9 overflow-hidden rounded-sm transition-[width] duration-300 ease-out data-[expanded=true]:w-60 max-md:data-[expanded=true]:w-full data-[expanded=false]:[&_input]:border-transparent data-[expanded=false]:[&_input]:bg-grey-200 data-[expanded=false]:[&_input]:placeholder:text-transparent data-[expanded=false]:hover:[&_input]:bg-grey-300 data-[expanded=false]:[&_svg]:stroke-[2.4] data-[expanded=false]:[&_svg]:text-grey-900",
+        @class
+      ]}
     >
       <.search_field
         name="szukaj"
@@ -88,6 +97,12 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
         export default {
           mounted() {
             const input = this.el.querySelector("input");
+            this.input = input;
+            this.el.addEventListener("search:clear", () => {
+              input.value = "";
+              input.dispatchEvent(new Event("input", {bubbles: true}));
+              input.focus();
+            });
             this.el.querySelector("[data-expand]").addEventListener("click", () => {
               this.el.dataset.expanded = "true";
               input.tabIndex = 0;
@@ -98,10 +113,48 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
               this.el.dataset.expanded = "false";
               input.tabIndex = -1;
             });
+          },
+          // The server's data-expanded reaches even an ignored element, and an emptied field
+          // must not narrow while someone types in it.
+          updated() {
+            const open = document.activeElement === this.input || this.input.value !== "";
+            this.el.dataset.expanded = String(open);
+            this.input.tabIndex = open ? 0 : -1;
           }
         }
       </script>
     </div>
+    """
+  end
+
+  @doc """
+  Renders the empty state of a list narrowed to a phrase that nothing matches, with the way
+  back to the whole list.
+  """
+  @spec search_empty_state(map()) :: Rendered.t()
+  attr :search, :string, required: true
+  attr :search_id, :string, default: "search-container", doc: "the `expanding_search` it clears"
+  attr :class, :any, default: nil
+  slot :icon, required: true
+
+  def search_empty_state(assigns) do
+    ~H"""
+    <.empty_state
+      size="small"
+      title={gettext("Nothing matches “%{phrase}”.", phrase: @search)}
+      class={["gap-4! py-16! wrap-anywhere", @class]}
+    >
+      <:icon>{render_slot(@icon)}</:icon>
+      <p class="text-sm role-secondary">{gettext("Try another phrase or clear the search.")}</p>
+      <.button
+        type="button"
+        variant="unstyled"
+        phx-click={JS.dispatch("search:clear", to: "##{@search_id}")}
+        class="mt-2 cursor-pointer text-xs font-medium text-grey-600 underline hover:text-grey-700"
+      >
+        {gettext("Clear search")}
+      </.button>
+    </.empty_state>
     """
   end
 

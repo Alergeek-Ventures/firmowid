@@ -20,7 +20,7 @@ defmodule FirmowidWeb.Invoicing.Utilities.QueryCodec do
   }
   @subfilter_params Map.new(@subfilter_values, fn {key, value} -> {value, key} end)
 
-  @invoicing_index_param_keys ~w(miesiac filtr podfiltr)
+  @invoicing_index_param_keys ~w(miesiac filtr podfiltr szukaj)
 
   @type filter :: :invoices | :transactions
   @type subfilter :: :sprzedazowe | :zakupowe | :niedopasowane | :wplywy | :wydatki

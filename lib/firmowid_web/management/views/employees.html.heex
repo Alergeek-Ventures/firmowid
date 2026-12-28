@@ -9,7 +9,7 @@
     <.month_and_search
       selected_date={@selected_date}
       active_months={@active_months}
-      search_kinds={[:team]}
+      search={@search}
       search_label={gettext("Search employees")}
     >
       <.scope_switch label={gettext("Employee scope")}>
@@ -157,7 +157,11 @@
 
         <%= if Enum.empty?(@employees) do %>
           <%!-- Figma "Pusty stan / Zarchiwizowani": the small empty state, with the room of a list. --%>
+          <.search_empty_state :if={@search != ""} search={@search} class="col-span-full">
+            <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
+          </.search_empty_state>
           <.empty_state
+            :if={@search == ""}
             size="small"
             title={
               cond do

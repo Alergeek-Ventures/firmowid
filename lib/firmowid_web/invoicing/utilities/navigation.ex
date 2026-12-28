@@ -17,9 +17,10 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   alias FirmowidWeb.Invoicing.Utilities.QueryCodec
 
   @type invoicing_index_target :: %{
-          month: Date.t(),
-          filter: QueryCodec.filter(),
-          subfilter: QueryCodec.subfilter() | nil
+          required(:month) => Date.t(),
+          required(:filter) => QueryCodec.filter(),
+          required(:subfilter) => QueryCodec.subfilter() | nil,
+          optional(:search) => String.t()
         }
   @type return_target ::
           {:invoicing_index, invoicing_index_target()}
@@ -30,12 +31,13 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   Builds the canonical path of the list of invoices or of transactions for the given params.
   """
   @spec invoicing_index_path(invoicing_index_target()) :: String.t()
-  def invoicing_index_path(%{month: month, filter: filter, subfilter: subfilter}) do
+  def invoicing_index_path(%{month: month, filter: filter, subfilter: subfilter} = target) do
     query =
       QueryParams.compact(
         miesiac: month |> Date.beginning_of_month() |> Date.to_iso8601(),
         filtr: QueryCodec.encode_filter(filter),
-        podfiltr: encode_subfilter(subfilter)
+        podfiltr: encode_subfilter(subfilter),
+        szukaj: target[:search]
       )
 
     ~p"/fakturowanie?#{query}"
@@ -210,17 +212,27 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   list asked for in `filtr`, the filter is `nil`.
   """
   @spec parse_invoicing_index_params(map(), Date.t()) :: %{
-          month: Date.t(),
-          filter: QueryCodec.filter() | nil,
-          subfilter: QueryCodec.subfilter() | nil
+          required(:month) => Date.t(),
+          required(:filter) => QueryCodec.filter() | nil,
+          required(:subfilter) => QueryCodec.subfilter() | nil,
+          optional(:search) => String.t()
         }
   def parse_invoicing_index_params(params, date \\ Date.utc_today()) when is_map(params) do
-    %{
-      month: QueryParams.parse_date(params, "miesiac", Date.beginning_of_month(date)),
-      filter: QueryCodec.parse_filter(Map.get(params, "filtr")),
-      subfilter: QueryCodec.parse_subfilter(Map.get(params, "podfiltr"))
-    }
+    put_search(
+      %{
+        month: QueryParams.parse_date(params, "miesiac", Date.beginning_of_month(date)),
+        filter: QueryCodec.parse_filter(Map.get(params, "filtr")),
+        subfilter: QueryCodec.parse_subfilter(Map.get(params, "podfiltr"))
+      },
+      params
+    )
   end
+
+  # The phrase the list is narrowed to, kept only when there is one.
+  defp put_search(target, %{"szukaj" => search}) when is_binary(search) and search != "",
+    do: Map.put(target, :search, search)
+
+  defp put_search(target, _params), do: target
 
   @doc """
   Builds the canonical transaction details path with an optional return destination.
@@ -407,7 +419,7 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
          {:ok, month} <- parse_month(params),
          {:ok, filter} <- parse_filter(params),
          {:ok, subfilter} <- parse_subfilter(params) do
-      {:ok, {:invoicing_index, %{month: month, filter: filter, subfilter: subfilter}}}
+      {:ok, {:invoicing_index, put_search(%{month: month, filter: filter, subfilter: subfilter}, params)}}
     else
       _ -> :error
     end
