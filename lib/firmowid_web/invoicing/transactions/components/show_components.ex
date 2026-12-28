@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   alias FirmowidWeb.Invoicing.Components.InvoicePage
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
   alias FirmowidWeb.Invoicing.Transactions.Components.DelegationComponents
+  alias FirmowidWeb.Invoicing.Transactions.Components.RefundComponents
   alias FirmowidWeb.Invoicing.Transactions.Components.SalaryComponents
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -202,6 +203,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   attr :salary_suggestions, :list, default: []
   attr :delegation_suggestions, :list, default: []
+  attr :refund_suggestions, :list, default: []
+
+  attr :overpayment_invoices, :list,
+    default: [],
+    doc: "the client's invoices the rest of an overpaid transfer may pay next"
+
   attr :salary_admin?, :boolean, default: false
   attr :gross_salary_amount, :any, default: nil
   attr :expected_salary_amount, :any, default: nil
@@ -234,6 +241,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     """
   end
 
+  defp matching_state(%{state: :refund} = assigns) do
+    ~H"""
+    <RefundComponents.matched transaction={@transaction} return_to={@return_to} />
+    """
+  end
+
   defp matching_state(%{state: :skipped} = assigns) do
     ~H"""
     <InvoicePage.panel
@@ -257,8 +270,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   end
 
   defp matching_state(%{state: state} = assigns) when state in [:matched, :expected] do
+    %{transaction: transaction, return_to: return_to, collective: collective} = assigns
+
     assigns =
-      assign(assigns, :cards, linked_cards(assigns.transaction, assigns.return_to))
+      assign(assigns,
+        cards: linked_cards(transaction, return_to),
+        split?: split?(transaction) or (state == :matched and collective != nil),
+        invoice_return_to: Navigation.transaction_show_path(transaction, return_to)
+      )
 
     ~H"""
     <InvoicePage.panel
@@ -284,21 +303,43 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
             ),
           else: matched_sentence(@state, @transaction, @cards)}
       </InvoicePage.panel_text>
-      <div :if={@cards != []} class="flex flex-col gap-2">
+      <div :if={@split?} id="paid-invoices" class="flex flex-col">
+        <.paid_invoice
+          :for={invoice <- @transaction.sales_invoices}
+          invoice={invoice}
+          paid={paid_part(@transaction, invoice)}
+          return_to={@invoice_return_to}
+        />
+        <%= if @collective do %>
+          <.paid_invoice
+            :for={invoice <- not_linked(@collective.lines, @transaction)}
+            invoice={invoice}
+            paid={Money.new!(@transaction.amount.currency, 0)}
+            return_to={@invoice_return_to}
+          />
+          <.unresolved_invoices numbers={@collective.unresolved} />
+        <% end %>
+      </div>
+      <div :if={!@split? and @cards != []} class="flex flex-col gap-2">
         <.matched_card
           :for={card <- @cards}
           card={card}
           accent={accent(@transaction)}
         />
-        <.collective_cards
-          :if={@collective}
-          lines={not_linked(@collective.lines, @transaction)}
-          matched?
-          unresolved={@collective.unresolved}
-          accent={accent(@transaction)}
+      </div>
+      <RefundComponents.overpayment
+        :if={@transaction.overpaid?}
+        transaction={@transaction}
+        invoices={@overpayment_invoices}
+      />
+      <div :if={@transaction.refunds != []} id="refunds" class="flex flex-col">
+        <RefundComponents.transfer_row
+          :for={refund <- @transaction.refunds}
+          transaction={refund}
+          title={gettext("Refund of an overpayment")}
+          return_to={@invoice_return_to}
         />
       </div>
-      <.collective_sum :if={@collective} transaction={@transaction} collective={@collective} />
       <%!-- No invoice can be linked to a transfer that meets an expected payment
            (`invoice_matchable?`), so there the assistant has nothing to look for and an
            upload nothing to link to. --%>
@@ -324,7 +365,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
     assigns =
       assigns
-      |> assign(:payable, Enum.count(lines, &(&1.invoice.reconciliation_status == :pending)))
+      |> assign(:payable, length(CollectivePayment.links(assigns.collective)))
+      |> assign(:exact?, CollectivePayment.exact?(assigns.collective))
+      |> assign(
+        :return_to,
+        Navigation.transaction_show_path(assigns.transaction, assigns.return_to)
+      )
       |> assign(
         :others,
         Enum.reject(assigns.invoice_suggestions, fn {invoice, _score} -> invoice.id in listed end)
@@ -341,14 +387,18 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <InvoicePage.panel_text>
         {collective_sentence(@collective)}
       </InvoicePage.panel_text>
-      <div id="collective-invoices" class="flex flex-col gap-2">
-        <.collective_cards
-          lines={@collective.lines}
-          unresolved={@collective.unresolved}
-          accent={accent(@transaction)}
-        />
+      <div id="collective-invoices" class="flex flex-col">
+        <.split_lines lines={@collective.lines} return_to={@return_to} />
+        <.unresolved_invoices numbers={@collective.unresolved} />
       </div>
-      <.collective_sum transaction={@transaction} collective={@collective} />
+      <p
+        :if={@collective.difference && Money.positive?(@collective.difference)}
+        id="collective-overpayment"
+        class="flex items-baseline justify-between gap-4 border-t border-grey-200 pt-4 text-sm text-grey-900"
+      >
+        {gettext("Overpayment")}
+        <span class="font-semibold whitespace-nowrap">{@collective.difference}</span>
+      </p>
       <.button
         :if={@payable > 0}
         id="settle-collective"
@@ -358,7 +408,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         accent={accent(@transaction)}
         class="self-start"
       >
-        {ngettext("Settle %{count} invoice", "Settle %{count} invoices", @payable)}
+        {if @exact?,
+          do: ngettext("Settle %{count} invoice", "Settle %{count} invoices", @payable),
+          else: gettext("Approve the split")}
       </.button>
       <.invoice_proposals
         :if={(@payable == 0 or @collective.unresolved != []) and @others != []}
@@ -384,6 +436,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     assigns = assign(assigns, :last_panel, last_panel)
 
     ~H"""
+    <RefundComponents.proposals :if={@refund_suggestions != []} suggestions={@refund_suggestions} />
     <InvoicePage.panel
       :if={@invoice_suggestions != [] or @last_panel == :invoice}
       id="transaction-matching"
@@ -400,7 +453,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         transaction={@transaction}
         suggestions={@invoice_suggestions}
       />
-      <.no_proposals :if={@invoice_suggestions == []} />
+      <.no_proposals :if={@invoice_suggestions == [] and @refund_suggestions == []} />
       <.options
         :if={@last_panel == :invoice}
         transaction={@transaction}
@@ -440,84 +493,145 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   end
 
   attr :lines, :list, required: true
-  attr :unresolved, :list, required: true
-  attr :accent, :string, required: true
+  attr :return_to, :string, required: true
 
-  attr :matched?, :boolean,
-    default: false,
-    doc: "whether the transfer settled other invoices already"
-
-  # The invoices the title names, then the numbers of those Firmowid cannot settle.
-  defp collective_cards(assigns) do
+  # The proposed split: how much each invoice the title names gets.
+  defp split_lines(assigns) do
     ~H"""
-    <InvoicePage.proposal_card
+    <InvoicePage.paid_share
       :for={line <- @lines}
       id={"collective-invoice-#{line.invoice.id}"}
-      accent={@accent}
-      name={line.invoice.effective_buyer_display_name_label}
-      meta={
-        invoice_information(line.invoice.invoice_number, due_note(line.invoice.effective_due_date))
-      }
-      meta_extra={collective_note(line) || (@matched? && gettext("Still waits to be settled"))}
-      amount={line.due}
-      stack
-    />
-    <InvoicePage.proposal_card
-      :for={number <- @unresolved}
-      id={"collective-missing-#{number}"}
-      accent={@accent}
-      name={gettext("Invoice to check")}
-      meta={number}
-      meta_extra={gettext("Firmowid does not have it or cannot settle it with a transfer")}
-      amount="—"
-      stack
+      name={line.invoice.invoice_number}
+      navigate={Navigation.sales_invoice_show_path(line.invoice, @return_to)}
+      paid={line.part || line.due}
+      total={line.due}
+      note={invoice_information(due_note(line.invoice.effective_due_date), stated_note(line))}
+      remark={split_remark(line)}
     />
     """
   end
 
-  defp not_linked(lines, transaction) do
-    linked = MapSet.new(transaction.sales_invoices, & &1.id)
-    Enum.reject(lines, &(&1.invoice.id in linked))
+  defp split_remark(%{invoice: %{reconciliation_status: status}}) when status != :pending, do: gettext("Already settled")
+
+  defp split_remark(%{part: %Money{} = part, due: due}) do
+    if Money.equal?(part, due),
+      do: gettext("in full"),
+      else: gettext("of %{amount}", amount: due)
   end
 
-  attr :transaction, Transaction, required: true
-  attr :collective, :map, required: true
+  # A transfer in another currency.
+  defp split_remark(_line), do: gettext("in full")
 
-  # The transfer against the invoices it pays.
-  defp collective_sum(%{collective: %{total: nil}} = assigns), do: ~H""
+  # The payer may state more than the invoice needs.
+  defp stated_note(%{paid: %Money{} = paid, part: part}) do
+    if part != paid, do: gettext("The payer stated %{amount} for this invoice", amount: paid)
+  end
 
-  defp collective_sum(assigns) do
+  defp stated_note(_line), do: nil
+
+  attr :numbers, :list, required: true
+
+  # The numbers from the title that Firmowid has no payable invoice for.
+  defp unresolved_invoices(assigns) do
     ~H"""
-    <div id="collective-sum" class="flex flex-col">
-      <InvoicePage.detail_row label={gettext("Invoices in total")} value={@collective.total} closed />
-      <InvoicePage.detail_row label={gettext("Payment")} value={@transaction.signed_amount} closed />
-      <InvoicePage.detail_row
-        label={gettext("Difference")}
-        value={difference_text(@collective.difference)}
-        closed
-      />
+    <div
+      :for={number <- @numbers}
+      id={"collective-missing-#{number}"}
+      class="flex flex-col gap-1 border-b border-grey-200 py-4 last:border-b-0 last:pb-0"
+    >
+      <p class="text-sm text-grey-900">{gettext("Invoice to check")}</p>
+      <p class="text-xs/[1.4] font-medium wrap-anywhere text-grey-600">{number}</p>
+      <p class="text-xs/[1.4] font-medium text-brick-700">
+        {gettext("Firmowid does not have it or cannot settle it with a transfer")}
+      </p>
     </div>
     """
   end
 
-  # Why the transfer waits for a person.
+  attr :invoice, SalesInvoice, required: true
+
+  attr :paid, :any,
+    default: nil,
+    doc: "the part this transfer paid, `nil` when the link does not say"
+
+  attr :return_to, :string, required: true
+
+  # An invoice of a transfer that paid several, or paid one only in part.
+  defp paid_invoice(assigns) do
+    ~H"""
+    <div
+      id={"matched-invoice-#{@invoice.id}"}
+      class="flex items-center justify-between gap-4 border-b border-grey-200 py-3 first:pt-0 last:border-b-0 last:pb-0"
+    >
+      <div class="flex min-w-0 flex-col gap-1">
+        <.link
+          kind="unstyled"
+          navigate={Navigation.sales_invoice_show_path(@invoice, @return_to)}
+          class="truncate text-sm text-grey-900 hover:underline"
+        >
+          {@invoice.invoice_number}
+        </.link>
+        <p class="text-xs/[1.4] font-medium text-grey-600">
+          {if @paid && !Money.equal?(@paid, @invoice.effective_amount_due),
+            do: gettext("%{paid} of %{total}", paid: @paid, total: @invoice.effective_amount_due),
+            else: @invoice.effective_amount_due}
+        </p>
+      </div>
+      <InvoicePage.status_badge
+        id={"paid-invoice-status-#{@invoice.id}"}
+        tone={if(Money.positive?(@invoice.outstanding_amount), do: "danger", else: "success")}
+      >
+        {if Money.positive?(@invoice.outstanding_amount),
+          do: gettext("%{amount} left", amount: @invoice.outstanding_amount),
+          else: pgettext("invoice status", "Paid")}
+      </InvoicePage.status_badge>
+    </div>
+    """
+  end
+
+  # A transfer that settled one whole invoice says it with a card; amounts need rows.
+  defp split?(%Transaction{sales_invoices: [_one]} = transaction),
+    do: Enum.any?(transaction.sales_invoices, &Money.positive?(&1.outstanding_amount))
+
+  defp split?(%Transaction{sales_invoices: invoices}), do: invoices != []
+
+  defp paid_part(transaction, invoice),
+    do: Enum.find_value(transaction.sales_invoices_join_assoc, &(&1.sales_invoice_id == invoice.id && &1.amount))
+
+  defp not_linked(lines, transaction) do
+    linked = MapSet.new(transaction.sales_invoices, & &1.id)
+    for %{invoice: invoice} <- lines, invoice.id not in linked, do: invoice
+  end
+
+  # Where the split comes from, and why it waits for a person.
   defp collective_sentence(%{unresolved: [_ | _]}),
     do:
       gettext(
         "The payer named these invoices in the title of the transfer. Firmowid cannot settle all of them, so the decision is yours."
       )
 
-  defp collective_sentence(collective) do
+  defp collective_sentence(%{lines: lines} = collective) do
     cond do
-      Enum.any?(collective.lines, &(&1.invoice.reconciliation_status != :pending)) ->
+      Enum.any?(lines, &(&1.invoice.reconciliation_status != :pending)) ->
         gettext(
           "The payer named these invoices in the title of the transfer. Some are already settled, so the decision is yours."
         )
+
+      Enum.all?(lines, & &1.paid) ->
+        gettext("The payer split it this way in the KSeF collective identifier.")
 
       CollectivePayment.exact?(collective) ->
         gettext(
           "The payer named these invoices in the title of the transfer. The amounts add up, so you can settle them."
         )
+
+      collective.difference && Money.negative?(collective.difference) ->
+        gettext(
+          "The payer named these invoices, but not the amounts. The payment is not enough for all of them, so the earliest due go first."
+        )
+
+      collective.difference ->
+        gettext("The payer named these invoices. The payment covers all of them and leaves an overpayment.")
 
       true ->
         gettext(
@@ -525,26 +639,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         )
     end
   end
-
-  defp difference_text(difference) do
-    amount = Money.abs(difference)
-
-    cond do
-      Money.zero?(difference) -> gettext("none, the payment covers all the invoices")
-      Money.negative?(difference) -> gettext("%{amount} missing", amount: amount)
-      true -> gettext("%{amount} too much", amount: amount)
-    end
-  end
-
-  defp collective_note(%{invoice: %{reconciliation_status: status}}) when status != :pending,
-    do: gettext("Already settled")
-
-  defp collective_note(%{paid: %Money{} = paid, due: due}) do
-    if !Money.equal?(paid, due),
-      do: gettext("The payer stated %{amount} for this invoice", amount: paid)
-  end
-
-  defp collective_note(_line), do: nil
 
   attr :transaction, Transaction, required: true
   attr :suggestions, :list, required: true
@@ -795,10 +889,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   @doc "Whether the matching panel offers the `invoice_upload` slot in the transaction's state."
   @spec offers_invoice_upload?(Transaction.t()) :: boolean()
-  def offers_invoice_upload?(transaction), do: state(transaction) not in [:expected, :salary, :delegation, :skipped]
+  def offers_invoice_upload?(transaction),
+    do: state(transaction) not in [:expected, :salary, :delegation, :refund, :skipped]
 
   defp state(%Transaction{has_salary?: true}), do: :salary
   defp state(%Transaction{has_delegation?: true}), do: :delegation
+  defp state(%Transaction{has_refunded_transaction?: true}), do: :refund
   defp state(%Transaction{reconciliation_status: :skipped}), do: :skipped
 
   defp state(%Transaction{reconciliation_status: :matched} = transaction) do
@@ -987,7 +1083,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       name: invoice.effective_buyer_display_name_label,
       meta: invoice_information(invoice.invoice_number, due_note(invoice.effective_due_date)),
       meta_extra: blank_to_nil(first_sales_item_name(invoice)),
-      amount: invoice.effective_amount_due,
+      amount: invoice.outstanding_amount,
       score: score
     }
   end

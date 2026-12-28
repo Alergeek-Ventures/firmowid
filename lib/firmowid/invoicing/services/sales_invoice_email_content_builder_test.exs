@@ -15,6 +15,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
     effective_due_date: ~D[2026-09-01],
     seller_display_name: "Acme <sp. z o.o.>",
     effective_amount_due: Money.new(:PLN, "12300.00"),
+    outstanding_amount: Money.new(:PLN, "12300.00"),
     ksef_invoice_kind: :vat,
     is_paid_on_issue: false,
     is_correction: false,
@@ -74,5 +75,31 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilderTest do
       assert {changes, text =~ ~r/title: FV\/1\/2026$|Tytuł przelewu: FV\/1\/2026$/mu} ==
                {changes, true}
     end
+  end
+
+  test "a reminder for a partly paid invoice asks for what is left and says what was received" do
+    invoice =
+      Map.merge(@invoice, %{
+        effective_amount_due: Money.new(:PLN, "2460.00"),
+        outstanding_amount: Money.new(:PLN, "1070.00"),
+        latest_correction: nil
+      })
+
+    text =
+      SalesInvoiceEmailContentBuilder.reminder_message(
+        invoice,
+        "https://firmowid.example/faktury/FV-1"
+      )
+
+    assert text =~ "Do zapłaty: 1070,00\u00A0zł"
+
+    assert text =~
+             "Otrzymaliśmy 1390,00\u00A0zł z 2460,00\u00A0zł. Do zapłaty zostało 1070,00\u00A0zł."
+
+    {_subject, basic_text, _html} =
+      SalesInvoiceEmailContentBuilder.build(invoice, :basic, nil, true, false, [])
+
+    assert basic_text =~ "Do zapłaty: 2460,00\u00A0zł"
+    refute basic_text =~ "Otrzymaliśmy"
   end
 end

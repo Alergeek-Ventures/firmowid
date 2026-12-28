@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   alias Firmowid.Invoicing.Matching.InvoiceNumber
   alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.RegressionPredictor
+  alias Firmowid.Invoicing.SalesInvoice
 
   # Names of unrelated companies stay below it, a card terminal's name of the seller above.
   @same_name 0.8
@@ -24,9 +25,11 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   @doc "The same as `certain?/3`, with the reason of a refusal."
   @spec judge(struct(), struct(), float()) :: judgement()
   def judge(invoice, transaction, score) do
-    if RegressionPredictor.confident_match?(score),
-      do: judge_contradictions(invoice, transaction),
-      else: {:uncertain, :score}
+    cond do
+      not RegressionPredictor.confident_match?(score) -> {:uncertain, :score}
+      not closes_rest?(invoice, transaction) -> {:uncertain, :not_the_exact_rest}
+      true -> judge_contradictions(invoice, transaction)
+    end
   end
 
   @doc "Whether the title names another invoice, or nothing but the number tells that it is this one."
@@ -40,6 +43,17 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
       true -> :certain
     end
   end
+
+  # The rest of a partly paid invoice is often small, so an unrelated transfer of the same client may
+  # look like it. Only one that names the invoice and pays exactly the rest is sure.
+  defp closes_rest?(%SalesInvoice{outstanding_amount: left, effective_amount_due: due} = invoice, transaction) do
+    Money.zero?(left) or Money.equal?(left, due) or
+      (Money.equal?(left, transaction.amount) and
+         ParametrizedResult.generate_parametrized_result(invoice, transaction).invoice_identifier_present_in_remittance_information_unstructured ==
+           1)
+  end
+
+  defp closes_rest?(_cost_invoice, _transaction), do: true
 
   defp names_another_invoice?(invoice, transaction) do
     InvoiceNumber.another_named?(

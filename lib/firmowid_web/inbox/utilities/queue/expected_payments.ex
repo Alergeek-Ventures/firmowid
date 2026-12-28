@@ -76,6 +76,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
         issue_date: expected.date,
         due_date: expected.date,
         effective_amount_due: expected.amount,
+        outstanding_amount: expected.amount,
         effective_buyer_display_name_label: expected.counterparty_name
       }
     else

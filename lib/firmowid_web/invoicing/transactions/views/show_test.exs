@@ -63,12 +63,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
 
       for invoice <- invoices, do: assert(has_element?(view, "#collective-invoice-#{invoice.id}"))
-      assert has_element?(view, "#collective-sum", "46,00")
+      [paid, partly_paid] = invoices
+      assert has_element?(view, "#collective-invoice-#{partly_paid.id}", "77,00")
 
       view |> element("#settle-collective") |> render_click()
 
       assert has_element?(view, "#transaction-matching[data-state=matched]")
-      assert has_element?(view, "#collective-sum", "46,00")
+      assert has_element?(view, "#paid-invoice-status-#{paid.id}", "Zapłacono")
+      assert has_element?(view, "#paid-invoice-status-#{partly_paid.id}", "46,00")
       assert linked_ids(context) == Enum.sort(Enum.map(invoices, & &1.id))
     end
 
@@ -81,8 +83,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       view |> element("#settle-collective") |> render_click()
 
       assert linked_ids(context) == [seen.id]
-      assert has_element?(view, "#collective-invoice-#{gone.id}")
-      assert has_element?(view, "#collective-sum", "46,00")
+      assert has_element?(view, "#matched-invoice-#{gone.id}")
     end
 
     test "does not settle an invoice that appeared after the page opened", context do
@@ -140,7 +141,50 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
       })
 
       {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
-      refute has_element?(view, "#collective-sum")
+      refute has_element?(view, "#paid-invoices")
+    end
+
+    test "uses an overpayment for the client's next invoice, and undoes it all with its parts",
+         context do
+      paid = named_invoice!("1234563218-20270107-62EAFD400000-B5", context.scope)
+      next = named_invoice!("1234563218-20270108-62EAFD400000-B6", context.scope)
+
+      Invoicing.connect_sales_invoice_transactions!(paid, [context.transaction.id], scope: context.scope)
+
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      assert has_element?(view, "#overpayment", "77,00")
+
+      view |> element("#overpayment-invoice-#{next.id} button") |> render_click()
+      refute has_element?(view, "#overpayment")
+      assert has_element?(view, "#paid-invoice-status-#{next.id}", "46,00")
+
+      render_click(view, "unlink_all", %{})
+      assert linked_ids(context) == []
+      render_click(view, "undo_unlink", %{})
+      assert has_element?(view, "#paid-invoice-status-#{next.id}", "46,00")
+    end
+
+    test "links the transfer that gave an overpayment back", context do
+      paid = named_invoice!("1234563218-20270107-62EAFD400000-B5", context.scope)
+      Ash.Seed.update!(context.transaction, %{debtor_name: "Klient Sp. z o.o."})
+
+      Invoicing.connect_sales_invoice_transactions!(paid, [context.transaction.id], scope: context.scope)
+
+      refund =
+        transaction_fixture!(context.admin, %{
+          amount: Money.new!(:PLN, "-77.00"),
+          booking_date: Date.utc_today(),
+          value_date: Date.utc_today(),
+          creditor_name: "Klient Sp. z o.o."
+        })
+
+      {:ok, view, _html} = live(context.conn, ~p"/transakcje/#{refund.id}")
+      view |> element("#refund-suggestion-#{context.transaction.id} button") |> render_click()
+      assert has_element?(view, "#transaction-matching[data-state=refund]")
+
+      {:ok, overpaid, _html} = live(context.conn, ~p"/transakcje/#{context.transaction.id}")
+      refute has_element?(overpaid, "#overpayment")
+      assert has_element?(overpaid, "#refund-transfer-#{refund.id}")
     end
 
     defp linked_ids(%{transaction: transaction, scope: scope}),
@@ -162,6 +206,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
           invoice_type: :poland,
           ksef_invoice_kind: :vat,
           ksef_number: ksef_number,
+          buyer_full_name: "Klient Sp. z o.o.",
           locked_at: DateTime.utc_now(:second),
           sales_invoice_items: [
             %{

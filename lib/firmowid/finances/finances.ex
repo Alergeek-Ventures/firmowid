@@ -600,6 +600,12 @@ defmodule Firmowid.Finances do
         action: :delegation_suggestions,
         args: [:transaction_id]
 
+      define :connect_transaction_refund,
+        action: :connect_refund,
+        args: [:refunded_transaction_id]
+
+      define :disconnect_transaction_refund, action: :disconnect_refund
+      define :suggest_transaction_refunds, action: :refund_suggestions, args: [:transaction_id]
       define :suggest_transaction_invoices, action: :invoice_suggestions, args: [:transaction_id]
       define :list_missing_invoices, action: :missing_invoices
     end

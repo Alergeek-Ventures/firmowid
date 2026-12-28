@@ -51,7 +51,8 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
         issue_date: ~D[2026-01-01],
         invoice_number: "FV/77/2026",
         ksef_number: ksef_number,
-        effective_amount_due: Money.new!("PLN", "246.00")
+        effective_amount_due: Money.new!("PLN", "246.00"),
+        outstanding_amount: Money.new!("PLN", "246.00")
       }
     end
 
@@ -544,7 +545,8 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
         invoice_number: "FV/2025/01/01",
         sales_invoice_items: [item],
         gross_value: gross_value,
-        effective_amount_due: Money.new!("PLN", gross_value)
+        effective_amount_due: Money.new!("PLN", gross_value),
+        outstanding_amount: Money.new!("PLN", gross_value)
       }
 
       transaction = %Transaction{

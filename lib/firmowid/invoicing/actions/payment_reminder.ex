@@ -22,6 +22,7 @@ defmodule Firmowid.Invoicing.Actions.PaymentReminder do
 
   @loads [
     :effective_amount_due,
+    :outstanding_amount,
     :effective_due_date,
     :is_paid_on_issue,
     :is_correction,

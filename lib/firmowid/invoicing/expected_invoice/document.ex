@@ -49,6 +49,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Document do
       is_correction: false,
       is_corrected: false,
       effective_amount_due: invoice.amount_due,
+      outstanding_amount: invoice.amount_due,
       effective_due_date: due_date,
       effective_buyer_display_name_label: invoice.buyer_display_name_label,
       transactions: [],

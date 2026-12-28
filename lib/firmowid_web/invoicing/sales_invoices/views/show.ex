@@ -223,10 +223,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   end
 
   @impl true
-  def handle_event("disconnect", _params, socket) do
-    case Invoicing.disconnect_all_sales_invoice_transactions(socket.assigns.invoice,
-           scope: socket.assigns.ash_scope
-         ) do
+  def handle_event("disconnect", %{"transaction_id" => id}, socket) do
+    case Invoicing.disconnect_sales_invoice_transactions(socket.assigns.invoice, [id], scope: socket.assigns.ash_scope) do
       {:ok, _invoice} ->
         {:noreply, assign_refreshed_invoice(socket)}
 
@@ -316,7 +314,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     %{invoice | corrections: SalesInvoiceChain.annotate(invoice)}
   end
 
-  defp detail_loads(true = _matching_visible?), do: [{:transactions, [:amount]} | @detail_loads]
+  defp detail_loads(true = _matching_visible?),
+    do: [:outstanding_amount, :transactions_join_assoc, {:transactions, [:amount]} | @detail_loads]
+
   defp detail_loads(false = _matching_visible?), do: @detail_loads
 
   @impl true

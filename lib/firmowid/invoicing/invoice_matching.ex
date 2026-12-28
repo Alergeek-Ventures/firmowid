@@ -26,6 +26,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   # belongs to, so that pair needs far less certainty than automatic matching.
   @uploaded_invoice_link_threshold 0.9
 
+  # Transfers booked before parts were settled automatically wait for a person, as they did.
+  @payer_splits_from ~D[2026-12-28]
+
   @doc "Builds the scope automatic matching runs with for one organization."
   @spec matcher_scope(Ash.UUID.t()) :: Scope.t()
   def matcher_scope(organization_id) do
@@ -104,6 +107,44 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
+  @doc "The client's other invoices waiting for payment that an overpaid transfer may pay next, the earliest due first."
+  @spec invoices_for_overpayment(Transaction.t(), Scope.t()) :: [SalesInvoice.t()]
+  def invoices_for_overpayment(%Transaction{overpaid?: true} = transaction, scope) do
+    paid =
+      Ash.load!(
+        transaction.sales_invoices,
+        [:effective_counterparty_id, :effective_buyer_display_name_label],
+        scope: scope
+      )
+
+    ids = Enum.map(paid, & &1.id)
+    clients = for %{effective_counterparty_id: id} when is_binary(id) <- paid, do: id
+    names = Enum.map(paid, & &1.effective_buyer_display_name_label)
+
+    query =
+      SalesInvoice
+      |> Ash.Query.filter(do: SalesInvoice.payable_filter())
+      |> Ash.Query.filter(
+        id not in ^ids and
+          (effective_counterparty_id in ^clients or effective_buyer_display_name_label in ^names)
+      )
+      |> Ash.Query.sort(effective_due_date: :asc, id: :asc)
+      |> Ash.Query.limit(3)
+
+    Invoicing.list_sales_invoices!(
+      %{
+        reconciliation: :pending,
+        submission: :confirmed,
+        currency: to_string(transaction.amount.currency)
+      },
+      query: query,
+      load: [:outstanding_amount, :effective_due_date],
+      scope: scope
+    )
+  end
+
+  def invoices_for_overpayment(%Transaction{}, _scope), do: []
+
   # The model compares amounts without their sign, so a refund the seller owes would take an
   # outgoing transfer of the same size for its payment.
   defp payable_cost_invoices, do: Ash.Query.filter(CostInvoice, effective_amount[:amount] <= 0)
@@ -157,6 +198,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           query: payable_sales_invoices(),
           load: [
             :effective_amount_due,
+            :outstanding_amount,
             :effective_buyer_display_name_label,
             :effective_due_date,
             sales_invoice_items: [:name]
@@ -192,7 +234,12 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       Invoicing.list_sales_invoices!(
         %{reconciliation: :pending, submission: :confirmed},
         query: payable_sales_invoices(),
-        load: [:effective_buyer_display_name_label, :effective_amount_due, :effective_due_date],
+        load: [
+          :effective_buyer_display_name_label,
+          :effective_amount_due,
+          :outstanding_amount,
+          :effective_due_date
+        ],
         scope: scope
       )
 
@@ -307,9 +354,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   not, and the other pending transactions.
 
   Such a transfer pays the invoices its title names, not the one that looks most like it, so the
-  model must never get it. It is settled when it pays them all in full, unless a person refused
-  one of those pairs or one of the invoices is paid through its correction; else it waits for a
-  person.
+  model must never get it. It is settled when it pays them all in full or the payer split it in
+  KSeF, unless a person refused one of those pairs or one of the invoices is paid through its
+  correction; else it waits for a person.
   """
   @spec settle_collective_payments(Scope.t()) :: {[Transaction.t()], [Transaction.t()]}
   def settle_collective_payments(scope) do
@@ -323,7 +370,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   defp settle_collective_payment(transaction, scope) do
     with {:ok, proposal} <- CollectivePayment.propose(transaction, scope),
-         true <- CollectivePayment.exact?(proposal),
+         true <- settles_itself?(proposal, transaction),
          invoices = Enum.map(proposal.lines, & &1.invoice),
          true <- Enum.empty?(settled_through_correction(invoices, scope)),
          refusals = Matching.Refusals.load(invoices, scope),
@@ -331,11 +378,17 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       {:ok, _invoices} =
         Invoicing.connect_transaction_to_invoices(
           transaction.id,
-          Enum.map(invoices, &{:sales, &1.id}),
+          CollectivePayment.certain_links(proposal),
           scope,
           %{source: :collective_identifier}
         )
     end
+  end
+
+  defp settles_itself?(proposal, transaction) do
+    CollectivePayment.exact?(proposal) or
+      (CollectivePayment.split_by_payer?(proposal) and
+         not Date.before?(transaction.booking_date, @payer_splits_from))
   end
 
   @doc """
@@ -358,7 +411,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     Invoicing.list_sales_invoices!(
       %{reconciliation: :pending, submission: :confirmed, date_field: :due_date},
       query: query,
-      load: [:effective_buyer_display_name_label, :effective_amount_due],
+      load: [:effective_buyer_display_name_label, :effective_amount_due, :outstanding_amount],
       scope: scope
     )
   end

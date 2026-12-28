@@ -6,12 +6,19 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
   relationship on `SalesInvoice`. All connection/disconnection logic
   lives in `SalesInvoice.connect_transactions` / `disconnect_transactions`
   actions, exposed via `Invoicing` domain code interface.
+
+  One pair has one row. Its `amount` is how much of the invoice's amount due the link covers, in the
+  invoice's currency: never negative, and zero for a second payment of an invoice paid already. A
+  link without it settles the whole invoice, whatever the transfer was: so does every link made
+  before amounts were kept, every one automatic matching makes, and one whose sides cannot be
+  compared, such as a transfer in another currency.
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  alias AshMoney.Types.Money
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
@@ -36,7 +43,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
   end
 
   actions do
-    defaults [:read, :destroy, create: [:sales_invoice_id, :transaction_id]]
+    defaults [:read, :destroy, create: [:sales_invoice_id, :transaction_id, :amount]]
   end
 
   policies do
@@ -79,6 +86,12 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
     attribute :sales_invoice_id, :uuid, allow_nil?: false, public?: true
     attribute :transaction_id, :uuid, allow_nil?: false, public?: true
     attribute :organization_id, :uuid, allow_nil?: false
+
+    attribute :amount, Money,
+      public?: true,
+      description:
+        "How much of the invoice's amount due the link covers, in the invoice's currency; " <>
+          "empty when it settles the whole invoice."
 
     Resource.firmowid_timestamps()
   end

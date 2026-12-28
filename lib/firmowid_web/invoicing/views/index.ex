@@ -69,7 +69,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     latest_correction: :sales_invoice_items,
     pro_forma: :buyer_display_name_label
   ]
-  @sales_invoice_matching_loads [:reconciliation_status, :transactions]
+  @sales_invoice_matching_loads [
+    :reconciliation_status,
+    :transactions,
+    :effective_amount_due,
+    :outstanding_amount
+  ]
 
   # A busy company has hundreds of rows a month, and rendering them takes seconds, so the
   # list shows a screenful and a margin, and adds as many again as either end comes into view.
@@ -183,6 +188,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     socket =
       socket
       |> assign(:transactions_debounce_timer, nil)
+      |> assign(:unlinked_matches, %{})
       |> assign(:refetch_gathering?, false)
 
     {:ok, socket}
@@ -510,16 +516,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     scope = socket.assigns.ash_scope
 
     transaction =
-      Finances.get_transaction!(id, load: [:cost_invoices, :sales_invoices], scope: scope)
-
-    undo =
-      JS.push("relink-match",
-        value: %{
-          id: id,
-          cost: Enum.map(transaction.cost_invoices, & &1.id),
-          sales: Enum.map(transaction.sales_invoices, & &1.id)
-        }
+      Finances.get_transaction!(id,
+        load: [:cost_invoices, :sales_invoices_join_assoc],
+        scope: scope
       )
+
+    undo = JS.push("relink-match", value: %{id: id})
 
     case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
       {:ok, _transaction} ->
@@ -535,16 +537,19 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
           end
         )
 
-        {:noreply, refetch_invoicing_entries(socket)}
+        {:noreply,
+         socket
+         |> update(:unlinked_matches, &Map.put(&1, id, Invoicing.invoice_links(transaction)))
+         |> refetch_invoicing_entries()}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not unlink the invoices."))}
     end
   end
 
-  def handle_event("relink-match", %{"id" => id, "cost" => cost, "sales" => sales}, socket) do
+  def handle_event("relink-match", %{"id" => id}, socket) do
     scope = socket.assigns.ash_scope
-    invoices = Enum.map(cost, &{:cost, &1}) ++ Enum.map(sales, &{:sales, &1})
+    invoices = Map.get(socket.assigns.unlinked_matches, id, [])
 
     # Something was linked meanwhile: the unlinking is no longer the last word.
     with %{cost_invoices: [], sales_invoices: []} <-

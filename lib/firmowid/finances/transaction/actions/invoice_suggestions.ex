@@ -45,6 +45,7 @@ defmodule Firmowid.Finances.Transaction.Actions.InvoiceSuggestions do
       issue_date: invoice.issue_date,
       due_date: invoice.due_date,
       effective_amount: invoice.effective_amount_due,
+      outstanding_amount: invoice.outstanding_amount,
       score: score
     }
   end

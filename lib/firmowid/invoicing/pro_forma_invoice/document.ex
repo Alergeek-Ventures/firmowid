@@ -39,6 +39,7 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
       seller_account_number: pro_forma.seller_account_number,
       effective_due_date: pro_forma.due_date,
       effective_amount_due: pro_forma.amount,
+      outstanding_amount: pro_forma.amount,
       effective_buyer_display_name_label: pro_forma.buyer_display_name_label
     }
   end
@@ -54,6 +55,7 @@ defmodule Firmowid.Invoicing.ProFormaInvoice.Document do
       is_correction: false,
       is_corrected: false,
       effective_amount_due: invoice.amount_due,
+      outstanding_amount: invoice.amount_due,
       effective_due_date: invoice.due_date,
       effective_buyer_display_name_label: invoice.buyer_display_name_label,
       transactions: [],
