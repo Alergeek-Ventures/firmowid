@@ -28,6 +28,21 @@ export const AssistantChat = {
       this.followLatest();
       this.newMessages.hidden = true;
     };
+    // Opening something in the conversation must not move what was clicked. LiveView applies the
+    // toggled classes over the next frames, so their resizes are not followed; then the position
+    // tells whether the reader is still at the latest message.
+    this.onHoldScroll = (event) => {
+      if (!event.target.closest("[data-holds-scroll]")) return;
+      this.holdScroll = true;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            this.holdScroll = false;
+            this.onScroll();
+          }),
+        ),
+      );
+    };
     this.onKey = (event) => {
       if (event.key === "Escape" && !this.page && this.el.dataset.open === "true") {
         event.preventDefault();
@@ -55,10 +70,13 @@ export const AssistantChat = {
     this.input.addEventListener("input", this.storeDraft);
     this.messageList.addEventListener("scroll", this.onScroll, { passive: true });
     this.el.addEventListener("keydown", this.onKey);
+    this.el.addEventListener("click", this.onHoldScroll);
     this.el.addEventListener("assistant-restart", this.onRestart);
     this.newMessages.addEventListener("click", this.scrollToLatest);
     window.visualViewport?.addEventListener("resize", this.updateViewportInset);
-    this.contentObserver = new ResizeObserver(() => this.followLatest());
+    this.contentObserver = new ResizeObserver(() => {
+      if (!this.holdScroll) this.followLatest();
+    });
     this.contentObserver.observe(this.el.querySelector("#assistant-content"));
     this.consentObserver = new ResizeObserver(this.updateViewportInset);
     // The input ignores server updates, so its placeholder follows the form's data attributes.
@@ -160,6 +178,7 @@ export const AssistantChat = {
     this.input.removeEventListener("input", this.storeDraft);
     this.messageList.removeEventListener("scroll", this.onScroll);
     this.el.removeEventListener("keydown", this.onKey);
+    this.el.removeEventListener("click", this.onHoldScroll);
     this.el.removeEventListener("assistant-restart", this.onRestart);
     this.newMessages.removeEventListener("click", this.scrollToLatest);
     window.visualViewport?.removeEventListener("resize", this.updateViewportInset);
