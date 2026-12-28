@@ -15,6 +15,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
   What the application proposes for a pair of history is looked up once: right before matching links it or,
   when it does not, right before matching runs in the hour in which history links it. What kept matching
   from linking it is looked up with it, so it explains the last run before history's own link.
+
+  The pairs of an invoice paid by several transfers, or of a transfer that pays several invoices, are
+  looked up together, as soon as the first of them is: after that link the invoice is no longer pending,
+  which would explain nothing about the others. Only one whose other side arrives later waits for its own
+  link.
   """
 
   alias Firmowid.Invoicing.InvoiceMatching
@@ -134,7 +139,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
 
         known = Map.values(state.removed) ++ Map.keys(state.live)
         new = new_links(history.organization_id, known, ends_at(hour))
-        state = look(state, new, hour.decisions, history, scope)
+        state = look(state, new, hour, history, scope)
 
         decide_all(hour.decisions, history, %{
           state
@@ -179,12 +184,13 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
   defp add_counts(counts, total), do: Map.merge(total, counts, fn _kind, a, b -> a + b end)
 
   # Looks at the state before matching ran, then puts back what it did.
-  defp look(state, new, decisions, history, scope) do
-    linked_now = for {:link, _side, pair, _row_id} <- decisions, do: pair
+  defp look(state, new, hour, history, scope) do
+    linked_now = for {:link, _side, pair, _row_id} <- hour.decisions, do: pair
+    ends_at = ends_at(hour)
 
     pairs =
       (Enum.map(new, & &1.pair) ++ linked_now)
-      |> Enum.uniq()
+      |> with_partners(history, ends_at)
       |> Enum.filter(&(is_map_key(history.links, &1) and not is_map_key(state.proposals, &1)))
 
     if pairs == [] do
@@ -213,6 +219,19 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
           looks: state.looks + 1
       }
     end
+  end
+
+  # And history's other pairs of the same invoices and transactions, when both sides are there.
+  defp with_partners(pairs, history, ends_at) do
+    ids = pairs |> Enum.flat_map(&Tuple.to_list/1) |> MapSet.new()
+
+    partners =
+      for {{invoice_id, transaction_id} = pair, _link} <- history.links,
+          invoice_id in ids or transaction_id in ids,
+          history.arrivals[invoice_id] < ends_at and history.arrivals[transaction_id] < ends_at,
+          do: pair
+
+    Enum.uniq(pairs ++ Enum.sort(partners))
   end
 
   @doc """
