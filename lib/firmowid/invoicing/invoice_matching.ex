@@ -267,7 +267,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   Links a cost invoice uploaded on a transaction's page to that transaction
   when they score above 90%. Otherwise the invoice stays pending, among the
-  transaction's suggestions when it falls within their window.
+  transaction's suggestions when it falls within their window. So does a pair with a
+  contradiction whoever uploaded the file should see: the title names another invoice, the
+  transfer went to another seller's account or a person refused the pair.
   """
   @spec match_cost_invoice_to_transaction(Ash.UUID.t(), Ash.UUID.t(), Scope.t()) :: :ok
   def match_cost_invoice_to_transaction(cost_invoice_id, transaction_id, scope) do
@@ -289,7 +291,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
          true <- Enum.empty?(settled_through_correction(invoices, scope)),
          [{transaction, prediction_score}]
          when prediction_score > @uploaded_invoice_link_threshold <-
-           score_and_sort_transactions(invoice, transactions) do
+           score_and_sort_transactions(invoice, transactions),
+         false <- Matching.Certainty.contradicted?(invoice, transaction),
+         false <- left_for_person(invoices, scope).(invoice, transaction) do
       Invoicing.connect_cost_invoice_transactions_auto_match!(
         invoice,
         [transaction.id],
@@ -366,13 +370,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     invoices = Enum.reject(invoices, &(&1.id in settled))
 
     # Read after the pending records, so an undo that freed one of them is already among these.
-    refusals = Matching.Refusals.load(invoices, scope)
-    other_sellers = Matching.OtherSellers.load(invoices, scope)
-
-    left_for_person? = fn invoice, transaction ->
-      Matching.Refusals.refused?(refusals, invoice, transaction) or
-        Matching.OtherSellers.paid?(other_sellers, invoice, transaction)
-    end
+    left_for_person? = left_for_person(invoices, scope)
 
     _index =
       Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
@@ -380,6 +378,17 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       end)
 
     :ok
+  end
+
+  # Tells the pairs of the given invoices that a person refused or that paid another seller.
+  defp left_for_person(invoices, scope) do
+    refusals = Matching.Refusals.load(invoices, scope)
+    other_sellers = Matching.OtherSellers.load(invoices, scope)
+
+    fn invoice, transaction ->
+      Matching.Refusals.refused?(refusals, invoice, transaction) or
+        Matching.OtherSellers.paid?(other_sellers, invoice, transaction)
+    end
   end
 
   # Connects the invoice to the best of the candidates that are certain and claims that
