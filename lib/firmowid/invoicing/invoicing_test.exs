@@ -944,6 +944,23 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   end
 
   describe "manual transaction disconnect" do
+    test "a cost invoice given the same transaction twice is linked to it once" do
+      admin = admin_fixture()
+      scope = scope_for(admin)
+      invoice = uploaded_cost_invoice!(admin)
+      %{id: id} = uploaded_invoice_payment!(admin, bank_account_fixture!(admin), %{})
+
+      assert {:ok, invoice} =
+               Invoicing.connect_cost_invoice_transactions(invoice, [id, id], scope: scope)
+
+      assert [%{transaction_id: ^id}] = CostInvoiceTransaction.read!(scope: scope)
+
+      assert {:ok, _invoice} =
+               Invoicing.disconnect_cost_invoice_transactions(invoice, [id, id], scope: scope)
+
+      assert CostInvoiceTransaction.read!(scope: scope) == []
+    end
+
     test "connect_sales_invoice_transactions/3 rejects an empty transaction list" do
       user = admin_fixture()
       scope = scope_for(user)

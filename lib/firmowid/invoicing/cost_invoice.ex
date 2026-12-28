@@ -65,6 +65,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Invoicing.Changes.BindInvoiceCounterparty
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceDescription
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceSellerDisplayName
+  alias Firmowid.Invoicing.Changes.DropRepeatedTransactionIds
   alias Firmowid.Invoicing.Changes.ReconcileHistory
   alias Firmowid.Invoicing.Changes.RecordManualMatch
   alias Firmowid.Invoicing.CostInvoiceTransaction
@@ -635,6 +636,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
+      change DropRepeatedTransactionIds
       change Firmowid.Invoicing.Changes.ValidateTransactionAvailability
       change manage_relationship(:transaction_ids, :transactions, type: :append)
     end
@@ -648,6 +650,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
+      change DropRepeatedTransactionIds
       change manage_relationship(:transaction_ids, :transactions, type: :remove)
     end
 
