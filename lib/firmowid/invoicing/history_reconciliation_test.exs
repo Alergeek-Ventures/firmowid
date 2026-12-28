@@ -65,6 +65,64 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     refute HistoryReconciliation.awaiting?(scope)
   end
 
+  test "an invoice that fails stays awaiting while the others are settled" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    # There is no exchange rate for its currency, which any transfer within its dates asks for.
+    payment!(organization_id, bank_account, "-70.00", "Zakupy", ~D[2026-01-10])
+
+    failing =
+      cost_invoice!(organization_id, "FV/FAILING/1", "-900.00", ~D[2025-12-01], %{
+        amount: Money.new!("KZT", "-900.00")
+      })
+
+    paid = cost_invoice!(organization_id, "FV/PAID/1", "-250.00", ~D[2026-03-02])
+    unpaid = cost_invoice!(organization_id, "FV/UNPAID/1", "-400.00", ~D[2026-03-03])
+    payment = payment!(organization_id, bank_account, "-250.00", "FV/PAID/1 250 PLN")
+
+    assert HistoryReconciliation.reconcile(organization_id, 2) == :more
+
+    # Without a settled invoice in it, a batch does not ask for another one.
+    assert {:error, %InvoiceMatching.PassError{count: 1}} =
+             HistoryReconciliation.reconcile(organization_id, 1)
+
+    assert {:error, %InvoiceMatching.PassError{count: 1}} =
+             HistoryReconciliation.reconcile(organization_id, 2)
+
+    assert %{awaiting_history_reconciliation: true, skip_invoicing: false, transactions: []} =
+             cost_reload(failing, scope)
+
+    assert %{awaiting_history_reconciliation: false, transactions: [%{id: payment_id}]} =
+             cost_reload(paid, scope)
+
+    assert payment_id == payment.id
+
+    assert %{awaiting_history_reconciliation: false, skip_invoicing: true} =
+             cost_reload(unpaid, scope)
+  end
+
+  test "an invoice that fails leaves for the hourly pass one whose transfer it might have fitted" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    payment!(organization_id, bank_account_fixture!(admin), "-250.00", "FV/PAID/1 250 PLN")
+
+    cost_invoice!(organization_id, "FV/FAILING/1", "-900.00", ~D[2026-03-01], %{
+      amount: Money.new!("KZT", "-900.00")
+    })
+
+    paid = cost_invoice!(organization_id, "FV/PAID/1", "-250.00", ~D[2026-03-02])
+
+    assert {:error, %InvoiceMatching.PassError{count: 1}} =
+             HistoryReconciliation.reconcile(organization_id, 20)
+
+    assert %{awaiting_history_reconciliation: false, skip_invoicing: false, transactions: []} =
+             cost_reload(paid, scope)
+  end
+
   test "does not link a transfer to another supplier's account" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -235,7 +293,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     })
   end
 
-  defp payment!(organization_id, bank_account, amount, title) do
+  defp payment!(organization_id, bank_account, amount, title, date \\ ~D[2026-03-12]) do
     unique = System.unique_integer([:positive])
 
     Ash.Seed.seed!(Transaction, %{
@@ -246,8 +304,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
       debtor_name: "Firma Sp. z o.o.",
       debtor_account: "PL61109010140000071219812874",
       amount: Money.new!("PLN", Decimal.new(amount)),
-      booking_date: ~D[2026-03-12],
-      value_date: ~D[2026-03-12],
+      booking_date: date,
+      value_date: date,
       remittance_information_unstructured: title,
       bank_account_id: bank_account.id,
       skip_invoicing: false,

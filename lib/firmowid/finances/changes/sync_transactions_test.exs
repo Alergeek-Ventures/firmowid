@@ -444,7 +444,10 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
         )
 
       assert persisted_ids == ["synthetic-missed", "synthetic-recent"]
-      assert_enqueued(worker: Worker, args: %{signal: "bank_account_synced"})
+
+      # The cost and the sales pass, which the hourly job repeats when one fails.
+      assert [%{max_attempts: 1}, %{max_attempts: 1}] =
+               all_enqueued(worker: Worker, args: %{signal: "bank_account_synced"})
     end
 
     test "propagates an expiration failure instead of cancelling the job", ctx do

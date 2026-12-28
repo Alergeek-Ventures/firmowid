@@ -14,6 +14,12 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   The matching model on our server makes that choice alone: no invoice or transaction is sent to a
   language model, which the privacy policy promises about matching. Collective transfers are
   settled first, as in the hourly pass (`InvoiceMatching.settle_collective_payments/1`).
+
+  An invoice that fails stays awaiting and is tried again, while the others of its batch are settled.
+  That includes one whose dates allow a transfer without an exchange rate: the transfer may have paid
+  it, and skipping it would be final. A batch takes the oldest invoices, so as many invoices that
+  always fail as a batch holds would keep back the newer ones. One whose certain transfer the failed
+  invoice might have fitted stays pending, as one with a rival does, and the hourly pass judges it again.
   """
 
   alias Firmowid.Invoicing
@@ -26,9 +32,11 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   @doc """
   Settles up to `limit` of the organization's invoices awaiting reconciliation. Returns `:more` when
-  others remain.
+  others remain and this batch settled any, else an error that sums up what failed. The failures of a
+  batch that returned `:more` still await and come back in the last one.
   """
-  @spec reconcile(Ash.UUID.t(), pos_integer()) :: :done | :more
+  @spec reconcile(Ash.UUID.t(), pos_integer()) ::
+          :done | :more | {:error, InvoiceMatching.PassError.t()}
   def reconcile(organization_id, limit) do
     scope = InvoiceMatching.matcher_scope(organization_id)
 
@@ -36,26 +44,34 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
     {invoices, rest} = scope |> awaiting_invoices(limit + 1) |> Enum.split(limit)
 
     {named, proposal_failures} = invoices_of_collective_payments(collective, scope)
-    {waiting, invoices} = Enum.split_with(invoices, &(InvoiceMatching.invoice_key(&1) in named))
-    Enum.each(waiting, &mark(&1, :keep, scope))
+    unnamed = Enum.reject(invoices, &(InvoiceMatching.invoice_key(&1) in named))
 
     {pairs, contested, pair_failures} =
-      InvoiceMatching.unrivalled_pairs_of(invoices, transactions, named, scope)
+      InvoiceMatching.unrivalled_pairs_of(unnamed, transactions, named, scope)
 
     failed = MapSet.new(pair_failures, fn {key, _error} -> key end)
+    judged = Enum.reject(invoices, &(InvoiceMatching.invoice_key(&1) in failed))
 
     pairs =
       Map.new(pairs, fn {invoice, _transaction, _score} = pair ->
         {InvoiceMatching.invoice_key(invoice), pair}
       end)
 
-    for invoice <- invoices,
-        InvoiceMatching.invoice_key(invoice) not in failed,
-        do: settle(invoice, pairs, contested, scope)
+    kept = MapSet.union(named, contested)
 
-    case InvoiceMatching.pass_result(failures ++ proposal_failures ++ pair_failures) do
-      :ok -> if rest == [], do: :done, else: :more
-      {:error, error} -> raise error
+    settle_failures =
+      for invoice <- judged,
+          {:error, failure} <- [
+            InvoiceMatching.attempt([invoice], fn -> settle(invoice, pairs, kept, scope) end)
+          ],
+          do: failure
+
+    if rest != [] and length(settle_failures) < length(judged) do
+      :more
+    else
+      with :ok <-
+             InvoiceMatching.pass_result(failures ++ proposal_failures ++ pair_failures ++ settle_failures),
+           do: :done
     end
   end
 
@@ -125,18 +141,18 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   end
 
   # A cost correction is settled with the invoice it corrects.
-  defp settle(%CostInvoice{original_invoice: %CostInvoice{}} = correction, _pairs, _contested, scope),
-    do: mark(correction, :keep, scope)
+  defp settle(%CostInvoice{original_invoice: %CostInvoice{}} = correction, _pairs, _kept, scope),
+    do: {:ok, mark(correction, :keep, scope)}
 
-  defp settle(invoice, pairs, contested, scope) do
+  defp settle(invoice, pairs, kept, scope) do
     key = InvoiceMatching.invoice_key(invoice)
 
     cond do
-      settled?(invoice) -> mark(invoice, :keep, scope)
+      settled?(invoice) -> {:ok, mark(invoice, :keep, scope)}
       pair = pairs[key] -> link(pair, scope)
       # From now on an ordinary pending invoice, which a person decides about.
-      key in contested -> mark(invoice, :keep, scope)
-      true -> mark(invoice, :skip, scope)
+      key in kept -> {:ok, mark(invoice, :keep, scope)}
+      true -> {:ok, mark(invoice, :skip, scope)}
     end
   end
 
@@ -147,10 +163,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   defp link({invoice, transaction, score}, scope) do
     match = %{confidence_score: score, source: :auto_match}
 
-    case InvoiceMatching.link_unsettled(transaction, [invoice], match, scope) do
-      {:ok, _result} -> mark(invoice, :keep, scope)
-      {:error, error} -> raise error
-    end
+    with {:ok, _result} <- InvoiceMatching.link_unsettled(transaction, [invoice], match, scope),
+         do: {:ok, mark(invoice, :keep, scope)}
   end
 
   defp mark(invoice, :keep, scope), do: settle_history(invoice, false, scope)

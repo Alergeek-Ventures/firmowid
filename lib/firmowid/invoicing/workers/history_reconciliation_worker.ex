@@ -5,10 +5,15 @@ defmodule Firmowid.Invoicing.Workers.HistoryReconciliationWorker do
 
   An import queues it a while after its first historical invoice, so it settles the whole package;
   one job per organization waits at a time.
+
+  It has one attempt. While an invoice still awaits, the hourly `MatchingWorker` queues it again,
+  also after a deploy cut it off, and what fails, such as a missing exchange rate, takes hours to
+  change. The next batch (`{:snooze, 1}`) does not count as an attempt.
   """
 
   use Oban.Worker,
     queue: :invoicing,
+    max_attempts: 1,
     unique: [
       period: :infinity,
       keys: [:organization_id],
@@ -33,6 +38,7 @@ defmodule Firmowid.Invoicing.Workers.HistoryReconciliationWorker do
     case HistoryReconciliation.reconcile(organization_id, @batch) do
       :done -> :ok
       :more -> {:snooze, 1}
+      {:error, error} -> {:error, error}
     end
   end
 end
