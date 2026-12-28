@@ -791,7 +791,7 @@ transactions and pro formas.
 ## Icons
 
 The icon set lives in the app. Take an icon from it first: `figma_icon` (`<.figma_icon
-name="czasosledz" class="size-4.5" />`, `FirmowidWeb.DesignSystem.Components.FigmaIcon`). When it
+name="czasosledz" class="size-4.5" />`, `FirmowidUI.Components.FigmaIcon`). When it
 has no fitting icon, take one from [Lucide](https://lucide.dev) through the `lucide_icons` package
 (`<Lucideicons.calendar_days />`). An icon the designer supplies is added to `figma_icon` from its
 SVG export, never redrawn by eye.

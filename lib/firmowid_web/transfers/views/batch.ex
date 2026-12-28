@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Finances.AccountNumber
+  alias Firmowid.Finances.BankDataGap
   alias Firmowid.Finances.BatchTransfer
   alias Firmowid.Finances.ElixirFile
   alias Firmowid.Invoicing.CostInvoice
@@ -58,12 +59,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   def mount(params, session, %{assigns: %{live_action: :payouts}} = socket) do
     case RequireAdmin.on_mount(:default, params, session, socket) do
       {:cont, socket} ->
-        months = Timetracker.months_with_sessions(%{}, socket.assigns.ash_scope)
-
         {:ok,
          socket
          |> assign(:page_title, gettext("Transfer batch: payouts"))
-         |> assign(:active_months, months)
          |> assign_batch()}
 
       {:halt, socket} ->
@@ -93,6 +91,12 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     |> assign(:older?, false)
   end
 
+  # The months of the payouts' picker.
+  defp assign_active_months(%{assigns: %{live_action: :payouts, ash_scope: scope}} = socket),
+    do: assign_new(socket, :active_months, fn -> Timetracker.months_with_sessions(%{}, scope) end)
+
+  defp assign_active_months(socket), do: socket
+
   # Both pages are one LiveView, so a live patch reaches the payouts without a mount.
   @impl true
   def handle_params(
@@ -105,6 +109,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   end
 
   def handle_params(params, _uri, socket) do
+    socket = assign_active_months(socket)
     month = Navigation.parse_month(params)
     entries = Batch.entries(socket.assigns.live_action, month, socket.assigns.ash_scope)
 
@@ -208,14 +213,15 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp listed(%{older?: true, entries: entries}), do: entries
 
   defp listed(%{entries: entries, selected: selected}) do
-    if only_older_payable?(entries),
+    if nothing_recent_to_pay?(entries),
       do: entries,
       else: Enum.reject(entries, &(older?(&1) and &1.transfer.id not in selected))
   end
 
-  defp only_older_payable?(entries) do
+  # Nothing recent is on the page at all, or only rows that the file cannot pay.
+  defp nothing_recent_to_pay?(entries) do
     payable = payable(entries)
-    payable != [] and Enum.all?(payable, &older?/1)
+    Enum.all?(entries, &older?/1) or (payable != [] and Enum.all?(payable, &older?/1))
   end
 
   defp older?(%{due_on: due_on}), do: Date.diff(LocalDate.today(), due_on) > @recent_days
@@ -498,15 +504,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             </.button>
           </div>
           <p :if={@accounts != []} id="transfers-closing-note" class="text-sm role-secondary">
-            {if @live_action == :payouts,
-              do:
-                gettext(
-                  "Do not import the same file twice. We will mark the payouts as paid when the transfers appear on your account."
-                ),
-              else:
-                gettext(
-                  "Do not import the same file twice. We will mark the invoices as paid when the transfers appear on your account."
-                )}
+            {closing_note(@live_action, @account)}
           </p>
         </aside>
 
@@ -648,12 +646,14 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       )
 
     ~H"""
-    <li class={[
-      "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_5.75rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
-      @amount && @fixable? && "gap-y-2",
-      # The amount stays right under the reason, however many lines the name takes.
-      @amount && !@fixable? && "@max-xl:grid-rows-[auto_1fr]"
-    ]}>
+    <li class={
+      [
+        "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_5.75rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
+        @amount && @fixable? && "gap-y-2",
+        # The amount stays right under the reason, however many lines the name takes.
+        @amount && !@fixable? && "@max-xl:grid-rows-[auto_1fr]"
+      ]
+    }>
       <div class={[
         "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
         !@fixable? && @amount && "row-span-2"
@@ -788,6 +788,24 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       system ->
         gettext("According to its instructions, %{bank} accepts this format (Elixir-O).",
           bank: system
+        )
+    end
+  end
+
+  # Only a connected account gets the transfers that mark what they paid.
+  defp closing_note(kind, account) do
+    cond do
+      not BankDataGap.connected?(account) ->
+        gettext("Do not import the same file twice.")
+
+      kind == :payouts ->
+        gettext(
+          "Do not import the same file twice. We will mark the payouts as paid when the transfers appear on your account."
+        )
+
+      true ->
+        gettext(
+          "Do not import the same file twice. We will mark the invoices as paid when the transfers appear on your account."
         )
     end
   end

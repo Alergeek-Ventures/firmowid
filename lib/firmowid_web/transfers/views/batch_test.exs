@@ -51,6 +51,18 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert Enum.sort(amounts) == ["10010", "20025"]
 
     assert [_, _, _] = CostInvoice.list!(%{reconciliation: :pending}, scope: scope)
+
+    # A hand-added account gets no transfers, so nothing is promised about them.
+    assert closing_note(view) ==
+             Gettext.gettext(Firmowid.Gettext, "Do not import the same file twice.")
+
+    for account <- Finances.list_bank_accounts!(scope: scope),
+        do: Ash.Seed.update!(account, %{gocardless_id: "connected"})
+
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+
+    refute closing_note(view) ==
+             Gettext.gettext(Firmowid.Gettext, "Do not import the same file twice.")
   end
 
   test "shows invoices that cannot be in the file with the reason", %{conn: conn, scope: scope} do
@@ -192,8 +204,16 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
   end
 
   test "shows older invoices at once when nothing else can be paid", %{conn: conn, scope: scope} do
-    older = invoice!(scope, issue_date: Date.add(LocalDate.today(), -90))
-    invoice!(scope, account_number: nil)
+    long_ago = Date.add(LocalDate.today(), -90)
+    unfillable = invoice!(scope, issue_date: long_ago, account_number: nil)
+
+    # Nothing recent at all, so the list is not left with the link alone.
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+    assert has_element?(view, "#transfers-to-complete")
+    refute has_element?(view, "#transfers-show-older")
+
+    older = invoice!(scope, issue_date: long_ago)
+    Ash.Seed.update!(unfillable, %{issue_date: LocalDate.today(), sale_date: LocalDate.today()})
 
     {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
 
@@ -293,6 +313,14 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
   defp choose(view, invoices) do
     view |> form("#transfers-form") |> render_change(%{"wybrane" => Enum.map(invoices, & &1.id)})
+  end
+
+  defp closing_note(view) do
+    view
+    |> element("#transfers-closing-note")
+    |> render()
+    |> String.replace(~r/<[^>]*>/, "")
+    |> String.trim()
   end
 
   defp invoice!(scope, attrs) do

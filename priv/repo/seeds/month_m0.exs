@@ -160,7 +160,7 @@ defmodule Firmowid.Seeds.MonthM0 do
         creditor_name: nil,
         creditor_account: nil,
         debtor_name: "Biuro Cyfrowe sp. z o.o.",
-        debtor_account: "PL61105000997603123456789012",
+        debtor_account: "PL97105000997603123456789012",
         amount: Helpers.money!("PLN", -18.00),
         booking_date: Helpers.date_this_month(4),
         bank_account_id: banks.pln.id,
