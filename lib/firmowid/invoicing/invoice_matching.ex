@@ -617,8 +617,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   # `Matching.OnlyOwed` found the pair, by all the documents and payments of the company, so it is
-  # asked again with what these are under the lock. The transfer is as it was judged by then
-  # (`link_unsettled/5`); the invoice is read again as the pass does.
+  # asked again with what these are under the lock, the transfer too: `link_unsettled/5` compares only
+  # what every judgement reads of it. The invoice is read again as the pass does.
   #
   # A payment short of the amount due lacks the banks' fee, by the rule's own limits, which are wider
   # than those of `Changes.AssignTransferAmounts`. So it settles the invoice whole, or the fee would
@@ -632,7 +632,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       %{confidence_score: prediction_score, source: :only_owed},
       scope,
       links: [{:sales, invoice.id, part}],
-      still?: fn -> still_only_owed?(invoice.id, transaction, scope) end
+      still?: &still_only_owed?(invoice.id, &1, scope)
     )
   end
 
@@ -930,7 +930,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       `Changes.AssignTransferAmounts` works each amount out.
     * `:transaction` - with `:matchable` the transaction may already pay another invoice or be
       skipped (`invoice_matchable?`).
-    * `:still?` - asked last, under the lock: whether what else the pair was judged by still holds.
+    * `:still?` - asked last, under the lock, with the transaction read there: whether what else the
+      pair was judged by still holds.
   """
   @spec link_unsettled(Transaction.t(), [struct()], map(), Scope.t(), keyword()) ::
           {:ok, :linked | :settled} | {:error, term()}
@@ -938,7 +939,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     refs = Enum.map(invoices, &invoice_ref/1)
     links = Keyword.get(opts, :links, refs)
     accepted = Keyword.get(opts, :transaction, :pending)
-    still? = Keyword.get(opts, :still?, fn -> true end)
+    still? = Keyword.get(opts, :still?, fn _transaction -> true end)
 
     Ash.transact(
       [Transaction, CostInvoice, SalesInvoice],
@@ -952,7 +953,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
                  refs ++ correction_refs(refs, scope),
                  scope
                ) do
-          if unsettled?(transaction, invoices, accepted, scope) and still?.() do
+          if unsettled?(transaction, invoices, accepted, still?, scope) do
             with {:ok, _invoices} <-
                    Invoicing.connect_transaction_to_invoices(transaction.id, links, scope, match),
                  do: :linked
@@ -980,14 +981,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp corrections(%CostInvoice{correction_invoices: corrections}), do: corrections
   defp corrections(%SalesInvoice{corrections: corrections}), do: corrections
 
-  defp unsettled?(judged_transaction, judged_invoices, accepted, scope) do
+  defp unsettled?(judged_transaction, judged_invoices, accepted, still?, scope) do
     case Finances.list_transactions!(%{ids: [judged_transaction.id]},
            load: [:reconciliation_status, :invoice_matchable?, :unassigned_amount],
            scope: scope
          ) do
       [transaction] ->
         takes_invoice?(transaction, accepted) and as_judged?(transaction, judged_transaction) and
-          invoices_unsettled?(judged_invoices, transaction, scope)
+          invoices_unsettled?(judged_invoices, transaction, scope) and still?.(transaction)
 
       [] ->
         false

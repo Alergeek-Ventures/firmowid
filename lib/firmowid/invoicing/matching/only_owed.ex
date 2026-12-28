@@ -70,7 +70,8 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
     :effective_buyer_id,
     :effective_buyer_pesel,
     :effective_counterparty_id,
-    :third_parties
+    :third_parties,
+    latest_correction: [:third_parties]
   ]
 
   # The payment is for something that is no invoice yet, for a part of one, or is no payment at all.
@@ -160,19 +161,32 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
   end
 
   # The payments still to come of invoices paid on issue, which count as paid, and what a person
-  # expects. In a foreign currency a payment may lack a fee, so all of these are read.
+  # expects. In a foreign currency a payment may lack a fee, so all of these are read. So are those
+  # of which something came, but no payment as large as the whole, or one that is for another too.
   defp read_expected(payments, scope) do
     amounts = payments |> Enum.map(&Money.to_decimal(&1.amount)) |> Enum.uniq()
 
     query =
       Ash.Query.filter(
         ExpectedTransaction,
-        amount[:amount] > 0 and (amount[:amount] in ^amounts or amount[:currency] != "PLN")
+        amount[:amount] > 0 and
+          ((not exists(transactions, true) and
+              (amount[:amount] in ^amounts or amount[:currency] != "PLN")) or
+             (exists(transactions, true) and
+                (not exists(
+                   transactions,
+                   amount[:currency] == parent(amount[:currency]) and
+                     amount[:amount] >= parent(amount[:amount])
+                 ) or
+                   exists(
+                     transactions.expected_transactions_join_assoc,
+                     expected_transaction_id != parent(id)
+                   ))))
       )
 
-    Finances.list_expected_transactions!(%{fulfilled: false},
+    Finances.list_expected_transactions!(%{},
       query: query,
-      load: [sales_invoices: @payer_fields],
+      load: [sales_invoices: @payer_fields, transactions: [:expected_transactions_join_assoc]],
       scope: scope
     )
   end
@@ -193,7 +207,8 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
           buyer_display_name: pro_forma.buyer_display_name,
           buyer_given_name: pro_forma.buyer_given_name,
           buyer_surname: pro_forma.buyer_surname,
-          third_parties: pro_forma.third_parties || []
+          third_parties: pro_forma.third_parties || [],
+          latest_correction: nil
       }
     end
   end
@@ -398,11 +413,28 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
         do: expected.description,
         else: expected.counterparty_name
 
-    covers?(expected.amount, payment) and
+    may_come?(expected, payment) and
       any_same?(
         [Party.named(name) | Enum.flat_map(expected.sales_invoices, &Party.payers_of/1)],
         parties
       )
+  end
+
+  defp may_come?(%{transactions: []} = expected, payment), do: covers?(expected.amount, payment)
+
+  # By what is left of it. A payment in another currency or for several expected ones does not tell
+  # how much that is, so it may be anything.
+  defp may_come?(%{amount: %{currency: currency}, transactions: came} = expected, payment) do
+    if Enum.all?(came, &(&1.amount.currency == currency)) do
+      left = Enum.reduce(came, expected.amount, &Money.sub!(&2, &1.amount))
+
+      shared? =
+        Enum.any?(came, &match?([_one, _another | _], &1.expected_transactions_join_assoc))
+
+      shared? or (Money.positive?(left) and covers?(left, payment))
+    else
+      true
+    end
   end
 
   # Two or three smaller documents of the buyer that wait for money add up to the payment.

@@ -34,12 +34,16 @@ defmodule Firmowid.Invoicing.Matching.Party do
 
   @doc """
   Everyone on the buyer's side of a sales document who may pay it: the buyer, as issued and as
-  corrected, and the third parties it names there, such as a payer or an additional buyer.
+  corrected, and the third parties it or its latest correction names there, such as a payer or an
+  additional buyer.
   """
   @spec payers_of(SalesInvoice.t()) :: [t(), ...]
   def payers_of(document) do
+    corrected =
+      if document.latest_correction, do: document.latest_correction.third_parties, else: []
+
     third_parties =
-      for party <- document.third_parties, party.role in ThirdPartyRole.issuable() do
+      for party <- document.third_parties ++ corrected, party.role in ThirdPartyRole.issuable() do
         named(
           [party.full_name, party.given_name, party.surname],
           ids(counterparty: party.counterparty_id, tax: digits(party.tax_id))
