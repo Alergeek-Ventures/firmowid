@@ -169,4 +169,4 @@ Tak, na stronie faktury albo przelewu.
 
 ### Co z jedną wpłatą za kilka faktur?
 
-Na stronie faktury łączysz jeden przelew. Wpłatę za kilka faktur albo raty rozpisuje asystent.
+Gdy w tytule są numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Inne wpłaty zbiorcze i raty rozpisuje asystent. Przy fakturze opłaconej w części widać, ile zostało.

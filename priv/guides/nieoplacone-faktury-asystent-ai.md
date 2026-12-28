@@ -2,7 +2,7 @@
 title: "Nieopłacone faktury po terminie: jak sprawdzić je z AI"
 description: "Asystent AI wskaże klientów z fakturami po terminie, gdy widzi faktury i wpłaty z banku. Jak pytać ChatGPT i Claude, jak działa przypomnienie e-mail."
 published: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 category: ai-api-i-open-source
 ---
 
@@ -17,7 +17,7 @@ Czy asystent AI może sprawdzić, którzy klienci nie zapłacili faktur po termi
 
 ## Skąd asystent AI wie, że faktura jest nieopłacona?
 
-Z zestawienia dwóch źródeł. Pierwsze to faktura: numer, nabywca, kwota i termin płatności. Drugie to historia rachunku, którą Firmowid [pobiera z banku przez Open Banking](/funkcje/bank), wyłącznie do odczytu. Faktura liczy się jako opłacona od chwili, gdy ma przypięty przelew. Część przelewów program łączy z fakturami sam, pozostałe czekają na zatwierdzenie. Opisuje to poradnik o [dopasowaniu przelewów do faktur](/poradnik/dopasowanie-przelewow-do-faktur).
+Z zestawienia dwóch źródeł. Pierwsze to faktura: numer, nabywca, kwota i termin płatności. Drugie to historia rachunku, którą Firmowid [pobiera z banku przez Open Banking](/funkcje/bank), wyłącznie do odczytu. Faktura liczy się jako opłacona od chwili, gdy przypięte przelewy pokrywają całą kwotę do zapłaty. Część przelewów program łączy z fakturami sam, pozostałe czekają na zatwierdzenie. Opisuje to poradnik o [dopasowaniu przelewów do faktur](/poradnik/dopasowanie-przelewow-do-faktur).
 
 Częste nieporozumienie dotyczy KSeF. Numer KSeF oznacza, że faktura została przyjęta przez system Ministerstwa Finansów. O pieniądzach nie mówi nic, bo KSeF nie zbiera informacji o przelewach. Dlatego programy, które mają tylko faktury z KSeF, pokażą termin, ale nie odpowiedzą, kto zapłacił. Od kiedy biegnie termin faktury z KSeF, wyjaśnia tekst o [terminie płatności w KSeF](/poradnik/termin-platnosci-ksef).
 
@@ -26,7 +26,7 @@ Firmowid uznaje fakturę sprzedaży za zaległą, gdy spełnia wszystkie warunki
 | Warunek                 | Co sprawdza program                                                   |
 | ----------------------- | --------------------------------------------------------------------- |
 | termin minął            | termin płatności, po korekcie ten z korekty, jest przed dniem pytania |
-| zostało coś do zapłaty  | kwota do zapłaty po korektach jest większa od zera                    |
+| zostało coś do zapłaty  | przypięte przelewy nie pokrywają kwoty do zapłaty po korektach        |
 | płatność przelewem      | faktury gotówkowe i opłacone przy wystawieniu nie trafiają na listę   |
 | brak przelewu           | do faktury ani do żadnej z jej korekt nie jest przypięty przelew      |
 | brak oczekiwanej wpłaty | faktura nie czeka na zbiorczą wypłatę, na przykład ze Stripe          |
@@ -54,6 +54,7 @@ Każda faktura z listy przychodzi do modelu z tymi polami:
 | numer faktury      | wskazanie dokumentu, o który trzeba się upomnieć                    |
 | termin płatności   | podstawa do policzenia dni po terminie                              |
 | kwota do zapłaty   | kwota po korektach, obciążeniach i odliczeniach, w walucie faktury  |
+| ile zostało        | reszta po odjęciu przypiętych wpłat                                 |
 | numer KSeF         | potwierdzenie, że nabywca ma fakturę w systemie                     |
 | notatka wewnętrzna | ustalenia z klientem, na przykład „obiecał zapłatę do piątku”       |
 
@@ -84,7 +85,7 @@ Połączenie wykonuje osobne narzędzie, `connect_sales_invoice_transactions`, d
 2. Kilka przelewów za jedną fakturę, czyli raty.
 3. Jeden przelew za kilka faktur, co szerzej opisuje tekst [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
 
-Wpłata częściowa wymaga uwagi. Faktura z przypiętym przelewem znika z listy zaległych i przestaje wysyłać przypomnienia, nawet gdy przelew pokrywa połowę kwoty. Kto chce dalej pilnować reszty, przypina pierwszą ratę dopiero razem z ostatnią albo zapisuje ustalenia w notatce wewnętrznej faktury.
+Po wpłacie częściowej faktura sprzedaży dostaje status „Częściowo” i nadal jest na liście zaległych, z kwotą, która została. Jedno się zmienia: automatyczne przypomnienia e-mail ustają, gdy do faktury trafi pierwszy przelew. O resztę upomina się asystent w aplikacji. Na polecenie „przypomnij klientowi o reszcie za fakturę 14/11/2026” przygotuje wiadomość z kwotą, która została, i wyśle ją dopiero po zatwierdzeniu.
 
 Korekta nie zaburza wyliczenia. Gdy faktura na 12 300 zł dostała korektę zmniejszającą o 2 460 zł, do zapłaty zostaje 9 840 zł i tę kwotę zobaczy model. Przelew przypięty do oryginału albo do korekty rozlicza cały łańcuch dokumentów.
 
@@ -129,7 +130,7 @@ W firmie usługowej wystawiona faktura to jeszcze nie pieniądze: rentowność p
 
 ### Czy asystent AI może sam wysłać wezwanie do zapłaty?
 
-Nie wysyła niczego do klienta. Może przygotować treść wiadomości albo wezwania z numerem faktury, kwotą i terminem, a wysyłka zostaje po stronie człowieka. Automatycznie wychodzi tylko przypomnienie e-mail z Firmowida, na zasadach opisanych wyżej.
+Sam nie. ChatGPT i Claude mogą przygotować treść wiadomości albo wezwania z numerem faktury, kwotą i terminem, a wysyłka zostaje po stronie człowieka. Asystent w aplikacji wyśle przypomnienie o zaległej fakturze, ale dopiero gdy ktoś je zatwierdzi. Bez udziału człowieka wychodzi tylko automatyczne przypomnienie e-mail, na zasadach opisanych wyżej.
 
 ### Czy przypomnienie idzie przy fakturze dla osoby prywatnej?
 

@@ -2,7 +2,7 @@
 title: "Jeden przelew za kilka faktur: tytuł, raty i rozliczenie"
 description: "Kilka faktur można opłacić jednym przelewem. Od 2027 r. czynni podatnicy VAT wpisują w tytule numery KSeF albo identyfikator zbiorczy, także przy racie."
 published: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-28
 category: bank-i-platnosci
 ---
 
@@ -58,11 +58,15 @@ Z tytułu. Ministerstwo: „Identyfikator zbiorczy podany przez nabywcę dokonuj
 
 ## Jeden przelew za kilka faktur w Firmowidzie
 
-[Firmowid](/funkcje/bank), nasz program, pobiera przelewy z banku i sam łączy je z fakturami. Automat łączy jeden przelew z jedną fakturą. Jak to działa, opisuje tekst [dopasowanie przelewów do faktur](/poradnik/dopasowanie-przelewow-do-faktur).
+[Firmowid](/funkcje/bank), nasz program, pobiera przelewy z banku i sam łączy je z fakturami. Jak to działa, opisuje tekst [dopasowanie przelewów do faktur](/poradnik/dopasowanie-przelewow-do-faktur).
 
-Przelew zbiorczy rozlicza się przez asystenta AI. Na stronie transakcji jest przycisk „Zapytaj”. Rozmowa zaczyna się od gotowych podpowiedzi, między innymi „To był przelew zbiorczy za kilka dokumentów” i „Ta transakcja opłaciła kilka faktur z poprzedniego miesiąca”. Asystent AI przypina wtedy jedną wpłatę do kilku faktur.
+Gdy w tytule przelewu są numery KSeF albo identyfikator zbiorczy, program sam znajduje te faktury. Jeśli płacący podał w identyfikatorze kwoty i sumują się one do przelewu, wpłata rozlicza się bez pytania i można to cofnąć. Jeśli kwot nie ma, a pieniędzy nie wystarcza na wszystkie faktury, strona przelewu pokazuje podział od najstarszego terminu i czeka na „Zatwierdź podział”.
 
-Czego nie ma. Program nie liczy, ile zostało do zapłaty. Faktura z jedną przypiętą wpłatą ma status opłaconej, także gdy była to rata. Przy kilku wpłatach strona faktury pokazuje ich sumę „Razem”. Raty nie ma też wśród podpowiedzi, bo program szuka wpłat o kwocie zbliżonej do kwoty faktury.
+Przelew bez takich numerów rozlicza asystent AI. Na stronie transakcji jest przycisk „Zapytaj”. Rozmowa zaczyna się od gotowych podpowiedzi, między innymi „To był przelew zbiorczy za kilka dokumentów” i „Ta transakcja opłaciła kilka faktur z poprzedniego miesiąca”. Asystent AI przypina wtedy jedną wpłatę do kilku faktur.
+
+Faktura opłacona w części ma status „Częściowo”, a program pokazuje, ile zostało: na liście faktur, na stronie faktury i na stronie przelewu. Gdy z wpłaty coś zostaje, strona przelewu pokazuje nadpłatę. Można ją zaliczyć na następną fakturę klienta albo oddać przelewem, a program połączy zwrot z tą wpłatą po zatwierdzeniu.
+
+To dotyczy faktur sprzedaży. Faktura kosztowa z przypiętym przelewem ma status opłaconej, także gdy była to rata.
 
 ![Jeden przelew za kilka faktur od 1 stycznia 2027 r.: za 2 albo 3 faktury w tytule są numery KSeF albo identyfikator zbiorczy, za więcej faktur identyfikator zbiorczy, który obejmuje do 500 faktur. Przy racie jednej z faktur kwotę raty można dodać do identyfikatora zbiorczego. Kilku sprzedawcom płaci się osobnymi przelewami, bo identyfikator zbiorczy obejmuje faktury jednego sprzedawcy.](/images/guides/jeden-przelew-za-kilka-faktur-tytul.webp)
 

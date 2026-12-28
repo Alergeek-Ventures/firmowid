@@ -84,7 +84,7 @@ A co z tego wynika na co dzień? Pod filtrem „Niedopasowane” zostają faktur
 
 ## Jak rozliczyć jeden przelew za kilka faktur?
 
-Tytuł „faktury listopad” i 18 450 zł na koncie. Za które faktury? Na stronie przelewu klika się „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po akceptacji przelew przypina się do każdej z nich. Raty działają odwrotnie: trzy wpłaty, jedna faktura.
+Tytuł „faktury listopad” i 18 450 zł na koncie. Za które faktury? Na stronie przelewu klika się „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po akceptacji przelew przypina się do każdej z nich. Raty działają odwrotnie: trzy wpłaty, jedna faktura. Dopóki faktura sprzedaży nie jest opłacona w całości, ma status „Częściowo” i widać przy niej, ile zostało.
 
 Asystent AI w aplikacji jest w każdym planie, w Darmowym na 5 pytań miesięcznie. Bez limitu pytań ten sam efekt daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 
