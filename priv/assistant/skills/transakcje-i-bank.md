@@ -44,7 +44,7 @@ sources:
 - **Dopasowana** oznacza transakcję połączoną z fakturą kosztową, fakturą sprzedażową, wynagrodzeniem, delegacją albo transakcją oczekiwaną, a sama flaga pominięcia bez połączenia oznacza **Pominięta**.
 - Połączenie z dowolnym ze wskazanych rekordów wygrywa ze flagą pominięcia.
 - Brak połączenia i brak flagi pominięcia oznaczają transakcję **Nierozliczona**, którą pokazuje filtr „Niedopasowane”.
-- Aplikacja nie ma statusu częściowego, a częściowość widać po połączonych fakturach, oczekiwanych i ich kwotach.
+- Transakcja nie ma statusu częściowego. Strona wpłaty pokazuje przy każdej fakturze sprzedażowej, czy jest zapłacona, czy ile zostało, a na dole „Nadpłatę”, gdy z wpłaty coś zostało. Nadpłatę zalicza się przyciskiem „Zalicz” na następną fakturę klienta albo oddaje przelewem, a na stronie tego przelewu Firmowid proponuje połączenie „Zwrot nadpłaty”.
 - **Dopasowana faktura** albo **Dopasowane faktury** oznacza stronę transakcji z połączonymi fakturami.
 - **Dopasowana płatność** oznacza wyłącznie dopasowanie do transakcji oczekiwanej, a jej karta pokazuje „Prognoza podatków” albo „Faktura zapłacona przy wystawieniu”.
 - Panel „Wynagrodzenie” pokazuje pracownika i miesiąc. Brutto i szacowaną kwotę na rękę pokazuje tylko roli „admin”, a szacunku nie pokazuje przy wariancie B2B ani bez szacunku.
@@ -68,7 +68,7 @@ sources:
 - Data zaksięgowania może wypadać od 30 dni przed wystawieniem do 60 dni po terminie płatności faktury.
 - Kwota w złotych może wynosić od 90% do 110% kwoty faktury, a bez daty wystawienia albo terminu płatności propozycji nie ma.
 - Automat łączy przy wyniku co najmniej 99,89% i nie oferuje kolejnym fakturom transakcji już użytej, a fakturę wgraną ze strony transakcji łączy od razu przy wyniku powyżej 90%. Nie łączy pary, którą człowiek odrzucił, przelewu na rachunek innego sprzedawcy ani pary, której tytuł nazywa inną fakturę. Takie pary zostają propozycjami na stronie faktury albo przelewu, a skrzynka pary odrzuconej przez człowieka nie proponuje.
-- Połączenie transakcji z fakturami jest wiele-do-wielu, więc raty jednej faktury są normalne. Jeden przelew za kilka faktur aplikacja rozlicza sama tylko wtedy, gdy jest wpływem za faktury sprzedaży nazwane w tytule numerami KSeF albo identyfikatorem zbiorczym KSeF, płaci je w pełni i człowiek nie odrzucił żadnej z tych par; w pozostałych przypadkach czeka na decyzję człowieka.
+- Połączenie transakcji z fakturami jest wiele-do-wielu, więc raty jednej faktury są normalne. Jeden przelew za kilka faktur aplikacja rozlicza sama tylko wtedy, gdy jest wpływem za faktury sprzedaży nazwane w tytule numerami KSeF albo identyfikatorem zbiorczym KSeF, płaci je w pełni albo płacący podał w identyfikatorze kwotę każdej faktury i kwoty sumują się do przelewu, a człowiek nie odrzucił żadnej z tych par; w pozostałych przypadkach czeka na decyzję człowieka.
 - Propozycje wynagrodzeń dotyczą tylko przelewów wychodzących w złotych. Kandydatem jest wynagrodzenie, którego miesiąc ma zarejestrowany czas i mieści się w sześciu miesiącach wstecz od daty przelewu, zwykle ze złożoną ewidencją miesiąca jeszcze nieprzypisaną do innego przelewu.
 - Znany rachunek pracownika rozstrzyga propozycję niezależnie od kwoty, a przelew na inny rachunek zwykle nie jest proponowany. Bez znanego rachunku różnica między przelewem a szacowaną wypłatą musi mieścić się w 20% szacowanej wypłaty, co najmniej 1000 zł.
 - Pominięcie, przywrócenie, podłączenie i odłączenie wynagrodzenia oraz synchronizacja przeliczają prognozę podatkową.

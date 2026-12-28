@@ -17,6 +17,7 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Finances
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
 
@@ -58,21 +59,15 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
 
     whole? = is_nil(stated) and (automatic? or changeset.context[:settles_whole?] == true)
 
-    transactions
-    |> Enum.reduce_while({:ok, [], invoice.outstanding_amount}, fn transaction, {:ok, links, left} ->
-      case if(whole?, do: {:ok, nil}, else: part(transaction, invoice, left, stated)) do
-        {:ok, nil} ->
-          {:cont, {:ok, [%{id: transaction.id, amount: nil} | links], left}}
+    parts =
+      if whole?,
+        do: {:ok, Enum.map(transactions, &{&1, nil})},
+        else: parts(transactions, invoice, stated)
 
-        {:ok, part} ->
-          {:cont, {:ok, [%{id: transaction.id, amount: part} | links], Money.sub!(left, part)}}
+    case parts do
+      {:ok, parts} ->
+        links = Enum.map(parts, fn {transaction, part} -> %{id: transaction.id, amount: part} end)
 
-        {:error, message} ->
-          {:halt, {:error, message}}
-      end
-    end)
-    |> case do
-      {:ok, links, _left} ->
         Ash.Changeset.manage_relationship(changeset, :transactions, links,
           type: :append,
           join_keys: [:amount]
@@ -80,6 +75,31 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
 
       {:error, message} ->
         Ash.Changeset.add_error(changeset, field: :transaction_ids, message: message)
+    end
+  end
+
+  @doc """
+  Works out how much of each transaction pays the invoice, in the order given: `nil` for one that can
+  only settle it whole. The error is a Gettext message id.
+
+  The invoice needs `:effective_amount_due`, `:outstanding_amount`, `:transactions_join_assoc` and
+  `:expected_transactions`; the transactions `:unassigned_amount`, `:cost_invoices` and
+  `:sales_invoices_join_assoc`.
+  """
+  @spec parts([Transaction.t()], SalesInvoice.t(), Money.t() | nil) ::
+          {:ok, [{Transaction.t(), Money.t() | nil}]} | {:error, String.t()}
+  def parts(transactions, invoice, stated) do
+    transactions
+    |> Enum.reduce_while({:ok, [], invoice.outstanding_amount}, fn transaction, {:ok, parts, left} ->
+      case part(transaction, invoice, left, stated) do
+        {:ok, nil} -> {:cont, {:ok, [{transaction, nil} | parts], left}}
+        {:ok, part} -> {:cont, {:ok, [{transaction, part} | parts], Money.sub!(left, part)}}
+        {:error, message} -> {:halt, {:error, message}}
+      end
+    end)
+    |> case do
+      {:ok, parts, _left} -> {:ok, Enum.reverse(parts)}
+      {:error, message} -> {:error, message}
     end
   end
 

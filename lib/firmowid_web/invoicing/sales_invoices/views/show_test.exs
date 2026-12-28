@@ -421,6 +421,39 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     assert skipped_invoice.skip_invoicing
   end
 
+  test "a partly paid invoice shows what is left and gives a payment back", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    invoice =
+      admin |> sales_invoice_fixture!() |> Ash.load!([:effective_amount_due], scope: scope)
+
+    due = invoice.effective_amount_due
+    transfer = matching_transaction_fixture!(admin, invoice)
+
+    transfer =
+      Ash.Seed.update!(transfer, %{amount: Money.sub!(due, Money.new!(due.currency, 10))})
+
+    Invoicing.connect_sales_invoice_transactions!(invoice, [transfer.id], scope: scope)
+
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+
+    assert has_element?(view, "#invoice-status-badge", "Częściowo")
+    assert has_element?(view, "#invoice-paid-share", ~r/zostało 10,00\s/u)
+
+    {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+    render_async(list)
+    assert has_element?(list, "#status-#{invoice.id}", ~r/Zostało 10\s/u)
+
+    view |> element("#matched-transaction-#{transfer.id} button") |> render_click()
+
+    refute has_element?(view, "#invoice-paid-share")
+
+    assert Invoicing.get_sales_invoice!(invoice.id, load: [:transactions], scope: scope).transactions ==
+             []
+  end
+
   test "without a bank the invoice is marked as paid, and the mark can be undone", %{conn: conn} do
     admin = admin_fixture()
     # Typed in by hand, so no transfers come from it.

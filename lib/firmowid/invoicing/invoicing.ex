@@ -59,7 +59,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List sales invoices as data for questions, summaries, analysis and tables in the conversation." <>
-                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization. An absent invoice_number identifies a draft. Each invoice is listed once, with its corrections folded in: sum effective_amount, the gross total after corrections, while amount is the total stated on the invoice itself; effective_due_date is the due date and effective_counterparty_id the buyer's counterparty after corrections. Ask for kind kor to list corrections as documents of their own, also to find a correction by its number. effective_amount_due is what the buyer pays after corrections: the gross total plus the invoice's charges and minus its deductions (FA(3) Rozliczenie). Use after/before keyset cursors with the same filters to navigate pages."
+                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization. An absent invoice_number identifies a draft. Each invoice is listed once, with its corrections folded in: sum effective_amount, the gross total after corrections, while amount is the total stated on the invoice itself; effective_due_date is the due date and effective_counterparty_id the buyer's counterparty after corrections. Ask for kind kor to list corrections as documents of their own, also to find a correction by its number. effective_amount_due is what the buyer pays after corrections: the gross total plus the invoice's charges and minus its deductions (FA(3) Rozliczenie). outstanding_amount is what is left of it after the linked transfers: zero once paid, less than effective_amount_due when paid in part, so sum it for what clients still owe. It ignores skipping and is absent for a member who only issues invoices. Use after/before keyset cursors with the same filters to navigate pages."
 
       action_parameters [:limit]
 
@@ -87,6 +87,7 @@ defmodule Firmowid.Invoicing do
         :amount,
         :effective_amount,
         :effective_amount_due,
+        :outstanding_amount,
         :effective_due_date,
         :effective_counterparty_id,
         :ksef_submission_status
@@ -1176,18 +1177,22 @@ defmodule Firmowid.Invoicing do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Mark a sales invoice as paid by connecting bank transactions to it. Call it only for an invoice " <>
+      description "Record that bank transactions paid a sales invoice, whole or in part, by connecting them to it. Call it only for an invoice " <>
                     "and a transfer the user named, or for a match the user confirmed after you showed it with the " <>
                     "other party, the amount and the transfer title. A general request, such as to connect everything " <>
                     "that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
                     "matches first (list_payment_proposals returns them at once), then wait for the user to say which " <>
                     "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
-                    "and one transaction may pay several invoices (call once per invoice). A transaction assigned to " <>
-                    "a salary cannot be connected. Existing connections are kept. Requires an accountant or " <>
-                    "administrator."
+                    "and one transaction may pay several invoices (call once per invoice, the one due the earliest " <>
+                    "first). Each transaction pays as much as it has left and the invoice still needs; pass amount, " <>
+                    "with one transaction, only when the user or the payer gave another split. An invoice paid in " <>
+                    "part stays unpaid with outstanding_amount left, and what a transaction has left " <>
+                    "(unassigned_amount in list_transaction_records) can pay another invoice of the client. A " <>
+                    "transaction assigned to a salary cannot be connected. Existing connections are kept. Requires " <>
+                    "an accountant or administrator."
 
       select [:id, :invoice_number]
-      load [:transactions]
+      load [:transactions, :outstanding_amount]
     end
 
     tool :connect_cost_invoice_transactions, CostInvoice, :connect_transactions do
@@ -1255,7 +1260,8 @@ defmodule Firmowid.Invoicing do
                     "The effective_ fields show the latest correction's values where it has them, so effective_due_date and effective_counterparty_id name the current due date and buyer. " <>
                     "is_draft means no invoice_number was assigned yet, is_cancelled means the latest correction or collective shares bring the total to zero, and invoice_source is ksef, draft or document. " <>
                     "ksef_submission_status is not_submitted, submitting, submitted when KSeF confirmed it and gave ksef_number, or failed after an attempt; list_sales_invoice_ksef_submissions tells why. ksef_exemption set means the invoice was lawfully issued outside KSeF, is final and will never be sent there. " <>
-                    "reconciliation_status is matched when a bank transaction or an expected transaction is linked, for a paid advance correction, or for a settlement invoice its advances cover in full, skipped when skip_invoicing excludes it from matching, else pending, and the linked bank and expected transactions are found by joining list_transaction_records and list_expected_transaction_records on their sales invoice links. " <>
+                    "outstanding_amount is what is left of effective_amount_due after the linked transfers. " <>
+                    "reconciliation_status is matched when the linked bank transactions pay the invoice whole or an expected transaction is linked, for a paid advance correction, or for a settlement invoice its advances cover in full, skipped when skip_invoicing excludes it from matching, else pending, also when it is paid in part, and the linked bank and expected transactions are found by joining list_transaction_records and list_expected_transaction_records on their sales invoice links. " <>
                     "corrected_invoice_id links a correction to the invoice it corrects, latest_correction names the newest one, and kind kor lists corrections as documents of their own when the documents argument is set. " <>
                     "Line items, third parties, settlement entries and e-mail deliveries are separate operations by invoice id."
 
@@ -1336,6 +1342,7 @@ defmodule Firmowid.Invoicing do
         :effective_amount,
         :amount_due,
         :effective_amount_due,
+        :outstanding_amount,
         :net_value,
         :vat_value,
         :gross_value,
