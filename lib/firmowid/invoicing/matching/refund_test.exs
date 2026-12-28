@@ -45,6 +45,22 @@ defmodule Firmowid.Invoicing.Matching.RefundTest do
         do: assert({name, Refund.owed(invoice(attrs))} == {name, owed && pln(owed)})
   end
 
+  test "what is still to pay when only the refund is linked" do
+    corrected = %{effective_amount: pln("-800.00"), correction_invoices: [correction("200.00")]}
+    refund = transfer("200.00")
+
+    cases = [
+      {"its payment was unlinked", Map.put(corrected, :transactions, [refund]), "-1000.00"},
+      {"paid and refunded", Map.put(corrected, :transactions, [transfer("-1000.00"), refund]), nil},
+      {"no transfer", corrected, nil},
+      # A credit note read from a file as an ordinary cost, which no payment belongs to.
+      {"never corrected", %{transactions: [refund]}, nil}
+    ]
+
+    for {name, attrs, missing} <- cases,
+        do: assert({name, Refund.missing_payment(invoice(attrs))} == {name, missing && pln(missing)})
+  end
+
   test "an invoice paid in another currency is refunded in full by any transfer back" do
     corrected = %{
       amount: eur("-1000.00"),

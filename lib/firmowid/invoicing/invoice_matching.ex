@@ -101,6 +101,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         Matching.Refund.owed(refunded) ->
           score_and_sort_transactions(invoice, refunded.transactions)
 
+        # The transfer that paid the invoice before its correction is as large as the invoice was then.
+        missing = Matching.Refund.missing_payment(refunded) ->
+          potential_transactions(%{invoice | effective_amount: missing}, scope)
+
         true ->
           potential_transactions(invoice, scope)
       end

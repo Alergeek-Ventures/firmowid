@@ -164,8 +164,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           </.menu>
         </:actions>
         <:summary>
+          <%!-- TODO(design-review): the amount owed back is rust (the invoice's side);
+          alternative: teal, as incoming money --%>
           <InvoicePage.summary_item label={amount_label(@invoice, @bank_connected?)} first>
-            <InvoicePage.summary_amount accent="rust" amount={@invoice.effective_amount} />
+            <InvoicePage.summary_amount accent="rust" amount={total(@invoice)} />
           </InvoicePage.summary_item>
           <InvoicePage.summary_item label={
             if(refund?(@invoice), do: gettext("Refund due date"), else: gettext("Payment due date"))
@@ -395,7 +397,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   # Which payment panel shows: the summary above changes along with it.
   defp settlement_key(%{skip_invoicing: true}), do: "skipped"
-  defp settlement_key(%{transactions: [_ | _]}), do: "matched"
+
+  defp settlement_key(%{transactions: [_ | _]} = invoice),
+    do: if(Refund.missing_payment(invoice), do: "open", else: "matched")
+
   defp settlement_key(_invoice), do: "open"
 
   attr :invoice, CostInvoice, required: true
@@ -427,18 +432,39 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   end
 
   defp payment_panel(%{invoice: %{transactions: [_ | _]}} = assigns) do
+    assigns = assign(assigns, :payment_missing?, Refund.missing_payment(assigns.invoice) != nil)
+
     ~H"""
     <InvoicePage.panel
       id="invoice-payment"
       align="start"
-      data-state="matched"
-      title={gettext("Matched payment")}
+      data-state={settlement_key(@invoice)}
+      title={if(@payment_missing?, do: gettext("Match payment"), else: gettext("Matched payment"))}
     >
-      <:action :if={length(@invoice.transactions) > 1}>
-        <.disconnect_button />
-      </:action>
       <InvoicePage.panel_text>
-        {gettext("This invoice is settled. Below is the transfer that paid it.")}
+        <%= cond do %>
+          <% @payment_missing? -> %>
+            {gettext(
+              "Only the seller's refund is matched with this invoice. Its payment is still missing."
+            )}
+          <% @bank_connected? and Refund.expected?(@invoice, LocalDate.today()) -> %>
+            {gettext(
+              "After corrections, the seller still owes you %{amount}. When the refund comes in, you can match it on the page of that transfer.",
+              amount: Refund.owed(@invoice)
+            )}
+          <% Refund.owed(@invoice) -> %>
+            {gettext("After corrections, the seller still owes you %{amount}.",
+              amount: Refund.owed(@invoice)
+            )}
+          <% Enum.any?(@invoice.transactions, &incoming?/1) -> %>
+            {ngettext(
+              "This invoice is settled. The incoming transfer below is the seller's refund.",
+              "This invoice is settled. The incoming transfers below are the seller's refund.",
+              Enum.count(@invoice.transactions, &incoming?/1)
+            )}
+          <% true -> %>
+            {gettext("This invoice is settled. Below is the transfer that paid it.")}
+        <% end %>
       </InvoicePage.panel_text>
       <div class="flex flex-col gap-2">
         <InvoicePage.transfer_card
@@ -446,14 +472,29 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           id={"matched-transaction-#{transaction.id}"}
           accent="rust"
           transaction={transaction}
-          name={transaction.creditor_name}
+          name={
+            if(incoming?(transaction), do: transaction.debtor_name, else: transaction.creditor_name)
+          }
           score={InvoicePage.score_of(@potential_transactions, transaction)}
         >
-          <:action :if={match?([_], @invoice.transactions)}>
-            <.disconnect_button />
+          <:action>
+            <.disconnect_button transaction_id={transaction.id} />
           </:action>
         </InvoicePage.transfer_card>
       </div>
+      <%= if @payment_missing? and @potential_transactions != [] do %>
+        <InvoicePage.panel_text>
+          {gettext(
+            "These bank transfers may be the payment for this invoice. Choose the right one and Firmowid will mark the invoice as paid."
+          )}
+        </InvoicePage.panel_text>
+        <InvoicePage.proposals
+          invoice={%{@invoice | effective_amount: total(@invoice)}}
+          accent="rust"
+          potential_transactions={@potential_transactions}
+          name_field={:creditor_name}
+        />
+      <% end %>
     </InvoicePage.panel>
     """
   end
@@ -520,6 +561,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       <InvoicePage.other_options
         invoice={@invoice}
         is_cost_invoice
+        refund?={refund?(@invoice)}
+        listed?={@potential_transactions != []}
         bank_connected?={@bank_connected?}
         assistant?={@assistant? and not overpaid?(@invoice)}
         question={payment_question(@invoice)}
@@ -543,6 +586,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     end
   end
 
+  attr :transaction_id, :string, required: true
+
   defp disconnect_button(assigns) do
     ~H"""
     <.button
@@ -552,6 +597,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       size="small"
       class="px-1.75"
       phx-click="disconnect"
+      phx-value-transaction_id={@transaction_id}
       aria-label={gettext("Undo matching")}
       title={gettext("Undo matching")}
     >
@@ -582,7 +628,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     {tone, label} =
       cond do
         assigns.invoice.skip_invoicing -> InvoicePage.skipped_badge(assigns.bank_connected?)
-        assigns.invoice.transactions != [] -> {"success", pgettext("invoice status", "Paid")}
+        assigns.invoice.transactions != [] -> matched_badge(assigns.invoice)
         overpaid?(assigns.invoice) -> {"neutral", gettext("Expected refund")}
         refund?(assigns.invoice) -> {"neutral", gettext("Correction")}
         overdue?(assigns.invoice) -> {"danger", gettext("Overdue")}
@@ -596,8 +642,21 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     """
   end
 
+  # What the linked transfers settle.
+  defp matched_badge(invoice) do
+    cond do
+      refund_due?(invoice) -> {"neutral", gettext("Expected refund")}
+      refunded?(invoice) -> {"success", pgettext("invoice status", "Refunded")}
+      Refund.missing_payment(invoice) -> {"neutral", gettext("Awaiting payment")}
+      true -> {"success", pgettext("invoice status", "Paid")}
+    end
+  end
+
   defp amount_label(invoice, bank_connected?) do
     cond do
+      refund_due?(invoice) -> gettext("Total to refund")
+      refunded?(invoice) -> pgettext("invoice amount", "Refunded")
+      Refund.missing_payment(invoice) -> gettext("To pay")
       invoice.transactions != [] -> pgettext("invoice amount", "Paid")
       invoice.skip_invoicing and not bank_connected? -> pgettext("invoice amount", "Paid")
       refund?(invoice) -> gettext("Total to refund")
@@ -607,6 +666,22 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   # The seller refunds a cost invoice with a positive amount: mostly a correction.
   defp refund?(invoice), do: Money.positive?(invoice.effective_amount)
+
+  # A transfer is linked, but the seller still owes money: a correction came after the payment, or only a
+  # part was refunded.
+  defp refund_due?(invoice), do: invoice.transactions != [] and Refund.owed(invoice) != nil
+
+  defp refunded?(invoice) do
+    refund?(invoice) and Enum.any?(invoice.transactions, &incoming?/1) and
+      Refund.owed(invoice) == nil
+  end
+
+  defp total(%{transactions: []} = invoice), do: invoice.effective_amount
+
+  defp total(invoice), do: Refund.owed(invoice) || Refund.missing_payment(invoice) || invoice.effective_amount
+
+  # The seller sent it, so it is a refund.
+  defp incoming?(transaction), do: Money.positive?(transaction.amount)
 
   # The refund comes from the document itself, whose advances or earlier overpayment exceed it.
   defp overpaid?(invoice), do: refund?(invoice) and states_refund?(invoice)

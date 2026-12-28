@@ -943,6 +943,62 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     assert has_element?(view, "#invoice-suggestions", invoice.invoice_identifier)
   end
 
+  test "tells a payment for a sale from a seller's refund and shows the linked refund as one", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+
+    transaction =
+      transaction_fixture!(admin, %{
+        amount: Money.new!(:PLN, 123),
+        debtor_name: "Example customer"
+      })
+
+    sale = sales_invoice_fixture!(admin)
+
+    invoice = paid_and_corrected_invoice!(admin, "KSEF-REFUNDED", 123)
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+    refund = "#invoice-suggestion-#{invoice.id}"
+    text = &Gettext.gettext(Firmowid.Gettext, &1)
+    overdue = Gettext.pgettext(Firmowid.Gettext, "transaction page", "overdue")
+
+    assert has_element?(view, refund, text.("Seller's refund"))
+    refute has_element?(view, refund, overdue)
+
+    sale = "#invoice-suggestion-#{sale.id}"
+    assert has_element?(view, sale, text.("Payment for a sale"))
+    assert has_element?(view, sale, overdue)
+
+    view |> element("#{refund} button", "Dopasuj") |> render_click()
+    linked = "#matched-invoice-#{invoice.id}"
+    assert has_element?(view, linked, text.("Seller's refund"))
+    assert has_element?(view, linked, to_string(transaction.amount))
+  end
+
+  test "shows what each of several invoices refunded by one transfer gives back", %{conn: conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    first = paid_and_corrected_invoice!(admin, "KSEF-FIRST", 123)
+    second = paid_and_corrected_invoice!(admin, "KSEF-SECOND", 77)
+    transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, 200)})
+
+    for invoice <- [first, second],
+        do: Invoicing.connect_cost_invoice_transactions!(invoice, [transaction.id], scope: scope)
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+
+    for {invoice, amount} <- [{first, 123}, {second, 77}],
+        do:
+          assert(
+            has_element?(
+              view,
+              "#matched-invoice-#{invoice.id}",
+              to_string(Money.new!(:PLN, amount))
+            )
+          )
+  end
+
   test "suggests confirmed sales invoices for an incoming transaction and confirms the match", %{
     conn: conn
   } do
@@ -1426,6 +1482,34 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     }
 
     Ash.Seed.seed!(CostInvoice, Map.merge(defaults, attrs))
+  end
+
+  # Paid with 1000, then lowered by `refund`, which the seller now owes.
+  defp paid_and_corrected_invoice!(admin, ksef_number, refund) do
+    attrs = %{
+      ksef_number: ksef_number,
+      seller: "Example customer",
+      seller_display_name: "Example customer",
+      amount: Money.new!(:PLN, -1000)
+    }
+
+    invoice = cost_invoice_fixture!(admin, attrs)
+    payment = transaction_fixture!(admin, %{amount: Money.new!(:PLN, -1000)})
+    link_transaction_to_cost_invoice!(admin, payment, invoice)
+
+    cost_invoice_fixture!(
+      admin,
+      Map.merge(attrs, %{
+        ksef_number: nil,
+        original_invoice_ksef_number: ksef_number,
+        invoice_type: :kor,
+        invoice_identifier: "KOR/#{ksef_number}",
+        due_date: nil,
+        amount: Money.new!(:PLN, refund)
+      })
+    )
+
+    invoice
   end
 
   defp sales_invoice_fixture!(admin, attrs \\ %{}) do

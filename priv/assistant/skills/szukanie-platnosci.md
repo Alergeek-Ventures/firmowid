@@ -7,6 +7,7 @@ sources:
   - lib/firmowid/invoicing/invoice_matching.ex
   - lib/firmowid/invoicing/payment_proposals.ex
   - lib/firmowid/invoicing/actions/payment_match_refusal.ex
+  - lib/firmowid/invoicing/matching/refund.ex
   - lib/firmowid/invoicing/changes/validate_transaction_availability.ex
   - lib/firmowid/invoicing/changes/expect_payment.ex
   - lib/firmowid/finances/transaction.ex
@@ -32,7 +33,7 @@ Gdy pytanie przychodzi z otwartej faktury albo z otwartego przelewu, ten rekord 
 Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_records` i `list_sales_invoice_records` z `all: true`, a kilka kroków łącz w jednym skrypcie. Argumenty `ids`, `query`, `amount_from`, `amount_to`, `currency` i `merge_corrections` podawaj w `input`. Narzędzia bezpośrednie `list_transactions`, `list_cost_invoices` i `list_sales_invoices` oddają domyślnie tylko 25 rekordów. Zacznij bez dat i bez zawężania stanu rozliczenia. Gdy skrypt zgłosi ponad 5000 rekordów, zawęź kwotą albo rokiem.
 
 1. Odczytaj rekord po `ids`. Kwotą faktury kosztowej jest `effective_amount`, a sprzedażowej `effective_amount_due`.
-2. Sprawdź połączenia i propozycje. `suggest_cost_invoice_transactions` i `suggest_sales_invoice_transactions` zwracają wszystkie przelewy już połączone z fakturą (`connected: true`), np. wcześniejsze raty, oraz nierozliczone z okna dat i kwot. `suggest_transaction_invoices` zwraca tylko nierozliczone faktury z tego okna, a dla przelewu połączonego albo pominiętego nic. Pusty wynik nie kończy szukania.
+2. Sprawdź połączenia i propozycje. `suggest_cost_invoice_transactions` i `suggest_sales_invoice_transactions` zwracają wszystkie przelewy już połączone z fakturą (`connected: true`), np. wcześniejsze raty, oraz nierozliczone z okna dat i kwot. `suggest_transaction_invoices` zwraca nierozliczone faktury z tego okna, a dla wpływu także faktury kosztowe, do których może być zwrotem, nawet zapłacone. Dla przelewu połączonego albo pominiętego nie zwraca nic. Pusty wynik nie kończy szukania.
 3. Pilnuj kierunku, porównując `direction` w skrypcie. Fakturę kosztową opłaca wydatek (`expense`), a sprzedażową wpływ (`income`). Przelew w odwrotnym kierunku nie jest zapłatą, choćby zgadzały się kwota i kontrahent; może być zwrotem.
 4. Faktury kosztowe szukaj i sumuj z `merge_corrections: true`. Każda jest wtedy raz, a `effective_amount` i filtr kwoty uwzględniają jej korekty. Samą korektę, np. po jej numerze, znajdziesz tylko bez tego argumentu.
 5. Filtr kwoty faktur sprzedażowych porównuje `effective_amount`, więc kwotę do zapłaty `effective_amount_due` porównaj w skrypcie. Pomiń szkice, anulowane i zapłacone przy wystawieniu (`is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`).
@@ -67,7 +68,9 @@ Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_re
 - Faktura kosztowa nie ma statusu częściowego: po połączeniu z przelewem na część kwoty jest „Zapłacono”. Powiedz to, zanim zapytasz.
 - Gdy użytkownik mówi, że proponowany przelew nie dotyczy tej faktury, zaproponuj zapamiętanie tego narzędziem `refuse_payment_match`. Firmowid przestaje wtedy łączyć tę parę i proponować ją w skrzynce, dla całej firmy, a faktura i przelew nadal czekają na dopasowanie. Nie rób tego, gdy użytkownik tylko odkłada decyzję.
 - Odrzucenie pary cofa `restore_payment_match`. Gdy zwróci `can_be_proposed` równe fałsz, ktoś wcześniej tę parę odłączył: powiedz, że można ją już połączyć tylko ręcznie albo z asystentem.
-- Zwrot od sprzedawcy to wpływ, którego propozycje nie pokazują. W `connect_cost_invoice_transactions` podaj id faktury pierwotnej (`original_invoice` korekty), a id samej korekty tylko wtedy, gdy Firmowid nie ma faktury pierwotnej.
-- Faktury kosztowej, której sprzedawca jeszcze oddaje nadpłatę po korektach, aplikacja nie połączy z żadnym przelewem. Faktura kosztowa z dodatnią `effective_amount` nie dostaje propozycji przelewów wychodzących.
+- Zwrot od sprzedawcy to wpływ. Firmowid proponuje go, gdy kwota różni się najwyżej o 10%, a sprzedawcę wskazuje nazwa, rachunek albo numer dokumentu w tytule. Szuka od 30 dni przed korektą do 60 dni po terminie zwrotu.
+- Propozycję zwrotu pokazują skrzynka i strona przelewu, a strona faktury tylko wtedy, gdy z fakturą nie połączono jeszcze żadnego przelewu. Pominięta faktura ich nie dostaje.
+- Łącząc zwrot, w `connect_cost_invoice_transactions` podaj id faktury pierwotnej (`original_invoice` korekty), a id samej korekty tylko wtedy, gdy Firmowid nie ma faktury pierwotnej.
+- Faktury kosztowej z KSeF, która sama wykazuje wcześniejszą nadpłatę większą niż jej kwota, aplikacja nie połączy z żadnym przelewem, dopóki po korektach zostaje nadpłata do zwrotu. Faktura kosztowa z dodatnią `effective_amount` nie dostaje propozycji przelewów wychodzących.
 - Gdy nic nie znajdziesz, powiedz to wprost: czego szukałeś i z kiedy są dane z banku.
 - Pominięcie faktury zaproponuj dopiero, gdy użytkownik powie, że zapłacono inaczej, np. gotówką. Pominięcie przelewu zaproponuj, gdy to opłata, która nie będzie miała faktury.

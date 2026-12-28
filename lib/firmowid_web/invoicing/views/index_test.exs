@@ -69,7 +69,11 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
              MapSet.new([first_payment.id, second_payment.id])
 
     {:ok, details, _html} = live(conn, ~p"/kosztowe/#{invoice.id}")
-    details |> element("#invoice-show button[phx-click='disconnect']") |> render_click()
+
+    # Each transfer is undone from its own card.
+    for payment <- [first_payment, second_payment],
+        do: details |> element("#matched-transaction-#{payment.id} button") |> render_click()
+
     details |> element("button", "Oznacz jako opłaconą") |> render_click()
     assert has_element?(details, "#invoice-payment[data-state=skipped]")
 

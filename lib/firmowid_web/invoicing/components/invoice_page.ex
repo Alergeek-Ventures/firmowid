@@ -435,7 +435,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   defp bar_height_styles(2), do: "h-2.25"
   defp bar_height_styles(3), do: "h-3"
 
-  @doc "Renders a bank transaction proposed for, or matched to, the invoice."
+  @doc """
+  Renders a bank transaction proposed for, or matched to, the invoice. Money that came in has the income
+  colour also on a cost invoice.
+  """
   @spec transfer_card(map()) :: Rendered.t()
   attr :id, :string, required: true
   attr :accent, :string, values: ~w(rust teal), required: true
@@ -456,7 +459,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     ~H"""
     <.proposal_card
       id={@id}
-      accent={@accent}
+      accent={if(Money.positive?(@transaction.amount), do: "teal", else: @accent)}
       name={@name}
       meta={transfer_meta(@transaction)}
       meta_extra={
@@ -748,6 +751,12 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   @spec other_options(map()) :: Rendered.t()
   attr :invoice, :map, required: true
   attr :is_cost_invoice, :boolean, required: true
+
+  attr :refund?, :boolean,
+    default: false,
+    doc: "the seller of a cost invoice owes money back on it"
+
+  attr :listed?, :boolean, default: true, doc: "whether transfers to choose from are shown above"
   attr :assistant?, :boolean, default: false
   attr :question, :string, required: true, doc: "what the button asks the assistant right away"
   attr :can_write, :boolean, default: false
@@ -777,10 +786,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         class="flex flex-col items-start gap-3 @md:flex-row @md:justify-between @md:gap-4"
       >
         <p class="max-w-[325px] text-sm text-grey-700 not-in-data-invoice-screen:role-body">
-          <%= if @is_cost_invoice do %>
-            {gettext("Is the right transfer not here? Firmowid will search older transactions.")}
-          <% else %>
-            {gettext("Is the right payment not here? Firmowid will search older transactions.")}
+          <%= cond do %>
+            <% not @listed? -> %>
+              {gettext("Ask Firmowid to search older transactions.")}
+            <% @is_cost_invoice -> %>
+              {gettext("Is the right transfer not here? Firmowid will search older transactions.")}
+            <% true -> %>
+              {gettext("Is the right payment not here? Firmowid will search older transactions.")}
           <% end %>
         </p>
         <.button
@@ -808,6 +820,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
             <% not @bank_connected? -> %>
               {gettext(
                 "Is the invoice already paid? Mark it and Firmowid will stop waiting for the payment."
+              )}
+            <% @refund? -> %>
+              {gettext(
+                "Did the seller refund it in cash or deduct it from another invoice? Skip searching for the transfer and the invoice will be settled outside the system."
               )}
             <% @is_cost_invoice -> %>
               {gettext(

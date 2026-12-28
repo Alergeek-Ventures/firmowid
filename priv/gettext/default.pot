@@ -2326,6 +2326,11 @@ msgstr ""
 msgid "After corrections, the seller still owes you %{amount}."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "After corrections, the seller still owes you %{amount}. When the refund comes in, you can match it on the page of that transfer."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "After creating an Account, the User creates an Organization or joins an existing one by invitation."
@@ -3178,6 +3183,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Ask Firmowid to help find more invoices for this transaction."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Ask Firmowid to search older transactions."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/controls.ex
@@ -7861,6 +7871,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Did the link reach the wrong person?"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Did the seller refund it in cash or deduct it from another invoice? Skip searching for the transfer and the invoice will be settled outside the system."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/eu_vat_suggestions.ex
@@ -15686,6 +15701,11 @@ msgstr ""
 msgid "Only the owner of the company decides on the new terms."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Only the seller's refund is matched with this invoice. Its payment is still missing."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Only when the company outgrows the Free plan: a third person on the team, a second bank account or a fourth project. We will write to you before you reach the limit."
@@ -17768,6 +17788,18 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Refund of an overpayment"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice amount"
+msgid "Refunded"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice status"
+msgid "Refunded"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -23898,6 +23930,13 @@ msgstr ""
 msgid "This invoice is settled. Below is the transfer that paid it."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice is settled. The incoming transfer below is the seller's refund."
+msgid_plural "This invoice is settled. The incoming transfers below are the seller's refund."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice is still a draft. Once you issue it, Firmowid will start looking for payments that may settle it."
@@ -24062,6 +24101,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "This payment already has an invoice."
 msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "This payment is the seller's refund for the invoice below. Not the right one? Undo the matching."
+msgid_plural "This payment is the seller's refund for the invoices below. Not the right ones? Undo the matching."
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format

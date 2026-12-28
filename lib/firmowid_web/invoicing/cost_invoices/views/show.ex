@@ -186,10 +186,8 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   end
 
   @impl true
-  def handle_event("disconnect", _params, socket) do
-    case Invoicing.disconnect_all_cost_invoice_transactions(socket.assigns.invoice,
-           scope: socket.assigns.ash_scope
-         ) do
+  def handle_event("disconnect", %{"transaction_id" => id}, socket) do
+    case Invoicing.disconnect_cost_invoice_transactions(socket.assigns.invoice, [id], scope: socket.assigns.ash_scope) do
       {:ok, _invoice} ->
         invoice =
           load_invoice!(socket.assigns.invoice.id, socket.assigns.ash_scope)

@@ -221,28 +221,185 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     view |> element("#{row} button") |> render_click()
 
     assert render(view) =~
-             Gettext.gettext(Firmowid.Gettext, "This proposal is no longer current. The list has been refreshed.")
+             gettext_text("This proposal is no longer current. The list has been refreshed.")
 
     refute has_element?(view, row)
 
     assert %{transactions: []} =
              Invoicing.get_cost_invoice!(correction.id, load: [:transactions], scope: scope)
+
+    # A refund someone unlinked can be linked again.
+    Invoicing.disconnect_sales_invoice_transactions!(sale, [transfer.id], scope: scope)
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{correction.id}")
+    view |> element("#{row} button") |> render_click()
+    view |> element("#matched-transaction-#{transfer.id} button") |> render_click()
+    view |> element("#{row} button") |> render_click()
+    assert has_element?(view, "#matched-transaction-#{transfer.id}")
+  end
+
+  test "tells what a paid invoice is still owed after a correction and what refunded it", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account_fixture!(admin, %{gocardless_id: "account"})
+
+    invoice =
+      cost_invoice_fixture!(admin, %{
+        ksef_number: "KSEF-PAID",
+        blob_id: stored_document!(admin).id,
+        amount: Money.new!("PLN", "-1000.00")
+      })
+
+    payment = matching_transaction_fixture!(admin, invoice)
+    Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+
+    correction =
+      cost_invoice_fixture!(admin, %{
+        invoice_type: :kor,
+        original_invoice_ksef_number: "KSEF-PAID",
+        issue_date: LocalDate.today(),
+        due_date: nil,
+        amount: Money.new!("PLN", "200.00")
+      })
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+
+    assert has_element?(
+             view,
+             "#invoice-payment",
+             Gettext.gettext(
+               Firmowid.Gettext,
+               "After corrections, the seller still owes you %{amount}. When the refund comes in, you can match it on the page of that transfer.",
+               amount: Money.new!("PLN", "200.00")
+             )
+           )
+
+    assert has_element?(view, "#total-amount", to_string(Money.new!("PLN", "200.00")))
+    assert has_element?(view, "#invoice-show", gettext_text("Expected refund"))
+
+    refund =
+      admin
+      |> matching_transaction_fixture!(correction)
+      |> Ash.Seed.update!(%{debtor_name: "Supplier Sp. z o.o.", creditor_name: "Our Company"})
+
+    Invoicing.connect_cost_invoice_transactions!(invoice, [refund.id], scope: scope)
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+
+    assert has_element?(
+             view,
+             "#invoice-payment",
+             Gettext.ngettext(
+               Firmowid.Gettext,
+               "This invoice is settled. The incoming transfer below is the seller's refund.",
+               "This invoice is settled. The incoming transfers below are the seller's refund.",
+               1
+             )
+           )
+
+    assert has_element?(view, "#matched-transaction-#{refund.id}", "Supplier Sp. z o.o.")
+
+    # Each arrow undoes its own transfer.
+    view |> element("#matched-transaction-#{refund.id} button") |> render_click()
+    refute has_element?(view, "#matched-transaction-#{refund.id}")
+    assert has_element?(view, "#matched-transaction-#{payment.id}")
+    assert has_element?(view, "#total-amount", to_string(Money.new!("PLN", "200.00")))
+
+    # Without the payment the refund alone settles nothing, and the payment can be matched again.
+    Invoicing.connect_cost_invoice_transactions!(invoice, [refund.id], scope: scope)
+    view |> element("#matched-transaction-#{payment.id} button") |> render_click()
+    assert has_element?(view, "#matched-transaction-#{refund.id}")
+
+    assert has_element?(
+             view,
+             "#invoice-payment",
+             gettext_text("Only the seller's refund is matched with this invoice. Its payment is still missing.")
+           )
+
+    assert has_element?(view, "#invoice-show", gettext_text("Awaiting payment"))
+    assert has_element?(view, "#total-amount", to_string(Money.new!("PLN", "-1000.00")))
+
+    view
+    |> element("#potential-transaction-#{payment.id} button[data-variant=primary]")
+    |> render_click()
+
+    assert has_element?(view, "#matched-transaction-#{payment.id}")
+
+    assert has_element?(
+             view,
+             "#invoice-show",
+             Gettext.pgettext(Firmowid.Gettext, "invoice status", "Paid")
+           )
+  end
+
+  test "shows what is left of a correction refunded in part, then that it is refunded", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account_fixture!(admin, %{gocardless_id: "account"})
+
+    correction =
+      cost_invoice_fixture!(admin, %{
+        invoice_type: :kor,
+        issue_date: LocalDate.today(),
+        amount: Money.new!("PLN", "200.00")
+      })
+
+    link = fn amount ->
+      transfer =
+        admin
+        |> matching_transaction_fixture!(correction)
+        |> Ash.Seed.update!(%{amount: Money.new!("PLN", amount)})
+
+      Invoicing.connect_cost_invoice_transactions!(correction, [transfer.id], scope: scope)
+      {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{correction.id}")
+      view
+    end
+
+    left = Money.new!("PLN", "80.00")
+    refunded = Gettext.pgettext(Firmowid.Gettext, "invoice amount", "Refunded")
+    view = link.("120.00")
+    assert has_element?(view, "#total-amount", to_string(left))
+
+    assert has_element?(
+             view,
+             "#invoice-show",
+             gettext_text("Total to refund")
+           )
+
+    assert has_element?(
+             view,
+             "#invoice-show",
+             gettext_text("Expected refund")
+           )
+
+    refute has_element?(view, "#invoice-show", refunded)
+
+    assert has_element?(
+             view,
+             "#invoice-payment",
+             Gettext.gettext(
+               Firmowid.Gettext,
+               "After corrections, the seller still owes you %{amount}. When the refund comes in, you can match it on the page of that transfer.",
+               amount: left
+             )
+           )
+
+    view = link.("80.00")
+    assert has_element?(view, "#total-amount", to_string(Money.new!("PLN", "200.00")))
+    assert has_element?(view, "#invoice-show", refunded)
   end
 
   test "tells that the refund of a correction is looked for", %{conn: conn} do
     admin = admin_fixture(%{plan: :przedsiebiorca})
     bank_account_fixture!(admin, %{gocardless_id: "account"})
 
-    # With its document stored, the page does not ask KSeF for it.
-    blob =
-      Ash.Seed.seed!(Blob, %{
-        organization_id: admin.member.organization_id,
-        blob_path: "#{admin.member.organization_id}/refunded.pdf",
-        blob_checksum: String.duplicate("0", 64),
-        original_filename: "refunded.pdf"
+    invoice =
+      cost_invoice_fixture!(admin, %{
+        ksef_number: "KSEF-REFUNDED",
+        blob_id: stored_document!(admin).id
       })
-
-    invoice = cost_invoice_fixture!(admin, %{ksef_number: "KSEF-REFUNDED", blob_id: blob.id})
 
     cost_invoice_fixture!(admin, %{
       invoice_type: :kor,
@@ -437,6 +594,18 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
         overrides
       )
     )
+  end
+
+  defp gettext_text(msgid), do: Gettext.gettext(Firmowid.Gettext, msgid)
+
+  # With its document stored, the page does not ask KSeF for it.
+  defp stored_document!(admin) do
+    Ash.Seed.seed!(Blob, %{
+      organization_id: admin.member.organization_id,
+      blob_path: "#{admin.member.organization_id}/invoice.pdf",
+      blob_checksum: String.duplicate("0", 64),
+      original_filename: "invoice.pdf"
+    })
   end
 
   defp matching_transaction_fixture!(admin, invoice) do
