@@ -1121,6 +1121,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       </InvoicePage.panel_text>
       <InvoicePage.proposals
         :if={@others != []}
+        invoice={@invoice}
         accent="teal"
         potential_transactions={@others}
         name_field={:debtor_name}
@@ -1175,6 +1176,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       </InvoicePage.panel_text>
       <InvoicePage.proposals
         :if={@potential_transactions != []}
+        invoice={@invoice}
         accent="teal"
         potential_transactions={@potential_transactions}
         name_field={:debtor_name}

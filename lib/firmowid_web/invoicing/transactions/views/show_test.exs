@@ -909,6 +909,22 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     refute has_element?(view, "#invoice-suggestion-#{skipped.id}")
     refute has_element?(view, "#invoice-suggestion-#{foreign.id}")
     refute has_element?(view, "#transaction-show", "Brak propozycji")
+    assert has_element?(view, "#invoice-suggestion-#{invoice.id} button[data-variant=primary]")
+
+    # Linking a part would mark the whole invoice paid.
+    part =
+      transaction_fixture!(admin, %{
+        amount: Money.new!("PLN", "-89.00"),
+        booking_date: invoice.due_date,
+        remittance_information_unstructured: invoice.invoice_identifier
+      })
+
+    {:ok, part_view, _html} = live(conn, ~p"/transakcje/#{part.id}")
+
+    assert has_element?(
+             part_view,
+             "#invoice-suggestion-#{invoice.id} button[data-variant=outline]"
+           )
 
     view
     |> element("#invoice-suggestion-#{invoice.id} button", "Dopasuj")

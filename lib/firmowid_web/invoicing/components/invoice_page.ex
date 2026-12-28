@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.RecommendationThresholds
   alias FirmowidWeb.Analysis.Utilities.Navigation, as: AnalysisNavigation
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
@@ -694,9 +695,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   @doc """
   Renders the proposals of the payment panel. The best green proposal gets the
-  primary button.
+  primary button, unless it would mark a cost invoice paid with another amount.
   """
   @spec proposals(map()) :: Rendered.t()
+  attr :invoice, :map, required: true
   attr :accent, :string, values: ~w(rust teal), required: true
   attr :potential_transactions, :list, required: true
   attr :name_field, :atom, required: true
@@ -706,7 +708,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       assign(
         assigns,
         :green_idx,
-        RecommendationThresholds.highest_green_index(assigns.potential_transactions)
+        RecommendationThresholds.highest_green_index(
+          assigns.potential_transactions,
+          &Windowing.amount_fits_link?(assigns.invoice, &1)
+        )
       )
 
     ~H"""

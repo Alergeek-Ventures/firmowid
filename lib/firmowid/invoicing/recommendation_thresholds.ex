@@ -31,14 +31,15 @@ defmodule Firmowid.Invoicing.RecommendationThresholds do
   @doc """
   Returns index of the highest scoring candidate above the green threshold.
 
-  Returns `-1` when no candidate reaches the threshold.
+  Returns `-1` when no candidate reaches the threshold. A candidate that `eligible?` refuses is
+  passed over: it is listed, but not as the best choice.
   """
-  @spec highest_green_index(list({term(), number() | nil})) :: integer()
-  def highest_green_index(candidates) do
+  @spec highest_green_index(list({term(), number() | nil}), (term() -> boolean())) :: integer()
+  def highest_green_index(candidates, eligible? \\ fn _candidate -> true end) do
     candidates
     |> Enum.with_index()
-    |> Enum.filter(fn {{_candidate, score}, _index} ->
-      is_number(score) and score >= @highest_green_threshold
+    |> Enum.filter(fn {{candidate, score}, _index} ->
+      is_number(score) and score >= @highest_green_threshold and eligible?.(candidate)
     end)
     |> Enum.max_by(
       fn {{_candidate, score}, _index} ->

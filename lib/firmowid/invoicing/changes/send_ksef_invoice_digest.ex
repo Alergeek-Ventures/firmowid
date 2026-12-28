@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
   alias Ash.Error.Changes.InvalidAttribute
   alias Firmowid.Core
   alias Firmowid.ErrorKind
+  alias Firmowid.Finances
   alias Firmowid.Invoicing.Digests.Email
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.Windowing
@@ -158,13 +159,15 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
   end
 
   defp build_invoice_summaries(invoices, admin, organization_id) do
-    scope = %Scope{actor: admin, tenant: organization_id}
+    pending_transactions =
+      pending_transactions(invoices, %Scope{actor: admin, tenant: organization_id})
 
     Map.new(invoices, fn invoice ->
-      # A payment months late is only for a person to consider, who sees its title on the invoice's page.
+      # "Possible transfer" in the email is one automatic matching may link. The invoice's page also lists
+      # less likely ones and those months late, for a person who sees their amounts and titles.
       suggestions =
         invoice
-        |> InvoiceMatching.get_potential_transactions_for_invoice(scope)
+        |> InvoiceMatching.score_and_sort_transactions(pending_transactions)
         |> Enum.reject(fn {transaction, _score} ->
           Windowing.booked_late?(invoice, transaction)
         end)
@@ -175,6 +178,26 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
          matched?: matched_invoice?(invoice)
        }}
     end)
+  end
+
+  # Read once for the whole digest: from the first to the last day a payment of any of its invoices may have.
+  defp pending_transactions(invoices, scope) do
+    windows = for invoice <- invoices, window = Windowing.date_window(invoice), do: window
+
+    case Enum.unzip(windows) do
+      {[], []} ->
+        []
+
+      {first_days, last_days} ->
+        %{
+          date_from: Enum.min(first_days, Date),
+          date_to: Enum.max(last_days, Date),
+          reconciliation: :pending
+        }
+        # Equally scored transactions keep this order.
+        |> Finances.list_transactions!(query: [sort: [id: :asc]], scope: scope)
+        |> Windowing.index()
+    end
   end
 
   defp top_suggestions(suggestions) do

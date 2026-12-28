@@ -148,6 +148,16 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp bank_account_similarity(%CostInvoice{account_number: account_number}, %{creditor_account: creditor_account}),
     do: calculate_bank_account_similarity(creditor_account, account_number)
 
+  @doc "Whether the transaction's title states the invoice's amount with its currency."
+  @spec amount_in_title?(CostInvoice.t() | SalesInvoice.t(), map()) :: boolean()
+  def amount_in_title?(invoice, transaction) do
+    amount_present_in_remittance_information_unstructured(
+      transaction.remittance_information_unstructured,
+      invoice_amount(invoice),
+      invoice_currency(invoice)
+    ) == 1.0
+  end
+
   @spec amount_present_in_remittance_information_unstructured(
           String.t() | nil,
           Money.t(),

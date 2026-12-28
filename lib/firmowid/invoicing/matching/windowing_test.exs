@@ -8,6 +8,105 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
 
+  describe "pre_filter_proposals/2" do
+    @invoice %CostInvoice{
+      effective_amount: Money.new!("EUR", "-100.00"),
+      issue_date: ~D[2025-01-15],
+      due_date: ~D[2025-02-15],
+      invoice_identifier: "FV 12/01/2025",
+      seller: "Acme Sp. z o.o.",
+      seller_display_name: "Acme"
+    }
+
+    test "also keeps what a person may take for the payment, which automatic matching does not consider" do
+      payment = fn attrs ->
+        struct!(
+          %Transaction{
+            amount: Money.new!("EUR", "-100.00"),
+            booking_date: ~D[2025-02-10],
+            creditor_name: "Acme Sp. z o.o.",
+            remittance_information_unstructured: "Payment"
+          },
+          attrs
+        )
+      end
+
+      part =
+        payment.(
+          amount: Money.new!("EUR", "-50.00"),
+          remittance_information_unstructured: "FV 12/01/2025 part 1"
+        )
+
+      early = payment.(booking_date: ~D[2024-11-16])
+
+      early_by_card =
+        payment.(
+          booking_date: ~D[2024-11-16],
+          amount: Money.new!("PLN", "-431.25"),
+          remittance_information_unstructured: "Card 100,00EUR 4,3125"
+        )
+
+      proposed = [part, early, early_by_card]
+
+      left_out = [
+        payment.(amount: Money.new!("EUR", "-50.00")),
+        # The next month's invoice of the same seller, paid for another amount.
+        payment.(amount: Money.new!("EUR", "-88.00")),
+        payment.(booking_date: ~D[2024-11-15]),
+        payment.(booking_date: ~D[2024-11-16], amount: Money.new!("EUR", "-99.00")),
+        payment.(
+          amount: Money.new!("EUR", "50.00"),
+          remittance_information_unstructured: "FV 12/01/2025"
+        )
+      ]
+
+      assert Windowing.pre_filter_proposals(@invoice, proposed ++ left_out) == proposed
+      assert Windowing.pre_filter_invoice_transactions(@invoice, proposed ++ left_out) == []
+    end
+
+    test "keeps every payment to the seller for an invoice of zero" do
+      [to_seller, _to_another] =
+        transactions =
+        for name <- ["Acme Sp. z o.o.", "Zenith Travel"],
+            do: %Transaction{
+              amount: Money.new!("PLN", "-85.00"),
+              booking_date: ~D[2025-02-10],
+              creditor_name: name
+            }
+
+      invoice = %{@invoice | effective_amount: Money.new!("PLN", "0.00")}
+      assert Windowing.pre_filter_proposals(invoice, transactions) == [to_seller]
+    end
+  end
+
+  test "only a cost invoice needs its exact amount, or about as much in another currency" do
+    invoice = %CostInvoice{
+      effective_amount: Money.new!("PLN", "-100.00"),
+      issue_date: ~D[2025-01-15]
+    }
+
+    fits? = fn invoice, currency, amount ->
+      Windowing.amount_fits_link?(invoice, %Transaction{
+        amount: Money.new!(currency, amount),
+        booking_date: ~D[2025-01-15]
+      })
+    end
+
+    assert fits?.(invoice, "PLN", "-100.00")
+    refute fits?.(invoice, "PLN", "-99.99")
+
+    in_euro = %{invoice | effective_amount: Money.new!("EUR", "-100.00")}
+    assert fits?.(in_euro, "PLN", "-431.25")
+    refute fits?.(in_euro, "PLN", "-200.00")
+
+    sales_invoice = %SalesInvoice{
+      effective_amount_due: Money.new!("PLN", "100.00"),
+      outstanding_amount: Money.new!("PLN", "100.00")
+    }
+
+    assert fits?.(sales_invoice, "PLN", "50.00")
+  end
+
   describe "pre_filter_invoice_transactions/2" do
     setup do
       cost_invoice = %CostInvoice{
@@ -239,6 +338,11 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
             }
 
       assert Windowing.pre_filter_invoice_transactions(invoice, late) == [named]
+
+      # Nor is the transfer proposed for that invoice when it asks for another amount.
+      invoice = %{invoice | effective_amount: Money.new!("PLN", "-500.00")}
+      [named, _amount] = in_window = Enum.map(late, &%{&1 | booking_date: ~D[2025-02-10]})
+      assert Windowing.pre_filter_proposals(invoice, in_window) == [named]
     end
 
     test "asks for no rate of a transfer that its date and title leave out", %{
@@ -250,6 +354,7 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
             do: %Transaction{amount: Money.new!("AED", "-100.00"), booking_date: date}
 
       assert Windowing.pre_filter_invoice_transactions(cost_invoice, transactions) == []
+      assert Windowing.pre_filter_proposals(cost_invoice, transactions) == []
     end
 
     test "compares amounts in one currency without a rate", %{cost_invoice: cost_invoice} do

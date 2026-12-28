@@ -60,6 +60,33 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     assert unlinked_invoice.transactions == []
   end
 
+  test "a part that names the invoice does not get the primary button, the exact amount does", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    invoice = cost_invoice_fixture!(admin)
+
+    part =
+      admin
+      |> matching_transaction_fixture!(invoice)
+      |> Ash.Seed.update!(%{
+        amount: Money.new!("PLN", "-89.00"),
+        booking_date: invoice.due_date,
+        remittance_information_unstructured: invoice.invoice_identifier
+      })
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+    assert has_element?(view, "#potential-transaction-#{part.id} button[data-variant=outline]")
+
+    exact = matching_transaction_fixture!(admin, invoice)
+    {:ok, view, html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
+
+    # The part scores higher, so it stays first in the list.
+    assert html =~ ~r/potential-transaction-#{part.id}.*potential-transaction-#{exact.id}/s
+    assert has_element?(view, "#potential-transaction-#{part.id} button[data-variant=outline]")
+    assert has_element?(view, "#potential-transaction-#{exact.id} button[data-variant=primary]")
+  end
+
   test "shows flash when transaction connect fails", %{conn: conn} do
     admin = admin_fixture()
     invoice = cost_invoice_fixture!(admin)

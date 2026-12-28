@@ -505,6 +505,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       </InvoicePage.panel_text>
       <InvoicePage.proposals
         :if={@potential_transactions != []}
+        invoice={@invoice}
         accent="rust"
         potential_transactions={@potential_transactions}
         name_field={:creditor_name}

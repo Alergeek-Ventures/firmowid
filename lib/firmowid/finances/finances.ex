@@ -236,8 +236,13 @@ defmodule Firmowid.Finances do
 
       description "Rank unresolved invoices that a pending bank transaction may pay, using the same model as " <>
                     "automatic matching: sales invoices for income, cost invoices for expenses, best score first. " <>
-                    "Returns nothing for a matched or skipped transaction. The score only ranks candidates; confirm " <>
-                    "the counterparty, amount and title before proposing a match. Changes nothing."
+                    "Besides invoices near the transaction's date and amount, it returns one the title names, even " <>
+                    "when its amount differs or it was due months earlier, one of exactly this amount issued up to 60 " <>
+                    "days after the transaction, and, for an expense, a cost invoice of the same party whose amount is " <>
+                    "zero. Returns nothing for a matched or skipped transaction. The score only ranks candidates, so a high one may have another " <>
+                    "amount; confirm the counterparty, amount, date and title before proposing a match. Connecting a " <>
+                    "transaction, even a part, marks the whole cost invoice paid: compare the amounts first, and when " <>
+                    "they differ, say so and ask whether to connect it. Changes nothing."
     end
 
     tool :list_missing_invoices, Transaction, :missing_invoices do
