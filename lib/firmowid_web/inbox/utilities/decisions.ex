@@ -11,6 +11,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias Firmowid.Blobs
   alias Firmowid.Finances
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Payroll
   alias Firmowid.Payroll.Workers.EmployeeReminderWorker
   alias Firmowid.Taxes
@@ -45,7 +47,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
 
   # The item names the invoice and the recommended transaction. An invoice matched meanwhile
   # keeps its payment, and a transaction matched or skipped meanwhile stays as it is: the
-  # connection would accept both, as one payment may settle several invoices.
+  # connection would accept both, as one payment may settle several invoices. A paid cost invoice
+  # still takes the seller's refund, while it is one.
   def take(%{action: :confirm_match, record_id: record_id}, scope) do
     [side, invoice_id, transaction_id] = String.split(record_id, ":")
 
@@ -58,26 +61,27 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
           {&Invoicing.get_sales_invoice/2, &Invoicing.connect_sales_invoice_transactions/3}
       end
 
-    pending_transaction? =
+    transactions =
       Finances.list_transactions!(%{ids: [transaction_id], reconciliation: :pending},
         scope: scope
-      ) != []
+      )
 
-    case get.(invoice_id, scope: scope, load: [:reconciliation_status], not_found_error?: false) do
-      {:ok, %{reconciliation_status: :pending} = invoice} when pending_transaction? ->
-        case connect.(invoice, [transaction_id], scope: scope) do
-          # A salary or an expected payment took the transaction since the check above. Another
-          # invoice taking it in that instant is not caught, as on the invoice page.
-          {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
-          {:error, error} -> {:error, error}
-          {:ok, _connected} -> {:done, gettext("Payment matched.")}
-        end
-
-      {:ok, _matched_or_deleted} ->
-        {:settled, gettext("Already settled.")}
-
-      {:error, error} ->
-        {:error, error}
+    with {:ok, %{} = invoice} <-
+           get.(invoice_id,
+             scope: scope,
+             load: [:reconciliation_status],
+             not_found_error?: false
+           ),
+         [transaction] <- transactions,
+         true <- takes?(invoice, transaction, scope),
+         {:ok, _connected} <- connect.(invoice, [transaction_id], scope: scope) do
+      {:done, gettext("Payment matched.")}
+    else
+      # A salary or an expected payment took the transaction since the check above. Another
+      # invoice taking it in that instant is not caught, as on the invoice page.
+      {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
+      {:error, error} -> {:error, error}
+      _matched_or_deleted -> {:settled, gettext("Already settled.")}
     end
   end
 
@@ -252,6 +256,15 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
 
     :ok
   end
+
+  # A refund is asked about again as when it was proposed, since a paid invoice takes no other transfer.
+  defp takes?(%CostInvoice{} = invoice, %{amount: amount} = transaction, scope) do
+    if Money.positive?(amount),
+      do: InvoiceMatching.refund_candidate?(invoice, transaction, scope),
+      else: invoice.reconciliation_status == :pending
+  end
+
+  defp takes?(invoice, _transaction, _scope), do: invoice.reconciliation_status == :pending
 
   # An invoice matched or skipped meanwhile stays as it is, and its toast offers no undo.
   defp skip_invoice({:ok, %{skip_invoicing: false} = invoice}, skip) do

@@ -334,6 +334,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
 
   defp match_item(invoice, transaction) do
     side = side(invoice)
+    # Also when the seller of a cost invoice refunds it.
+    incoming? = Money.positive?(transaction.amount)
 
     %{
       id: Refusals.inbox_id(invoice, transaction),
@@ -343,22 +345,28 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       icon: "arrow-left-right",
       bank: transaction.bank_account,
       title:
-        if(side == :sales,
-          do: gettext("Payment matches %{number}", number: invoice_number(invoice)),
-          else: gettext("Transfer matches %{number}", number: invoice_number(invoice))
-        ),
+        cond do
+          side == :sales ->
+            gettext("Payment matches %{number}", number: invoice_number(invoice))
+
+          incoming? ->
+            gettext("Seller's refund matches %{number}", number: invoice_number(invoice))
+
+          true ->
+            gettext("Transfer matches %{number}", number: invoice_number(invoice))
+        end,
       amount: money(transaction.amount),
-      income?: side == :sales,
+      income?: incoming?,
       context: nil,
       person: counterparty_name(invoice),
-      facts: transfer_facts(transaction, side),
+      facts: transfer_facts(transaction, if(incoming?, do: :sales, else: :cost)),
       invoice: invoice_sheet(invoice, transaction),
       match: %{
         invoice_id: invoice.id,
         invoice_amount: Money.abs(invoice_amount(invoice)),
         transaction_id: transaction.id,
         transfer_amount: Money.abs(transaction.amount),
-        transfer_party: if(side == :sales, do: transaction.debtor_name, else: transaction.creditor_name),
+        transfer_party: if(incoming?, do: transaction.debtor_name, else: transaction.creditor_name),
         transfer_title: transaction.remittance_information_unstructured,
         booked_on: transaction.booking_date
       },
@@ -389,9 +397,13 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       due_on: invoice.effective_due_date,
       href: invoice_show_path(invoice),
       lines: invoice |> invoice_lines() |> Enum.take(@sheet_lines),
+      refund?: refund?(invoice, transaction),
       matching: if(transaction, do: Agreement.parts(invoice, transaction), else: [])
     }
   end
+
+  defp refund?(%CostInvoice{}, %Transaction{amount: amount}), do: Money.positive?(amount)
+  defp refund?(_invoice, _transaction), do: false
 
   defp invoice_lines(%CostInvoice{items_list: items}), do: for(%{"name" => name} <- items, is_binary(name), do: name)
 

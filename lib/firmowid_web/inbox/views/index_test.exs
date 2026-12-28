@@ -257,6 +257,89 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute has_element?(view, "#item-#{item_id}")
   end
 
+  test "a seller's refund of a paid invoice is confirmed from its row, once", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+    booked_on = Date.add(LocalDate.today(), -5)
+
+    invoice =
+      seed_cost_invoice!(organization_id, "FV 12/2026", Date.add(booked_on, -30), "-1000.00")
+
+    payment = seed_payment!(organization_id, 36, "-1000.00")
+    Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+    seed_correction!(invoice, "KOR 3/2026", Date.add(booked_on, -5), nil, "200.00")
+
+    refund = seed_refund!(organization_id, booked_on)
+
+    second =
+      seed_refund!(organization_id, booked_on, %{remittance_information_unstructured: "Zwrot"})
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    item_id = Refusals.inbox_id(invoice, refund)
+    open_item(view, item_id)
+    row = view |> element("#item-#{item_id}") |> render()
+
+    assert row =~ ~r/KOR 3\/2026.*\+200,00/s
+
+    assert row
+           |> LazyHTML.from_fragment()
+           |> LazyHTML.text() =~
+             Gettext.gettext(Firmowid.Gettext, "Seller's refund matches %{number}", number: "KOR 3/2026")
+
+    assert row =~ "Acme Sp. z o.o."
+    refute row =~ "Firmowid Sp. z o.o."
+
+    render_click(view, "decide_item", %{"id" => item_id, "decision" => "confirm_match"})
+    assert Enum.sort(transactions_of(invoice, scope)) == Enum.sort([payment.id, refund.id])
+    refute has_element?(view, "#item-#{item_id}")
+
+    # Nothing is owed any more, so another transfer of a page opened earlier stays free.
+    confirm = %{action: :confirm_match, record_id: "cost:#{invoice.id}:#{second.id}"}
+    assert {:settled, _message} = Decisions.take(confirm, scope)
+    assert length(transactions_of(invoice, scope)) == 2
+  end
+
+  test "a refund row that no longer holds, or never did, links nothing" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = %Scope{actor: admin, tenant: organization_id}
+    booked_on = Date.add(LocalDate.today(), -5)
+
+    invoice =
+      seed_cost_invoice!(organization_id, "FV 12/2026", Date.add(booked_on, -30), "-1000.00")
+
+    payment = seed_payment!(organization_id, 36, "-1000.00")
+    Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+    seed_correction!(invoice, "KOR 3/2026", Date.add(booked_on, -5), nil, "200.00")
+
+    confirm = fn transfer ->
+      confirm = %{action: :confirm_match, record_id: "cost:#{invoice.id}:#{transfer.id}"}
+      {result, _message} = Decisions.take(confirm, scope)
+      result
+    end
+
+    for attrs <- [
+          %{amount: Money.new!(:PLN, "500.00")},
+          %{debtor_name: "Piekarnia Wzór", remittance_information_unstructured: "Zwrot"},
+          %{amount: Money.new!(:PLN, "-200.00"), creditor_name: "Acme Sp. z o.o."},
+          %{booking_date: Date.add(booked_on, -60)}
+        ],
+        do: assert(confirm.(seed_refund!(organization_id, booked_on, attrs)) == :settled)
+
+    refund = seed_refund!(organization_id, booked_on)
+    Ash.Seed.update!(invoice, %{skip_invoicing: true})
+    assert confirm.(refund) == :settled
+    Ash.Seed.update!(%{invoice | skip_invoicing: true}, %{skip_invoicing: false})
+
+    refused = seed_refund!(organization_id, booked_on)
+    Core.snooze_inbox_item!(Refusals.inbox_id(invoice, refused), nil, scope: scope)
+    assert confirm.(refused) == :settled
+
+    assert transactions_of(invoice, scope) == [payment.id]
+    assert confirm.(refund) == :done
+  end
+
   test "two equal invoices and their two payments are two proposals", %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -933,6 +1016,25 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   end
 
   # Its title names no invoice.
+  defp seed_refund!(organization_id, booked_on, attrs \\ %{}) do
+    Ash.Seed.seed!(
+      Transaction,
+      Map.merge(
+        %{
+          bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+          organization_id: organization_id,
+          amount: Money.new!(:PLN, "200.00"),
+          debtor_name: "Acme Sp. z o.o.",
+          creditor_name: "Firmowid Sp. z o.o.",
+          remittance_information_unstructured: "Zwrot KOR 3/2026",
+          booking_date: booked_on,
+          value_date: booked_on
+        },
+        attrs
+      )
+    )
+  end
+
   defp seed_payment!(organization_id, days_ago, amount, creditor_name \\ "Acme Sp. z o.o.") do
     booked_on = Date.add(LocalDate.today(), -days_ago)
 

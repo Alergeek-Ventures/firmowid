@@ -1,5 +1,5 @@
 defmodule Firmowid.Finances.Transaction.Types.InvoiceSuggestion do
-  @moduledoc "An unresolved invoice scored as paid by one bank transaction."
+  @moduledoc "An unresolved invoice scored as paid, or refunded, by one bank transaction."
   use Ash.Type.NewType,
     subtype_of: :map,
     constraints: [
@@ -8,7 +8,8 @@ defmodule Firmowid.Finances.Transaction.Types.InvoiceSuggestion do
           type: :atom,
           allow_nil?: false,
           constraints: [one_of: [:sales, :cost]],
-          description: "sales for an incoming payment, cost for an outgoing one."
+          description:
+            "sales for an incoming payment, cost for an outgoing one or for an incoming refund from the seller."
         ],
         invoice_id: [type: :uuid, allow_nil?: false],
         invoice_number: [type: :string],
@@ -20,7 +21,8 @@ defmodule Firmowid.Finances.Transaction.Types.InvoiceSuggestion do
         due_date: [type: :date],
         effective_amount: [
           type: AshMoney.Types.Money,
-          description: "Gross amount after corrections; costs are negative."
+          description:
+            "Gross amount after corrections; costs are negative. Positive on a cost invoice: the refund compared with this transaction, all the seller still owes back or the amount of one correction out of several."
         ],
         outstanding_amount: [
           type: AshMoney.Types.Money,

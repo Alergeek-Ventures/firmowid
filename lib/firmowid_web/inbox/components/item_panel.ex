@@ -297,14 +297,14 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
         <li :for={line <- @invoice.lines} class="truncate">{line}</li>
       </ul>
       <div class="flex items-center justify-between gap-3 border-t border-grey-200 pt-3 text-sm font-semibold">
-        <p>{gettext("Total due")}</p>
+        <p>{if @invoice[:refund?], do: gettext("Total to refund"), else: gettext("Total due")}</p>
         <p class="flex items-center gap-1 tabular-nums">
           {@invoice.total}<.agrees :if={:total in @invoice.matching} />
         </p>
       </div>
       <div class="flex items-center justify-between gap-3">
         <p class="text-grey-600">
-          <%= if @invoice.due_on do %>
+          <%= if @invoice.due_on && !@invoice[:refund?] do %>
             {gettext("Payment due: %{date}", date: TimeFormatter.format_date(@invoice.due_on))}
           <% end %>
         </p>

@@ -61,8 +61,14 @@ defmodule Firmowid.Invoicing.Matching.Agreement do
     )
   end
 
-  defp parties(%CostInvoice{} = invoice, transaction),
-    do: {invoice.effective_seller_display_name || invoice.seller, transaction.creditor_name}
+  # The seller sends a refund and receives a payment.
+  defp parties(%CostInvoice{} = invoice, transaction) do
+    {invoice.effective_seller_display_name || invoice.seller,
+     if(Money.positive?(transaction.amount),
+       do: transaction.debtor_name,
+       else: transaction.creditor_name
+     )}
+  end
 
   defp parties(%SalesInvoice{} = invoice, transaction),
     do: {invoice.effective_buyer_display_name_label, transaction.debtor_name}

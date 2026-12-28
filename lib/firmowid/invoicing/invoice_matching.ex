@@ -84,12 +84,31 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   using the ML regression predictor. A person chooses from this list, so it holds more than automatic
   matching and the inbox consider (`Matching.Windowing.pre_filter_proposals/2`).
 
-  A cost invoice the seller refunds has none, as in `payable_cost_invoices/0`, and neither has a
-  sales invoice with nothing left to receive, as in `payable_sales_invoices/0`.
+  A cost invoice the seller refunds gets the incoming transfers that may be the refund
+  (`Matching.Refund`), also when it was paid before a correction. A sales invoice with nothing left to
+  receive has none, as in `payable_sales_invoices/0`.
   """
   @spec get_potential_transactions_for_invoice(struct(), Scope.t()) :: [{struct(), float()}]
   def get_potential_transactions_for_invoice(%CostInvoice{effective_amount: %Money{} = amount} = invoice, scope) do
-    if Money.positive?(amount), do: [], else: potential_transactions(invoice, scope)
+    refunded = Matching.Refund.load(invoice, scope)
+
+    # An outgoing transfer never settles an invoice the seller refunds: of those only the linked ones stay.
+    payments =
+      cond do
+        Money.positive?(amount) ->
+          []
+
+        Matching.Refund.owed(refunded) ->
+          score_and_sort_transactions(invoice, refunded.transactions)
+
+        true ->
+          potential_transactions(invoice, scope)
+      end
+
+    case potential_refunds(refunded, scope) do
+      [] -> payments
+      refunds -> Enum.sort_by(payments ++ refunds, fn {_transaction, score} -> score end, :desc)
+    end
   end
 
   def get_potential_transactions_for_invoice(%SalesInvoice{effective_amount_due: %Money{} = amount} = invoice, scope) do
@@ -97,6 +116,52 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   def get_potential_transactions_for_invoice(invoice, scope), do: potential_transactions(invoice, scope)
+
+  # The pending transfers that may be the refund the invoice from `Matching.Refund.load/2` is owed.
+  defp potential_refunds(invoice, scope) do
+    case invoice |> Matching.Refund.documents() |> Enum.map(&Matching.Windowing.date_window/1) do
+      [] ->
+        []
+
+      windows ->
+        pending =
+          Finances.list_transactions!(
+            %{
+              date_from: windows |> Enum.map(&elem(&1, 0)) |> Enum.min(Date),
+              date_to: windows |> Enum.map(&elem(&1, 1)) |> Enum.max(Date),
+              reconciliation: :pending
+            },
+            query: Ash.Query.filter(Transaction, amount[:amount] > 0),
+            load: [:amount],
+            scope: scope
+          )
+
+        for {_document, transaction, score} <- Matching.Refund.pairs([invoice], pending),
+            do: {transaction, score}
+    end
+  end
+
+  defp best_first({invoice, transaction, score}), do: {-score, invoice.id, transaction.id}
+
+  @doc """
+  Whether the transfer still is a refund the inbox may propose for the invoice: the seller owes it, the
+  transfer fits it and nobody refused the pair.
+  """
+  @spec refund_candidate?(CostInvoice.t(), Transaction.t(), Scope.t()) :: boolean()
+  def refund_candidate?(%CostInvoice{id: id}, transaction, scope) do
+    pairs =
+      CostInvoice
+      |> Ash.Query.filter(id == ^id)
+      |> Matching.Refund.awaiting([transaction], scope)
+      |> Matching.Refund.pairs([transaction])
+
+    refusals =
+      Matching.Refusals.load(for({invoice, _transaction, _score} <- pairs, do: invoice), scope)
+
+    Enum.any?(pairs, fn {invoice, transaction, _score} ->
+      not Matching.Refusals.refused?(refusals, invoice, transaction)
+    end)
+  end
 
   defp potential_transactions(invoice, scope) do
     case Matching.Windowing.search_window(invoice) do
@@ -130,7 +195,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
-  @doc "Returns unresolved invoices using the same candidate window and scores as invoice-to-transaction suggestions."
+  @doc """
+  Returns unresolved invoices using the same candidate window and scores as invoice-to-transaction
+  suggestions, for an incoming transfer also the cost invoices whose refund it may be. Such an invoice
+  has the values of the document behind the refund (`Matching.Refund.shown/1`).
+  """
   @spec get_potential_invoices_for_transaction(Transaction.t(), Scope.t()) :: [
           {struct(), float()}
         ]
@@ -152,7 +221,12 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           end
 
         # Equally scored invoices keep the order of the read: the newest issue date first, then the id.
-        Enum.sort_by(suggestions, fn {_invoice, score} -> score end, :desc)
+        # Sales go before the refunds of cost invoices.
+        Enum.sort_by(
+          suggestions ++ potential_refunded_invoices(transaction, scope),
+          fn {_invoice, score} -> score end,
+          :desc
+        )
 
       [] ->
         []
@@ -206,8 +280,18 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def next_invoice_for_overpayment(%Transaction{}, _scope), do: nil
 
   # The model compares amounts without their sign, so a refund the seller owes would take an
-  # outgoing transfer of the same size for its payment.
+  # outgoing transfer of the same size for its payment. Refunds have a path of their own, where
+  # only incoming transfers are compared: `Matching.Refund.awaiting/3`.
   defp payable_cost_invoices, do: Ash.Query.filter(CostInvoice, effective_amount[:amount] <= 0)
+
+  defp potential_refunded_invoices(transaction, scope) do
+    pairs =
+      CostInvoice
+      |> Matching.Refund.awaiting([transaction], scope)
+      |> Matching.Refund.pairs([transaction])
+
+    for {document, _transaction, score} <- pairs, do: {document, score}
+  end
 
   # For the same reason an incoming transfer must not pay a sales invoice whose deductions exceed
   # its total, so that we owe the buyer.
@@ -274,7 +358,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   Pending invoices of both sides, each with one pending transaction and each transaction once,
   scoring at least `min_score`, best first, without the pairs a person refused
-  (`Matching.Refusals`). `Matching.Pairing` says how they are chosen when several fit.
+  (`Matching.Refusals`). `Matching.Pairing` says how they are chosen when several fit. A cost invoice
+  with an incoming transfer is a refund, as `Matching.Refund.shown/1` gives it, and may be paid already.
   """
   @spec recommendations([Transaction.t()], Scope.t(), float()) :: [recommendation()]
   def recommendations(pending_transactions, scope, min_score) do
@@ -304,15 +389,58 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       )
 
     invoices = cost_invoices ++ sales_invoices
-    refusals = Matching.Refusals.load(invoices, scope)
+    refunds = Matching.Refund.awaiting(CostInvoice, pending_transactions, scope)
+    refusals = Matching.Refusals.load(invoices ++ refunds, scope)
+    refused? = &Matching.Refusals.refused?(refusals, &1, &2)
 
-    recommendations_for(
-      invoices,
+    refund_pairs =
+      for {invoice, transaction, score} = pair <-
+            Matching.Refund.pairs(refunds, pending_transactions),
+          score >= min_score,
+          not refused?.(invoice, transaction),
+          do: pair
+
+    share(
+      refund_pairs,
       pending_transactions,
-      &Matching.Refusals.refused?(refusals, &1, &2),
-      min_score
+      &recommendations_for(&1, &2, refused?, min_score),
+      invoices
     )
   end
+
+  defp share([], transactions, ordinary, invoices), do: ordinary.(invoices, transactions)
+
+  # Gives a transfer that fits both an ordinary invoice and a refund to the better pair, and to the
+  # ordinary one when they are equal: a paid sale shown as unpaid leads to a reminder to a client who
+  # paid. Only an invoice that lost its transfer this way is compared again, with those nobody took.
+  defp share(refund_pairs, transactions, ordinary, invoices) do
+    refunds = refund_pairs |> Matching.Pairing.choose() |> Map.new(&{transaction_id(&1), &1})
+
+    {lost, kept} =
+      invoices
+      |> ordinary.(transactions)
+      |> Enum.split_with(fn {_invoice, %{id: id}, score} ->
+        match?({_document, _transaction, better} when better > score, refunds[id])
+      end)
+
+    taken = Enum.map(lost ++ kept, &transaction_id/1)
+
+    kept =
+      kept ++
+        ordinary.(
+          for({invoice, _, _} <- lost, do: invoice),
+          Enum.reject(transactions, &(&1.id in taken))
+        )
+
+    taken = Enum.map(kept, &transaction_id/1)
+
+    refunds =
+      refund_pairs |> Enum.reject(&(transaction_id(&1) in taken)) |> Matching.Pairing.choose()
+
+    Enum.sort_by(kept ++ refunds, &best_first/1)
+  end
+
+  defp transaction_id({_invoice, transaction, _score}), do: transaction.id
 
   @doc """
   The same as `recommendations/3` for the given invoices or documents of pro formas, with the

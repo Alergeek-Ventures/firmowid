@@ -615,6 +615,252 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert InvoiceMatching.recommendations(pending, scope, 0.0) == []
   end
 
+  describe "refunds from a seller" do
+    setup do
+      admin = admin_fixture()
+      bank_account = bank_account_fixture!(admin)
+
+      %{
+        admin: admin,
+        scope: scope_for(admin),
+        pay: &uploaded_invoice_payment!(admin, bank_account, &1),
+        refund:
+          &uploaded_invoice_payment!(
+            admin,
+            bank_account,
+            Map.merge(
+              %{
+                debtor_name: "Supplier Sp. z o.o.",
+                creditor_name: "Firmowid Sp. z o.o.",
+                amount: Money.new!("PLN", "200.00"),
+                booking_date: ~D[2026-02-12],
+                value_date: ~D[2026-02-12],
+                remittance_information_unstructured: "Zwrot"
+              },
+              &1
+            )
+          )
+      }
+    end
+
+    for {kind, paid?} <- [{"an unpaid correction", false}, {"a paid original", true}] do
+      test "are proposed on both sides for #{kind}", context do
+        %{admin: admin, scope: scope, pay: pay, refund: refund} = context
+
+        invoice =
+          if unquote(paid?),
+            do: corrected_invoice!(admin),
+            else: refund_correction!(admin, "KSEF-ELSEWHERE")
+
+        if unquote(paid?) do
+          payment =
+            pay.(%{
+              amount: Money.new!("PLN", "-1000.00"),
+              booking_date: ~D[2026-01-20],
+              value_date: ~D[2026-01-20]
+            })
+
+          Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+        end
+
+        linked = linked_transaction_ids(invoice, scope)
+        transfer = refund.(%{})
+
+        others = [
+          refund.(%{
+            amount: Money.new!("PLN", "-200.00"),
+            creditor_name: "Supplier Sp. z o.o.",
+            debtor_name: "Firmowid Sp. z o.o."
+          }),
+          refund.(%{debtor_name: "Unrelated Bakery"})
+        ]
+
+        assert pending_proposals(invoice, scope) == [transfer.id]
+
+        assert [{proposed, _score}] =
+                 InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope)
+
+        assert proposed.id == invoice.id
+        assert Money.equal?(proposed.effective_amount, Money.new!("PLN", "200.00"))
+
+        for other <- others,
+            do: assert(InvoiceMatching.get_potential_invoices_for_transaction(other, scope) == [])
+
+        assert recommended_ids(scope) == [{invoice.id, transfer.id}]
+
+        # A person skipped the invoice so that nothing is looked for.
+        skipped = Ash.Seed.update!(invoice, %{skip_invoicing: true})
+        assert pending_proposals(invoice, scope) == []
+        assert InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope) == []
+        assert recommended_ids(scope) == []
+        Ash.Seed.update!(skipped, %{skip_invoicing: false})
+
+        Core.snooze_inbox_item!(Refusals.inbox_id(invoice, transfer), nil, scope: scope)
+        assert recommended_ids(scope) == []
+
+        # Nothing links by itself, whatever the title says.
+        refund.(%{remittance_information_unstructured: "KOR 3/2026 200 PLN"})
+        matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+        assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+        assert InvoiceMatching.match_sales_invoices(matcher) == :ok
+        assert linked_transaction_ids(invoice, scope) == linked
+      end
+    end
+
+    test "are never looked for among the payments of a cost to pay", %{
+      admin: admin,
+      scope: scope,
+      refund: refund
+    } do
+      pending = uploaded_cost_invoice!(admin, %{amount: Money.new!("PLN", "-200.00")})
+      corrected = corrected_invoice!(admin)
+
+      for title <- [pending.invoice_identifier, "KOR 3/2026"] do
+        transfer =
+          refund.(%{
+            remittance_information_unstructured: title,
+            booking_date: ~D[2026-01-24],
+            value_date: ~D[2026-01-24]
+          })
+
+        assert InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope) == []
+      end
+
+      assert pending_proposals(pending, scope) == []
+      assert pending_proposals(corrected, scope) == []
+
+      assert scope
+             |> InvoiceMatching.list_pending_transactions()
+             |> InvoiceMatching.recommendations(scope, 0.0) == []
+    end
+
+    test "leave no outgoing transfer to propose for an invoice paid before its correction", %{
+      admin: admin,
+      scope: scope,
+      pay: pay,
+      refund: refund
+    } do
+      invoice = corrected_invoice!(admin)
+      payment = pay.(%{amount: Money.new!("PLN", "-1000.00")})
+      Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+
+      pay.(%{amount: Money.new!("PLN", "-800.00")})
+      assert pending_proposals(invoice, scope) == []
+
+      transfer = refund.(%{})
+      assert pending_proposals(invoice, scope) == [transfer.id]
+    end
+
+    test "are looked for on an invoice paid in another currency only when it was paid first", %{
+      admin: admin,
+      scope: scope,
+      pay: pay,
+      refund: refund
+    } do
+      invoice = corrected_invoice!(admin, "EUR")
+      payment = pay.(%{amount: Money.new!("PLN", "-4300.00"), booking_date: ~D[2026-01-20]})
+      Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+
+      transfer = refund.(%{amount: Money.new!("EUR", "200.00")})
+      assert pending_proposals(invoice, scope) == [transfer.id]
+
+      # The day after the correction.
+      Ash.Seed.update!(payment, %{booking_date: ~D[2026-02-11]})
+      assert pending_proposals(invoice, scope) == []
+      assert InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope) == []
+    end
+
+    test "leave a transfer that also fits a sale to the one its title names", %{
+      admin: admin,
+      scope: scope,
+      refund: refund
+    } do
+      correction = refund_correction!(admin, "KSEF-ELSEWHERE")
+
+      sale =
+        seed_sales_disconnect_invoice!(admin.member.organization_id, %{
+          buyer_full_name: "Supplier Sp. z o.o.",
+          issue_date: ~D[2026-02-10],
+          due_date: ~D[2026-02-24],
+          invoice_number: "SI 7/2026",
+          ksef_number: "KSEF-SALE",
+          sales_invoice_items: [
+            %{
+              index: 0,
+              name: "Usługa",
+              quantity: Decimal.new(1),
+              unit: "szt.",
+              unit_price: Decimal.new("200.00"),
+              vat_rate: "zw",
+              organization_id: admin.member.organization_id
+            }
+          ]
+        })
+
+      for {title, wanted} <- [{"KOR 3/2026", correction}, {"SI 7/2026", sale}] do
+        transfer = refund.(%{remittance_information_unstructured: title})
+        assert recommended_ids(scope) == [{wanted.id, transfer.id}]
+
+        listed =
+          for {invoice, _score} <-
+                InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope),
+              do: invoice.id
+
+        assert hd(listed) == wanted.id
+        assert Enum.sort(listed) == Enum.sort([correction.id, sale.id])
+        Ash.Seed.update!(transfer, %{skip_invoicing: true})
+      end
+    end
+
+    # Lowers the invoice from 1000 to 800.
+    defp corrected_invoice!(admin, currency \\ "PLN") do
+      invoice =
+        uploaded_cost_invoice!(admin, %{
+          invoice_type: :vat,
+          ksef_number: "KSEF-CORRECTED",
+          amount: Money.new!(currency, "-1000.00")
+        })
+
+      refund_correction!(admin, "KSEF-CORRECTED", currency)
+      invoice
+    end
+
+    defp refund_correction!(admin, original_ksef_number, currency \\ "PLN") do
+      uploaded_cost_invoice!(admin, %{
+        invoice_type: :kor,
+        invoice_identifier: "KOR 3/2026",
+        original_invoice_ksef_number: original_ksef_number,
+        amount: Money.new!(currency, "200.00"),
+        issue_date: ~D[2026-02-10],
+        due_date: nil
+      })
+    end
+
+    defp pending_proposals(invoice, scope) do
+      linked = linked_transaction_ids(invoice, scope)
+
+      invoice =
+        Invoicing.get_cost_invoice!(invoice.id,
+          load: [:effective_amount, :transactions],
+          scope: scope
+        )
+
+      for {%{id: id}, _score} <-
+            InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope),
+          id not in linked,
+          do: id
+    end
+
+    defp recommended_ids(scope) do
+      pairs =
+        scope
+        |> InvoiceMatching.list_pending_transactions()
+        |> InvoiceMatching.recommendations(scope, RecommendationThresholds.high_threshold())
+
+      for {invoice, transaction, _score} <- pairs, do: {invoice.id, transaction.id}
+    end
+  end
+
   test "an incoming transfer is never the payment of a sales invoice that owes the buyer money" do
     admin = admin_fixture()
     scope = scope_for(admin)

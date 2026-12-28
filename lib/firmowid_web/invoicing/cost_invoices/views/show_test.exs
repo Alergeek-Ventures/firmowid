@@ -5,12 +5,14 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
   import Phoenix.LiveViewTest
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
@@ -135,7 +137,99 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     assert skipped_invoice.skip_invoicing
   end
 
-  test "tells how to find a correction's refund instead of promising to match it", %{conn: conn} do
+  test "proposes the transfer that refunds a correction and links it", %{conn: conn} do
+    admin = admin_fixture()
+
+    correction =
+      cost_invoice_fixture!(admin, %{
+        invoice_type: :kor,
+        amount: Money.new!("PLN", "200.00")
+      })
+
+    # From the seller to the company.
+    transfer =
+      admin
+      |> matching_transaction_fixture!(correction)
+      |> Ash.Seed.update!(%{debtor_name: "Supplier Sp. z o.o.", creditor_name: "Our Company"})
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{correction.id}")
+
+    assert has_element?(
+             view,
+             "#invoice-payment",
+             Gettext.ngettext(
+               Firmowid.Gettext,
+               "This incoming transfer may be the refund of %{amount}. Match it and Firmowid will settle the invoice with it.",
+               "One of these incoming transfers may be the refund of %{amount}. Choose the right one and Firmowid will settle the invoice with it.",
+               1,
+               amount: Money.new!("PLN", "200.00")
+             )
+           )
+
+    assert has_element?(view, "#potential-transaction-#{transfer.id}", "Supplier Sp. z o.o.")
+
+    view |> element("#potential-transaction-#{transfer.id} button") |> render_click()
+
+    assert %{transactions: [%{id: linked_id}]} =
+             Invoicing.get_cost_invoice!(correction.id,
+               load: [:transactions],
+               scope: scope_for(admin)
+             )
+
+    assert linked_id == transfer.id
+  end
+
+  test "does not link a transfer as a refund once a sale took it", %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+
+    correction =
+      cost_invoice_fixture!(admin, %{invoice_type: :kor, amount: Money.new!("PLN", "123.00")})
+
+    transfer =
+      admin
+      |> matching_transaction_fixture!(correction)
+      |> Ash.Seed.update!(%{debtor_name: "Supplier Sp. z o.o.", creditor_name: "Our Company"})
+
+    sale =
+      seed_sales_invoice!(
+        %{
+          invoice_number: "SI/SHOW/1",
+          issue_date: ~D[2026-01-10],
+          sale_date: ~D[2026-01-10],
+          due_date: ~D[2026-01-24],
+          currency: "PLN",
+          buyer_full_name: "Supplier Sp. z o.o.",
+          sales_invoice_items: [
+            %{
+              name: "Service",
+              quantity: Decimal.new(1),
+              unit: "szt.",
+              unit_price: Decimal.new(100)
+            }
+          ]
+        },
+        scope: scope
+      )
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{correction.id}")
+    row = "#potential-transaction-#{transfer.id}"
+    assert has_element?(view, row)
+
+    Invoicing.connect_sales_invoice_transactions!(sale, [transfer.id], scope: scope)
+
+    view |> element("#{row} button") |> render_click()
+
+    assert render(view) =~
+             Gettext.gettext(Firmowid.Gettext, "This proposal is no longer current. The list has been refreshed.")
+
+    refute has_element?(view, row)
+
+    assert %{transactions: []} =
+             Invoicing.get_cost_invoice!(correction.id, load: [:transactions], scope: scope)
+  end
+
+  test "tells that the refund of a correction is looked for", %{conn: conn} do
     admin = admin_fixture(%{plan: :przedsiebiorca})
     bank_account_fixture!(admin, %{gocardless_id: "account"})
 
@@ -153,6 +247,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     cost_invoice_fixture!(admin, %{
       invoice_type: :kor,
       original_invoice_ksef_number: "KSEF-REFUNDED",
+      issue_date: LocalDate.today(),
       amount: Money.new!("PLN", "150.00")
     })
 
@@ -165,7 +260,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
              "#invoice-payment",
              Gettext.gettext(
                Firmowid.Gettext,
-               "The correction lowers the cost by %{amount}. When the refund reaches the account, ask Firmowid to find it.",
+               "The seller owes you %{amount} back. Firmowid looks for the refund among the incoming transfers.",
                amount: Money.new!("PLN", "50.00")
              )
            )

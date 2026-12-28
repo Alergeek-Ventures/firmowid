@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   alias Firmowid.Analysis
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.Refund
   alias Firmowid.Ksef
   alias Firmowid.LocalDate
   alias FirmowidWeb.Assistant.Utilities.Navigation, as: AssistantNavigation
@@ -478,19 +479,25 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         <%= cond do %>
           <% not @bank_connected? and @potential_transactions == [] -> %>
             {InvoicePage.no_bank_text()}
-          <% overpaid?(@invoice) -> %>
+          <% refund?(@invoice) and @potential_transactions != [] -> %>
+            {ngettext(
+              "This incoming transfer may be the refund of %{amount}. Match it and Firmowid will settle the invoice with it.",
+              "One of these incoming transfers may be the refund of %{amount}. Choose the right one and Firmowid will settle the invoice with it.",
+              length(@potential_transactions),
+              amount: @invoice.effective_amount
+            )}
+          <% overpaid?(@invoice) and @invoice.correction_invoices == [] -> %>
             {gettext(
               "According to this invoice, the seller owes you %{amount}.",
               amount: @invoice.effective_amount
             )}
-          <% refund?(@invoice) and @assistant? and @bank_connected? -> %>
+          <% Refund.expected?(@invoice, LocalDate.today()) -> %>
             {gettext(
-              "The correction lowers the cost by %{amount}. When the refund reaches the account, ask Firmowid to find it.",
+              "The seller owes you %{amount} back. Firmowid looks for the refund among the incoming transfers.",
               amount: @invoice.effective_amount
             )}
-          <% refund?(@invoice) -> %>
-            {gettext(
-              "The correction lowers the cost by %{amount}.",
+          <% overpaid?(@invoice) -> %>
+            {gettext("After corrections, the seller still owes you %{amount}.",
               amount: @invoice.effective_amount
             )}
           <% @potential_transactions == [] -> %>
@@ -508,7 +515,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         invoice={@invoice}
         accent="rust"
         potential_transactions={@potential_transactions}
-        name_field={:creditor_name}
+        name_field={if(refund?(@invoice), do: :debtor_name, else: :creditor_name)}
       />
       <InvoicePage.other_options
         invoice={@invoice}

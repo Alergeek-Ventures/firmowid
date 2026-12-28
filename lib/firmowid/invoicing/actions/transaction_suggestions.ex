@@ -43,6 +43,12 @@ defmodule Firmowid.Invoicing.Actions.TransactionSuggestions do
     end
   end
 
-  defp counterparty_name(%CostInvoice{}, transaction), do: transaction.creditor_name
+  # The seller sends the refund of a cost invoice.
+  defp counterparty_name(%CostInvoice{}, transaction) do
+    if Money.positive?(transaction.amount),
+      do: transaction.debtor_name,
+      else: transaction.creditor_name
+  end
+
   defp counterparty_name(_sales_invoice, transaction), do: transaction.debtor_name
 end

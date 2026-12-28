@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
   alias Firmowid.Finances.ExpectedTransaction.Fulfilment
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.OnlyOwed
@@ -844,6 +845,18 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
       refute paid?(invoice, context)
     end
 
+    # Leaving such a transfer to a person, as it may be the refund, is a separate change.
+    test "links a payment that a seller's refund fits as well to the sale", context do
+      invoice = sale!(context.tenant, "Acme", 1000)
+      correction = correction!(context.tenant, "Acme", 1000)
+      payment = transfer!(context.tenant, context.account.id, "Acme", 1000)
+
+      assert proposed_ids(correction, context) == [payment.id]
+      assert paid?(invoice, context)
+      assert transfer_ids(invoice, context) == [payment.id]
+      assert proposed_ids(correction, context) == []
+    end
+
     test "leaves a payment that other invoices of the buyer add up to", context do
       title = %{remittance_information_unstructured: "Zapłata za dwie faktury"}
 
@@ -967,6 +980,32 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
     }
 
     Ash.Seed.seed!(SalesInvoice, Map.merge(sale, attrs))
+  end
+
+  defp correction!(tenant, seller, net) do
+    Ash.Seed.seed!(CostInvoice, %{
+      invoice_identifier: "KOR/#{seller}",
+      invoice_type: :kor,
+      seller: seller,
+      seller_display_name: seller,
+      amount: gross(net),
+      issue_date: ~D[2027-03-10],
+      sale_date: ~D[2027-03-10],
+      organization_id: tenant
+    })
+  end
+
+  # What the page of the cost invoice lists.
+  defp proposed_ids(cost_invoice, %{scope: scope}) do
+    invoice =
+      Invoicing.get_cost_invoice!(cost_invoice.id,
+        load: [:effective_amount, :transactions],
+        scope: scope
+      )
+
+    for {transaction, _score} <-
+          InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope),
+        do: transaction.id
   end
 
   defp pro_forma!(tenant, buyer, net) do

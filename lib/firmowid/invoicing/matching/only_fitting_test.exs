@@ -347,6 +347,29 @@ defmodule Firmowid.Invoicing.Matching.OnlyFittingTest do
       end
     end
 
+    test "is no refund: that is only proposed, never linked", context do
+      correction = cost!(context, %{invoice_type: :kor, amount: Money.new!("PLN", "75.00")})
+      invoice = cost!(context, %{amount: Money.new!("PLN", "-75.00")})
+
+      refund =
+        charge!(context, %{
+          amount: Money.new!("PLN", "75.00"),
+          creditor_name: "Our Company",
+          debtor_name: "GLOBEX CLOUD INC."
+        })
+
+      assert [{%{id: proposed_id}, _score}] =
+               InvoiceMatching.get_potential_invoices_for_transaction(refund, context.admin)
+
+      assert proposed_id == correction.id
+      link(context)
+
+      for cost <- [correction, invoice] do
+        assert judge(cost, refund, context) == {:uncertain, :not_a_candidate}
+        assert linked(cost, context) == []
+      end
+    end
+
     test "is not looked for among payments that settled something", context do
       invoice = cost!(context, %{})
 
