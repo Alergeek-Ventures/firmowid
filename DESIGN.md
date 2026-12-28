@@ -391,9 +391,16 @@ dialogs use narrow columns (`max-w-md` to `max-w-3xl`).
 
 Spacing is in multiples of 4px.
 
-- **Page:** 32px above the content from 768px; 16px from the screen edges below
-  768px (24px on the log-in and sign-up forms). Full-width lists may run edge
+- **Page:** 32px above the content from 768px; 16px from the screen edges on
+  phones (24px on the log-in and sign-up forms). Full-width lists may run edge
   to edge on phones.
+- **Side padding on desktop** follows the content. Pages with a lot of it (wide
+  tables, two columns, a record beside its document: the transaction list and a
+  single transaction, Analiza) take 32px, the layout's default (`lg:px-8`; it
+  gives 24px from 640px to 1023px). Simpler pages (Skrzynka, Zespół, Projekty,
+  Kontrahenci) take 40px (`md:px-10`). A list and the record opened from it may
+  differ only when their content does. Czasośledź has 48px today. Invoice
+  screens keep what they have and are not an example here.
 - **Page title to content:** 24px (16px under an invoice's header band).
 - **Cards:** 24px inside; 24px between cards from 768px. A card title sits 12px
   above its text or field.
@@ -404,9 +411,8 @@ Spacing is in multiples of 4px.
   Label and value rows inside a card have 8px above and below.
 - **Forms:** 16px from one field to the next.
 
-These are still open and are decided when the next screen is designed: the side
-padding from 768px, the space above the content on phones, the space between
-sections, the space under a heading that sits above a list or section, the space
+These are still open and are decided when the next screen is designed: the space
+above the content on phones, the space between sections, the space under a heading that sits above a list or section, the space
 between cards on phones, and the space from a field's label to its field. So is
 any other value not listed here.
 
