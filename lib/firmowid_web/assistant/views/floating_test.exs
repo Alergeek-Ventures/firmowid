@@ -98,6 +98,60 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     |> Ash.Seed.update!(%{welcome_period_started_at: started_at})
   end
 
+  test "a question from a page over the monthly limit starts no conversation and returns to the field",
+       %{conn: conn} do
+    owner = admin_fixture()
+    scope = Scope.new!(owner, owner.member.organization_id)
+    limit = PlanCatalog.plan!(:free).monthly_assistant_questions
+    start_welcome_period!(scope.tenant, DateTime.shift(DateTime.utc_now(), day: -61))
+
+    earlier =
+      seed_conversation(
+        scope,
+        owner,
+        :idle,
+        for(n <- 1..limit, do: {:user, [%{"type" => "text", "text" => "Pytanie #{n}"}]})
+      )
+
+    invoice = seed_document_invoice(scope)
+    {:ok, page, _html} = conn |> log_in_user(owner) |> live(~p"/kosztowe/#{invoice.id}")
+    assistant = find_live_child(page, "floating-assistant-#{scope.tenant}")
+    question = "Znajdź przelew za tę fakturę."
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      queue_answers_manually(assistant)
+
+      render_click(assistant, "ask", %{
+        "subject_type" => "cost_invoice",
+        "subject_id" => invoice.id,
+        "question" => " #{question} "
+      })
+
+      assert [] == all_enqueued(worker: Respond)
+    end)
+
+    assert has_element?(
+             assistant,
+             "#assistant-panel:not([hidden]) #assistant-form [role='alert']",
+             Gettext.gettext(Firmowid.Gettext, Assistant.question_limit_message())
+           )
+
+    assert has_element?(assistant, "#firmowid-assistant[data-conversation-id=new]")
+    assert_push_event(assistant, "assistant-draft", %{text: ^question})
+
+    assert [%{id: id}] = Assistant.list_conversations!(scope: scope, page: false)
+    assert id == earlier.id
+    assert Assistant.count_questions_this_month(actor: owner, tenant: scope.tenant) == limit
+  end
+
+  # The view queues the answer in its own process.
+  defp queue_answers_manually(assistant) do
+    :sys.replace_state(assistant.pid, fn state ->
+      Process.put(:oban_testing, :manual)
+      state
+    end)
+  end
+
   test "the start screen suggests payment and cost questions only to roles that may see them", %{
     conn: conn
   } do
@@ -380,12 +434,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
              Jason.decode!(push)
 
     Oban.Testing.with_testing_mode(:manual, fn ->
-      # The view queues the answer in its own process.
-      :sys.replace_state(assistant.pid, fn state ->
-        Process.put(:oban_testing, :manual)
-        state
-      end)
-
+      queue_answers_manually(assistant)
       render_click(assistant, event, value)
 
       assert has_element?(assistant, "#assistant-panel:not([hidden])", question)

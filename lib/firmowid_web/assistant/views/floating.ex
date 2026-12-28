@@ -368,20 +368,32 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   end
 
   def handle_event("ask", %{"subject_type" => type, "subject_id" => id} = params, socket) do
-    %{subject_type: type, subject_id: id}
-    |> Assistant.start_subject_conversation(scope: socket.assigns.ash_scope)
-    |> ask(params, socket)
+    subject = %{subject_type: type, subject_id: id}
+
+    case question(params) do
+      nil -> start_subject_conversation(socket, subject)
+      question -> ask(question, socket, &Assistant.ask_about_subject(subject, &1, &2))
+    end
   end
 
   def handle_event("ask_analysis", params, socket) do
-    params
-    |> Map.take(~w(view from to month title))
-    |> Map.put(
-      "tag_filters",
-      Enum.map(params["filters"] || [], &AnalysisNavigation.parse_tag_filter/1)
-    )
-    |> Assistant.start_analysis_conversation(scope: socket.assigns.ash_scope)
-    |> ask(params, socket)
+    analysis =
+      params
+      |> Map.take(~w(view from to month title))
+      |> Map.put(
+        "tag_filters",
+        Enum.map(params["filters"] || [], &AnalysisNavigation.parse_tag_filter/1)
+      )
+
+    case question(params) do
+      nil ->
+        analysis
+        |> Assistant.start_analysis_conversation(scope: socket.assigns.ash_scope)
+        |> subject_conversation_started(socket)
+
+      question ->
+        ask(question, socket, &Assistant.ask_about_analysis(analysis, &1, &2))
+    end
   end
 
   # A question about no single record or view starts a conversation without a subject.
@@ -679,15 +691,35 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
     |> subject_conversation_started(socket)
   end
 
-  # A question the page asks is sent right away in the new conversation.
-  defp ask(result, params, socket) do
-    case {subject_conversation_started(result, socket), result, params} do
-      {{:noreply, socket}, {:ok, _conversation}, %{"question" => question}}
-      when is_binary(question) ->
-        send_message(String.trim(question), socket)
+  defp question(%{"question" => question}) when is_binary(question), do: String.trim(question)
+  defp question(_params), do: nil
 
-      {reply, _result, _params} ->
-        reply
+  # A question the page asks starts a conversation with it, or, when it is refused, none: the
+  # question then waits in the message field of a new conversation.
+  defp ask("", socket, _start), do: send_message("", assign(socket, :open, true))
+
+  defp ask(question, socket, start) do
+    case start.(question, socket.assigns.ash_scope) do
+      {:ok, conversation} ->
+        # Not from the conversation shown before, whose draft stays.
+        {:noreply,
+         socket
+         |> select_conversation(conversation)
+         |> assign(:open, true)
+         |> push_event("assistant-sent", %{
+           conversation_id: conversation.id,
+           source_id: conversation.id
+         })}
+
+      {:error, error} ->
+        # Selecting a conversation clears the error, so the error comes last.
+        {:noreply, socket} =
+          operation_error(error, socket |> select_conversation(nil) |> assign(:open, true))
+
+        {:noreply,
+         socket
+         |> push_event("assistant-draft", %{text: question})
+         |> push_event("assistant-focus", %{open: true})}
     end
   end
 

@@ -4,9 +4,11 @@ defmodule Firmowid.Assistant do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Assistant.Attachment
+  alias Firmowid.Assistant.Conversation
   alias Firmowid.Assistant.Message
   alias Firmowid.Assistant.Note
   alias Firmowid.Billing.Month
+  alias Firmowid.Scope
 
   require Ash.Query
 
@@ -36,7 +38,7 @@ defmodule Firmowid.Assistant do
       define :add_cost_invoice_from_attachment, action: :add_cost_invoice, args: [:attachment_id]
     end
 
-    resource Firmowid.Assistant.Conversation do
+    resource Conversation do
       define :start_conversation, action: :start
       define :start_subject_conversation, action: :for_subject
       define :start_analysis_conversation, action: :for_analysis
@@ -72,6 +74,43 @@ defmodule Firmowid.Assistant do
   def pending_calls(_conversation), do: []
 
   @doc """
+  Starts a conversation about a subject, as `start_subject_conversation` does with `params`, and
+  sends its first question. When the question is refused, for example over the plan's monthly
+  limit, no conversation is left either.
+  """
+  @spec ask_about_subject(map(), String.t(), Scope.t()) ::
+          {:ok, Conversation.t()} | {:error, term()}
+  def ask_about_subject(params, question, scope),
+    do: start_with_question(&start_subject_conversation(params, &1), question, scope)
+
+  @doc "Like `ask_about_subject/3`, about an analysis view, with the `params` of `start_analysis_conversation`."
+  @spec ask_about_analysis(map(), String.t(), Scope.t()) ::
+          {:ok, Conversation.t()} | {:error, term()}
+  def ask_about_analysis(params, question, scope),
+    do: start_with_question(&start_analysis_conversation(params, &1), question, scope)
+
+  defp start_with_question(start, question, scope) do
+    opts = [scope: scope]
+
+    Ash.transact(
+      [Conversation, Message, Attachment],
+      fn ->
+        with {:ok, conversation} <- start.(opts),
+             {:ok, conversation} <-
+               send_message(
+                 conversation,
+                 %{text: question, expected_version: conversation.version},
+                 opts
+               ) do
+          # `Ash.transact/3` wraps it in an ok tuple.
+          conversation
+        end
+      end,
+      tenant: scope.tenant
+    )
+  end
+
+  @doc """
   Whether the assistant may reopen a conversation without the user choosing it: only
   one active on the current Polish calendar day. Older ones stay available in history.
   """
@@ -81,7 +120,7 @@ defmodule Firmowid.Assistant do
   end
 
   @doc "Whether the user may attach cost invoice files to a message: only who may add cost invoices."
-  @spec can_attach_files?(Firmowid.Scope.t()) :: boolean()
+  @spec can_attach_files?(Scope.t()) :: boolean()
   def can_attach_files?(scope), do: Ash.can?({Attachment, :add_cost_invoice}, scope)
 
   defp local_date(datetime), do: datetime |> DateTime.shift_zone!("Europe/Warsaw") |> DateTime.to_date()
