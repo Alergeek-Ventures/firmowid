@@ -155,11 +155,13 @@
 .probs.solved .prob:nth-child(2),.probs.solved .prob:nth-child(2) *{transition-delay:.2s}
 .probs.solved .prob:nth-child(3),.probs.solved .prob:nth-child(3) *{transition-delay:.4s}
 .probs.solved .prob:nth-child(4),.probs.solved .prob:nth-child(4) *{transition-delay:.6s}
-.bridge{display:flex;flex-direction:column;align-items:center;margin-top:clamp(40px,5vw,64px)}
-.bridge .hand{font-size:var(--fs-32);color:var(--ink);rotate:-2deg}
-.bridge svg{width:34px;margin-top:8px;stroke:var(--r500);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset 1.2s var(--ease) .2s}
+.bridge{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;margin-top:clamp(56px,6vw,80px)}
+.bridge .hand{font-size:var(--fs-40);color:var(--ink);transform:none;rotate:-2deg}
+/* the arrow crosses into the black section and points at its kicker */
+.bridge svg{width:56px;height:140px;margin:16px 0 -72px 16px;stroke:var(--r500);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:160;stroke-dashoffset:160;transition:stroke-dashoffset 1.2s var(--ease) .2s}
 .bridge.in svg{stroke-dashoffset:0}
-.cs-after{margin-top:0!important;padding-top:calc(var(--sec) + 120px)!important;background:linear-gradient(to bottom,#fff 0,var(--ink) 180px,var(--ink) 100%)!important}
+@media (max-width:860px){.bridge{align-items:center}.bridge .hand{font-size:var(--fs-32);text-align:center}.bridge svg{width:44px;height:110px;margin:16px 0 -48px}}
+.cs-after{margin-top:0}
 @media (prefers-reduced-motion:reduce){.prob__done{transition:none}.bridge svg{stroke-dashoffset:0}}
 
 /* first win, its own section */
