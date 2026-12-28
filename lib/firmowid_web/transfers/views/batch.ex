@@ -183,15 +183,22 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp chosen(assigns), do: assigns.entries |> payable() |> Enum.filter(&(&1.transfer.id in assigns.selected))
 
-  # Nil while there is nothing to pay or no account to pay from.
+  # Nil while there is nothing to pay, no account to pay from, or more than its bank takes in a file.
   defp file(%Socket{assigns: assigns}), do: file(assigns)
 
   defp file(assigns) do
+    file = encoded(assigns)
+    if file && !exceeded_limit(file, assigns), do: file
+  end
+
+  defp encoded(assigns) do
     chosen = chosen(assigns)
 
     if chosen != [] and assigns.account != nil,
       do: Batch.file(chosen, assigns.account, assigns.current_org, assigns.date)
   end
+
+  defp exceeded_limit(file, assigns), do: ElixirFile.exceeded_limit(file, assigns.account.iban)
 
   # What is chosen counts in the total, so it is never hidden: a lost connection or a changed due
   # date would otherwise leave it in the total but not on the list.
@@ -233,7 +240,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     payable = payable(listed)
     chosen = chosen(assigns)
 
-    file = file(assigns)
+    encoded = encoded(assigns)
+    limit = encoded && exceeded_limit(encoded, assigns)
 
     assigns =
       assign(assigns,
@@ -247,8 +255,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         chosen: chosen,
         older_count: length(assigns.entries) - length(listed),
         total: chosen |> Enum.map(& &1.transfer) |> BatchTransfer.total(),
-        downloadable?: file != nil,
-        too_large?: file != nil and ElixirFile.too_large?(file, assigns.account.iban)
+        downloadable?: encoded != nil and limit == nil,
+        limit_message: limit && limit_message(limit, length(chosen), assigns.account)
       )
 
     ~H"""
@@ -432,10 +440,6 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               required
             />
             <p id="transfers-bank-note" class="role-body text-grey-700">{bank_note(@account)}</p>
-            <p :if={@too_large?} id="transfers-too-large" class="flex gap-2 text-sm text-brick-700">
-              <.figma_icon name="alert_triangle" class="mt-0.5 size-4 shrink-0" />
-              {gettext("mBank takes up to 50 transfers and 10 kB in one file. Select fewer.")}
-            </p>
           <% end %>
 
           <p
@@ -448,16 +452,30 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             )}
           </p>
 
-          <.button
-            id="transfers-download"
-            type="submit"
-            variant="special"
-            disabled={not @downloadable?}
-            class="w-full"
-          >
-            <.figma_icon name="download" class="size-5" />
-            {gettext("Download the file")}
-          </.button>
+          <div class="flex flex-col">
+            <%!-- The live region is always there, so that the reason is announced when it appears. --%>
+            <div role="status">
+              <p
+                :if={@limit_message}
+                id="transfers-too-large"
+                class="mb-4 flex gap-2 text-sm text-brick-700"
+              >
+                <.figma_icon name="alert_triangle" class="mt-0.5 size-4 shrink-0" />
+                {@limit_message}
+              </p>
+            </div>
+            <.button
+              id="transfers-download"
+              type="submit"
+              variant="special"
+              disabled={not @downloadable?}
+              aria-describedby={@limit_message && "transfers-too-large"}
+              class="w-full"
+            >
+              <.figma_icon name="download" class="size-5" />
+              {gettext("Download the file")}
+            </.button>
+          </div>
           <p :if={@accounts != []} id="transfers-closing-note" class="text-sm role-secondary">
             {if @live_action == :payouts,
               do:
@@ -705,6 +723,25 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     bank = BankBadges.bank_for_account(account.iban)
 
     "#{account.name || (bank && bank.name) || account.institution_name} ···· #{String.slice(digits, -4, 4)}"
+  end
+
+  # Why the chosen transfers do not fit in one file of the bank.
+  defp limit_message({:transfers, limit}, count, account) do
+    ngettext(
+      "%{count} transfer is selected, and %{bank} takes up to %{limit} in one file. Clear at least %{excess}.",
+      "%{count} transfers are selected, and %{bank} takes up to %{limit} in one file. Clear at least %{excess}.",
+      count,
+      bank: ElixirFile.documented_system(account.iban),
+      limit: limit,
+      excess: count - limit
+    )
+  end
+
+  defp limit_message(:size, _count, account) do
+    gettext(
+      "The file is too large, because %{bank} takes up to 10 kB. Clear some of the transfers.",
+      bank: ElixirFile.documented_system(account.iban)
+    )
   end
 
   # Only a bank whose instructions describe this format is named as accepting it.

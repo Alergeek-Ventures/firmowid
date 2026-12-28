@@ -190,6 +190,30 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert has_element?(view, "#transfer-choice-#{recent.id}[checked]")
   end
 
+  test "blocks a file with more transfers than the bank takes", %{conn: conn, scope: scope} do
+    # The paying account of the setup is at mBank, which takes up to 50 transfers in a file.
+    invoices = for _ <- 1..51, do: invoice!(scope, [])
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+
+    choose(view, invoices)
+
+    assert has_element?(
+             view,
+             "#transfers-download[disabled][aria-describedby=transfers-too-large]"
+           )
+
+    assert has_element?(view, "[role=status] #transfers-too-large")
+    view |> form("#transfers-form") |> render_submit()
+    refute_push_event(view, "download-transfers", %{}, 0)
+
+    choose(view, tl(invoices))
+    refute has_element?(view, "#transfers-too-large")
+    refute has_element?(view, "#transfers-download[disabled]")
+    view |> form("#transfers-form") |> render_submit()
+    assert_push_event(view, "download-transfers", %{content: file})
+    assert length(String.split(file, "\r\n", trim: true)) == 50
+  end
+
   test "pays only complete payouts of employees with an account", %{conn: conn, scope: scope} do
     month = ~D[2026-01-01]
     paid = employee!(scope, "Jan Kowalski", "PL93102000030000777788889999", month)
