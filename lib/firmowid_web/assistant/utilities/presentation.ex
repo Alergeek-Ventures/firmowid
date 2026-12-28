@@ -618,6 +618,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     |> Phoenix.HTML.raw()
   end
 
+  # Writes that delete or forget something, so their plan is confirmed with the destructive button.
+  # Archiving, unlinking and the like can be undone and are not listed.
+  @deletions ~w(delete_cost_invoice delete_sales_invoice_draft delete_expected_transaction
+                delete_expected_invoice delete_organization_invite delete_counterparty_third_party
+                forget_notes forget_counterparty_categories)
+
   @doc "Builds the decision preview from tool arguments and records read with the user's scope."
   @spec plan(map(), Scope.t()) :: map()
   def plan(conversation, scope) do
@@ -661,6 +667,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       available?: readable? and not Enum.any?(previews, & &1.refusal),
       readable?: readable?,
       lists_changes?: Enum.any?(calls, fn {call, _references, _changes} -> Changes.lists_changes?(call.name) end),
+      deletes?: Enum.any?(calls, fn {call, _references, _changes} -> call.name in @deletions end),
       calls: previews
     }
   end
