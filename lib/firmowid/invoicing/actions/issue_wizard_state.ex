@@ -1,7 +1,10 @@
 defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   @moduledoc "Adapts ephemeral browser wizard fields to shared invoice preview and issuance actions."
   use Ash.Resource.Actions.Implementation
+  use Gettext, backend: Firmowid.Gettext
 
+  alias Ash.Error.Changes.InvalidAttribute
+  alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
@@ -89,7 +92,8 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
     Ash.transact(
       [SalesInvoice, ProFormaInvoice, ExpectedInvoice, RecurringInvoice],
       fn ->
-        with {:ok, invoice} <- issue(state, arguments, opts),
+        with :ok <- ensure_transfer_pending(state.transaction_id, opts),
+             {:ok, invoice} <- issue(state, arguments, opts),
              {:ok, _invoice} <- connect_transfer(invoice, state.transaction_id, opts),
              {:ok, _source} <- link_source(state, invoice, opts),
              {:ok, _cycle} <- start_cycle(state, invoice, arguments, opts) do
@@ -153,6 +157,30 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
   defp pattern_item(item, %{repeat_moves_month: true}, today), do: %{item | name: MonthInName.mark(item.name, today)}
 
   defp pattern_item(item, _state, _today), do: item
+
+  # Hours may pass between choosing the transfer and issuing the invoice, and the link itself accepts
+  # a transfer that already pays another invoice. One matched between this check and the link is not
+  # caught, as in the inbox: a lock held while the invoice is numbered could deadlock with others.
+  defp ensure_transfer_pending(nil, _opts), do: :ok
+
+  defp ensure_transfer_pending(transaction_id, opts) do
+    case Finances.list_transactions!(%{ids: [transaction_id], reconciliation: :pending}, opts) do
+      [_pending] ->
+        :ok
+
+      [] ->
+        error =
+          InvalidAttribute.exception(
+            field: :transaction_id,
+            message:
+              gettext_noop(
+                "The transfer that paid the pro forma has been matched or skipped in the meantime, so the invoice was not issued. Create the invoice from the pro forma again."
+              )
+          )
+
+        {:error, Ash.Error.Invalid.exception(errors: [error])}
+    end
+  end
 
   defp connect_transfer(invoice, nil, _opts), do: {:ok, invoice}
 

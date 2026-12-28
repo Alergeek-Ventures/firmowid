@@ -23081,6 +23081,11 @@ msgstr ""
 msgid "The transfer amount differs from the expected salary by more than 20% (at least 1000 PLN)."
 msgstr ""
 
+#: lib/firmowid/invoicing/actions/issue_wizard_state.ex
+#, elixir-autogen, elixir-format
+msgid "The transfer that paid the pro forma has been matched or skipped in the meantime, so the invoice was not issued. Create the invoice from the pro forma again."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/tax_section.ex
 #, elixir-autogen, elixir-format
 msgid "The transfers indicate different settings than the saved ones –"

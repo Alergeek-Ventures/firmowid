@@ -176,6 +176,55 @@ defmodule FirmowidWeb.Invoicing.ProFormas.ProFormasTest do
     assert has_element?(list, "#status-#{pro_forma.id}")
   end
 
+  test "a transfer matched while the wizard was open does not pay the pro forma's invoice as well",
+       %{conn: conn} do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    {:ok, pro_forma} = issue(admin, "PF/1/2026")
+    today = LocalDate.today()
+
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture!(admin).id,
+        organization_id: scope.tenant,
+        amount: Money.new!(:PLN, "1230.00"),
+        booking_date: today,
+        value_date: today,
+        debtor_name: "Jan Kowalski",
+        remittance_information_unstructured: "PF/1/2026"
+      })
+
+    {:ok, page, _html} = conn |> log_in_user(admin) |> live(~p"/pro-forma/#{pro_forma.id}")
+    page |> element("#potential-transaction-#{transaction.id} button") |> render_click()
+    {wizard_path, _flash} = assert_redirect(page)
+
+    other =
+      InvoicingFixtures.seed_sales_invoice!(
+        %{
+          invoice_number: "FV/7/2026",
+          issue_date: today,
+          sale_date: today,
+          due_date: today,
+          currency: "PLN",
+          buyer_full_name: "Jan Kowalski"
+        },
+        scope: scope
+      )
+
+    Invoicing.connect_sales_invoice_transactions!(other, [transaction.id], scope: scope)
+    InvoicingFixtures.connect_ksef!(scope.tenant)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:error, %Ash.Error.Invalid{errors: [%{field: :transaction_id, message: message}]}} =
+               WizardState.issue(wizard_id(wizard_path), %{invoice_number: "FV/1/2026"}, scope: scope)
+
+      assert message =~ "has been matched or skipped in the meantime"
+    end)
+
+    assert [%{id: only_id}] = Invoicing.list_sales_invoices!(scope: scope)
+    assert only_id == other.id
+  end
+
   test "a number is used once in a company, and the next one follows it", %{conn: _conn} do
     admin = admin_fixture()
     other_admin = admin_fixture()
@@ -234,11 +283,15 @@ defmodule FirmowidWeb.Invoicing.ProFormas.ProFormasTest do
   end
 
   defp issue_wizard!(wizard_path, number, scope) do
+    assert %SalesInvoice{invoice_number: ^number} =
+             WizardState.issue!(wizard_id(wizard_path), %{invoice_number: number}, scope: scope)
+  end
+
+  defp wizard_id(wizard_path) do
     %{"szkic_kreatora" => wizard_id, "krok" => "4"} =
       wizard_path |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 
-    assert %SalesInvoice{invoice_number: ^number} =
-             WizardState.issue!(wizard_id, %{invoice_number: number}, scope: scope)
+    wizard_id
   end
 
   defp scope_for(user), do: %Scope{actor: user, tenant: user.member.organization_id}
