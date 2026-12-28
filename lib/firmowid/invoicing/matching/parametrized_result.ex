@@ -143,8 +143,9 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   end
 
   # The amount as a number of its own, not digits of a longer number, a date, an invoice number or
-  # a percentage. Its cents may be missing, but others make it another amount. A space may separate
-  # its thousands or two numbers, so "234 567" also holds 567 and 234.
+  # a percentage. Its cents may be missing or lack their last zero ("1234,5"), but others make it
+  # another amount. A space may separate its thousands or two numbers, so "234 567" also holds 567
+  # and 234.
   defp written_amount(amount) do
     [whole, cents] =
       amount
@@ -155,8 +156,9 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
       |> String.split(".")
 
     whole = String.replace(whole, ~r/(?<=\d)(?=(?:\d{3})+$)/, fn _ -> "[\\s.,]?" end)
+    cents = if String.ends_with?(cents, "0"), do: "#{cents}|#{String.first(cents)}", else: cents
 
-    ~r/(?<![\d\/])(?<!\d[.,-])#{whole}(?:[.,]#{cents})?(?![.,\/-]?\d)(?!\s?%)/u
+    ~r/(?<![\d\/])(?<!\d[.,-])#{whole}(?:[.,](?:#{cents}))?(?![.,\/-]?\d)(?!\s?%)/u
   end
 
   @spec calculate_difference_in_days(Date.t(), Date.t()) :: integer()
