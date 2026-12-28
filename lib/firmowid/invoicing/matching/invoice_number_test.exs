@@ -103,6 +103,31 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumberTest do
     refute InvoiceNumber.another_named?("#{@ksef_number} FV 12/2026", "FV 12/2026", nil)
   end
 
+  test "reads KSeF numbers without hyphens or with one more, and takes no bank account for one" do
+    # No "F" before a digit, which would read as the number after a word for an invoice.
+    ksef_number = "1234567890-20260101-0A7B3C9D1E2B-4A"
+    without_hyphens = String.replace(ksef_number, "-", "")
+
+    for written <- [
+          without_hyphens,
+          String.downcase(without_hyphens),
+          "1234567890-20260101-0A7B3C-9D1E2B-4A"
+        ] do
+      title = "Zapłata #{written}"
+
+      assert {title, InvoiceNumber.another_named?(title, "FV 12/2026", @ksef_number)} ==
+               {title, true}
+
+      assert {title, InvoiceNumber.another_named?(title, "FV 12/2026", ksef_number)} ==
+               {title, false}
+    end
+
+    for account <- ["PL61109010140000071219812874", "PL61 1090 1014 0000 0712 1981 2874"] do
+      assert {account, InvoiceNumber.another_named?(account, "FV 12/2026", @ksef_number)} ==
+               {account, false}
+    end
+  end
+
   test "the title proposed to a buyer names only its invoice, also cut to what a bank takes" do
     other_ksef_number = "1234567890-20260101-0A7B3C9D1E2A-4A"
 
