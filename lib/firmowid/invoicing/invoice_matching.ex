@@ -372,11 +372,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def score_and_sort_transactions(invoice, transactions) do
     invoice
     |> scored_transactions(transactions)
-    |> Enum.sort_by(fn {_, prediction_score} -> prediction_score end, :desc)
+    |> Enum.sort_by(fn {transaction, prediction_score} -> {-prediction_score, transaction.id} end)
   end
 
-  # The first of equally scored candidates wins, exactly like the stable sort
-  # above, so the mass passes need no sort of their own.
+  # The first of equally scored candidates wins. The mass passes give them in the order of their
+  # ids, the order of the sort above, so they need no sort of their own.
   defp certain_transaction(invoice, source, left_for_person?) do
     invoice
     |> scored_transactions(source)
