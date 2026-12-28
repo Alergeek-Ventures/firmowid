@@ -433,11 +433,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       data-state="matched"
       title={gettext("Matched payment")}
     >
-      <:action>
-        <div class="flex gap-2">
-          <.disconnect_button :if={length(@invoice.transactions) > 1} />
-          <.transfer_details invoice={@invoice} />
-        </div>
+      <:action :if={length(@invoice.transactions) > 1}>
+        <.disconnect_button />
       </:action>
       <InvoicePage.panel_text>
         {gettext("This invoice is settled. Below is the transfer that paid it.")}
