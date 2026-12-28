@@ -64,6 +64,7 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert has_element?(view, "#transfers-pay-in-bank [data-reason=split_payment]")
     refute has_element?(view, "#transfers-payable")
     refute has_element?(view, "#transfers-panel")
+    assert has_element?(view, "#transfers-to-complete-explanation")
     refute html =~ paid_by_card.invoice_identifier
   end
 
