@@ -40,8 +40,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
   Everything happens in one database transaction, on the only connection there is, and it is always
   rolled back. No application process runs: Oban only stores jobs, in that same transaction, Ash
   sends no notifications, and every HTTP request made with Req is refused. Exchange rates come
-  from the copy, a day without them taking those of the nearest day. The matching of an invoice
-  dated in the future uses the rate of its day, where production had only the rate of the day before.
+  from the copy, a day without them taking those of the nearest day. The clock of matching is the end
+  of the replayed hour, so an invoice dated after it gets the rate of the day before, as in production.
   KSeF's answer about a collective identifier is known from the start when the copy has it; otherwise
   the identifier stays unresolved, as when KSeF cannot be reached.
 
