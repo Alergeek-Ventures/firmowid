@@ -25,6 +25,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
 
   @timeout 10_000
   @transfer_inserted ["INSERT INTO \"transactions\""]
+  @invoice_inserted ["INSERT INTO \"cost_invoices\""]
 
   setup do
     data =
@@ -36,7 +37,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
 
         Map.merge(data, %{
           matcher: InvoiceMatching.matcher_scope(tenant),
-          invoice: invoice!(tenant),
+          invoice: invoice!(tenant, Money.new!("PLN", "-900.00")),
           transfers: for(amount <- ["-600.00", "-300.00"], do: transfer!(data, amount))
         })
       end)
@@ -47,15 +48,38 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
 
   test "links the group when nothing it was found by changed", data do
     other = %{creditor_name: "Drukarnia", remittance_information_unstructured: "Druk"}
-    person = paused(@transfer_inserted, fn -> under_lock(data, "-50.00", other) end)
+
+    person =
+      paused(@transfer_inserted, fn ->
+        under_lock(data, fn -> transfer!(data, "-50.00", other) end)
+      end)
 
     assert links_after(person, data) == data.transfers |> Enum.map(& &1.id) |> Enum.sort()
   end
 
   test "leaves the group when another transfer for the invoice appears", data do
-    person = paused(@transfer_inserted, fn -> under_lock(data, "-100.00", %{}) end)
+    person =
+      paused(@transfer_inserted, fn -> under_lock(data, fn -> transfer!(data, "-100.00") end) end)
 
     assert links_after(person, data) == []
+  end
+
+  # The first is as surely paid by one transfer of the group. The other has no exchange rate, so nobody
+  # knows whether one pays it.
+  for {kind, currency, amount} <- [
+        {"a rival", "PLN", "-300.00"},
+        {"one that cannot be judged", "KZT", "-100.00"}
+      ] do
+    test "leaves the group when another invoice appears, #{kind}", data do
+      money = Money.new!(unquote(currency), unquote(amount))
+
+      person =
+        paused(@invoice_inserted, fn ->
+          under_lock(data, fn -> invoice!(data.tenant, money) end)
+        end)
+
+      with_log(fn -> assert links_after(person, data) == [] end)
+    end
   end
 
   test "leaves the group when a part of its transfer is given back", data do
@@ -88,11 +112,11 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
   end
 
   # Holds the group's locks, so the pass has found the group by the time it waits for them.
-  defp under_lock(%{invoice: invoice, transfers: transfers, matcher: matcher} = data, amount, attrs) do
+  defp under_lock(%{invoice: invoice, transfers: transfers, matcher: matcher}, change) do
     Repo.transaction(fn ->
       ids = Enum.map(transfers, & &1.id)
       :ok = Invoicing.lock_for_linking(ids, [{:cost, invoice.id}], matcher)
-      transfer!(data, amount, attrs)
+      change.()
     end)
   end
 
@@ -110,7 +134,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
     end)
   end
 
-  defp invoice!(tenant) do
+  defp invoice!(tenant, amount) do
     Ash.Seed.seed!(CostInvoice, %{
       seller: "Acme Mobile Sp. z o.o.",
       seller_display_name: "Acme Mobile",
@@ -118,7 +142,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
       sale_date: ~D[2027-02-05],
       issue_date: ~D[2027-02-05],
       due_date: ~D[2027-02-05],
-      amount: Money.new!("PLN", "-900.00"),
+      amount: amount,
       organization_id: tenant
     })
   end

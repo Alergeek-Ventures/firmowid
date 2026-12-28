@@ -174,6 +174,38 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
       another_number_beside?(title, number || "", amounts)
   end
 
+  @doc """
+  The title without the invoice's number, so that `another_beside?/4` can be asked about a payment for
+  several invoices. A number written in a way that is not read as this one's stays.
+  """
+  @spec without_number(String.t() | nil, String.t() | nil, String.t() | nil) :: String.t()
+  def without_number(title, number, ksef_number) do
+    number = tokens(number || "")
+    prefix = series_before(number)
+    own_ksef_number = letters_and_digits(ksef_number || "")
+
+    @ksef_number
+    |> Regex.replace(
+      title || "",
+      &if(letters_and_digits(&1) == own_ksef_number, do: " ", else: &1)
+    )
+    |> tokens()
+    |> without_own([], Enum.drop_while(number, &(not &1.digits?)), prefix)
+    |> without_series(Enum.reverse(prefix))
+    |> Enum.map_join(&if(&1.key == @own, do: &1.gap, else: &1.gap <> &1.text))
+  end
+
+  # Leaves out the series before each own number, or it would pass for one that ends the number before.
+  defp without_series([], _series), do: []
+
+  defp without_series([token | next] = rest, series) do
+    {words, others} = Enum.split(rest, length(series))
+
+    if series != [] and Enum.map(words, & &1.key) == series and match?([%{key: @own} | _], others),
+      do: without_series(others, series),
+      else: [token | without_series(next, series)]
+  end
+
   defp another_ksef_number?(title, ksef_number) do
     own = letters_and_digits(ksef_number || "")
 
