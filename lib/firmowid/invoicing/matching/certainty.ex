@@ -59,7 +59,9 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
     InvoiceNumber.another_named?(
       transaction.remittance_information_unstructured,
       ParametrizedResult.invoice_identifier(invoice),
-      invoice.ksef_number
+      invoice.ksef_number,
+      transferred: transaction.amount,
+      due: ParametrizedResult.invoice_amount(invoice)
     )
   end
 

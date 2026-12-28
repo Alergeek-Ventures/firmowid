@@ -84,6 +84,91 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumberTest do
     end
   end
 
+  test "a number in the title is an amount only when it equals one and its place tells so" do
+    pln = &Money.new!("PLN", &1)
+    eur = &Money.new!("EUR", &1)
+
+    for {title, transferred, due, another?} <- [
+          # Before a currency, equal to the amount of the transfer or of this invoice.
+          {"Payment for invoice, 100 PLN", pln.("-100.00"), pln.("-100.00"), false},
+          {"Faktura 100 PLN", pln.("100.00"), pln.("100.00"), false},
+          {"Faktura 100 PLN", pln.("100.00"), nil, false},
+          {"Faktura 100,00 zł", pln.("100.00"), pln.("100.00"), false},
+          {"Faktura 100,- zł", pln.("100.00"), pln.("100.00"), false},
+          {"Faktura 100,5 PLN", pln.("100.50"), pln.("100.50"), false},
+          {"Faktura 100 PLN 15 dni", pln.("100.00"), pln.("100.00"), false},
+          {"Faktura 100 EUR", pln.("430.00"), eur.("100.00"), false},
+          {"Faktura 100 €", pln.("430.00"), eur.("100.00"), false},
+          {"Faktura 1 234,56 EUR", eur.("1234.56"), eur.("1234.56"), false},
+          {"Faktura 1.234,56 PLN", pln.("1234.56"), pln.("1234.56"), false},
+          {"Faktura 1,234.56 PLN", pln.("1234.56"), pln.("1234.56"), false},
+          # Before a currency, but equal to neither, or to one in another currency.
+          {"Faktura 100 PLN", pln.("430.00"), eur.("100.00"), true},
+          {"Faktura 100 zł", pln.("430.00"), eur.("100.00"), true},
+          {"faktura 1500 zł", pln.("1845.00"), pln.("1845.00"), true},
+          {"FV 100 PLN 123,00", pln.("123.00"), pln.("123.00"), true},
+          {"Faktura 1500 zł", nil, nil, true},
+          # Equal to the amount, but after a word for an invoice.
+          {"FV 100", pln.("100.00"), pln.("100.00"), true},
+          {"Faktura nr 100", pln.("100.00"), pln.("100.00"), true},
+          {"FV 100-A", pln.("100.00"), pln.("100.00"), true},
+          {"FV 100A", pln.("100.00"), pln.("100.00"), true},
+          {"FV 100.A", pln.("100.00"), pln.("100.00"), true},
+          {"FV 100/A", pln.("100.00"), pln.("100.00"), true},
+          {"FV 100/2026", pln.("100.00"), pln.("100.00"), true},
+          {"FV-100 PLN", pln.("100.00"), pln.("100.00"), true},
+          # The number of another invoice beside an amount.
+          {"FV 13/2026 100 PLN", pln.("100.00"), pln.("100.00"), true},
+          {"Faktura 100 PLN, FV 13/2026", pln.("100.00"), pln.("100.00"), true},
+          {"FV 13 100 PLN", pln.("100.00"), pln.("100.00"), true}
+        ] do
+      assert {title,
+              InvoiceNumber.another_named?(title, "FV 12/2026", nil,
+                transferred: transferred,
+                due: due
+              )} ==
+               {title, another?}
+    end
+
+    # Without a word for an invoice the amount of the transfer needs no currency, unless the
+    # seller's own series stands before it.
+    for {title, number, another?} <- [
+          {"Zapłata 100", "FV 12/2026", false},
+          {"Zapłata 100.00", "99.00", false},
+          {"Zapłata 101.00", "99.00", true},
+          {"KZ 100", "KZ/99", true}
+        ] do
+      assert {title,
+              InvoiceNumber.another_named?(title, number, nil,
+                transferred: pln.("100.00"),
+                due: nil
+              )} ==
+               {title, another?}
+    end
+
+    # Not an amount either. For "FV 12/2026" it would be the year of the invoice's own number.
+    assert InvoiceNumber.another_named?("FV 2026 EUR", "FV 12/2025", nil,
+             transferred: eur.("2500.00"),
+             due: nil
+           )
+
+    # A group of another invoice's number, whatever joins the groups, is no amount.
+    for title <- ["FV 12_2026 PLN", "FV\\2026 PLN"] do
+      assert {title,
+              InvoiceNumber.another_named?(title, "FV 12/2025", nil,
+                transferred: pln.("2026.00"),
+                due: pln.("2026.00")
+              )} == {title, true}
+    end
+
+    assert InvoiceNumber.named?("FV 100", "FV 100", nil)
+
+    refute InvoiceNumber.another_named?("FV 100", "FV 100", nil,
+             transferred: pln.("100.00"),
+             due: nil
+           )
+  end
+
   test "reads KSeF numbers, also broken by a bank, and does not take their parts for numbers" do
     assert InvoiceNumber.named?(
              "1234567890-20260101-0A7B3C 9D1E2F-4A",
