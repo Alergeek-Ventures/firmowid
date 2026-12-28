@@ -26,8 +26,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.RegularInvoices do
     record_id = "#{last.id}:#{suggestion.issue_day}"
 
     %{
-      # The client's, so the answer that it is not a regular invoice holds for the next months too.
-      id: "regular-invoice-#{last.counterparty_id || last.id}",
+      id: "regular-invoice-#{client_key(suggestion.nip)}",
       section: Item.section_by_due(next, today),
       category: :sales,
       side: :sales,
@@ -70,4 +69,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.RegularInvoices do
       ]
     }
   end
+
+  # The client's, so the answer that it is not a regular invoice holds for the next months too. Every
+  # member may read the ids of items put aside, so the NIP itself is not in it.
+  defp client_key(nip), do: :sha256 |> :crypto.hash(nip) |> Base.encode16(case: :lower) |> binary_part(0, 16)
 end

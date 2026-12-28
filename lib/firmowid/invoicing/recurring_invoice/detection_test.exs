@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice.DetectionTest do
   alias Firmowid.Core
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.RecurringInvoice.Detection
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias FirmowidWeb.Inbox.Utilities.Decisions
@@ -60,6 +61,13 @@ defmodule Firmowid.Invoicing.RecurringInvoice.DetectionTest do
     refute regular?.("5213017228", external_id: "ORDER-1")
     refute regular?.("1132853869", ksef_number: "KSEF-1")
 
+    for month <- 9..11,
+        do:
+          invoice!(scope, Date.new!(2026, month, 15),
+            buyer_id: "9512417713",
+            unit_price: Decimal.new(0)
+          )
+
     invoice!(scope, ~D[2026-11-20], buyer_id: "5261040828")
     assert [] = Detection.suggestions(scope, ~D[2026-12-01])
   end
@@ -98,6 +106,69 @@ defmodule Firmowid.Invoicing.RecurringInvoice.DetectionTest do
     assert [] = RegularInvoices.items(scope, organization, today)
   end
 
+  test "an accountant is not proposed a client who pays through Stripe", %{scope: scope} do
+    user = user_fixture(%{role: :accountant, organization_id: scope.tenant})
+    accountant = Scope.new!(user, scope.tenant)
+
+    invoices = for month <- 9..11, do: invoice!(scope, Date.new!(2026, month, 15))
+    assert [_regular] = Detection.suggestions(accountant, ~D[2026-12-01])
+
+    Ash.Seed.seed!(StripePayment, %{
+      id: hd(invoices).id,
+      organization_id: scope.tenant,
+      payment_intent_id: "pi_1",
+      paid_at: ~U[2026-09-15 10:00:00Z],
+      amount: Decimal.new("123.00"),
+      currency: "PLN",
+      status: :invoiced
+    })
+
+    assert [] = Detection.suggestions(accountant, ~D[2026-12-01])
+  end
+
+  test "the cycle keeps the settlement of a corrected invoice, and no cancelled one repeats", %{
+    scope: scope
+  } do
+    charge = %{
+      organization_id: scope.tenant,
+      index: 0,
+      kind: :charge,
+      amount: Decimal.new("10.00"),
+      reason: "Przesyłka"
+    }
+
+    invoice = invoice!(scope, ~D[2026-11-15], settlement_entries: [charge])
+
+    correct! = fn price, quantity ->
+      invoice!(scope, ~D[2026-11-20],
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        unit_price: Decimal.new(price),
+        quantity: quantity
+      )
+    end
+
+    correct!.("200.00", 1)
+    cycle = Invoicing.repeat_invoice!(invoice.id, %{issue_day: 15}, scope: scope)
+
+    current =
+      Invoicing.get_sales_invoice!(invoice.id, scope: scope, load: [:effective_amount_due])
+
+    assert Money.equal?(cycle.amount, Money.new(:PLN, "256.00"))
+    assert Money.equal?(cycle.amount, current.effective_amount_due)
+
+    cancelled = invoice!(scope, ~D[2026-11-16])
+
+    invoice!(scope, ~D[2026-11-21],
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: cancelled.id,
+      quantity: 0
+    )
+
+    assert {:error, %Invalid{}} =
+             Invoicing.repeat_invoice(cancelled.id, %{issue_day: 15}, scope: scope)
+  end
+
   test "another company's invoice cannot begin a cycle", %{scope: scope} do
     invoice = invoice!(scope, ~D[2026-11-15])
     other = admin_fixture(%{plan: :mini})
@@ -110,6 +181,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice.DetectionTest do
   defp invoice!(scope, date, attributes \\ []) do
     {price, attributes} = Keyword.pop(attributes, :unit_price, Decimal.new("100.00"))
     {name, attributes} = Keyword.pop(attributes, :name, "Hosting")
+    {quantity, attributes} = Keyword.pop(attributes, :quantity, 1)
 
     seed_sales_invoice!(
       Map.merge(
@@ -128,7 +200,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice.DetectionTest do
           currency: "PLN",
           skip_invoicing: true,
           sales_invoice_items: [
-            %{name: name, quantity: 1, unit: "szt.", unit_price: price, vat_rate: "23"}
+            %{name: name, quantity: quantity, unit: "szt.", unit_price: price, vat_rate: "23"}
           ]
         },
         Map.new(attributes)
