@@ -92,7 +92,6 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o status w aplikacji: odtwórz kolejność ze sekcji „Statusy i co znaczą”.
 - Pytanie o status w skrypcie: czytaj `list_sales_invoice_records` i policz stan z `is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`, `skip_invoicing`, `reconciliation_status`, `ksef_submission_status` oraz `effective_due_date`.
 - Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo przy połączeniu z transakcją lub oczekiwaną płatnością.
 - Wartość `skipped` występuje tylko przy włączonym `skip_invoicing` bez połączenia i bez takiej korekty.
@@ -142,7 +141,7 @@ sources:
 - Pytanie o VAT: krajowy nabywca ma wybór „23”, „8”, „5” i „zw” z domyślną stawką „23”, a cena pozycji przy „zw” jest ceną brutto.
 - Pytanie o zwolnienie VAT: podstawa to art. 113, art. 43, art. 82 ust. 3 albo dyrektywa 2006/112/WE, a „inna podstawa” wymaga własnego tekstu do 256 znaków.
 - Pytanie o walutę: pozycja trzyma przeliczenie w `currency_rate` (puste w PLN), a faktura nazywa źródło i tabelę NBP w `currency_rate_source`, `nbp_table` i `nbp_table_date`.
-- Pytanie o dopasowanie wpłaty: `suggest_sales_invoice_transactions` zwraca już połączone transakcje oraz ranking kandydatów.
+- Pytanie o dopasowanie wpłaty: `suggest_sales_invoice_transactions` zwraca połączone transakcje i kandydatów z okna. Dalej: plik szukanie-platnosci.
 - Odsetki za opóźnienie albo wezwanie do zapłaty: znajdź faktury przez `overdue_on` (bez `query`, bo odmieniona nazwa klienta nic nie znajdzie), kwoty weź z `calculate_late_payment_interest` i napisz: „zgodnie z prawem możesz zażądać odsetek”. Przed pismem sprawdź pasujące przelewy i podaj, z kiedy są dane z banku. Treść pisma napisz w rozmowie, bo aplikacja jej nie wysyła.
 - Pytanie o zapłatę przy wystawieniu: decydują `paid_on` faktury VAT i rodzaj `advance`; nie dopisuj dopasowania bankowego.
 
@@ -164,7 +163,7 @@ sources:
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
 - Kopiowanie: poproś asystenta o szkic podobnej faktury albo strona faktury → „Więcej akcji” → „Wystaw podobną” → kreator na kroku kontrahenta.
 - Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”.
-- Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”.
+- Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”. Bez propozycji kliknij „Zapytaj Firmowida”.
 - Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
 - E-mail z fakturą do nabywcy: poproś asystenta; w samej aplikacji nie ma przycisku ponownego wysłania.
 - Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link”.
