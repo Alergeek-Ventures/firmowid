@@ -340,7 +340,7 @@ takes is in the "Text roles" table.
 - **Not the page title:** invoice pages are the exception and keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
 - **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
 - **Sizes without a role:** `text-base` (16px) for form controls (text fields set it tight) and big buttons, `text-sm` (14/20) for small buttons, `text-xs` (12/16) for meta and tooltip text, and modal titles (see Modals).
-- **Caps** (`text-caps-sm`, 11px, 500): uppercase only for small section labels (the headings of the tiles beside the Skrzynka queue, such as "This month" and "Today at the company", day headings in Czasośledź, the sidebar's layer heading). The queue's own section headings are not caps (see Lists). Column headers and new elements use sentence case (`role-table-header`). Invoice screens keep their own headers.
+- **Caps** (`text-caps-sm`, 11px, 500): on new screens, uppercase only for small section labels, the kind the app has today in the tiles beside the Skrzynka queue (such as "This month" and "Today at the company"), in the day headings in Czasośledź and as the sidebar's layer heading. Column headers, field labels, statuses and buttons are in sentence case. So are the queue's own section headings (see Lists). Other places that use capitals today change when they are redesigned. Invoice screens keep their own headers.
 - `text-xl` (23px) and `text-3xl` (40px) are larger steps. Page titles use the `page-title` style (600), not a bare `text-3xl`; big figures at 40px are set in 700.
 
 One exception to the scale: the counter in the collapsed menu and the organization initials are 10px.
@@ -381,7 +381,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 A caption above a short list on a start page ("Back to a conversation") is a `role-subsection`.
 
 Which heading: one that sits straight on the page background ("Aktualny plan") is `role-section`; one inside a white tile or panel ("Szczegóły", "Faktury") is `role-tile-title`. The tiles beside the Skrzynka queue are an exception: they head themselves
-with `role-caps`. Modal titles are not tiles and keep their own style.
+with `role-caps` (see Caps). Modal titles are not tiles and keep their own style.
 
 Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for the big 40 px figure; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card are 14px from 768px and 20px semibold on phones. Invoices are excluded.
 
@@ -856,7 +856,7 @@ are 56px high and 12px apart. They also differ, and it is open, in the
 amount's fill (transactions tint its cell by side), hover (a `grey-50` row or an
 underlined link), how more rows arrive (a button or loading on scroll) and the phone layout.
 
-Skrzynka's section headings are 14px medium `grey-900` in sentence case, with the count in
+Skrzynka's section headings are 14px medium `grey-900` in sentence case (see Caps), with the count in
 `grey-600`; the heading of "Do naprawy" is `brick-700`.
 
 In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue, where costs that reached Firmowid long overdue share one row in the place of the oldest; the other sections go by deadline and category alone.
