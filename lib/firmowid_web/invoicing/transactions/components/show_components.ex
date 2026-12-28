@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
@@ -673,7 +674,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   defp invoice_proposals(assigns) do
     assigns =
       assigns
-      |> assign(:green_idx, RecommendationThresholds.highest_green_index(assigns.suggestions))
+      |> assign(
+        :green_idx,
+        RecommendationThresholds.highest_green_index(
+          assigns.suggestions,
+          &Windowing.amount_fits_link?(&1, assigns.transaction)
+        )
+      )
       |> assign(
         :candidates,
         Enum.map(assigns.suggestions, fn {invoice, score} -> invoice_candidate(invoice, score) end)

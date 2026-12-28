@@ -1071,8 +1071,11 @@ defmodule Firmowid.Invoicing do
 
       description "Rank bank transactions that may pay a sales invoice, using the same model as automatic matching. " <>
                     "Returns every transaction already connected (connected: true, unscored when outside the matching " <>
-                    "window) and pending transactions near the invoice's dates and amount, best score first. The score only ranks candidates; confirm the payer, amount " <>
-                    "and title before proposing a match. Pass an original invoice ID, not a correction. Changes nothing."
+                    "window) and pending transactions, best score first: those near the invoice's dates and amount, " <>
+                    "those whose title names the invoice, even of another amount or booked months later, and those of " <>
+                    "its exact amount booked up to 60 days before the issue date. The score only ranks candidates, so " <>
+                    "a high one may have another amount; confirm the payer, amount, date and title before proposing a " <>
+                    "match, and say when the amount differs. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
     tool :calculate_late_payment_interest, SalesInvoice, :calculate_late_payment_interest do
@@ -1144,8 +1147,13 @@ defmodule Firmowid.Invoicing do
 
       description "Rank bank transactions that may pay a cost invoice, using the same model as automatic matching. " <>
                     "Returns every transaction already connected (connected: true, unscored when outside the matching " <>
-                    "window) and pending transactions near the invoice's dates and amount, best score first. The score only ranks candidates; confirm the payee, amount " <>
-                    "and title before proposing a match. An invoice with a positive effective_amount is one the seller refunds: it gets " <>
+                    "window) and pending transactions, best score first: those near the invoice's dates and amount, " <>
+                    "those whose title names the invoice, even of another amount or booked months later, and those of " <>
+                    "its exact amount booked up to 60 days before the issue date. An invoice whose amount is zero also " <>
+                    "gets payments to the same party. The score only ranks candidates, so a high one may have another " <>
+                    "amount; confirm the payee, amount, date and title before proposing a match. Connecting any " <>
+                    "transaction, even a part, marks the whole cost invoice paid: compare its amount with the " <>
+                    "invoice's first, and when they differ, say so and ask whether to connect it. An invoice with a positive effective_amount is one the seller refunds: it gets " <>
                     "no suggestions, and an outgoing transfer never pays it. Pass an original invoice ID, not a correction. Changes nothing."
     end
 

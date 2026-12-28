@@ -17,6 +17,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.Refusals
+  alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
@@ -429,6 +430,52 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
     assert InvoiceMatching.match_cost_invoices(matcher) == :ok
     assert linked_transaction_ids(invoice, scope) == [in_time.id]
+  end
+
+  test "a part of an invoice is only listed on both pages, and is no rival of its payment" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    invoice =
+      Ash.load!(uploaded_cost_invoice!(admin), [:effective_amount, :transactions], scope: scope)
+
+    part =
+      uploaded_invoice_payment!(admin, bank_account, %{
+        amount: Money.new!("PLN", "-89.00"),
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24],
+        remittance_information_unstructured: invoice.invoice_identifier
+      })
+
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+    assert InvoiceMatching.recommendations(pending, scope, 0.0) == []
+
+    assert [{%{id: listed_part}, score}] =
+             InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+
+    # Only its amount keeps automatic matching from it, not its score.
+    assert RegressionPredictor.confident_match?(score)
+
+    assert [{%{id: listed_invoice}, _score}] =
+             InvoiceMatching.get_potential_invoices_for_transaction(part, scope)
+
+    assert {listed_invoice, listed_part} == {invoice.id, part.id}
+
+    payment =
+      uploaded_invoice_payment!(admin, bank_account, %{
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24],
+        remittance_information_unstructured: invoice.invoice_identifier
+      })
+
+    assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, payment.id, matcher) == :certain
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == [payment.id]
   end
 
   test "automatic matching leaves alone what a person refused and what the title contradicts" do
@@ -884,7 +931,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
              [[first_payment.id], [second_payment.id], [third_payment.id]]
   end
 
-  test "suggests transfers from 30 days before the issue date to 60 days after the due date" do
+  test "suggests transfers from 30 days before the issue date, 60 of the exact amount, to 60 days after the due date" do
     admin = admin_fixture()
     scope = scope_for(admin)
     bank_account = bank_account_fixture!(admin)
@@ -893,10 +940,20 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     invoice =
       Ash.load!(uploaded_cost_invoice!(admin), [:effective_amount, :transactions], scope: scope)
 
-    [_too_early, first, last, _too_late] =
-      for date <- [~D[2025-12-10], ~D[2025-12-11], ~D[2026-03-25], ~D[2026-03-26]] do
-        uploaded_invoice_payment!(admin, bank_account, %{booking_date: date, value_date: date}).id
+    pay = fn amount, dates ->
+      for date <- dates do
+        uploaded_invoice_payment!(admin, bank_account, %{
+          amount: Money.new!("PLN", amount),
+          booking_date: date,
+          value_date: date
+        }).id
       end
+    end
+
+    [_too_early, first, last, _too_late] =
+      pay.("-99.00", [~D[2025-12-10], ~D[2025-12-11], ~D[2026-03-25], ~D[2026-03-26]])
+
+    [_too_early, exact] = pay.("-100.00", [~D[2025-11-10], ~D[2025-11-11]])
 
     suggested_ids = fn invoice ->
       invoice
@@ -905,7 +962,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
       |> Enum.sort()
     end
 
-    assert suggested_ids.(invoice) == Enum.sort([first, last])
+    assert suggested_ids.(invoice) == Enum.sort([exact, first, last])
     assert suggested_ids.(%{invoice | due_date: nil}) == []
   end
 

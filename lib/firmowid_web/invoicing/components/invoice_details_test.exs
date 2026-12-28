@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetailsTest do
 
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Invoicing.CostInvoice
   alias FirmowidWeb.Invoicing.Components.InvoiceDetails
   alias FirmowidWeb.Invoicing.Components.InvoicePage
 
@@ -51,6 +52,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetailsTest do
 
     html =
       render_component(&InvoicePage.proposals/1,
+        invoice: %CostInvoice{effective_amount: Money.new!(:PLN, -100)},
         accent: "rust",
         potential_transactions: [{transaction, 0.95}],
         name_field: :creditor_name

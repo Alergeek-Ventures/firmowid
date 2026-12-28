@@ -18,6 +18,9 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   defstruct by_month: %{}
 
+  # As in `Matching.Certainty`: names of unrelated companies stay below it.
+  @same_name 0.8
+
   @typep month :: {integer(), 1..12}
 
   @type t :: %__MODULE__{
@@ -63,11 +66,12 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   Later than `date_window/1` allows, only a payment whose title names the invoice is its candidate, up
   to 180 days after the due date. Not longer, because a seller who numbers invoices anew every year
-  gives the same number again.
+  gives the same number again. The 30 days before it are for `pre_filter_proposals/2` only.
   """
   @spec search_window(CostInvoice.t() | SalesInvoice.t()) :: {Date.t(), Date.t()} | nil
   def search_window(invoice) do
-    with {first_day, last_day} <- date_window(invoice), do: {first_day, Date.shift(last_day, day: 120)}
+    with {first_day, last_day} <- date_window(invoice),
+         do: {Date.shift(first_day, day: -30), Date.shift(last_day, day: 120)}
   end
 
   @doc "Whether the transaction was booked after the last day of the invoice's `date_window/1`."
@@ -78,6 +82,21 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
       {_first_day, last_day} -> Date.after?(transaction.booking_date, last_day)
     end
   end
+
+  @doc """
+  Whether the transaction's amount is no reason to hesitate before linking it. A linked cost invoice
+  counts as paid whole, so the transaction must pay exactly what it asks for; in another currency,
+  where the bank's own rate is not known, about as much is enough. A sales invoice keeps what is left
+  to pay, so a part fits it too.
+  """
+  @spec amount_fits_link?(CostInvoice.t() | SalesInvoice.t(), Transaction.t()) :: boolean()
+  def amount_fits_link?(%CostInvoice{} = invoice, transaction) do
+    if same_currency?(invoice, transaction),
+      do: Money.equal?(Money.abs(invoice.effective_amount), Money.abs(transaction.amount)),
+      else: within_amount_window?(invoice, transaction)
+  end
+
+  def amount_fits_link?(_sales_invoice, _transaction), do: true
 
   @doc """
   Keeps the transactions on the invoice's side (outgoing for a cost invoice,
@@ -103,16 +122,78 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
     |> Enum.filter(&candidate?(invoice, module, &1))
   end
 
+  @doc """
+  The same as `pre_filter_invoice_transactions/2` for a list a person chooses from, which also keeps
+  what is likely this invoice's though it must not be linked by itself:
+
+    * a payment of any amount whose title names the invoice: a part of it, or several invoices at once,
+    * one to or from a party of the same name when the invoice's amount is zero, as on one that shows
+      nothing left to pay,
+    * one booked up to 60 days before the issue date, of exactly the invoice's amount.
+  """
+  @spec pre_filter_proposals(CostInvoice.t() | SalesInvoice.t(), [Transaction.t()]) :: [
+          Transaction.t()
+        ]
+  def pre_filter_proposals(%{issue_date: issue_date, due_date: due_date}, _transactions)
+      when is_nil(issue_date) or is_nil(due_date), do: []
+
+  def pre_filter_proposals(%module{} = invoice, transactions) when module in [CostInvoice, SalesInvoice] do
+    {first_day, last_day} = search_window(invoice)
+
+    transactions
+    |> within_dates(first_day, last_day)
+    |> Enum.filter(fn transaction ->
+      candidate?(invoice, module, transaction) or
+        (on_invoice_side?(module, transaction) and likely?(invoice, transaction))
+    end)
+  end
+
   # The amounts come last: a currency without a rate raises, which a transfer left out anyway must not do.
   defp candidate?(invoice, module, transaction) do
     on_invoice_side?(module, transaction) and
-      (within_date_window?(invoice, transaction) or names_invoice?(invoice, transaction)) and
+      in_window_or_named_later?(invoice, transaction) and
       within_amount_window?(invoice, transaction)
   end
 
-  defp within_date_window?(invoice, transaction) do
+  defp in_window_or_named_later?(invoice, transaction) do
+    case booked(invoice, transaction) do
+      :in_window -> true
+      :later -> names_invoice?(invoice, transaction)
+      :earlier -> false
+    end
+  end
+
+  defp likely?(invoice, transaction) do
+    names_invoice?(invoice, transaction) or
+      case booked(invoice, transaction) do
+        :in_window -> zero?(invoice) and same_party?(invoice, transaction)
+        :earlier -> exact_amount?(invoice, transaction)
+        :later -> false
+      end
+  end
+
+  defp booked(invoice, transaction) do
     {first_day, last_day} = date_window(invoice)
-    within_time_window?(first_day, last_day, transaction.booking_date)
+
+    cond do
+      Date.before?(transaction.booking_date, first_day) -> :earlier
+      Date.after?(transaction.booking_date, last_day) -> :later
+      true -> :in_window
+    end
+  end
+
+  defp same_party?(invoice, transaction),
+    do: ParametrizedResult.transaction_side_similarity(invoice, transaction) >= @same_name
+
+  defp zero?(invoice), do: Money.zero?(ParametrizedResult.invoice_amount(invoice))
+
+  # A card payment in another currency tells the invoice's amount in its title.
+  defp exact_amount?(invoice, transaction) do
+    Money.equal?(
+      Money.abs(ParametrizedResult.invoice_amount(invoice)),
+      Money.abs(transaction.amount)
+    ) or
+      ParametrizedResult.amount_in_title?(invoice, transaction)
   end
 
   defp names_invoice?(invoice, transaction) do
@@ -177,11 +258,16 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   defp comparable_amounts(invoice, transaction) do
     invoice_amount = ParametrizedResult.invoice_amount(invoice)
 
-    if Money.to_currency_code(invoice_amount) == Money.to_currency_code(transaction.amount) do
+    if same_currency?(invoice, transaction) do
       {absolute(invoice_amount), absolute(transaction.amount)}
     else
       {pln_amount(invoice_amount, invoice.issue_date), pln_amount(transaction.amount, transaction.booking_date)}
     end
+  end
+
+  defp same_currency?(invoice, transaction) do
+    invoice_amount = ParametrizedResult.invoice_amount(invoice)
+    Money.to_currency_code(invoice_amount) == Money.to_currency_code(transaction.amount)
   end
 
   defp within_time_window?(past_cutoff, future_cutoff, transaction_date) do

@@ -81,9 +81,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   Returns potential transactions for an invoice, scored and sorted by match likelihood.
 
   Combines unmatched transactions with already-attached ones and scores them
-  using the ML regression predictor. A cost invoice the seller refunds has none, as
-  in `payable_cost_invoices/0`, and neither has a sales invoice with nothing left to receive,
-  as in `payable_sales_invoices/0`.
+  using the ML regression predictor. A person chooses from this list, so it holds more than automatic
+  matching and the inbox consider (`Matching.Windowing.pre_filter_proposals/2`).
+
+  A cost invoice the seller refunds has none, as in `payable_cost_invoices/0`, and neither has a
+  sales invoice with nothing left to receive, as in `payable_sales_invoices/0`.
   """
   @spec get_potential_transactions_for_invoice(struct(), Scope.t()) :: [{struct(), float()}]
   def get_potential_transactions_for_invoice(%CostInvoice{effective_amount: %Money{} = amount} = invoice, scope) do
@@ -111,12 +113,20 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
             scope: scope
           )
 
-        attached_transactions = Map.get(invoice, :transactions, [])
+        # A linked transaction needs no proposal: one outside the narrower window, such as an
+        # instalment, stays without a score.
+        attached_transactions =
+          Matching.Windowing.pre_filter_invoice_transactions(
+            invoice,
+            Map.get(invoice, :transactions, [])
+          )
 
-        # Combine and deduplicate by transaction id
-        all_transactions = Enum.uniq_by(unmatched_transactions ++ attached_transactions, & &1.id)
-
-        score_and_sort_transactions(invoice, all_transactions)
+        invoice
+        |> Matching.Windowing.pre_filter_proposals(unmatched_transactions)
+        |> Enum.concat(attached_transactions)
+        |> Enum.uniq_by(& &1.id)
+        |> score(invoice)
+        |> sort_by_score()
     end
   end
 
@@ -134,7 +144,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
         suggestions =
           for invoice <- invoices,
-              {_transaction, score} <- score_and_sort_transactions(invoice, [transaction]) do
+              {_transaction, score} <-
+                invoice
+                |> Matching.Windowing.pre_filter_proposals([transaction])
+                |> score(invoice) do
             {invoice, score}
           end
 
@@ -1108,19 +1121,28 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   @doc """
-  Scores and sorts transactions by match likelihood against an invoice.
+  Scores and sorts transactions, a list or an index of them, by match likelihood against an invoice.
   """
-  @spec score_and_sort_transactions(struct(), [struct()]) :: [{struct(), float()}]
+  @spec score_and_sort_transactions(struct(), [struct()] | Matching.Windowing.t()) :: [
+          {struct(), float()}
+        ]
   def score_and_sort_transactions(invoice, transactions) do
     invoice
     |> scored_transactions(transactions)
-    |> Enum.sort_by(fn {transaction, prediction_score} -> {-prediction_score, transaction.id} end)
+    |> sort_by_score()
   end
+
+  defp sort_by_score(scored),
+    do: Enum.sort_by(scored, fn {transaction, prediction_score} -> {-prediction_score, transaction.id} end)
 
   defp scored_transactions(invoice, source) do
     invoice
     |> Matching.Windowing.pre_filter_invoice_transactions(source)
-    |> Enum.map(fn transaction ->
+    |> score(invoice)
+  end
+
+  defp score(transactions, invoice) do
+    Enum.map(transactions, fn transaction ->
       prediction_score =
         invoice
         |> Matching.ParametrizedResult.generate_parametrized_result(transaction)

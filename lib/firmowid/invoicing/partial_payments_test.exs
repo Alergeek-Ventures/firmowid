@@ -106,6 +106,34 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
     end
   end
 
+  test "the invoice's page lists another part that names it, but not the part already linked",
+       context do
+    invoice = invoice!("1000.00", context)
+    named = %{remittance_information_unstructured: invoice.invoice_number}
+    connect!(invoice, transfer!("500.00", context, named), context)
+    next = transfer!("300.00", context, named)
+
+    match!(context)
+    assert state(invoice, context) == {:pending, pln("730.00")}
+
+    invoice =
+      Ash.load!(
+        invoice,
+        [
+          :effective_amount_due,
+          :outstanding_amount,
+          :effective_buyer_display_name_label,
+          :transactions
+        ],
+        scope: context.scope
+      )
+
+    assert [{%{id: listed}, _score}] =
+             InvoiceMatching.get_potential_transactions_for_invoice(invoice, context.scope)
+
+    assert listed == next.id
+  end
+
   describe "automatic matching" do
     test "settles the whole invoice, so that a small difference leaves no rest", context do
       for source <- [:auto_match, :only_owed] do
