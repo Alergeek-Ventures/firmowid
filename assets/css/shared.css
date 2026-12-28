@@ -126,6 +126,25 @@
   }
 }
 
+/* ── The lists of invoices and transactions ─────────────────────────── */
+/* Whether a row is a tile or a table row depends on the room beside the sidebar, not on the
+   window alone: tiles on phones and wherever the list is narrower than its columns need. */
+@custom-variant list-tiles {
+  @media (width < 48rem) {
+    @slot;
+  }
+  @container entries (width < 42.5rem) {
+    @slot;
+  }
+}
+@custom-variant list-table {
+  @media (width >= 48rem) {
+    @container entries (width >= 42.5rem) {
+      @slot;
+    }
+  }
+}
+
 /* ── Custom variants for Phoenix LiveView loading states ────────────── */
 @custom-variant phx-click-loading (&:is(.phx-click-loading *, .phx-click-loading&));
 @custom-variant phx-submit-loading (&:is(.phx-submit-loading *, .phx-submit-loading&));

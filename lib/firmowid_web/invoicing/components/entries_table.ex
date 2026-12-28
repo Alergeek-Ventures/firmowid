@@ -130,6 +130,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       |> assign_new(:more_loading, fn -> false end)
       |> assign_new(:name_first_month, fn -> false end)
       |> assign_new(:expanded_group_ids, fn -> MapSet.new() end)
+      |> then(&assign(&1, :wide_status, wide_status?(&1)))
 
     ~H"""
     <%!-- The hook keeps rows in place itself when rows load above, so the browser must not as well.
@@ -140,7 +141,15 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       id="invoicing-entries-list"
       phx-hook=".MonthScroll"
       data-opening-month={@opening_month && Date.to_iso8601(@opening_month)}
-      class={["flex flex-col", @by_month && "[overflow-anchor:none]"]}
+      class={
+        [
+          # The headings stick under the bar, which is one row taller once its filters wrap.
+          "@container/entries flex flex-col in-[:has([data-fold-wrap])]:[--page-header-height:7.25rem]",
+          # Every status on a screen is equally wide: 164px beside "Mark as paid", else 128px.
+          if(@wide_status, do: "[--status-width:10.25rem]", else: "[--status-width:8rem]"),
+          @by_month && "[overflow-anchor:none]"
+        ]
+      }
     >
       <%!-- Coming into view (with a margin), each indicator loads the rows on its side. --%>
       <.load_indicator :if={@load_newer} event={@load_newer} />
@@ -155,7 +164,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             # only what the fixed columns leave, so a long description cannot push the amount
             # off the screen; narrower tables size their columns to the content, which keeps
             # the party readable
-            "w-full border-separate border-spacing-y-3 max-md:mt-0 max-md:block xl:table-fixed",
+            "w-full border-separate border-spacing-y-3 xl:table-fixed list-tiles:mt-0 list-tiles:block",
             # the headings start where they stick, so nothing moves as scrolling begins
             if(@by_month, do: "-mt-6", else: "-mt-8")
           ]
@@ -170,7 +179,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               "booking_date" -> "w-44"
               "due_date" -> "w-44"
               "value_date" -> "w-36"
-              "status" -> if(@bank_connected, do: "w-40", else: "w-56")
+              "status" -> "w-[calc(var(--status-width)+2rem)]"
               "amount" -> "w-44"
               _ -> ""
             end
@@ -178,7 +187,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         />
         <thead class={
           [
-            "sticky z-1 bg-grey-100 max-md:hidden",
+            "sticky z-1 bg-grey-100 list-tiles:hidden",
             # the list of every month (`Index`) has a taller bar, 1.25rem more than the plain page header
             if(@by_month,
               do: "top-[calc(var(--spacing-navbar)+var(--page-header-height)+1.25rem)]",
@@ -197,6 +206,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                 [
                   "h-[60px] py-2 text-left align-bottom text-xs font-normal text-grey-700 uppercase not-in-data-invoice-screen:role-table-header not-in-data-invoice-screen:text-grey-600",
                   column == "party" && "pl-5",
+                  (column == "status" or String.ends_with?(column, "date")) && "max-xl:pr-3",
                   # The heading ends where the project pill does, not at its arrows: the cell's
                   # own 1.5rem, the selector's 0.5rem, and the arrows' 1rem with the gap before them.
                   column == "project" &&
@@ -208,7 +218,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             </th>
           </tr>
         </thead>
-        <tbody class="max-md:flex max-md:flex-col max-md:gap-3">
+        <tbody class="list-tiles:flex list-tiles:flex-col list-tiles:gap-3">
           <.placeholder_rows
             :if={is_nil(@invoicing_entries)}
             columns={columns(@mode, @projects)}
@@ -550,7 +560,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   # viewport, the band crosses the cells of a row as one. Without motion the rows only pulse.
   @shimmer "bg-white motion-safe:bg-[linear-gradient(90deg,transparent_35%,var(--color-grey-200)_50%,transparent_65%)] motion-safe:bg-size-[200%_100%] motion-safe:bg-fixed motion-safe:animate-shimmer motion-reduce:animate-pulse"
   # On phones a row is one tile, which carries the band itself.
-  @tile_shimmer "max-md:bg-white max-md:motion-safe:bg-[linear-gradient(90deg,transparent_35%,var(--color-grey-200)_50%,transparent_65%)] max-md:motion-safe:bg-size-[200%_100%] max-md:motion-safe:bg-fixed max-md:motion-safe:animate-shimmer max-md:motion-reduce:animate-pulse"
+  @tile_shimmer "list-tiles:bg-white list-tiles:motion-safe:bg-[linear-gradient(90deg,transparent_35%,var(--color-grey-200)_50%,transparent_65%)] list-tiles:motion-safe:bg-size-[200%_100%] list-tiles:motion-safe:bg-fixed list-tiles:motion-safe:animate-shimmer list-tiles:motion-reduce:animate-pulse"
 
   attr :columns, :list, required: true
   attr :by_month, :boolean, required: true
@@ -565,18 +575,18 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       :if={@by_month}
       data-placeholder
       aria-hidden="true"
-      class="hidden max-md:block max-md:h-[30px]"
+      class="hidden list-tiles:block list-tiles:h-[30px]"
     />
     <tr
       :for={_row <- 1..8}
       data-placeholder
       aria-hidden="true"
-      class={["max-md:block max-md:h-[77px] max-md:rounded-lg", @tile_shimmer]}
+      class={["list-tiles:block list-tiles:h-[77px] list-tiles:rounded-lg", @tile_shimmer]}
     >
       <td
         :for={column <- @columns}
         class={[
-          "h-14 p-0 max-md:hidden",
+          "h-14 p-0 list-tiles:hidden",
           column == "party" && "rounded-l-md",
           column == "amount" && "rounded-r-md",
           column == "project" && "in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
@@ -625,9 +635,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       id={"month-#{Date.to_iso8601(@month)}"}
       data-month={Date.to_iso8601(@month)}
       data-label={@label}
-      class={["relative max-md:block max-md:scroll-mt-navbar", !@name_first && "md:first:hidden"]}
+      class={[
+        "relative list-tiles:block list-tiles:scroll-mt-navbar md:list-tiles:scroll-mt-[calc(var(--spacing-navbar)+var(--page-header-height)+1.25rem)]",
+        !@name_first && "list-table:first:hidden"
+      ]}
     >
-      <th scope="colgroup" class="h-[30px] p-0 font-medium max-md:block">
+      <th scope="colgroup" class="h-[30px] p-0 font-medium list-tiles:block">
         <div class="absolute inset-0 flex items-center gap-4 pt-3 pb-1">
           <span class="h-px min-w-px flex-1 bg-grey-200"></span>
           <span class="text-caps-sm/[normal] whitespace-nowrap text-grey-600 uppercase not-in-data-invoice-screen:role-caps">{@label}</span>
@@ -683,7 +696,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         [
           mobile_row_styles(@is_draft),
           # The toggle makes the tile taller; the date stays right under the amount.
-          @toggle && "max-md:grid-rows-[auto_1fr]"
+          @toggle && "list-tiles:grid-rows-[auto_1fr]"
         ]
       }
     >
@@ -694,7 +707,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             "py-2 transition-[opacity,background-color,color] duration-200 ease-out",
             mobile_cell_styles(column),
             column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
-            column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
+            column == "party" &&
+              "rounded-l-md px-5 text-ellipsis max-xl:max-w-72 @max-[50rem]/entries:max-w-52",
+            (column == "status" or String.ends_with?(column, "date")) && "max-xl:pr-3",
             String.ends_with?(column, "date") && "font-light",
             column == "amount" && "rounded-r-md",
             # A draft is not issued yet: from md it lies on the page, outlined with a dashed
@@ -702,7 +717,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             # Issued entries are white, with the amount filled.
             if(@is_draft,
               do: [
-                "border-y border-dashed border-grey-300 max-md:bg-white",
+                "border-y border-dashed border-grey-300 list-tiles:bg-white",
                 column == "party" && "border-l",
                 column == "amount" && "border-r bg-grey-200/25",
                 # Expected transactions are drafts on either side, so the amount keeps its direction.
@@ -724,7 +739,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             # required to display the "dot freshness" indicator that is rendered outside of the cell
             column != "amount" && "w-full truncate",
             column == "party" && (@nested or @toggle != nil) && "flex items-center gap-1.5 *:min-w-0",
-            column == "party" && @toggle && "max-md:flex-wrap max-md:gap-y-1"
+            column == "party" && @toggle && "list-tiles:flex-wrap list-tiles:gap-y-1"
           ]
         }>
           <.icon
@@ -775,7 +790,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-content={@label}
       aria-expanded={to_string(@expanded)}
-      class="flex shrink-0 items-center gap-1 text-sm text-grey-600 max-md:ml-11.5 max-md:w-full"
+      class="flex shrink-0 items-center gap-1 text-sm text-grey-600 list-tiles:ml-11.5 list-tiles:w-full"
     >
       <span
         class={[
@@ -786,12 +801,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       >
         <Lucideicons.chevron_right class="size-3.5" />
       </span>
-      <span class="flex items-center gap-1 max-md:hidden" aria-hidden="true">
+      <span class="flex items-center gap-1 list-tiles:hidden" aria-hidden="true">
         <Lucideicons.file_diff :if={@corrections > 0} class="size-4 shrink-0" />
         <span :if={@corrections > 1}>{@corrections}</span>
         <Lucideicons.file_clock :if={@pro_forma} class="size-4 shrink-0" />
       </span>
-      <span class="md:sr-only">{@label}</span>
+      <span class="list-table:sr-only">{@label}</span>
     </.button>
     """
   end
@@ -838,7 +853,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             "bg-white py-2",
             mobile_cell_styles(column),
             column == "project" && "in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
-            column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
+            column == "party" &&
+              "rounded-l-md px-5 text-ellipsis max-xl:max-w-72 @max-[50rem]/entries:max-w-52",
+            (column == "status" or String.ends_with?(column, "date")) && "max-xl:pr-3",
             String.ends_with?(column, "date") && "font-light",
             # A document lowering the invoice stays on the invoice's side of the ledger.
             column == "amount" && "rounded-r-md",
@@ -919,32 +936,32 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp draft?(%struct{}), do: struct in [ProFormaInvoice, ExpectedInvoice, ExpectedTransaction]
 
   # The project column takes part of the room the party may use on wide screens.
-  defp party_width_styles(nil), do: "max-w-[50vw] max-md:max-w-none"
-  defp party_width_styles(_projects), do: "max-w-[50vw] max-md:max-w-none xl:max-w-[30vw]"
+  defp party_width_styles(nil), do: "max-w-[50vw] list-tiles:max-w-none"
+  defp party_width_styles(_projects), do: "max-w-[50vw] list-tiles:max-w-none xl:max-w-[30vw]"
 
   # Below md each row becomes a tile: the party on the left, its description under it,
   # and on the right the amount beside the party and the first date beside the
   # description. Statuses and skip actions are left to the detail pages.
   defp mobile_row_styles(draft?) do
     [
-      "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:overflow-hidden max-md:rounded-lg max-md:bg-white",
-      draft? && "max-md:border max-md:border-dashed max-md:border-grey-300"
+      "list-tiles:grid list-tiles:grid-cols-[minmax(0,1fr)_auto] list-tiles:overflow-hidden list-tiles:rounded-lg list-tiles:bg-white",
+      draft? && "list-tiles:border list-tiles:border-dashed list-tiles:border-grey-300"
     ]
   end
 
   defp mobile_cell_styles("party"),
     do:
-      "max-md:col-start-1 max-md:row-span-2 max-md:row-start-1 max-md:max-w-none max-md:rounded-none max-md:border-0 max-md:pt-4 max-md:pb-4"
+      "list-tiles:col-start-1 list-tiles:row-span-2 list-tiles:row-start-1 list-tiles:max-w-none list-tiles:rounded-none list-tiles:border-0 list-tiles:pt-4 list-tiles:pb-4"
 
   defp mobile_cell_styles(column) when column in ["issue_date", "value_date"],
     do:
-      "max-md:col-start-2 max-md:row-start-2 max-md:border-0 max-md:pt-0 max-md:pr-5 max-md:pb-4 max-md:pl-3 max-md:text-right max-md:text-sm max-md:text-grey-700"
+      "list-tiles:col-start-2 list-tiles:row-start-2 list-tiles:border-0 list-tiles:pt-0 list-tiles:pr-5 list-tiles:pb-4 list-tiles:pl-3 list-tiles:text-right list-tiles:text-sm list-tiles:text-grey-700"
 
   defp mobile_cell_styles("amount"),
     do:
-      "max-md:col-start-2 max-md:row-start-1 max-md:-mb-2 max-md:rounded-none max-md:border-0 max-md:bg-transparent! max-md:pt-2 max-md:pb-0 max-md:pl-3 max-md:font-semibold"
+      "list-tiles:col-start-2 list-tiles:row-start-1 list-tiles:-mb-2 list-tiles:rounded-none list-tiles:border-0 list-tiles:bg-transparent! list-tiles:pt-2 list-tiles:pb-0 list-tiles:pl-3 list-tiles:font-semibold"
 
-  defp mobile_cell_styles(_status_or_second_date), do: "max-md:hidden"
+  defp mobile_cell_styles(_status_or_second_date), do: "list-tiles:hidden"
 
   # An expectation has no projects of its own; its linked transaction carries them. A pro forma and
   # an expected invoice are not analysed; the invoice made from one is.
@@ -1015,7 +1032,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       data-tippy-content={
         gettext("This is a pro forma — it does not go to KSeF and does not count as a sale.")
       }
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
         {gettext("Pro forma")}
@@ -1059,7 +1076,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       id={"issue-#{@invoicing_entry.id}"}
       kind="unstyled"
       navigate={Navigation.expected_invoice_show_path(@invoicing_entry, @return_to)}
-      class="flex h-6 w-32 items-center justify-center rounded-md bg-teal-700 px-2 text-caps-sm font-medium whitespace-nowrap text-white uppercase transition-colors duration-150 ease-out hover:bg-teal-800"
+      class="flex h-6 w-(--status-width) items-center justify-center rounded-md bg-teal-700 px-2 text-caps-sm font-medium whitespace-nowrap text-white uppercase transition-colors duration-150 ease-out hover:bg-teal-800"
     >
       {pgettext("expected invoice", "Issue")}
     </.link>
@@ -1108,9 +1125,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
     ~H"""
     <div class="relative py-2 pr-5 text-right">
-      <span class={[@partly_paid? && "max-md:hidden"]}>{@amount}</span>
+      <span class={[@partly_paid? && "list-tiles:hidden"]}>{@amount}</span>
       <%!-- A phone tile has no status, so what is left takes the place of the whole amount. --%>
-      <span :if={@partly_paid?} class="flex items-center justify-end gap-1.5 text-amber-700 md:hidden">
+      <span
+        :if={@partly_paid?}
+        class="flex items-center justify-end gap-1.5 text-amber-700 list-table:hidden"
+      >
         <InvoicePage.paid_ring invoice={@invoicing_entry} />
         {@invoicing_entry.outstanding_amount}
       </span>
@@ -1153,9 +1173,51 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
-  # Without a bank nothing is matched: an invoice is marked as paid, and the row says so in words.
-  # TODO(design-review): provisional: a green label with an undo button, in a status column wider
-  # than with a bank. Alternative: the icons of a skipped invoice, explained by the tooltip.
+  # Without a bank nothing is matched: an invoice is marked as paid by hand (Figma "Status buttony",
+  # Type=Do oznaczenia, Opłacona and Nieopłacona). A member who cannot change it sees only the status.
+  defp render_cell(
+         %{
+           column: "status",
+           status: status,
+           bank_connected: false,
+           can_write_invoicing: false,
+           invoicing_entry: %struct{}
+         } = assigns
+       )
+       when status in ["skipped", "unmatched"] and struct in [CostInvoice, SalesInvoice] do
+    assigns = assign(assigns, :paid?, status == "skipped")
+
+    ~H"""
+    <div
+      id={"#{@invoicing_entry.id}-container"}
+      phx-hook="Tippy"
+      data-tippy-delay="1000"
+      data-tippy-content={
+        if(@paid?, do: InvoicePage.skipped_text(false), else: InvoicePage.no_bank_text())
+      }
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
+    >
+      <div
+        id={"#{@invoicing_entry.id}-label"}
+        class={[
+          "flex h-6 w-full items-center rounded-md px-2 text-caps-sm font-medium whitespace-nowrap uppercase",
+          if(@paid?,
+            do: "justify-between bg-moss-200 text-moss-700",
+            else: "justify-center bg-grey-200 text-grey-700"
+          )
+        ]}
+      >
+        <%= if @paid? do %>
+          {pgettext("issued invoice", "Paid")}
+          <.icon name="hero-check-micro" class="size-4" />
+        <% else %>
+          {pgettext("issued invoice", "Unpaid")}
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
   defp render_cell(%{column: "status", status: "skipped", bank_connected: false, invoicing_entry: %struct{}} = assigns)
        when struct in [CostInvoice, SalesInvoice] do
     ~H"""
@@ -1164,22 +1226,21 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-delay="1000"
       data-tippy-content={InvoicePage.skipped_text(false)}
-      class="flex w-48 flex-row gap-1.5 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div
         id={"#{@invoicing_entry.id}-label"}
-        class="flex h-6 flex-1 items-center justify-center rounded-md bg-moss-200 px-1.5 text-xs font-medium whitespace-nowrap text-moss-700"
+        class="flex h-6 flex-1 items-center justify-center rounded-md bg-moss-200 px-1 text-caps-sm font-medium whitespace-nowrap text-moss-700 uppercase"
       >
-        {InvoicePage.skipped_title(false)}
+        {pgettext("issued invoice", "Paid")}
       </div>
       <.status_button
-        :if={@can_write_invoicing}
         id={"#{@invoicing_entry.id}-button"}
         phx-click="toggle-skip-invoicing"
         phx-value-id={@invoicing_entry.id}
         phx-value-type={invoice_type(@invoicing_entry)}
         icon="hero-arrow-uturn-left-micro"
-        class="w-7! shrink-0"
+        class="w-10! shrink-0"
         aria-label={gettext("Undo marking as paid")}
         title={gettext("Undo marking as paid")}
       />
@@ -1203,7 +1264,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-delay="1000"
       data-tippy-content={InvoicePage.no_bank_text()}
-      class="flex w-48"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <.status_button
         id={"#{@invoicing_entry.id}-button"}
@@ -1211,7 +1272,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         phx-value-id={@invoicing_entry.id}
         phx-value-type={invoice_type(@invoicing_entry)}
         label={gettext("Mark as paid")}
-        class="w-full! font-medium normal-case!"
+        class="w-full! text-caps-sm! font-medium whitespace-nowrap"
       />
     </div>
     """
@@ -1233,7 +1294,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
             gettext("The document has been skipped. Transactions will not be assigned to it")
         end
       }
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <%!-- The label and the undo button share the status width evenly. --%>
       <div
@@ -1279,7 +1340,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-delay="1000"
       data-tippy-content={gettext("The invoice is being sent to KSeF. Please wait for confirmation.")}
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div class="flex h-6 w-full items-center justify-center px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
         {gettext("Sending...")}
@@ -1299,7 +1360,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           "Sending the invoice to KSeF failed. Our team has been notified and is working on a fix."
         )
       }
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div class="flex h-6 w-full items-center justify-center rounded-md bg-brick-700 px-2 text-caps-sm font-medium whitespace-nowrap text-brick-100 uppercase">
         {gettext("Sending error")}
@@ -1353,7 +1414,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook={if @match_tooltip, do: "Tippy"}
       data-tippy-delay={if @match_tooltip, do: "1000"}
       data-tippy-content={@match_tooltip}
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div class="flex h-6 w-full items-center justify-between rounded-md bg-moss-200 px-2 text-caps-sm font-medium text-moss-700 uppercase transition-[opacity,background-color,color] duration-200 ease-out">
         {gettext("Complete")}
@@ -1370,7 +1431,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-delay="1000"
       data-tippy-content={gettext("This is a draft invoice — the document has not been issued yet.")}
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <%!-- A neutral pill: a draft is on no side of the books yet. --%>
       <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
@@ -1392,7 +1453,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           total: @invoicing_entry.effective_amount_due
         )
       }
-      class="flex w-max min-w-32 flex-row"
+      class="flex w-max min-w-(--status-width) flex-row"
     >
       <%!-- Not in capitals like the other statuses: it carries an amount. --%>
       <div class="flex h-6 w-full items-center justify-between gap-1 rounded-md bg-amber-200 px-2 text-xs font-medium whitespace-nowrap text-amber-700 tabular-nums">
@@ -1421,16 +1482,13 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               "We synchronized transactions from your account - this means a document should be assigned to the expense. "
             )
 
-          _ when not @bank_connected ->
-            InvoicePage.no_bank_text()
-
           _ ->
             gettext(
               "You added a file containing a cost invoice. To confirm it has been paid, we will assign the matching transaction from your account - or click 'skip' to indicate it was paid another way (e.g. in cash)"
             )
         end
       }
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div
         id={"#{@invoicing_entry.id}-label"}
@@ -1544,7 +1602,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
        when skipped != true do
     ~H"""
     <%!-- Two lines where the date columns are narrow, like the counterparty beside it. --%>
-    <span class="block md:max-xl:whitespace-normal">{gettext("Paid by advances")}</span>
+    <span class="block list-table:max-xl:whitespace-normal">{gettext("Paid by advances")}</span>
     """
   end
 
@@ -1591,8 +1649,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         :navigate,
         Navigation.cost_invoice_show_path(invoice, Map.get(assigns, :return_to))
       )
+      |> assign(:paid_label, paid_label(assigns))
 
     ~H"<.render_cell
+  paid_label={@paid_label}
   party={@party}
   navigate={@navigate}
   description={@description}
@@ -1625,8 +1685,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         :navigate,
         Navigation.sales_invoice_show_path(invoice, Map.get(assigns, :return_to))
       )
+      |> assign(:paid_label, paid_label(assigns))
 
     ~H"<.render_cell
+  paid_label={@paid_label}
   party={@party}
   navigate={@navigate}
   description={@description}
@@ -1640,8 +1702,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
          %{navigate: nil, party: _, description: _, bank_badge: _, invoice_source_badge_variant: _, column: "party"} =
            assigns
        ) do
+    assigns = assign_new(assigns, :paid_label, fn -> nil end)
+
     ~H"""
     <.party_cell_content
+      paid_label={@paid_label}
       party={@party}
       description={@description}
       bank_badge={@bank_badge}
@@ -1654,9 +1719,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
          %{navigate: _, party: _, description: _, bank_badge: _, invoice_source_badge_variant: _, column: "party"} =
            assigns
        ) do
+    assigns = assign_new(assigns, :paid_label, fn -> nil end)
+
     ~H"""
     <.link kind="unstyled" navigate={@navigate} class="hover:underline">
       <.party_cell_content
+        paid_label={@paid_label}
         party={@party}
         description={@description}
         bank_badge={@bank_badge}
@@ -1670,11 +1738,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     assigns = assign(assigns, value: invoice.issue_date, partly_paid?: partly_paid?(assigns))
 
     ~H"""
-    <span class={[@partly_paid? && "max-md:hidden"]}>
+    <span class={[@partly_paid? && "list-tiles:hidden"]}>
       <.date_value :if={@value} date={@value} />
     </span>
     <%!-- Finishes the amount left above it on a phone tile. --%>
-    <span :if={@partly_paid?} class="md:hidden">
+    <span :if={@partly_paid?} class="list-table:hidden">
       {gettext("left of %{total}",
         total: InvoicePage.short_amount(@invoicing_entry.effective_amount_due)
       )}
@@ -1709,10 +1777,23 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   # where the date sits alone under the amount, it is written out whole.
   defp date_value(assigns) do
     ~H"""
-    <span class="max-md:hidden xl:hidden">{Firmowid.Cldr.Date.to_string!(@date, format: "d MMM")}</span>
-    <span class="md:max-xl:hidden">{@date}</span>
+    <span class="xl:hidden list-tiles:hidden">{Firmowid.Cldr.Date.to_string!(@date, format: "d MMM")}</span>
+    <span class="list-table:max-xl:hidden">{@date}</span>
     """
   end
+
+  # "Mark as paid" stands only in the list of invoices of a company without a bank, for those who may
+  # use it.
+  defp wide_status?(assigns) do
+    not assigns.bank_connected and assigns.can_write_invoicing and assigns.matching_visible and
+      "due_date" in columns(assigns.mode, assigns.projects)
+  end
+
+  # Phones hide the status column, so an invoice marked as paid says it before its description.
+  defp paid_label(%{bank_connected: false, matching_visible: true, invoicing_entry: %{skip_invoicing: true}}),
+    do: pgettext("issued invoice", "Paid")
+
+  defp paid_label(_assigns), do: nil
 
   defp invoice_type(%CostInvoice{}), do: "cost_invoice"
   defp invoice_type(%SalesInvoice{}), do: "sales_invoice"
@@ -1786,7 +1867,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           "bg-white py-2",
           mobile_cell_styles(column),
           column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
-          column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
+          column == "party" &&
+            "rounded-l-md px-5 text-ellipsis max-xl:max-w-72 @max-[50rem]/entries:max-w-52",
+          (column == "status" or String.ends_with?(column, "date")) && "max-xl:pr-3",
           String.ends_with?(column, "date") && "font-light",
           column == "amount" && "rounded-r-md",
           column == "amount" && Decimal.gte?(@group.total, 0) && "bg-teal-200! text-teal-800",
@@ -1813,7 +1896,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
                 id={"#{@group.id}-toggle"}
                 phx-click={JS.push("toggle-group", value: %{id: @group.id})}
                 aria-expanded={to_string(@expanded)}
-                class="flex min-w-0 flex-1 items-center gap-1.5 text-left max-md:flex-wrap max-md:gap-y-0"
+                class="flex min-w-0 flex-1 items-center gap-1.5 text-left @max-[50rem]/entries:flex-wrap @max-[50rem]/entries:gap-y-0 list-tiles:flex-wrap list-tiles:gap-y-0"
               >
                 <span class="min-w-0 truncate">{@group.party}</span>
                 <span
@@ -1852,7 +1935,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
               "bg-white py-2",
               mobile_cell_styles(column),
               column == "project" && "pr-6 in-data-[layout=sidebar]:max-[90rem]:hidden max-xl:hidden",
-              column == "party" && "rounded-l-md px-5 text-ellipsis max-xl:max-w-72",
+              column == "party" &&
+                "rounded-l-md px-5 text-ellipsis max-xl:max-w-72 @max-[50rem]/entries:max-w-52",
+              (column == "status" or String.ends_with?(column, "date")) && "max-xl:pr-3",
               String.ends_with?(column, "date") && "font-light",
               column == "amount" && "rounded-r-md",
               column == "amount" && transaction.direction == :income &&
@@ -1934,7 +2019,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   # skips them all, and each one then shows as its own row with its undo button.
   defp render_group_cell(%{column: "status"} = assigns) do
     ~H"""
-    <div class="flex w-32 flex-row gap-2 overflow-hidden">
+    <div class="flex w-(--status-width) flex-row gap-2 overflow-hidden">
       <div class="flex h-6 w-10 flex-row items-center justify-center rounded-md bg-brick-200 p-2 text-xs text-brick-700">
         <.icon name="hero-credit-card-mini" class="size-4" />
       </div>
@@ -1969,7 +2054,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-delay="1000"
       data-tippy-content={@tooltip}
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div class="flex h-6 w-full items-center justify-center rounded-md bg-grey-200 px-2 text-caps-sm font-medium whitespace-nowrap text-grey-700 uppercase">
         {@label || gettext("Forecast")}
@@ -2001,7 +2086,13 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     default: nil,
     doc: "what the entry is, before its description on phones, where the status column is hidden"
 
+  attr :paid_label, :string,
+    default: nil,
+    doc: "says in green on phones that the invoice was marked as paid; takes the place of `phone_label`"
+
   defp party_cell_content(assigns) do
+    assigns = assign(assigns, :phone_label, assigns.paid_label || assigns.phone_label)
+
     ~H"""
     <div class="flex min-w-0 items-center gap-2.5">
       <.bank_badge :if={@bank_badge} institution={@bank_badge} size="mini" class="shrink-0" />
@@ -2030,11 +2121,14 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           :if={@description not in [nil, ""] or @phone_label}
           class={[
             "text-sm not-in-data-invoice-screen:role-secondary max-xl:block max-xl:truncate",
-            @description in [nil, ""] && "text-grey-600 md:hidden"
+            @description in [nil, ""] && "text-grey-600 list-table:hidden"
           ]}
         >
-          <span :if={@phone_label} class="md:hidden">
-            {@phone_label}{if(@description not in [nil, ""], do: " · ")}
+          <span :if={@phone_label} class="list-table:hidden">
+            <span class={[@paid_label && "font-medium text-moss-700"]}>{@phone_label}</span>{if(
+              @description not in [nil, ""],
+              do: " · "
+            )}
           </span>{@description}
         </span>
       </span>

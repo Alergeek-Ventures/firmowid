@@ -16331,6 +16331,7 @@ msgctxt "invoice amount"
 msgid "Paid"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgctxt "issued invoice"
@@ -25310,6 +25311,12 @@ msgstr ""
 #: lib/firmowid_web/timetracker/utilities/leave_presentation.ex
 #, elixir-autogen, elixir-format
 msgctxt "leave type, short"
+msgid "Unpaid"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgctxt "issued invoice"
 msgid "Unpaid"
 msgstr ""
 
