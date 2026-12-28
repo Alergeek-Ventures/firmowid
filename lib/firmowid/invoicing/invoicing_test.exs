@@ -299,6 +299,22 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert linked_transaction_ids(invoice, scope) == []
   end
 
+  test "a transfer is linked to an invoice only once" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    invoice = uploaded_cost_invoice!(admin)
+    payment = uploaded_invoice_payment!(admin, bank_account_fixture!(admin), %{})
+    link = %{cost_invoice_id: invoice.id, transaction_id: payment.id}
+
+    assert {:ok, _link} = CostInvoiceTransaction.create(link, scope: scope)
+    assert {:error, %Ash.Error.Invalid{}} = CostInvoiceTransaction.create(link, scope: scope)
+
+    # Connecting it again on the page changes nothing.
+    invoice = Invoicing.get_cost_invoice!(invoice.id, scope: scope)
+    Invoicing.connect_cost_invoice_transactions!(invoice, [payment.id], scope: scope)
+    assert linked_transaction_ids(invoice, scope) == [payment.id]
+  end
+
   test "a transfer without an exchange rate does not stop the matching of the others" do
     admin = admin_fixture()
     scope = scope_for(admin)

@@ -103,4 +103,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
 
     Resource.firmowid_timestamps()
   end
+
+  identities do
+    identity :unique_link, [:sales_invoice_id, :transaction_id]
+  end
 end
