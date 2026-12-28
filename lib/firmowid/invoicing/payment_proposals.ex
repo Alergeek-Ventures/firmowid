@@ -3,7 +3,8 @@ defmodule Firmowid.Invoicing.PaymentProposals do
   The transfers the company's inbox asks to confirm as payments of invoices, all at once: which
   invoice each fits and what agrees. Automatic matching was not sure enough of them to connect them.
 
-  They are the inbox's own pairs, so those a person refused or put aside are not among them.
+  They are the inbox's own pairs, so those a person refused or put aside are not among them. A pair
+  can be refused here too, and allowed again.
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
@@ -12,6 +13,18 @@ defmodule Firmowid.Invoicing.PaymentProposals do
   alias AshMoney.Types.Money
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Invoicing.Actions.ListPaymentProposals
+  alias Firmowid.Invoicing.Actions.PaymentMatchRefusal
+
+  @pair_fields [
+    side: [
+      type: :atom,
+      allow_nil?: false,
+      constraints: [one_of: [:sales, :cost]],
+      description: "Whether the invoice is a sales or a cost one."
+    ],
+    invoice_id: [type: :uuid, allow_nil?: false],
+    transaction_id: [type: :uuid, allow_nil?: false]
+  ]
 
   actions do
     action :list, :map do
@@ -69,11 +82,53 @@ defmodule Firmowid.Invoicing.PaymentProposals do
 
       run ListPaymentProposals
     end
+
+    action :refuse, :map do
+      description "Remember that a transfer does not pay an invoice, so the pair is neither linked nor proposed."
+      allow_nil? false
+      constraints fields: @pair_fields
+
+      argument :invoice_id, :uuid,
+        allow_nil?: false,
+        description: "ID of the sales or cost invoice of the pair."
+
+      argument :transaction_id, :uuid,
+        allow_nil?: false,
+        description: "ID of the bank transaction of the pair."
+
+      run {PaymentMatchRefusal, operation: :refuse}
+    end
+
+    action :allow_again, :map do
+      description "Forget that a transfer does not pay an invoice, so the pair may be linked and proposed again."
+      allow_nil? false
+
+      constraints fields:
+                    @pair_fields ++
+                      [
+                        can_be_proposed: [
+                          type: :boolean,
+                          allow_nil?: false,
+                          description:
+                            "false when a person unlinked the pair: it can only be linked by hand or with a connect tool."
+                        ]
+                      ]
+
+      argument :invoice_id, :uuid,
+        allow_nil?: false,
+        description: "ID of the sales or cost invoice of the pair."
+
+      argument :transaction_id, :uuid,
+        allow_nil?: false,
+        description: "ID of the bank transaction of the pair."
+
+      run {PaymentMatchRefusal, operation: :allow_again}
+    end
   end
 
   policies do
     # Those whose inbox shows the pairs.
-    policy action(:list) do
+    policy action([:list, :refuse, :allow_again]) do
       authorize_if {AtLeastRole, role: :accountant}
     end
   end

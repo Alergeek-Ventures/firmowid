@@ -35,6 +35,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Finances.BankSync
   alias Firmowid.Finances.Changes.ConnectDelegation
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Actions.PaymentMatchRefusal
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.Actions.SendPaymentReminder
@@ -45,6 +46,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ExpectedInvoice.Document
   alias Firmowid.Invoicing.InboxCosts
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
@@ -112,8 +114,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     "restore_sales_invoice" => {:sales, false}
   }
 
+  @pair_tools ~w(refuse_payment_match restore_payment_match)
+
   @tools Map.keys(@note_kinds) ++
            Map.keys(@skips) ++
+           @pair_tools ++
            ~w(connect_sales_invoice_transactions connect_transaction_salary disconnect_transaction_salary
               connect_transaction_delegation disconnect_transaction_delegation set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
@@ -153,6 +158,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @type item_change ::
           %{kind: :changed, name: String.t(), details: String.t() | nil, fields: [map()]}
           | %{kind: :added | :removed, line: String.t()}
+
+  @doc """
+  Whether the tool's approval card lists what will be saved. A refused pair is only its two records,
+  so `warning/2` tells what the approval does instead.
+  """
+  @spec lists_changes?(String.t()) :: boolean()
+  def lists_changes?(name), do: name not in @pair_tools
 
   @doc "Whether the tool's approval card shows field changes."
   @spec covers?(String.t()) :: boolean()
@@ -239,6 +251,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def warning(%{name: "send_sales_invoice_payment_reminder"}, _scope),
     do: gettext("The payment reminder e-mail goes to the client as soon as you approve it and cannot be taken back.")
+
+  def warning(%{name: "refuse_payment_match"}, _scope) do
+    gettext("Firmowid will no longer link or propose this pair. The invoice and the transfer still wait to be settled.")
+  end
+
+  def warning(%{name: "restore_payment_match"}, _scope),
+    do: gettext("Firmowid will be able to propose and link this pair again.")
 
   # What the approval does not cover, so that the person knows it before and not after.
   def warning(%{name: "sync_bank_accounts"}, scope) do
@@ -739,6 +758,29 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
             references,
             gettext("The transfer is not assigned to any business trip. Reject the plan.")
           )
+    end
+  end
+
+  # The pair itself is what the call saves, so the card shows both records and no field changes.
+  defp preview(name, %{"input" => %{"invoice_id" => invoice_id, "transaction_id" => transaction_id}}, scope)
+       when name in @pair_tools do
+    with {:ok, kind, invoice} <- read_invoice(invoice_id, scope),
+         {:ok, transaction} <- read(:transaction, transaction_id, scope) do
+      references = [{kind, invoice.id}, {:transaction, transaction.id}]
+      refusals = Refusals.load([invoice], scope)
+      refuse? = name == "refuse_payment_match"
+
+      reason =
+        if refuse?,
+          do: PaymentMatchRefusal.conflict(invoice, transaction),
+          else: kept_refusal(refusals, invoice, transaction)
+
+      cond do
+        reason -> {:refused, references, Gettext.gettext(Firmowid.Gettext, reason)}
+        Refusals.refused?(refusals, invoice, transaction) != refuse? -> {:ok, references, []}
+        refuse? -> unchanged(references, already_refused())
+        true -> unchanged(references, not_refused())
+      end
     end
   end
 
@@ -2122,6 +2164,32 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {:ok, [record]} -> {:ok, record}
       _missing -> :error
     end
+  end
+
+  # The invoice of a pair to refuse, named by its id alone: a cost, or else a sale.
+  defp read_invoice(id, scope) do
+    case read(:cost, id, scope, PaymentMatchRefusal.loads(:cost)) do
+      {:ok, invoice} ->
+        {:ok, :cost, invoice}
+
+      :error ->
+        with {:ok, invoice} <- read(:sales, id, scope, PaymentMatchRefusal.loads(:sales)),
+             do: {:ok, :sales, invoice}
+    end
+  end
+
+  defp already_refused,
+    do: gettext("This pair is already marked as not matching, so nothing would change. Reject the plan.")
+
+  defp not_refused, do: gettext("This pair is not marked as not matching, so nothing would change. Reject the plan.")
+
+  # An undone link keeps the pair apart whatever the tool removes.
+  defp kept_refusal(refusals, invoice, transaction) do
+    if Refusals.undone?(refusals, invoice, transaction),
+      do:
+        gettext_noop(
+          "Firmowid will not propose this pair again, because the transfer was unlinked from the invoice. You can still link them yourself."
+        )
   end
 
   defp parse(parse, value) when is_binary(value) do

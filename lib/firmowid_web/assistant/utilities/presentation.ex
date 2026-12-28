@@ -656,6 +656,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     %{
       available?: readable? and not Enum.any?(previews, & &1.refusal),
       readable?: readable?,
+      lists_changes?: Enum.any?(calls, fn {call, _references, _changes} -> Changes.lists_changes?(call.name) end),
       calls: previews
     }
   end
@@ -1126,6 +1127,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("update_cost_invoice_internal_note"), do: gettext("Change the cost invoice note")
 
   defp tool_label("update_transaction_internal_note"), do: gettext("Change the transaction note")
+
+  defp tool_label("refuse_payment_match"), do: gettext("Mark that the transfer does not pay the invoice")
+
+  defp tool_label("restore_payment_match"), do: gettext("Allow the invoice and the transfer to be proposed again")
+
   defp tool_label("connect_transaction_salary"), do: gettext("Assign the transfer to a salary")
 
   defp tool_label("disconnect_transaction_salary"), do: gettext("Unassign the transfer from a salary")

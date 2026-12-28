@@ -1468,6 +1468,133 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     )
   end
 
+  test "the card of a refused match shows the invoice and the transfer, and only a call that changes something is approved",
+       %{
+         conn: conn
+       } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = owner.member.organization_id
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: organization_id,
+        bank_account_id: bank_account_fixture!(owner).id,
+        creditor_name: "Drukarnia Wzór",
+        amount: Money.new!(:PLN, -100),
+        booking_date: ~D[2026-01-10],
+        value_date: ~D[2026-01-10]
+      })
+
+    cost =
+      Ash.Seed.seed!(CostInvoice, %{
+        organization_id: organization_id,
+        invoice_identifier: "FV/7/2026",
+        issue_date: ~D[2026-01-05],
+        due_date: ~D[2026-01-15],
+        seller_display_name: "Acme Sp. z o.o.",
+        amount: Money.new!(:PLN, -100)
+      })
+
+    sale =
+      seed_draft(Scope.new!(owner, organization_id), %{invoice_number: "12/2026"})
+
+    scope = Scope.new!(owner, organization_id)
+
+    open = fn name, invoice ->
+      open_plan(conn, owner, name, %{
+        input: %{invoice_id: invoice.id, transaction_id: transfer.id}
+      })
+    end
+
+    approvable = fn plan, number ->
+      assert has_element?(plan.view, plan.id, number)
+      assert has_element?(plan.view, plan.id, "Drukarnia Wzór")
+      assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+    end
+
+    refused = fn plan ->
+      assert has_element?(plan.view, "#{plan.id} [data-refusal]")
+      refute has_element?(plan.view, "#{plan.id} [data-refusal]", "To niczego nie zmienia")
+      refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']")
+    end
+
+    for {invoice, number} <- [{cost, "FV/7/2026"}, {sale, "12/2026"}] do
+      assert_changes_nothing(
+        open.("restore_payment_match", invoice),
+        "This pair is not marked as not matching, so nothing would change. Reject the plan."
+      )
+
+      approvable.(open.("refuse_payment_match", invoice), number)
+
+      {:ok, _pair} = Invoicing.refuse_payment_match(invoice.id, transfer.id, scope: scope)
+
+      assert_changes_nothing(
+        open.("refuse_payment_match", invoice),
+        "This pair is already marked as not matching, so nothing would change. Reject the plan."
+      )
+
+      approvable.(open.("restore_payment_match", invoice), number)
+      {:ok, _pair} = Invoicing.restore_payment_match(invoice.id, transfer.id, scope: scope)
+    end
+
+    Invoicing.connect_cost_invoice_transactions!(cost, [transfer.id], scope: scope)
+    refused.(open.("refuse_payment_match", cost))
+
+    # Unlinking is remembered on its own, and the tool cannot take that back.
+    Invoicing.disconnect_cost_invoice_transactions!(cost, [transfer.id], scope: scope)
+    refused.(open.("restore_payment_match", cost))
+
+    # An invoice paid on issue is linked to its transfer through the payment it expects.
+    expected =
+      Finances.create_expected_transaction!(
+        %{
+          date: ~D[2026-01-10],
+          amount: Money.new!(:PLN, -100),
+          description: "12/2026",
+          sales_invoice_ids: [sale.id]
+        },
+        scope: scope
+      )
+
+    Finances.connect_expected_transaction_transactions!(expected, [transfer.id], scope: scope)
+    refused.(open.("refuse_payment_match", sale))
+  end
+
+  test "the card of a refused match says what the approval does, in place of naming the changes above",
+       %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    transfer = seed_transfer(owner, 100)
+    invoice = seed_draft(scope, %{invoice_number: "12/2026"})
+
+    says = fn name, effect ->
+      plan =
+        open_plan(conn, owner, name, %{
+          input: %{invoice_id: invoice.id, transaction_id: transfer.id}
+        })
+
+      assert has_element?(plan.view, "#{plan.id} [data-warning]", translated(effect))
+      refute has_element?(plan.view, plan.id, "zmiany wymienione powyżej")
+    end
+
+    says.(
+      "refuse_payment_match",
+      "Firmowid will no longer link or propose this pair. The invoice and the transfer still wait to be settled."
+    )
+
+    {:ok, _pair} = Invoicing.refuse_payment_match(invoice.id, transfer.id, scope: scope)
+    says.("restore_payment_match", "Firmowid will be able to propose and link this pair again.")
+
+    # Other cards list what they change.
+    note =
+      open_plan(conn, owner, "update_transaction_internal_note", %{
+        id: transfer.id,
+        input: %{internal_note: "Druk"}
+      })
+
+    assert has_element?(note.view, note.id, "zmiany wymienione powyżej")
+  end
+
   test "a cost invoice card shows the skip, and a delete card for one from KSeF why it is refused",
        %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})

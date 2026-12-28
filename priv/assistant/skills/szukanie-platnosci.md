@@ -5,6 +5,8 @@ sources:
   - lib/firmowid/invoicing/actions/transaction_suggestions.ex
   - lib/firmowid/finances/transaction/actions/invoice_suggestions.ex
   - lib/firmowid/invoicing/invoice_matching.ex
+  - lib/firmowid/invoicing/payment_proposals.ex
+  - lib/firmowid/invoicing/actions/payment_match_refusal.ex
   - lib/firmowid/invoicing/changes/validate_transaction_availability.ex
   - lib/firmowid/invoicing/changes/expect_payment.ex
   - lib/firmowid/finances/transaction.ex
@@ -49,7 +51,7 @@ Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_re
 - Dowody są trzy: kto (rachunek albo nazwa), ile i za co (numer albo okres w tytule). Zaproponuj połączenie, gdy zgadzają się co najmniej dwa. Sama równa kwota nigdy nie wystarcza.
 - Inny numer albo okres w tytule przelewu przemawia przeciw dopasowaniu.
 - Rachunek przelewu należący do faktur innego sprzedawcy przemawia przeciw dopasowaniu. Firmowid sam takiego przelewu nie łączy, więc zostawia go człowiekowi.
-- Parę faktura–przelew, którą ktoś odłączył albo odrzucił w skrzynce, Firmowid sam nie łączy ponownie i skrzynka jej nie proponuje. Para nadal może widnieć w propozycjach na stronie faktury albo przelewu.
+- Parę faktura–przelew, którą ktoś odłączył albo odrzucił w skrzynce lub w rozmowie z asystentem, Firmowid sam nie łączy ponownie i skrzynka jej nie proponuje. Para nadal może widnieć w propozycjach na stronie faktury albo przelewu.
 - Przelew połączony już z fakturą (`cost_invoices_join_assoc`, `sales_invoices_join_assoc`) liczy się tylko w części, która zostaje po opłaceniu tamtej faktury. Gdy nic nie zostaje, nie proponuj go, np. sierpniowej opłaty za abonament do faktury za wrzesień.
 - Przelewu z wynagrodzeniem, delegacją albo oczekiwaną płatnością aplikacja nie połączy z fakturą. Pominięty przelew połączy.
 - Różnicę wyjaśnij korektą, potrąceniem, opłatą bankową, częściową zapłatą albo kursem. Niewyjaśnioną nazwij wprost.
@@ -63,6 +65,8 @@ Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_re
 - Jeden przelew za kilka faktur sprzedażowych: gdy płacący albo użytkownik podał kwoty, przekaż je w `amount`, osobno dla każdej faktury. Wszystkie te wywołania zrób naraz, w jednym planie, żeby użytkownik zatwierdził cały podział jedną kartą. Bez kwot łącz od najstarszego terminu; każda faktura dostanie tyle, ile jeszcze brakuje, a ostatnia resztę przelewu.
 - Gdy z przelewu coś zostaje (`overpaid?`, kwota w `unassigned_amount`), to nadpłata: zaproponuj zaliczenie jej na następną nieopłaconą fakturę tego klienta albo zwrot przelewem. Zwrot łączy z nadpłatą użytkownik na stronie przelewu wychodzącego.
 - Faktura kosztowa nie ma statusu częściowego: po połączeniu z przelewem na część kwoty jest „Zapłacono”. Powiedz to, zanim zapytasz.
+- Gdy użytkownik mówi, że proponowany przelew nie dotyczy tej faktury, zaproponuj zapamiętanie tego narzędziem `refuse_payment_match`. Firmowid przestaje wtedy łączyć tę parę i proponować ją w skrzynce, dla całej firmy, a faktura i przelew nadal czekają na dopasowanie. Nie rób tego, gdy użytkownik tylko odkłada decyzję.
+- Odrzucenie pary cofa `restore_payment_match`. Gdy zwróci `can_be_proposed` równe fałsz, ktoś wcześniej tę parę odłączył: powiedz, że można ją już połączyć tylko ręcznie albo z asystentem.
 - Zwrot od sprzedawcy to wpływ, którego propozycje nie pokazują. W `connect_cost_invoice_transactions` podaj id faktury pierwotnej (`original_invoice` korekty), a id samej korekty tylko wtedy, gdy Firmowid nie ma faktury pierwotnej.
 - Faktury kosztowej, której sprzedawca jeszcze oddaje nadpłatę po korektach, aplikacja nie połączy z żadnym przelewem. Faktura kosztowa z dodatnią `effective_amount` nie dostaje propozycji przelewów wychodzących.
 - Gdy nic nie znajdziesz, powiedz to wprost: czego szukałeś i z kiedy są dane z banku.

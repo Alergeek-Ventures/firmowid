@@ -2448,6 +2448,11 @@ msgstr ""
 msgid "Allow"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Allow the invoice and the transfer to be proposed again"
+msgstr ""
+
 #: lib/firmowid_web/auth/views/registration.ex
 #: lib/firmowid_web/onboarding/views/account.ex
 #, elixir-autogen, elixir-format
@@ -9946,6 +9951,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
+msgid "Firmowid will be able to propose and link this pair again."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
 msgid "Firmowid will issue a numbered invoice and send it to KSeF. This cannot be undone. If an earlier attempt failed and its cause is still there, no invoice will be issued. A Polish company receives the invoice from KSeF; any other buyer gets it by email once KSeF accepts it, if Stripe has their address. If the payment was refunded, a correction may follow, also sent to KSeF."
 msgstr ""
 
@@ -9962,6 +9972,16 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid will match the transfer to the invoice on its own."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid will no longer link or propose this pair. The invoice and the transfer still wait to be settled."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid will not propose this pair again, because the transfer was unlinked from the invoice. You can still link them yourself."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -13569,6 +13589,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Mark invoices or transactions with the category %{filter} and they will appear here."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Mark that the transfer does not pay the invoice"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -23278,9 +23303,19 @@ msgstr ""
 msgid "The transfer is already assigned to this business trip. Reject the plan."
 msgstr ""
 
+#: lib/firmowid/invoicing/actions/payment_match_refusal.ex
+#, elixir-autogen, elixir-format
+msgid "The transfer is linked to this invoice. Unlink it first."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "The transfer is not assigned to any business trip. Reject the plan."
+msgstr ""
+
+#: lib/firmowid/invoicing/actions/payment_match_refusal.ex
+#, elixir-autogen, elixir-format
+msgid "The transfer pays this invoice's expected payment. Unlink it from there first."
 msgstr ""
 
 #: lib/firmowid/invoicing/actions/issue_wizard_state.ex
@@ -23989,6 +24024,16 @@ msgstr ""
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
 msgid "This operation is irreversible. All data related to this project will be permanently deleted."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This pair is already marked as not matching, so nothing would change. Reject the plan."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "This pair is not marked as not matching, so nothing would change. Reject the plan."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex

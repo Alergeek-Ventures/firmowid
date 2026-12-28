@@ -19,10 +19,13 @@ defmodule Firmowid.Assistant.ToolsTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Invoicing.StripePayment.Worker.IssueInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Taxes
   alias Firmowid.Timetracker
@@ -33,7 +36,8 @@ defmodule Firmowid.Assistant.ToolsTest do
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
              revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
              send_sales_invoice_payment_reminder create_sales_invoice_payment_reminder skip_overdue_costs
-             restore_skipped_costs connect_transaction_delegation disconnect_transaction_delegation)a
+             restore_skipped_costs connect_transaction_delegation disconnect_transaction_delegation
+             refuse_payment_match restore_payment_match)a
   # MCP has these too, beside the list that gives them their refs.
   @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs
                  update_expected_transaction)a
@@ -151,6 +155,152 @@ defmodule Firmowid.Assistant.ToolsTest do
 
     assert status(transfer, scope) == :pending
     assert {:ok, _result} = connect.(second)
+  end
+
+  test "a refused pair is neither proposed nor linked until it is allowed again", %{
+    owner: owner,
+    scope: scope
+  } do
+    {invoice, transfer} = seed_certain_pair(owner)
+    pair = %{"input" => %{"invoice_id" => invoice.id, "transaction_id" => transfer.id}}
+
+    match = fn ->
+      InvoiceMatching.match_cost_invoices(InvoiceMatching.matcher_scope(scope.tenant))
+    end
+
+    assert proposed_transfers(scope) == [transfer.id]
+
+    # Another company can neither refuse the pair nor learn of it.
+    other = admin_fixture(%{plan: :przedsiebiorca})
+    other_scope = Scope.new!(other, other.member.organization_id)
+    assert {:error, _reason} = run(other_scope, :refuse_payment_match, pair)
+    assert Core.list_inbox_snoozes!(scope: other_scope) == []
+    assert Core.list_inbox_snoozes!(scope: scope) == []
+
+    for _repeated <- 1..2 do
+      assert {:ok, result} = run(scope, :refuse_payment_match, pair)
+      assert %{"side" => "cost"} = Jason.decode!(result)
+    end
+
+    assert proposed_transfers(scope) == []
+    assert match.() == :ok
+    assert cost_status(invoice, scope) == :pending
+
+    # The inbox stores the refusal of an overdue invoice under another id; both are taken back.
+    Core.snooze_inbox_item!(Refusals.overdue_inbox_id(invoice, transfer), nil, scope: scope)
+    assert {:ok, result} = run(scope, :restore_payment_match, pair)
+    assert %{"can_be_proposed" => true} = Jason.decode!(result)
+    assert match.() == :ok
+    assert cost_status(invoice, scope) == :matched
+
+    assert {:error, reason} = run(scope, :refuse_payment_match, pair)
+    assert inspect(reason) =~ "The transfer is linked to this invoice. Unlink it first."
+    assert Core.list_inbox_snoozes!(scope: scope) == []
+
+    # A link a person undid stays refused.
+    Invoicing.disconnect_cost_invoice_transactions!(invoice, [transfer.id], scope: scope)
+    assert {:ok, _result} = run(scope, :refuse_payment_match, pair)
+    assert Core.list_inbox_snoozes!(scope: scope) == []
+    assert {:ok, result} = run(scope, :restore_payment_match, pair)
+    assert %{"can_be_proposed" => false} = Jason.decode!(result)
+  end
+
+  test "a refusal hides the pair before and after the due date, and undoing it leaves it put aside for the days chosen",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    {%{due_date: overdue} = invoice, transfer} = seed_certain_pair(owner)
+    pair = %{"input" => %{"invoice_id" => invoice.id, "transaction_id" => transfer.id}}
+
+    proposed = fn ->
+      for due_date <- [Date.add(LocalDate.today(), 3), overdue] do
+        invoice.id
+        |> Invoicing.get_cost_invoice!(scope: scope)
+        |> Ash.Seed.update!(%{due_date: due_date})
+
+        proposed_transfers(scope)
+      end
+    end
+
+    assert proposed.() == [[transfer.id], [transfer.id]]
+
+    for id <- [Refusals.inbox_id(invoice, transfer), Refusals.overdue_inbox_id(invoice, transfer)] do
+      %{until: until} = snooze = Core.snooze_inbox_item!(id, 7, scope: scope)
+
+      assert {:ok, _result} = run(scope, :refuse_payment_match, pair)
+      assert proposed.() == [[], []]
+
+      assert {:ok, _result} = run(scope, :restore_payment_match, pair)
+      assert [%{item_id: ^id, until: ^until}] = Core.list_inbox_snoozes!(scope: scope)
+      Core.restore_inbox_item!(snooze, scope: scope)
+    end
+
+    # The inbox refused the overdue pair before: the tool adds nothing, and takes that refusal back.
+    Core.snooze_inbox_item!(Refusals.overdue_inbox_id(invoice, transfer), nil, scope: scope)
+
+    stored = fn ->
+      for item <- Core.list_inbox_snoozes!(scope: scope), do: {item.item_id, item.updated_at}
+    end
+
+    [_refusal] = refused = stored.()
+    assert {:ok, _result} = run(scope, :refuse_payment_match, pair)
+    assert stored.() == refused
+
+    assert {:ok, _result} = run(scope, :restore_payment_match, pair)
+    assert stored.() == []
+    assert proposed.() == [[transfer.id], [transfer.id]]
+  end
+
+  test "a transfer that paid only a part of an invoice is linked to it, so the pair is not refused",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    invoice = seed_overdue_invoice(scope)
+    transfer = owner |> seed_transaction() |> Ash.Seed.update!(%{amount: Money.new!(:PLN, 10)})
+    Invoicing.connect_sales_invoice_transactions!(invoice, [transfer.id], scope: scope)
+    assert sales_status(invoice, scope) == :pending
+
+    pair = %{"input" => %{"invoice_id" => invoice.id, "transaction_id" => transfer.id}}
+    assert {:error, reason} = run(scope, :refuse_payment_match, pair)
+    assert inspect(reason) =~ "The transfer is linked to this invoice. Unlink it first."
+    assert Core.list_inbox_snoozes!(scope: scope) == []
+
+    # Another transfer may still be refused while the invoice waits for the rest.
+    other = %{
+      "input" => %{"invoice_id" => invoice.id, "transaction_id" => seed_transaction(owner).id}
+    }
+
+    assert {:ok, _result} = run(scope, :refuse_payment_match, other)
+  end
+
+  test "a pair linked through the expected payment of an invoice paid on issue is not refused", %{
+    owner: owner,
+    scope: scope
+  } do
+    invoice = seed_sales_invoice(scope)
+    transfer = seed_transaction(owner)
+    expected = seed_expected(scope)
+
+    Ash.Seed.seed!(SalesInvoiceExpectedTransaction, %{
+      organization_id: scope.tenant,
+      sales_invoice_id: invoice.id,
+      expected_transaction_id: expected.id
+    })
+
+    Finances.connect_expected_transaction_transactions!(expected, [transfer.id], scope: scope)
+    pair = %{"input" => %{"invoice_id" => invoice.id, "transaction_id" => transfer.id}}
+
+    assert {:error, reason} = run(scope, :refuse_payment_match, pair)
+
+    assert inspect(reason) =~
+             "The transfer pays this invoice's expected payment. Unlink it from there first."
+
+    assert Core.list_inbox_snoozes!(scope: scope) == []
+
+    Finances.disconnect_expected_transaction_transactions!(expected, [transfer.id], scope: scope)
+    assert {:ok, _result} = run(scope, :refuse_payment_match, pair)
   end
 
   test "an expected transaction is added, changed and deleted", %{scope: scope} do
@@ -1075,6 +1225,43 @@ defmodule Firmowid.Assistant.ToolsTest do
       booking_date: ~D[2026-01-10],
       value_date: ~D[2026-01-10]
     })
+  end
+
+  defp proposed_transfers(scope) do
+    {:ok, result} = run(scope, :list_payment_proposals, %{"input" => %{}})
+    for proposal <- Jason.decode!(result)["proposals"], do: proposal["transaction_id"]
+  end
+
+  # An overdue cost and its transfer, which automatic matching links by itself.
+  defp seed_certain_pair(user) do
+    day = Date.add(LocalDate.today(), -40)
+    organization_id = user.member.organization_id
+    amount = Money.new!(:PLN, "-1230.00")
+
+    invoice =
+      Ash.Seed.seed!(CostInvoice, %{
+        organization_id: organization_id,
+        invoice_identifier: "FV/7/2026",
+        issue_date: Date.add(day, -14),
+        due_date: day,
+        payment_method: :bank_transfer,
+        seller: "Drukarnia Wzór",
+        seller_display_name: "Drukarnia Wzór",
+        amount: amount
+      })
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: organization_id,
+        bank_account_id: bank_account_fixture!(user).id,
+        amount: amount,
+        creditor_name: "Drukarnia Wzór",
+        remittance_information_unstructured: "FV/7/2026",
+        booking_date: day,
+        value_date: day
+      })
+
+    {invoice, transfer}
   end
 
   # Approved, so its advance may be paid; the dates are those of `seed_transaction/1`.
