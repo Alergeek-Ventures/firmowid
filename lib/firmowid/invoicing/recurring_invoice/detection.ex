@@ -125,7 +125,8 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Detection do
 
   # As they stand after corrections; amounts in two currencies are never equal.
   defp same?([first | others] = invoices) do
-    not Enum.any?(invoices, & &1.is_cancelled) and Money.positive?(first.effective_amount_due) and
+    not Enum.any?(invoices, & &1.is_cancelled) and match?(%Money{}, first.effective_amount_due) and
+      Money.positive?(first.effective_amount_due) and
       Enum.all?(
         others,
         &(Money.compare(&1.effective_amount_due, first.effective_amount_due) == :eq)
