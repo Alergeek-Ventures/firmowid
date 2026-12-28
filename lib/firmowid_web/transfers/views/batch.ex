@@ -721,16 +721,10 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   end
 
   defp completion_explanation(:payouts),
-    do:
-      gettext(
-        "There are no payouts to transfer yet. Fill in the missing details and you will be able to add them to the batch."
-      )
+    do: gettext("These payouts cannot be added to the transfer batch yet. Fill in the missing details first.")
 
   defp completion_explanation(:cost_invoices),
-    do:
-      gettext(
-        "There are no invoices to transfer yet. Fill in the missing details and you will be able to add them to the batch."
-      )
+    do: gettext("These invoices cannot be added to the transfer batch yet. Fill in the missing details first.")
 
   defp action(reason) when reason in @to_check, do: pgettext("transfer batch", "Check")
 
