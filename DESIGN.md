@@ -234,32 +234,12 @@ Firmowid is a well-kept account book on a craftsman's workbench. It is orderly
 and dependable, but made by people for people. Surfaces are friendly rather
 than clinical. The greys are true neutrals (chroma 0) on a soft grey canvas; the
 warmth of the brand comes from the accents (rust, teal, moss, brick) and the
-type, not from tinted greys. Colour is
-reserved for the two sides of the ledger: rust for money going out (costs and
-purchases) and deep sea teal for money coming in (sales and revenue). When you
-see colour, it tells you which side of the book you are looking at.
+type, not from tinted greys.
 
-Components are warm and tactile. Tertiary actions and badges use
-pastel tonal fills instead of hard outlines. Corners are gently rounded
-(multiples of 4, 4px almost everywhere). The page is flat by default: white surfaces sit on the
-grey canvas through tonal contrast, and a shadowed card is used only in the
-few places that group a self-contained record. A heavy black sidebar
-frames the workspace like the spine of a ledger. The typeface is Geist
-throughout, a plain, compact sans that keeps dense financial tables calm and
-businesslike. Lexend survives in the "Firmowid" wordmark, where it keeps
-the brand recognisable, and on the landing page (see below).
+Components are warm and tactile, and a heavy black sidebar frames the workspace
+like the spine of a ledger.
 
-**Outside this file.** This document covers the application UI. The invoice
-document is outside it (see Scope above). The marketing landing page is an
-expressive surface with its own hand-drawn vocabulary and is deliberately out of
-scope here, except for the no-gradients rule under Don't, which covers it too. It is set in Lexend (`font-landing`); only its previews of
-real product screens switch back to Geist (`font-sans`), so they look like the app.
-Lexend and the handwriting face (`font-hand`) have no Cyrillic, so the Ukrainian
-landing pages set everything except the wordmark and code in Geist.
-Inline code on its feature, help and guide pages is plain mono in the size, weight and
-colour of the text around it, without backticks. Of e-mails this file says only
-that they keep their own line heights, set the title in their header band in
-Lexend (Geist in Ukrainian ones) and are built with `Firmowid.Mailer.Letter`.
+This document covers the application UI only (see Outside this file, at the end).
 
 The app has a light theme only; there are no dark variants.
 
@@ -275,13 +255,6 @@ with their variants and states, rendered live) follows the
 [Intent design system](https://intentapp.dev/design-system) as a reference.
 Only the structure is borrowed: every value, colour and component here is
 Firmowid's own.
-
-**Key Characteristics:**
-- Colour has a fixed meaning: rust means costs, teal means sales. Neutral work uses black and graphite.
-- Warm, tactile components with pastel tonal fills (secondary buttons, pills, badges).
-- Flat by default: white surfaces on the `grey-100` canvas separated by tone or a 1px `grey-200` line. Cards with a shadow are the exception.
-- Geist everywhere, Lexend only in the wordmark. Dense, 14px-led body text with medium weight for emphasis.
-- Radii are multiples of 4: 4px corners, 8px for the account menu panel, 16px for Assistant bubbles, full pills; 2px only for very small elements (see Shapes).
 
 ## Colors
 
@@ -320,7 +293,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 - **Surface** (`white`): cards, modals, popovers and tables.
 
 ### Named Rules
-**The Slate for Meta Rule.** Meta and secondary text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
+**The Slate for Meta Rule.** Meta and secondary text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). A translucent grey (such as `grey-700/50`) is no better for text that has to be read. The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
 
 **The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
 
@@ -328,13 +301,13 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 **The Canvas Rule.** Pages sit on the `grey-100` canvas and content lives on white tiles. Grey controls lying on the canvas use `grey-200`, hover `grey-300`, pressed `grey-400`, so a control never blends into the canvas.
 
-**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, as in Figma's main buttons, although it belongs to neither side.
+**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, as in Figma's main buttons, although it belongs to neither side.
 
-**The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, not rust: the black `special`, the graphite `secondary` or the grey `tertiary`. Which of them a neutral screen takes first is still open. Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
+**The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which of them a neutral screen takes first is still open. Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
 **The Pastel Before Solid Rule.** Status and secondary emphasis use the tint plus deep-text pair (for example, `rust-200` with `rust-900`). Solid accent fills are reserved for the one primary action in a view.
 
-**Status colour meanings are open.** Which `badge` tone or colour a state takes is not decided yet. Rust and teal never mean a state; `cost` and `sales` name the side of the ledger. The one place in today's screens where rust marks a state is the superadmin exception above.
+**Status colour meanings are open.** Which `badge` tone or colour a state takes is not decided yet. Rust and teal never mean a state; `cost` and `sales` name the side of the ledger.
 
 ## Typography
 
@@ -355,7 +328,9 @@ The frontmatter `typography` keys are the Tailwind text sizes; `fontSize` and
 `lineHeight` become CSS tokens. The weights there are nominal: what weight a role
 takes is in the "Text roles" table.
 
-- **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). Subpages inside those pages (an employee, a project, a counterparty, a delegation, an integration, a transaction, a form) keep a smaller title, 27/32 600 (`role-subpage-title`). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart. Invoice pages are the exception: they keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
+- **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart.
+- **Subpage title** (`role-subpage-title`, 27/32 600): pages inside those pages (an employee, a project, a counterparty, a delegation, an integration, a transaction, a form) keep this smaller title.
+- **Not the page title:** invoice pages are the exception and keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
 - **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
 - **Sizes without a role:** `text-base` (16px) for form controls (text fields set it tight) and big buttons, `text-sm` (14/20) for small buttons, `text-xs` (12/16) for meta and tooltip text, and modal titles (see Modals).
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase only for small section labels (the headings of the tiles beside the Skrzynka queue, such as "This month" and "Today at the company", day headings in Czasośledź, the sidebar's layer heading). The queue's own section headings are not caps (see Lists). Column headers and new elements use sentence case (`role-table-header`). Invoice screens keep their own headers.
@@ -409,7 +384,7 @@ Invoices have their own typography: the list, sales and cost details, creator, e
 ### Named Rules
 **The Weight Carries Hierarchy Rule.** Emphasis comes from medium (500) and semibold (600) Geist, not from colour or a second typeface. Bold (700) is only for the big 40 px figure (`role-big-figure`); page titles are 600, except on invoice pages.
 
-**The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, and the landing navigation and footer. Emails also set the title in their header band in Lexend, except Ukrainian ones, which use Geist, because Lexend has no Cyrillic. Every email, also one to a client, is built with `Firmowid.Mailer.Letter`. Headings, empty states and modals stay in Geist.
+**The Wordmark Only Rule.** In the app, Lexend (`font-logo`) sets the "Firmowid" wordmark and nothing else: the sidebar head, the navbar logo, and the landing navigation and footer. The app has no second typeface: headings, empty states and modals stay in Geist.
 
 ## Layout
 
@@ -440,8 +415,8 @@ sections, the space under a heading that sits above a list or section, the space
 between cards on phones, and the space from a field's label to its field. So is
 any other value not listed here.
 
-Older pages (the single counterparty, project and employee pages, settings, the
-member's own area) get these rules when they are redesigned.
+Pages waiting for a redesign (listed under Components) get these rules when they
+are redesigned.
 
 Below 768px the sidebar is hidden and a sticky black top bar, 56px tall, shows
 the wordmark and a menu (hamburger) button, which slides the sidebar in over
@@ -453,13 +428,7 @@ leave, delegations) must be fully usable at phone widths.
 ## Elevation & Depth
 
 The app is flat by default. The canvas is `grey-100`, content sits on white
-surfaces, and selects recede slightly with `grey-50` field paper. Regions are
-separated by tone, spacing or a 1px `grey-200` line, not by shadow. Cards are
-used only in some places: where a self-contained record or settings group
-must read as one object, such as the panels on management detail pages
-(`FirmowidWeb.DesignSystem.Components.Card`) and admin settlement panels.
-Shadows belong to those cards and to what floats above the page: overlays, floating windows and
-bottom panels.
+surfaces, and selects recede slightly with `grey-50` field paper.
 
 **Words for surfaces.** A *surface* is any white ground. A *tile* or *panel* is a white block on the
 canvas without a shadow (Skrzynka's tiles have no border either). A *card* is the `card` component,
@@ -492,13 +461,7 @@ Inset lines that mark a focused field or a selected row are borders, not elevati
 **Shared with invoice screens.** These show on invoice screens too, which keep their present look,
 so they stay as they are everywhere: the searchable select's list
 (`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble
-(`0 2px 8px` black at 15%), tooltips (`0 2px 8px` black at 8%), and the invoice source and bank
-badges (2.286px and 2px corners). Invoice screens keep their own shadows.
-
-**Status and tag labels** are the `badge` primitive: 24px high, 4px corners, on every screen but the
-invoice ones. The badges those share with the rest of the app (invoice source, bank, project tags)
-stay as they are. Project tags, the category selector's own chips, look like a badge: 24px high,
-4px corners, a `grey-200` fill and 12px medium `grey-700` text.
+(`0 2px 8px` black at 15%) and tooltips (`0 2px 8px` black at 8%). Invoice screens keep their own shadows.
 
 **Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
 black strip under the cookie banner on the sign-in pages is painted with a shadow
@@ -516,9 +479,8 @@ shadow only for a card or for something that floats.
 ## Motion
 
 Motion is short and only confirms what the user just did: something opened,
-appeared or changed. The rules below follow Emil Kowalski's timing, easing and
-polish rules for interfaces that feel native; the inventory after them lists
-what the app animates today.
+appeared or changed. The rules follow Emil Kowalski's timing, easing and polish;
+the inventory lists what the app animates today.
 
 ### When to move
 - **Every animation has a job**: feedback on a press, where something came from
@@ -636,12 +598,7 @@ curve and origin, and look at it again the next day before calling it done.
 - **Period picker** (air-datepicker, in `assets/css/shared.css`): the same
   entrance and exit, scaling from the corner at its trigger, through the
   library's `-active-` class; its cells, arrows and "Ten rok" change colour in
-  100ms, so the range band follows the pointer smoothly. Its trigger names each
-  click at once, worded like the server's label ("Marzec 2026", then "Marzec –
-  Czerwiec 2026"), and eases to the new label's width in 200ms ease-out as the
-  text fades in (the `AirDatepicker` hook). The picker stays open; "Ten rok"
-  selects January to December the same way, and closing the picker on a
-  half-chosen range returns to the period in use.
+  100ms, so the range band follows the pointer smoothly. Behaviour of the trigger: see Period Picker.
 - **View switch** (the "cross-fade" event in `assets/js/live_socket.js`, pushed by
   the inbox): 250ms ease-out, the whole page before the switch dissolving into the
   page after it as a browser view transition, while the switch's own highlight
@@ -675,7 +632,7 @@ Text fields signal focus with their border (`grey-700`) instead of an outline.
 
 ## Control Sizes
 
-- **Big** (36px, `h-9`): the default button size and page-level actions; 10px side padding, 16px medium text.
+- **Big** (36px, `h-9`): the default button size and page-level actions; 10px side padding, 16px medium text, 20px icon, 6px between icon and text.
 - **Small** (30px, `h-7.5`): toolbar, table, card and row actions; 8px side padding, 14px medium text, 16px icon, 6px between icon and text.
 - **Icon only**: a 36px or 30px square with the icon centred (`icon_button`). In the big one the
   icon is 24px today.
@@ -701,6 +658,9 @@ container.
 - **Full pills** (`rounded-full`) for toggle switches, avatars, round counters, filter chips and
   floating buttons and bars (the floating "+", the recording bar, "back to top"). Never for status
   or tag labels.
+
+The invoice source and bank badges keep their 2.286px and 2px corners, on invoice screens and
+everywhere else they appear.
 
 Do not add other radii. The marketing landing page keeps its own scaled radii.
 
@@ -784,7 +744,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
 | Several filters on at once | `toggle_bar` | Looks like `segment_bar`, but any number can be on, each a `grey-200` cell with an X that a second click turns off, so nothing slides; none on means everything. An optional count follows the name. It scrolls sideways when it does not fit. The categories above Skrzynka and the kinds of results in the shared search. On phones it is 48px tall (`segment_bar` stays 36px). "Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list stay on `filter_pills` for now. |
 | Search across the app | `SearchButton`, `Search.Views.Palette` | One window over the page, opened with ⌘K (Ctrl K) with every kind of record, or by a list's square search button with that list's kinds chosen. A list does not narrow itself to a phrase; its button opens this window. It appears at once, without motion. |
-| Settings of the older screens | `segmented_control` | Dark pills, one active. Only where it already is; new views take `segment_bar`. |
+| Settings of the older screens | `segmented_control` | Dark pills, one active. Older screens only. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
 | Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
@@ -807,13 +767,19 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Bank, expected transaction | `bank_badge`, `expected_transaction_badge` | Small tiles; they also show on invoice screens. |
 | KSeF connection | `ksef_connection` | The connection block, shared with MCP. |
 
+### Badges
+**Status and tag labels** are the `badge` primitive: 24px high, 4px corners, on every screen but the
+invoice ones. The badges those share with the rest of the app (invoice source, bank, project tags)
+stay as they are. Project tags, the category selector's own chips, look like a badge: 24px high,
+4px corners, a `grey-200` fill and 12px medium `grey-700` text.
+
 ### Buttons
 Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and a press that shrinks the button to 97%.
-- **Shape:** 4px corners and fixed heights. Big buttons are 36px tall (10px side padding, 16px medium text, 20px icon); small buttons are 30px tall (8px side padding, 14px medium text, 16px icon). Icon and text sit 6px apart.
+- **Shape:** 4px corners and fixed heights (see Control Sizes).
 - **Primary (directional):** a solid rust fill for cost-side actions and a solid teal fill for sales-side actions, with white text. Hover and active step to the deeper shades.
 - **Tertiary:** a pastel tint with deepest-shade text (rust or teal), or a grey (`grey-200`) fill for neutral.
 - **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover charcoal), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side.
-- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. A black button there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue, where costs that reached Firmowid long overdue share one row in the place of the oldest; the other sections go by deadline and category alone. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button. On phones the buttons of these rows are 48px tall with 16px text.
+- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. A black button there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button. On phones the buttons of these rows are 48px tall with 16px text.
 - **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: `rust-700` on cost invoices and `teal-600` on sales ones (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Destructive / Success:** a brick-tint or moss-tint fill with deep (800) text, not solid red or green.
@@ -847,15 +813,18 @@ for other clickable rows and tiles is open.
 ### Lists
 Skrzynka and the list of transactions agree that a row is a white tile of its own on the canvas, with
 no rules between rows, the amount at the right and aligned right, and, on wide screens, the name on
-one line, cut with "…". They differ, and it is open, in row height (44px or 56px), the gap (8px or
-12px), the amount's fill (transactions tint its cell by side), hover (a `grey-50` row or an
+one line, cut with "…". Row height and gap follow Layout in Skrzynka (44px, 8px apart); the
+transaction rows are 56px high and 12px apart today. They also differ, and it is open, in the
+amount's fill (transactions tint its cell by side), hover (a `grey-50` row or an
 underlined link), how more rows arrive (a button or loading on scroll) and the phone layout.
 
 Skrzynka's section headings are 14px medium `grey-900` in sentence case, with the count in
 `grey-600`; the heading of "Do naprawy" is `brick-700`.
 
+In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue, where costs that reached Firmowid long overdue share one row in the place of the oldest; the other sections go by deadline and category alone.
+
 ### Chips (filters)
-The pills of older screens (`filter_pills`, `segmented_control`). Redesigned views use `segment_bar`.
+The pills of older screens (`filter_pills`, `segmented_control`).
 - **Style:** pill-shaped, 32px high, canvas fill, grey-200 border, graphite medium 14px text.
 - **State:** active chips invert to a graphite fill with white text. Hover deepens the fill to grey-200.
 
@@ -867,7 +836,7 @@ the document waits for a payment (a page with a clock). This is the clearest
 expression of the Two Sides of the Ledger Rule.
 
 ### Cards / Containers
-- **When:** only for a self-contained record or settings group; everything else stays flat (see Elevation & Depth).
+- **When:** only for a self-contained record or settings group that must read as one object, such as the panels on management detail pages and admin settlement panels; everything else stays flat (see Elevation & Depth).
 - **Component:** `FirmowidWeb.DesignSystem.Components.Card` (`rounded-md bg-white p-6 shadow-card`) with `card_header`.
 - **Background:** white surface on the canvas.
 - **Internal Padding:** 24px; a small box inside a card has 12px by 16px (see Layout).
@@ -881,7 +850,7 @@ expression of the Two Sides of the Ledger Rule.
 - **Text:** full sentences with a full stop; a title and a bare name or file name have none. A failure starts with "Could not…" ("Nie udało się…") and says what to do next when there is something to do. No "successfully" and no exclamation marks.
 
 ### Inputs / Fields
-- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding, about 34px tall. Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
+- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
 - **Focus:** the border deepens to `grey-700` (see Focus).
 - **Error:** the border turns brick and a brick error bubble with an exclamation icon appears. In a form whose fields must not move, `reserve_error` keeps one line for the error under the field; `error_slot/1` keeps the same room for an error and a hint or a status that takes turns with it.
 - **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
@@ -904,6 +873,10 @@ through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
 - **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400`.
 - **Selection:** `teal-700` with white Medium text (hover `teal-800`). A range is a `teal-100` band with `teal-900` text (hover `teal-200`). Each row is its own segment, like a text selection: the start rounds its left side, the end its right, and a band cell in the first or last column rounds that side too. While a range is being chosen, the previewed end is `teal-100` with a 1px `teal-600` border.
 - **Footer action:** "Ten rok", a full-width text button in `grey-700` Medium, hover `grey-200`, which selects this whole year.
+- **Behaviour:** the trigger names each click at once, worded like the server's label ("Marzec
+  2026", then "Marzec – Czerwiec 2026"), and eases to the new label's width in 200ms ease-out as the
+  text fades in (the `AirDatepicker` hook). The picker stays open; "Ten rok" selects January to
+  December the same way, and closing the picker on a half-chosen range returns to the period in use.
 
 ### Search window
 A `dialog` over a black/60 scrim: up to 768px wide, at most 608px or 76% of the screen high, 12% from
@@ -955,26 +928,26 @@ and changed modals use `size="large"`.
 ## Do's and Don'ts
 
 ### Do:
-- **Do** colour by ledger side: rust (`rust-*` scale) for costs and purchases, teal (`teal-*` scale) for sales and revenue, everywhere from badges to switches.
-- **Do** use a neutral button (`special`, `secondary` or `tertiary`) for actions that are neither cost nor sale.
-- **Do** prefer pastel tint plus deep-text pairs for secondary actions and badges.
-- **Do** keep surfaces flat: white on the `grey-100` canvas, separated by tone or a `grey-200` line.
-- **Do** keep body text at 14px Geist in graphite, and lift emphasis with weight, not colour.
-- **Do** set meta and secondary text in `grey-600`; keep `grey-500` for placeholders, disabled states and decorative icons.
-- **Do** use the 4px radius, and 2px, 8px, 16px and full pills only as listed under Shapes.
-- **Do** take icons from the Figma set (`figma_icon`) and fall back to Lucide only when it has none.
-- **Do** change colours and text sizes in the DESIGN.md frontmatter and run `mix design.tokens`.
 - **Do** build a new view from the components of Skrzynka and the transactions: those screens carry the current design. From the invoice screens take only shared components (`segment_bar`, the modal, the search window), never their type or spacing. Before copying from another screen, check that these do not have the component already.
-- **Do** go through `FirmowidUI.Components.Button` and its variants instead of hand-rolled button classes.
 
 ### Don't:
 - **Don't** use gradients, in the app or on the marketing pages. A surface is one flat colour, and two sections of different colours meet at a straight edge, without a fade between them. Patterns with hard edges (hatching, the highlighter behind a word) are not gradients, even when CSS draws them with a gradient function.
-- **Don't** use the pills of the older screens in a new view: the dark `segmented_control`, `filter_tabs` or `filter_pills`. Those screens wait for a redesign; switch views and filters with `segment_bar`.
-- **Don't** use rust or teal decoratively or for neutral actions. Their meaning is the ledger side.
-- **Don't** rely on the default `variant="primary"` for neutral actions; it renders rust.
+- **Don't** use the pills of the older screens in a new view: the dark `segmented_control`, `filter_tabs` or `filter_pills`. Those screens wait for a redesign (`filter_tabs` is on none today); switch views and filters with `segment_bar`.
 - **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, brick and moss scales from this file's frontmatter.
-- **Don't** wrap lists, tables or forms in shadowed cards, and never nest cards. Other shadows belong to what floats (see Shadow Vocabulary).
-- **Don't** use `grey-500` or a translucent grey (such as `grey-700/50`) for text that has to be read. Use `grey-600`.
 - **Don't** edit `assets/css/design-tokens.css` by hand.
-- **Don't** add a second typeface to the app UI or use `font-logo` outside the wordmark. The handwriting face belongs to the landing page only.
-- **Don't** use solid red or green blocks for destructive or success buttons. Use the tint fills.
+
+## Outside this file
+
+The invoice document is outside this file (see Scope at the top).
+
+The marketing landing page is an expressive surface with its own hand-drawn vocabulary and is
+deliberately out of scope, except for the no-gradients rule under Don't, which covers it too. It is set in Lexend (`font-landing`); only its previews of real product
+screens switch back to Geist (`font-sans`), so they look like the app. Lexend and the handwriting
+face (`font-hand`), which belongs to the landing page only, have no Cyrillic, so the Ukrainian
+landing pages set everything except the wordmark and code in Geist. Inline code on its feature, help
+and guide pages is plain mono in the size, weight and colour of the text around it, without
+backticks.
+
+Of e-mails this file says only that they keep their own line heights, set the title in their header
+band in Lexend (Geist in Ukrainian ones, as Lexend has no Cyrillic) and are built with
+`Firmowid.Mailer.Letter`, also those to a client.
