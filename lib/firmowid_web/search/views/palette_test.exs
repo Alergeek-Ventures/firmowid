@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Search.Views.PaletteTest do
     search = open_search(page, user, ["sales", "costs"])
 
     # The list's kinds are chosen, and before a phrase their newest documents show.
-    assert has_element?(search, "#app-search-kinds [aria-pressed=true]", "Zakupy")
+    assert has_element?(search, "#app-search-kinds [aria-pressed=true]", "Koszty")
     assert has_element?(search, "#app-search-costs a", "Acme")
     refute has_element?(search, "#app-search-transactions")
 
@@ -34,7 +34,7 @@ defmodule FirmowidWeb.Search.Views.PaletteTest do
     # With the chosen kinds let go, the phrase is looked for everywhere.
     type(search, "fv/77")
     search |> element("#app-search-kinds button", "Sprzedaż") |> render_click()
-    search |> element("#app-search-kinds button", "Zakupy") |> render_click()
+    search |> element("#app-search-kinds button", "Koszty") |> render_click()
     assert has_element?(search, "#app-search-costs a", "Żółta Łódź")
     assert has_element?(search, "#app-search-transactions a", "Zapłata za FV/77/2026")
 
@@ -56,7 +56,7 @@ defmodule FirmowidWeb.Search.Views.PaletteTest do
     search = open_search(page, seller, ["costs", "transactions"])
     type(search, "acme")
 
-    refute has_element?(search, "#app-search-kinds button", ~r/Zakupy|Transakcje|Zespół/)
+    refute has_element?(search, "#app-search-kinds button", ~r/Koszty|Transakcje|Zespół/)
     refute has_element?(search, "#app-search-results a")
 
     employee = user_in_org_fixture(organization_id, %{role: :employee})
