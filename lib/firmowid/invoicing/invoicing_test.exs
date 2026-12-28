@@ -139,6 +139,42 @@ defmodule Firmowid.Invoicing.InvoicingTest do
       assert link.({second_invoice, payment}) == [payment.id]
     end
 
+    test "links an invoice uploaded for a payment months late when its title names the invoice" do
+      admin = admin_fixture()
+      scope = InvoiceMatching.matcher_scope(admin.member.organization_id)
+      bank_account = bank_account_fixture!(admin)
+
+      # Due on 2026-01-24.
+      upload = fn number, title ->
+        invoice = uploaded_cost_invoice!(admin, %{invoice_identifier: number})
+
+        payment =
+          uploaded_invoice_payment!(admin, bank_account, %{
+            remittance_information_unstructured: title,
+            booking_date: ~D[2026-06-10],
+            value_date: ~D[2026-06-10]
+          })
+
+        {invoice, payment}
+      end
+
+      {_invoice, payment} = named = upload.("FV 1/01/2026", "FV 1/01/2026")
+      unnamed = upload.("FV 2/01/2026", "Payment 100 PLN")
+      {invoice, refused_payment} = refused = upload.("FV 3/01/2026", "FV 3/01/2026")
+
+      Core.snooze_inbox_item!(Refusals.inbox_id(invoice, refused_payment), nil, scope: scope_for(admin))
+
+      linked =
+        for {invoice, payment} <- [named, unnamed, refused] do
+          assert InvoiceMatching.match_cost_invoice_to_transaction(invoice.id, payment.id, scope) ==
+                   :ok
+
+          linked_transaction_ids(invoice, scope)
+        end
+
+      assert linked == [[payment.id], [], []]
+    end
+
     test "reports a failure, which nothing may try again, and leaves the invoice saved" do
       admin = admin_fixture()
       scope = InvoiceMatching.matcher_scope(admin.member.organization_id)
@@ -336,6 +372,63 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     # Ash passes it on with only its text left.
     passed_on = Ash.Error.to_error_class(Ash.Error.to_ash_error(lost))
     assert_raise Ash.Error.Unknown, fn -> attempt.(fn -> {:error, passed_on} end) end
+  end
+
+  test "a payment months late is proposed when its title names the invoice, but not linked by itself" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    # Due on 2026-01-24.
+    invoice =
+      Ash.load!(uploaded_cost_invoice!(admin), [:effective_amount, :transactions], scope: scope)
+
+    pay = fn title ->
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: title,
+        booking_date: ~D[2026-06-10],
+        value_date: ~D[2026-06-10]
+      })
+    end
+
+    pay.("Payment for invoice 100 PLN")
+    assert InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope) == []
+
+    payment = pay.(invoice.invoice_identifier)
+
+    assert [{%{id: listed}, _score}] =
+             InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+
+    assert listed == payment.id
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+
+    assert [{%{id: recommended_for}, %{id: recommended}, _score}] =
+             InvoiceMatching.recommendations(
+               pending,
+               scope,
+               RecommendationThresholds.high_threshold()
+             )
+
+    assert {recommended_for, recommended} == {invoice.id, payment.id}
+
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, payment.id, matcher) ==
+             {:uncertain, :booked_late}
+
+    # Nor is it a rival of a payment made in time.
+    in_time =
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: invoice.invoice_identifier,
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == [in_time.id]
   end
 
   test "automatic matching leaves alone what a person refused and what the title contradicts" do

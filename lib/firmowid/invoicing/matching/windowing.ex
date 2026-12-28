@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   alias Firmowid.Currencies.Converter, as: Currencies
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.InvoiceNumber
   alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.RateDate
   alias Firmowid.Invoicing.SalesInvoice
@@ -58,9 +59,31 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   end
 
   @doc """
+  Returns the first and the last booking date of the transactions worth reading for the invoice.
+
+  Later than `date_window/1` allows, only a payment whose title names the invoice is its candidate, up
+  to 180 days after the due date. Not longer, because a seller who numbers invoices anew every year
+  gives the same number again.
+  """
+  @spec search_window(CostInvoice.t() | SalesInvoice.t()) :: {Date.t(), Date.t()} | nil
+  def search_window(invoice) do
+    with {first_day, last_day} <- date_window(invoice), do: {first_day, Date.shift(last_day, day: 120)}
+  end
+
+  @doc "Whether the transaction was booked after the last day of the invoice's `date_window/1`."
+  @spec booked_late?(CostInvoice.t() | SalesInvoice.t(), Transaction.t()) :: boolean()
+  def booked_late?(invoice, transaction) do
+    case date_window(invoice) do
+      nil -> false
+      {_first_day, last_day} -> Date.after?(transaction.booking_date, last_day)
+    end
+  end
+
+  @doc """
   Keeps the transactions on the invoice's side (outgoing for a cost invoice,
   incoming for a sales invoice) booked within its `date_window/1`, whose amount
-  is within 10% of the invoice's, in PLN when their currencies differ.
+  is within 10% of the invoice's, in PLN when their currencies differ. One booked later, within
+  `search_window/1`, stays when its title names the invoice.
 
   Takes a transaction list or an index built with `index/1`. Returns the
   candidates in their input order.
@@ -73,13 +96,32 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
       when is_nil(issue_date) or is_nil(due_date), do: []
 
   def pre_filter_invoice_transactions(%module{} = invoice, transactions) when module in [CostInvoice, SalesInvoice] do
-    {past_cutoff, future_cutoff} = date_window(invoice)
+    {first_day, last_day} = search_window(invoice)
 
-    case within_dates(transactions, past_cutoff, future_cutoff) do
-      # An empty window needs neither the invoice amount nor an exchange rate.
-      [] -> []
-      window -> filter_window(invoice, module, window)
-    end
+    transactions
+    |> within_dates(first_day, last_day)
+    |> Enum.filter(&candidate?(invoice, module, &1))
+  end
+
+  # The amounts come last: a currency without a rate raises, which a transfer left out anyway must not do.
+  defp candidate?(invoice, module, transaction) do
+    on_invoice_side?(module, transaction) and
+      (within_date_window?(invoice, transaction) or names_invoice?(invoice, transaction)) and
+      within_amount_window?(invoice, transaction)
+  end
+
+  defp within_date_window?(invoice, transaction) do
+    {first_day, last_day} = date_window(invoice)
+    within_time_window?(first_day, last_day, transaction.booking_date)
+  end
+
+  defp names_invoice?(invoice, transaction) do
+    InvoiceNumber.named?(
+      transaction.remittance_information_unstructured,
+      ParametrizedResult.invoice_identifier(invoice),
+      invoice.ksef_number,
+      ParametrizedResult.title_amounts(invoice, transaction)
+    )
   end
 
   @doc """
@@ -120,12 +162,6 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   defp within_dates(transactions, past_cutoff, future_cutoff) do
     Enum.filter(transactions, fn transaction ->
       within_time_window?(past_cutoff, future_cutoff, transaction.booking_date)
-    end)
-  end
-
-  defp filter_window(invoice, module, window) do
-    Enum.filter(window, fn transaction ->
-      on_invoice_side?(module, transaction) and within_amount_window?(invoice, transaction)
     end)
   end
 

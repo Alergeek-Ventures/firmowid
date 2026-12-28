@@ -205,6 +205,53 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
              ]
     end
 
+    test "keeps a later payment that names the invoice, up to 180 days after the due date", %{
+      cost_invoice: cost_invoice
+    } do
+      [named, _too_late, _unnamed] =
+        transactions =
+        for {date, title} <- [
+              {~D[2025-08-14], "Invoice 1234567890"},
+              {~D[2025-08-15], "Invoice 1234567890"},
+              {~D[2025-08-14], "Invoice"}
+            ],
+            do: %Transaction{
+              amount: Money.new!("PLN", "-100.00"),
+              booking_date: date,
+              remittance_information_unstructured: title
+            }
+
+      for source <- [transactions, Windowing.index(transactions)] do
+        assert Windowing.pre_filter_invoice_transactions(cost_invoice, source) == [named]
+      end
+    end
+
+    test "takes no amount in the title for the invoice's number", %{cost_invoice: cost_invoice} do
+      invoice = %{cost_invoice | invoice_identifier: "FV 100"}
+
+      [named, _amount] =
+        late =
+        for title <- ["FV 100, 100,00 PLN", "Faktura 100,00 PLN"],
+            do: %Transaction{
+              amount: Money.new!("PLN", "-100.00"),
+              booking_date: ~D[2025-08-14],
+              remittance_information_unstructured: title
+            }
+
+      assert Windowing.pre_filter_invoice_transactions(invoice, late) == [named]
+    end
+
+    test "asks for no rate of a transfer that its date and title leave out", %{
+      cost_invoice: cost_invoice
+    } do
+      # The rates of the tests have no such currency, so asking for one would raise.
+      transactions =
+        for date <- [~D[2024-12-01], ~D[2025-06-01]],
+            do: %Transaction{amount: Money.new!("AED", "-100.00"), booking_date: date}
+
+      assert Windowing.pre_filter_invoice_transactions(cost_invoice, transactions) == []
+    end
+
     test "compares amounts in one currency without a rate", %{cost_invoice: cost_invoice} do
       # The rates of the tests have no such currency, so asking for one would raise.
       invoice = %{cost_invoice | effective_amount: Money.new!("AED", "-100.00")}

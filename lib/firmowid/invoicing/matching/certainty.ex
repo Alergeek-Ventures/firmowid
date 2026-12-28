@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   alias Firmowid.Invoicing.Matching.InvoiceNumber
   alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.RegressionPredictor
+  alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.SalesInvoice
 
   # Names of unrelated companies stay below it, a card terminal's name of the seller above.
@@ -28,6 +29,8 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
     cond do
       not RegressionPredictor.confident_match?(score) -> {:uncertain, :score}
       not closes_rest?(invoice, transaction) -> {:uncertain, :not_the_exact_rest}
+      # By then a person may have settled the invoice in another way.
+      Windowing.booked_late?(invoice, transaction) -> {:uncertain, :booked_late}
       true -> judge_contradictions(invoice, transaction)
     end
   end
