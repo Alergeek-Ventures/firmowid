@@ -26,10 +26,38 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   # Digits written the way amounts are, with thousands apart as in `ParametrizedResult`, and no part of
   # a longer number, a date or a number with a series. Whether they are an amount, their value tells.
   @amount_start "(?<![\\d\\/\\p{L}])(?<!\\d[.,_\\\\-])(?<!\\p{L}[-._\\\\])"
-  @amount_digits "\\d{1,3}(?:[\\s.,]?\\d{3})*(?:[.,]\\d{1,2}|,-)?"
-  @before_currency ~r/#{@amount_start}#{@amount_digits}(?=\s?(PLN|ZŁ|ZL|EUR|€|USD|\$|GBP|£|CHF|CZK|SEK|NOK|DKK|HUF|UAH)(?!\p{L}))/iu
-  @currency_signs %{"ZŁ" => "PLN", "ZL" => "PLN", "€" => "EUR", "$" => "USD", "£" => "GBP"}
-  @without_currency ~r/#{@amount_start}#{@amount_digits}(?![.,\/-]?\d)(?![-.\/_]?\p{L})(?!\s?%)/u
+  @amount_whole "\\d{1,3}(?:[\\s.,]?\\d{3})*"
+  @amount_digits "#{@amount_whole}(?:[.,]\\d{1,2}|,-)?"
+  @amount_digits_or_dash "#{@amount_whole}(?:[.,]\\d{1,2}|[.,]-)?"
+  @amount_end "(?![.,\\/-]?\\d)(?![-.\\/_]?\\p{L})(?!\\s?%)"
+
+  # How a title writes each currency. Words are read as one only in `named?/4`: in "FV 100 Euro Market" they
+  # name a company. Those that several currencies share, such as "koron", are left out.
+  @currency_codes Map.merge(
+                    Map.new(~w(PLN EUR USD GBP CHF CZK SEK NOK DKK HUF UAH), &{&1, &1}),
+                    %{"ZŁ" => "PLN", "ZL" => "PLN", "€" => "EUR", "$" => "USD", "£" => "GBP"}
+                  )
+  @currency_words for {code, words} <- %{
+                        "PLN" =>
+                          ~w(ZŁOTY ZŁOTE ZŁOTYCH ZŁOTEGO ZŁOTÓWKA ZŁOTÓWKĘ ZŁOTÓWKI ZŁOTÓWEK ZLOTY ZLOTE ZLOTYCH ZLOTEGO ZLOTOWKA ZLOTOWKE ZLOTOWKI ZLOTOWEK),
+                        "EUR" => ~w(EURO EUROS),
+                        "USD" => ~w(DOLAR DOLARA DOLARY DOLARÓW DOLAROW DOLLAR DOLLARS),
+                        "GBP" => ~w(FUNT FUNTA FUNTY FUNTÓW FUNTOW POUND POUNDS),
+                        "CHF" => ~w(FRANK FRANKA FRANKI FRANKÓW FRANKOW FRANC FRANCS)
+                      },
+                      word <- words,
+                      into: %{},
+                      do: {word, code}
+  @currencies Map.merge(@currency_codes, @currency_words)
+  @currency_code @currency_codes |> Map.keys() |> Enum.map_join("|", &Regex.escape/1)
+  @currency @currencies |> Map.keys() |> Enum.map_join("|", &Regex.escape/1)
+
+  @before_currency_code ~r/#{@amount_start}(#{@amount_digits})(?=\s?(#{@currency_code})(?!\p{L}))/iu
+  @before_currency ~r/#{@amount_start}(#{@amount_digits_or_dash})(?=\s*(#{@currency})(?!\p{L}))/iu
+  @after_currency ~r/(?<!\p{L})(#{@currency})\s*\K(#{@amount_digits_or_dash})#{@amount_end}/iu
+  @bare ~r/#{@amount_start}#{@amount_digits}#{@amount_end}/u
+  @bare_or_dash ~r/#{@amount_start}#{@amount_digits_or_dash}#{@amount_end}/u
+  @grosze ~r/(?:,\d\d|[.,]-)$/
 
   # A lone group of digits shorter than this may be a year, an amount or a quantity.
   @min_lone_digits 5
@@ -51,11 +79,26 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
            glued?: boolean()
          }
 
-  @doc "Whether the title names the invoice by its number or by its KSeF number."
-  @spec named?(String.t() | nil, String.t() | nil, String.t() | nil) :: boolean()
-  def named?(nil, _number, _ksef_number), do: false
+  @typedoc """
+  What tells an amount in the title from a number: the amount of the transfer, the one left to pay on
+  the invoice and the invoice's whole amount.
+  """
+  @type amounts :: [transferred: Money.t() | nil, due: Money.t() | nil, total: Money.t() | nil]
 
-  def named?(title, number, ksef_number), do: ksef_named?(title, ksef_number) or number_named?(title, number)
+  @doc """
+  Whether the title names the invoice by its number or by its KSeF number.
+
+  An amount is not its number, as in `another_named?/4`: "Payment for invoice, 100 PLN" does not name
+  the invoice "FV 100", but "FV 100, 100 PLN" does. Here an amount needs no currency when it is written
+  with its grosze ("Faktura 100,00"), and `:total` counts too: in doubt the title names no invoice.
+  """
+  @spec named?(String.t() | nil, String.t() | nil, String.t() | nil, amounts()) :: boolean()
+  def named?(title, number, ksef_number, amounts \\ [])
+
+  def named?(nil, _number, _ksef_number, _amounts), do: false
+
+  def named?(title, number, ksef_number, amounts),
+    do: ksef_named?(title, ksef_number) or number_named?(title, number, amounts)
 
   @doc """
   Whether the title names an invoice that is not this one: a KSeF number of another, or a number
@@ -64,18 +107,17 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   An amount is not such a number: in "Payment for invoice, 100 PLN" it is the one `:transferred` or
   the one `:due` on this invoice, in whose currency a card payment names it. In doubt it stays a
   number, because a wrong link is worse than none: when it equals neither in the currency written,
-  when neither is known, and without a currency in "FV 100".
+  when neither is known, without a currency in "FV 100", and before a word that may be a name, as in
+  "FV 100 Euro Market".
   """
-  @spec another_named?(String.t() | nil, String.t() | nil, String.t() | nil,
-          transferred: Money.t() | nil,
-          due: Money.t() | nil
-        ) :: boolean()
+  @spec another_named?(String.t() | nil, String.t() | nil, String.t() | nil, amounts()) ::
+          boolean()
   def another_named?(title, number, ksef_number, amounts \\ [])
 
   def another_named?(nil, _number, _ksef_number, _amounts), do: false
 
   def another_named?(title, number, ksef_number, amounts) do
-    not named?(title, number, ksef_number) and
+    not named?(title, number, ksef_number, amounts) and
       (title =~ @ksef_number or another_number_named?(title, number, amounts))
   end
 
@@ -88,12 +130,15 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
 
   defp letters_and_digits(text), do: text |> String.upcase() |> String.replace(~r/[^A-Z0-9]/, "")
 
-  defp number_named?(title, number) do
+  defp number_named?(title, number, amounts) do
     number = tokens(number || "")
     essential = Enum.drop_while(number, &(&1.key in @generic_words))
 
     Enum.any?(essential, & &1.digits?) and
-      any_position?(title_tokens(title), fn before, rest ->
+      title
+      |> without_amounts(series_before(number), amounts, :any_sign)
+      |> title_tokens()
+      |> any_position?(fn before, rest ->
         (not hd(number).digits? and match?({:ok, _found}, find(before, rest, number))) or
           essential_named?(before, find(before, rest, essential), essential, essential != number)
       end)
@@ -183,13 +228,11 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
 
   defp another_number_named?(title, number, amounts) do
     own = tokens(number)
-    {letters, own_number} = Enum.split_while(own, &(not &1.digits?))
-
-    prefix =
-      letters |> Enum.map(& &1.key) |> Enum.drop_while(&(&1 in @generic_words)) |> Enum.reverse()
+    own_number = Enum.drop_while(own, &(not &1.digits?))
+    prefix = series_before(own)
 
     own_number != [] and
-      any_position?(title |> without_amounts(prefix, amounts) |> title_tokens(), fn
+      any_position?(title |> without_amounts(prefix, amounts, :sure_signs) |> title_tokens(), fn
         before, [%{digits?: true} | _] = rest ->
           written = written_number(rest)
 
@@ -202,6 +245,15 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
       end)
   end
 
+  # The seller's own series that an invoice's number starts with, the nearest word to its digits first.
+  defp series_before(number) do
+    number
+    |> Enum.take_while(&(not &1.digits?))
+    |> Enum.map(& &1.key)
+    |> Enum.drop_while(&(&1 in @generic_words))
+    |> Enum.reverse()
+  end
+
   # Whether a word for an invoice, or the seller's own series, stands before a number.
   defp introduced?(before, prefix) do
     after_invoice_word?(before) or
@@ -210,50 +262,84 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
 
   # A word stands for each amount, so that what follows it is not taken for the number after a word
   # for an invoice.
-  defp without_amounts(title, prefix, amounts) do
+  #
+  # Both callers read in doubt what keeps a pair from being linked. `:any_sign` is for the invoice's own
+  # number, which is safer not found: a currency may be a word or stand before the amount, the invoice's
+  # whole amount counts, and one written with its grosze needs no currency. `:sure_signs` is for another
+  # invoice's number, which is safer found: only a currency's code or sign right after the amount tells.
+  defp without_amounts(title, prefix, amounts, :any_sign) do
     transferred = List.wrap(amounts[:transferred])
-    known = transferred ++ List.wrap(amounts[:due])
+    known = transferred ++ List.wrap(amounts[:due]) ++ List.wrap(amounts[:total])
 
-    @before_currency
-    |> Regex.replace(title, fn digits, currency ->
+    title = without_amounts_before(title, @before_currency, known)
+
+    title =
+      Regex.replace(@after_currency, title, fn _match, currency, digits ->
+        # The seller's own series may read as a currency.
+        if String.upcase(currency) not in prefix and amount?(digits, in_currency(known, currency)),
+          do: "KWOTA",
+          else: digits
+      end)
+
+    without_bare_amounts(title, @bare_or_dash, fn digits, before ->
+      if digits =~ @grosze,
+        do: amount?(digits, known),
+        else: amount?(digits, transferred) and not introduced?(before, prefix)
+    end)
+  end
+
+  defp without_amounts(title, prefix, amounts, :sure_signs) do
+    transferred = List.wrap(amounts[:transferred])
+
+    title
+    |> without_amounts_before(@before_currency_code, transferred ++ List.wrap(amounts[:due]))
+    |> without_bare_amounts(@bare, fn digits, before ->
+      amount?(digits, transferred) and not introduced?(before, prefix)
+    end)
+  end
+
+  defp without_amounts_before(title, currency, known) do
+    Regex.replace(currency, title, fn _match, digits, currency ->
       if amount?(digits, in_currency(known, currency)), do: "KWOTA", else: digits
     end)
-    |> without_transferred(prefix, transferred)
   end
 
   defp in_currency(amounts, written) do
-    written = String.upcase(written)
-    code = Map.get(@currency_signs, written, written)
-
+    code = @currencies[String.upcase(written)]
     Enum.filter(amounts, &(&1 |> Money.to_currency_code() |> Atom.to_string() == code))
   end
 
-  # Without a currency only the amount of the transfer counts, and only where no number is expected.
-  defp without_transferred(title, prefix, transferred) do
-    @without_currency
+  # Digits without a currency. `amount?` gets them with the tokens before them, the nearest first.
+  defp without_bare_amounts(title, pattern, amount?) do
+    pattern
     |> Regex.split(title, include_captures: true)
     |> Enum.chunk_every(2)
     |> Enum.reduce("", fn
       [text, digits], before ->
         before = before <> text
 
-        if amount?(digits, transferred) and
-             not introduced?(before |> tokens() |> Enum.reverse(), prefix),
-           do: before <> "KWOTA",
-           else: before <> digits
+        if amount?.(digits, before |> tokens() |> Enum.reverse()),
+          do: before <> "KWOTA",
+          else: before <> digits
 
       [text], before ->
         before <> text
     end)
   end
 
-  # "1 234,5" and "1.234,50" are 1234.50, "100" and "100,-" are 100.00.
+  # "1 234,5" and "1.234,50" are 1234.50, "100", "100,-" and "100.-" are 100.00. A run of digits too
+  # long for a `Decimal`, such as glued reference numbers, is no amount.
   defp amount?(written, amounts) do
     [whole | cents] = Regex.split(~r/[.,](?=(?:\d{1,2}|-)$)/, written)
     digits = &String.replace(&1, ~r/\D/, "")
-    value = Decimal.new("#{digits.(whole)}.#{digits.(Enum.join(cents))}0")
 
-    Enum.any?(amounts, &(&1 |> Money.to_decimal() |> Decimal.abs() |> Decimal.equal?(value)))
+    case Decimal.parse("#{digits.(whole)}.#{digits.(Enum.join(cents))}0") do
+      {value, ""} ->
+        Enum.any?(amounts, &(&1 |> Money.to_decimal() |> Decimal.abs() |> Decimal.equal?(value)))
+
+      :error ->
+        false
+    end
   end
 
   # The number that starts here with the series that ends it.

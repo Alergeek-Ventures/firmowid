@@ -86,7 +86,8 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
           InvoiceNumber.named?(
             transaction.remittance_information_unstructured,
             invoice_identifier(invoice),
-            invoice.ksef_number
+            invoice.ksef_number,
+            title_amounts(invoice, transaction)
           )
         )
     }
@@ -217,6 +218,14 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
 
   def invoice_amount(%SalesInvoice{outstanding_amount: %Money{} = left} = si),
     do: if(Money.zero?(left), do: si.effective_amount_due, else: left)
+
+  @doc "The amounts a title of the transaction may tell, by which `InvoiceNumber` knows them from numbers."
+  @spec title_amounts(CostInvoice.t() | SalesInvoice.t(), map()) :: InvoiceNumber.amounts()
+  def title_amounts(invoice, transaction),
+    do: [transferred: transaction.amount, due: invoice_amount(invoice), total: whole_amount(invoice)]
+
+  defp whole_amount(%CostInvoice{} = invoice), do: invoice.effective_amount
+  defp whole_amount(%SalesInvoice{} = invoice), do: invoice.effective_amount_due
 
   defp invoice_currency(invoice), do: invoice |> invoice_amount() |> Money.to_currency_code() |> Atom.to_string()
 
