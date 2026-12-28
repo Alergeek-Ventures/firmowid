@@ -22,5 +22,15 @@ defmodule Firmowid.Invoicing.Matching.RateDateTest do
         assert RateDate.normalize_rate_date(date) == ~D[2026-12-25]
       end
     end
+
+    test "reads a clock set in another time zone as its UTC day" do
+      Application.put_env(
+        :firmowid,
+        :now,
+        DateTime.new!(~D[2026-12-27], ~T[00:30:00], "Europe/Warsaw")
+      )
+
+      assert RateDate.normalize_rate_date(~D[2027-01-05]) == ~D[2026-12-25]
+    end
   end
 end
