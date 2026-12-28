@@ -518,5 +518,39 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
       assert result.amount_present_in_remittance_information_unstructured == 1.0
       assert result.invoice_identifier_present_in_remittance_information_unstructured == 1.0
     end
+
+    test "the account on our own invoice does not tell who paid it, the one on a cost does" do
+      account = "PL61109010140000071219812874"
+      amount = Money.new!("PLN", "246.00")
+
+      transaction = %Transaction{
+        debtor_name: "Acme Corp",
+        debtor_account: account,
+        creditor_name: "Acme Corp",
+        creditor_account: account,
+        booking_date: ~D[2025-01-02],
+        amount: amount
+      }
+
+      sale = %SalesInvoice{
+        effective_buyer_display_name_label: "Acme Corp",
+        seller_account_number: account,
+        issue_date: ~D[2025-01-01],
+        effective_amount_due: amount
+      }
+
+      cost = %CostInvoice{
+        seller_display_name: "Acme Corp",
+        account_number: account,
+        due_date: ~D[2025-01-01],
+        effective_amount: amount
+      }
+
+      similarity =
+        &ParametrizedResult.generate_parametrized_result(&1, transaction).bank_account_similarity
+
+      assert similarity.(sale) == 0.0
+      assert similarity.(cost) == 1.0
+    end
   end
 end

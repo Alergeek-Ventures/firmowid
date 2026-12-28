@@ -69,11 +69,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
       signed_amount_match: calculate_signed_amount_match(invoice, transaction),
       relative_amount_difference: calculate_relative_amount_difference(invoice, transaction),
       transaction_side_similarity: transaction_side_similarity(invoice, transaction),
-      bank_account_similarity:
-        calculate_bank_account_similarity(
-          get_transaction_side_account(invoice, transaction),
-          get_invoice_account_number(invoice)
-        ),
+      bank_account_similarity: bank_account_similarity(invoice, transaction),
       is_same_currency:
         boolean_to_float(
           invoice_currency(invoice) ==
@@ -117,9 +113,6 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
     [invoice.effective_buyer_display_name_label]
   end
 
-  defp get_invoice_account_number(%CostInvoice{account_number: acc}), do: acc
-  defp get_invoice_account_number(%SalesInvoice{seller_account_number: acc}), do: acc
-
   @doc "The number the invoice's issuer gave it."
   @spec invoice_identifier(CostInvoice.t() | SalesInvoice.t()) :: String.t() | nil
   def invoice_identifier(%CostInvoice{invoice_identifier: id}), do: id
@@ -128,8 +121,11 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp get_transaction_side_name(%CostInvoice{}, %{creditor_name: name}), do: name
   defp get_transaction_side_name(%SalesInvoice{}, %{debtor_name: name}), do: name
 
-  defp get_transaction_side_account(%CostInvoice{}, %{creditor_account: acc}), do: acc
-  defp get_transaction_side_account(%SalesInvoice{}, %{debtor_account: acc}), do: acc
+  # The account on a sales invoice is our own, so it cannot confirm who paid.
+  defp bank_account_similarity(%SalesInvoice{}, _transaction), do: 0.0
+
+  defp bank_account_similarity(%CostInvoice{account_number: account_number}, %{creditor_account: creditor_account}),
+    do: calculate_bank_account_similarity(creditor_account, account_number)
 
   @spec amount_present_in_remittance_information_unstructured(
           String.t() | nil,
