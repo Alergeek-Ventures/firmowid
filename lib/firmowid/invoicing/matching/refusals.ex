@@ -3,11 +3,19 @@ defmodule Firmowid.Invoicing.Matching.Refusals do
   The pairs of an invoice and a transaction a person said do not belong together: they undid the
   link, or answered "not this invoice" to the inbox. Automatic matching does not link such a pair
   again and the inbox does not propose it; a person still can link it on the transaction's page.
+
+  `expected/1` tells the same of the pairs of an expected payment and a transaction.
   """
 
   alias Firmowid.Core
   alias Firmowid.Events
+  alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Taxes.Forecast.LevyTransfers
+
+  require Ash.Query
 
   defstruct undone: MapSet.new(), inbox_ids: MapSet.new()
 
@@ -36,13 +44,85 @@ defmodule Firmowid.Invoicing.Matching.Refusals do
           into: MapSet.new(),
           do: {event.record_id, transaction_id}
 
-    # An item put aside only until a day comes back, so it is not refused.
-    inbox_ids =
-      for %{until: nil, item_id: id} <- Core.list_inbox_snoozes!(scope: scope),
-          into: MapSet.new(),
+    %__MODULE__{undone: undone, inbox_ids: put_aside_for_good(scope)}
+  end
+
+  @doc """
+  What people refused about expected payments: they unlinked a transaction from one, or answered
+  "not this payment" to the inbox.
+
+  `item_ids` are the ids of the inbox items not to show: all those put aside for good, of whatever
+  kind, and those that would propose an unlinked pair again (`LevyTransfers.match_id/2`), also for
+  the row that replaced the expectation since: the forecast and an invoice issued again expect the
+  same payment anew. `transaction_ids` are the transactions of the refused pairs, whichever
+  expectation they were refused for.
+  """
+  @spec expected(Ash.Scope.t()) :: %{
+          item_ids: MapSet.t(String.t()),
+          transaction_ids: MapSet.t(String.t())
+        }
+  def expected(scope) do
+    put_aside = put_aside_for_good(scope)
+
+    events = Events.list_undone_fulfilments!(scope: scope)
+    current = current_expectations(events, scope)
+
+    undone =
+      for event <- events,
+          expected_id <- [event.record_id | for(e <- current, same_payment?(e, event), do: e.id)],
+          transaction_id <- transaction_ids(event),
+          do: {expected_id, transaction_id}
+
+    answered =
+      for "expected-match-" <> <<_expected_id::binary-size(36), "-", id::binary>> <- put_aside,
           do: id
 
-    %__MODULE__{undone: undone, inbox_ids: inbox_ids}
+    %{
+      item_ids:
+        MapSet.union(
+          put_aside,
+          MapSet.new(undone, fn {expected_id, id} ->
+            LevyTransfers.match_id(expected_id, %Transaction{id: id})
+          end)
+        ),
+      transaction_ids: MapSet.new(answered ++ Enum.map(undone, &elem(&1, 1)))
+    }
+  end
+
+  # The expectations there are now of the payments the events tell about
+  # (`ExpectedTransaction.Changes.RecordWhatWasExpected`).
+  defp current_expectations(events, scope) do
+    forecast_keys =
+      for %{metadata: %{"forecast_key" => key}} when key != nil <- events, uniq: true, do: key
+
+    invoice_ids =
+      for %{metadata: %{"sales_invoice_ids" => ids}} <- events, id <- ids, uniq: true, do: id
+
+    if forecast_keys == [] and invoice_ids == [] do
+      []
+    else
+      Finances.list_expected_transactions!(%{},
+        scope: scope,
+        query:
+          Ash.Query.filter(
+            ExpectedTransaction,
+            forecast_key in ^forecast_keys or exists(sales_invoices, id in ^invoice_ids)
+          ),
+        load: [:sales_invoices]
+      )
+    end
+  end
+
+  defp same_payment?(%{forecast_key: nil, sales_invoices: invoices}, %{metadata: metadata}),
+    do: Enum.any?(invoices, &(&1.id in List.wrap(metadata["sales_invoice_ids"])))
+
+  defp same_payment?(%{forecast_key: key}, %{metadata: metadata}), do: key == metadata["forecast_key"]
+
+  # An item put aside only until a day comes back, so it is not refused.
+  defp put_aside_for_good(scope) do
+    for %{until: nil, item_id: id} <- Core.list_inbox_snoozes!(scope: scope),
+        into: MapSet.new(),
+        do: id
   end
 
   # Undoing every link of an invoice takes no arguments, so its metadata names the transactions.

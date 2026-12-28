@@ -14,11 +14,15 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   automations leave it alone until the person takes the edit back (`restore_automatic`). Any new
   automation that writes expectations has to skip the edited ones; only an invoice that is
   withdrawn takes its expected payment with it, edited or not, as it no longer counts as paid.
+
+  The event log keeps who linked a bank transaction to an expectation and what was unlinked again
+  (`Firmowid.Events.Event`). Its other actions leave no event.
   """
   use Ash.Resource,
     domain: Firmowid.Finances,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
+    extensions: [AshEvents.Events],
     notifiers: [Ash.Notifier.PubSub],
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
 
@@ -28,6 +32,8 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Finances.ExpectedTransaction.Fulfilment
+  alias Firmowid.Invoicing.Calculations.TransactionMatch
+  alias Firmowid.Invoicing.Changes.RecordManualMatch
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Resource
   alias Firmowid.Taxes.Changes.RecalculateForecasts
@@ -41,6 +47,11 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     references do
       reference :organization, on_delete: :delete
     end
+  end
+
+  events do
+    event_log Firmowid.Events.Event
+    only_actions [:connect_transactions, :disconnect_transactions]
   end
 
   actions do
@@ -149,6 +160,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       description "Fulfil the expectation with bank transactions that are not matched to anything else."
       primary? true
       require_atomic? false
+      change RecordManualMatch
       argument :transaction_ids, {:array, :uuid}, allow_nil?: false
 
       validate argument_does_not_equal(:transaction_ids, []),
@@ -161,6 +173,8 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     update :disconnect_transactions do
       description "Remove a wrong fulfilment; the transactions become pending again."
       require_atomic? false
+      change RecordManualMatch
+      change __MODULE__.Changes.RecordWhatWasExpected
       argument :transaction_ids, {:array, :uuid}, allow_nil?: false
 
       validate argument_does_not_equal(:transaction_ids, []),
@@ -296,6 +310,11 @@ defmodule Firmowid.Finances.ExpectedTransaction do
 
     calculate :is_invoice_payment, :boolean, expr(exists(sales_invoices, true)) do
       description "Whether the expectation is the payment of an invoice paid on issue."
+    end
+
+    calculate :transaction_match, :map, TransactionMatch do
+      description "How the expectation came to be connected to a transaction; null when the event log does not tell."
+      argument :transaction_id, :uuid, allow_nil?: false
     end
   end
 

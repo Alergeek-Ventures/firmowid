@@ -7,14 +7,17 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   import Firmowid.InvoicingFixtures
 
   alias Firmowid.Core.Member
+  alias Firmowid.Finances
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Ksef.Credential
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.CompanyQueue
@@ -259,6 +262,89 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     # Told that this is not the payment, the inbox waits for it again.
     Firmowid.Core.snooze_inbox_item!("expected-match-#{vat.id}-#{paid.id}", nil, scope: scope)
     assert item(scope, organization, today, "due-tax-#{vat.id}")
+  end
+
+  test "a transfer taken off an owner's ZUS is not proposed for it again, only for another owner's" do
+    {scope, organization, account} = company!()
+
+    zus = fn owner, date ->
+      seed_expected!(scope, %{
+        forecast_key: "zus:2026-10:#{owner}",
+        date: date,
+        description: "ZUS za październik",
+        counterparty_name: "ZUS"
+      })
+    end
+
+    expected = zus.("jan", ~D[2026-11-19])
+    other = zus.("anna", ~D[2026-11-20])
+    transfer = transfer!(account, %{creditor_account: "PL12600000020262000123456789"})
+
+    proposal = fn expected ->
+      item(
+        scope,
+        organization,
+        ~D[2026-11-20],
+        "expected-match-#{expected.id}-#{transfer.id}"
+      )
+    end
+
+    assert %{decisions: [confirm]} = proposal.(expected)
+    assert {:done, _message} = Decisions.take(confirm, scope)
+
+    Finances.disconnect_expected_transaction_transactions!(expected, [transfer.id], scope: scope)
+    refute proposal.(expected)
+
+    # The forecast fell to zero and came back.
+    Finances.destroy_expected_transaction!(expected, scope: scope)
+    replacement = zus.("jan", ~D[2026-11-19])
+
+    refute proposal.(replacement)
+    assert proposal.(other)
+  end
+
+  test "a transfer taken off the payment of an invoice is not proposed for it after the invoice is issued again" do
+    {scope, organization, account} = company!()
+    invoice = invoice_paid_on_issue!(scope)
+    [expected] = invoice.expected_transactions
+
+    transfer =
+      transfer!(account, %{
+        amount: "123.00",
+        debtor_name: "Anna Nowak",
+        title: invoice.invoice_number,
+        booking_date: expected.date
+      })
+
+    proposal = fn expected ->
+      item(
+        scope,
+        organization,
+        Date.add(expected.date, 10),
+        "expected-match-#{expected.id}-#{transfer.id}"
+      )
+    end
+
+    assert %{decisions: [confirm]} = proposal.(expected)
+    assert {:done, _message} = Decisions.take(confirm, scope)
+
+    Finances.disconnect_expected_transaction_transactions!(expected, [transfer.id], scope: scope)
+    Finances.destroy_expected_transaction!(expected, scope: scope)
+
+    replacement =
+      Finances.create_expected_transaction!(
+        %{
+          date: expected.date,
+          amount: expected.amount,
+          description: expected.description,
+          counterparty_name: expected.counterparty_name,
+          sales_invoice_ids: [invoice.id]
+        },
+        scope: scope
+      )
+
+    refute proposal.(replacement)
+    assert item(scope, organization, Date.add(expected.date, 10), "expected-#{replacement.id}")
   end
 
   test "a pro forma past its date without a payment shows, one paid asks for its invoice" do
@@ -627,6 +713,34 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     )
   end
 
+  # Issued by the application, which expects its payment; to a private person, so without KSeF.
+  defp invoice_paid_on_issue!(scope) do
+    # An issued invoice needs its seller's address.
+    scope.tenant
+    |> Firmowid.Core.get_organization!(scope: scope)
+    |> Ash.Seed.update!(%{address: "ul. Testowa 1, 00-001 Warszawa"})
+
+    order = %{
+      external_id: "order-#{System.unique_integer([:positive])}",
+      buyer_type: :individual,
+      buyer_given_name: "Anna",
+      buyer_surname: "Nowak",
+      buyer_address: "ul. Polna 1, 00-001 Warszawa",
+      items: [
+        %{name: "Hosting", quantity: "1", unit: "szt.", unit_price: "100.00", vat_rate: "23"}
+      ],
+      paid_on: LocalDate.today(),
+      payment_method: :card,
+      outside_ksef: true
+    }
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      order
+      |> Invoicing.issue_sales_invoice_from_api!(scope: scope)
+      |> Ash.load!(:expected_transactions, scope: scope)
+    end)
+  end
+
   defp transfer!(account, attributes) do
     {title, attributes} = Map.pop(attributes, :title)
     {amount, attributes} = Map.pop(attributes, :amount, "-1230.00")
@@ -704,7 +818,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     admin = admin_fixture()
     scope = Scope.new!(admin, admin.member.organization_id)
     opened_with = Firmowid.Core.get_organization!(scope.tenant, scope: scope)
-    today = Firmowid.LocalDate.today()
+    today = LocalDate.today()
     count = CompanyQueue.count(scope, opened_with, today)
 
     opened_with

@@ -12,7 +12,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   import FirmowidWeb.Inbox.Utilities.Queue.Format,
     only: [money: 1, plain_amount: 1, short_legal_forms: 1, transfer_facts: 2]
 
-  alias Firmowid.Core
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -68,7 +67,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
     pending = InvoiceMatching.list_pending_transactions(scope, [:bank_account])
     recommendations = recommendations(pending, scope)
     unmatched = without_taken(pending, recommendations)
-    expected = ExpectedPayments.with_transfers(unmatched, refused(scope), scope, today)
+
+    expected =
+      ExpectedPayments.with_transfers(unmatched, Refusals.expected(scope).item_ids, scope, today)
 
     {recommendations, expected, without_taken(unmatched, expected)}
   end
@@ -76,14 +77,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   defp without_taken(transactions, pairs) do
     taken = for {_record, %{id: id}} <- pairs, into: MapSet.new(), do: id
     Enum.reject(transactions, &MapSet.member?(taken, &1.id))
-  end
-
-  # The items put aside for good; of a payment offered for a record, it means they do not belong
-  # together.
-  defp refused(scope) do
-    for %{until: nil, item_id: id} <- Core.list_inbox_snoozes!(scope: scope),
-        into: MapSet.new(),
-        do: id
   end
 
   # Pending invoices with the payment that fits each.

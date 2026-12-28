@@ -26,7 +26,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
 
   @doc """
   Payments that wait for their transfer, each with the transfer that looks like it, or `nil`,
-  leaving out the pairs put aside for good (`refused`, by the item's id).
+  leaving out the pairs a person refused (`refused`, by the item's id).
   Taxes and ZUS from the forecast show from a week before their day; what the company expects
   besides them, such as a lease, shows only once it is late, as it is usually collected on its own.
   """
