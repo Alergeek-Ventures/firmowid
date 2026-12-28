@@ -411,7 +411,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           {[Transaction.t()], [Transaction.t()], [failure()]}
   def settle_collective_payments(scope) do
     {collective, others} =
-      scope |> list_pending_transactions() |> CollectivePayment.split(scope)
+      scope |> list_transactions_to_match() |> CollectivePayment.split(scope)
 
     CollectivePayment.fetch(collective, scope)
 
@@ -489,7 +489,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @spec judge_pair(CostInvoice | SalesInvoice, Ash.UUID.t(), Ash.UUID.t(), Scope.t()) ::
           Matching.Certainty.judgement()
   def judge_pair(resource, invoice_id, transaction_id, scope) do
-    pending = list_pending_transactions(scope)
+    pending = list_transactions_to_match(scope)
 
     {collective, transactions} =
       if resource == SalesInvoice,
@@ -819,8 +819,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   Links the transaction to the invoices automatically, all or none, if at this moment it is still
   right: the invoices are pending and not paid through a correction, the transaction waits for its
-  invoice, nobody refused a pair, and what the pair was judged by is the same: what the bank says of
-  the transaction, and how much each invoice asks for. Otherwise `:settled`, and nothing is written. The event log records `match` with each link.
+  invoice and was not given back whole, nobody refused a pair, and what the pair was judged by is the
+  same: what the bank says of the transaction, and how much each invoice asks for. Otherwise
+  `:settled`, and nothing is written. The event log records `match` with each link.
 
   Every automatic path links through this function, because what it read before may have changed:
   a person or another job works on the same company, and a sync rewrites what the bank sends again.
@@ -829,8 +830,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   Options:
 
-    * `:links` - the links to make, when the payer stated amounts, as
-      `Invoicing.connect_transaction_to_invoices/4` takes them; by default each invoice without one.
+    * `:links` - the links to make, when their amounts are known, as
+      `Invoicing.connect_transaction_to_invoices/4` takes them; by default
+      `Changes.AssignTransferAmounts` works each amount out.
     * `:transaction` - with `:matchable` the transaction may already pay another invoice or be
       skipped (`invoice_matchable?`).
   """
@@ -883,7 +885,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   defp unsettled?(judged_transaction, judged_invoices, accepted, scope) do
     case Finances.list_transactions!(%{ids: [judged_transaction.id]},
-           load: [:reconciliation_status, :invoice_matchable?],
+           load: [:reconciliation_status, :invoice_matchable?, :unassigned_amount],
            scope: scope
          ) do
       [transaction] ->
@@ -933,7 +935,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp as_judged?(%SalesInvoice{outstanding_amount: now}, %SalesInvoice{outstanding_amount: judged}),
     do: Money.equal?(now, judged)
 
-  defp takes_invoice?(transaction, :pending), do: transaction.reconciliation_status == :pending
+  defp takes_invoice?(transaction, :pending),
+    do: transaction.reconciliation_status == :pending and not given_back?(transaction)
+
   defp takes_invoice?(transaction, :matchable), do: transaction.invoice_matchable?
 
   defp list_invoices(refs, cost_opts, sales_opts, scope) do
@@ -943,6 +947,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     Invoicing.list_cost_invoices!(%{ids: costs}, [scope: scope] ++ cost_opts) ++
       Invoicing.list_sales_invoices!(%{ids: sales}, [scope: scope] ++ sales_opts)
   end
+
+  # For the sales side. A transfer given back whole pays nothing, so it is no rival of another either.
+  defp list_transactions_to_match(scope),
+    do: scope |> list_pending_transactions([:unassigned_amount]) |> Enum.reject(&given_back?/1)
+
+  # A pending transfer pays no invoice, so only refunds can have left nothing of an incoming one.
+  defp given_back?(%Transaction{amount: amount, unassigned_amount: left}),
+    do: Money.positive?(amount) and not Money.positive?(left)
 
   @doc "Every transaction that waits for its invoice."
   @spec list_pending_transactions(Scope.t(), [atom()]) :: [Transaction.t()]

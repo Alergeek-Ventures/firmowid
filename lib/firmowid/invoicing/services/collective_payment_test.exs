@@ -88,6 +88,114 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
       assert linked(transfer, context) == Enum.sort([first.id, second.id])
     end
 
+    test "keeps how much it pays of each invoice it settles", context do
+      first = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      second = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+      list_in_ksef!([%{"ksefNumber" => first.ksef_number}, %{"ksefNumber" => second.ksef_number}])
+
+      transfer = transfer!(@identifier, "369.00", context)
+      match!(context)
+
+      assert parts(transfer, context) == %{
+               first.id => Money.new!(:PLN, "123.00"),
+               second.id => Money.new!(:PLN, "246.00")
+             }
+    end
+
+    test "settles the invoices also when the payer stated the amount of only one", context do
+      first = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      second = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+
+      list_in_ksef!([
+        %{"ksefNumber" => first.ksef_number},
+        %{
+          "ksefNumber" => second.ksef_number,
+          "payment" => %{"amount" => 246, "currency" => "PLN"}
+        }
+      ])
+
+      transfer = transfer!(@identifier, "369.00", context)
+      match!(context)
+
+      assert linked(transfer, context) == Enum.sort([first.id, second.id])
+    end
+
+    test "settles the invoices whole, also the one with a stated amount, when another awaits its history",
+         context do
+      first = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      second = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+      Ash.Seed.update!(first, %{awaiting_history_reconciliation: true})
+      list_in_ksef!([%{"ksefNumber" => first.ksef_number}, payment(second, 246)])
+
+      transfer = transfer!(@identifier, "369.00", context)
+      match!(context)
+
+      assert parts(transfer, context) == %{first.id => nil, second.id => nil}
+    end
+
+    test "settles the invoices whole, also the one with a stated amount, when another is cancelled",
+         context do
+      paid = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      cancelled = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+
+      invoice!("1234563218-20270107-62EAFD400000-C1", "0.00", context, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: cancelled.id
+      })
+
+      list_in_ksef!([payment(paid, 123), %{"ksefNumber" => cancelled.ksef_number}])
+
+      transfer = transfer!(@identifier, "123.00", context)
+      match!(context)
+
+      assert parts(transfer, context) == %{paid.id => nil, cancelled.id => nil}
+    end
+
+    test "keeps the split the payer stated when one of the invoices awaits its history",
+         context do
+      first = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      second = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+      Ash.Seed.update!(first, %{awaiting_history_reconciliation: true})
+      list_in_ksef!([payment(first, 123), payment(second, 100.5)])
+
+      transfer = transfer!(@identifier, "223.50", context)
+      match!(context)
+
+      assert parts(transfer, context) == %{
+               first.id => Money.new!(:PLN, "123"),
+               second.id => Money.new!(:PLN, "100.5")
+             }
+    end
+
+    test "settles the invoices whole when one of them has nothing to pay or awaits its history",
+         context do
+      paid = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      cancelled = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+
+      invoice!("1234563218-20270107-62EAFD400000-C1", "0.00", context, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: cancelled.id
+      })
+
+      transfer = transfer!("#{paid.ksef_number} #{cancelled.ksef_number}", "123.00", context)
+
+      imported =
+        for {number, net} <- [
+              {"1234563218-20270108-6310EC800000-D1", "300.00"},
+              {"1234563218-20270109-6310EC800000-D2", "400.00"}
+            ] do
+          number
+          |> invoice!(net, context)
+          |> Ash.Seed.update!(%{awaiting_history_reconciliation: true})
+        end
+
+      earlier = transfer!(Enum.map_join(imported, " ", & &1.ksef_number), "861.00", context)
+      match!(context)
+
+      assert parts(transfer, context) == %{paid.id => nil, cancelled.id => nil}
+      assert parts(earlier, context) == Map.new(imported, &{&1.id, nil})
+    end
+
     test "pays the invoices due the earliest first when the payer states no amounts", context do
       later =
         "1234563218-20270104-6310EC800000-DA"
@@ -426,6 +534,13 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
       |> Enum.map(& &1.id)
       |> Enum.sort()
 
+  defp parts(transfer, %{scope: scope}),
+    do:
+      transfer
+      |> Ash.load!(:sales_invoices_join_assoc, scope: scope)
+      |> Map.fetch!(:sales_invoices_join_assoc)
+      |> Map.new(&{&1.sales_invoice_id, &1.amount})
+
   defp status(invoice, %{scope: scope}),
     do: Ash.load!(invoice, :reconciliation_status, scope: scope).reconciliation_status
 
@@ -463,6 +578,9 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
       vat_rate: "23"
     }
   end
+
+  defp payment(invoice, amount),
+    do: %{"ksefNumber" => invoice.ksef_number, "payment" => %{"amount" => amount, "currency" => "PLN"}}
 
   defp list_in_ksef!(invoices, continuation_token \\ nil) do
     Req.Test.stub(:ksef_api, fn conn ->

@@ -6,8 +6,12 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
   A transfer linked to an invoice that others already paid is a double payment: it pays nothing and
   stays whole as an overpayment. The amount is left out, so that the link settles the whole invoice,
   where parts cannot be compared: another currency, a refund, an invoice paid on issue, and a side
-  that already has a link without an amount, or where such a link is restored. Automatic matching leaves it out too, unless the payer
-  stated it: it accepts small differences, such as a bank fee, and nobody would close such a rest.
+  that already has a link without an amount, or where such a link is restored.
+
+  An automatic link, unless the amount is stated, leaves it out in two more cases. When what stays to
+  pay or on the transfer is at most 1% of the amount due and no more than 20.00 in its currency, it is
+  a difference such as a bank fee, and nobody would close such a rest. And an invoice awaiting the
+  reconciliation of its imported history was settled before Firmowid saw it, so none of it is asked for.
 
   Runs after `ValidateTransactionAvailability`, which locks the transactions. The invoice is locked
   here, so two links made at once cannot both take the same money.
@@ -20,6 +24,10 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
+
+  # The most an automatic link lets go of: the smaller of a share of the amount due and a sum in its
+  # currency.
+  @small_rest %{share: Decimal.new("0.01"), sum: Decimal.new("20.00")}
 
   @impl true
   def change(changeset, _opts, context) do
@@ -57,7 +65,10 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
     automatic? =
       changeset.context[:ash_events_metadata][:source] in [:auto_match, :collective_identifier]
 
-    whole? = is_nil(stated) and (automatic? or changeset.context[:settles_whole?] == true)
+    whole? =
+      is_nil(stated) and
+        (changeset.context[:settles_whole?] == true or
+           (automatic? and invoice.awaiting_history_reconciliation))
 
     parts =
       if whole?,
@@ -66,6 +77,9 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
 
     case parts do
       {:ok, parts} ->
+        parts =
+          if automatic? and is_nil(stated), do: without_small_rests(parts, invoice), else: parts
+
         links = Enum.map(parts, fn {transaction, part} -> %{id: transaction.id, amount: part} end)
 
         Ash.Changeset.manage_relationship(changeset, :transactions, links,
@@ -76,6 +90,29 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
       {:error, message} ->
         Ash.Changeset.add_error(changeset, field: :transaction_ids, message: message)
     end
+  end
+
+  # Leaves out the amount of a link after which only a small rest stays, on the invoice or on the transfer.
+  defp without_small_rests(parts, invoice) do
+    to_pay =
+      for {_transaction, %Money{} = part} <- parts, reduce: invoice.outstanding_amount do
+        left -> Money.sub!(left, part)
+      end
+
+    Enum.map(parts, fn
+      {transaction, nil} ->
+        {transaction, nil}
+
+      {transaction, part} ->
+        # A transfer keeps money only when the invoice needs no more, so one of the two is zero.
+        rest = Money.add!(to_pay, Money.sub!(transaction.unassigned_amount, part))
+        {transaction, if(small_rest?(rest, invoice.effective_amount_due), do: nil, else: part)}
+    end)
+  end
+
+  defp small_rest?(rest, due) do
+    most = smaller(Money.mult!(due, @small_rest.share), Money.new!(due.currency, @small_rest.sum))
+    Money.positive?(rest) and Money.compare!(rest, most) != :gt
   end
 
   @doc """
