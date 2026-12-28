@@ -32,6 +32,17 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   # Transfers booked before parts were settled automatically wait for a person, as they did.
   @payer_splits_from ~D[2026-12-28]
 
+  # What the judgement and the split of a payment read of a transaction, besides its amount.
+  @judged_transaction_fields [
+    :creditor_name,
+    :creditor_account,
+    :debtor_name,
+    :debtor_account,
+    :booking_date,
+    :value_date,
+    :remittance_information_unstructured
+  ]
+
   @doc "Builds the scope automatic matching runs with for one organization."
   @spec matcher_scope(Ash.UUID.t()) :: Scope.t()
   def matcher_scope(organization_id) do
@@ -290,11 +301,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def match_cost_invoices(scope) do
     payable_cost_invoices()
     |> cost_invoices_to_match(scope)
-    |> match_invoices(
-      list_pending_transactions(scope),
-      &Invoicing.connect_cost_invoice_transactions_auto_match!/4,
-      scope
-    )
+    |> match_invoices(list_pending_transactions(scope), scope)
   end
 
   defp cost_invoices_to_match(query, scope) do
@@ -342,12 +349,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
            score_and_sort_transactions(invoice, transactions),
          false <- Matching.Certainty.contradicted?(invoice, transaction),
          :certain <- judge_by_history(invoices, scope).(invoice, transaction) do
-      Invoicing.connect_cost_invoice_transactions_auto_match!(
-        invoice,
-        [transaction.id],
-        prediction_score,
-        scope
-      )
+      # A second document of one transfer may be uploaded for it.
+      {:ok, _result} =
+        link_unsettled(transaction, [invoice], auto_match(prediction_score), scope, transaction: :matchable)
     end
 
     :ok
@@ -379,12 +383,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
          true <- Enum.empty?(settled_through_correction(invoices, scope)),
          refusals = Matching.Refusals.load(invoices, scope),
          false <- Enum.any?(invoices, &Matching.Refusals.refused?(refusals, &1, transaction)) do
-      {:ok, _invoices} =
-        Invoicing.connect_transaction_to_invoices(
-          transaction.id,
-          CollectivePayment.certain_links(proposal),
-          scope,
-          %{source: :collective_identifier}
+      {:ok, _result} =
+        link_unsettled(transaction, invoices, %{source: :collective_identifier}, scope,
+          links: CollectivePayment.certain_links(proposal)
         )
     end
   end
@@ -404,11 +405,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     payable_sales_invoices()
     |> sales_invoices_to_match(scope)
-    |> match_invoices(
-      transactions,
-      &Invoicing.connect_sales_invoice_transactions_auto_match!/4,
-      scope
-    )
+    |> match_invoices(transactions, scope)
   end
 
   defp sales_invoices_to_match(query, scope) do
@@ -482,14 +479,24 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     List.first(judgements, {:uncertain, :not_a_candidate})
   end
 
-  defp match_invoices(invoices, transactions, connect, scope) do
+  defp match_invoices(invoices, transactions, scope) do
     {pairs, _contested} = unrivalled_pairs(invoices, transactions, scope)
+    Enum.each(pairs, &link_certain(&1, scope))
+  end
 
-    Enum.each(pairs, fn {invoice, transaction, prediction_score} ->
-      connect.(invoice, [transaction.id], prediction_score, scope)
+  # A pair settled, refused or changed since it was judged is left as it is: the next pass judges
+  # both sides again.
+  defp link_certain({invoice, transaction, prediction_score}, scope) do
+    case link_unsettled(transaction, [invoice], auto_match(prediction_score), scope) do
+      {:ok, :linked} ->
+        Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
 
-      Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
-    end)
+      {:ok, :settled} ->
+        :ok
+
+      {:error, error} ->
+        raise error
+    end
   end
 
   # The invoices are of one kind and all of its pending ones.
@@ -612,6 +619,134 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp judge(invoice, transaction, score, judge_by_history) do
     with :certain <- Matching.Certainty.judge(invoice, transaction, score),
          do: judge_by_history.(invoice, transaction)
+  end
+
+  @doc """
+  Links the transaction to the invoices automatically, all or none, if at this moment it is still
+  right: the invoices are pending and not paid through a correction, the transaction waits for its
+  invoice, nobody refused a pair, and what the pair was judged by is the same: what the bank says of
+  the transaction, and how much each invoice asks for. Otherwise `:settled`, and nothing is written. The event log records `match` with each link.
+
+  Every automatic path links through this function, because what it read before may have changed:
+  a person or another job works on the same company, and a sync rewrites what the bank sends again.
+  The transaction and the invoices are given as they were judged, the cost ones with
+  `:effective_amount` and the sales ones with `:outstanding_amount`.
+
+  Options:
+
+    * `:links` - the links to make, when the payer stated amounts, as
+      `Invoicing.connect_transaction_to_invoices/4` takes them; by default each invoice without one.
+    * `:transaction` - with `:matchable` the transaction may already pay another invoice or be
+      skipped (`invoice_matchable?`).
+  """
+  @spec link_unsettled(Transaction.t(), [struct()], map(), Scope.t(), keyword()) ::
+          {:ok, :linked | :settled} | {:error, term()}
+  def link_unsettled(transaction, invoices, match, scope, opts \\ []) do
+    refs = Enum.map(invoices, &invoice_ref/1)
+    links = Keyword.get(opts, :links, refs)
+    accepted = Keyword.get(opts, :transaction, :pending)
+
+    Ash.transact(
+      [Transaction, CostInvoice, SalesInvoice],
+      fn ->
+        # A statement that waited for a lock reads the locked row again, but still sees the links of
+        # that row as they were before the wait, so the state is read in later statements. A link a
+        # person is just making holds the invoice's row through its foreign key, so this waits for it.
+        with :ok <-
+               Invoicing.lock_for_linking(
+                 transaction.id,
+                 refs ++ correction_refs(refs, scope),
+                 scope
+               ) do
+          if unsettled?(transaction, invoices, accepted, scope) do
+            with {:ok, _invoices} <-
+                   Invoicing.connect_transaction_to_invoices(transaction.id, links, scope, match),
+                 do: :linked
+          else
+            :settled
+          end
+        end
+      end,
+      tenant: scope.tenant
+    )
+  end
+
+  defp auto_match(prediction_score), do: %{confidence_score: prediction_score, source: :auto_match}
+
+  defp invoice_ref(%CostInvoice{id: id}), do: {:cost, id}
+  defp invoice_ref(%SalesInvoice{id: id}), do: {:sales, id}
+
+  # Locked too, because a payment linked to a correction settles the invoice.
+  defp correction_refs(refs, scope) do
+    for invoice <- list_invoices(refs, [load: :correction_invoices], [load: :corrections], scope),
+        correction <- corrections(invoice),
+        do: invoice_ref(correction)
+  end
+
+  defp corrections(%CostInvoice{correction_invoices: corrections}), do: corrections
+  defp corrections(%SalesInvoice{corrections: corrections}), do: corrections
+
+  defp unsettled?(judged_transaction, judged_invoices, accepted, scope) do
+    case Finances.list_transactions!(%{ids: [judged_transaction.id]},
+           load: [:reconciliation_status, :invoice_matchable?],
+           scope: scope
+         ) do
+      [transaction] ->
+        takes_invoice?(transaction, accepted) and as_judged?(transaction, judged_transaction) and
+          invoices_unsettled?(judged_invoices, transaction, scope)
+
+      [] ->
+        false
+    end
+  end
+
+  defp invoices_unsettled?(judged, transaction, scope) do
+    invoices =
+      judged
+      |> Enum.map(&invoice_ref/1)
+      |> list_invoices(
+        [load: [:reconciliation_status, :effective_amount]],
+        [load: [:reconciliation_status, :outstanding_amount]],
+        scope
+      )
+
+    judged = Map.new(judged, &{invoice_key(&1), &1})
+
+    # Read last, so an undo that made an invoice pending again is already among these.
+    refusals = Matching.Refusals.load(invoices, scope)
+
+    length(invoices) == map_size(judged) and
+      Enum.empty?(settled_through_correction(invoices, scope)) and
+      Enum.all?(invoices, fn invoice ->
+        invoice.reconciliation_status == :pending and
+          as_judged?(invoice, judged[invoice_key(invoice)]) and
+          not Matching.Refusals.refused?(refusals, invoice, transaction)
+      end)
+  end
+
+  # Whether a record read again still says what the pair was judged by. A sync may have rewritten the
+  # transaction, a correction may have changed what the invoice asks for, and a part payment leaves a
+  # sales invoice pending with less to pay.
+  defp as_judged?(%Transaction{} = now, %Transaction{} = judged),
+    do:
+      Money.equal?(now.amount, judged.amount) and
+        Map.take(now, @judged_transaction_fields) == Map.take(judged, @judged_transaction_fields)
+
+  defp as_judged?(%CostInvoice{effective_amount: now}, %CostInvoice{effective_amount: judged}),
+    do: Money.equal?(now, judged)
+
+  defp as_judged?(%SalesInvoice{outstanding_amount: now}, %SalesInvoice{outstanding_amount: judged}),
+    do: Money.equal?(now, judged)
+
+  defp takes_invoice?(transaction, :pending), do: transaction.reconciliation_status == :pending
+  defp takes_invoice?(transaction, :matchable), do: transaction.invoice_matchable?
+
+  defp list_invoices(refs, cost_opts, sales_opts, scope) do
+    costs = for {:cost, id} <- refs, do: id
+    sales = for {:sales, id} <- refs, do: id
+
+    Invoicing.list_cost_invoices!(%{ids: costs}, [scope: scope] ++ cost_opts) ++
+      Invoicing.list_sales_invoices!(%{ids: sales}, [scope: scope] ++ sales_opts)
   end
 
   @doc "Every transaction that waits for its invoice."

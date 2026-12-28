@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.RecommendationThresholds
@@ -134,6 +135,94 @@ defmodule Firmowid.Invoicing.InvoicingTest do
       {second_invoice, _payment} = upload.("FV 5/01/2026", %{})
       assert link.({second_invoice, payment}) == [payment.id]
     end
+  end
+
+  test "an automatic link is made only while the pair is unsettled and nobody refused it" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    link = fn transaction, invoice, opts ->
+      match = %{confidence_score: 0.9999, source: :auto_match}
+      invoice = Ash.load!(invoice, :effective_amount, scope: matcher)
+      InvoiceMatching.link_unsettled(transaction, [invoice], match, matcher, opts)
+    end
+
+    invoice = uploaded_cost_invoice!(admin)
+    payment = uploaded_invoice_payment!(admin, bank_account, %{})
+    skipped_invoice = uploaded_cost_invoice!(admin, %{skip_invoicing: true})
+    skipped_payment = uploaded_invoice_payment!(admin, bank_account, %{skip_invoicing: true})
+
+    assert link.(payment, skipped_invoice, []) == {:ok, :settled}
+    assert link.(skipped_payment, invoice, []) == {:ok, :settled}
+
+    # Refused after the pair was found.
+    refused = uploaded_invoice_payment!(admin, bank_account, %{})
+    Core.snooze_inbox_item!(Refusals.inbox_id(invoice, refused), nil, scope: scope)
+    assert link.(refused, invoice, []) == {:ok, :settled}
+
+    assert linked_transaction_ids(invoice, scope) == []
+    assert linked_transaction_ids(skipped_invoice, scope) == []
+
+    assert link.(payment, invoice, []) == {:ok, :linked}
+
+    # An uploaded document may be the second one of a transfer.
+    second_invoice = uploaded_cost_invoice!(admin)
+    assert link.(payment, second_invoice, []) == {:ok, :settled}
+    assert linked_transaction_ids(second_invoice, scope) == []
+    assert link.(payment, second_invoice, transaction: :matchable) == {:ok, :linked}
+    assert linked_transaction_ids(second_invoice, scope) == [payment.id]
+  end
+
+  test "an automatic link is not made once a correction changes what the cost asks for" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+
+    invoice =
+      admin
+      |> uploaded_cost_invoice!(%{ksef_number: "KSEF-CORRECTED"})
+      |> Ash.load!(:effective_amount, scope: matcher)
+
+    payment = uploaded_invoice_payment!(admin, bank_account_fixture!(admin), %{})
+
+    # From -100.00 to -500.00, after the pair was found.
+    uploaded_cost_invoice!(admin, %{
+      invoice_type: :kor,
+      original_invoice_ksef_number: "KSEF-CORRECTED",
+      amount: Money.new!("PLN", "-400.00")
+    })
+
+    match = %{confidence_score: 0.9999, source: :auto_match}
+    assert InvoiceMatching.link_unsettled(payment, [invoice], match, matcher) == {:ok, :settled}
+    assert linked_transaction_ids(invoice, scope) == []
+  end
+
+  test "an automatic link is not made once the invoice is paid through its correction" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+    invoice = uploaded_cost_invoice!(admin, %{ksef_number: "KSEF-CORRECTED"})
+
+    correction =
+      uploaded_cost_invoice!(admin, %{
+        invoice_type: :kor,
+        original_invoice_ksef_number: "KSEF-CORRECTED",
+        amount: Money.new!("PLN", "-10.00")
+      })
+
+    [paid, found] = for _transfer <- 1..2, do: uploaded_invoice_payment!(admin, bank_account, %{})
+
+    # After the pair was found. The page links no transfer to a correction whose original is known.
+    CostInvoiceTransaction.create!(%{cost_invoice_id: correction.id, transaction_id: paid.id},
+      scope: scope
+    )
+
+    match = %{confidence_score: 0.9999, source: :auto_match}
+    assert InvoiceMatching.link_unsettled(found, [invoice], match, matcher) == {:ok, :settled}
+    assert linked_transaction_ids(invoice, scope) == []
   end
 
   test "automatic matching leaves alone what a person refused and what the title contradicts" do

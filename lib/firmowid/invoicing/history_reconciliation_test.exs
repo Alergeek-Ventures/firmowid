@@ -162,7 +162,12 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
 
     settling = payment!(organization_id, bank_account, "-10.00", "FV/BGN/1/K")
 
-    Invoicing.connect_cost_invoice_transactions_auto_match!(correction, [settling.id], 1.0, scope)
+    {:ok, _invoices} =
+      Invoicing.connect_transaction_to_invoices(settling.id, [{:cost, correction.id}], scope, %{
+        confidence_score: 1.0,
+        source: :auto_match
+      })
+
     cost_invoice!(organization_id, "FV/BGN/1", "0", ~D[2026-03-02], foreign)
 
     assert HistoryReconciliation.reconcile(organization_id, 20) == :done
