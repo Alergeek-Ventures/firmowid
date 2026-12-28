@@ -14,7 +14,7 @@ defmodule Storybook.Components.ToggleBar do
         slots: [
           """
           <:toggle chosen count={5}>Sprzedaż</:toggle>
-          <:toggle chosen>Zakupy</:toggle>
+          <:toggle chosen>Koszty</:toggle>
           <:toggle count={3}>Transakcje</:toggle>
           <:toggle>Kontrahenci</:toggle>
           """

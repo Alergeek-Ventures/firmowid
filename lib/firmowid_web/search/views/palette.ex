@@ -676,7 +676,7 @@ defmodule FirmowidWeb.Search.Views.Palette do
   end
 
   defp kind_label(:sales), do: gettext("Sales")
-  defp kind_label(:costs), do: pgettext("search kind", "Purchases")
+  defp kind_label(:costs), do: pgettext("search kind", "Costs")
   defp kind_label(:transactions), do: gettext("Transactions")
   defp kind_label(:counterparties), do: pgettext("management navigation", "Counterparties")
   defp kind_label(:projects), do: pgettext("management navigation", "Projects")
