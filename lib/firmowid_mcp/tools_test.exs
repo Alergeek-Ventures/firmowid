@@ -8,13 +8,20 @@ defmodule FirmowidMcp.ToolsTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
 
   alias Firmowid.AiTools
+  alias Firmowid.Finances
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias FirmowidMcp.Router
 
   @skipping ~w(list_inbox_overdue_costs skip_overdue_costs restore_skipped_costs skip_cost_invoice restore_cost_invoice)a
+  @matching ~w(skip_transaction_for_matching restore_transaction_for_matching skip_sales_invoice
+               restore_sales_invoice refuse_payment_match restore_payment_match)
+  @business_trips ~w(suggest_transaction_delegations connect_transaction_delegation
+                     disconnect_transaction_delegation)
 
   test "a Free plan company uses the tools of its plan and does not see the paid ones" do
     user = user_fixture(%{role: :invoicing})
@@ -109,6 +116,47 @@ defmodule FirmowidMcp.ToolsTest do
       assert %{"tools" => tools} = call(member, "tools/list", nil, AiTools.mcp())
       names = Enum.map(tools, & &1["name"])
       assert [] == Enum.filter(@skipping, &(to_string(&1) in names)), "#{role} may skip costs"
+    end
+  end
+
+  test "an accountant skips a transfer and restores it, lower roles cannot, and only an administrator sees business trips" do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = owner.member.organization_id
+    accountant = user_in_org_fixture(organization_id, %{role: :accountant})
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: organization_id,
+        bank_account_id: bank_account_fixture!(owner).id,
+        amount: Money.new!(:PLN, -5),
+        booking_date: ~D[2026-01-10],
+        value_date: ~D[2026-01-10]
+      })
+
+    for {name, skipped?} <- [
+          {"skip_transaction_for_matching", true},
+          {"restore_transaction_for_matching", false}
+        ] do
+      assert %{"isError" => false} =
+               call(accountant, "tools/call", name, AiTools.mcp(), %{"id" => transfer.id})
+
+      saved = Finances.get_transaction!(transfer.id, actor: owner, tenant: organization_id)
+      assert saved.skip_invoicing == skipped?
+    end
+
+    names = fn user ->
+      %{"tools" => tools} = call(user, "tools/list", nil, AiTools.mcp())
+      Enum.map(tools, & &1["name"])
+    end
+
+    assert @matching -- names.(accountant) == []
+    assert @business_trips -- names.(accountant) == @business_trips
+    assert @business_trips -- names.(owner) == []
+
+    for role <- [:employee, :invoicing, :sales_invoicing] do
+      member = user_in_org_fixture(organization_id, %{role: role})
+      hidden = @matching ++ @business_trips
+      assert hidden -- names.(member) == hidden, "#{role} may skip or refuse matches"
     end
   end
 

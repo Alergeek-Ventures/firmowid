@@ -3,7 +3,10 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
 
+  alias Firmowid.Delegations.Delegation
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidMcp.Invoicing.Privacy
@@ -162,6 +165,58 @@ defmodule FirmowidMcp.Invoicing.PrivacyTest do
     # Sent back in a write, the placeholder would erase the number in the stored text.
     note = %{"input" => %{"internal_note" => "Umowa [personal number hidden], opłacona"}}
     assert {:error, "Nothing was saved." <> _} = Privacy.validate_arguments(nil, note, %{})
+  end
+
+  test "the business trip a transfer may pay never returns a personal number written in its title" do
+    admin = admin_fixture(%{plan: :przedsiebiorca})
+    organization_id = admin.member.organization_id
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: organization_id,
+        bank_account_id: bank_account_fixture!(admin).id,
+        amount: Money.new!(:PLN, -100),
+        booking_date: ~D[2026-01-10],
+        value_date: ~D[2026-01-10]
+      })
+
+    trip =
+      Ash.Seed.seed!(Delegation, %{
+        organization_id: organization_id,
+        member_id: admin.member.id,
+        status: :in_progress,
+        advance_amount: Money.new!(:PLN, 100),
+        title: "Wyjazd Jana Kowalskiego, PESEL 44051401458",
+        billing_month: ~D[2026-01-01],
+        command_date: ~D[2026-01-05],
+        destination: "Kraków",
+        transport_types: [:railway],
+        purpose: "Spotkanie z klientem",
+        expected_cost: Money.new!(:PLN, 500),
+        start_date: ~D[2026-01-12],
+        end_date: ~D[2026-01-13],
+        reference: "TRIP-1"
+      })
+
+    conn =
+      :post
+      |> Plug.Test.conn("/", %{
+        "jsonrpc" => "2.0",
+        "id" => "trip",
+        "method" => "tools/call",
+        "params" => %{
+          "name" => "suggest_transaction_delegations",
+          "arguments" => %{"input" => %{"transaction_id" => transfer.id}}
+        }
+      })
+      |> put_req_header("mcp-protocol-version", "2025-06-18")
+      |> Ash.PlugHelpers.set_actor(admin)
+      |> Ash.PlugHelpers.set_tenant(organization_id)
+      |> Router.call(Router.init(tools: [:suggest_transaction_delegations], mcp_resources: []))
+
+    assert conn.resp_body =~ trip.id
+    assert conn.resp_body =~ "Wyjazd Jana Kowalskiego, PESEL [personal number hidden]"
+    refute conn.resp_body =~ "44051401458"
   end
 
   test "get_sales_invoice never returns the token of the invoice's public link" do

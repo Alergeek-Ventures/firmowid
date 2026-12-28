@@ -2,7 +2,7 @@
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
 description: "W ChatGPT instalujesz plugin Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
 published: 2026-12-01
-updated: 2026-12-14
+updated: 2026-12-28
 category: claude-i-chatgpt
 ---
 
@@ -30,14 +30,18 @@ Ekran ma nagłówek „Połączyć Claude z Firmowidem?” albo z nazwą innego 
 
 Pod spodem jest lista tego, co program dostanie:
 
-| Napis na ekranie zgody                                                                                                                                     | Rodzaj dostępu         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy, urlopy i miejsca pracy zespołu”                                                         | odczyt                 |
-| „Zapisuje czas pracy, urlopy i miejsce pracy, dodaje notatki i kategorie, poprawia spodziewane płatności oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
-| „Prosi podłączone banki o nowe przelewy, gdy tego chcesz”                                                                                                  | zapis                  |
-| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                                                                        | zapis                  |
-| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                                                                            | zapis po potwierdzeniu |
-| „Nie dostaje danych logowania do KSeF ani do banku”                                                                                                        | brak dostępu           |
+| Napis na ekranie zgody                                                                                                                                                                                                             | Rodzaj dostępu         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| „Czyta sprawy ze skrzynki, faktury, pro formy, kontrahentów, przelewy, wynagrodzenia, delegacje, czas pracy, urlopy i miejsca pracy zespołu”                                                                                       | odczyt                 |
+| „Zapisuje czas pracy, urlopy i miejsce pracy, dodaje notatki i kategorie, poprawia spodziewane płatności, dopasowuje przelewy do faktur, wynagrodzeń i delegacji oraz zapamiętuje dla całej firmy, że przelew nie dotyczy faktury” | zapis                  |
+| „Pomija przelewy i faktury, które nie wymagają dopasowania, np. koszty zapłacone poza podłączonymi kontami”                                                                                                                        | zapis                  |
+| „Prosi podłączone banki o nowe przelewy, gdy tego chcesz”                                                                                                                                                                          | zapis                  |
+| „Zmienia Twój profil, w tym numer konta do wypłaty”                                                                                                                                                                                | zapis                  |
+| „Dodaje faktury kosztowe z plików, które udostępniasz w rozmowie”                                                                                                                                                                  | zapis                  |
+| „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                                                                                                                                                    | zapis po potwierdzeniu |
+| „Przygotowuje pro formy, które wystawia dopiero po Twoim potwierdzeniu”                                                                                                                                                            | zapis po potwierdzeniu |
+| „Zgłasza zespołowi Firmowid problemy z narzędziami Firmowid”                                                                                                                                                                       | zapis                  |
+| „Nie dostaje danych logowania do KSeF ani do banku”                                                                                                                                                                                | brak dostępu           |
 
 Kliknij **Zezwól**. Przycisk „Odrzuć” przerywa połączenie. Stopka mówi, dokąd wrócisz po decyzji.
 

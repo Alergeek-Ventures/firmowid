@@ -4,14 +4,15 @@ defmodule FirmowidMcp.Invoicing.Privacy do
   likewise a private individual's foreign personal number, which they keep in the tax ID field.
 
   A cost invoice has no PESEL field, but one read from a file may carry the number of a seller without
-  a company in place of the NIP, and any invoice may have a PESEL written in its text.
+  a company in place of the NIP, and any invoice may have a PESEL written in its text, as may the title
+  of a business trip.
   """
 
   alias Firmowid.Core.Pesel
 
   @fields ["pesel", "buyer_pesel", "effective_buyer_pesel"]
   @seller_tax_id_fields ["seller_nip", "effective_seller_nip", "counterparty_nip"]
-  @text_fields ~w(description internal_note name seller seller_display_name seller_address effective_seller
+  @text_fields ~w(description internal_note name title seller seller_display_name seller_address effective_seller
                   effective_seller_display_name effective_seller_address counterparty)
   @hidden "[personal number hidden]"
 

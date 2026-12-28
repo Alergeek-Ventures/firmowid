@@ -265,7 +265,8 @@ defmodule Firmowid.Finances do
                   open_world_hint: false
 
       description "Skip a pending transaction that needs no invoice, such as a bank fee, so matching leaves it " <>
-                    "out. Call once per transaction; several calls in one turn share one approval card. A skipped " <>
+                    "out. Name each transaction and call only for those the user named or confirmed, once per " <>
+                    "transaction; in the Firmowid app, several calls in one turn share one approval card. A skipped " <>
                     "transaction stays unchanged; a matched one returns an error naming the conflict. " <>
                     "restore_transaction_for_matching undoes it. Requires an accountant or administrator."
 

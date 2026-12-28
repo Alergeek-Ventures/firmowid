@@ -2,7 +2,7 @@
 title: "Rozliczenie delegacji online: polecenie, zaliczka, diety"
 description: "Delegacje w Firmowidzie: wniosek, polecenie wyjazdu, zaliczka, paragony, diety krajowe i zagraniczne, podpis Profilem Zaufanym. Pięć kroków w jednym programie."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-28
 landing:
   kicker: "Funkcje · Delegacje"
   note: "diety liczone automatycznie"
@@ -90,15 +90,15 @@ Stan na 18.11.2026, według stron producentów: [tomHRM](https://tomhrm.com/prog
 
 ## Najważniejsze dane
 
-|                              |                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------- |
-| Dokumenty                    | PDF polecenia wyjazdu i PDF rozliczenia                                                  |
-| Załączniki                   | PDF, PNG i JPG, po jednym pliku na wydatek, z możliwością dodania powiązanych dokumentów |
-| Godziny podróży              | podpowiadane z biletów                                                                   |
-| Diety                        | krajowe i zagraniczne, z pomniejszeniem za posiłki                                       |
-| Rozliczenie w kosztach firmy | nie trafia tam automatycznie                                                             |
-| Kilometrówka                 | nie                                                                                      |
-| Claude i ChatGPT             | nie obsługują delegacji                                                                  |
+|                              |                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| Dokumenty                    | PDF polecenia wyjazdu i PDF rozliczenia                                                   |
+| Załączniki                   | PDF, PNG i JPG, po jednym pliku na wydatek, z możliwością dodania powiązanych dokumentów  |
+| Godziny podróży              | podpowiadane z biletów                                                                    |
+| Diety                        | krajowe i zagraniczne, z pomniejszeniem za posiłki                                        |
+| Rozliczenie w kosztach firmy | nie trafia tam automatycznie                                                              |
+| Kilometrówka                 | nie                                                                                       |
+| Claude i ChatGPT             | przypisują przelew do zaliczki albo rozliczenia; wniosek i rozliczenie robisz w aplikacji |
 
 Zobacz też: [Zespół](/funkcje/zespol) · [Skrzynka](/funkcje/skrzynka)
 

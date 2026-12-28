@@ -766,9 +766,10 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "Skip an issued sales invoice settled outside the connected bank accounts, only when the user asks, " <>
-                    "so that matching no longer looks for its payment and no reminder is sent. Call it once per " <>
-                    "invoice; several calls share one approval. An invoice matched with a payment must be unlinked " <>
-                    "first, in an approval of its own, and a correction is settled with the invoice it corrects. " <>
+                    "so that matching no longer looks for its payment and no reminder is sent. Name each invoice and " <>
+                    "call only for those the user named or confirmed, once per invoice; in the Firmowid app, several " <>
+                    "calls in one turn share one approval card. An invoice matched with a payment must be unlinked " <>
+                    "first, in a turn of its own, and a correction is settled with the invoice it corrects. " <>
                     "Undo with restore_sales_invoice. Requires an accountant or administrator."
 
       select [:id, :invoice_number, :skip_invoicing]

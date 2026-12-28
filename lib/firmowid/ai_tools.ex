@@ -86,7 +86,9 @@ defmodule Firmowid.AiTools do
   # What only a person in a conversation asks for, so the API stays without it. The assistant asks on its
   # approval card; an AI client on MCP may be set not to ask, which is acceptable here: nothing leaves the
   # company and nothing is lost.
-  # Costs paid outside the connected bank accounts, which only the user knows of; a skip can be undone.
+  # Transfers and invoices that need no match, such as costs paid outside the connected bank accounts, and
+  # pairs that do not belong together: only the user knows of them, and each can be undone.
+  # Business trips: only a person can tell which trip a transfer pays, and the answers name who travelled.
   # Fresh transfers: a program would ask for them on a schedule and use up the few synchronizations a day
   # the bank allows.
   @assistant_and_mcp [
@@ -95,6 +97,14 @@ defmodule Firmowid.AiTools do
     :restore_skipped_costs,
     :skip_cost_invoice,
     :restore_cost_invoice,
+    :skip_sales_invoice,
+    :restore_sales_invoice,
+    :skip_transaction_for_matching,
+    :refuse_payment_match,
+    :restore_payment_match,
+    :suggest_transaction_delegations,
+    :connect_transaction_delegation,
+    :disconnect_transaction_delegation,
     # The amounts of taxes and ZUS an accountant sent, told in a conversation for the same reason: the
     # edit moves no money, keeps what Firmowid had calculated and can be undone.
     :update_expected_transaction,
@@ -106,19 +116,20 @@ defmodule Firmowid.AiTools do
   # The confirmation widget reports the KSeF outcome on MCP; the assistant's invoice card shows it
   # to the user, and the assistant reads it with wait_for_ksef_submissions when asked.
   # wait_for_cost_invoice_files tells the assistant what an attached file became.
-  # The rest change company data. The assistant shows each on its approval card before it runs; MCP
-  # and the API have no such card, so they stay without these.
+  # The assistant shows the rest on its approval card before they run; MCP and the API have no such card,
+  # so they stay without these:
+  # - what cannot be taken back: deletions, the decision on a leave request, turning off a client link
+  #   and a new analysis category;
+  # - what reaches people outside the company or decides who has access to it: client links and the
+  #   payment reminder, which carries one, e-mails, the invoice of a Stripe payment, invitations, roles
+  #   and membership;
+  # - what can be changed back, but later invoices, forecasts or the analysis are made from it, so a
+  #   person sees it before it is saved: expected transactions and invoices, drafts made from a copy or
+  #   a forecast, counterparties, projects, tax settings and categories.
   # The team writes take their ids from list_members and list_organization_invites, script-only too.
   @assistant_only [
     :wait_for_ksef_submissions,
     :wait_for_cost_invoice_files,
-    :skip_transaction_for_matching,
-    # They show who travelled where and what the company paid for it.
-    :suggest_transaction_delegations,
-    :connect_transaction_delegation,
-    :disconnect_transaction_delegation,
-    :refuse_payment_match,
-    :restore_payment_match,
     :create_expected_transaction,
     :delete_expected_transaction,
     :create_expected_invoice,
@@ -128,8 +139,6 @@ defmodule Firmowid.AiTools do
     :create_invoice_draft_from_expected_invoice,
     :delete_cost_invoice,
     :add_cost_invoice_from_attachment,
-    :skip_sales_invoice,
-    :restore_sales_invoice,
     :delete_sales_invoice_draft,
     :copy_sales_invoice_to_draft,
     :create_sales_invoice_client_link,
