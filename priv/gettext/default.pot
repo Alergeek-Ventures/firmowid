@@ -22402,6 +22402,11 @@ msgstr ""
 msgid "The link will stop working for everyone who has it, also in emails already sent and for the invoice's corrections. A link created later will have another address."
 msgstr ""
 
+#: lib/firmowid_web/billing/views/plan_limit.ex
+#, elixir-autogen, elixir-format
+msgid "The list has changed. Check what stays switched on again."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "The list in §9 states the transfer basis for each provider."
@@ -23184,6 +23189,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #, elixir-autogen, elixir-format
 msgid "They may be lower by up to %{deductions}, though: that is the sum of the deductions on %{year} invoices, and if they settle advances that were invoiced too, those advances are counted twice."
+msgstr ""
+
+#: lib/firmowid_web/billing/views/plan_limit.ex
+#, elixir-autogen, elixir-format
+msgid "They stay switched on and are not on this list."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
@@ -24839,6 +24849,8 @@ msgid "Until the 10th day of the month"
 msgstr ""
 
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
+#: lib/firmowid_web/billing/utilities/worksheet.ex
+#: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
 msgid "Up to 2 people with the accounting role do not take a seat in the plan."
 msgstr ""

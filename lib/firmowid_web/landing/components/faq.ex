@@ -169,7 +169,8 @@ defmodule FirmowidWeb.Landing.Components.Faq do
         answer: [
           gettext_noop(
             "No. Invoices and KSeF are unlimited in every plan, including Free. Your plan sets the number of banks (1, 2, 3 or unlimited) and users (2, 3, 5 or unlimited)."
-          )
+          ),
+          gettext_noop("Up to 2 people with the accounting role do not take a seat in the plan.")
         ]
       },
       %{

@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   alias Firmowid.Ksef.Credential
   alias FirmowidUI.Ksef.Connection
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
+  alias FirmowidWeb.Billing.Utilities.Worksheet
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -392,6 +393,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
             "Only when the company outgrows the Free plan: a third person on the team, a second bank account or a fourth project. We will write to you before you reach the limit."
           )}
         </p>
+        <p class="text-grey-700">{Worksheet.free_accountants_text()}</p>
       </div>
       <.primary_action
         id="plan-next"

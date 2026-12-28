@@ -163,7 +163,19 @@ defmodule FirmowidWeb.Settings.Components.SubscriptionTab do
                   :for={{label, values} <- @purchase.quotas}
                   class="flex items-baseline justify-between gap-4 border-grey-200 py-2 not-first:border-t"
                 >
-                  <dt class="min-w-0 text-grey-700">{label}</dt>
+                  <dt class="min-w-0 text-grey-700">
+                    {label}
+                    <%!-- A plan without a limit on users has no seats to save. --%>
+                    <p
+                      :if={
+                        label == Worksheet.limited_label(:users) and
+                          PlanCatalog.plan!(plan).limits.users != :unlimited
+                      }
+                      class="text-xs role-secondary"
+                    >
+                      {Worksheet.free_accountants_text()}
+                    </p>
+                  </dt>
                   <dd class="shrink-0 text-right role-amount">
                     {Enum.at(values, index)}
                   </dd>

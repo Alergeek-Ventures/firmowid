@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
   alias Firmowid.Analytics
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
+  alias FirmowidWeb.Billing.Utilities.Worksheet
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DraftChanges
@@ -155,6 +156,7 @@ defmodule FirmowidWeb.Onboarding.Views.Plan do
             "Only when the company outgrows the Free plan: a third person on the team, a second bank account or a fourth project. We'll write to you before you reach a limit."
           )}
         </p>
+        <p class="text-grey-700">{Worksheet.free_accountants_text()}</p>
       </div>
 
       <div role="alert" class="not-has-[*]:hidden max-lg:hidden">
