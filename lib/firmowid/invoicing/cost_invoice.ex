@@ -355,7 +355,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
         where present(:is_ksef_imported)
       end
 
-      prepare build(sort: [issue_date: :desc]) do
+      prepare build(sort: [issue_date: :desc, id: :asc]) do
         where absent(:query)
       end
 

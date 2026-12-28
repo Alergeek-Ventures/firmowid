@@ -545,7 +545,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         where argument_equals(:is_reverse_charge, true)
       end
 
-      prepare build(sort: [issue_date: :desc]) do
+      prepare build(sort: [issue_date: :desc, id: :asc]) do
         where absent(:query)
       end
 

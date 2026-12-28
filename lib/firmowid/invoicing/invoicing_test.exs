@@ -243,6 +243,33 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert suggested_ids.(%{invoice | due_date: nil}) == []
   end
 
+  test "equally good candidates keep one order, the oldest first" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account = bank_account_fixture!(admin)
+    [older, newer] = ids = Enum.sort([Ash.UUIDv7.generate(), Ash.UUIDv7.generate()])
+
+    # The newer first, so that the order of insertion is the wrong one.
+    [_newer, transfer] =
+      for id <- [newer, older] do
+        uploaded_cost_invoice!(admin, %{id: id})
+        seed_sales_disconnect_invoice!(admin.member.organization_id, %{id: id})
+        uploaded_invoice_payment!(admin, bank_account, %{id: id})
+      end
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+    assert Enum.map(pending, & &1.id) == ids
+
+    assert [{invoice, transaction, _score}] = InvoiceMatching.recommendations(pending, scope, 0.5)
+    assert {invoice.id, transaction.id} == {older, older}
+
+    assert Enum.map(Invoicing.list_cost_invoices!(%{}, scope: scope), & &1.id) == ids
+    assert Enum.map(Invoicing.list_sales_invoices!(%{}, scope: scope), & &1.id) == ids
+
+    assert [{%{id: ^older}, score}, {%{id: ^newer}, score}] =
+             InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope)
+  end
+
   defp uploaded_cost_invoice!(admin, attrs \\ %{}) do
     Ash.Seed.seed!(
       CostInvoice,
@@ -541,19 +568,25 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     end
   end
 
-  defp seed_sales_disconnect_invoice!(organization_id) do
-    Ash.Seed.seed!(SalesInvoice, %{
-      invoice_number: "SI-DISCONNECT-#{System.unique_integer([:positive])}",
-      buyer_full_name: "Disconnect Buyer",
-      seller_display_name: "Our Company",
-      sale_date: ~D[2024-06-10],
-      issue_date: ~D[2024-06-10],
-      due_date: ~D[2024-06-24],
-      payment_method: :transfer,
-      currency: "PLN",
-      buyer_type: :company,
-      organization_id: organization_id
-    })
+  defp seed_sales_disconnect_invoice!(organization_id, attrs \\ %{}) do
+    Ash.Seed.seed!(
+      SalesInvoice,
+      Map.merge(
+        %{
+          invoice_number: "SI-DISCONNECT-#{System.unique_integer([:positive])}",
+          buyer_full_name: "Disconnect Buyer",
+          seller_display_name: "Our Company",
+          sale_date: ~D[2024-06-10],
+          issue_date: ~D[2024-06-10],
+          due_date: ~D[2024-06-24],
+          payment_method: :transfer,
+          currency: "PLN",
+          buyer_type: :company,
+          organization_id: organization_id
+        },
+        attrs
+      )
+    )
   end
 
   defp seed_sales_disconnect_transaction!(organization_id, attrs \\ %{}) do

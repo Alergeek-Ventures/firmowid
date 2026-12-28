@@ -91,6 +91,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
             {invoice, score}
           end
 
+        # Equally scored invoices keep the order of the read: the newest issue date first, then the id.
         Enum.sort_by(suggestions, fn {_invoice, score} -> score end, :desc)
 
       [] ->
@@ -357,6 +358,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def list_pending_transactions(scope, load \\ []) do
     Finances.list_transactions!(
       %{date_from: ~D[2000-01-01], date_to: ~D[2100-12-30], reconciliation: :pending},
+      # Equally scored transactions keep this order.
+      query: [sort: [id: :asc]],
       scope: scope,
       load: load
     )
