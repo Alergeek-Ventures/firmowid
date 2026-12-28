@@ -2118,6 +2118,22 @@ defmodule Firmowid.Invoicing do
   end
 
   @doc """
+  Locks the transaction and then the invoices, costs before sales and each by id, until the end of the
+  database transaction. Whatever changes the links of several invoices at once takes its locks here
+  first: in one order, two of them wait for each other instead of ending in a deadlock.
+  """
+  @spec lock_for_linking(Ash.UUID.t(), [invoice_link()], Scope.t()) :: :ok | {:error, term()}
+  def lock_for_linking(transaction_id, invoice_refs, scope) do
+    ids = Enum.group_by(invoice_refs, &elem(&1, 0), &elem(&1, 1))
+    opts = [query: [lock: :for_update, sort: [id: :asc]], scope: scope]
+
+    with {:ok, _transactions} <- Finances.list_transactions(%{ids: [transaction_id]}, opts),
+         {:ok, _invoices} <- list_cost_invoices(%{ids: Map.get(ids, :cost, [])}, opts),
+         {:ok, _invoices} <- list_sales_invoices(%{ids: Map.get(ids, :sales, [])}, opts),
+         do: :ok
+  end
+
+  @doc """
   Disconnects a transaction from every linked sales and cost invoice atomically.
   """
   @spec disconnect_transaction_from_all_invoices(Transaction.t(), Scope.t()) ::
@@ -2126,12 +2142,14 @@ defmodule Firmowid.Invoicing do
     Ash.transact(
       [Transaction, CostInvoice, SalesInvoice],
       fn ->
-        with {:ok, loaded_transaction} <-
+        # Each step locks its invoice, so they follow the order of `lock_for_linking/3`.
+        with :ok <- lock_for_linking(transaction_id, [], scope),
+             {:ok, loaded_transaction} <-
                load_transaction_with_linked_invoices(transaction_id, scope),
              {:ok, _results} <-
-               disconnect_transaction_from_sales_invoices(loaded_transaction, scope),
+               disconnect_transaction_from_cost_invoices(loaded_transaction, scope),
              {:ok, _results} <-
-               disconnect_transaction_from_cost_invoices(loaded_transaction, scope) do
+               disconnect_transaction_from_sales_invoices(loaded_transaction, scope) do
           transaction
         end
       end,
@@ -2176,7 +2194,10 @@ defmodule Firmowid.Invoicing do
 
     Ash.transact(
       [Transaction, CostInvoice, SalesInvoice],
-      fn -> reduce_invoices(invoice_refs, &connect_invoice(&1, transaction_id, opts)) end,
+      fn ->
+        with :ok <- lock_for_linking(transaction_id, invoice_refs, scope),
+             do: reduce_invoices(invoice_refs, &connect_invoice(&1, transaction_id, opts))
+      end,
       tenant: scope.tenant
     )
   end
@@ -2200,44 +2221,6 @@ defmodule Firmowid.Invoicing do
     end
   end
 
-  @doc """
-  Auto-connects transactions to a cost invoice and records auto-match metadata.
-  """
-  @spec connect_cost_invoice_transactions_auto_match!(
-          struct(),
-          [Ash.UUID.t()],
-          float(),
-          Scope.t()
-        ) ::
-          struct()
-  def connect_cost_invoice_transactions_auto_match!(cost_invoice, transaction_ids, confidence_score, scope) do
-    connect_cost_invoice_transactions!(cost_invoice, transaction_ids,
-      scope: scope,
-      context: auto_match_context(confidence_score)
-    )
-  end
-
-  @doc """
-  Auto-connects transactions to a sales invoice and records auto-match metadata.
-  """
-  @spec connect_sales_invoice_transactions_auto_match!(
-          struct(),
-          [Ash.UUID.t()],
-          float(),
-          Scope.t()
-        ) ::
-          struct()
-  def connect_sales_invoice_transactions_auto_match!(sales_invoice, transaction_ids, confidence_score, scope) do
-    connect_sales_invoice_transactions!(sales_invoice, transaction_ids,
-      scope: scope,
-      context: auto_match_context(confidence_score)
-    )
-  end
-
-  defp auto_match_context(confidence_score) do
-    %{ash_events_metadata: %{confidence_score: confidence_score, source: :auto_match}}
-  end
-
   defp load_transaction_with_linked_invoices(transaction_id, scope) do
     Finances.get_transaction(transaction_id,
       load: [:sales_invoices, :cost_invoices],
@@ -2246,13 +2229,13 @@ defmodule Firmowid.Invoicing do
   end
 
   defp disconnect_transaction_from_sales_invoices(transaction, scope) do
-    reduce_invoices(transaction.sales_invoices, fn invoice ->
+    reduce_invoices(Enum.sort_by(transaction.sales_invoices, & &1.id), fn invoice ->
       disconnect_sales_invoice_transactions(invoice, [transaction.id], scope: scope)
     end)
   end
 
   defp disconnect_transaction_from_cost_invoices(transaction, scope) do
-    reduce_invoices(transaction.cost_invoices, fn invoice ->
+    reduce_invoices(Enum.sort_by(transaction.cost_invoices, & &1.id), fn invoice ->
       disconnect_cost_invoice_transactions(invoice, [transaction.id], scope: scope)
     end)
   end

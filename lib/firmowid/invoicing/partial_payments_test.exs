@@ -80,6 +80,21 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       refute HistoryReconciliation.awaiting?(context.scope)
     end
 
+    test "is closed when its history is settled by a transfer that pays exactly the rest",
+         context do
+      invoice = invoice!("1000.00", context, %{awaiting_history_reconciliation: true})
+      connect!(invoice, transfer!("1000.00", context), context)
+
+      rest =
+        transfer!("230.00", context, %{
+          remittance_information_unstructured: "Dopłata #{invoice.invoice_number}"
+        })
+
+      assert HistoryReconciliation.reconcile(context.scope.tenant, 20) == :done
+      assert state(invoice, context) == {:matched, pln("0.00")}
+      assert left(rest, context) == pln("0.00")
+    end
+
     test "is settled whole by a transfer in another currency", context do
       invoice = invoice!("1000.00", context)
       transfer = transfer!("100.00", context, %{amount: Money.new!(:EUR, "100.00")})
@@ -94,12 +109,13 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       invoice = invoice!("1000.00", context)
       transfer = transfer!("1229.00", context)
 
-      Invoicing.connect_sales_invoice_transactions_auto_match!(
-        invoice,
-        [transfer.id],
-        0.99,
-        context.scope
-      )
+      {:ok, _invoices} =
+        Invoicing.connect_transaction_to_invoices(
+          transfer.id,
+          [{:sales, invoice.id}],
+          context.scope,
+          %{confidence_score: 0.99, source: :auto_match}
+        )
 
       assert state(invoice, context) == {:matched, pln("0.00")}
     end

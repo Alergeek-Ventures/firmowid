@@ -294,12 +294,11 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
 
     transaction = transaction_fixture!(user, "ACME SP. Z O.O.", ~D[2026-01-10], "FV 12/1/2026")
 
-    Invoicing.connect_cost_invoice_transactions_auto_match!(
-      invoice,
-      [transaction.id],
-      0.9999,
-      scope
-    )
+    {:ok, _invoices} =
+      Invoicing.connect_transaction_to_invoices(transaction.id, [{:cost, invoice.id}], scope, %{
+        confidence_score: 0.9999,
+        source: :auto_match
+      })
 
     {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=transakcje")
     render_async(view)

@@ -1093,12 +1093,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     manual = cost_invoice_fixture!(admin)
     unrecorded = cost_invoice_fixture!(admin)
 
-    Invoicing.connect_cost_invoice_transactions_auto_match!(
-      automatic,
-      [transaction.id],
-      0.98,
-      scope
-    )
+    {:ok, _invoices} =
+      Invoicing.connect_transaction_to_invoices(transaction.id, [{:cost, automatic.id}], scope, %{
+        confidence_score: 0.98,
+        source: :auto_match
+      })
 
     Invoicing.connect_cost_invoice_transactions!(manual, [transaction.id], scope: scope)
     link_transaction_to_cost_invoice!(admin, transaction, unrecorded)

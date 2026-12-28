@@ -7,15 +7,15 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   An invoice is linked to the transaction the hourly pass would link it to
   (`InvoiceMatching.unrivalled_pairs_of/4`). When another pair is just as certain, the invoice stays
-  pending and a person decides. Without a certain transaction it is skipped, as one from before the
-  bank history or one paid through its correction.
+  pending and a person decides. It also stays pending when its certain transaction was settled or
+  changed meanwhile. Without a certain transaction it is skipped, as one from before the bank history
+  or one paid through its correction.
 
   The matching model on our server makes that choice alone: no invoice or transaction is sent to a
   language model, which the privacy policy promises about matching. Collective transfers are
   settled first, as in the hourly pass (`InvoiceMatching.settle_collective_payments/1`).
   """
 
-  alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
@@ -49,8 +49,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
     {pairs, contested} = InvoiceMatching.unrivalled_pairs_of(invoices, transactions, named, scope)
 
     pairs =
-      Map.new(pairs, fn {invoice, transaction, score} ->
-        {InvoiceMatching.invoice_key(invoice), {transaction, score}}
+      Map.new(pairs, fn {invoice, _transaction, _score} = pair ->
+        {InvoiceMatching.invoice_key(invoice), pair}
       end)
 
     Enum.each(invoices, &settle(&1, pairs, contested, scope))
@@ -114,7 +114,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
     cond do
       settled?(invoice) -> mark(invoice, :keep, scope)
-      pair = pairs[key] -> link(invoice, pair, scope)
+      pair = pairs[key] -> link(pair, scope)
       # From now on an ordinary pending invoice, which a person decides about.
       key in contested -> mark(invoice, :keep, scope)
       true -> mark(invoice, :skip, scope)
@@ -123,21 +123,14 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   defp settled?(invoice), do: invoice.reconciliation_status != :pending
 
-  # The company may have linked the invoice or the transaction meanwhile. No other transaction is
-  # certain for the invoice.
-  defp link(invoice, {transaction, score}, scope) do
-    cond do
-      invoice |> reload(scope) |> settled?() ->
-        mark(invoice, :keep, scope)
+  # When the pair is not linked, someone settled or changed one of its sides meanwhile. The invoice is
+  # then not skipped, which would be final: while it is unpaid, the hourly pass judges it again.
+  defp link({invoice, transaction, score}, scope) do
+    match = %{confidence_score: score, source: :auto_match}
 
-      Finances.list_transactions!(%{ids: [transaction.id], reconciliation: :pending},
-        scope: scope
-      ) == [] ->
-        mark(invoice, :skip, scope)
-
-      true ->
-        connect(invoice, transaction, score, scope)
-        mark(invoice, :keep, scope)
+    case InvoiceMatching.link_unsettled(transaction, [invoice], match, scope) do
+      {:ok, _result} -> mark(invoice, :keep, scope)
+      {:error, error} -> raise error
     end
   end
 
@@ -160,12 +153,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
         load: [:reconciliation_status, :outstanding_amount, :effective_amount_due],
         scope: scope
       )
-
-  defp connect(%CostInvoice{} = invoice, transaction, score, scope),
-    do: Invoicing.connect_cost_invoice_transactions_auto_match!(invoice, [transaction.id], score, scope)
-
-  defp connect(%SalesInvoice{} = invoice, transaction, score, scope),
-    do: Invoicing.connect_sales_invoice_transactions_auto_match!(invoice, [transaction.id], score, scope)
 
   defp settle_history(%CostInvoice{} = invoice, skip, scope),
     do: Invoicing.settle_cost_invoice_history!(invoice, skip, scope: scope)
