@@ -620,9 +620,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   # Writes that delete or forget something, so their plan is confirmed with the destructive button.
   # Archiving, unlinking and the like can be undone and are not listed.
-  @deletions ~w(delete_cost_invoice delete_sales_invoice_draft delete_expected_transaction
-                delete_expected_invoice delete_organization_invite delete_counterparty_third_party
-                forget_notes forget_counterparty_categories)
+  @deletes ~w(delete_cost_invoice delete_sales_invoice_draft delete_expected_transaction
+              delete_expected_invoice delete_organization_invite delete_counterparty_third_party)
+  @forgets ~w(forget_notes forget_counterparty_categories)
+  @removals @deletes ++ @forgets
 
   @doc "Builds the decision preview from tool arguments and records read with the user's scope."
   @spec plan(map(), Scope.t()) :: map()
@@ -663,14 +664,28 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
     readable? = Enum.all?(previews, &Enum.all?(&1.records))
 
+    names = Enum.map(calls, fn {call, _references, _changes} -> call.name end)
+
     %{
       available?: readable? and not Enum.any?(previews, & &1.refusal),
       readable?: readable?,
       lists_changes?: Enum.any?(calls, fn {call, _references, _changes} -> Changes.lists_changes?(call.name) end),
-      deletes?: Enum.any?(calls, fn {call, _references, _changes} -> call.name in @deletions end),
+      deletes?: Enum.any?(names, &(&1 in @removals)),
+      only_removals?: only?(names, @removals),
+      action: approval_action(names),
       calls: previews
     }
   end
+
+  defp approval_action(names) do
+    cond do
+      only?(names, @deletes) -> :delete
+      only?(names, @forgets) -> :forget
+      true -> :confirm
+    end
+  end
+
+  defp only?(names, listed), do: names != [] and Enum.all?(names, &(&1 in listed))
 
   # Writes that change fields show them before and after; those not covered show only their records.
   defp call_changes(call, scope) do

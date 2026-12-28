@@ -5623,6 +5623,7 @@ msgid "Completed task"
 msgstr ""
 
 #: lib/firmowid/core/month_close_email.ex
+#: lib/firmowid_web/assistant/components/records.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
@@ -5684,12 +5685,12 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/components/controls.ex
 #, elixir-autogen, elixir-format
-msgid "Confirm or reject the plan before sending another message."
+msgid "Confirm or reject before sending another message."
 msgstr ""
 
-#: lib/firmowid_web/assistant/components/records.ex
+#: lib/firmowid_web/assistant/components/controls.ex
 #, elixir-autogen, elixir-format
-msgid "Confirm plan"
+msgid "Confirm or reject the changes before sending another message."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex
@@ -7644,6 +7645,7 @@ msgid "Default for %{currency}"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/accounts.ex
+#: lib/firmowid_web/assistant/components/records.ex
 #: lib/firmowid_web/delegations/components/delegation.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
@@ -7792,6 +7794,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/company_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Deleting..."
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/records.ex
+#, elixir-autogen, elixir-format
+msgid "Deleting…"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -10335,6 +10342,7 @@ msgstr ""
 msgid "Foreign tax residency requires individual tax and insurance assessment."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/records.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Forget"
@@ -10348,6 +10356,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/components/history.ex
 #, elixir-autogen, elixir-format
 msgid "Forget this note for good?"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/records.ex
+#, elixir-autogen, elixir-format
+msgid "Forgetting…"
 msgstr ""
 
 #: lib/firmowid_web/auth/views/forgot_password.ex

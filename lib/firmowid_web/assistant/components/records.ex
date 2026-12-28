@@ -281,7 +281,10 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         {gettext("Some records could not be read. Reject this plan and ask for a new one.")}
       </p>
       <div class="flex flex-col gap-3">
-        <p :if={@plan.available? and @plan.lists_changes?} class="text-xs role-secondary">
+        <p
+          :if={@plan.available? and @plan.lists_changes? and not @plan.only_removals?}
+          class="text-xs role-secondary"
+        >
           {gettext("Only the changes listed above will be applied.")}
         </p>
         <div class="flex items-center justify-end gap-2">
@@ -304,13 +307,21 @@ defmodule FirmowidWeb.Assistant.Components.Records do
             phx-click="approve"
             phx-value-version={@version}
             phx-value-conversation-id={@conversation_id}
-            phx-disable-with={gettext("Confirming…")}
-          >{gettext("Confirm plan")}</Button.button>
+            phx-disable-with={approving_label(@plan.action)}
+          >{approve_label(@plan.action)}</Button.button>
         </div>
       </div>
     </section>
     """
   end
+
+  defp approve_label(:delete), do: gettext("Delete")
+  defp approve_label(:forget), do: gettext("Forget")
+  defp approve_label(:confirm), do: gettext("Confirm")
+
+  defp approving_label(:delete), do: gettext("Deleting…")
+  defp approving_label(:forget), do: gettext("Forgetting…")
+  defp approving_label(:confirm), do: gettext("Confirming…")
 
   attr :id, :string, required: true
   attr :records, :list, required: true
