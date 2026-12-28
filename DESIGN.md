@@ -420,10 +420,13 @@ Invoices have their own typography: the list, sales and cost details, creator, e
 
 The app is a black sidebar on the left and the content on the grey canvas. The
 sidebar is 256px wide and collapses to a 56px column of icons; `main` keeps its
-left margin in step with it. Onboarding pages (`focused`) have no sidebar. Wide
-data views cap at 1280px (`max-w-7xl`); Czasośledź and Settings cap at 1152px (`max-w-6xl`). Which
-a new screen takes is open. Forms and
+left margin in step with it. Onboarding pages (`focused`) have no sidebar. Forms and
 dialogs use narrow columns (`max-w-md` to `max-w-3xl`).
+
+The width of the content on the redesigned screens: Skrzynka, Transakcje, Zespół, Projekty and
+Kontrahenci take the full width, with no cap; Analiza caps at 1280px (`max-w-7xl`), today's value,
+which may change and is not an example for new screens; Czasośledź caps at 1152px (`max-w-6xl`). The
+width of the pages waiting for a redesign is decided when they are redesigned.
 
 Spacing is in multiples of 4px.
 
