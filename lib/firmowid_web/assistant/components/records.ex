@@ -6,6 +6,9 @@ defmodule FirmowidWeb.Assistant.Components.Records do
   alias FirmowidUI.Components.Link
   alias Phoenix.LiveView.Rendered
 
+  # A longer list of unchanged invoice lines would bury the changes above it.
+  @shown_unchanged 5
+
   attr :record, :map, required: true
   attr :class, :any, default: nil
 
@@ -238,46 +241,61 @@ defmodule FirmowidWeb.Assistant.Components.Records do
     ~H"""
     <section
       id={"assistant-plan-#{@version}"}
-      class="flex flex-col gap-3 rounded-lg border border-grey-200 px-4 pbs-3.5 pbe-4"
+      class="flex flex-col gap-4 rounded-lg border border-grey-200 px-4 pbs-3.5 pbe-4"
       aria-label={gettext("Proposed changes")}
     >
-      <div :for={call <- @plan.calls} class="flex flex-col gap-1">
-        <h4 class="role-card-title-dense">{call.label}</h4>
-        <.plan_records
-          :if={call.records != []}
-          id={"assistant-plan-#{@version}-#{call.id}"}
-          records={call.records}
-        />
-        <.changes :if={call.changes != []} changes={call.changes} />
-        <p :if={call.warning} class="py-1 text-sm role-secondary" data-warning>{call.warning}</p>
-        <p :if={call.refusal} class="py-1 text-sm text-brick-700" data-refusal>{call.refusal}</p>
+      <%!-- Space alone separates the parts, and more of it one operation from the next. --%>
+      <div class="flex flex-col gap-8">
+        <div :for={call <- @plan.calls} class="flex flex-col gap-3">
+          <h4 class="role-card-title-dense">{call.label}</h4>
+          <.plan_records
+            :if={call.records != []}
+            id={"assistant-plan-#{@version}-#{call.id}"}
+            records={call.records}
+          />
+          <div
+            :if={call.changes != [] || call.warning || call.refusal}
+            class={["flex flex-col gap-1", call.records != [] && "mbs-1"]}
+          >
+            <.changes :if={call.changes != []} changes={call.changes} />
+            <p :if={call.warning} class="text-sm role-secondary" data-warning>{call.warning}</p>
+            <p :if={call.refusal} class="text-sm text-brick-700" data-refusal>
+              <span :if={call.refusal_title} class="block font-medium">{call.refusal_title}</span>
+              {call.refusal}
+            </p>
+          </div>
+        </div>
       </div>
       <p :if={!@plan.readable?} class="role-body text-brick-700">
         {gettext("Some records could not be read. Reject this plan and ask for a new one.")}
       </p>
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <p class="me-auto text-xs role-secondary">
+      <div class="flex flex-col gap-3">
+        <p :if={@plan.available?} class="text-xs role-secondary">
           {gettext("Only the changes listed above will be applied.")}
         </p>
-        <Button.button
-          type="button"
-          variant="ghost"
-          class="pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
-          phx-click="deny"
-          phx-value-version={@version}
-          phx-value-conversation-id={@conversation_id}
-          phx-disable-with={gettext("Rejecting…")}
-        >{gettext("Reject")}</Button.button>
-        <Button.button
-          type="button"
-          variant="secondary"
-          class="pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
-          disabled={!@plan.available?}
-          phx-click="approve"
-          phx-value-version={@version}
-          phx-value-conversation-id={@conversation_id}
-          phx-disable-with={gettext("Confirming…")}
-        >{gettext("Confirm plan")}</Button.button>
+        <div class="flex items-center justify-end gap-2">
+          <Button.button
+            type="button"
+            variant={if @plan.available?, do: "ghost", else: "tertiary"}
+            class="pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
+            data-plan-reject
+            phx-click="deny"
+            phx-value-version={@version}
+            phx-value-conversation-id={@conversation_id}
+            phx-disable-with={gettext("Rejecting…")}
+          >{gettext("Reject")}</Button.button>
+          <Button.button
+            :if={@plan.available?}
+            type="button"
+            variant="secondary"
+            class="pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
+            data-plan-approve
+            phx-click="approve"
+            phx-value-version={@version}
+            phx-value-conversation-id={@conversation_id}
+            phx-disable-with={gettext("Confirming…")}
+          >{gettext("Confirm plan")}</Button.button>
+        </div>
       </div>
     </section>
     """
@@ -297,9 +315,14 @@ defmodule FirmowidWeb.Assistant.Components.Records do
     assigns = assign(assigns, visible: visible, rest: rest)
 
     ~H"""
-    <div class="flex flex-col border-y border-grey-200">
+    <div class="flex flex-col">
+      <%!-- One record sits flush; the rows of a list keep their lines and padding. --%>
       <div class="flex flex-col divide-y divide-grey-200">
-        <.preview :for={record <- @visible} record={record} />
+        <.preview
+          :for={record <- @visible}
+          record={record}
+          class={["py-2 *:py-0 first:pt-0", @rest == [] && "last:pb-0"]}
+        />
       </div>
       <div
         :if={@rest != []}
@@ -307,7 +330,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         class="flex flex-col divide-y divide-grey-200 border-bs border-grey-200 motion-safe:animate-step-in"
         hidden
       >
-        <.preview :for={record <- @rest} record={record} />
+        <.preview :for={record <- @rest} record={record} class="py-2 *:py-0" />
       </div>
       <.more_rows :if={@rest != []} id={"#{@id}-rest"} count={length(@rest)} />
     </div>
@@ -319,21 +342,77 @@ defmodule FirmowidWeb.Assistant.Components.Records do
   # Each changed field as it was and as it will be; a dash marks no value.
   defp changes(assigns) do
     ~H"""
-    <dl class="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6 gap-y-1.5 py-1.5 text-sm max-[30rem]:grid-cols-1 max-[30rem]:gap-y-0">
+    <dl class="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm max-[30rem]:grid-cols-1 max-[30rem]:gap-y-0">
       <%= for change <- @changes do %>
-        <dt class="text-grey-600 max-[30rem]:pbs-1.5">{change.label}</dt>
-        <dd class="wrap-anywhere min-inline-0">
-          <del :if={change.from} class="text-grey-600">{change.from}</del>
-          <span :if={!change.from} class="text-grey-400" aria-hidden="true">—</span>
-          <Lucideicons.arrow_right
-            class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"
-            aria-hidden="true"
-          />
-          <ins :if={change.to} class="font-medium text-grey-900 no-underline">{change.to}</ins>
-          <span :if={!change.to} class="text-grey-400">{gettext("none")}</span>
-        </dd>
+        <%= if change[:items] do %>
+          <dt class="col-span-full text-grey-600 max-[30rem]:not-first:pbs-1.5">{change.label}</dt>
+          <dd class="col-span-full wrap-anywhere min-inline-0">
+            <.item_changes items={change.items} unchanged={change.unchanged} />
+          </dd>
+        <% else %>
+          <dt class="text-grey-600 max-[30rem]:not-first:pbs-1.5">{change.label}</dt>
+          <dd class="wrap-anywhere min-inline-0">
+            <.values change={change} />
+          </dd>
+        <% end %>
       <% end %>
     </dl>
+    """
+  end
+
+  attr :change, :map, required: true
+
+  defp values(assigns) do
+    ~H"""
+    <del :if={@change.from} class="text-grey-600">{@change.from}</del>
+    <span :if={!@change.from} class="text-grey-400" aria-hidden="true">—</span>
+    <Lucideicons.arrow_right
+      class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"
+      aria-hidden="true"
+    />
+    <ins :if={@change.to} class="font-medium text-grey-900 no-underline">{@change.to}</ins>
+    <span :if={!@change.to} class="text-grey-400">{gettext("none")}</span>
+    """
+  end
+
+  attr :items, :list, required: true
+  attr :unchanged, :list, required: true, doc: "the full text of each line left as it was"
+
+  # The invoice lines that differ, with what they keep, then the first of those left as they were.
+  defp item_changes(assigns) do
+    assigns =
+      assign(assigns,
+        shown: Enum.take(assigns.unchanged, @shown_unchanged),
+        more: max(length(assigns.unchanged) - @shown_unchanged, 0)
+      )
+
+    ~H"""
+    <ul class="flex flex-col gap-3 pbs-1">
+      <li :for={item <- @items} class="flex flex-col gap-0.5" data-item={item.kind}>
+        <%= case item.kind do %>
+          <% :changed -> %>
+            <p class="font-medium text-grey-900">{item.name}</p>
+            <p :if={item.details} class="role-secondary">{item.details}</p>
+            <p :for={field <- item.fields}>
+              <span class="text-grey-600">{field.label}:</span>
+              <.values change={field} />
+            </p>
+          <% :added -> %>
+            <p class="role-secondary">{pgettext("invoice line", "Added")}</p>
+            <ins class="block font-medium text-grey-900 no-underline">{item.line}</ins>
+          <% :removed -> %>
+            <p class="role-secondary">{pgettext("invoice line", "Removed")}</p>
+            <del class="block text-grey-600">{item.line}</del>
+        <% end %>
+      </li>
+    </ul>
+    <div :if={@unchanged != []} class="flex flex-col gap-0.5 pbs-3 role-secondary">
+      <p>{pgettext("invoice line", "Unchanged")}</p>
+      <ul class="flex flex-col gap-3">
+        <li :for={line <- @shown} data-unchanged>{line}</li>
+        <li :if={@more > 0}>{ngettext("and %{count} more", "and %{count} more", @more)}</li>
+      </ul>
+    </div>
     """
   end
 

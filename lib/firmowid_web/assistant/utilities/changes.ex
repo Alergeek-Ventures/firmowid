@@ -45,6 +45,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoice.Preview
+  alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias Firmowid.Invoicing.Services.ExpectedToInvoice
   alias Firmowid.Invoicing.Services.ProFormaToInvoice
@@ -132,7 +133,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               forget_notes)
 
   @type record_ref :: {atom(), String.t()}
-  @type change :: %{label: String.t(), from: String.t() | nil, to: String.t() | nil}
+  @type change ::
+          %{label: String.t(), from: String.t() | nil, to: String.t() | nil} | item_changes()
+
+  @typedoc "The invoice lines a revision changes, adds or removes, and how many it leaves."
+  @type item_changes :: %{label: String.t(), items: [item_change()], unchanged: [String.t()]}
+  @type item_change ::
+          %{kind: :changed, name: String.t(), details: String.t() | nil, fields: [map()]}
+          | %{kind: :added | :removed, line: String.t()}
 
   @doc "Whether the tool's approval card shows field changes."
   @spec covers?(String.t()) :: boolean()
@@ -260,7 +268,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @doc "Returns the records a covered write touches and its field changes."
   @spec preview(map(), Scope.t()) ::
           {:ok, [record_ref()], [change()]}
-          | {:refused, [record_ref()], String.t()}
+          | {:refused, [record_ref()], String.t() | {String.t(), String.t()}}
           | :error
           | :unchanged
   def preview(%{name: "send_sales_invoice_email", arguments: arguments} = call, scope),
@@ -963,6 +971,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       changes = unlinked ++ invoice_changes(saved, revised)
 
       cond do
+        keeps_unshown?(saved, input) -> {:refused, [{:sales, id}], unshown_reason()}
         # Compared on every reviewed field, not only those the card shows.
         snapshot(saved) == snapshot(revised) -> :unchanged
         # A revision whose only effect has no row on the card would be approved unseen.
@@ -1564,6 +1573,48 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       true ->
         nil
     end
+  end
+
+  # The card's heading and text; the assistant is told the text once the plan is rejected.
+  defp unshown_reason do
+    {gettext("You cannot approve this change"),
+     gettext(
+       "We are not sure what exactly will change in the invoice's lines. Nothing on the invoice has changed. Click “Reject” and tell the assistant again what you want to change."
+     )}
+  end
+
+  # Lines given beside `input` may carry their ids. The revision then updates the saved line and
+  # keeps what the call leaves out, and updates one line twice when two carry its id, while the
+  # preview builds every line anew. It also takes a line as JSON text, which no id is read from
+  # here. Lines inside `input` lose their ids, and are replaced.
+  defp keeps_unshown?(_saved, %{"input" => %{"sales_invoice_items" => _}}), do: false
+
+  defp keeps_unshown?(saved, %{"sales_invoice_items" => lines}) when is_list(lines) do
+    stored = Map.new(saved.sales_invoice_items, &{&1.id, &1})
+    matched = for %{} = line <- lines, item = stored[line_id(line)], do: {item, line}
+
+    not Enum.all?(lines, &is_map/1) or
+      matched != Enum.uniq_by(matched, fn {item, _line} -> item.id end) or
+      Enum.any?(matched, fn {item, line} -> omits_kept?(item, line) end)
+  end
+
+  defp keeps_unshown?(_saved, _input), do: false
+
+  # Cast as the revision casts it before matching, so an id in capitals is the same id.
+  defp line_id(line) do
+    %{type: type, constraints: constraints} = Info.attribute(SalesInvoiceItem, :id)
+
+    case Ash.Type.cast_input(type, line["id"], constraints) do
+      {:ok, id} -> id
+      _invalid -> nil
+    end
+  end
+
+  defp omits_kept?(item, line) do
+    (not is_map_key(line, "discount") and not is_nil(item.discount) and
+       not Decimal.eq?(item.discount, 0)) or
+      (not is_map_key(line, "gtu") and not is_nil(item.gtu)) or
+      (not is_map_key(line, "annex_15") and item.annex_15 == true)
   end
 
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.
@@ -2317,16 +2368,245 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end)
   end
 
+  defp item_changes(nil, revised) do
+    [
+      change(gettext("Items"), nil, items(revised)),
+      change(gettext("VAT"), nil, vat_rates(revised))
+    ]
+  end
+
+  # A revised invoice shows only the lines that differ, unless that could hide a difference.
   defp item_changes(saved, revised) do
-    Enum.filter(
-      [
-        not same_items?(saved, revised) &&
-          change(gettext("Items"), saved && items(saved), items(revised)),
-        (is_nil(saved) or vat_rates(saved) != vat_rates(revised)) &&
-          change(gettext("VAT"), saved && vat_rates(saved), vat_rates(revised))
-      ],
-      & &1
+    [saved, revised] = Enum.map([saved, revised], &in_stored_order/1)
+    diff = not same_items?(saved, revised) && item_diff(saved, revised)
+
+    cond do
+      same_items?(saved, revised) ->
+        []
+
+      diff ->
+        [Map.put(diff, :label, gettext("Items"))]
+
+      true ->
+        Enum.filter(
+          [
+            change(gettext("Items"), items(saved), items(revised)),
+            vat_rates(saved) != vat_rates(revised) &&
+              change(gettext("VAT"), vat_rates(saved), vat_rates(revised))
+          ],
+          & &1
+        )
+    end
+  end
+
+  defp in_stored_order(invoice) do
+    %{
+      invoice
+      | sales_invoice_items: Enum.sort_by(invoice.sales_invoice_items, & &1.index)
+    }
+  end
+
+  # A revision replaces the lines, so nothing but their content says which is which. They are
+  # paired by name, a renamed one by its position when all else is equal, and only where that is
+  # certain: one line per name, the kept lines in their order, new lines at the end, nothing both
+  # added and removed. Otherwise, or when the lines differ in what has no label here (the
+  # currency, the amounts a document states), the card shows both lists whole.
+  defp item_diff(saved, revised) do
+    before = saved.sales_invoice_items
+    later = revised.sales_invoice_items
+
+    with true <- saved.currency == revised.currency,
+         true <- distinct?(before) and distinct?(later),
+         {pairs, removed, added} = pair_items(before, later),
+         true <- removed == [] or added == [],
+         true <- order_kept?(pairs),
+         true <- appended?(added, length(later)),
+         true <- Enum.all?(pairs, fn {{old, _}, {new, _}} -> stated(old) == stated(new) end),
+         compared =
+           Enum.map(pairs, fn {{old, _}, {new, _}} -> {old, new, differing(old, new)} end),
+         changed =
+           for(
+             {old, new, [_ | _] = differing} <- compared,
+             do: changed_line(old, new, differing, saved.currency)
+           ),
+         [_ | _] = entries <-
+           changed ++ whole_lines(:added, added, revised) ++ whole_lines(:removed, removed, saved) do
+      unchanged = for {_old, new, []} <- compared, do: full_line(new, revised.currency)
+
+      %{items: entries, unchanged: unchanged}
+    else
+      _unsure -> nil
+    end
+  end
+
+  defp distinct?(items) do
+    indexes = items |> Enum.map(& &1.index) |> Enum.reject(&is_nil/1)
+
+    indexes == Enum.uniq(indexes) and length(Enum.uniq_by(items, & &1.name)) == length(items)
+  end
+
+  # The pairs as `{{old, position}, {new, position}}`, then what is left of each list.
+  defp pair_items(before, later) do
+    before = Enum.with_index(before)
+    later = Enum.with_index(later)
+    by_name = Map.new(later, fn {item, position} -> {item.name, {item, position}} end)
+
+    named = for {item, _} = old <- before, new = by_name[item.name], do: {old, new}
+    {old_named, new_named} = Enum.unzip(named)
+
+    renamed =
+      for {item, position} = old <- before -- old_named,
+          {other, ^position} = new <- later -- new_named,
+          Keyword.delete(field_values(item), :name) == Keyword.delete(field_values(other), :name),
+          do: {old, new}
+
+    pairs = Enum.sort_by(named ++ renamed, fn {{_, position}, _} -> position end)
+    {paired_old, paired_new} = Enum.unzip(pairs)
+
+    {pairs, before -- paired_old, later -- paired_new}
+  end
+
+  defp order_kept?(pairs) do
+    positions = Enum.map(pairs, fn {_old, {_item, position}} -> position end)
+    positions == Enum.sort(positions)
+  end
+
+  # A line put between kept ones would not say where, so only lines at the end count as added.
+  defp appended?(added, count) do
+    Enum.map(added, &elem(&1, 1)) == Enum.to_list((count - length(added))..(count - 1)//1)
+  end
+
+  defp stated(item) do
+    Enum.map(
+      [:stated_net_value, :stated_vat_value, :stated_gross_value],
+      &normalize(Map.get(item, &1))
     )
+  end
+
+  # Every field of a line a user can change, as compared.
+  defp field_values(item) do
+    [
+      name: item.name,
+      quantity: normalize(item.quantity),
+      unit: item.unit,
+      unit_price: normalize(item.unit_price),
+      discount: normalize(item.discount || Decimal.new(0)),
+      vat_rate: item.vat_rate,
+      gtu: item.gtu,
+      annex_15: item.annex_15 == true
+    ]
+  end
+
+  defp differing(old, new) do
+    for {{field, before}, {field, later}} <- Enum.zip(field_values(old), field_values(new)),
+        before != later,
+        do: field
+  end
+
+  defp changed_line(old, new, differing, currency) do
+    before = field_values(old)
+    later = field_values(new)
+
+    fields =
+      for field <- differing do
+        change(
+          field_label(field),
+          field_text(field, before[field], currency),
+          field_text(field, later[field], currency)
+        )
+      end
+
+    %{kind: :changed, name: old.name, details: details(new, differing, currency), fields: fields}
+  end
+
+  # What a changed line keeps, as it will be: the parts of today's line that did not change.
+  defp details(item, differing, currency) do
+    [
+      amount_parts(item, differing, currency),
+      :discount not in differing && discount_part(item, currency),
+      :gtu not in differing && item.gtu,
+      :annex_15 not in differing && item.annex_15 && gettext("annex 15"),
+      :vat_rate not in differing && vat_part(item)
+    ]
+    |> List.flatten()
+    |> joined()
+  end
+
+  # "Quantity unit × price" reads only whole, so with one of the three changed the other two are
+  # named one by one.
+  defp amount_parts(item, differing, currency) do
+    quantity? = :quantity not in differing
+    unit? = :unit not in differing
+    price? = :unit_price not in differing
+
+    if quantity? and unit? and price? do
+      gettext("%{quantity} %{unit} × %{price} net",
+        quantity: item.quantity,
+        unit: item.unit,
+        price: price_text(item.unit_price, currency)
+      )
+    else
+      quantity = if unit?, do: "#{item.quantity} #{item.unit}", else: to_string(item.quantity)
+
+      [
+        quantity? && labelled(:quantity, quantity),
+        not quantity? && unit? && labelled(:unit, item.unit),
+        price? && labelled(:unit_price, price_text(item.unit_price, currency))
+      ]
+    end
+  end
+
+  defp labelled(field, text), do: "#{field_label(field)}: #{text}"
+
+  defp field_label(:name), do: gettext("Name")
+  defp field_label(:quantity), do: gettext("Quantity")
+  defp field_label(:unit), do: pgettext("sales invoice items", "Unit")
+  defp field_label(:unit_price), do: gettext("Net price")
+  defp field_label(:discount), do: gettext("Discount")
+  defp field_label(:vat_rate), do: gettext("VAT rate")
+  defp field_label(:gtu), do: gettext("GTU")
+  defp field_label(:annex_15), do: gettext("Annex 15")
+
+  defp field_text(:quantity, quantity, _currency), do: Decimal.to_string(quantity, :normal)
+  defp field_text(:unit_price, price, currency), do: price_text(price, currency)
+
+  defp field_text(:discount, discount, currency) do
+    if not Decimal.eq?(discount, 0), do: price_text(discount, currency)
+  end
+
+  defp field_text(:vat_rate, rate, _currency), do: rate && VatRate.label(rate)
+  defp field_text(:annex_15, marked?, _currency), do: yes_no(marked?)
+  defp field_text(_field, value, _currency), do: blank(value)
+
+  # A price that formatting would round (to whole yen or forints) keeps its digits, so the
+  # card shows the price that is saved and two close prices differ.
+  defp price_text(price, currency) do
+    money = Money.new(currency, price)
+
+    if Money.equal?(Money.round(money, currency_digits: :accounting), money),
+      do: Money.to_string!(money),
+      else: Money.to_string!(money, fractional_digits: Decimal.scale(Decimal.normalize(price)))
+  end
+
+  defp whole_lines(kind, items, invoice) do
+    for {item, _position} <- items, do: %{kind: kind, line: full_line(item, invoice.currency)}
+  end
+
+  # A line with all it holds, its VAT rate too: no VAT row stands beside it.
+  defp full_line(item, currency), do: joined([item_line(item, currency), vat_part(item)])
+
+  defp vat_part(item), do: item.vat_rate && gettext("VAT %{rate}", rate: VatRate.label(item.vat_rate))
+
+  defp discount_part(item, currency) do
+    item.discount && not Decimal.eq?(item.discount, 0) &&
+      gettext("discount %{amount}", amount: price_text(item.discount, currency))
+  end
+
+  defp joined(parts) do
+    case Enum.filter(parts, & &1) do
+      [] -> nil
+      parts -> Enum.join(parts, " · ")
+    end
   end
 
   # A linked counterparty is shown as its record when the call sets or changes it.
@@ -2403,20 +2683,18 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp vat_rates(invoice), do: Enum.map_join(invoice.sales_invoice_items, "; ", &VatRate.label(&1.vat_rate))
 
-  defp items(invoice) do
-    Enum.map_join(invoice.sales_invoice_items, "; ", fn item ->
-      line =
-        gettext("%{name} · %{quantity} %{unit} × %{price} net",
-          name: item.name,
-          quantity: item.quantity,
-          unit: item.unit,
-          price: Money.new(invoice.currency, item.unit_price)
-        )
+  defp items(invoice), do: Enum.map_join(invoice.sales_invoice_items, "; ", &item_line(&1, invoice.currency))
 
-      # The goods and services group is a KSeF code (GTU_01 to GTU_13), shown as it is sent.
-      [line, item.gtu, item.annex_15 && gettext("annex 15")]
-      |> Enum.filter(& &1)
-      |> Enum.join(" · ")
-    end)
+  defp item_line(item, currency) do
+    line =
+      gettext("%{name} · %{quantity} %{unit} × %{price} net",
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        price: price_text(item.unit_price, currency)
+      )
+
+    # The goods and services group is a KSeF code (GTU_01 to GTU_13), shown as it is sent.
+    joined([line, discount_part(item, currency), item.gtu, item.annex_15 && gettext("annex 15")])
   end
 end

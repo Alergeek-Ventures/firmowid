@@ -154,6 +154,8 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
   attr :form_error, :string, default: nil
   attr :history_open?, :boolean, required: true
 
+  attr :plan_available?, :boolean, default: true, doc: "Whether the waiting plan can be approved."
+
   attr :start?, :boolean,
     default: false,
     doc: "Whether the field sits on the page's start screen."
@@ -208,7 +210,9 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
         {@form_error}
       </p>
       <p :if={@status == :awaiting_approval} class="mbe-2 text-xs role-secondary">
-        {gettext("Confirm or reject the plan before sending another message.")}
+        {if @plan_available?,
+          do: gettext("Confirm or reject the plan before sending another message."),
+          else: gettext("Reject this change before sending another message.")}
       </p>
       <div
         class={[

@@ -31,6 +31,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceEmailRequest
+  alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.LocalDate
@@ -640,7 +641,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
       assert has_element?(assistant, plan)
       assert has_element?(assistant, "#{plan} button[phx-click='deny']:not([disabled])")
-      refute has_element?(assistant, "#{plan} button[phx-click='approve']:not([disabled])")
+      refute has_element?(assistant, "#{plan} button[phx-click='approve']")
       assert has_element?(assistant, "#{plan} p", "Odrzuć ten plan")
       assert has_element?(assistant, "#{plan} h4", "Nieznana operacja")
 
@@ -993,43 +994,190 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(plan.view, "#{plan.id} ins", "GTU_12")
   end
 
-  test "a draft card shows when only the annex 15 mark of a line is set or taken off", %{
+  test "a draft card shows only the invoice lines that change, field by field", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    draft = seed_draft(scope)
+
+    consulting = %{name: "Consulting", quantity: 1, unit: "szt", unit_price: 100, vat_rate: "23"}
+    support = %{name: "Support", quantity: 2, unit: "szt", unit_price: 50, vat_rate: "23"}
+
+    draft.sales_invoice_items |> hd() |> Ash.Seed.update!(%{annex_15: false})
+
+    revise = fn items ->
+      plan =
+        open_plan(conn, owner, "update_sales_invoice_draft", %{
+          id: draft.id,
+          input: %{sales_invoice_items: items}
+        })
+
+      assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+      plan
+    end
+
+    # One field of one line.
+    plan = revise.([Map.put(consulting, :annex_15, true)])
+    changed = "#{plan.id} li[data-item='changed']"
+    assert has_element?(plan.view, changed, "Consulting")
+    assert has_element?(plan.view, "#{changed} span", "Załącznik 15:")
+    assert has_element?(plan.view, "#{changed} del", "Nie")
+    assert has_element?(plan.view, "#{changed} ins", "Tak")
+    refute has_element?(plan.view, "#{changed} span", "Ilość:")
+    assert has_element?(plan.view, "#{changed} p.role-secondary", ~r/1 szt × .* netto · VAT 23%/)
+
+    # A changed quantity leaves the unit and the price named one by one.
+    plan = revise.([%{consulting | quantity: 3}])
+    details = "#{plan.id} li[data-item='changed'] p.role-secondary"
+    assert has_element?(plan.view, details, ~r/Jednostka: szt · Cena netto: 100,00.zł · VAT 23%/u)
+
+    # An added line, the saved one listed as unchanged.
+    plan = revise.([consulting, support])
+    assert has_element?(plan.view, "#{plan.id} li[data-item='added'] ins", "Support")
+    assert has_element?(plan.view, "#{plan.id} li[data-item='added'] ins", "VAT 23%")
+    refute has_element?(plan.view, "#{plan.id} li[data-item='changed']")
+    assert has_element?(plan.view, "#{plan.id} p", "Bez zmian")
+    assert has_element?(plan.view, "#{plan.id} li[data-unchanged]", "Consulting")
+
+    # A removed line.
+    Ash.Seed.seed!(
+      SalesInvoiceItem,
+      Map.merge(support, %{index: 1, organization_id: scope.tenant, sales_invoice_id: draft.id})
+    )
+
+    plan = revise.([consulting])
+    assert has_element?(plan.view, "#{plan.id} li[data-item='removed'] del", "Support")
+
+    # Of many unchanged lines only the first five are listed.
+    for index <- 2..6 do
+      Ash.Seed.seed!(
+        SalesInvoiceItem,
+        Map.merge(support, %{
+          name: "Support #{index}",
+          index: index,
+          organization_id: scope.tenant,
+          sales_invoice_id: draft.id
+        })
+      )
+    end
+
+    kept = [consulting, support] ++ Enum.map(2..6, &%{support | name: "Support #{&1}"})
+    plan = revise.(List.update_at(kept, 0, &Map.put(&1, :annex_15, true)))
+    assert has_element?(plan.view, "#{plan.id} li[data-unchanged]", "Support 4")
+    refute has_element?(plan.view, "#{plan.id} li[data-unchanged]", "Support 6")
+    assert has_element?(plan.view, "#{plan.id} li", "i jeszcze 1")
+
+    # Lines that cannot be told apart, or that change places, are shown whole.
+    for items <- [[support, consulting], [consulting, %{support | name: "Consulting"}]] do
+      plan = revise.(items)
+      refute has_element?(plan.view, "#{plan.id} li[data-item]")
+      assert has_element?(plan.view, "#{plan.id} del", "Support")
+      assert has_element?(plan.view, "#{plan.id} ins", "Consulting")
+    end
+  end
+
+  test "a draft card cannot be approved when saved line fields it shows as removed would stay", %{
     conn: conn
   } do
     owner = admin_fixture(%{plan: :przedsiebiorca})
     scope = Scope.new!(owner, owner.member.organization_id)
     draft = seed_draft(scope)
+    saved = draft.sales_invoice_items |> hd() |> Ash.Seed.update!(%{gtu: "GTU_12"})
 
-    for {before, later, marked} <- [{false, true, "ins"}, {true, false, "del"}] do
-      draft.sales_invoice_items |> hd() |> Ash.Seed.update!(%{annex_15: before})
+    line = %{
+      id: saved.id,
+      name: "Consulting",
+      quantity: 2,
+      unit: "szt",
+      unit_price: 100,
+      vat_rate: "23"
+    }
 
-      plan =
-        open_plan(conn, owner, "update_sales_invoice_draft", %{
-          id: draft.id,
-          input: %{
-            sales_invoice_items: [
-              %{
-                index: 0,
-                name: "Consulting",
-                quantity: 1,
-                unit: "szt",
-                unit_price: 100,
-                vat_rate: "23",
-                annex_15: later
-              }
-            ]
-          }
-        })
+    approve = "button[phx-click='approve']"
+    revise = &open_plan(conn, owner, "update_sales_invoice_draft", %{id: draft.id, input: &1})
 
-      assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+    # Beside `input` the id updates the saved line, which keeps the GTU the call leaves out. Two
+    # lines with one id save as one, and a line may also come as JSON text.
+    said = Map.put(line, :gtu, nil)
 
-      for element <- ["ins", "del"] do
-        assert has_element?(plan.view, "#{plan.id} #{element}", "Consulting")
+    for lines <- [
+          [line],
+          [said, %{said | id: String.upcase(saved.id), name: "Support"}],
+          [Jason.encode!(line)]
+        ] do
+      plan = revise.(%{sales_invoice_items: lines})
+      refute has_element?(plan.view, "#{plan.id} #{approve}")
 
-        assert has_element?(plan.view, "#{plan.id} #{element}", "załącznik 15") ==
-                 (element == marked)
-      end
+      assert has_element?(
+               plan.view,
+               "#{plan.id} button[phx-click='deny'][data-variant='tertiary']"
+             )
+
+      assert has_element?(plan.view, "#assistant-form p", "Odrzuć tę zmianę, zanim")
+
+      assert has_element?(
+               plan.view,
+               "#{plan.id} [data-refusal] span",
+               "Nie możesz zatwierdzić tej zmiany"
+             )
+
+      assert has_element?(
+               plan.view,
+               "#{plan.id} [data-refusal]",
+               "Kliknij „Odrzuć” i napisz asystentowi"
+             )
+
+      refute has_element?(plan.view, "#{plan.id} p", "Zapiszemy tylko zmiany")
     end
+
+    # Rejecting the card tells the assistant why.
+    plan = revise.(%{sales_invoice_items: [line]})
+
+    # Left in the queue, the assistant's turn does not run; the view queues it in its own process.
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      :sys.replace_state(plan.view.pid, fn state ->
+        Process.put(:oban_testing, :manual)
+        state
+      end)
+
+      plan.view |> element("#{plan.id} button[phx-click='deny']") |> render_click()
+    end)
+
+    assert %{"call-1" => %{"refusal" => "Nie mamy pewności" <> _}} =
+             Assistant.get_conversation!(plan.conversation_id, scope: scope).approvals
+
+    # Said outright, or with the lines replaced, the card is right.
+    for input <- [
+          %{sales_invoice_items: [Map.put(line, :gtu, nil)]},
+          %{input: %{sales_invoice_items: [line]}}
+        ] do
+      plan = revise.(input)
+      assert has_element?(plan.view, "#{plan.id} #{approve}:not([disabled])")
+      assert has_element?(plan.view, "#{plan.id} button[phx-click='deny'][data-variant='ghost']")
+      assert has_element?(plan.view, "#assistant-form p", "Zatwierdź lub odrzuć plan")
+      assert has_element?(plan.view, "#{plan.id} del", "GTU_12")
+      assert has_element?(plan.view, "#{plan.id} p", "Zapiszemy tylko zmiany")
+    end
+  end
+
+  test "a draft card shows a price in a currency without minor units as it is saved", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    draft = seed_draft(Scope.new!(owner, owner.member.organization_id), %{currency: "JPY"})
+    draft.sales_invoice_items |> hd() |> Ash.Seed.update!(%{unit_price: Decimal.new("1.4")})
+
+    plan =
+      open_plan(conn, owner, "update_sales_invoice_draft", %{
+        id: draft.id,
+        input: %{
+          sales_invoice_items: [
+            %{name: "Consulting", quantity: 1, unit: "szt", unit_price: 1.5, vat_rate: "23"}
+          ]
+        }
+      })
+
+    assert has_element?(plan.view, "#{plan.id} del", ~r/1,4.JPY/u)
+    assert has_element?(plan.view, "#{plan.id} ins", ~r/1,5.JPY/u)
   end
 
   test "the card of a new advance invoice draft can be approved", %{conn: conn} do
@@ -1568,8 +1716,20 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
              "Ten wniosek został już rozpatrzony."
            )
 
-    assert Assistant.get_conversation!(open.conversation_id, scope: scope).status ==
-             :awaiting_approval
+    refute has_element?(open.view, "#{open.id} button[phx-click='approve']")
+
+    # The button is gone, and a confirmation sent anyway approves nothing.
+    "#assistant-plan-" <> version = open.id
+
+    render_click(open.view, "approve", %{
+      "version" => version,
+      "conversation-id" => open.conversation_id
+    })
+
+    assert %{status: :awaiting_approval, approvals: approvals} =
+             Assistant.get_conversation!(open.conversation_id, scope: scope)
+
+    assert approvals == %{}
 
     for {tool, request} <- [
           {"decline_leave_request", absence},

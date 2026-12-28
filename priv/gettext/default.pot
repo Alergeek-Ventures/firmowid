@@ -879,6 +879,7 @@ msgid "%{provider} did not give us your email address. Log in with your email in
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invoice.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "%{quantity} %{unit} × %{price} net"
 msgstr ""
@@ -2151,6 +2152,12 @@ msgctxt "file that could not be read"
 msgid "Added"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/records.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice line"
+msgid "Added"
+msgstr ""
+
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
 msgid "Adding employee contracts is available in the %{plan} plan."
@@ -2829,6 +2836,11 @@ msgid "And %{count} more pair"
 msgid_plural "And %{count} more pairs"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Annex 15"
+msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
@@ -7940,6 +7952,7 @@ msgid "Disconnecting..."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/components/sales_invoice.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Discount"
@@ -10409,6 +10422,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "payroll CSV header"
 msgid "Full name"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "GTU"
 msgstr ""
 
 #: lib/firmowid_web/management/views/project_form.html.heex
@@ -14070,6 +14088,7 @@ msgstr ""
 msgid "Net"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #: lib/firmowid_web/landing/components/sections.ex
@@ -17396,6 +17415,7 @@ msgstr ""
 msgid "Put the item aside"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/expected_invoices/components/planned_invoice_form.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #: lib/firmowid_web/landing/components/sections.ex
@@ -17741,6 +17761,11 @@ msgstr ""
 msgid "Reject this business trip? The employee will see it as cancelled."
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/controls.ex
+#, elixir-autogen, elixir-format
+msgid "Reject this change before sending another message."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Rejected by KSeF"
@@ -17927,6 +17952,12 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Remove the third party from the buyer's invoices"
+msgstr ""
+
+#: lib/firmowid_web/assistant/components/records.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice line"
+msgid "Removed"
 msgstr ""
 
 #: lib/firmowid_web/timetracker/controllers/csv.ex
@@ -24940,6 +24971,12 @@ msgstr ""
 msgid "Uncategorized"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/records.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice line"
+msgid "Unchanged"
+msgstr ""
+
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
 msgid "Undo"
@@ -24974,6 +25011,7 @@ msgstr ""
 msgid "Undo this if you do have one."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgctxt "sales invoice items"
@@ -25375,6 +25413,7 @@ msgstr ""
 msgid "VAT"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "VAT %{rate}"
@@ -25446,6 +25485,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "VAT per unit"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "VAT rate"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/tax_section.ex
@@ -25660,6 +25704,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue/added_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "We are not sure this invoice belongs to this transfer."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "We are not sure what exactly will change in the invoice's lines. Nothing on the invoice has changed. Click “Reject” and tell the assistant again what you want to change."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
@@ -27033,6 +27082,11 @@ msgstr ""
 msgid "You cannot add a session after the timesheet has been submitted"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "You cannot approve this change"
+msgstr ""
+
 #: lib/firmowid/core/validations/not_self_archive.ex
 #, elixir-autogen, elixir-format
 msgid "You cannot archive your own account."
@@ -27798,6 +27852,13 @@ msgstr ""
 msgid "analytics, session recordings, help form"
 msgstr ""
 
+#: lib/firmowid_web/assistant/components/records.ex
+#, elixir-autogen, elixir-format
+msgid "and %{count} more"
+msgid_plural "and %{count} more"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "and %{count} more item"
@@ -28152,6 +28213,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "disconnected"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "discount %{amount}"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
