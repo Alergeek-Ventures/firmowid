@@ -12,7 +12,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
   It empties the matching tables, lets the records arrive hour by hour as they once did, runs the
   matching that production runs (`match_organization/2`) at the end of each such hour, and compares
   what it linked with what people and earlier versions decided. It holds no matching rule of its own,
-  so a later version is measured by running the same command on it.
+  so a later version is measured by running the same command on it. For a pair the pass did not link it
+  asks the matching code which rule kept it (`Mix.Tasks.Reconciliation.Evaluate.Proposals`).
 
   Hours in which nothing arrived and nothing was decided are left out. A rule that waits for time to
   pass therefore acts in the next hour in which something happened.
@@ -32,8 +33,10 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
     * `--delay-payments`, `--delay-invoices` make every transaction, or every invoice, arrive that many
       times 24 hours late. A decision of history then waits until both sides exist. It shows what is
       linked while the right partner is not there yet.
-    * `--details` names a file for one row per link, with record ids, that only you can read. Rows of a
-      copy of production never go to this public repository, so it cannot be inside it.
+    * `--details` names a file for one row per link, with record ids, that only you can read. For a
+      pair the pass did not link, `score`, `kept_by` and `features` are those of the pair just before
+      history linked it. Rows of a copy of production never go to this public repository, so the file
+      cannot be inside it.
 
   ## What the copy goes through
 

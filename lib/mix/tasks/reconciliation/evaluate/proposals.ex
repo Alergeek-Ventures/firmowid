@@ -11,6 +11,18 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   amounts are not compared here: `Matching.Windowing` is asked again. When several conditions hold, only the
   first of `missing/2` is named, though the application may check them in another order.
 
+  It also asks why the matching pass that has just run on this state did not link the pair
+  (`InvoiceMatching.judge_pair/4`), and tells it in `kept_by`:
+
+    * the reason of the first rule of the pass that leaves the pair for a person, in the pass's own word;
+    * `not_a_candidate:` and the condition above, when the pass does not even score the pair;
+    * `taken_earlier`: the pass itself gave the invoice or the transaction to another in an earlier hour;
+    * `outranked`: every rule lets the pair through, but the pass linked one of the two to another now;
+    * `nothing`: every rule lets the pair through and the pass linked neither.
+
+  The pass ran on the very state that is explained, with both records there, so `nothing` is not a matter
+  of time: it means the pass has a rule that `judge_pair/4` does not know, and should not occur.
+
   The inbox shows less than it recommends: an item put aside until a day is hidden by its page, not by
   `recommendations/3`.
   """
@@ -19,6 +31,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.ParametrizedResult
+  alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
@@ -39,7 +53,21 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
           | :not_payable
           | :settled_by_original
           | :unexplained
-  @type proposal :: %{transactions: place(), invoices: place(), inbox: :this | :another | :none}
+  @type proposal :: %{
+          transactions: place(),
+          invoices: place(),
+          inbox: :this | :another | :none,
+          kept_by: String.t() | nil,
+          features: %ParametrizedResult{} | nil,
+          score: float() | nil
+        }
+
+  @typedoc "Pairs the inbox recommends, those the pass linked just now and those it linked in earlier hours."
+  @type pairs :: %{
+          recommended: [History.pair()],
+          made_now: [History.pair()],
+          made_earlier: [History.pair()]
+        }
 
   # What the pages load for matching (`transaction_suggestions` of both resources).
   @invoices %{
@@ -65,9 +93,13 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
     for {invoice, transaction, _score} <- recommendations, do: {invoice.id, transaction.id}
   end
 
-  @doc "Where the invoice and the transaction of a pair stand in each other's list and in the inbox."
-  @spec look(:cost | :sales, History.pair(), [History.pair()], Scope.t()) :: proposal()
-  def look(side, {invoice_id, transaction_id} = pair, recommended, scope) do
+  @doc """
+  Where the invoice and the transaction of a pair stand in each other's list and in the inbox, their
+  score, and what kept the pass from linking them: nil when it did. A pair without the dates the model
+  compares has no features and no score.
+  """
+  @spec look(:cost | :sales, History.pair(), pairs(), Scope.t()) :: proposal()
+  def look(side, {invoice_id, transaction_id} = pair, pairs, scope) do
     {resource, load} = @invoices[side]
     invoice = Ash.get!(resource, invoice_id, load: load, scope: scope)
 
@@ -79,22 +111,47 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
 
     inbox =
       cond do
-        pair in recommended ->
-          :this
-
-        Enum.any?(recommended, fn {i, t} -> i == invoice_id or t == transaction_id end) ->
-          :another
-
-        true ->
-          :none
+        pair in pairs.recommended -> :this
+        shares_record?(pairs.recommended, pair) -> :another
+        true -> :none
       end
+
+    features =
+      if Windowing.date_window(invoice),
+        do: ParametrizedResult.generate_parametrized_result(invoice, transaction)
 
     %{
       transactions: rank(transactions, transaction_id) || missing(invoice, transaction),
       invoices: rank(invoices, invoice_id) || missing_invoice(invoice, transaction, scope),
-      inbox: inbox
+      inbox: inbox,
+      kept_by: if(pair not in pairs.made_now, do: kept_by(invoice, transaction, pairs, scope)),
+      features: features,
+      score: features && RegressionPredictor.score(features)
     }
   end
+
+  defp kept_by(%resource{} = invoice, transaction, pairs, scope) do
+    pair = {invoice.id, transaction.id}
+
+    case InvoiceMatching.judge_pair(resource, invoice.id, transaction.id, scope) do
+      :certain ->
+        if shares_record?(pairs.made_now, pair), do: "outranked", else: "nothing"
+
+      {:uncertain, :not_a_candidate} ->
+        condition = missing_invoice(invoice, transaction, scope)
+
+        if condition in [:transaction_not_pending, :invoice_not_pending] and
+             shares_record?(pairs.made_earlier, pair),
+           do: "taken_earlier",
+           else: "not_a_candidate:#{condition}"
+
+      {:uncertain, reason} ->
+        to_string(reason)
+    end
+  end
+
+  defp shares_record?(pairs, {invoice_id, transaction_id}),
+    do: Enum.any?(pairs, fn {i, t} -> i == invoice_id or t == transaction_id end)
 
   defp rank(candidates, id) do
     index = Enum.find_index(candidates, fn {candidate, _score} -> candidate.id == id end)

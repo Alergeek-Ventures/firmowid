@@ -13,7 +13,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
   gave its invoice or transaction to another.
 
   What the application proposes for a pair of history is looked up once: right before matching links it or,
-  when it does not, right before matching runs in the hour in which history links it.
+  when it does not, right before matching runs in the hour in which history links it. What kept matching
+  from linking it is looked up with it, so it explains the last run before history's own link.
   """
 
   alias Firmowid.Invoicing.InvoiceMatching
@@ -182,8 +183,14 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
 
       recommended = Proposals.recommended(scope)
 
+      known = %{
+        recommended: recommended,
+        made_now: Enum.map(new, & &1.pair),
+        made_earlier: Enum.map(Map.values(state.live), & &1.pair)
+      }
+
       proposals =
-        Map.new(pairs, &{&1, Proposals.look(history.links[&1].side, &1, recommended, scope)})
+        Map.new(pairs, &{&1, Proposals.look(history.links[&1].side, &1, known, scope)})
 
       query("rollback to savepoint before_look")
 
