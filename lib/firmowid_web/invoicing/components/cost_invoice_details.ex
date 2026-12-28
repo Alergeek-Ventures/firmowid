@@ -480,9 +480,14 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
               "According to this invoice, the seller owes you %{amount}.",
               amount: @invoice.effective_amount
             )}
+          <% refund?(@invoice) and @assistant? and @bank_connected? -> %>
+            {gettext(
+              "The correction lowers the cost by %{amount}. When the refund reaches the account, ask Firmowid to find it.",
+              amount: @invoice.effective_amount
+            )}
           <% refund?(@invoice) -> %>
             {gettext(
-              "The correction lowers the cost by %{amount}. When the refund reaches the account, Firmowid will match it to this correction.",
+              "The correction lowers the cost by %{amount}.",
               amount: @invoice.effective_amount
             )}
           <% @potential_transactions == [] -> %>

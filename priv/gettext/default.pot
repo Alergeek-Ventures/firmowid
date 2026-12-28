@@ -21661,7 +21661,12 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
-msgid "The correction lowers the cost by %{amount}. When the refund reaches the account, Firmowid will match it to this correction."
+msgid "The correction lowers the cost by %{amount}."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The correction lowers the cost by %{amount}. When the refund reaches the account, ask Firmowid to find it."
 msgstr ""
 
 #: lib/firmowid/invoicing/sales_invoice.ex
