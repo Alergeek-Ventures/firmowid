@@ -13,6 +13,7 @@ defmodule FirmowidWeb.BankSync.Views.Create do
 
   alias Firmowid.Degradation
   alias Firmowid.Finances
+  alias FirmowidWeb.BankSync.Utilities.ConnectionError
   alias FirmowidWeb.Core.Endpoint
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
@@ -190,7 +191,7 @@ defmodule FirmowidWeb.BankSync.Views.Create do
          LiveToast.put_toast(
            socket,
            :error,
-           gettext("Could not connect the bank account. Try again.")
+           ConnectionError.text(error, gettext("Could not connect the bank account. Try again."))
          )}
     end
   end

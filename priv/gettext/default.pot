@@ -23758,6 +23758,11 @@ msgstr ""
 msgid "This month"
 msgstr ""
 
+#: lib/firmowid_web/bank_sync/utilities/connection_error.ex
+#, elixir-autogen, elixir-format
+msgid "This month's limit of new bank connections is used up. Try again at the start of next month."
+msgstr ""
+
 #: lib/firmowid_ui/invoicing/components/invoice_number.ex
 #, elixir-autogen, elixir-format
 msgid "This number creates a gap in the numbering."

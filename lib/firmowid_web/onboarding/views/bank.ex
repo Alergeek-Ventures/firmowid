@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   alias Firmowid.Core.OnboardingDraft.Steps
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Degradation
+  alias FirmowidWeb.BankSync.Utilities.ConnectionError
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Plugs.ClientAddress
@@ -207,7 +208,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
          LiveToast.put_toast(
            socket,
            :error,
-           gettext("Could not connect the bank account. Try again.")
+           ConnectionError.text(error, gettext("Could not connect the bank account. Try again."))
          )}
     end
   end

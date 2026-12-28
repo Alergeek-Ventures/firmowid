@@ -43,8 +43,9 @@ defmodule Firmowid.Core.OnboardingDraft do
   Every change of a state broadcasts `{:onboarding_draft_changed, %{id: ..., ksef_state: ...}}`
   (see `Firmowid.Core.subscribe_onboarding_draft/1`).
 
-  A draft that expires takes its connections with it, since they are its own columns; the
-  GoCardless requisition of an abandoned draft is left to lapse there.
+  A draft that expires takes its connections with it, since they are its own columns; a
+  requisition no draft names any more is deleted from GoCardless within a day
+  (`Firmowid.Finances.Workers.ReconcileRequisitionsWorker`).
   """
   use Ash.Resource,
     otp_app: :firmowid,
