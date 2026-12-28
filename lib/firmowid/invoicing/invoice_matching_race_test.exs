@@ -35,6 +35,8 @@ defmodule Firmowid.Invoicing.InvoiceMatchingRaceTest do
   @transfer_synced ["INSERT INTO \"transactions\"", "ON CONFLICT"]
   # A change of its links updates the invoice, which locks it.
   @sale_locked ["UPDATE \"sales_invoices\""]
+  # Every event of a company waits for one lock, which the change that records it holds to its end.
+  @event_locked ["pg_advisory_xact_lock"]
 
   setup do
     data =
@@ -215,6 +217,97 @@ defmodule Firmowid.Invoicing.InvoiceMatchingRaceTest do
     assert links(data.matcher) == [{invoice.id, chosen.id}]
   end
 
+  test "a transfer linked while the release waits keeps its part until the next pass", data do
+    %{unpaid: invoice, incoming: [first, second]} = data
+    independently(fn -> pay_part!(invoice, first, data.scope) end)
+
+    release =
+      paused(["\"transactions\"", "FOR UPDATE"], fn ->
+        Invoicing.release_sales_invoice_overpaid_amount(invoice, data.matcher)
+      end)
+
+    independently(fn ->
+      unlink!(invoice, first, data.scope)
+      pay_part!(invoice, second, data.scope)
+      lower!(invoice)
+    end)
+
+    result = resume(release)
+    assert sale_parts(data.matcher) == [Money.new!("PLN", "50.00")]
+    assert result == {:ok, {:ok, :unchanged}}
+  end
+
+  test "the release and a person who unlinks a transfer do not block each other", data do
+    %{unpaid: invoice, incoming: [transfer, _other]} = data
+
+    independently(fn ->
+      pay_part!(invoice, transfer, data.scope)
+      lower!(invoice)
+    end)
+
+    person = paused(@event_locked, fn -> unlink!(invoice, transfer, data.scope) end)
+
+    release =
+      blocked(fn -> Invoicing.release_sales_invoice_overpaid_amount(invoice, data.matcher) end)
+
+    assert {:ok, _invoice} = resume(person)
+    assert Task.await(release, @timeout) == {:ok, :unchanged}
+    assert sale_links(data.matcher) == []
+  end
+
+  test "an automatic link and a person who unlinks another transfer do not block each other",
+       data do
+    %{unpaid: invoice, incoming: [transfer, part]} = data
+
+    judged =
+      independently(fn ->
+        pay_part!(invoice, part, data.scope)
+        Ash.load!(invoice, :outstanding_amount, scope: data.matcher)
+      end)
+
+    person = paused(@event_locked, fn -> unlink!(invoice, part, data.scope) end)
+    assert automatic_link(person, transfer, [judged], data.matcher) == {:ok, :settled}
+  end
+
+  test "two people who unlink transfers from the same invoice do not block each other", data do
+    %{unpaid: first, incoming: [shared, other], scope: scope} = data
+
+    second =
+      independently(fn ->
+        second = unpaid_invoice!(first.organization_id, "100.00", %{invoice_number: "FV 8/2026"})
+        Enum.each([first, second], &pay_part!(&1, shared, Money.new!("PLN", "10.00"), scope))
+        Enum.each([first, second], &pay_part!(&1, other, Money.new!("PLN", "10.00"), scope))
+        second
+      end)
+
+    # Unlinks from the first invoice, then from the second.
+    everywhere =
+      paused(@event_locked, fn ->
+        Invoicing.disconnect_transaction_from_all_invoices(shared, scope)
+      end)
+
+    once = blocked(fn -> unlink!(second, other, scope) end)
+
+    assert {:ok, {:ok, _transaction}} = resume(everywhere)
+    Task.await(once, @timeout)
+    assert sale_links(data.matcher) == [{first.id, other.id}]
+  end
+
+  test "a person who links a transfer and one who unlinks another do not block each other",
+       data do
+    %{unpaid: invoice, incoming: [transfer, part]} = data
+    independently(fn -> pay_part!(invoice, part, data.scope) end)
+
+    unlinking = paused(@event_locked, fn -> unlink!(invoice, part, data.scope) end)
+
+    linking =
+      blocked(fn -> pay_part!(invoice, transfer, Money.new!("PLN", "20.00"), data.scope) end)
+
+    assert {:ok, _invoice} = resume(unlinking)
+    Task.await(linking, @timeout)
+    assert sale_links(data.matcher) == [{invoice.id, transfer.id}]
+  end
+
   # Starts the automatic link while the other side is paused, and returns its result once that ended.
   defp automatic_link(paused, transaction, invoices, matcher) do
     link =
@@ -250,14 +343,28 @@ defmodule Firmowid.Invoicing.InvoiceMatchingRaceTest do
   defp connect!(invoice, transaction, scope),
     do: Invoicing.connect_cost_invoice_transactions!(invoice, [transaction.id], scope: scope)
 
-  defp pay_part!(invoice, transaction, scope) do
+  defp pay_part!(invoice, transaction, amount \\ nil, scope) do
     Invoicing.connect_sales_invoice_transactions!(
       invoice,
       [transaction.id],
-      %{amount: transaction.amount},
+      %{amount: amount || transaction.amount},
       scope: scope
     )
   end
+
+  defp unlink!(invoice, transaction, scope),
+    do: Invoicing.disconnect_sales_invoice_transactions!(invoice, [transaction.id], scope: scope)
+
+  # A correction of the unpaid invoice to 36.90.
+  defp lower!(%{id: id, organization_id: organization_id}) do
+    unpaid_invoice!(organization_id, "30.00", %{
+      invoice_number: "FK 7/2026",
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: id
+    })
+  end
+
+  defp sale_parts(scope), do: independently(fn -> Enum.map(SalesInvoiceTransaction.read!(scope: scope), & &1.amount) end)
 
   defp sale_links(scope) do
     independently(fn ->
@@ -311,8 +418,8 @@ defmodule Firmowid.Invoicing.InvoiceMatchingRaceTest do
   end
 
   # One the history of KSeF brought in, for 123.00.
-  defp unpaid_invoice!(organization_id) do
-    sales_invoice!(organization_id, %{
+  defp unpaid_invoice!(organization_id, net \\ "100.00", attrs \\ %{}) do
+    invoice = %{
       invoice_number: "FV 7/2026",
       awaiting_history_reconciliation: true,
       sales_invoice_items: [
@@ -321,12 +428,14 @@ defmodule Firmowid.Invoicing.InvoiceMatchingRaceTest do
           name: "Usługa",
           quantity: Decimal.new(1),
           unit: "szt.",
-          unit_price: Decimal.new("100.00"),
+          unit_price: Decimal.new(net),
           vat_rate: "23",
           organization_id: organization_id
         }
       ]
-    })
+    }
+
+    sales_invoice!(organization_id, Map.merge(invoice, attrs))
   end
 
   defp transaction!(organization_id, bank_account_id, attrs \\ %{}) do

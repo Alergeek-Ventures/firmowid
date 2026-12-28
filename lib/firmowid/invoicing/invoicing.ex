@@ -10,6 +10,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.Changes.ReleaseOverpaidAmount
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CounterpartyThirdParty
@@ -2177,10 +2178,13 @@ defmodule Firmowid.Invoicing do
     Ash.transact(
       [Transaction, CostInvoice, SalesInvoice],
       fn ->
-        # Each step locks its invoice, so they follow the order of `lock_for_linking/3`.
+        # The first step takes the lock of the company's event log, and whoever unlinks from a sales
+        # invoice holds that invoice while waiting for it. So all of them are locked before.
         with :ok <- lock_for_linking(transaction_id, [], scope),
              {:ok, loaded_transaction} <-
                load_transaction_with_linked_invoices(transaction_id, scope),
+             sales = Enum.map(loaded_transaction.sales_invoices, &{:sales, &1.id}),
+             :ok <- lock_for_linking(transaction_id, sales, scope),
              {:ok, _results} <-
                disconnect_transaction_from_cost_invoices(loaded_transaction, scope),
              {:ok, _results} <-
@@ -2190,6 +2194,52 @@ defmodule Firmowid.Invoicing do
       end,
       tenant: scope.tenant
     )
+  end
+
+  @doc """
+  Frees what the transactions linked to a sales invoice pay above its amount due, as
+  `Changes.ReleaseOverpaidAmount` describes. The result is `:unchanged`, without an event in the log,
+  when under the locks there is nothing to free, or when a transaction was linked while this waited for
+  them: that one is not locked, so the invoice is left for the next call.
+  """
+  @spec release_sales_invoice_overpaid_amount(SalesInvoice.t(), Scope.t()) ::
+          {:ok, :released | :unchanged} | {:error, term()}
+  def release_sales_invoice_overpaid_amount(%SalesInvoice{id: id}, scope) do
+    Ash.transact(
+      [Transaction, SalesInvoice],
+      fn ->
+        with {:ok, invoice, locked_ids} <- lock_with_transactions(id, scope),
+             true <-
+               Enum.all?(invoice.transactions_join_assoc, &(&1.transaction_id in locked_ids)),
+             [_lowered | _others] <- ReleaseOverpaidAmount.lowered_parts(invoice),
+             {:ok, _invoice} <- SalesInvoice.release_overpaid_amount(invoice, scope: scope) do
+          :released
+        else
+          {:error, error} -> {:error, error}
+          _nothing_to_free -> :unchanged
+        end
+      end,
+      tenant: scope.tenant
+    )
+  end
+
+  # In the order of `lock_for_linking/3`. Postgres cannot lock a row together with the joins its
+  # calculations need, and only a later statement sees what was written while this one waited.
+  defp lock_with_transactions(sales_invoice_id, scope) do
+    lock = [lock: :for_update, sort: [id: :asc]]
+
+    with {:ok, %{transactions_join_assoc: links}} <-
+           SalesInvoice.by_id(sales_invoice_id, load: [:transactions_join_assoc], scope: scope),
+         {:ok, transactions} <-
+           Finances.list_transactions(%{ids: Enum.map(links, & &1.transaction_id)},
+             query: lock,
+             scope: scope
+           ),
+         {:ok, invoice} <-
+           SalesInvoice.by_id(sales_invoice_id, query: [lock: :for_update], scope: scope),
+         {:ok, invoice} <-
+           Ash.load(invoice, [:effective_amount_due, :transactions, :transactions_join_assoc], scope: scope),
+         do: {:ok, invoice, Enum.map(transactions, & &1.id)}
   end
 
   @typedoc """

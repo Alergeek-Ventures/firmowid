@@ -456,15 +456,42 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   @doc """
   Auto-matches all unmatched sales invoices for an organization, with failures as in
-  `match_cost_invoices/1`.
+  `match_cost_invoices/1`. First it frees what transfers paid of invoices a correction lowered since.
   """
   @spec match_sales_invoices(Scope.t()) :: :ok | {:error, PassError.t()}
   def match_sales_invoices(scope) do
+    release_failures = release_overpaid_amounts(scope)
     {_collective, transactions, failures} = settle_collective_payments(scope)
 
     payable_sales_invoices()
     |> sales_invoices_to_match(scope)
-    |> match_invoices(transactions, failures, scope)
+    |> match_invoices(transactions, release_failures ++ failures, scope)
+  end
+
+  # Here and not where a correction is issued: one takes effect in several ways, such as when KSeF
+  # accepts it, with an import or as a share of a collective one.
+  defp release_overpaid_amounts(scope) do
+    for invoice <-
+          Invoicing.list_sales_invoices!(%{}, query: overpaid_sales_invoices(), scope: scope),
+        {:error, failure} <- [
+          attempt([invoice], fn ->
+            Invoicing.release_sales_invoice_overpaid_amount(invoice, scope)
+          end)
+        ],
+        do: failure
+  end
+
+  # Only a correction lowers the amount due of an issued invoice. Without `is_corrected` the amounts of
+  # every invoice paid so far would be worked out each hour. One may also change the currency, and then
+  # the parts cannot be compared with it.
+  defp overpaid_sales_invoices do
+    Ash.Query.filter(
+      SalesInvoice,
+      is_corrected and exists(transactions_join_assoc, amount[:amount] > 0) and
+        not exists(transactions_join_assoc, is_nil(amount)) and
+        transferred_amount[:currency] == effective_amount_due[:currency] and
+        transferred_amount[:amount] > effective_amount_due[:amount]
+    )
   end
 
   defp sales_invoices_to_match(query, scope) do
