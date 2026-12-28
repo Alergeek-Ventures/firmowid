@@ -869,7 +869,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. With `trigger_text` the trigger is a button with text and a chevron ("Wypłaty"). Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
-| Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages; when to use it: see Toast or page message. |
+| Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages; when to use it: see Toast or page message. With `placement="end"` a short notice with a single button has it on the right, in line with the text, from 1024px (`lg`); below that the button sits under the text. Other notices keep the default `placement="below"`, with the button under the text. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Also a section that fails to load (see Loading and failure). Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
 | View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
@@ -1116,7 +1116,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 
 ### Page messages
 A message that stays on the page has one look, whether it is an `alert`, the sign-up form's
-`FirmowidWeb.Onboarding.Components.Notice` or made by hand: a toast (see Toasts for layout, kinds and
+`FirmowidWeb.DesignSystem.Components.Notice` or made by hand: a toast (see Toasts for layout, kinds and
 icons) without the cross and without a shadow. When to use one: see Toast or page message. The teal Notice kind (see Toasts) is not used for page
 messages.
 
