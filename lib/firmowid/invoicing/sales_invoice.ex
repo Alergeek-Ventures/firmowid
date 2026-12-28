@@ -36,6 +36,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:discard_draft` — delete a draft
     * `:toggle_skip` — toggle skip_invoicing flag
     * `:skip_for_matching` / `:restore_for_matching` — set or clear skip_invoicing
+    * `:release_overpaid_amount` — free what the linked transfers pay above the amount due
     * `:generate_share_token` — generate or return existing share token
     * `:revoke_share_token` — remove the share token, so its public link stops working
     * `:start_ksef_submission` — lock an issued invoice while it is sent to KSeF
@@ -289,7 +290,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   events do
     event_log Firmowid.Events.Event
-    only_actions [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions]
+
+    only_actions [
+      :connect_transactions,
+      :disconnect_transactions,
+      :disconnect_all_transactions,
+      :release_overpaid_amount
+    ]
   end
 
   oban do
@@ -326,6 +333,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     define :destroy, action: :destroy
     define :cancel, args: [:invoice_id], action: :cancel
     define :toggle_skip, action: :toggle_skip
+    define :release_overpaid_amount, action: :release_overpaid_amount
     define :update_internal_note, args: [:internal_note], action: :update_internal_note
     define :generate_share_token, action: :generate_share_token
     define :revoke_share_token, action: :revoke_share_token
@@ -1599,6 +1607,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     update :disconnect_transactions do
       description "Disconnect the provided transactions from this sales invoice."
       require_atomic? false
+
+      # Before the event takes its lock, as linking does: in the other order the two end in a deadlock.
+      change get_and_lock_for_update()
       change Changes.RecordManualMatch
       argument :transaction_ids, {:array, :uuid}, allow_nil?: false
 
@@ -1611,11 +1622,19 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     update :disconnect_all_transactions do
       description "Disconnect all transactions from this sales invoice."
       require_atomic? false
+      change get_and_lock_for_update()
       change {Changes.RecordManualMatch, current_transactions?: true}
 
       change fn changeset, _context ->
         Ash.Changeset.manage_relationship(changeset, :transactions, [], on_missing: :unrelate)
       end
+    end
+
+    update :release_overpaid_amount do
+      description "Lower what the linked transactions pay to what is due after a correction, so that they have the rest again."
+      require_atomic? false
+      accept []
+      change Changes.ReleaseOverpaidAmount
     end
 
     action :transaction_suggestions,
@@ -1734,6 +1753,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :connect_transactions,
                        :disconnect_transactions,
                        :disconnect_all_transactions,
+                       :release_overpaid_amount,
                        :settle_history
                      ])
 
@@ -1766,6 +1786,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       # Only the KSeF import may record invoices KSeF stores; a user could otherwise fabricate one.
       policy action(:import_from_ksef) do
+        forbid_if always()
+      end
+
+      # Only automatic matching runs it: a person changes a part by linking the transfer again.
+      policy action(:release_overpaid_amount) do
         forbid_if always()
       end
 

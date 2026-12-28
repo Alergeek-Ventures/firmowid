@@ -5,11 +5,13 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   import Firmowid.FinancesFixtures
   import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
 
+  alias Firmowid.Events
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -510,6 +512,136 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
     end
   end
 
+  describe "what a correction takes off a paid invoice" do
+    test "is free after the pass and can be given back", context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("1230.00", context)
+      connect!(invoice, transfer, context)
+      correct!(invoice, "813.01", context)
+
+      match!(context)
+      assert state(invoice, context) == {:matched, pln("0.00")}
+      assert left(transfer, context) == pln("230.00")
+
+      refund = refund!("-230.00", context)
+
+      assert [%{transaction_id: id}] =
+               Finances.suggest_transaction_refunds!(refund.id, scope: context.scope)
+
+      assert id == transfer.id
+      Finances.connect_transaction_refund!(refund, transfer.id, scope: context.scope)
+      assert left(transfer, context) == pln("0.00")
+
+      match!(context)
+      assert parts(invoice, context) == %{transfer.id => pln("1000.00")}
+    end
+
+    test "is free for the invoice issued again after a cancellation", context do
+      cancelled = invoice!("1000.00", context)
+      transfer = naming!(cancelled, "1230.00", context)
+      match!(context)
+      assert linked?(cancelled, transfer, context)
+
+      correct!(cancelled, "0.00", context)
+      reissued = invoice!("1000.00", context)
+      match!(context)
+
+      # The transfer stays where it was until a person moves its money.
+      assert parts(cancelled, context) == %{transfer.id => pln("0.00")}
+      assert state(reissued, context) == {:pending, pln("1230.00")}
+      assert left(transfer, context) == pln("1230.00")
+      assert next_invoice(transfer, context) == reissued.id
+
+      connect!(reissued, transfer, context)
+      assert state(reissued, context) == {:matched, pln("0.00")}
+
+      match!(context)
+      assert left(transfer, context) == pln("0.00")
+    end
+
+    test "comes off the payments booked last, and only by the matching pass", context do
+      invoice = invoice!("1000.00", context)
+
+      [first, second, third] =
+        for {amount, days} <- [{"730.00", -3}, {"300.00", -2}, {"200.00", -1}] do
+          transfer!(amount, context, %{booking_date: Date.add(LocalDate.today(), days)})
+        end
+
+      for transfer <- [third, first, second], do: connect!(invoice, transfer, context)
+      correct!(invoice, "600.00", context)
+      match!(context)
+
+      assert parts(invoice, context) == %{
+               first.id => pln("730.00"),
+               second.id => pln("8.00"),
+               third.id => pln("0.00")
+             }
+
+      refute Ash.can?({invoice, :release_overpaid_amount}, context.scope)
+    end
+
+    test "stays free after the cancelled invoice is unlinked and that is undone", context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("1230.00", context)
+      connect!(invoice, transfer, context)
+      correct!(invoice, "0.00", context)
+      match!(context)
+
+      links = unlink!(transfer, context)
+      assert undo(transfer, links, context) == {:ok, :restored}
+      assert parts(invoice, context) == %{transfer.id => pln("0.00")}
+      assert left(transfer, context) == pln("1230.00")
+    end
+
+    test "is recorded once when two passes found the same invoice", context do
+      invoice = invoice!("1000.00", context)
+      connect!(invoice, transfer!("1230.00", context), context)
+      correct!(invoice, "500.00", context)
+
+      results = for _pass <- 1..2, do: release(invoice, context)
+
+      assert [_event] =
+               Events.list_events!(
+                 %{
+                   record_ids: [invoice.id],
+                   resource: SalesInvoice,
+                   actions: [:release_overpaid_amount]
+                 },
+                 scope: context.scope
+               )
+
+      assert results == [{:ok, :released}, {:ok, :unchanged}]
+    end
+
+    test "is not worked out across currencies", context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("1230.00", context)
+      connect!(invoice, transfer, context)
+      correct!(invoice, "500.00", context, %{currency: "EUR"})
+
+      match!(context)
+      assert release(invoice, context) == {:ok, :unchanged}
+      assert parts(invoice, context) == %{transfer.id => pln("1230.00")}
+    end
+
+    test "is not known when a link settles the whole invoice", context do
+      invoice = invoice!("1000.00", context)
+      part = transfer!("1230.00", context)
+      connect!(invoice, part, context)
+      whole = transfer!("100.00", context)
+
+      Ash.Seed.seed!(SalesInvoiceTransaction, %{
+        sales_invoice_id: invoice.id,
+        transaction_id: whole.id,
+        organization_id: context.scope.tenant
+      })
+
+      correct!(invoice, "500.00", context)
+      match!(context)
+      assert parts(invoice, context) == %{part.id => pln("1230.00"), whole.id => nil}
+    end
+  end
+
   describe "an overpayment" do
     test "pays the next invoice of the client", context do
       transfer = transfer!("1500.00", context)
@@ -603,6 +735,9 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   end
 
   defp undo(transfer, links, %{scope: scope}), do: Invoicing.restore_invoice_links(transfer.id, links, scope)
+
+  defp release(invoice, %{scope: scope}),
+    do: Invoicing.release_sales_invoice_overpaid_amount(invoice, InvoiceMatching.matcher_scope(scope.tenant))
 
   # The invoice the transfer's page offers its overpayment to.
   defp next_invoice(transfer, %{scope: scope}) do
