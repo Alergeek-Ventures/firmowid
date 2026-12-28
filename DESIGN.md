@@ -809,10 +809,11 @@ stay as they are. Project tags, the category selector's own chips, look like a b
 ### Buttons
 Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and a press that shrinks the button to 97%.
 - **Shape:** 4px corners and fixed heights (see Control Sizes).
+- **Disabled:** see Control states.
 - **Primary (directional):** a solid rust or teal fill with white text; hover and active step to the deeper shades. It is not the main button of a screen: see Rank on a screen for the only place a new screen takes it.
 - **Tertiary:** a pastel tint with deepest-shade text (rust or teal), or a grey (`grey-200`) fill for neutral.
 - **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover `grey-800`), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side; `special` is also the main button where the subject is a cost or a sale (see Rank on a screen).
-- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button. On phones the buttons of these rows are 48px tall with 16px text.
+- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens. On phones the buttons of these rows are 48px tall with 16px text.
 - **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: today `rust-700` on every screen for a link with no accent, also where nothing is a cost, and `teal-600` with the teal accent on sales (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Plain:** `plain` has no fill, no border and no hover or pressed style of its own; the caller's classes colour it (one link in Settings today).
@@ -831,23 +832,33 @@ covered (see Scope), and the invoice and pro forma cards in the Assistant's chat
 invoices, stay as they are today. Other screens take this rank when they are redesigned.
 
 ### Control states
-What the button primitives do today (rest is described above):
+Hover and pressed are what the button primitives do today (rest is described above). Disabled is the
+rule: a disabled button keeps its rank, only paler.
 
 | Variant | Hover | Pressed | Disabled |
 | --- | --- | --- | --- |
-| `special` | rust-700 | rust-800 | grey-800 fill, grey-400 text |
+| `special` | rust-700 | rust-800 | grey-500 fill, white text and icon |
 | `primary` rust / teal | 800 | 900 | 500 fill, 200 text |
-| `secondary` | grey-800 | grey-900 | grey-600 fill, grey-300 text |
-| `tertiary` grey | grey-300 | grey-400 | grey-100 fill, grey-600 text |
-| `tertiary` rust / teal | 300 | 400 | 100 fill, 600 text |
-| `outline` | grey-200 | grey-300 | grey-600 text |
-| `ghost` | grey-200 | grey-700, white text | grey-600 text |
+| `secondary` | grey-800 | grey-900 | today grey-600 fill, grey-300 text (not decided) |
+| `tertiary` grey | grey-300 | grey-400 | grey-200 fill, grey-500 text and icon |
+| `tertiary` rust / teal | 300 | 400 | today 100 fill, 600 text (not decided) |
+| `outline` | grey-200 | grey-300 | its border, no fill, grey-500 text |
+| `ghost` | grey-200 | grey-700, white text | today grey-600 text (not decided) |
+| `link` | see Buttons | see Buttons | no fill, grey-500 text |
 | `destructive` / `success` | 300 | 400 | 500 text |
 | `plain` | none | none | none |
 
-Text fields have no style of their own for disabled or read-only; that is open. A disabled checkbox
-drops to 50% opacity (the switch: see Inputs). Skrzynka rows fill `grey-50` on hover; a shared hover
-for other clickable rows and tiles is open.
+Disabled, beyond the table:
+- A grey icon-only button and the month picker look like the grey `tertiary`.
+- A menu option has grey-500 text and icon and no fill.
+- A text field and a select have a `grey-100` fill, keep their `grey-200` border and show the value in
+  `grey-600`, so it can still be read.
+- A checkbox (50% opacity) and the switch (see Inputs) stay as they are; no other control named here
+  uses transparency.
+
+The components and existing screens don't look like this yet and change when they are redesigned.
+Invoice screens are outside this. Read-only fields have no style of their own; that is open. Skrzynka
+rows fill `grey-50` on hover; a shared hover for other clickable rows and tiles is open.
 
 ### Loading and failure
 - **A list that loads** today shows blank rows where the real ones will be, with a soft band passing
@@ -909,7 +920,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 - **Text:** see Messages.
 
 ### Inputs / Fields
-- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
+- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text. Disabled: see Control states.
 - **Focus:** the border deepens to `grey-700` (see Focus).
 - **Error:** (text: see Messages) red text (`brick-600`) with an exclamation-circle icon under the field, never a bubble over it; the border of a text field, textarea or `searchable_select` also turns `brick-700`. The line appears only with the error and what is below moves down: `<.error>`, the default of `input/1` and `searchable_select`. Fields that keep the line all the time (`reserve_error`, or `error_slot/1` under the field) change when their screen is redesigned; a line that also holds a hint or a status taking turns with the error is not decided. The bubble (`is_tooltip`, a brick fill with an "i" icon) stays only on invoice screens, which this document does not cover; the counterparty form, the one other place that still has it, changes when it is redesigned.
 - **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
@@ -918,7 +929,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 ### Menus and Dropdowns
 One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants. On phones, see "Window or
 sheet on phones" under Modals.
-- **Shared:** 1px grey-200 border, 4px radius, the overlay shadow (`shadow-small`), 4px padding. Items are 36px tall with 12px side padding and 14px text; hover fills them grey-200.
+- **Shared:** 1px grey-200 border, 4px radius, the overlay shadow (`shadow-small`), 4px padding. Items are 36px tall with 12px side padding and 14px text; hover fills them grey-200. Disabled: see Control states.
 - **List** (`menu` + `menu_item`, actions from a button): white, at least 192px wide and wider when its content needs it, 4px under the button.
 - **Dropdown** (`dropdown_panel_styles/0` + `dropdown_option/1`, options of a select field): grey-50 like the select, 4px under its trigger. Under a full-width field it is as wide as the field (the project in the time tracker form); under a compact trigger it is as wide as its longest option. The selected option (`aria-selected`) has a check on the right.
 
@@ -928,7 +939,7 @@ through its `--adp-*` variables plus a few overrides.
 - **Trigger:** `month_picker` as is: a `tertiary` (grey fill) big button, 36px, with a calendar icon before the month. `size="small"` only in a row of small buttons.
 - **Shape:** a popover: white, 1px `grey-200` border, 4px radius, the overlay shadow (`shadow-small`). 248px content width and 4px padding; the header and footer are separated by 1px `grey-200` lines.
 - **Navigation:** 32px arrow buttons with a `grey-500` chevron and the year in Geist Medium 14, `grey-700`. Hover `grey-200`, pressed `grey-300`.
-- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400` at 30% opacity. Cells have a 4px radius.
+- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are today `grey-400` at 30% opacity (not decided). Cells have a 4px radius.
 - **Selection:** `teal-700` with white Medium text (hover `teal-800`). A range is a `teal-100` band with `teal-900` text (hover `teal-200`). Each row is its own segment, like a text selection: the start rounds its left side, the end its right, and a band cell in the first or last column rounds that side too. While a range is being chosen, the previewed end is `teal-100` with a 1px `teal-600` border.
 - **Footer action:** "Ten rok", a full-width text button in `grey-700` Medium, hover `grey-200`, which selects this whole year.
 - **Below 768px:** the picker opens as a centred window over a black/30 scrim, 320px wide, with
