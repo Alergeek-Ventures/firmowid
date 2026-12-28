@@ -17,6 +17,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
   In the summary a link that is `same` is a true positive and one that is `different` a false positive. A
   true partner was held back when `--delay-payments` or `--delay-invoices` alone kept it from being there
   as the link was made. The proposals are those of `Mix.Tasks.Reconciliation.Evaluate.Proposals`.
+  What kept the pass from linking a pair that is `left` is told in the words of that module, for the pairs
+  whose proposals were looked at. Each word is split by whether the true partner stood first in both lists.
+
   After a replay without `--until` everything history decided is settled, so a pair the inbox would still
   recommend then is unjudged or, in a copy cut at a day, waits for a partner that arrived after it. The
   other wrong ones are counted only in the hours in which proposals were looked at, those in which a pair
@@ -263,6 +266,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         header(evaluations, options, differing_tables),
         headline(all.links),
         summary(columns),
+        kept(columns),
         proposals(columns)
       ] ++
         for({_column, title, group} <- groups, do: section(title, group.links)),
@@ -312,6 +316,33 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         &(&1.later? and &1.reason == :person)
       ),
       count.("  the same, not known who linked", &(&1.later? and &1.reason == :unknown))
+    ])
+  end
+
+  # By the words themselves, so that a reason the matching code gains later has its row too.
+  defp kept(columns) do
+    left =
+      for {_, group} <- columns,
+          do: group.links |> Enum.filter(&(&1.verdict == :left)) |> looked_at()
+
+    count = fn label, counted? -> [label | Enum.map(left, &Enum.count(&1, counted?))] end
+    first? = &(&1.transactions == 1 and &1.invoices == 1)
+
+    # The last column holds all pairs.
+    words = left |> List.last() |> Enum.frequencies_by(& &1.kept_by)
+
+    rows =
+      for {word, _count} <- Enum.sort_by(words, fn {word, count} -> {-count, word} end),
+          row <- [
+            count.("  #{word}", &(&1.kept_by == word)),
+            count.("    true partner first in both lists", &(&1.kept_by == word and first?.(&1))),
+            count.("    otherwise", &(&1.kept_by == word and not first?.(&1)))
+          ],
+          List.last(row) > 0,
+          do: row
+
+    wide_table([
+      ["Pairs the pass did not link, by what kept them" | Enum.map(columns, &elem(&1, 0))] | rows
     ])
   end
 
@@ -472,6 +503,12 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         made = link.made || %{at: nil, source: nil, score: nil}
         proposal = link.proposal || %{transactions: nil, invoices: nil, inbox: nil}
 
+        # What the pass linked has the score it was linked with.
+        kept =
+          if link.verdict == :left and link.proposal,
+            do: link.proposal,
+            else: %{score: nil, kept_by: nil, features: nil}
+
         [
           letter,
           link.side,
@@ -482,21 +519,28 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
           invoice_id,
           transaction_id,
           made.source,
-          made.score,
+          made.score || kept.score,
           time(made.at),
           time(link.history_at),
           proposal.transactions,
           proposal.invoices,
-          proposal.inbox
+          proposal.inbox,
+          kept.kept_by,
+          json(kept.features)
         ]
       end
 
     header =
       ~w(organization side verdict reason partners quarter invoice_id transaction_id source score made_at history_at
-        place_in_invoice_list place_in_transaction_list inbox)
+        place_in_invoice_list place_in_transaction_list inbox kept_by features)
 
     Enum.map_join([header | rows], &(Enum.join(&1, "\t") <> "\n"))
   end
+
+  defp json(nil), do: nil
+
+  # Sorted, since a map gives its keys in no order one can rely on.
+  defp json(features), do: features |> Map.from_struct() |> Enum.sort() |> Jason.OrderedObject.new() |> Jason.encode!()
 
   defp time(nil), do: nil
   defp time(at), do: at |> trunc() |> DateTime.from_unix!() |> DateTime.to_iso8601()
