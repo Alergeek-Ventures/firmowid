@@ -51,6 +51,13 @@ defmodule Firmowid.Finances.Transaction.Calculations do
                     "It stays so when the employee's account is deleted."
     end
 
+    calculate :salary_linked_automatically?, :boolean, Calculations.SalaryLinkedAutomatically do
+      public? true
+
+      description "Whether Firmowid linked the transfer to its salary by itself. Null when it pays no salary or " <>
+                    "when it is not known who linked it."
+    end
+
     calculate :has_delegation?, :boolean, expr(not is_nil(delegation_id)) do
       public? true
       description "Whether the transaction pays a business trip's advance or settlement."

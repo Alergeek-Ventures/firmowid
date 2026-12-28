@@ -125,7 +125,7 @@ defmodule Firmowid.Payroll.UserSalary do
     end
 
     bypass action_type(:read) do
-      authorize_if {SystemActorRole, roles: [:document_blob_processor]}
+      authorize_if {SystemActorRole, roles: [:document_blob_processor, :salary_matcher]}
     end
 
     policy action_type(:create) do

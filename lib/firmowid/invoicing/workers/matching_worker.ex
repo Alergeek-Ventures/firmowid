@@ -1,12 +1,15 @@
 defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   @moduledoc """
-  Oban worker that runs invoice-to-transaction matching.
+  Oban worker that matches transactions with invoices and salaries.
 
-  Handles two kinds of jobs:
+  Handles three kinds of jobs:
 
-    * `"matching"` (cron) — enqueues one `"match_organization"` job per organization,
+    * `"matching"` (cron) — enqueues one job of each kind below per organization,
     * `"match_organization"` — matches all pending cost and sales invoices of one
-      organization.
+      organization,
+    * `"match_salaries"` — links the certain salaries of one organization. A job of its own,
+      because one that waits for a retry keeps the next hourly one out: a failure with salaries
+      must not hold up the invoices.
 
   Matching after a new cost invoice or a bank sync runs in the listeners of
   `Firmowid.Invoicing.Signals.cost_invoice_created` and
@@ -16,6 +19,7 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   use Oban.Worker, queue: :invoicing
 
   alias Firmowid.Core.Organization
+  alias Firmowid.Finances
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Workers.HistoryReconciliationWorker
@@ -24,10 +28,10 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
   require Logger
 
-  # Only one such job per organization waits in the queue at a time, so a slow
+  # Only one job of a kind per organization waits in the queue at a time, so a slow
   # run does not pile up hourly cron jobs.
-  defp organization_job(organization_id) do
-    new(%{name: "match_organization", organization_id: organization_id},
+  defp organization_job(name, organization_id) do
+    new(%{name: name, organization_id: organization_id},
       unique: [
         period: :infinity,
         keys: [:name, :organization_id],
@@ -53,11 +57,13 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     Logger.info("Dispatching invoice matching for #{length(organization_ids)} organizations")
 
-    Enum.each(organization_ids, fn organization_id ->
-      organization_id
-      |> organization_job()
+    for organization_id <- organization_ids, name <- ["match_organization", "match_salaries"] do
+      name
+      |> organization_job(organization_id)
       |> Firmowid.Oban.insert!(skip_organization_id: true)
-    end)
+    end
+
+    :ok
   end
 
   def perform(%Oban.Job{args: %{"name" => "match_organization", "organization_id" => organization_id}}) do
@@ -71,5 +77,12 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     InvoiceMatching.match_cost_invoices(scope)
     InvoiceMatching.match_sales_invoices(scope)
+  end
+
+  # Also hourly, not only after a bank sync, as hours may be submitted after the transfer.
+  def perform(%Oban.Job{args: %{"name" => "match_salaries", "organization_id" => organization_id}}) do
+    Finances.match_transaction_salaries(
+      scope: Scope.new!(%SystemActor{org_id: organization_id, role: :salary_matcher}, organization_id)
+    )
   end
 end

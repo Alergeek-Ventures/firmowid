@@ -30,7 +30,7 @@ defmodule Firmowid.Finances.Changes.ConnectSalary do
         changeset
         |> Ash.Changeset.force_change_attribute(:salary_member_id, member.id)
         |> Ash.Changeset.force_change_attribute(:salary_user_id, member.user_id)
-        |> Ash.Changeset.filter(updatable(member.id, month))
+        |> Ash.Changeset.filter(updatable(changeset, member.id, month))
         |> Ash.Changeset.before_action(fn changeset ->
           case conflict(changeset.data.id, member, month, scope) do
             nil ->
@@ -118,14 +118,18 @@ defmodule Firmowid.Finances.Changes.ConnectSalary do
     end
   end
 
-  defp updatable(member_id, month) when is_binary(member_id) and is_struct(month, Date) do
+  # Automatic matching must not take over a link a person made meanwhile.
+  defp updatable(%{context: %{ash_events_metadata: %{source: :auto_match}}}, _member_id, _month),
+    do: expr(reconciliation_status == :pending)
+
+  defp updatable(_changeset, member_id, month) when is_binary(member_id) and is_struct(month, Date) do
     expr(
       reconciliation_status == :pending or
         (salary_member_id == ^member_id and salary_month == ^month)
     )
   end
 
-  defp updatable(_member_id, _month), do: expr(reconciliation_status == :pending)
+  defp updatable(_changeset, _member_id, _month), do: expr(reconciliation_status == :pending)
 
   defp conflict(transaction_id, member, %Date{day: 1} = month, scope) do
     transaction = Finances.get_transaction!(transaction_id, scope: scope)

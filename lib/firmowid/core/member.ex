@@ -198,8 +198,8 @@ defmodule Firmowid.Core.Member do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 
-    # Tells payouts to the team from other transfers.
-    bypass [{SystemActorRole, roles: [:payout_recognizer]}, action(:read)] do
+    # Tells payouts to the team from other transfers, and links them to salaries.
+    bypass [{SystemActorRole, roles: [:payout_recognizer, :salary_matcher]}, action(:read)] do
       authorize_if expr(not is_nil(^actor(:org_id)) and organization_id == ^actor(:org_id))
     end
 

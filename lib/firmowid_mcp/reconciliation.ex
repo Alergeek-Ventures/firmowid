@@ -22,7 +22,8 @@ defmodule FirmowidMcp.Reconciliation do
     to find what a transaction pays, call suggest_transaction_invoices, or suggest_transaction_salaries for an
     outgoing transfer to an employee. Suggestions are ranked candidates, not decisions: compare the counterparty,
     amount, dates and transfer title, and also consider transactions or invoices the suggestions do not list.
-    list_monthly_salaries shows every salary of a month, paid or not, when the right one is missing from suggestions.
+    list_monthly_salaries shows every salary of a month, paid or not, when the right one is missing from suggestions,
+    and linked_automatically? tells which of them Firmowid connected by itself.
     When a result ends with a sentence about missing bank data, pass it on in the user's language with its link
     before saying that something it covers is unpaid or did not arrive. When it names currencies only, leave it out
     of answers about other currencies.

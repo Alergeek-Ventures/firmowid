@@ -11,6 +11,15 @@ defmodule Firmowid.Finances.Transaction.Policies do
       authorize_if always()
     end
 
+    bypass {SystemActorRole, roles: [:salary_matcher]} do
+      authorize_if action([:match_salaries, :salary_suggestions, :connect_salary])
+      authorize_if action_type(:read)
+    end
+
+    policy action(:match_salaries_after_sync) do
+      authorize_if signal_in(Firmowid.Finances.Signals, :bank_account_synced)
+    end
+
     bypass {SystemActorRole, roles: [:bank_sync]} do
       authorize_if action(:upsert_from_sync)
       authorize_if action_type(:read)

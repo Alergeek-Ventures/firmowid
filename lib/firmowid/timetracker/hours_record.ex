@@ -232,7 +232,7 @@ defmodule Firmowid.Timetracker.HoursRecord do
       authorize_if expr(blob_id == ^actor(:blob_id))
     end
 
-    bypass {SystemActorRole, roles: [:hours_record_change_notifier]} do
+    bypass {SystemActorRole, roles: [:hours_record_change_notifier, :salary_matcher]} do
       authorize_if action_type(:read)
     end
 
