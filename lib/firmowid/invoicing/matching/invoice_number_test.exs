@@ -111,6 +111,7 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumberTest do
     for written <- [
           without_hyphens,
           String.downcase(without_hyphens),
+          without_hyphens <> "PLN",
           "1234567890-20260101-0A7B3C-9D1E2B-4A"
         ] do
       title = "Zapłata #{written}"
