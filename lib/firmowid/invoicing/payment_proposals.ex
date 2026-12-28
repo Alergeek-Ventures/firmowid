@@ -57,6 +57,11 @@ defmodule Firmowid.Invoicing.PaymentProposals do
                               description:
                                 "sales: connect it with connect_sales_invoice_transactions; cost: with connect_cost_invoice_transactions."
                             ],
+                            refund: [
+                              type: :boolean,
+                              allow_nil?: false,
+                              description: "The seller gives money back: an incoming transfer for a cost invoice."
+                            ],
                             agrees: [
                               type: {:array, :atom},
                               allow_nil?: false,

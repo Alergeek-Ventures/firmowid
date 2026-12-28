@@ -39,6 +39,7 @@ defmodule Firmowid.Invoicing.PaymentProposalsTest do
 
     assert %{
              "side" => "cost",
+             "refund" => false,
              "agrees" => ["number", "party", "total"],
              "invoice_number" => "FV/7/2026",
              "transfer_title" => "FV/7/2026"
@@ -49,6 +50,23 @@ defmodule Firmowid.Invoicing.PaymentProposalsTest do
     month = fn day -> proposals(accountant, %{"month" => Date.to_iso8601(day)})["count"] end
     assert month.(day) == 1
     assert month.(Date.shift(day, month: -1)) == 0
+  end
+
+  test "tells a seller's refund from a payment", %{tenant: tenant, accountant: accountant} do
+    account = bank_account_fixture_for_organization!(tenant)
+    day = Date.add(LocalDate.today(), -40)
+    correction = %{invoice_type: :kor, original_invoice_ksef_number: "KSEF-ELSEWHERE"}
+    {invoice, transfer} = pair(account, day, "KOR/3/2026", "200.00", correction)
+
+    Ash.Seed.update!(transfer, %{
+      debtor_name: "Drukarnia Wzór",
+      creditor_name: "Firmowid Sp. z o.o."
+    })
+
+    assert %{"proposals" => [%{"side" => "cost", "refund" => true} = proposal]} =
+             proposals(accountant)
+
+    assert {proposal["invoice_id"], proposal["transaction_id"]} == {invoice.id, transfer.id}
   end
 
   test "says that there is no bank, gives lower roles nothing and another company no pair",
@@ -83,18 +101,24 @@ defmodule Firmowid.Invoicing.PaymentProposalsTest do
 
   defp tool(scope), do: Enum.find(ToolPolicy.tools(scope), &(&1.name == :list_payment_proposals))
 
-  defp pair(account, day, number, amount) do
+  defp pair(account, day, number, amount, attrs \\ %{}) do
     invoice =
-      Ash.Seed.seed!(CostInvoice, %{
-        organization_id: account.organization_id,
-        invoice_identifier: number,
-        issue_date: Date.add(day, -7),
-        due_date: day,
-        payment_method: :bank_transfer,
-        seller: "Drukarnia Wzór",
-        seller_display_name: "Drukarnia Wzór",
-        amount: Money.new!(:PLN, amount)
-      })
+      Ash.Seed.seed!(
+        CostInvoice,
+        Map.merge(
+          %{
+            organization_id: account.organization_id,
+            invoice_identifier: number,
+            issue_date: Date.add(day, -7),
+            due_date: day,
+            payment_method: :bank_transfer,
+            seller: "Drukarnia Wzór",
+            seller_display_name: "Drukarnia Wzór",
+            amount: Money.new!(:PLN, amount)
+          },
+          attrs
+        )
+      )
 
     transfer =
       Ash.Seed.seed!(Transaction, %{

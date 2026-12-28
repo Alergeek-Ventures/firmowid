@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.Refund
   alias Firmowid.Invoicing.SellerAccount
   alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Core.Endpoint
@@ -38,13 +39,16 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
     correction_invoices: [:internal_note, blob: [:url]]
   ]
 
+  # The page also tells what the seller still owes back.
+  defp load_invoice!(id, scope), do: id |> CostInvoice.by_id!(load: @detail_loads, scope: scope) |> Refund.load(scope)
+
   @impl true
   def mount(%{"id" => id} = params, _session, socket) do
     current_user = socket.assigns.current_user
     scope = socket.assigns.ash_scope
     return_to = Navigation.return_to_path(params["powrot_do"])
 
-    cost_invoice = CostInvoice.by_id!(id, load: @detail_loads, scope: scope)
+    cost_invoice = load_invoice!(id, scope)
 
     if is_nil(cost_invoice.original_invoice) do
       if connected?(socket) do
@@ -114,8 +118,14 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   def handle_event("toggle-invoicing", _params, socket) do
     scope = socket.assigns.ash_scope
     Invoicing.toggle_cost_invoice_skip!(socket.assigns.invoice, scope: scope)
-    invoice = CostInvoice.by_id!(socket.assigns.invoice.id, load: @detail_loads, scope: scope)
-    socket = assign(socket, :invoice, invoice)
+    invoice = load_invoice!(socket.assigns.invoice.id, scope)
+
+    # Nothing is owed back on a skipped invoice, so its proposals change with it.
+    socket =
+      assign(socket,
+        invoice: invoice,
+        potential_transactions: InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+      )
 
     if invoice.skip_invoicing do
       message =
@@ -146,25 +156,29 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
 
   @impl true
   def handle_event("connect", %{"transaction_id" => tx_id}, socket) do
-    case Invoicing.connect_cost_invoice_transactions(socket.assigns.invoice, [tx_id], scope: socket.assigns.ash_scope) do
-      {:ok, _connected_invoice} ->
-        invoice =
-          CostInvoice.by_id!(socket.assigns.invoice.id,
-            load: @detail_loads,
-            scope: socket.assigns.ash_scope
-          )
+    %{invoice: %{id: id} = invoice, ash_scope: scope} = socket.assigns
 
-        potential_transactions =
-          InvoiceMatching.get_potential_transactions_for_invoice(
-            invoice,
-            socket.assigns.ash_scope
-          )
+    with :ok <- still_proposed(socket, tx_id),
+         {:ok, _connected_invoice} <-
+           Invoicing.connect_cost_invoice_transactions(invoice, [tx_id], scope: scope) do
+      invoice = load_invoice!(id, scope)
 
-        {:noreply,
-         socket
-         |> assign(:invoice, invoice)
-         |> assign(:potential_transactions, potential_transactions)
-         |> offer_next_cost(gettext("Payment matched."))}
+      {:noreply,
+       socket
+       |> assign(:invoice, invoice)
+       |> assign(
+         :potential_transactions,
+         InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+       )
+       |> offer_next_cost(gettext("Payment matched."))}
+    else
+      {:gone, proposals} ->
+        LiveToast.send_toast(
+          :info,
+          gettext("This proposal is no longer current. The list has been refreshed.")
+        )
+
+        {:noreply, assign(socket, :potential_transactions, proposals)}
 
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link the transaction."))}
@@ -178,10 +192,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
          ) do
       {:ok, _invoice} ->
         invoice =
-          CostInvoice.by_id!(socket.assigns.invoice.id,
-            load: @detail_loads,
-            scope: socket.assigns.ash_scope
-          )
+          load_invoice!(socket.assigns.invoice.id, socket.assigns.ash_scope)
 
         potential_transactions =
           InvoiceMatching.get_potential_transactions_for_invoice(
@@ -206,7 +217,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
         %{assigns: %{invoice: %{id: id}}} = socket
       )
       when action in [:connect_transactions, :disconnect_transactions, :disconnect_all_transactions] do
-    invoice = CostInvoice.by_id!(id, load: @detail_loads, scope: socket.assigns.ash_scope)
+    invoice = load_invoice!(id, socket.assigns.ash_scope)
 
     potential_transactions =
       InvoiceMatching.get_potential_transactions_for_invoice(invoice, socket.assigns.ash_scope)
@@ -222,6 +233,23 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
   def handle_info(event, socket) do
     _ = event
     {:noreply, socket}
+  end
+
+  # This page hears only of its own invoice, so a sale may have taken a proposed refund since. A payment
+  # is not asked about again: one may settle several invoices.
+  defp still_proposed(%{assigns: %{potential_transactions: shown, ash_scope: scope}} = socket, tx_id) do
+    if Enum.any?(shown, fn {it, _score} -> it.id == tx_id and Money.positive?(it.amount) end) do
+      proposals =
+        socket.assigns.invoice.id
+        |> load_invoice!(scope)
+        |> InvoiceMatching.get_potential_transactions_for_invoice(scope)
+
+      if Enum.any?(proposals, fn {it, _score} -> it.id == tx_id end),
+        do: :ok,
+        else: {:gone, proposals}
+    else
+      :ok
+    end
   end
 
   # A settled invoice ends one step of going through the costs: the toast leads to the next one.

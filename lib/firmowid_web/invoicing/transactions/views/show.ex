@@ -518,8 +518,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     end
   end
 
-  defp connect_invoice_transaction(%CostInvoice{} = invoice, transaction_id, scope) do
-    Invoicing.connect_cost_invoice_transactions(invoice, [transaction_id], scope: scope)
+  # A proposed refund holds the values of the document behind it (`Matching.Refund.shown/1`), so the
+  # invoice itself is read again.
+  defp connect_invoice_transaction(%CostInvoice{id: id}, transaction_id, scope) do
+    with {:ok, invoice} <- Invoicing.get_cost_invoice(id, scope: scope),
+         do: Invoicing.connect_cost_invoice_transactions(invoice, [transaction_id], scope: scope)
   end
 
   defp connect_invoice_transaction(%SalesInvoice{} = invoice, transaction_id, scope) do

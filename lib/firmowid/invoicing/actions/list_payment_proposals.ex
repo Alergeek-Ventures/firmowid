@@ -39,6 +39,7 @@ defmodule Firmowid.Invoicing.Actions.ListPaymentProposals do
   defp proposal(%{invoice: invoice, match: match}) do
     Map.merge(match, %{
       side: invoice.side,
+      refund: invoice.refund?,
       agrees: invoice.matching,
       invoice_number: invoice.number,
       invoice_party: invoice.party,

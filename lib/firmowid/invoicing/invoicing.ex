@@ -1153,8 +1153,9 @@ defmodule Firmowid.Invoicing do
                     "gets payments to the same party. The score only ranks candidates, so a high one may have another " <>
                     "amount; confirm the payee, amount, date and title before proposing a match. Connecting any " <>
                     "transaction, even a part, marks the whole cost invoice paid: compare its amount with the " <>
-                    "invoice's first, and when they differ, say so and ask whether to connect it. An invoice with a positive effective_amount is one the seller refunds: it gets " <>
-                    "no suggestions, and an outgoing transfer never pays it. Pass an original invoice ID, not a correction. Changes nothing."
+                    "invoice's first, and when they differ, say so and ask whether to connect it. When the seller owes money back, because effective_amount is positive or a " <>
+                    "correction lowered an invoice already paid, the pending ones are incoming transfers that may be the " <>
+                    "refund; an outgoing transfer never settles it. Pass an original invoice ID, not a correction. Changes nothing."
     end
 
     tool :list_payment_proposals, PaymentProposals, :list do
@@ -1168,7 +1169,8 @@ defmodule Firmowid.Invoicing do
                     "wants to go through the matches or to connect what fits, instead of asking for suggestions " <>
                     "invoice by invoice. Show each pair with the transfer's date, the other party with the invoice " <>
                     "number, the transfer title, what agrees in a few words and the transfer's amount, negative for a " <>
-                    "cost; add the invoice's amount only when it differs. Then stop and ask, connecting none in the " <>
+                    "cost; add the invoice's amount only when it differs. Say of a pair with refund: true that the " <>
+                    "seller gives money back. Then stop and ask, connecting none in the " <>
                     "same turn, not even a sure one or when told before to connect everything without asking. Once " <>
                     "the user names or confirms pairs, connect those, by side with connect_sales_invoice_transactions " <>
                     "or connect_cost_invoice_transactions. A pair without number in agrees is weaker, so say it; when " <>

@@ -2321,6 +2321,11 @@ msgstr ""
 msgid "After conversion"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "After corrections, the seller still owes you %{amount}."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "After creating an Account, the User creates an Organization or joins an existing one by invitation."
@@ -16579,6 +16584,11 @@ msgstr ""
 msgid "Payment due: %{date}"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Payment for a sale"
+msgstr ""
+
 #: lib/firmowid_web/development/views/toasts.ex
 #: lib/firmowid_web/inbox/utilities/decisions.ex
 #: lib/firmowid_web/inbox/views/index.ex
@@ -19012,6 +19022,16 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "Seller"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Seller's refund"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/books.ex
+#, elixir-autogen, elixir-format
+msgid "Seller's refund matches %{number}"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
@@ -21832,16 +21852,6 @@ msgstr ""
 msgid "The correction keeps the third parties of the corrected invoice:"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "The correction lowers the cost by %{amount}."
-msgstr ""
-
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#, elixir-autogen, elixir-format
-msgid "The correction lowers the cost by %{amount}. When the refund reaches the account, ask Firmowid to find it."
-msgstr ""
-
 #: lib/firmowid/invoicing/sales_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "The correction reason can be at most 256 characters"
@@ -23157,6 +23167,11 @@ msgstr ""
 msgid "The selected categories have no entries in this period."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "The seller owes you %{amount} back. Firmowid looks for the refund among the incoming transfers."
+msgstr ""
+
 #: lib/firmowid/invoicing/changes/validate_transaction_availability.ex
 #, elixir-autogen, elixir-format
 msgid "The seller owes you a refund on this invoice, so no transfer can be linked to it."
@@ -23791,6 +23806,13 @@ msgstr ""
 msgid "This forecast was skipped."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "This incoming transfer may be the refund of %{amount}. Match it and Firmowid will settle the invoice with it."
+msgid_plural "One of these incoming transfers may be the refund of %{amount}. Choose the right one and Firmowid will settle the invoice with it."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "This insurance title requires an individual contribution assessment."
@@ -24043,6 +24065,18 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
+msgid "This payment may be the seller's refund for the invoice below."
+msgid_plural "This payment may be a seller's refund. Choose the right invoice."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "This payment may pay a sales invoice or be a seller's refund. Choose the right invoice."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
 msgid "This payment meets the expected payment below."
 msgid_plural "This payment meets the expected payments below."
 msgstr[0] ""
@@ -24086,6 +24120,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/subscription_tab.ex
 #, elixir-autogen, elixir-format
 msgid "This preview is available only to the organization owner."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "This proposal is no longer current. The list has been refreshed."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/refund_components.ex
@@ -24610,6 +24649,7 @@ msgstr ""
 msgid "Total to pay"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex

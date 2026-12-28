@@ -164,13 +164,17 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
 
     Map.new(invoices, fn invoice ->
       # "Possible transfer" in the email is one automatic matching may link. The invoice's page also lists
-      # less likely ones and those months late, for a person who sees their amounts and titles.
+      # less likely ones and those months late, for a person who sees their amounts and titles. The email
+      # tells of a refund or a correction itself, not of transfers for it.
       suggestions =
-        invoice
-        |> InvoiceMatching.score_and_sort_transactions(pending_transactions)
-        |> Enum.reject(fn {transaction, _score} ->
-          Windowing.booked_late?(invoice, transaction)
-        end)
+        if Money.positive?(invoice.effective_amount),
+          do: [],
+          else:
+            invoice
+            |> InvoiceMatching.score_and_sort_transactions(pending_transactions)
+            |> Enum.reject(fn {transaction, _score} ->
+              Windowing.booked_late?(invoice, transaction)
+            end)
 
       {invoice.id,
        %{

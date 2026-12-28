@@ -87,13 +87,20 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   Whether the transaction's amount is no reason to hesitate before linking it. A linked cost invoice
   counts as paid whole, so the transaction must pay exactly what it asks for; in another currency,
   where the bank's own rate is not known, about as much is enough. A sales invoice keeps what is left
-  to pay, so a part fits it too.
+  to pay, so a part fits it too, and so does a part of what a seller gives back: the rest stays owed.
   """
   @spec amount_fits_link?(CostInvoice.t() | SalesInvoice.t(), Transaction.t()) :: boolean()
   def amount_fits_link?(%CostInvoice{} = invoice, transaction) do
-    if same_currency?(invoice, transaction),
-      do: Money.equal?(Money.abs(invoice.effective_amount), Money.abs(transaction.amount)),
-      else: within_amount_window?(invoice, transaction)
+    cond do
+      Money.positive?(transaction.amount) ->
+        true
+
+      same_currency?(invoice, transaction) ->
+        Money.equal?(Money.abs(invoice.effective_amount), Money.abs(transaction.amount))
+
+      true ->
+        within_amount_window?(invoice, transaction)
+    end
   end
 
   def amount_fits_link?(_sales_invoice, _transaction), do: true

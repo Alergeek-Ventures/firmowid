@@ -26,7 +26,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:copy) => String.t(),
           optional(:bank) => struct()
         }
+  @typedoc "An invoice; with `refund?` the seller of a cost invoice gives its `total` back."
   @type invoice :: %{
+          optional(:refund?) => boolean(),
           number: String.t(),
           issued_on: Date.t() | nil,
           side: :sales | :cost,

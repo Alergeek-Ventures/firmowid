@@ -470,7 +470,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       class="max-lg:order-1 max-md:px-4"
     >
       <InvoicePage.panel_text :if={@invoice_suggestions != []}>
-        {proposals_sentence(@transaction)}
+        {proposals_sentence(@transaction, @invoice_suggestions)}
       </InvoicePage.panel_text>
       <.invoice_proposals
         :if={@invoice_suggestions != []}
@@ -672,6 +672,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :suggestions, :list, required: true
 
   defp invoice_proposals(assigns) do
+    refunds? = refunds?(assigns.transaction, assigns.suggestions)
+
     assigns =
       assigns
       |> assign(
@@ -683,7 +685,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       )
       |> assign(
         :candidates,
-        Enum.map(assigns.suggestions, fn {invoice, score} -> invoice_candidate(invoice, score) end)
+        Enum.map(assigns.suggestions, fn {invoice, score} ->
+          invoice_candidate(invoice, score, refunds?)
+        end)
       )
 
     ~H"""
@@ -973,13 +977,29 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       else: gettext("This transfer paid the invoices below. Not the right ones? Undo the matching.")
   end
 
-  defp proposals_sentence(transaction) do
-    if income?(transaction),
-      do:
-        gettext("These sales invoices may be paid by this payment. Pick the right one and Firmowid will mark it as paid."),
-      else:
+  defp proposals_sentence(transaction, suggestions) do
+    cond do
+      not income?(transaction) ->
         gettext("These cost invoices may relate to this transfer. Pick the right one and Firmowid will mark it as paid.")
+
+      not refunds?(transaction, suggestions) ->
+        gettext("These sales invoices may be paid by this payment. Pick the right one and Firmowid will mark it as paid.")
+
+      Enum.all?(suggestions, &match?({%CostInvoice{}, _score}, &1)) ->
+        ngettext(
+          "This payment may be the seller's refund for the invoice below.",
+          "This payment may be a seller's refund. Choose the right invoice.",
+          length(suggestions)
+        )
+
+      true ->
+        gettext("This payment may pay a sales invoice or be a seller's refund. Choose the right invoice.")
+    end
   end
+
+  # Cost invoices are proposed for an incoming transfer only as refunds.
+  defp refunds?(transaction, suggestions),
+    do: income?(transaction) and Enum.any?(suggestions, &match?({%CostInvoice{}, _score}, &1))
 
   defp accent(%Transaction{direction: :income}), do: "teal"
   defp accent(%Transaction{}), do: "rust"
@@ -1095,15 +1115,19 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   defp expected_kind(_expected), do: nil
 
-  defp invoice_candidate(%CostInvoice{} = invoice, score) do
+  # With `refunds?` the transfer came in, so a cost invoice gets a refund, which has no due date to
+  # pass, and a sales invoice beside it says that it would be paid.
+  defp invoice_candidate(%CostInvoice{} = invoice, score, refunds?) do
+    number = invoice.invoice_identifier
+    source = cost_invoice_source(invoice)
+
     %{
       id: invoice.id,
       name: invoice.effective_seller_display_name,
       meta:
-        invoice_information(
-          invoice.invoice_identifier,
-          cost_invoice_source(invoice),
-          due_note(invoice.effective_due_date)
+        if(refunds?,
+          do: invoice_information(gettext("Seller's refund"), number, source),
+          else: invoice_information(number, source, due_note(invoice.effective_due_date))
         ),
       meta_extra: blank_to_nil(invoice.description),
       amount: invoice.effective_amount,
@@ -1111,11 +1135,16 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     }
   end
 
-  defp invoice_candidate(%SalesInvoice{} = invoice, score) do
+  defp invoice_candidate(%SalesInvoice{} = invoice, score, refunds?) do
     %{
       id: invoice.id,
       name: invoice.effective_buyer_display_name_label,
-      meta: invoice_information(invoice.invoice_number, due_note(invoice.effective_due_date)),
+      meta:
+        invoice_information(
+          if(refunds?, do: gettext("Payment for a sale")),
+          invoice.invoice_number,
+          due_note(invoice.effective_due_date)
+        ),
       meta_extra: blank_to_nil(first_sales_item_name(invoice)),
       amount: invoice.outstanding_amount,
       score: score
