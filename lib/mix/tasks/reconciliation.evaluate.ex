@@ -136,14 +136,19 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
 
   @doc """
   What production runs every hour for an organization (`Firmowid.Invoicing.Workers.MatchingWorker`).
-  `now` is the end of the replayed hour; `Firmowid.LocalDate` already tells that time.
+  `now` is the end of the replayed hour; `Firmowid.LocalDate` already tells that time. Returns what
+  failed, for the report.
   """
-  @spec match_organization(Ash.UUID.t(), DateTime.t()) :: any()
+  @spec match_organization(Ash.UUID.t(), DateTime.t()) :: [InvoiceMatching.PassError.t()]
   def match_organization(organization_id, _now) do
     scope = InvoiceMatching.matcher_scope(organization_id)
 
-    InvoiceMatching.match_cost_invoices(scope)
-    InvoiceMatching.match_sales_invoices(scope)
+    results = [
+      InvoiceMatching.match_cost_invoices(scope),
+      InvoiceMatching.match_sales_invoices(scope)
+    ]
+
+    for {:error, error} <- results, do: error
   end
 
   defp evaluate(chosen, delays, range) do

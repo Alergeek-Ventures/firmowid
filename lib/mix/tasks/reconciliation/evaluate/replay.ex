@@ -88,13 +88,19 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
   @doc """
   Replays one organization's hours, running `match` with its id and the end of the hour in each.
   From `until` on, a Unix time or nil, history goes on without it. Returns the links `match` made, each
-  pair once, at the end of the hour it was first made in; the `proposals` for each pair of history; the
-  `recommended` pairs of the inbox in the hours these were looked up in, each once; and those `standing`
-  there after the last hour.
+  pair once, at the end of the hour it was first made in; the `failures` it returned, as the number of
+  records by the kind of the error, a record counted in each hour it failed in; the `proposals` for each
+  pair of history; the `recommended` pairs of the inbox in the hours these were looked up in, each once;
+  and those `standing` there after the last hour.
   """
-  @spec run(History.t(), (String.t(), DateTime.t() -> any()), integer() | nil) ::
+  @spec run(
+          History.t(),
+          (String.t(), DateTime.t() -> [InvoiceMatching.PassError.t()]),
+          integer() | nil
+        ) ::
           %{
             made: [link()],
+            failures: %{String.t() => pos_integer()},
             proposals: %{History.pair() => Proposals.proposal()},
             recommended: MapSet.t(History.pair()),
             standing: [History.pair()],
@@ -111,6 +117,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
       live: %{},
       removed: %{},
       made: [],
+      failures: %{},
       proposals: %{},
       recommended: MapSet.new(),
       looks: 0
@@ -121,7 +128,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
         unchecked(fn -> arrive(hour.arrivals, history) end)
         now = DateTime.from_unix!(ends_at(hour))
         Application.put_env(:firmowid, :now, now)
-        match.(history.organization_id, now)
+        errors = match.(history.organization_id, now)
+        failures = Enum.reduce(errors, state.failures, &add_counts(&1.counts, &2))
+        state = %{state | failures: failures}
 
         known = Map.values(state.removed) ++ Map.keys(state.live)
         new = new_links(history.organization_id, known, ends_at(hour))
@@ -150,6 +159,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
         |> Enum.reverse()
         |> Enum.uniq_by(& &1.pair)
         |> Enum.map(&Map.drop(&1, [:row_id, :event_id])),
+      failures: state.failures,
       proposals: state.proposals,
       recommended: state.recommended,
       standing: standing,
@@ -165,6 +175,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
   end
 
   defp ends_at(%{hour: hour}), do: (hour + 1) * 3600
+
+  defp add_counts(counts, total), do: Map.merge(total, counts, fn _kind, a, b -> a + b end)
 
   # Looks at the state before matching ran, then puts back what it did.
   defp look(state, new, decisions, history, scope) do
