@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.Refusals
+  alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Scope
 
@@ -546,6 +547,34 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
     assert [{%{id: ^older}, same}, {%{id: ^newer}, same}] =
              InvoiceMatching.score_and_sort_transactions(cost_invoice, newest_first)
+  end
+
+  test "a proposal that names the invoice is not given up for one that does not" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account = bank_account_fixture!(admin)
+
+    [named, other] =
+      for number <- ["FV 12/2026", "FV 13/2026"],
+          do: uploaded_cost_invoice!(admin, %{invoice_identifier: number})
+
+    [naming, silent] =
+      for title <- ["FV 12/2026", "Payment for invoice"] do
+        uploaded_invoice_payment!(admin, bank_account, %{
+          remittance_information_unstructured: title
+        })
+      end
+
+    # Only the transfer that names FV 12/2026 is left for FV 13/2026.
+    Core.snooze_inbox_item!(Refusals.inbox_id(other, silent), nil, scope: scope)
+
+    recommendations =
+      scope
+      |> InvoiceMatching.list_pending_transactions()
+      |> InvoiceMatching.recommendations(scope, RecommendationThresholds.high_threshold())
+
+    assert [{invoice, transaction, _score}] = recommendations
+    assert {invoice.id, transaction.id} == {named.id, naming.id}
   end
 
   defp uploaded_cost_invoice!(admin, attrs \\ %{}) do

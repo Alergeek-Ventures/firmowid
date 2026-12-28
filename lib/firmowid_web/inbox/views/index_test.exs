@@ -272,6 +272,43 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     for transfer <- [first, second], do: refute(misses_invoice?(view, transfer))
   end
 
+  test "a refused proposal swaps the payments instead of leaving one invoice unpaid", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    [older, newer] = seed_equal_costs!(organization_id, 40, "-1230.00")
+    [first, second] = seed_equal_payments!(organization_id, 41, "-1230.00")
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    render_click(view, "snooze_item", %{"id" => Refusals.overdue_inbox_id(newer, second)})
+
+    assert proposed?(view, older, second)
+    assert proposed?(view, newer, first)
+
+    for invoice <- [older, newer], do: refute(to_pay?(view, invoice))
+    for transfer <- [first, second], do: refute(misses_invoice?(view, transfer))
+  end
+
+  test "a monthly fee paid a month late is proposed for its own month", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    today = LocalDate.today()
+
+    # The first payment comes a day before the second invoice is due, so it fits that one best.
+    [earlier, later] =
+      for {number, days} <- [{"FV/1", 100}, {"FV/2", 70}],
+          do: seed_cost_invoice!(organization_id, number, Date.add(today, -days), "-1230.00")
+
+    [first, second] =
+      for days <- [71, 42], do: seed_payment!(organization_id, days, "-1230.00")
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+
+    assert proposed?(view, earlier, first)
+    assert proposed?(view, later, second)
+  end
+
   test "a payment too many or too few leaves the rest in its own row", %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
