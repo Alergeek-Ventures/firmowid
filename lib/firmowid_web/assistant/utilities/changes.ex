@@ -34,6 +34,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
+  alias Firmowid.Invoicing.Actions.SendPaymentReminder
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.CountryCodes
@@ -115,6 +116,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
               create_expected_invoice update_expected_invoice skip_expected_invoice delete_expected_invoice
               create_invoice_draft_from_expected_invoice
               create_sales_invoice_client_link revoke_sales_invoice_client_link send_sales_invoice_email
+              send_sales_invoice_payment_reminder
               create_sales_invoice_payment_reminder
               sync_bank_accounts add_cost_invoice_from_attachment read_cost_invoice_file_again
               create_counterparty edit_counterparty archive_counterparty unarchive_counterparty
@@ -214,6 +216,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   def warning(%{name: "send_sales_invoice_email"}, _scope),
     do: gettext("The e-mail leaves as soon as you approve it and cannot be taken back.")
 
+  def warning(%{name: "send_sales_invoice_payment_reminder"}, _scope),
+    do: gettext("The payment reminder e-mail goes to the client as soon as you approve it and cannot be taken back.")
+
   # What the approval does not cover, so that the person knows it before and not after.
   def warning(%{name: "sync_bank_accounts"}, scope) do
     case scope |> BankSync.accounts() |> Enum.reject(&BankSync.startable?/1) do
@@ -240,7 +245,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   def with_earlier_emails(calls) do
     {calls, _emailed} =
       Enum.map_reduce(calls, [], fn
-        %{name: "send_sales_invoice_email", arguments: %{"input" => %{"invoice_id" => id}}} = call, emailed ->
+        %{name: name, arguments: %{"input" => %{"invoice_id" => id}}} = call, emailed
+        when name in ["send_sales_invoice_email", "send_sales_invoice_payment_reminder"] ->
           {Map.put(call, :earlier_emails, emailed), [id | emailed]}
 
         call, emailed ->
@@ -258,6 +264,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
           | :unchanged
   def preview(%{name: "send_sales_invoice_email", arguments: arguments} = call, scope),
     do: preview_email(arguments, Map.get(call, :earlier_emails, []), scope)
+
+  def preview(%{name: "send_sales_invoice_payment_reminder", arguments: arguments} = call, scope),
+    do: preview_reminder(arguments, Map.get(call, :earlier_emails, []), scope)
 
   def preview(%{name: name, arguments: arguments}, scope) do
     case preview(name, arguments, scope) do
@@ -1390,6 +1399,58 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview_email(_arguments, _earlier, _scope), do: :error
+
+  defp preview_reminder(%{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, earlier, scope)
+       when is_binary(requested) do
+    case PaymentReminder.overdue_invoice(id, scope) do
+      {:ok, invoice} ->
+        with {:ok, email} <- SendInvoiceEmail.recipient(invoice, requested, scope),
+             :ok <- SendPaymentReminder.sent_today(invoice, email, scope),
+             :ok <- SendPaymentReminder.limit(invoice, earlier, scope) do
+          {:ok, [{:sales, id}],
+           Enum.reject(
+             [
+               change(gettext("Recipient"), nil, email),
+               change(
+                 gettext("Amount left to pay"),
+                 nil,
+                 invoice.outstanding_amount && Money.to_string!(invoice.outstanding_amount)
+               ),
+               already_paid(invoice)
+             ],
+             &is_nil/1
+           )}
+        else
+          {:refused, reason} ->
+            {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+
+          {:limited, reason} ->
+            {:refused, [{:sales, id}], reason}
+
+          {:error, _error} ->
+            :error
+        end
+
+      {:error, %InvalidArgument{message: reason}} ->
+        {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+
+      {:error, _error} ->
+        :error
+    end
+  end
+
+  defp preview_reminder(_arguments, _earlier, _scope), do: :error
+
+  # What the linked transfers already paid, shown only when the invoice is partly paid.
+  defp already_paid(%{outstanding_amount: %Money{} = left, effective_amount_due: %Money{} = total}) do
+    if (left.currency == total.currency and Decimal.positive?(left.amount)) &&
+         Decimal.compare(left.amount, total.amount) == :lt do
+      received = Money.new!(total.currency, Decimal.sub(total.amount, left.amount))
+      change(gettext("Already paid"), nil, Money.to_string!(received))
+    end
+  end
+
+  defp already_paid(_invoice), do: nil
 
   # Sending an invoice again is allowed, so the card tells that the buyer has it already.
   defp sent_before(deliveries) do

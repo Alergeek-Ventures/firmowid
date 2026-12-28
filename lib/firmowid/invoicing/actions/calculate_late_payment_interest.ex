@@ -52,6 +52,7 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
       |> Ash.Query.filter(^SalesInvoice.payable_filter())
       |> Ash.Query.load([
         :effective_amount_due,
+        :outstanding_amount,
         :effective_buyer_display_name_label,
         corrections: [:issue_date, :due_date],
         latest_correction: [:buyer_type, :buyer_country]
@@ -76,6 +77,7 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
          {:ok, due_date} <- payment_term(invoice),
          last_day_to_pay = LatePayment.last_day_to_pay(due_date),
          :ok <- late(last_day_to_pay, today),
+         :ok <- wholly_unpaid(invoice),
          {:ok, interest} <-
            LatePayment.interest(amount_due, last_day_to_pay, today, public_medical_entity?: medical_entity?) do
       %{
@@ -119,6 +121,13 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
 
   defp late(last_day_to_pay, today) do
     if Date.after?(today, last_day_to_pay), do: :ok, else: {:error, :nothing_overdue}
+  end
+
+  # Each part paid late bears its own interest until its day, which is not computed here.
+  defp wholly_unpaid(invoice) do
+    if Money.equal?(invoice.outstanding_amount, invoice.effective_amount_due),
+      do: :ok,
+      else: {:error, :partially_paid}
   end
 
   # Without the rate the call fails rather than leave the amount in PLN to be guessed.

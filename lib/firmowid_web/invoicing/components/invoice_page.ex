@@ -444,6 +444,11 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :highest_green, :boolean, default: false
   attr :stack, :boolean, default: false, doc: "as in `proposal_card`"
   attr :flat, :boolean, default: false, doc: "as in `proposal_card`"
+
+  attr :part, :any,
+    default: nil,
+    doc: "how much of the transaction pays the invoice, when it is known"
+
   slot :action
 
   def transfer_card(assigns) do
@@ -453,7 +458,11 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       accent={@accent}
       name={@name}
       meta={transfer_meta(@transaction)}
-      amount={@transaction.amount}
+      meta_extra={
+        @part && !Money.equal?(@part, @transaction.amount) &&
+          gettext("from a payment of %{amount}", amount: @transaction.amount)
+      }
+      amount={@part || @transaction.amount}
       score={@score}
       score_id={"match-prediction-score-#{@transaction.id}"}
       highest_green={@highest_green}
@@ -541,6 +550,84 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       </div>
     </div>
     """
+  end
+
+  @doc """
+  Renders how much of an invoice a payment covers: the amount over a bar, and under it a note and
+  what the bar cannot say, such as the whole amount.
+  """
+  @spec paid_share(map()) :: Rendered.t()
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :navigate, :string, default: nil
+  attr :paid, Money, required: true
+  attr :total, Money, required: true, doc: "in the currency of `paid`"
+  attr :note, :string, default: nil
+  attr :remark, :string, required: true
+
+  attr :flat, :boolean,
+    default: false,
+    doc: "without the rule and space that divide rows of a list"
+
+  def paid_share(assigns) do
+    assigns =
+      assign(assigns,
+        full?: Money.compare!(assigns.paid, assigns.total) != :lt,
+        percent: percent(assigns.paid, assigns.total)
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      class={[
+        "flex flex-col gap-2",
+        !@flat && "border-b border-grey-200 py-4 first:pt-0 last:border-b-0 last:pb-0"
+      ]}
+    >
+      <div class="flex items-baseline justify-between gap-4">
+        <.link
+          :if={@navigate}
+          kind="unstyled"
+          navigate={@navigate}
+          class="min-w-0 truncate text-sm text-grey-900 hover:underline"
+        >
+          {@name}
+        </.link>
+        <p :if={!@navigate} class="min-w-0 truncate text-sm text-grey-900">{@name}</p>
+        <p class="text-sm font-semibold whitespace-nowrap text-grey-900">{@paid}</p>
+      </div>
+      <div class="h-1.5 overflow-hidden rounded-full bg-grey-200" aria-hidden="true">
+        <div class="h-full bg-teal-700" style={"width: #{@percent}%"}></div>
+      </div>
+      <div class="flex items-baseline justify-between gap-4 text-xs/[1.4] font-medium">
+        <p class="min-w-0 text-grey-600">{@note}</p>
+        <p class={["whitespace-nowrap", if(@full?, do: "text-grey-600", else: "text-brick-700")]}>
+          {@remark}
+        </p>
+      </div>
+    </div>
+    """
+  end
+
+  # A started bar stays visible and an unfinished one never looks full.
+  defp percent(paid, total) do
+    cond do
+      Money.compare!(paid, total) != :lt ->
+        100
+
+      Money.zero?(paid) ->
+        0
+
+      true ->
+        paid
+        |> Money.to_decimal()
+        |> Decimal.div(Money.to_decimal(total))
+        |> Decimal.mult(100)
+        |> Decimal.round()
+        |> Decimal.to_integer()
+        |> max(1)
+        |> min(99)
+    end
   end
 
   defp transfer_meta(transaction) do

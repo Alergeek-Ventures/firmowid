@@ -76,6 +76,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
       {SalesInvoice,
        [
          :effective_amount_due,
+         :outstanding_amount,
          :effective_buyer_display_name_label,
          :transactions,
          :reconciliation_status

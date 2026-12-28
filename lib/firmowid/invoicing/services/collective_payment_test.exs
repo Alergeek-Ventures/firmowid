@@ -115,6 +115,38 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
              ]
     end
 
+    test "is split by itself when the payer stated every amount and they add up to it", context do
+      first = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      second = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)
+
+      payment =
+        &%{"ksefNumber" => &1.ksef_number, "payment" => %{"amount" => &2, "currency" => "PLN"}}
+
+      list_in_ksef!([payment.(first, 123), payment.(second, 100.5)])
+
+      earlier = transfer!(@identifier, "223.50", context)
+      Ash.Seed.update!(earlier, %{booking_date: ~D[2026-12-27]})
+      match!(context)
+      assert linked(earlier, context) == []
+
+      Ash.Seed.update!(earlier, %{
+        amount: Money.new!(:PLN, "223.51"),
+        booking_date: LocalDate.today()
+      })
+
+      match!(context)
+      assert linked(earlier, context) == []
+
+      transfer = transfer!(@identifier, "223.50", context)
+      match!(context)
+
+      assert linked(transfer, context) == Enum.sort([first.id, second.id])
+      assert {status(first, context), status(second, context)} == {:matched, :pending}
+
+      left = Ash.load!(second, :outstanding_amount, scope: context.scope).outstanding_amount
+      assert Money.equal?(left, Money.new!(:PLN, "145.50"))
+    end
+
     test "waits when Firmowid lacks a listed invoice", context do
       invoice = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
       unknown = "1234563218-20270105-62EAFD400000-B3"

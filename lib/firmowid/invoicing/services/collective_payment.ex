@@ -4,7 +4,10 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
 
   From 2027 a payer names the invoices of a transfer either by their KSeF numbers or by collective
   identifiers created in KSeF. KSeF knows the exact list of invoices under an identifier. How much
-  is paid on each is optional there, so an invoice without an amount is assumed to be paid in full.
+  is paid on each is optional there, so an invoice without an amount is assumed to be paid in full
+  when the transfer is enough for it. When it is not, the split proposed to a person pays what the
+  payer stated first, then the invoices due the earliest, as article 451 of the Civil Code does with
+  a payment its payer did not assign.
 
   Both kinds of numbers start with the seller's NIP. Only those with the organization's own NIP
   count: KSeF lists the invoices of any seller to whoever asks, and a supplier's refund may name
@@ -33,7 +36,12 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
 
   @ask_for_days 30
 
-  @type line :: %{invoice: SalesInvoice.t(), due: Money.t(), paid: Money.t() | nil}
+  @type line :: %{
+          invoice: SalesInvoice.t(),
+          due: Money.t(),
+          paid: Money.t() | nil,
+          part: Money.t() | nil
+        }
   @type proposal :: %{
           lines: [line()],
           unresolved: [String.t()],
@@ -95,10 +103,11 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
   Proposes the invoices a transfer pays, or `:none` when it is not collective or KSeF has not
   answered about an identifier in it yet (`fetch/2`).
 
-    * `lines` are the invoices, settled ones too (their `reconciliation_status` is loaded).
-      `due` is the invoice's amount after corrections, whatever was paid on it before; `paid` is
-      what KSeF says this transfer pays, `nil` when it does not say. A correction stands for the
-      invoice it corrects.
+    * `lines` are the invoices by due date, settled ones too (their `reconciliation_status` is
+      loaded). `due` is what is left to pay on the invoice; `paid` is what KSeF says this transfer
+      pays, `nil` when it does not say. `part` is what the proposed split gives it: zero for one
+      that is settled or for which the transfer is not enough, `nil` when the currencies differ and
+      the transfer can only settle all of it. A correction stands for the invoice it corrects.
     * `unresolved` are the KSeF numbers without a payable invoice in Firmowid. Every advance
       invoice and a correction with nothing to pay are among them.
     * `difference` is the transfer minus the `total` due on the lines. Both are `nil` when they
@@ -154,7 +163,9 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
       found
       |> Enum.map(&invoices[&1["ksefNumber"]])
       |> Enum.uniq_by(& &1.id)
-      |> Enum.map(&%{invoice: &1, due: &1.effective_amount_due, paid: paid(payments[&1.id])})
+      |> Enum.sort_by(&{&1.effective_due_date || ~D[9999-12-31], &1.invoice_number, &1.id})
+      |> Enum.map(&%{invoice: &1, due: &1.outstanding_amount, paid: paid(payments[&1.id])})
+      |> split_transfer(transferred)
 
     unresolved = missing |> Enum.map(& &1["ksefNumber"]) |> Enum.uniq()
     total = if unresolved == [], do: total(transferred, lines)
@@ -167,6 +178,35 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
     }
   end
 
+  # What the payer stated goes first, then the invoices due the earliest take what is left.
+  defp split_transfer(lines, transferred) do
+    {stated, others} =
+      lines |> Enum.with_index() |> Enum.split_with(fn {line, _index} -> line.paid end)
+
+    {lines, _left} =
+      Enum.map_reduce(stated ++ others, transferred, fn {line, index}, left ->
+        part = part(line, left)
+        {{Map.put(line, :part, part), index}, if(part, do: Money.sub!(left, part), else: left)}
+      end)
+
+    lines |> Enum.sort_by(&elem(&1, 1)) |> Enum.map(&elem(&1, 0))
+  end
+
+  defp part(line, left) do
+    cond do
+      line.invoice.reconciliation_status != :pending -> Money.new!(left.currency, 0)
+      line.due.currency != left.currency -> nil
+      comparable?(line.paid, left) -> Enum.reduce([line.due, line.paid], left, &smaller/2)
+      true -> smaller(line.due, left)
+    end
+  end
+
+  defp comparable?(%Money{currency: currency} = paid, %Money{currency: currency}), do: Money.positive?(paid)
+
+  defp comparable?(_paid, _left), do: false
+
+  defp smaller(first, second), do: if(Money.compare!(first, second) == :gt, do: second, else: first)
+
   @doc "Whether the transfer pays every listed invoice in full, so that no person has to decide."
   @spec exact?(proposal()) :: boolean()
   def exact?(%{difference: nil}), do: false
@@ -177,6 +217,36 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
         line.invoice.reconciliation_status == :pending and
           (is_nil(line.paid) or Money.equal?(line.paid, line.due))
       end)
+  end
+
+  @doc """
+  Whether the payer stated in KSeF a possible amount for every listed invoice and together they are
+  the transfer. Some of the invoices may then be paid only in part, and no person has to decide.
+  """
+  @spec split_by_payer?(proposal()) :: boolean()
+  def split_by_payer?(%{difference: nil}), do: false
+
+  def split_by_payer?(%{lines: lines, total: total, difference: difference}) do
+    Enum.all?(lines, fn line ->
+      line.invoice.reconciliation_status == :pending and line.paid != nil and
+        Money.equal?(line.paid, line.part)
+    end) and
+      lines
+      |> Enum.map(& &1.part)
+      |> Enum.reduce(&Money.add!/2)
+      |> Money.equal?(Money.add!(total, difference))
+  end
+
+  @doc "The links of a transfer nobody has to decide about: a part only where the payer stated it."
+  @spec certain_links(proposal()) :: [{:sales, Ash.UUID.t(), Money.t() | nil}]
+  def certain_links(%{lines: lines}), do: Enum.map(lines, &{:sales, &1.invoice.id, &1.paid})
+
+  @doc "The links the proposed split makes, for `Invoicing.connect_transaction_to_invoices/4`."
+  @spec links(proposal()) :: [{:sales, Ash.UUID.t(), Money.t() | nil}]
+  def links(%{lines: lines}) do
+    for %{invoice: %{reconciliation_status: :pending} = invoice, part: part} <- lines,
+        is_nil(part) or Money.positive?(part),
+        do: {:sales, invoice.id, part}
   end
 
   # Keyed by every KSeF number that stands for the invoice: its own and its corrections'.
@@ -192,6 +262,7 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
         load: [
           :corrections,
           :effective_amount_due,
+          :outstanding_amount,
           :effective_due_date,
           :effective_buyer_display_name_label,
           :reconciliation_status

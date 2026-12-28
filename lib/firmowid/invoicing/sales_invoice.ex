@@ -58,6 +58,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:create_client_link` / `:revoke_client_link` — the public link of an invoice and its corrections
     * `:create_payment_reminder` — the text asking the client to pay an overdue invoice, for the user to send
     * `:send_email` — e-mail an issued invoice to its buyer on request
+    * `:send_payment_reminder` — e-mail a payment reminder for an overdue invoice to its buyer on request
     * `:wait_for_ksef_submissions` — wait for KSeF to accept or reject issued invoices
     * `:get_next_number` — get next available invoice number for date/format/series
     * `:validate_number` — validate an invoice number (format, duplicate, gap)
@@ -85,6 +86,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.Actions.ClientLink
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
+  alias Firmowid.Invoicing.Actions.SendPaymentReminder
   alias Firmowid.Invoicing.Calculations.TaxIdType
   alias Firmowid.Invoicing.Changes
   alias Firmowid.Invoicing.Counterparty
@@ -270,7 +272,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # `reconciliation_status` is private; every other private field stays readable through `:*`.
     private_fields :include
 
-    field_policy [:reconciliation_status, :skip_invoicing] do
+    field_policy [
+      :reconciliation_status,
+      :skip_invoicing,
+      :transferred_amount,
+      :outstanding_amount
+    ] do
       forbid_if {ActorRole, role: :sales_invoicing}
       authorize_if always()
     end
@@ -494,11 +501,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   expr(
                     not is_paid_advance_correction and
                       effective_due_date < ^arg(:overdue_on) and
-                      effective_amount_due[:amount] > 0 and
+                      outstanding_amount[:amount] > 0 and
                       effective_payment_method == :transfer and
                       skip_invoicing == false and
                       awaiting_history_reconciliation == false and
-                      not exists(transactions, true) and
                       not exists(expected_transactions, true) and
                       not exists(corrections, exists(transactions, true))
                   )
@@ -1399,6 +1405,28 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       run SendInvoiceEmail
     end
 
+    action :send_payment_reminder, :map do
+      description "Queue the payment reminder e-mail for an overdue invoice to its buyer, as Firmowid sends it on its own."
+
+      # The counted request is saved only together with the queued e-mail.
+      transaction? true
+
+      constraints fields: [
+                    invoice_id: [type: :uuid, allow_nil?: false],
+                    recipient_email: [type: :string, allow_nil?: false]
+                  ]
+
+      argument :invoice_id, :uuid_v7, allow_nil?: false, description: "ID of the overdue invoice."
+
+      argument :recipient_email, :string,
+        allow_nil?: false,
+        description:
+          "The address the user is told about: the e-mail of the invoice's counterparty, or buyer_email of the " <>
+            "invoice when the counterparty has none. Another address is refused."
+
+      run SendPaymentReminder
+    end
+
     action :preview_invoice, :struct do
       description "Validate and calculate an invoice without saving it."
       constraints instance_of: __MODULE__
@@ -1551,16 +1579,21 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     update :connect_transactions do
-      description "Connect transactions to this sales invoice via the join table."
+      description "Connect transactions to this sales invoice, each with the part of it that pays the invoice."
       require_atomic? false
       change Changes.RecordManualMatch
       argument :transaction_ids, {:array, :uuid}, allow_nil?: false
+
+      argument :amount, Money,
+        description:
+          "How much of the one transaction pays this invoice. Without it, as much as the transaction " <>
+            "has left and the invoice still needs."
 
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
       change Changes.ValidateTransactionAvailability
-      change manage_relationship(:transaction_ids, :transactions, type: :append)
+      change Changes.AssignTransferAmounts
     end
 
     update :disconnect_transactions do
@@ -1594,7 +1627,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         description: "ID of an original invoice, not a correction."
 
       run {Firmowid.Invoicing.Actions.TransactionSuggestions,
-           load: [:effective_amount_due, :effective_buyer_display_name_label, :transactions]}
+           load: [
+             :effective_amount_due,
+             :outstanding_amount,
+             :effective_buyer_display_name_label,
+             :transactions
+           ]}
     end
 
     action :calculate_late_payment_interest, Firmowid.Invoicing.Types.LatePaymentClaims do
@@ -1771,6 +1809,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :create_client_link,
                        :revoke_client_link,
                        :send_email,
+                       :send_payment_reminder,
                        :link_counterparty,
                        :preview_invoice,
                        :get_next_number,
@@ -2355,6 +2394,34 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                 end
               )
 
+    calculate :outstanding_amount,
+              Money,
+              expr(
+                cond do
+                  not exists(transactions_join_assoc, true) and
+                      not exists(expected_transactions, true) ->
+                    effective_amount_due
+
+                  exists(expected_transactions, true) or
+                    exists(transactions_join_assoc, is_nil(amount)) or
+                      effective_amount_due[:amount] <= transferred_amount[:amount] ->
+                    composite_type(%{currency: effective_amount_due[:currency], amount: 0}, Money)
+
+                  true ->
+                    composite_type(
+                      %{
+                        currency: effective_amount_due[:currency],
+                        amount: effective_amount_due[:amount] - transferred_amount[:amount]
+                      },
+                      Money
+                    )
+                end
+              ) do
+      description "What is left to pay: `effective_amount_due` without what the linked transfers paid, " <>
+                    "never below zero once one is linked. Zero for an invoice paid on issue, whatever transfers " <>
+                    "came. It ignores the skip flag."
+    end
+
     calculate :invoice_source,
               :string,
               expr(
@@ -2489,10 +2556,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
               :atom,
               expr(
                 cond do
-                  is_paid_advance_correction ->
+                  is_paid_advance_correction or exists(expected_transactions, true) ->
                     :matched
 
-                  exists(transactions, true) or exists(expected_transactions, true) ->
+                  # A transfer that paid only a part leaves the invoice waiting for the rest.
+                  exists(transactions, true) and outstanding_amount[:amount] <= 0 ->
                     :matched
 
                   skip_invoicing == true ->
@@ -2556,6 +2624,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         filter expr(is_nil(vat_rate) or vat_rate not in ^List.flatten(VatRate.taxed_groups()))
         default 0
       end
+    end
+
+    sum :transferred_amount, :transactions_join_assoc, :amount do
+      description "What the linked transfers paid of the invoice, without links that settle all of it."
     end
 
     sum :settlement_charges, :settlement_entries, :amount do

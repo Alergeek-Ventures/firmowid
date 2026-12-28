@@ -325,11 +325,7 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
 
     # The second click comes when the transaction is linked again, and changes nothing.
     for _click <- 1..2 do
-      render_click(view, "relink-match", %{
-        "id" => transaction.id,
-        "cost" => [invoice.id],
-        "sales" => []
-      })
+      render_click(view, "relink-match", %{"id" => transaction.id})
 
       render_async(view)
     end

@@ -209,12 +209,14 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
 
   @doc """
   The amount a payment of the invoice transfers: a cost invoice's effective amount, a sales
-  invoice's effective amount due (its gross total adjusted by its charges and deductions).
+  invoice's outstanding amount, so that the rest of a partly paid one finds its transfer. A paid one
+  is still compared with its own transfer by the whole amount due.
   """
   @spec invoice_amount(CostInvoice.t() | SalesInvoice.t()) :: Money.t()
   def invoice_amount(%CostInvoice{} = ci), do: ci.effective_amount
 
-  def invoice_amount(%SalesInvoice{} = si), do: si.effective_amount_due
+  def invoice_amount(%SalesInvoice{outstanding_amount: %Money{} = left} = si),
+    do: if(Money.zero?(left), do: si.effective_amount_due, else: left)
 
   defp invoice_currency(invoice), do: invoice |> invoice_amount() |> Money.to_currency_code() |> Atom.to_string()
 

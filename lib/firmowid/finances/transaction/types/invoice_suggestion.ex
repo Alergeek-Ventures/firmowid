@@ -22,6 +22,10 @@ defmodule Firmowid.Finances.Transaction.Types.InvoiceSuggestion do
           type: AshMoney.Types.Money,
           description: "Gross amount after corrections; costs are negative."
         ],
+        outstanding_amount: [
+          type: AshMoney.Types.Money,
+          description: "What is left to pay of a sales invoice after the transfers already linked; empty for costs."
+        ],
         score: [
           type: :float,
           allow_nil?: false,

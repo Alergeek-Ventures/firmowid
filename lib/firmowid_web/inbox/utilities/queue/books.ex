@@ -122,6 +122,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       load: [
         :effective_due_date,
         :effective_amount_due,
+        :outstanding_amount,
         :effective_buyer_display_name_label,
         sales_invoice_items: [:name]
       ]
@@ -136,7 +137,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
             side: :sales,
             due_on: invoice.effective_due_date,
             icon: "file-chart-column",
-            title: gettext("The client has not paid %{number}", number: invoice_number(invoice)),
+            title: overdue_title(invoice),
             amount: money(invoice_amount(invoice)),
             context: nil,
             person: counterparty_name(invoice),
@@ -148,6 +149,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
           invoice |> match_item(transaction) |> Map.merge(overdue_match(invoice, transaction))
       end
     end)
+  end
+
+  defp overdue_title(invoice) do
+    if Money.equal?(invoice.outstanding_amount, invoice.effective_amount_due),
+      do: gettext("The client has not paid %{number}", number: invoice_number(invoice)),
+      else: gettext("The client has not paid all of %{number}", number: invoice_number(invoice))
   end
 
   # A correction gets no reminder (`Firmowid.Invoicing.Actions.PaymentReminder`).
@@ -385,7 +392,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       issued_on: invoice.issue_date,
       side: side(invoice),
       party: counterparty_name(invoice),
-      total: money(invoice_amount(invoice)),
+      total: money(invoice_total(invoice)),
       due_on: invoice.effective_due_date,
       href: invoice_show_path(invoice),
       lines: invoice |> invoice_lines() |> Enum.take(@sheet_lines),
@@ -400,8 +407,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   defp side(%CostInvoice{}), do: :cost
   defp side(%SalesInvoice{}), do: :sales
 
-  # A sales invoice's buyer owes its amount due, which its charges and deductions adjust.
-  defp invoice_amount(%SalesInvoice{} = invoice), do: invoice.effective_amount_due
+  defp invoice_total(%SalesInvoice{} = invoice), do: invoice.effective_amount_due
+  defp invoice_total(%CostInvoice{} = invoice), do: invoice.effective_amount
+
+  # What the buyer still owes: earlier transfers may have paid a part.
+  defp invoice_amount(%SalesInvoice{} = invoice), do: invoice.outstanding_amount
   defp invoice_amount(%CostInvoice{} = invoice), do: invoice.effective_amount
 
   defp invoice_number(%SalesInvoice{} = invoice), do: invoice.invoice_number

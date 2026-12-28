@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
 
   @sales_invoice_loads [
     :effective_amount_due,
+    :outstanding_amount,
     :effective_buyer_display_name_label,
     :issue_date,
     :invoice_number,
@@ -52,8 +53,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     :signed_amount,
     :has_salary?,
     :has_delegation?,
+    :has_refunded_transaction?,
     :reconciliation_status,
     :counterparty_display_name,
+    :unassigned_amount,
+    :overpaid?,
+    :sales_invoices_join_assoc,
+    :refunded_transaction,
+    :refunds,
     # An expected payment, such as a tax forecast or an invoice paid on issue, fulfilled by this transaction.
     expected_transactions: [sales_invoices: @sales_invoice_loads]
   ]
@@ -156,6 +163,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             collective={@collective}
             salary_suggestions={@salary_suggestions}
             delegation_suggestions={@delegation_suggestions}
+            refund_suggestions={@refund_suggestions}
+            overpayment_invoices={@overpayment_invoices}
             salary_admin?={@salary_admin?}
             gross_salary_amount={@gross_salary_amount}
             expected_salary_amount={@expected_salary_amount}
@@ -222,9 +231,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     transaction = socket.assigns.transaction
     scope = socket.assigns.ash_scope
 
-    linked =
-      Enum.map(transaction.cost_invoices, &{:cost, &1.id}) ++
-        Enum.map(transaction.sales_invoices, &{:sales, &1.id})
+    linked = Invoicing.invoice_links(transaction)
 
     case Invoicing.disconnect_transaction_from_all_invoices(transaction, scope) do
       {:ok, _transaction} ->
@@ -293,10 +300,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   def handle_event("settle_collective", _params, socket) do
     %{transaction: transaction, ash_scope: scope} = socket.assigns
 
-    # The user agreed to the invoices on the page; some may have been settled since it opened.
-    shown = pending_invoice_ids(socket.assigns.collective)
-    pending = transaction |> collective_payment(scope) |> pending_invoice_ids()
-    invoices = for id <- shown, id in pending, do: {:sales, id}
+    # The user agreed to the split on the page; some invoices may have been settled since it opened.
+    pending =
+      for {:sales, id, _part} <- split_links(collective_payment(transaction, scope)), do: id
+
+    invoices =
+      Enum.filter(split_links(socket.assigns.collective), fn {:sales, id, _part} ->
+        id in pending
+      end)
 
     case Invoicing.connect_transaction_to_invoices(transaction.id, invoices, scope) do
       {:ok, _invoices} ->
@@ -361,6 +372,25 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       {:error, _error} ->
         {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to a business trip."))}
     end
+  end
+
+  def handle_event("connect_refund", %{"transaction_id" => overpaid_id}, socket) do
+    %{transaction: transaction, ash_scope: scope} = socket.assigns
+
+    case Finances.connect_transaction_refund(transaction, overpaid_id, scope: scope) do
+      {:ok, _transaction} ->
+        {:noreply, assign_transaction(socket, reload_transaction(transaction.id, scope))}
+
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not link this transfer to the overpayment."))}
+    end
+  end
+
+  def handle_event("disconnect_refund", _params, socket) do
+    %{transaction: transaction, ash_scope: scope} = socket.assigns
+    Finances.disconnect_transaction_refund!(transaction, scope: scope)
+
+    {:noreply, assign_transaction(socket, reload_transaction(transaction.id, scope))}
   end
 
   def handle_event("disconnect_delegation", _params, socket) do
@@ -478,8 +508,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     %{invoice_suggestions: suggestions, invoice_search?: search?, ash_scope: scope} =
       socket.assigns
 
-    case Enum.find(suggestions, fn {invoice, _score} -> invoice.id == id end) do
-      {invoice, _score} ->
+    offered = Enum.map(suggestions, &elem(&1, 0)) ++ socket.assigns.overpayment_invoices
+
+    case Enum.find(offered, &(&1.id == id)) do
+      %{} = invoice ->
         invoice
 
       nil when search? ->
@@ -511,7 +543,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     proposed =
       MapSet.new(socket.assigns.invoice_suggestions, fn {invoice, _score} -> invoice.id end)
 
-    if Enum.all?(linked, fn {_type, id} -> id in proposed end) do
+    if Enum.all?(linked, &(elem(&1, 1) in proposed)) do
       assign(socket, :unlinked_invoices, nil)
     else
       LiveToast.send_toast(
@@ -604,14 +636,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
       InvoiceMatching.get_potential_invoices_for_transaction(transaction, scope)
     )
     |> assign(:salary_suggestions, salary_suggestions)
+    |> assign(:refund_suggestions, refund_suggestions(transaction, scope))
+    |> assign(:overpayment_invoices, InvoiceMatching.invoices_for_overpayment(transaction, scope))
     |> assign(:collective, collective_payment(transaction, scope))
     |> then(&if(&1.assigns.can_upload?, do: assign_upload_counts(&1), else: &1))
   end
 
-  defp pending_invoice_ids(nil), do: []
-
-  defp pending_invoice_ids(%{lines: lines}),
-    do: for(%{invoice: %{reconciliation_status: :pending, id: id}} <- lines, do: id)
+  defp split_links(nil), do: []
+  defp split_links(proposal), do: CollectivePayment.links(proposal)
 
   # Someone may have matched the transfer to something else than its title names.
   defp collective_payment(%{expected_transactions: []} = transaction, scope) do
@@ -626,6 +658,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   end
 
   defp collective_payment(_transaction, _scope), do: nil
+
+  defp refund_suggestions(transaction, scope) do
+    if Ash.can?({Transaction, :refund_suggestions}, scope),
+      do: Finances.suggest_transaction_refunds!(transaction.id, scope: scope),
+      else: []
+  end
 
   defp delegation_suggestions(%{assigns: %{salary_admin?: true, ash_scope: scope}}, transaction),
     do: Finances.suggest_transaction_delegations!(transaction.id, scope: scope)

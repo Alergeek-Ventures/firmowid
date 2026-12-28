@@ -31,13 +31,15 @@ defmodule Firmowid.Assistant.ToolsTest do
              delete_expected_transaction skip_cost_invoice restore_cost_invoice delete_cost_invoice
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
              revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
-             create_sales_invoice_payment_reminder skip_overdue_costs restore_skipped_costs)a
+             send_sales_invoice_payment_reminder create_sales_invoice_payment_reminder skip_overdue_costs
+             restore_skipped_costs)a
   # MCP has these too, beside the list that gives them their refs.
   @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs
                  update_expected_transaction)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
-                    copy_sales_invoice_to_draft send_sales_invoice_email)a
+                    copy_sales_invoice_to_draft send_sales_invoice_email
+                    send_sales_invoice_payment_reminder)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
                   archive_member restore_member accept_leave_request decline_leave_request
                   request_stripe_invoice create_tax_year update_tax_year)a

@@ -11,7 +11,8 @@ defmodule Firmowid.Finances.Transaction.Calculations do
               expr(
                 cond do
                   exists(cost_invoices, true) or exists(sales_invoices, true) or has_salary? or
-                    has_delegation? or exists(expected_transactions, true) ->
+                    has_delegation? or has_refunded_transaction? or
+                      exists(expected_transactions, true) ->
                     :matched
 
                   skip_invoicing == true ->
@@ -24,7 +25,7 @@ defmodule Firmowid.Finances.Transaction.Calculations do
       public? true
       constraints one_of: [:pending, :matched, :skipped]
 
-      description "Transaction reconciliation state derived from invoice, salary, business trip or expected " <>
+      description "Transaction reconciliation state derived from invoice, salary, business trip, refund or expected " <>
                     "transaction links and the skip flag."
     end
 

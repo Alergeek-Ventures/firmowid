@@ -8,6 +8,7 @@ defmodule Firmowid.Finances.Transaction do
     fragments: [
       Firmowid.Finances.Transaction.Assignments,
       Firmowid.Finances.Transaction.Policies,
+      Firmowid.Finances.Transaction.Refunds,
       Firmowid.Finances.Transaction.Calculations
     ]
 
@@ -49,6 +50,8 @@ defmodule Firmowid.Finances.Transaction do
       reference :salary_member, on_delete: :nilify
       # Only a cancelled trip can be deleted; its transfer then waits for matching again.
       reference :delegation, on_delete: :nilify
+      # A refund whose overpaid transfer is gone waits for matching again.
+      reference :refunded_transaction, on_delete: :nilify, index?: true
     end
 
     custom_statements do

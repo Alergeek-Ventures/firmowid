@@ -47,6 +47,14 @@ defmodule Firmowid.Invoicing.SalesInvoice.Dispatchers.Email do
   def send_document(%SalesInvoice{} = invoice, scope),
     do: enqueue(invoice, document_delivery_type(invoice), [nil], scope, "requested invoice")
 
+  @doc """
+  Queues a payment reminder to its buyer because a user asked for it, also when
+  `should_send_emails` is off.
+  """
+  @spec send_reminder(SalesInvoice.t(), Scope.t()) :: {:ok, :dispatched} | {:error, term()}
+  def send_reminder(%SalesInvoice{} = invoice, scope),
+    do: enqueue(invoice, :reminder, [nil], scope, "requested payment reminder")
+
   # The buyer is nil; a third party is its ID.
   defp recipients(invoice) do
     buyer = if invoice.should_send_emails, do: [nil], else: []

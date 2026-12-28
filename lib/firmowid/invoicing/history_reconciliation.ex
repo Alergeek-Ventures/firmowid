@@ -80,7 +80,12 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
           SalesInvoice
           |> awaiting(limit)
           |> Ash.Query.filter(do: SalesInvoice.revenue_filter()),
-        load: [:reconciliation_status, :effective_buyer_display_name_label, :effective_amount_due],
+        load: [
+          :reconciliation_status,
+          :effective_buyer_display_name_label,
+          :effective_amount_due,
+          :outstanding_amount
+        ],
         scope: scope
       )
 

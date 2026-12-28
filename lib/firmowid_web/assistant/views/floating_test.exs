@@ -2054,6 +2054,50 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     refute has_element?(limited.view, "#{limited.id} button[phx-click='approve']:not([disabled])")
   end
 
+  test "the card of a payment reminder shows the amount left and what was already paid", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    invoice =
+      seed_draft(scope, %{
+        invoice_number: "FV/9/2026",
+        ksef_number: "KSEF-9",
+        ksef_invoice_kind: :vat,
+        payment_method: :transfer,
+        buyer_email: "client@example.com",
+        due_date: Date.add(LocalDate.today(), -1)
+      })
+
+    account = bank_account_fixture!(owner)
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: scope.tenant,
+        bank_account_id: account.id,
+        amount: Money.new!(:PLN, "100.00"),
+        booking_date: LocalDate.today(),
+        value_date: LocalDate.today(),
+        debtor_name: "Acme Sp. z o.o.",
+        remittance_information_unstructured: "Zapłata"
+      })
+
+    Invoicing.connect_sales_invoice_transactions!(invoice, [transfer.id], scope: scope)
+
+    plan =
+      open_plan(conn, owner, "send_sales_invoice_payment_reminder", %{
+        input: %{invoice_id: invoice.id, recipient_email: "client@example.com"}
+      })
+
+    assert has_element?(plan.view, plan.id, "FV/9/2026")
+    assert has_element?(plan.view, "#{plan.id} ins", "client@example.com")
+    assert has_element?(plan.view, "#{plan.id} ins", "23,00\u00A0zł")
+    assert has_element?(plan.view, "#{plan.id} ins", "100,00\u00A0zł")
+    assert has_element?(plan.view, "#{plan.id} [data-warning]")
+    assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+  end
+
   test "invoices e-mailed from one card count towards each other's limits, and the assistant learns why",
        %{
          conn: conn

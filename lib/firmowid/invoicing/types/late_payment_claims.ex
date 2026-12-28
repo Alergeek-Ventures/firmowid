@@ -78,6 +78,7 @@ defmodule Firmowid.Invoicing.Types.LatePaymentClaims do
                   constraints: [
                     one_of: [
                       :nothing_overdue,
+                      :partially_paid,
                       :payment_term_unclear,
                       :private_buyer,
                       :foreign_buyer,

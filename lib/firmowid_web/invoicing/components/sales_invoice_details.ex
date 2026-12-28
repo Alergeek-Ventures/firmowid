@@ -357,10 +357,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <InvoicePage.summary_amount
               accent="teal"
               amount={
-                if(@paid_on_issue?,
-                  do: @invoice.effective_amount,
-                  else: @invoice.effective_amount_due
-                )
+                cond do
+                  @paid_on_issue? -> @invoice.effective_amount
+                  @payment_state == :partly_paid -> @invoice.outstanding_amount
+                  true -> @invoice.effective_amount_due
+                end
               }
             />
           </InvoicePage.summary_item>
@@ -1067,15 +1068,73 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       title={gettext("Matched incoming payment")}
     >
       <:action>
-        <div class="flex gap-2">
-          <.disconnect_button :if={length(@invoice.transactions) > 1} />
-          <.payment_details invoice={@invoice} />
-        </div>
+        <.payment_details invoice={@invoice} />
       </:action>
       <InvoicePage.panel_text>
-        {gettext("This invoice is settled. Below is the payment that paid it.")}
+        {ngettext(
+          "This invoice is settled. Below is the payment that paid it.",
+          "This invoice is settled. Below are the payments that paid it.",
+          length(@invoice.transactions)
+        )}
       </InvoicePage.panel_text>
       <.matched_transfers invoice={@invoice} potential_transactions={@potential_transactions} />
+    </InvoicePage.panel>
+    """
+  end
+
+  defp payment_panel(%{state: :partly_paid} = assigns) do
+    %{invoice: invoice, potential_transactions: candidates} = assigns
+    linked = MapSet.new(invoice.transactions, & &1.id)
+
+    assigns =
+      assign(assigns,
+        paid: Money.sub!(invoice.effective_amount_due, invoice.outstanding_amount),
+        others: Enum.reject(candidates, fn {transaction, _score} -> transaction.id in linked end)
+      )
+
+    ~H"""
+    <InvoicePage.panel
+      id="invoice-payment"
+      align="start"
+      data-state={@state}
+      title={gettext("Payment")}
+    >
+      <:action>
+        <.payment_details invoice={@invoice} amount={@invoice.outstanding_amount} />
+      </:action>
+      <InvoicePage.paid_share
+        id="invoice-paid-share"
+        name={gettext("Amount received")}
+        paid={@paid}
+        total={@invoice.effective_amount_due}
+        note={
+          @invoice.effective_due_date && gettext("due %{date}", date: @invoice.effective_due_date)
+        }
+        remark={gettext("%{amount} left", amount: @invoice.outstanding_amount)}
+        flat
+      />
+      <.matched_transfers invoice={@invoice} potential_transactions={@potential_transactions} />
+      <InvoicePage.panel_text :if={@others != []}>
+        {gettext("These payments may be the rest. Choose the right one and Firmowid will add it.")}
+      </InvoicePage.panel_text>
+      <InvoicePage.proposals
+        :if={@others != []}
+        accent="teal"
+        potential_transactions={@others}
+        name_field={:debtor_name}
+      />
+      <InvoicePage.other_options
+        invoice={@invoice}
+        is_cost_invoice={false}
+        bank_connected?={@bank_connected?}
+        assistant?={@assistant?}
+        question={
+          gettext(
+            "Find the payment of the rest of this invoice, also among transactions the proposals do not show."
+          )
+        }
+        can_write={@can_write}
+      />
     </InvoicePage.panel>
     """
   end
@@ -1132,6 +1191,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   end
 
   attr :invoice, SalesInvoice, required: true
+  attr :amount, :any, default: nil, doc: "what is left to pay, when it is not the whole amount"
 
   defp payment_details(assigns) do
     ~H"""
@@ -1139,7 +1199,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       id="bank-transfer-modal"
       module={FirmowidWeb.Invoicing.Components.BankTransferModal}
       invoice={@invoice}
-      amount={@invoice.effective_amount_due}
+      amount={@amount || @invoice.effective_amount_due}
     />
     """
   end
@@ -1162,6 +1222,13 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   attr :potential_transactions, :list, required: true
 
   defp matched_transfers(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :parts,
+        Map.new(assigns.invoice.transactions_join_assoc, &{&1.transaction_id, &1.amount})
+      )
+
     ~H"""
     <div class="flex flex-col gap-2">
       <InvoicePage.transfer_card
@@ -1169,16 +1236,19 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         id={"matched-transaction-#{transaction.id}"}
         accent="teal"
         transaction={transaction}
+        part={@parts[transaction.id]}
         name={transaction.debtor_name}
         score={InvoicePage.score_of(@potential_transactions, transaction)}
       >
-        <:action :if={match?([_], @invoice.transactions)}>
-          <.disconnect_button />
+        <:action>
+          <.disconnect_button transaction_id={transaction.id} />
         </:action>
       </InvoicePage.transfer_card>
     </div>
     """
   end
+
+  attr :transaction_id, :string, required: true
 
   defp disconnect_button(assigns) do
     ~H"""
@@ -1189,6 +1259,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       size="small"
       class="px-1.75"
       phx-click="disconnect"
+      phx-value-transaction_id={@transaction_id}
       aria-label={gettext("Undo matching")}
       title={gettext("Undo matching")}
     >
@@ -1236,11 +1307,24 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   defp settled_state(invoice, _cancelled?, matching_visible?) do
     cond do
-      SalesInvoice.states_payment?(invoice) -> :paid_on_issue
-      matching_visible? and invoice.skip_invoicing -> :skipped
-      matching_visible? and invoice.transactions != [] -> :matched
-      invoice.is_settled_by_advances -> :settled_by_advances
-      true -> nil
+      SalesInvoice.states_payment?(invoice) ->
+        :paid_on_issue
+
+      matching_visible? and invoice.skip_invoicing ->
+        :skipped
+
+      matching_visible? and invoice.transactions != [] and
+          Money.positive?(invoice.outstanding_amount) ->
+        :partly_paid
+
+      matching_visible? and invoice.transactions != [] ->
+        :matched
+
+      invoice.is_settled_by_advances ->
+        :settled_by_advances
+
+      true ->
+        nil
     end
   end
 
@@ -1272,6 +1356,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp status(:cancelled), do: {"neutral", gettext("Cancelled")}
   defp status(:paid_on_issue), do: {"success", pgettext("invoice status", "Paid")}
   defp status(:matched), do: {"success", pgettext("invoice status", "Paid")}
+  defp status(:partly_paid), do: {"danger", pgettext("invoice status", "Partly paid")}
   defp status(:settled_by_advances), do: {"success", gettext("Paid by advances")}
   defp status(:submitting), do: {"neutral", gettext("Sending to KSeF")}
   defp status(:ksef_failed), do: {"danger", gettext("Sending failed")}
@@ -1420,7 +1505,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       # Advances paid on different days leave an invoice they settle without a date to show.
       has_payment_term?: not paid_on_issue? and state != :settled_by_advances,
       status: status(state, socket.assigns.bank_connected?),
-      open?: state in [:open, :overdue, :awaiting_ksef, :ksef_failed, :submitting]
+      open?: state in [:open, :overdue, :partly_paid, :awaiting_ksef, :ksef_failed, :submitting]
     )
   end
 

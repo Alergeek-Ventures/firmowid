@@ -102,8 +102,14 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
     fully_advanced? = not is_nil(gross) and Decimal.eq?(gross, 0)
 
     if invoice.is_cash_account and not fully_advanced?,
-      do: paid_entries(:output, vat, gross, invoice.currency, invoice.transactions),
+      do: paid_entries(:output, vat, gross, invoice.currency, paid_parts(invoice)),
       else: [%{side: :output, amount: vat, date: invoice.sale_date}]
+  end
+
+  # A transfer that pays several invoices counts here with this one's part only.
+  defp paid_parts(invoice) do
+    parts = Map.new(invoice.transactions_join_assoc, &{&1.transaction_id, &1.amount})
+    Enum.map(invoice.transactions, &%{&1 | amount: parts[&1.id] || &1.amount})
   end
 
   # A settlement invoice's lines are the whole order, but the advances it settles already paid

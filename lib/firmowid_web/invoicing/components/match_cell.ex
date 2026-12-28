@@ -96,7 +96,7 @@ defmodule FirmowidWeb.Invoicing.Components.MatchCell do
     sales =
       Ash.load!(
         entry.sales_invoices,
-        [:effective_amount_due, :effective_buyer_display_name_label, match],
+        [:effective_amount_due, :outstanding_amount, :effective_buyer_display_name_label, match],
         scope: scope
       )
 

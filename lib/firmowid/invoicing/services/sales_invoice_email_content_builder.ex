@@ -16,8 +16,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   @doc """
   Builds localized email content for a sales invoice delivery type.
 
-  The invoice must have `:effective_amount_due`, `:effective_due_date`, `:is_paid_on_issue`,
-  `:is_correction`, `:is_corrected` and `:third_parties` loaded.
+  The invoice must have `:effective_amount_due`, `:outstanding_amount`, `:effective_due_date`, `:is_paid_on_issue`,
+  `:is_correction`, `:is_corrected` and `:third_parties` loaded, and for a `:reminder`
+  also `:outstanding_amount`, the amount left to pay.
   Without `firmowid_branding` the email leaves out the note that the invoice was
   issued in Firmowid. With `e_invoice?` it says what the attached XML file is.
   """
@@ -58,17 +59,17 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
 
     {greeting, request, already_paid, regards} = reminder_phrases(lang, content)
 
-    Enum.join(
-      [
-        greeting,
-        request,
-        rows_text([{labels.amount, content.amount} | transfer_rows(content, labels)]),
-        "#{labels.button}: #{share_url}",
-        already_paid,
-        String.trim("#{regards}\n#{invoice.seller_display_name}")
-      ],
-      "\n\n"
-    )
+    [
+      greeting,
+      request,
+      rows_text([{labels.amount, content.amount} | transfer_rows(content, labels)]),
+      content.paid_note,
+      "#{labels.button}: #{share_url}",
+      already_paid,
+      String.trim("#{regards}\n#{invoice.seller_display_name}")
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n\n")
   end
 
   defp reminder_phrases(:pl, content) do
@@ -102,15 +103,15 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     # amount due, due date or transfer details.
     paid? = invoice.is_paid_on_issue == true
 
-    amount =
-      if paid? or invoice.is_correction == true, do: nil, else: invoice.effective_amount_due
+    amount_due = amount_due(invoice, delivery_type)
 
     %{
       lang: lang,
       subject: subject(delivery_type, lang, number, invoice, ash_opts),
       headline: headline(delivery_type, lang, seller, number),
       lead: lead(delivery_type, lang, seller, number, invoice.buyer_display_name),
-      amount: amount && Money.to_string!(amount, locale: lang),
+      amount: amount_due && Money.to_string!(amount_due, locale: lang),
+      paid_note: paid_note(invoice, amount_due, lang),
       due_date: if(paid?, do: nil, else: format_date(invoice.effective_due_date, lang)),
       transfer: if(paid?, do: nil, else: transfer(invoice, seller, lang)),
       invoice_number: number,
@@ -118,6 +119,34 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       signup_url: url(~p"/zarejestruj"),
       firmowid_branding: firmowid_branding
     }
+  end
+
+  # A reminder asks for what is left to pay; the other e-mails ask for the whole amount.
+  defp amount_due(%{is_paid_on_issue: true}, _delivery_type), do: nil
+  defp amount_due(%{is_correction: true}, _delivery_type), do: nil
+  defp amount_due(invoice, :reminder), do: invoice.outstanding_amount
+  defp amount_due(invoice, _delivery_type), do: invoice.effective_amount_due
+
+  # Says what already came, when a reminder asks only for the rest.
+  defp paid_note(_invoice, nil, _lang), do: nil
+
+  defp paid_note(invoice, amount_due, lang) do
+    if !Money.equal?(amount_due, invoice.effective_amount_due) do
+      [received, total, left] =
+        Enum.map(
+          [
+            Money.sub!(invoice.effective_amount_due, amount_due),
+            invoice.effective_amount_due,
+            amount_due
+          ],
+          &Money.to_string!(&1, locale: lang)
+        )
+
+      case lang do
+        :pl -> "Otrzymaliśmy #{received} z #{total}. Do zapłaty zostało #{left}."
+        :en -> "We have received #{received} of #{total}. #{left} is left to pay."
+      end
+    end
   end
 
   defp subject(:basic, :pl, number, _invoice, _opts), do: "Faktura #{number}"
@@ -282,6 +311,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     <.letter title={@content.headline} preheader={preheader(@content)} lang={@lang}>
       <.paragraph margin_bottom={16}>{@content.lead}</.paragraph>
       <.detail_row :for={{label, value} <- @payment} label={label} value={value} />
+      <.paragraph :if={@content.paid_note} margin_bottom={16}>{@content.paid_note}</.paragraph>
       <%= if @transfer != [] do %>
         <.heading margin="32px 0 8px">{@labels.transfer}</.heading>
         <.detail_row :for={{label, value} <- @transfer} label={label} value={value} />
@@ -313,6 +343,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
     [
       "#{content.headline}\n#{content.lead}",
       rows_text(payment_rows(content, labels)),
+      content.paid_note,
       transfer_text(transfer_rows(content, labels), labels),
       content.share_url && "#{labels.button}: #{content.share_url}"
     ]

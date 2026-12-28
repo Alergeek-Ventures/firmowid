@@ -1376,6 +1376,27 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  defp render_cell(%{column: "status", status: "partly_paid"} = assigns) do
+    ~H"""
+    <div
+      id={"status-#{@invoicing_entry.id}"}
+      phx-hook="Tippy"
+      data-tippy-delay="1000"
+      data-tippy-content={
+        gettext("%{left} of %{total} is left to pay.",
+          left: @invoicing_entry.outstanding_amount,
+          total: @invoicing_entry.effective_amount_due
+        )
+      }
+      class="flex w-32 flex-row gap-2 overflow-hidden"
+    >
+      <div class="flex h-6 w-full items-center justify-center rounded-md bg-brick-200 px-2 text-caps-sm font-medium whitespace-nowrap text-brick-700 uppercase">
+        {pgettext("invoice status", "Partly paid")}
+      </div>
+    </div>
+    """
+  end
+
   # A member who does not see matching sees no status of an issued invoice.
   defp render_cell(%{column: "status", status: nil} = assigns), do: ~H""
 
@@ -1678,6 +1699,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp status_for_entry(%SalesInvoice{reconciliation_status: :matched} = invoice),
     do: sales_invoice_status(invoice, "matched")
+
+  defp status_for_entry(%SalesInvoice{transactions: [_ | _]} = invoice), do: sales_invoice_status(invoice, "partly_paid")
 
   defp status_for_entry(%SalesInvoice{} = invoice), do: sales_invoice_status(invoice, "unmatched")
 

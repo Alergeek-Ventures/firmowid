@@ -855,6 +855,22 @@ defmodule Firmowid.Invoicing do
                     "can be sent again if it can, so tell the user that and offer the PDF or the client link instead."
     end
 
+    tool :send_sales_invoice_payment_reminder, SalesInvoice, :send_payment_reminder do
+      annotations title: "E-mail payment reminder",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: false,
+                  open_world_hint: true
+
+      description "E-mail a payment reminder for an overdue sales invoice to its buyer, for the amount left to " <>
+                    "pay, only when the user asks to send it. It refuses an invoice that is not waiting for an " <>
+                    "overdue payment, another address than the buyer's, and a second reminder to the same " <>
+                    "address on the same day. The result means the e-mail is queued: whether it was delivered " <>
+                    "to the mail provider is on the invoice page. Call it once per invoice. Limits keep it " <>
+                    "from being used for spam; the refusal says which one applies, why, and when the invoice " <>
+                    "can be sent again if it can, so tell the user that and offer the PDF or the client link instead."
+    end
+
     tool :delete_cost_invoice, CostInvoice, :destroy do
       annotations title: "Delete cost invoice",
                   read_only_hint: false,
@@ -1968,6 +1984,11 @@ defmodule Firmowid.Invoicing do
         args: [:invoice_id]
 
       define :send_sales_invoice_email, action: :send_email, args: [:invoice_id, :recipient_email]
+
+      define :send_sales_invoice_payment_reminder,
+        action: :send_payment_reminder,
+        args: [:invoice_id, :recipient_email]
+
       define :settle_sales_invoice_history, action: :settle_history, args: [:skip]
 
       define :start_sales_invoice_ksef_submission, action: :start_ksef_submission
@@ -2110,15 +2131,33 @@ defmodule Firmowid.Invoicing do
     )
   end
 
+  @typedoc "A sales invoice may state the part of the transaction that pays it, or `:all` when it is settled whole."
+  @type invoice_link ::
+          {:cost | :sales, Ash.UUID.t()} | {:sales, Ash.UUID.t(), Money.t() | :all | nil}
+
   @doc """
-  Connects the transaction to the given invoices, `{:cost | :sales, id}` each, all or none: when one of
+  The links of a transaction, as `connect_transaction_to_invoices/4` takes them to restore them. It
+  needs `:cost_invoices` and `:sales_invoices_join_assoc` loaded.
+  """
+  @spec invoice_links(Transaction.t()) :: [invoice_link()]
+  def invoice_links(%Transaction{cost_invoices: cost, sales_invoices_join_assoc: sales}) do
+    Enum.map(cost, &{:cost, &1.id}) ++
+      Enum.map(sales, fn
+        %{amount: nil} = link -> {:sales, link.sales_invoice_id, :all}
+        # A second payment of a paid invoice gets its zero again on its own.
+        link -> {:sales, link.sales_invoice_id, if(Money.positive?(link.amount), do: link.amount)}
+      end)
+  end
+
+  @doc """
+  Connects the transaction to the given invoices, all or none: when one of
   them cannot be connected (the transaction was matched to something else meanwhile, or the actor
   may not), none stays connected. The event log records them as manual unless `match` says otherwise,
   for example `%{source: :collective_identifier}`.
   """
   @spec connect_transaction_to_invoices(
           Ash.UUID.t(),
-          [{:cost | :sales, Ash.UUID.t()}],
+          [invoice_link()],
           Scope.t(),
           map() | nil
         ) ::
@@ -2140,9 +2179,16 @@ defmodule Firmowid.Invoicing do
     end
   end
 
-  defp connect_invoice({:sales, id}, transaction_id, opts) do
+  defp connect_invoice({:sales, id}, transaction_id, opts), do: connect_invoice({:sales, id, nil}, transaction_id, opts)
+
+  defp connect_invoice({:sales, id, :all}, transaction_id, opts) do
+    context = Map.put(opts[:context] || %{}, :settles_whole?, true)
+    connect_invoice({:sales, id, nil}, transaction_id, Keyword.put(opts, :context, context))
+  end
+
+  defp connect_invoice({:sales, id, amount}, transaction_id, opts) do
     with {:ok, invoice} <- get_sales_invoice(id, scope: opts[:scope]) do
-      connect_sales_invoice_transactions(invoice, [transaction_id], opts)
+      connect_sales_invoice_transactions(invoice, [transaction_id], %{amount: amount}, opts)
     end
   end
 

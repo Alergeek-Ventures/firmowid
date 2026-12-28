@@ -94,18 +94,23 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
       # The term ends on a day off, so today is still in time.
       on_time = invoice!(scope, %{due_date: ~D[2026-12-25]})
 
-      transaction =
-        Ash.Seed.seed!(Transaction, %{
-          bank_account_id: account.id,
-          organization_id: scope.tenant,
-          amount: Money.new(:PLN, 100),
-          booking_date: ~D[2026-12-01],
-          value_date: ~D[2026-12-01]
-        })
+      in_part = invoice!(scope, %{})
 
-      Invoicing.connect_sales_invoice_transactions!(paid, [transaction.id], scope: scope)
+      for {invoice, amount} <- [{paid, 6150}, {in_part, 100}] do
+        transaction =
+          Ash.Seed.seed!(Transaction, %{
+            bank_account_id: account.id,
+            organization_id: scope.tenant,
+            amount: Money.new(:PLN, amount),
+            booking_date: ~D[2026-12-01],
+            value_date: ~D[2026-12-01]
+          })
 
-      result = calculate!(scope, [late, paid, private, foreign, in_euro, ancient, on_time])
+        Invoicing.connect_sales_invoice_transactions!(invoice, [transaction.id], scope: scope)
+      end
+
+      result =
+        calculate!(scope, [late, paid, in_part, private, foreign, in_euro, ancient, on_time])
 
       assert %{
                calculated_on: ~D[2026-12-26],
@@ -122,6 +127,7 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
 
       assert Map.new(result.not_calculated, &{&1.invoice_id, &1.reason}) == %{
                paid.id => :nothing_overdue,
+               in_part.id => :partially_paid,
                on_time.id => :nothing_overdue,
                private.id => :private_buyer,
                foreign.id => :foreign_buyer,
