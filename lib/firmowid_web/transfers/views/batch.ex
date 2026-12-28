@@ -321,23 +321,26 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         >
           <.empty_state
             :if={@entries == []}
+            size="small"
             title={
               if @live_action == :payouts,
                 do: gettext("No payouts for this month"),
                 else: gettext("No cost invoices to pay")
             }
+            class="gap-4! py-16!"
           >
             <:icon>
-              <.figma_icon name={if @live_action == :payouts, do: "zespol", else: "faktury"} />
+              <.figma_icon
+                name={if @live_action == :payouts, do: "zespol", else: "faktury"}
+                class="text-grey-400"
+              />
             </:icon>
-            {if @live_action == :payouts,
-              do: gettext("People with a salary set will appear here."),
-              else: gettext("Unpaid invoices with payment by bank transfer will appear here.")}
-            <:action>
+            <p class="text-sm role-secondary">
+              {if @live_action == :payouts,
+                do: gettext("People with a salary set will appear here."),
+                else: gettext("Unpaid invoices with payment by bank transfer will appear here.")}
               <.link
-                kind="button"
-                variant="tertiary"
-                size="small"
+                kind="unstyled"
                 navigate={
                   if @live_action == :payouts,
                     do: back_path(@live_action, @month),
@@ -348,12 +351,13 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
                         subfilter: :zakupowe
                       })
                 }
+                class="mt-2 block text-xs font-medium text-grey-600 underline hover:text-grey-700"
               >
                 {if @live_action == :payouts,
                   do: gettext("Go to the team"),
                   else: gettext("See cost invoices")}
               </.link>
-            </:action>
+            </p>
           </.empty_state>
 
           <%= if @payable != [] do %>
