@@ -2029,6 +2029,7 @@ defmodule Firmowid.Invoicing do
         action: :start,
         args: [:expected_invoice, :sales_invoice_id]
 
+      define :repeat_invoice, action: :repeat_invoice, args: [:sales_invoice_id]
       define :update_recurring_invoice, action: :update, args: [:expected_invoice]
       define :pause_recurring_invoice, action: :pause
       define :resume_recurring_invoice, action: :resume

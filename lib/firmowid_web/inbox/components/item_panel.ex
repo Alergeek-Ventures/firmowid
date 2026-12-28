@@ -68,6 +68,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
               id={"item-#{@item.id}-account-warning"}
               {@item.account_warning}
             />
+            <.invoice_series :if={@item[:series]} series={@item.series} />
             <dl :if={@facts != []} class="flex flex-col gap-2">
               <.fact
                 :for={{fact, index} <- Enum.with_index(@facts)}
@@ -233,6 +234,38 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
           <span data-copy-done class="hidden"><.figma_icon name="check" class="size-4" /></span>
         </.button>
       </dd>
+    </div>
+    """
+  end
+
+  attr :series, :map, required: true
+
+  # The invoices the rhythm was read from, beside the forecasts it gives.
+  defp invoice_series(assigns) do
+    ~H"""
+    <div class="grid gap-x-12 gap-y-4 text-sm @min-[42.5rem]:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <h4 class="font-medium text-grey-900">{pgettext("invoices", "Issued")}</h4>
+        <ul class="flex flex-col gap-2">
+          <li
+            :for={invoice <- @series.issued}
+            class="grid grid-cols-[7rem_minmax(0,1fr)_auto] gap-x-3 text-grey-900"
+          >
+            <span>{invoice.date}</span>
+            <span class="truncate role-secondary">{invoice.number}</span>
+            <span class="tabular-nums">{invoice.amount}</span>
+          </li>
+        </ul>
+      </div>
+      <div class="flex flex-col gap-2">
+        <h4 class="font-medium text-grey-900">{gettext("Forecasts to add")}</h4>
+        <ul class="flex flex-col gap-2">
+          <li :for={forecast <- @series.planned} class="flex justify-between gap-3 text-grey-900">
+            <span>{forecast.date}</span>
+            <span class="tabular-nums">{forecast.amount}</span>
+          </li>
+        </ul>
+      </div>
     </div>
     """
   end

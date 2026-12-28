@@ -1852,6 +1852,12 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/regular_invoices.ex
+#, elixir-autogen, elixir-format
+msgctxt "recurring invoice"
+msgid "Add"
+msgstr ""
+
 #: lib/firmowid/core/chatgpt_plugin_email.ex
 #, elixir-autogen, elixir-format
 msgid "Add Firmowid to ChatGPT"
@@ -1951,6 +1957,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/expected_invoices/components/planned_invoice_form.ex
 #, elixir-autogen, elixir-format
 msgid "Add an item"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/regular_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Add and change"
 msgstr ""
 
 #: lib/firmowid_web/organization/views/index.ex
@@ -8403,6 +8414,11 @@ msgstr ""
 msgid "Each User sees their connected AI Apps in the settings (Integrations, AI assistants) and may disconnect any of them. Disconnection takes effect immediately and applies to one Organization. AI Apps are also disconnected by a password change or reset, leaving the Organization and deleting the Account. Disconnection works for the future: it does not delete data already passed to the AI App provider and does not reverse actions already performed."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/regular_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Each forecast waits in the inbox on its day, and nothing goes to KSeF until you issue it. You can change or end the cycle at any time."
+msgstr ""
+
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Each month's result, per project too."
@@ -10096,6 +10112,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_repeat.ex
 #, elixir-autogen, elixir-format
 msgid "Forecasts appear on the invoice list three months ahead, and you can change each one."
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "Forecasts to add"
 msgstr ""
 
 #: lib/firmowid_web/delegations/components/settlement/foreign_currency.ex
@@ -12141,6 +12162,7 @@ msgstr ""
 msgid "Issued"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/invoicing/recurring_invoices/views/settings.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoices"
@@ -13290,6 +13312,11 @@ msgstr ""
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "Look into it once more by %{date}. The Inbox waits 7 days after a transfer for an invoice from KSeF, so the last missing ones may still show up."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/regular_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Looks like a regular invoice"
 msgstr ""
 
 #: lib/firmowid_web/settings/utilities/tax_settings.ex
@@ -14846,6 +14873,11 @@ msgctxt "NIP status"
 msgid "Not a VAT payer"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/regular_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "Not a regular invoice"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Not applied"
@@ -15415,6 +15447,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Only an issued invoice can have a client link."
+msgstr ""
+
+#: lib/firmowid/invoicing/recurring_invoice/changes/repeat_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "Only an issued invoice can repeat."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
@@ -21724,6 +21761,16 @@ msgstr ""
 msgid "The cycle is running"
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "The cycle was added."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/decisions.ex
+#, elixir-autogen, elixir-format
+msgid "The cycle was added. Its forecasts are on the invoice list."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/recurring_invoices/views/settings.ex
 #, elixir-autogen, elixir-format
 msgid "The cycle was changed."
@@ -23484,6 +23531,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_repeat.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice"
+msgstr ""
+
+#: lib/firmowid/invoicing/recurring_invoice/changes/repeat_invoice.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice already repeats."
 msgstr ""
 
 #: lib/firmowid/invoicing/expected_invoice.ex

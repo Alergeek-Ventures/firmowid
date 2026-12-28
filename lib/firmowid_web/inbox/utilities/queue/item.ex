@@ -47,6 +47,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           transfer_title: String.t() | nil,
           booked_on: Date.t()
         }
+  @typedoc "A regular invoice: those already issued and the forecasts a cycle would add."
+  @type series :: %{
+          issued: [%{date: String.t(), number: String.t(), amount: String.t()}],
+          planned: [%{date: String.t(), amount: String.t()}]
+        }
   @type t :: %{
           optional(:decisions) => [decision()],
           optional(:date_range) => String.t(),
@@ -61,6 +66,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:facts) => [fact()],
           optional(:invoice) => invoice(),
           optional(:match) => match(),
+          optional(:series) => series(),
           optional(:note) => String.t() | nil,
           optional(:account_warning) => %{change: SellerAccount.change(), read_from_document?: boolean()} | nil,
           optional(:invoice_for) => transaction_id :: String.t(),

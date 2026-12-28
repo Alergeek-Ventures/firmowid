@@ -26,6 +26,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias FirmowidWeb.Inbox.Utilities.Queue.Connections
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
   alias FirmowidWeb.Inbox.Utilities.Queue.LateSuppliers
+  alias FirmowidWeb.Inbox.Utilities.Queue.RegularInvoices
   alias FirmowidWeb.Inbox.Utilities.Queue.Settings
   alias FirmowidWeb.Inbox.Utilities.Queue.Team
   alias FirmowidWeb.Inbox.Utilities.Queue.UnreadFiles
@@ -45,11 +46,16 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
       Settings.items(scope, organization, today) ++
       Team.company_items(scope, today) ++
       Books.items(scope, today) ++
-      LateSuppliers.items(scope, today)
+      LateSuppliers.items(scope, today) ++
+      RegularInvoices.items(scope, organization, today)
   end
 
-  def items(:company, %{actor: %{member: %{role: :accountant}}} = scope, _organization, today),
-    do: UnreadFiles.items(scope) ++ Books.items(scope, today) ++ LateSuppliers.items(scope, today)
+  def items(:company, %{actor: %{member: %{role: :accountant}}} = scope, organization, today) do
+    UnreadFiles.items(scope) ++
+      Books.items(scope, today) ++
+      LateSuppliers.items(scope, today) ++
+      RegularInvoices.items(scope, organization, today)
+  end
 
   def items(:company, _scope, _organization, _today), do: []
   def items(:me, scope, _organization, today), do: Team.personal_items(scope, today)

@@ -620,6 +620,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             LiveToast.send_toast(:success, message)
             refresh_queue(socket)
 
+          {:go, path, message} ->
+            {:noreply, socket |> put_flash(:success, message) |> push_navigate(to: path)}
+
           {:settled, message} ->
             LiveToast.send_toast(:info, message)
             refresh_queue(socket)

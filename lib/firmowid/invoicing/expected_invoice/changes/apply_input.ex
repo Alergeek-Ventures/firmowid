@@ -5,6 +5,8 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
 
   On an update a null field keeps what is saved: a strict tool schema makes the model send every field.
   A form empties one by naming it in the `cleared` argument.
+
+  With `past?: true` the date may have passed, as when a cycle begins with an earlier invoice.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -40,7 +42,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
   ]
 
   @impl true
-  def change(changeset, _opts, context) do
+  def change(changeset, opts, context) do
     case Ash.Changeset.get_argument(changeset, :expected_invoice) do
       # Missing only when Ash checks who may run the action, on a record without data.
       nil ->
@@ -48,7 +50,7 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
 
       input ->
         changeset
-        |> apply_input(given(input), context)
+        |> apply_input(given(input), context, opts[:past?])
         |> again_on_locked_row(given(input), context)
     end
   end
@@ -62,12 +64,12 @@ defmodule Firmowid.Invoicing.ExpectedInvoice.Changes.ApplyInput do
 
   defp again_on_locked_row(changeset, _given, _context), do: changeset
 
-  defp apply_input(changeset, given, context) do
+  defp apply_input(changeset, given, context, past? \\ false) do
     saved = saved(changeset)
     cleared = Map.new(Ash.Changeset.get_argument(changeset, :cleared) || [], &{&1, nil})
     data = saved |> without_replaced_buyer(given) |> Map.merge(cleared) |> Map.merge(given)
 
-    with :ok <- check_date(given[:issue_date], changeset),
+    with :ok <- if(past?, do: :ok, else: check_date(given[:issue_date], changeset)),
          :ok <- check_term(data[:payment_days]),
          :ok <- check_country(saved, given),
          {:ok, preview} <-
