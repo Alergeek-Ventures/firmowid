@@ -293,11 +293,11 @@ dates, identifiers) are `grey-900`, in every column of a list, not only the firs
 running text are `grey-700`. Labels, column headers and meta are `grey-600`, and so is a value dimmed
 on purpose, such as a zero in Zespół. Ledger and status colours still win, and invoice screens are
 outside this rule. Modal titles and descriptions (see Modals) and the text of an info toast are black
-today; that is not decided. The counterparty column in Projekty, the identifier in Kontrahenci, category names
+today; that is not decided. Among others, the counterparty column in Projekty, the identifier in Kontrahenci, category names
 in Analiza and the pure black in Transakcje, Analiza amounts and Czasośledź differ today and change
 when those screens are next worked on.
 
-**The Slate for Meta Rule.** Meta and secondary text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). A translucent grey (such as `grey-700/50`) is no better for text that has to be read. The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
+**The Slate for Meta Rule.** Meta text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). A translucent grey (such as `grey-700/50`) is no better for text that has to be read. The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
 
 **The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
 
@@ -379,7 +379,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Lead: the intro paragraph directly under a page title or greeting, and the full sentences of the Analiza first review | `role-lead` | 16/24 400, in the paragraph's own colour |
 | Conversation: a question and the reply to it | `role-conversation` | 16/24 400; tables, tiles and meta lines inside a reply keep their own roles |
 | Body | `role-body` | 14/20 400; no colour of its own, so give the text its grey by the Three Greys Rule |
-| Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
+| Secondary (meta, not descriptions) | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
 | Label | `role-label` | 14/20 500 grey-600; 400 where 500 would wrap more |
 | Column header of a list or table | `role-table-header` | 14/20 400 grey-600, sentence case |
 | Small section label (see Caps) | `role-caps` | 11/16 500 caps grey-600 |
@@ -485,7 +485,7 @@ shadows, and write the token, not its value.
   desktop, the disconnect confirmations) have a 1px `grey-200` border; dark floating elements take
   the floating shadow and no border.
 - **Bottom panel** (`shadow-sheet`, `0 -4px 24px` black at 12%): panels drawn up from the bottom
-  of a phone screen (when a phone uses one: see Modals).
+  of a phone screen (when a phone uses one: see Modals). Today only the company card's sheet has it.
 - **Paper** (`shadow-paper`): the company card of onboarding only
   (`FirmowidWeb.Organization.Components.CompanyCard`), which reads as a sheet of paper.
 
@@ -857,14 +857,15 @@ rule: a disabled button keeps its rank, only paler.
 | `plain` | none | none | none |
 
 Disabled, beyond the table:
-- A grey icon-only button and the month picker look like the grey `tertiary`.
+- A grey icon-only button and the month picker's button look like the grey `tertiary`.
 - A menu option has grey-500 text and icon and no fill.
 - A text field and a select have a `grey-100` fill, keep their `grey-200` border and show the value in
   `grey-600`, so it can still be read.
 - A checkbox (50% opacity) and the switch (see Inputs) stay as they are; no other control named here
   uses transparency.
 
-The components and existing screens don't look like this yet and change when they are redesigned.
+Apart from `primary`, `destructive` and `success`, the components and existing screens don't look like
+this yet and change when they are redesigned.
 Invoice screens are outside this. Read-only fields have no style of their own; that is open. Skrzynka
 rows fill `grey-50` on hover; a shared hover for other clickable rows and tiles is open.
 
