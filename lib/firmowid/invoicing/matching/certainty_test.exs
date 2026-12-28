@@ -52,5 +52,24 @@ defmodule Firmowid.Invoicing.Matching.CertaintyTest do
     }
 
     refute Certainty.certain?(invoice, payment, 1.0)
+
+    # An amount, of the transfer or of the invoice, is not a number of one.
+    refute Certainty.certain?(
+             invoice,
+             %{payment | remittance_information_unstructured: "Faktura 990 PLN"},
+             1.0
+           )
+
+    assert Certainty.certain?(
+             invoice,
+             %{payment | remittance_information_unstructured: "Faktura 1230 PLN"},
+             1.0
+           )
+
+    assert Certainty.certain?(
+             %{invoice | effective_amount: Money.new!("EUR", "-300.00")},
+             %{payment | remittance_information_unstructured: "Faktura 300 EUR"},
+             1.0
+           )
   end
 end
