@@ -767,7 +767,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         before && {before.id, before.payment} == {later.id, later.payment} ->
           unchanged(
             references,
-            gettext("The transfer is already assigned to this business trip. Reject the plan.")
+            gettext("The transfer is already assigned to this business trip. Reject this proposal.")
           )
 
         reason = ConnectDelegation.conflict(id, later.id, payment, scope) ->
@@ -792,7 +792,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         else:
           unchanged(
             references,
-            gettext("The transfer is not assigned to any business trip. Reject the plan.")
+            gettext("The transfer is not assigned to any business trip. Reject this proposal.")
           )
     end
   end
@@ -1756,7 +1756,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.
-  defp unchanged(references, reason \\ gettext("This changes nothing. Reject the plan.")),
+  defp unchanged(references, reason \\ gettext("This changes nothing. Reject this proposal.")),
     do: {:refused, references, reason}
 
   defp left_out_accounts(entries) do
@@ -2319,9 +2319,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp already_refused,
-    do: gettext("This pair is already marked as not matching, so nothing would change. Reject the plan.")
+    do: gettext("This pair is already marked as not matching, so nothing would change. Reject this proposal.")
 
-  defp not_refused, do: gettext("This pair is not marked as not matching, so nothing would change. Reject the plan.")
+  defp not_refused, do: gettext("This pair is not marked as not matching, so nothing would change. Reject this proposal.")
 
   # An undone link keeps the pair apart whatever the tool removes.
   defp kept_refusal(refusals, invoice, transaction) do

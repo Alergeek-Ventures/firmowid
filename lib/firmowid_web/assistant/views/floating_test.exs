@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Assistant.Conversation.Worker.Respond
   alias Firmowid.Assistant.InvoiceCard
   alias Firmowid.Assistant.Message
+  alias Firmowid.Assistant.Note
   alias Firmowid.Assistant.Prompt
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Assistant.Transcript
@@ -649,7 +650,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       assert has_element?(assistant, plan)
       assert has_element?(assistant, "#{plan} button[phx-click='deny']:not([disabled])")
       refute has_element?(assistant, "#{plan} button[phx-click='approve']")
-      assert has_element?(assistant, "#{plan} p", "Odrzuć ten plan")
+      assert has_element?(assistant, "#{plan} p", "Odrzuć tę propozycję")
       assert has_element?(assistant, "#{plan} h4", "Nieznana operacja")
 
       assert {:ok, denied} =
@@ -1160,7 +1161,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       plan = revise.(input)
       assert has_element?(plan.view, "#{plan.id} #{approve}:not([disabled])")
       assert has_element?(plan.view, "#{plan.id} button[phx-click='deny'][data-variant='ghost']")
-      assert has_element?(plan.view, "#assistant-form p", "Zatwierdź lub odrzuć zmiany")
+      assert has_element?(plan.view, "#assistant-form p", "Potwierdź lub odrzuć,")
       assert has_element?(plan.view, "#{plan.id} del", "GTU_12")
       assert has_element?(plan.view, "#{plan.id} p", "Zapiszemy tylko zmiany")
     end
@@ -1479,7 +1480,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
     assert_changes_nothing(
       disconnect,
-      "The transfer is not assigned to any business trip. Reject the plan."
+      "The transfer is not assigned to any business trip. Reject this proposal."
     )
 
     Ash.Seed.update!(transfer, %{delegation_id: trip.id, delegation_payment: :advance})
@@ -1487,7 +1488,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
     assert_changes_nothing(
       connect,
-      "The transfer is already assigned to this business trip. Reject the plan."
+      "The transfer is already assigned to this business trip. Reject this proposal."
     )
   end
 
@@ -1544,7 +1545,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     for {invoice, number} <- [{cost, "FV/7/2026"}, {sale, "12/2026"}] do
       assert_changes_nothing(
         open.("restore_payment_match", invoice),
-        "This pair is not marked as not matching, so nothing would change. Reject the plan."
+        "This pair is not marked as not matching, so nothing would change. Reject this proposal."
       )
 
       approvable.(open.("refuse_payment_match", invoice), number)
@@ -1553,7 +1554,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
       assert_changes_nothing(
         open.("refuse_payment_match", invoice),
-        "This pair is already marked as not matching, so nothing would change. Reject the plan."
+        "This pair is already marked as not matching, so nothing would change. Reject this proposal."
       )
 
       approvable.(open.("restore_payment_match", invoice), number)
@@ -1616,6 +1617,51 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       })
 
     assert has_element?(note.view, note.id, "zmiany wymienione powyżej")
+  end
+
+  test "a card that forgets notes, alone or among other changes, names the button for it", %{
+    conn: conn
+  } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+
+    conversation =
+      seed_conversation(scope, owner, :idle, [{:user, [%{"type" => "text", "text" => "Notuj."}]}])
+
+    note =
+      Ash.Seed.seed!(Note, %{
+        user_id: owner.id,
+        organization_id: scope.tenant,
+        conversation_id: conversation.id,
+        text: "Faktury wysyłamy w piątki.",
+        kind: :arrangement,
+        level: 0,
+        first_at: DateTime.utc_now(),
+        last_at: DateTime.utc_now()
+      })
+
+    forget = {"forget_notes", %{note_ids: [note.id]}}
+    alone = open_plan(conn, owner, [forget])
+
+    assert has_element?(
+             alone.view,
+             "#{alone.id} [data-plan-approve][data-variant='destructive']",
+             "Zapomnij"
+           )
+
+    expected = %{
+      date: "2026-11-20",
+      amount: %{amount: "-1", currency: "PLN"},
+      description: "Czynsz"
+    }
+
+    mixed = open_plan(conn, owner, [forget, {"create_expected_transaction", %{input: expected}}])
+
+    assert has_element?(
+             mixed.view,
+             "#{mixed.id} [data-plan-approve][data-variant='destructive']",
+             "Zatwierdź"
+           )
   end
 
   test "a cost invoice card shows the skip, and a delete card for one from KSeF why it is refused",
@@ -2390,6 +2436,12 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
     assert has_element?(forgotten.view, "#{forgotten.id} del", "Oprogramowanie i IT")
     assert has_element?(forgotten.view, "#{forgotten.id} ins", "Bez kategorii")
+
+    assert has_element?(
+             forgotten.view,
+             "#{forgotten.id} [data-plan-approve][data-variant='special']",
+             "Cofnij"
+           )
 
     # A paid invoice under another name joins it by the tax number, so the decision lacks that name.
     for name <- ["Acme Software", "Nowa Nazwa"] do

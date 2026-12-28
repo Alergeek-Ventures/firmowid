@@ -135,7 +135,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   @doc "Names conversation status consistently in history and live announcements."
   @spec status_label(atom()) :: String.t()
   def status_label(:running), do: gettext("Assistant is working on your request.")
-  def status_label(:awaiting_approval), do: gettext("A plan is ready for your decision.")
+
+  def status_label(:awaiting_approval), do: gettext("The changes are ready. Waiting for your decision.")
+
   def status_label(:failed), do: gettext("The response was interrupted.")
   def status_label(:idle), do: gettext("Assistant is ready.")
 
@@ -145,7 +147,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
 
   def failure_message(_code),
     do:
-      gettext("Some changes may already have been saved. Ask me to check the current state before proposing a new plan.")
+      gettext("Some changes may already have been saved. Ask me to check the current state before proposing new changes.")
 
   @doc "Projects the canonical transcript, excluding provider reasoning."
   @spec turns(map()) :: [map()]
@@ -619,10 +621,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   end
 
   # Writes that delete or forget something, so their plan is confirmed with the destructive button.
-  # Archiving, unlinking and the like can be undone and are not listed.
+  # Archiving, unlinking, withdrawing a confirmed category and the like can be undone and are not listed.
   @deletes ~w(delete_cost_invoice delete_sales_invoice_draft delete_expected_transaction
               delete_expected_invoice delete_organization_invite delete_counterparty_third_party)
-  @forgets ~w(forget_notes forget_counterparty_categories)
+  @forgets ~w(forget_notes)
+  @withdraws ~w(forget_counterparty_categories)
   @removals @deletes ++ @forgets
 
   @doc "Builds the decision preview from tool arguments and records read with the user's scope."
@@ -681,6 +684,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     cond do
       only?(names, @deletes) -> :delete
       only?(names, @forgets) -> :forget
+      only?(names, @withdraws) -> :withdraw
       true -> :confirm
     end
   end
@@ -717,7 +721,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp refusal_title({:refused, _references, {title, _text}}), do: title
   defp refusal_title(_call), do: nil
 
-  defp refusal(:unchanged), do: gettext("This changes nothing. Reject the plan.")
+  defp refusal(:unchanged), do: gettext("This changes nothing. Reject this proposal.")
   defp refusal({:refused, _references, {_title, text}}), do: text
   defp refusal({:refused, _references, reason}), do: reason
   defp refusal(_approvable), do: nil

@@ -292,7 +292,7 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
             {{:ok, nil}, unlink(records, kind, id, transfers)}
 
           ^transfers ->
-            {{:error, gettext_noop("This changes nothing. Reject the plan.")}, records}
+            {{:error, gettext_noop("This changes nothing. Reject this proposal.")}, records}
 
           _some ->
             {{:error, unforeseeable()}, records}
@@ -417,7 +417,9 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   end
 
   defp unforeseeable do
-    gettext_noop("This step may not work after the ones before it. Reject the plan and ask for one change at a time.")
+    gettext_noop(
+      "This step may not work after the ones before it. Reject this proposal and ask for one change at a time."
+    )
   end
 
   defp unmatched(transfer) do
