@@ -44,10 +44,10 @@ sources:
 - **Pro forma** to prośba o zapłatę, nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Wystawionej nie da się zmienić.
 - **Prognoza** to faktura, którą firma dopiero wystawi w planowanym dniu. Nie ma numeru, nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Pominięta znika z listy, ale znajdzie ją wyszukiwarka.
 - **Cykl** (faktura cykliczna) to faktura powtarzana co miesiąc, kwartał albo rok. Jej kolejne wystąpienia to zwykłe prognozy, widoczne około trzech miesięcy naprzód: na liście mają status „Cykliczna”, a zmienione ręcznie „Zmieniona”. Pojedyncza prognoza ma status „Prognoza”. W dniu wystawienia status zastępuje przycisk „Wystaw”.
-- **Zapłacono** znaczy, że faktura ma połączoną transakcję bankową albo była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
+- **Zapłacono** znaczy, że połączone transakcje bankowe pokrywają całą kwotę do zapłaty albo faktura była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
 - **Opłacona zaliczkami** znaczy, że faktura jest rozliczona zaliczkami i nie czeka na wpłatę.
 - **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką. Gdy konto bankowe nie jest podłączone, przycisk nazywa się „Oznacz jako opłaconą”, a faktura pokazuje status „Opłacona poza bankiem”.
-- Statusu „częściowo opłacona” nie ma.
+- **Częściowo** znaczy, że połączone wpłaty pokrywają tylko część kwoty. Faktura czeka na resztę: na liście ma etykietę „Zostało …”, a na stronie widać wpłaty i kwotę, która została. Po terminie nadal jest na liście zaległych.
 - **Wysyłanie do KSeF**, **Błąd wysyłki** i **Czeka na KSeF** opisują tylko drogę dokumentu do KSeF.
 - **Po terminie** znaczy, że efektywny termin płatności po korekcie jest wcześniejszy niż dziś.
 - **Czeka na wpłatę** znaczy, że faktura jest wystawiona oraz nie jest opłacona, pominięta, zaległa ani w drodze do KSeF.
@@ -62,7 +62,7 @@ sources:
 - Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta z jednym numerem korygowanej używa kursów faktury korygowanej, a korekty zbiorcza i samodzielna używają świeżych kursów NBP.
 - E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online, od razu przy wystawieniu offline albo od razu przy wystawieniu poza KSeF dla osoby prywatnej.
 - Automatycznie nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
-- Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego tylko przy włączonych przypomnieniach w planie. Dokument musi mieć numer faktury oraz numer KSeF albo pole `ksef_exemption`, termin wcześniejszy niż dziś i kwotę brutto różną od zera, bez pominięcia, oczekiwania na uzgodnienie historii, połączonej transakcji i oczekiwanej płatności.
+- Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego tylko przy włączonych przypomnieniach w planie. Dokument musi mieć numer faktury oraz numer KSeF albo pole `ksef_exemption`, termin wcześniejszy niż dziś i kwotę brutto różną od zera, bez pominięcia, oczekiwania na uzgodnienie historii, połączonej transakcji i oczekiwanej płatności. Faktura zapłacona częściowo ma połączoną transakcję, więc automat o resztę nie przypomina.
 - Ten sam odbiorca dostaje kolejne przypomnienie najwcześniej po siedmiu dniach od ostatniego wysłanego. Gdy ostatnia dostawa do tego odbiorcy się nie powiodła, przypomnień do niego nie ma.
 
 ## Czego aplikacja nie robi
@@ -73,15 +73,15 @@ sources:
 - Błędny numer VAT UE naprawia się najpierw poprawą kontrahenta; potwierdzenie przy korekcie powtarzającej numer zaznaczasz ręcznie.
 - Faktury offline bez numeru KSeF nie da się anulować ani skorygować. Zrobisz to dopiero, gdy KSeF ją przyjmie; do tego czasu nie wystawiaj drugiej za tę samą sprzedaż.
 - Asystent nie czyta treści PDF, tylko pokazuje kartę z podglądem i pobraniem; wersję z komentarzem wewnętrznym pobiera się na stronie faktury.
-- Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline lub poza KSeF i tylko do nabywcy. Nie wyśle przypomnienia, własnej treści ani wiadomości pod inny adres.
+- Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline lub poza KSeF i tylko do nabywcy. Przypomnienie o zaległej fakturze, także o reszcie po częściowej wpłacie, wysyła `send_sales_invoice_payment_reminder` po zatwierdzeniu karty. Nie wyśle własnej treści ani wiadomości pod inny adres.
 - Wysyłka na prośbę ma limity, żeby nikt nie użył Firmowida do spamu: jedna faktura raz na 24 godziny i 3 razy łącznie, a cała firma 20 na 24 godziny.
 - Firma przez pierwsze 30 dni w Firmowidzie wysyła na prośbę najwyżej 3 faktury na 24 godziny i tylko przyjęte przez KSeF; fakturę wystawioną poza KSeF wyśle po upływie tego czasu. E-maili automatycznych limity nie dotyczą.
 
 ## Jak odpowiadać
 
 - Pytanie o status w skrypcie: czytaj `list_sales_invoice_records` i policz stan z `is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`, `skip_invoicing`, `reconciliation_status`, `ksef_submission_status` oraz `effective_due_date`.
-- Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo przy połączeniu z transakcją lub oczekiwaną płatnością, a `skipped` występuje tylko przy włączonym `skip_invoicing` bez połączenia i bez takiej korekty.
-- Rola „wystawianie faktur” wystawia faktury, ale nie widzi dopasowań, korekt, anulowania ani pomijania. Nie ma dla niej pól `reconciliation_status` i `skip_invoicing` ani filtrów `reconciliation` i `overdue_on`.
+- Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo gdy połączone transakcje pokrywają całą kwotę lub jest oczekiwana płatność; przy częściowej wpłacie zostaje `pending`. Ile zostało, podaje `outstanding_amount`: mniej niż `effective_amount_due` znaczy wpłatę częściową, a zero opłaconą. `skipped` występuje tylko przy włączonym `skip_invoicing` bez połączenia i bez takiej korekty.
+- Rola „wystawianie faktur” wystawia faktury, ale nie widzi dopasowań, korekt, anulowania ani pomijania. Nie ma dla niej pól `reconciliation_status`, `outstanding_amount` i `skip_invoicing` ani filtrów `reconciliation` i `overdue_on`.
 - Pytanie o kwotę: użyj `effective_amount_due` zamiast `effective_amount`, bo anulowana faktura ma tu zero także z rozliczeniem. Sumę po korektach podaje `effective_amount`, a `amount` jest kwotą brutto samego dokumentu.
 - Lista bez `documents` składa korekty w pierwotną, z wyjątkiem samodzielnej korekty zaliczkowej spoza KSeF i przy `ids`/rodzaju. Korektę jako osobny dokument pokaże `documents` ustawione na prawdę albo rodzaj `kor`, `kor_advance` lub `kor_settlement`.
 - Po korekcie `effective_due_date` pochodzi z najnowszej korekty nawet wtedy, gdy korekta terminu nie ma, a `effective_counterparty_id` wraca do faktury pierwotnej, gdy korekty nie ma.

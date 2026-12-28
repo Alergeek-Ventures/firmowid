@@ -278,6 +278,37 @@ defmodule Firmowid.Assistant.ToolsTest do
     end
   end
 
+  test "a stated part leaves the invoice waiting for the rest, hidden from who only issues invoices",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    invoice = seed_overdue_invoice(scope)
+
+    %{effective_amount_due: due} = Ash.load!(invoice, [:effective_amount_due], scope: scope)
+
+    transfer = owner |> seed_transaction() |> Ash.Seed.update!(%{amount: Money.mult!(due, 2)})
+    part = Money.sub!(due, Money.new!(:PLN, 10))
+
+    assert {:ok, result} =
+             run(scope, :connect_sales_invoice_transactions, %{
+               "id" => invoice.id,
+               "input" => %{
+                 "transaction_ids" => [transfer.id],
+                 "amount" => %{"amount" => to_string(Money.to_decimal(part)), "currency" => "PLN"}
+               }
+             })
+
+    assert %{"outstanding_amount" => %{"amount" => left}} = Jason.decode!(result)
+    assert Decimal.equal?(Decimal.new(left), 10)
+    assert sales_status(invoice, scope) == :pending
+
+    assert {:ok, listed} = run(scope, :list_sales_invoices, %{})
+    assert listed =~ "outstanding_amount"
+    assert {:ok, hidden} = run(issuer_scope(scope), :list_sales_invoices, %{})
+    refute hidden =~ ~s("outstanding_amount":{"amount")
+  end
+
   test "someone who issues invoices deletes a draft, but not an issued invoice", %{scope: scope} do
     issuer = issuer_scope(scope)
     draft = seed_sales_invoice(scope, %{invoice_number: nil})

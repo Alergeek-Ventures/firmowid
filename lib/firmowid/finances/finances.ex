@@ -126,10 +126,15 @@ defmodule Firmowid.Finances do
                     "debtor_name and debtor_account the sender; counterparty_name picks the name by direction. " <>
                     "reconciliation_status matched means linked to a cost or sales invoice, a salary, a business " <>
                     "trip or an expected transaction; pending means unresolved; skipped means skip_invoicing excludes it " <>
-                    "from matching. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
+                    "from matching. unassigned_amount is what an incoming transfer has left after the sales invoices " <>
+                    "it pays and the refunds made from it; overpaid? is true when it pays some and still has money " <>
+                    "left, which can pay the client's next invoice or be given back. refunded_transaction_id on an " <>
+                    "outgoing transfer names the overpaid one it gives money back from; such a refund is linked " <>
+                    "on the page of the outgoing transfer, not here. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
                     "expected_transactions_join_assoc hold one short join row per link, naming the linked record " <>
                     "in cost_invoice_id, sales_invoice_id and expected_transaction_id respectively, empty when " <>
-                    "there is none. salary_month is the first day of the salary " <>
+                    "there is none; amount of a sales link is the part of the transfer that pays the invoice, " <>
+                    "empty when the link settles it whole. salary_month is the first day of the salary " <>
                     "month this transfer pays, with has_salary? true when set. delegation_id joins to " <>
                     "list_delegations and delegation_payment says whether the transfer is that trip's advance or " <>
                     "its settlement. bank_account_id is the account " <>
@@ -156,6 +161,7 @@ defmodule Firmowid.Finances do
         :salary_month,
         :delegation_id,
         :delegation_payment,
+        :refunded_transaction_id,
         :inserted_at,
         :updated_at
       ]
@@ -168,8 +174,10 @@ defmodule Firmowid.Finances do
         :reconciliation_status,
         :has_salary?,
         :groupable?,
+        :unassigned_amount,
+        :overpaid?,
         cost_invoices_join_assoc: [:cost_invoice_id],
-        sales_invoices_join_assoc: [:sales_invoice_id],
+        sales_invoices_join_assoc: [:sales_invoice_id, :amount],
         expected_transactions_join_assoc: [:expected_transaction_id]
       ]
 

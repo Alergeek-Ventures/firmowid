@@ -16650,6 +16650,11 @@ msgctxt "business trip transfer"
 msgid "Pays for"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "Pays this invoice"
+msgstr ""
+
 #: lib/firmowid_web/delegations/utilities/delegation_presentation.ex
 #: lib/firmowid_web/documents/components/documents_section.ex
 #: lib/firmowid_web/timetracker/utilities/leave_presentation.ex
@@ -23758,9 +23763,7 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice is settled. Below is the payment that paid it."
-msgid_plural "This invoice is settled. Below are the payments that paid it."
-msgstr[0] ""
-msgstr[1] ""
+msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format

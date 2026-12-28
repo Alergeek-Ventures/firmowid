@@ -35,6 +35,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
   alias Firmowid.Invoicing.Actions.SendPaymentReminder
+  alias Firmowid.Invoicing.Changes.AssignTransferAmounts
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.CountryCodes
@@ -107,7 +108,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   @tools Map.keys(@note_kinds) ++
            Map.keys(@skips) ++
-           ~w(connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
+           ~w(connect_sales_invoice_transactions connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
               copy_sales_invoice_to_draft create_invoice_draft_from_pro_forma
@@ -633,6 +634,29 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       end
     else
       _invalid -> :error
+    end
+  end
+
+  # How the money is split, when the transfer or the invoice is not used up. The amounts come from the
+  # same rule the write follows.
+  defp preview("connect_sales_invoice_transactions", %{"id" => id, "input" => %{"transaction_ids" => ids} = input}, scope)
+       when is_list(ids) do
+    references = [{:sales, id} | Enum.map(ids, &{:transaction, &1})]
+
+    with {:ok, stated} <- result(Ash.Type.cast_input(AshMoney.Types.Money, input["amount"])),
+         {:ok, invoice} <-
+           read(:sales, id, scope, [
+             :effective_amount_due,
+             :outstanding_amount,
+             :transactions_join_assoc,
+             :expected_transactions
+           ]),
+         {:ok, transactions} <- new_transfers(ids, invoice, scope),
+         {:ok, parts} <- AssignTransferAmounts.parts(transactions, invoice, stated) do
+      {:ok, references, payment_split(parts, invoice)}
+    else
+      {:error, reason} -> {:refused, references, Gettext.gettext(Firmowid.Gettext, reason)}
+      :error -> :error
     end
   end
 
@@ -1440,6 +1464,44 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview_reminder(_arguments, _earlier, _scope), do: :error
+
+  # The transfers a plan would link, in the order the write takes them.
+  defp new_transfers(ids, invoice, scope) do
+    linked = Enum.map(invoice.transactions_join_assoc, & &1.transaction_id)
+
+    result(
+      Finances.list_transactions(%{ids: ids -- linked},
+        scope: scope,
+        page: false,
+        load: [:unassigned_amount, :cost_invoices, :sales_invoices_join_assoc],
+        query: [sort: [booking_date: :asc, id: :asc]]
+      )
+    )
+  end
+
+  defp payment_split(parts, invoice) do
+    if parts == [] or Enum.any?(parts, fn {_transaction, part} -> is_nil(part) end) do
+      []
+    else
+      paid = parts |> Enum.map(&elem(&1, 1)) |> Enum.reduce(&Money.add!/2)
+      left = Money.sub!(invoice.outstanding_amount, paid)
+
+      whole? =
+        Enum.all?(parts, fn {transaction, part} -> Money.equal?(part, transaction.amount) end)
+
+      [
+        if(!whole?, do: change(gettext("Pays this invoice"), nil, Money.to_string!(paid))),
+        if(Money.positive?(left),
+          do:
+            change(
+              gettext("Amount left to pay"),
+              Money.to_string!(invoice.outstanding_amount),
+              Money.to_string!(left)
+            )
+        )
+      ]
+    end
+  end
 
   # What the linked transfers already paid, shown only when the invoice is partly paid.
   defp already_paid(%{outstanding_amount: %Money{} = left, effective_amount_due: %Money{} = total}) do

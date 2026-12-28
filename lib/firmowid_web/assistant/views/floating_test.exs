@@ -2098,6 +2098,46 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
   end
 
+  test "the card of a payment shows how much of the transfer pays the invoice and what is left",
+       %{
+         conn: conn
+       } do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    scope = Scope.new!(owner, owner.member.organization_id)
+    invoice = seed_draft(scope, %{invoice_number: "FV/9/2026", ksef_number: "KSEF-9"})
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: scope.tenant,
+        bank_account_id: bank_account_fixture!(owner).id,
+        amount: Money.new!(:PLN, "500.00"),
+        booking_date: LocalDate.today(),
+        value_date: LocalDate.today(),
+        debtor_name: "Acme Sp. z o.o."
+      })
+
+    connect = fn amount ->
+      open_plan(conn, owner, "connect_sales_invoice_transactions", %{
+        id: invoice.id,
+        input: %{transaction_ids: [transfer.id], amount: %{amount: amount, currency: "PLN"}}
+      })
+    end
+
+    part = connect.("100.00")
+    assert has_element?(part.view, "#{part.id} ins", "100,00\u00A0zł")
+    assert has_element?(part.view, "#{part.id} ins", "23,00\u00A0zł")
+    assert has_element?(part.view, "#{part.id} button[phx-click='approve']:not([disabled])")
+
+    # The invoice is for 123.00.
+    too_much = connect.("200.00")
+    assert has_element?(too_much.view, "#{too_much.id} [data-refusal]")
+
+    refute has_element?(
+             too_much.view,
+             "#{too_much.id} button[phx-click='approve']:not([disabled])"
+           )
+  end
+
   test "invoices e-mailed from one card count towards each other's limits, and the assistant learns why",
        %{
          conn: conn
