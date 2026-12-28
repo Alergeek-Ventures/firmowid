@@ -202,7 +202,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
       window == nil ->
         :no_date
 
-      not within?(transaction.booking_date, window) ->
+      not within?(transaction.booking_date, window) and
+          not candidate?(invoice, exact_payment(invoice, transaction)) ->
         :outside_dates
 
       candidate?(invoice, transaction) ->
@@ -215,6 +216,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
         :amount
     end
   end
+
+  # What only its dates and its title can keep out: a late payment is a candidate when it names the invoice.
+  defp exact_payment(invoice, transaction), do: %{transaction | amount: ParametrizedResult.invoice_amount(invoice)}
 
   defp refund?(%CostInvoice{effective_amount: amount}), do: Money.positive?(amount)
   defp refund?(%SalesInvoice{}), do: false

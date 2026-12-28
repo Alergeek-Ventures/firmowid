@@ -97,7 +97,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def get_potential_transactions_for_invoice(invoice, scope), do: potential_transactions(invoice, scope)
 
   defp potential_transactions(invoice, scope) do
-    case Matching.Windowing.date_window(invoice) do
+    case Matching.Windowing.search_window(invoice) do
       nil ->
         []
 
@@ -366,6 +366,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   The invoice is saved by now, so a failure must not fail its upload. It is reported here
   (`Firmowid.Degradation`), because nothing may try the pair again: the hourly pass links only pairs
   that score higher.
+
+  A payment months late that names the invoice is linked here, though automatic matching only
+  proposes it: a person chose the transaction.
   """
   @spec match_cost_invoice_to_transaction(Ash.UUID.t(), Ash.UUID.t(), Scope.t()) :: :ok
   def match_cost_invoice_to_transaction(cost_invoice_id, transaction_id, scope) do

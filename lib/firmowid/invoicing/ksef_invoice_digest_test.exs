@@ -4,8 +4,10 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
 
   import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
   import Swoosh.TestAssertions
 
+  alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.KsefInvoiceDigest
@@ -41,6 +43,55 @@ defmodule Firmowid.Invoicing.KsefInvoiceDigestTest do
     assert %DateTime{} = sent_digest.delivered_at
 
     assert_email_sent(subject: "Nowa faktura w Firmowidzie", to: [to_string(admin.email)])
+  end
+
+  test "the email calls only a transfer made in time a possible one, not a late one that names the invoice" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = digest_scope(organization_id)
+    today = Date.utc_today()
+
+    invoice =
+      insert_cost_invoice!(organization_id, %{
+        invoice_identifier: "FV 17/2026",
+        issue_date: Date.shift(today, day: -100),
+        due_date: Date.shift(today, day: -86)
+      })
+
+    # Its dates make the digest read the late transfer too.
+    new_invoice =
+      insert_cost_invoice!(organization_id, %{
+        invoice_identifier: "FV 18/2026",
+        amount: Money.new!("PLN", "-500.00"),
+        issue_date: today,
+        due_date: today
+      })
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+        organization_id: organization_id,
+        amount: invoice.amount,
+        booking_date: Date.shift(today, day: -1),
+        value_date: Date.shift(today, day: -1),
+        creditor_name: invoice.seller,
+        remittance_information_unstructured: "FV 17/2026"
+      })
+
+    digest =
+      KsefInvoiceDigest.create_digest!(%{cost_invoice_ids: [invoice.id, new_invoice.id]},
+        scope: scope
+      )
+
+    drain_swoosh_email_messages()
+    KsefInvoiceDigest.send_digest!(digest, %{}, scope: scope)
+    assert [email] = received_emails()
+    refute email.text_body =~ "Możliwy przelew"
+
+    Ash.Seed.update!(transfer, %{booking_date: Date.shift(today, day: -50)})
+    KsefInvoiceDigest.send_digest!(digest, %{}, scope: scope)
+    assert [email] = received_emails()
+    assert email.text_body =~ "Możliwy przelew"
   end
 
   test "send_digest fails when there are no active admin recipients" do

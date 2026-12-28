@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.Digests.Email
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.Workers.SendKsefInvoiceDigestWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -160,7 +161,13 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
     scope = %Scope{actor: admin, tenant: organization_id}
 
     Map.new(invoices, fn invoice ->
-      suggestions = InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+      # A payment months late is only for a person to consider, who sees its title on the invoice's page.
+      suggestions =
+        invoice
+        |> InvoiceMatching.get_potential_transactions_for_invoice(scope)
+        |> Enum.reject(fn {transaction, _score} ->
+          Windowing.booked_late?(invoice, transaction)
+        end)
 
       {invoice.id,
        %{
