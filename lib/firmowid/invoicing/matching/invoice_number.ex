@@ -8,6 +8,8 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   only after a word for an invoice, and never inside a longer one, such as the "12" of a date.
   """
 
+  alias Firmowid.Invoicing.Services.CollectivePayment
+
   # The words an invoice's number follows or starts with. A series of the seller's own, such as
   # "KOR" of corrections, is a part of the number and is not listed.
   @invoice_words ~w(F FA FAK FAKT FAKTURA FAKTURĘ FAKTURE FAKTURY FS FV FVAT FVS INV INVOICE RACH RACHUNEK)
@@ -65,6 +67,14 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   @min_digits 4
   # The fields of a split payment's title: "/VAT/23,00/IDC/1234567890/INV/FV 1/2026/TXT/services".
   @transfer_fields ~w(IDC TXT)
+  # What joins the numbers of a list.
+  @list_words ~w(I ORAZ AND)
+  # Words as short as a series that may follow a number, which nothing ends with.
+  @joining_words @list_words ++
+                   ~w(Z ZE ZA W WE U O OD DO NA PO POD NAD PRZY DLA WG WRAZ BY FOR FROM IN OF ON TO WITH
+                      PLN ZŁ ZL EUR USD GBP CHF CZK SEK NOK DKK HUF UAH)
+  # The key of a token that stands for the invoice's own number, which no text has.
+  @own "#"
 
   # Letters that end a number name its series ("FV 1/2026/A"); longer ones are the next word.
   @max_series_letters 4
@@ -101,6 +111,31 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
     do: ksef_named?(title, ksef_number) or number_named?(title, number, amounts)
 
   @doc """
+  The same as `named?/4`, for a title that alone tells what the payment is for. A number that reads as
+  a month, a day or a date ("03/2027", "12/03", "7/03/2027") then counts only after a word for an
+  invoice: "Subscription 03/2027" is of any payer.
+  """
+  @spec named_for_sure?(String.t() | nil, String.t() | nil, String.t() | nil, amounts()) ::
+          boolean()
+  def named_for_sure?(nil, _number, _ksef_number, _amounts), do: false
+
+  def named_for_sure?(title, number, ksef_number, amounts) do
+    own = tokens(number || "")
+    essential = Enum.drop_while(own, &(&1.key in @generic_words))
+
+    ksef_named?(title, ksef_number) or
+      if month?(essential) or day_of_month?(essential) or full_date?(essential),
+        do:
+          title
+          |> without_amounts(series_before(own), amounts, :any_sign)
+          |> title_tokens()
+          |> any_position?(fn before, rest ->
+            after_invoice_word?(before) and find(before, rest, essential) != :error
+          end),
+        else: number_named?(title, number, amounts)
+  end
+
+  @doc """
   Whether the title names an invoice that is not this one: a KSeF number of another, or a number
   written like this invoice's that differs from it. False when the title names this one as well.
 
@@ -119,6 +154,140 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   def another_named?(title, number, ksef_number, amounts) do
     not named?(title, number, ksef_number, amounts) and
       (title =~ @ksef_number or another_number_named?(title, number, amounts))
+  end
+
+  @doc """
+  Whether the title has a number, beside this invoice's own, that may be of another one. Asked with
+  more doubt than `another_named?/4`, also of a title that names this invoice as well: any other
+  number after a word for an invoice counts, even a month or a date or with a series between them, the
+  next numbers of such a list, this number in another series or with a suffix, and one written with the
+  same separators as this one.
+  """
+  @spec another_beside?(String.t() | nil, String.t() | nil, String.t() | nil,
+          transferred: Money.t() | nil,
+          due: Money.t() | nil
+        ) :: boolean()
+  def another_beside?(nil, _number, _ksef_number, _amounts), do: false
+
+  def another_beside?(title, number, ksef_number, amounts) do
+    another_ksef_number?(title, ksef_number) or
+      another_number_beside?(title, number || "", amounts)
+  end
+
+  defp another_ksef_number?(title, ksef_number) do
+    own = letters_and_digits(ksef_number || "")
+
+    Enum.any?([title, CollectivePayment.unbroken(title)], fn title ->
+      @ksef_number
+      |> Regex.scan(title)
+      |> Enum.any?(fn [written | _] -> letters_and_digits(written) != own end)
+    end)
+  end
+
+  defp another_number_beside?(title, number, amounts) do
+    number = tokens(number)
+    own = Enum.drop_while(number, &(not &1.digits?))
+    prefix = series_before(number)
+    title = title |> without_amounts(prefix, amounts, :sure_signs) |> title_tokens()
+
+    suffixed?(title, own) or
+      title
+      |> without_own([], own, prefix)
+      |> any_position?(fn
+        before, [%{digits?: true} = first | _] = rest ->
+          starts? = not (first.glued? and match?([%{digits?: true} | _], before))
+
+          (starts? and written_number(rest) != [] and
+             (listed?(before, rest, prefix) or in_another_series?(before, rest, own) or
+                same_length?(rest, own))) or alike?(rest, own)
+
+        _before, _rest ->
+          false
+      end)
+  end
+
+  # "7/03/2027-B" and "7/03/2027 B" are not "7/03/2027".
+  defp suffixed?(_title, []), do: false
+
+  defp suffixed?(title, own) do
+    any_position?(title, fn _before, rest ->
+      case take(rest, own, []) do
+        {:ok, _found, [%{text: text} | _] = next} when text != "" ->
+          glued_suffix?(next) or spaced_series?(next)
+
+        _no_suffix ->
+          false
+      end
+    end)
+  end
+
+  # Whatever follows but the next field of the title.
+  defp glued_suffix?([%{gap: gap, key: key} | _]), do: gap in ["-", "/"] and key not in @transfer_fields
+
+  # After a space only a short word, and none that joins the number with what follows.
+  defp spaced_series?([%{gap: gap} = token | next]) do
+    String.trim(gap) in ["", "-", "/"] and series?(token) and
+      not (token.key in @joining_words and next != [])
+  end
+
+  # A word stands for each time the title names this invoice.
+  defp without_own([], before, _own, _prefix), do: Enum.reverse(before)
+
+  defp without_own([token | next] = rest, before, own, prefix) do
+    with [_ | _] <- own,
+         {:ok, found} <- find(before, rest, own),
+         true <- introduced?(before, prefix) or not of_other_document?(before, token) do
+      rest
+      |> Enum.drop(length(found))
+      |> without_own([%{token | key: @own, digits?: false} | before], own, prefix)
+    else
+      _another -> without_own(next, [token | before], own, prefix)
+    end
+  end
+
+  # Whether the number comes after a word for an invoice, with a series between them or in a list
+  # that starts there: "FS/ABC/123", "FV ABC 99/2026", "FV 7/2026 and 8/2026".
+  defp listed?(before, rest, prefix) do
+    before = Enum.drop_while(before, &(&1.digits? or &1.key in @list_words))
+
+    introduced?(before, prefix) or match?([%{key: @own} | _], before) or
+      (match?([%{glued?: true} | _], before) and after_invoice_word?(tl(before))) or
+      (after_series?(before) and not lone_year?(rest))
+  end
+
+  # A word of any length and short ones before it.
+  defp after_series?([]), do: false
+
+  defp after_series?([_word | before]),
+    do: before |> Enum.drop_while(&(&1.key != @own and series?(&1))) |> after_invoice_word?()
+
+  # "Invoice for March 2027".
+  defp lone_year?([%{text: text} | _] = rest), do: length(written_number(rest)) == 1 and year?(text)
+
+  # The digits are this invoice's, but the letters before or after them are not.
+  defp in_another_series?(before, rest, own) do
+    own != [] and groups(written_number(rest)) == groups(own) and
+      (of_other_document?(before, hd(rest)) or
+         series(written_number(rest)) not in [[], series(own)])
+  end
+
+  # Numbers of one group, such as "123456".
+  defp same_length?([first | _] = rest, [own]) do
+    length(written_number(rest)) == 1 and String.length(first.text) >= @min_lone_digits and
+      String.length(first.text) == String.length(own.text)
+  end
+
+  defp same_length?(_rest, _own), do: false
+
+  # From here on the title has as many groups with the same separators, but other ones. A longer
+  # group may be the customer's number.
+  defp alike?(rest, own) do
+    own = own |> Enum.reverse() |> Enum.drop_while(&(not &1.digits?)) |> Enum.reverse()
+    written = Enum.take(rest, length(own))
+
+    length(own) > 1 and Enum.map(written, & &1.digits?) == Enum.map(own, & &1.digits?) and
+      gaps(written) == gaps(own) and Enum.map(written, & &1.key) != Enum.map(own, & &1.key) and
+      longest(groups(written)) <= longest(groups(own)) + 1
   end
 
   # From 2027 a transfer between active VAT payers names the invoice by its KSeF number, often
@@ -434,6 +603,18 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
     do: (month_number?(first) and year?(second)) or (year?(first) and month_number?(second))
 
   defp month?(_tokens), do: false
+
+  # The tokens are a day of a month alone, in either order.
+  defp day_of_month?([%{key: first, digits?: true}, %{key: second, digits?: true}]),
+    do: (month_number?(first) and day?(second)) or (day?(first) and month_number?(second))
+
+  defp day_of_month?(_tokens), do: false
+
+  # The tokens are a whole date alone, its year also as two digits.
+  defp full_date?([%{key: day, digits?: true}, %{key: month, digits?: true}, %{digits?: true} = year]),
+    do: date?([day, month, year.key]) or (String.length(year.text) == 2 and day?(day) and month_number?(month))
+
+  defp full_date?(_tokens), do: false
 
   defp date?([first, month, last]),
     do: month_number?(month) and ((day?(first) and year?(last)) or (year?(first) and day?(last)))

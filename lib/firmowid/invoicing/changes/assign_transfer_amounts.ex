@@ -61,7 +61,11 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
 
   defp link(changeset, transactions, invoice, stated, scope) do
     automatic? =
-      changeset.context[:ash_events_metadata][:source] in [:auto_match, :collective_identifier]
+      changeset.context[:ash_events_metadata][:source] in [
+        :auto_match,
+        :only_owed,
+        :collective_identifier
+      ]
 
     case link_parts(transactions, invoice, stated, changeset.context, automatic?) do
       {:ok, parts, left} ->

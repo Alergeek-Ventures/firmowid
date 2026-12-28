@@ -2059,6 +2059,7 @@ defmodule Firmowid.Invoicing do
 
     resource ProFormaInvoice do
       define :list_pro_formas, action: :list
+      define :list_pro_formas_without_invoice, action: :without_invoice
       define :get_pro_forma, action: :read, get_by: [:id]
       define :preview_pro_forma, action: :preview
       define :issue_pro_forma, action: :issue

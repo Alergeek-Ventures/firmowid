@@ -108,18 +108,21 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
 
   describe "automatic matching" do
     test "settles the whole invoice, so that a small difference leaves no rest", context do
-      invoice = invoice!("1000.00", context)
-      transfer = transfer!("1229.00", context)
+      for source <- [:auto_match, :only_owed] do
+        invoice = invoice!("1000.00", context)
+        transfer = transfer!("1229.00", context)
 
-      {:ok, _invoices} =
-        Invoicing.connect_transaction_to_invoices(
-          transfer.id,
-          [{:sales, invoice.id}],
-          context.scope,
-          %{confidence_score: 0.99, source: :auto_match}
-        )
+        {:ok, _invoices} =
+          Invoicing.connect_transaction_to_invoices(
+            transfer.id,
+            [{:sales, invoice.id}],
+            context.scope,
+            %{confidence_score: 0.99, source: source}
+          )
 
-      assert state(invoice, context) == {:matched, pln("0.00")}
+        assert state(invoice, context) == {:matched, pln("0.00")}
+        assert left(transfer, context) == pln("0.00")
+      end
     end
 
     test "leaves more than a small difference to pay, or on the transfer", context do

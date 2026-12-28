@@ -26,15 +26,12 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub],
-    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged]
+    simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
+    fragments: [Firmowid.Invoicing.ProFormaInvoice.Policies]
 
   use Gettext, backend: Firmowid.Gettext
 
   alias AshMoney.Types.Money
-  alias Firmowid.Checks.ActorRole
-  alias Firmowid.Checks.AtLeastRole
-  alias Firmowid.Checks.IsSystemActor
-  alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Invoicing.Actions
   alias Firmowid.Invoicing.Calculations
   alias Firmowid.Invoicing.Changes
@@ -135,6 +132,30 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
       pagination offset?: true, countable: true, required?: false, default_limit: 50
     end
 
+    read :without_invoice do
+      description "What matching compares of the pro formas no invoice was made from yet."
+      filter expr(is_nil(sales_invoice_id))
+
+      prepare build(
+                select: [
+                  :number,
+                  :issue_date,
+                  :due_date,
+                  :amount,
+                  :seller_account_number,
+                  :counterparty_id,
+                  :buyer_id,
+                  :buyer_pesel,
+                  :buyer_full_name,
+                  :buyer_display_name,
+                  :buyer_given_name,
+                  :buyer_surname,
+                  :third_parties
+                ],
+                load: [:buyer_display_name_label]
+              )
+    end
+
     create :issue do
       description "Save an issued pro forma. Its data must come from a validated invoice preview."
       primary? true
@@ -209,34 +230,6 @@ defmodule Firmowid.Invoicing.ProFormaInvoice do
       argument :due_date, :date, description: "Leave null for the pro forma's own payment term, counted from today."
 
       run Actions.DraftInvoiceFromProForma
-    end
-  end
-
-  policies do
-    bypass {SystemActorRole, roles: [:sales_invoice_processor]} do
-      authorize_if action_type(:read)
-      authorize_if action(:record_email)
-    end
-
-    policy IsSystemActor do
-      forbid_if always()
-    end
-
-    policy action_type(:read) do
-      # Refused, not filtered to nothing, so `Ash.can?/2` tells who may open the pages.
-      access_type :strict
-      authorize_if {AtLeastRole, role: :invoicing}
-      authorize_if {ActorRole, role: :sales_invoicing}
-    end
-
-    policy action_type([:create, :update, :destroy, :action]) do
-      authorize_if {AtLeastRole, role: :accountant}
-      authorize_if {ActorRole, role: :sales_invoicing}
-    end
-
-    # Only the e-mail job knows how the sending ended.
-    policy action(:record_email) do
-      forbid_if always()
     end
   end
 

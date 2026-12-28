@@ -95,7 +95,9 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
 
   # The display name may show a franchise brand ("Stacja paliw Orlen w Krakowie")
   # while the bank shows the franchisee, so the legal seller name is compared too.
-  defp transaction_side_similarity(invoice, transaction) do
+  @doc "How alike the names of the invoice's other party and of the transaction's are, from 0.0 to 1.0."
+  @spec transaction_side_similarity(CostInvoice.t() | SalesInvoice.t(), map()) :: float()
+  def transaction_side_similarity(invoice, transaction) do
     transaction_side_name = get_transaction_side_name(invoice, transaction)
 
     invoice
