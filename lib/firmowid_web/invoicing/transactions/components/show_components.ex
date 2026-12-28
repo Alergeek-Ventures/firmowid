@@ -8,8 +8,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.FigmaIcon
   import FirmowidUI.Components.Link
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
   import Phoenix.Component, except: [link: 1]
 

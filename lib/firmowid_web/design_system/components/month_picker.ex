@@ -47,7 +47,7 @@ defmodule FirmowidWeb.DesignSystem.Components.MonthPicker do
         @class
       ]}
     >
-      <Lucideicons.calendar_1 />
+      <FirmowidUI.Components.FigmaIcon.figma_icon name="calendar" />
       <%!-- The hidden widest label shares the input's grid cell, so the cell is as wide as it. --%>
       <span class="grid flex-1">
         <span

@@ -18,7 +18,7 @@ defmodule Storybook.Components.EmptyState do
 
   def imports do
     [
-      {FirmowidWeb.DesignSystem.Components.FigmaIcon, figma_icon: 1},
+      {FirmowidUI.Components.FigmaIcon, figma_icon: 1},
       {FirmowidUI.Components.Button, button: 1}
     ]
   end

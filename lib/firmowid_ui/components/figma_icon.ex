@@ -1,4 +1,4 @@
-defmodule FirmowidWeb.DesignSystem.Components.FigmaIcon do
+defmodule FirmowidUI.Components.FigmaIcon do
   @moduledoc """
   The icon set of the Figma "Icons" page (Firmowid – wielkie porządki), drawn on a 24px grid.
 

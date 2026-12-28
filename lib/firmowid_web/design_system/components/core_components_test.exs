@@ -13,7 +13,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponentsTest do
     assert html =~ "href=\"/posts\""
     assert html =~ "data-phx-link=\"redirect\""
     assert html =~ "rounded-full bg-black text-white"
-    assert html =~ "lucide-chevron-left"
+    assert html =~ "M15 18L9 12L15 6"
     assert html =~ "Wróć do wpisów"
   end
 
@@ -40,7 +40,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponentsTest do
 
     assert html =~ "aria-label=\"Wróć do faktur\""
     assert html =~ "rounded-full bg-black text-white"
-    assert html =~ "lucide-chevron-left"
+    assert html =~ "M15 18L9 12L15 6"
     refute html =~ ">Wróć<"
   end
 
@@ -49,7 +49,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponentsTest do
 
     assert html =~ "size-6"
     assert html =~ "rounded-full bg-black text-white"
-    assert html =~ "lucide-chevron-left"
+    assert html =~ "M15 18L9 12L15 6"
     assert html =~ "Wróć"
   end
 

@@ -11,8 +11,8 @@ defmodule FirmowidWeb.Analysis.Components.AskAssistant do
   """
   use FirmowidWeb, :html
 
+  import FirmowidUI.Components.FigmaIcon, only: [figma_icon: 1]
   import FirmowidWeb.Analysis.Utilities.Amounts, only: [whole_money: 1]
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon, only: [figma_icon: 1]
 
   alias Firmowid.Analysis.ProjectProfitability
   alias Firmowid.Cldr.Number

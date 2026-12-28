@@ -3,9 +3,9 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.FigmaIcon
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.CoreComponents
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import FirmowidWeb.Invoicing.Components.SellerAccountWarning

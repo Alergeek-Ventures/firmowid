@@ -14,9 +14,9 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.Alert
   import FirmowidWeb.DesignSystem.Components.CoreComponents
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges
   import FirmowidWeb.Invoicing.Components.SellerAccountWarning
 
