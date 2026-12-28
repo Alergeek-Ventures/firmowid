@@ -10,6 +10,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     * `unjudged`: nothing was decided about either of them.
     * `left`: history links the pair and matching had not when history did.
 
+  A refund counts among the cost invoices and once more on its own. It is a pair of history that
+  `Mix.Tasks.Reconciliation.Evaluate.Proposals` looked at and took for one, or a cost invoice the inbox
+  recommends for an incoming transaction. The invoice of a recommended refund was linked to another
+  transaction only when that one came in too: the payment before a correction does not contradict it.
+
   A link belongs to the quarter, and to the range of `--from` and `--until`, in which its transaction
   really arrived. Pairs of an invoice paid by several transfers, or of a transfer that pays several
   invoices, in history or by the links of the pass, are counted in a row of their own; the summary counts
@@ -37,6 +42,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
           reason: atom(),
           side: :cost | :sales,
           pair: History.pair(),
+          refund?: boolean(),
           several?: boolean(),
           quarter: String.t(),
           made: map() | nil,
@@ -87,6 +93,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     direction: "the transaction goes the other way",
     no_date: "the invoice has no issue or due date",
     refund: "the seller owes a refund on the invoice",
+    unknown_payer: "nothing tells that the seller sent the refund",
     transaction_not_pending: "the transaction was not pending",
     invoice_not_pending: "the invoice was not pending",
     not_payable: "the sales document is not paid on its own",
@@ -135,7 +142,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     })
   end
 
-  defp inbox_link({invoice_id, _transaction_id} = pair, %{sides: sides}), do: %{side: sides[invoice_id], pair: pair}
+  # The inbox takes an incoming transaction for a cost invoice only as the refund the seller owes.
+  defp inbox_link({invoice_id, transaction_id} = pair, %{sides: sides, incoming: incoming}) do
+    side = sides[invoice_id]
+    %{side: side, pair: pair, refund?: side == :cost and MapSet.member?(incoming, transaction_id)}
+  end
 
   # Which transaction's time a link belongs to, and only the links of the range, always in one order.
   defp place(links, evaluation, counts, range) do
@@ -152,13 +163,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
   end
 
   defp verdict(link, evaluation, link_counts) do
-    {invoice_id, transaction_id} = link.pair
-
     cond do
       history = evaluation.links[link.pair] ->
         judged(:same, history.source, link, evaluation)
 
-      reason = reason(invoice_id, transaction_id, evaluation, link_counts) ->
+      reason = reason(link, evaluation, link_counts) ->
         judged(:different, reason, link, evaluation)
 
       true ->
@@ -166,12 +175,17 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     end
   end
 
-  defp reason(invoice_id, transaction_id, evaluation, link_counts) do
+  defp reason(%{pair: {invoice_id, transaction_id}} = link, evaluation, link_counts) do
+    invoice_linked? =
+      if link[:refund?],
+        do: refunded?(invoice_id, evaluation),
+        else: linked?(invoice_id, evaluation, link_counts)
+
     cond do
       MapSet.member?(evaluation.refused, {invoice_id, transaction_id}) ->
         :refused
 
-      linked?(invoice_id, evaluation, link_counts) ->
+      invoice_linked? ->
         :invoice_linked_elsewhere
 
       linked?(transaction_id, evaluation, link_counts) ->
@@ -188,6 +202,12 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         evaluation.decided[transaction_id] || evaluation.decided[invoice_id] ||
           late_partner([invoice_id, transaction_id], evaluation)
     end
+  end
+
+  defp refunded?(invoice_id, evaluation) do
+    Enum.any?(evaluation.links, fn {{linked_id, transaction_id}, _link} ->
+      linked_id == invoice_id and MapSet.member?(evaluation.incoming, transaction_id)
+    end)
   end
 
   # A partner that comes later was counted too, though the copy has no link to it.
@@ -209,6 +229,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     |> Map.merge(%{
       verdict: verdict,
       reason: reason,
+      refund?: Map.get(link, :refund?) || match?(%{refund?: true}, evaluation.proposals[link.pair]),
       made: made,
       history_at: history && history.at,
       earlier?: made != nil and by_hand?(verdict, reason, :same) and history.at - made.at > @hour,
@@ -270,7 +291,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     sides =
       for side <- [:cost, :sales], do: {"all #{side}", "All, #{side(side)}", only(all, side)}
 
-    groups = organizations ++ sides ++ [{"all", "All", all}]
+    refunds = {"refunds", "Refunds of cost invoices", filter(all, & &1.refund?)}
+    groups = organizations ++ sides ++ [refunds, {"all", "All", all}]
     columns = for {column, _title, group} <- groups, do: {column, group}
 
     Enum.join(
@@ -287,9 +309,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     )
   end
 
-  defp only(evaluation, side) do
+  defp only(evaluation, side), do: filter(evaluation, &(&1.side == side))
+
+  defp filter(evaluation, wanted?) do
     Map.new([:links, :recommended, :standing], fn key ->
-      {key, Enum.filter(Map.fetch!(evaluation, key), &(&1.side == side))}
+      {key, Enum.filter(Map.fetch!(evaluation, key), wanted?)}
     end)
   end
 

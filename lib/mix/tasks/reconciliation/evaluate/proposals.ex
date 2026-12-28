@@ -11,6 +11,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   amounts are not compared here: `Matching.Windowing` is asked again. When several conditions hold, only the
   first of `missing/2` is named, though the application may check them in another order.
 
+  An incoming transaction and a cost invoice whose seller owes money back at that moment are a refund. Such
+  a pair is compared as `Matching.Refund` shows it to matching, and so are its features and its score.
+
   It also asks why the matching pass that has just run on this state did not link the pair
   (`InvoiceMatching.judge_pair/4`), and tells it in `kept_by`:
 
@@ -20,6 +23,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
       transaction pays, so the pass links nothing;
     * `failed`: the pass fails on the pair, for example because a currency has no exchange rate;
     * `not_a_candidate:` and the condition above, when the pass does not even score the pair;
+    * `refund`: the application proposes the refund, and the pass links none;
     * `taken_earlier`: the pass itself gave the invoice or the transaction to another in an earlier hour;
     * `outranked`: every rule lets the pair through and it has no rival, but the pass linked one of the two
       to another now, as when a collective transfer pays the invoice first;
@@ -41,6 +45,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.ParametrizedResult
+  alias Firmowid.Invoicing.Matching.Refund
   alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.RecommendationThresholds
@@ -59,6 +64,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
           | :outside_dates
           | :direction
           | :amount
+          | :unknown_payer
           | :not_payable
           | :settled_by_original
           | :unexplained
@@ -69,7 +75,8 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
           kept_by: String.t() | nil,
           features: %ParametrizedResult{} | nil,
           score: float() | nil,
-          joint: joint() | nil
+          joint: joint() | nil,
+          refund?: boolean()
         }
 
   @typedoc "What kept the pass from linking a group with this pair, seen from either side."
@@ -84,7 +91,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
 
   # What the pages load for matching (`transaction_suggestions` of both resources).
   @invoices %{
-    cost: {CostInvoice, [:effective_amount, :transactions, :reconciliation_status]},
+    cost: {CostInvoice, [:reconciliation_status | Refund.loads()]},
     sales:
       {SalesInvoice,
        [
@@ -123,18 +130,19 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
     transactions = InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
     invoices = InvoiceMatching.get_potential_invoices_for_transaction(transaction, scope)
 
-    features =
-      if Windowing.date_window(invoice),
-        do: ParametrizedResult.generate_parametrized_result(invoice, transaction)
+    refund? = refund_pair?(invoice, transaction)
+
+    {features, score} = scored(invoice, transaction, refund?)
 
     %{
-      transactions: rank(transactions, transaction_id) || missing(invoice, transaction),
-      invoices: rank(invoices, invoice_id) || missing_invoice(invoice, transaction, scope),
+      transactions: rank(transactions, transaction_id) || missing_transaction(invoice, transaction, refund?),
+      invoices: rank(invoices, invoice_id) || missing_invoice(invoice, transaction, scope, refund?),
       inbox: inbox(pair, pairs.recommended),
       kept_by: if(pair not in pairs.made_now, do: kept_by(invoice, transaction, pairs, scope)),
       features: features,
-      score: features && RegressionPredictor.score(features),
-      joint: if(several?, do: joint(resource, invoice, transaction, scope))
+      score: score,
+      joint: if(several?, do: joint(resource, invoice, transaction, scope)),
+      refund?: refund?
     }
   end
 
@@ -165,17 +173,23 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
         if shares_record?(pairs.made_now, pair), do: "outranked", else: "nothing"
 
       {:uncertain, :not_a_candidate} ->
-        condition = missing_invoice(invoice, transaction, scope)
+        refund? = refund_pair?(invoice, transaction)
 
-        if condition in [:transaction_not_pending, :invoice_not_pending] and
-             shares_record?(pairs.made_earlier, pair),
-           do: "taken_earlier",
-           else: "not_a_candidate:#{condition}"
+        invoice
+        |> missing_invoice(transaction, scope, refund?)
+        |> not_scored(refund?, shares_record?(pairs.made_earlier, pair))
 
       {:uncertain, reason} ->
         to_string(reason)
     end
   end
+
+  defp not_scored(:unexplained, true = _refund?, _taken?), do: "refund"
+
+  defp not_scored(condition, _refund?, true = _taken?) when condition in [:transaction_not_pending, :invoice_not_pending],
+    do: "taken_earlier"
+
+  defp not_scored(condition, _refund?, _taken?), do: "not_a_candidate:#{condition}"
 
   defp shares_record?(pairs, {invoice_id, transaction_id}),
     do: Enum.any?(pairs, fn {i, t} -> i == invoice_id or t == transaction_id end)
@@ -185,10 +199,13 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
     index && index + 1
   end
 
-  defp missing_invoice(%{reconciliation_status: status}, %{reconciliation_status: :pending}, _scope)
+  # A paid cost invoice still takes the refund it is owed.
+  defp missing_invoice(invoice, transaction, _scope, true = _refund?), do: missing_refund(invoice, transaction)
+
+  defp missing_invoice(%{reconciliation_status: status}, %{reconciliation_status: :pending}, _scope, _refund?)
        when status != :pending, do: :invoice_not_pending
 
-  defp missing_invoice(invoice, transaction, scope) do
+  defp missing_invoice(invoice, transaction, scope, _refund?) do
     with :unexplained <- missing(invoice, transaction), do: left_out(invoice, scope)
   end
 
@@ -243,6 +260,67 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
 
   defp refund?(%CostInvoice{effective_amount: amount}), do: Money.positive?(amount)
   defp refund?(%SalesInvoice{}), do: false
+
+  # A refund is told only by an incoming transaction and by what the seller owes back at that moment.
+  # Every other pair is asked about as a payment.
+  defp refund_pair?(%CostInvoice{} = invoice, transaction),
+    do: Money.positive?(transaction.amount) and Refund.owed(invoice) != nil
+
+  defp refund_pair?(%SalesInvoice{}, _transaction), do: false
+
+  # A refund as the document that fits best, as in the application.
+  defp scored(invoice, transaction, true = _refund?) do
+    mirrored = Refund.mirror(transaction)
+
+    invoice
+    |> Refund.documents()
+    |> Enum.map(fn document ->
+      features = ParametrizedResult.generate_parametrized_result(document, mirrored)
+      {features, RegressionPredictor.score(features)}
+    end)
+    |> Enum.max_by(fn {_features, score} -> score end)
+  end
+
+  defp scored(invoice, transaction, _refund?) do
+    if Windowing.date_window(invoice) do
+      features = ParametrizedResult.generate_parametrized_result(invoice, transaction)
+      {features, RegressionPredictor.score(features)}
+    else
+      {nil, nil}
+    end
+  end
+
+  defp missing_transaction(invoice, transaction, true = _refund?), do: missing_refund(invoice, transaction)
+
+  defp missing_transaction(invoice, transaction, _refund?), do: missing(invoice, transaction)
+
+  defp missing_refund(invoice, transaction) do
+    documents = Refund.documents(invoice)
+    mirrored = Refund.mirror(transaction)
+    fitting = Enum.filter(documents, &candidate?(&1, mirrored))
+
+    from_seller? =
+      &(&1
+        |> ParametrizedResult.generate_parametrized_result(mirrored)
+        |> Refund.from_seller?())
+
+    cond do
+      transaction.reconciliation_status != :pending ->
+        :transaction_not_pending
+
+      not Enum.any?(documents, &within?(transaction.booking_date, Windowing.date_window(&1))) ->
+        :outside_dates
+
+      fitting == [] ->
+        :amount
+
+      not Enum.any?(fitting, from_seller?) ->
+        :unknown_payer
+
+      true ->
+        :unexplained
+    end
+  end
 
   defp within?(date, {from, to}), do: Date.compare(date, from) != :lt and Date.compare(date, to) != :gt
 
