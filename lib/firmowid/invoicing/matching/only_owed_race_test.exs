@@ -107,6 +107,17 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedRaceTest do
     assert links_after(person, data) == []
   end
 
+  test "leaves the pair when the bank says later that it was a currency exchange", data do
+    person =
+      paused(["UPDATE \"transactions\""], fn ->
+        under_lock(data, fn ->
+          Ash.Seed.update!(data.transfer, %{revolut_transaction_code: "EXCHANGE"})
+        end)
+      end)
+
+    assert links_after(person, data) == []
+  end
+
   test "leaves the pair when KSeF rejects the invoice, which is a draft again", data do
     person =
       paused(["UPDATE \"sales_invoices\""], fn ->

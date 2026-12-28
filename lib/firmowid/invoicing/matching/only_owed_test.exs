@@ -266,7 +266,8 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
             {"07.03.2027", "Abonament 07.03.2027"},
             {"7-3-2027", "Abonament 7-3-2027"},
             {"2027/03/7", "Abonament 2027/03/7"},
-            {"FV 7/03/27", "Abonament 7/03/27"}
+            {"FV 7/03/27", "Abonament 7/03/27"},
+            {"03/25/2027", "Abonament 03/25/2027"}
           ] do
         payment = %{debtor_name: "Budmax", remittance_information_unstructured: title}
         assert {title, fits?(payment, [], [], %{invoice_number: number})} == {title, false}
@@ -337,8 +338,33 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
       end
     end
 
+    test "not when another series stands before the same digits" do
+      own = %{invoice_number: "FV ABC 7/03/2027"}
+
+      for {title, links?} <- [
+            {"FV XYZ 7/03/2027", false},
+            {"XYZ 7/03/2027", false},
+            {"FV XYZ nr 7/03/2027", false},
+            {"Faktura XYZ nr 7/03/2027", false},
+            {"FV ABC nr 7/03/2027", true},
+            {"FV ABC 7/03/2027", true},
+            {"ABC 7/03/2027", true},
+            {"FV 7/03/2027", true},
+            {"za 7/03/2027", true}
+          ] do
+        assert {title, fits?(%{remittance_information_unstructured: title}, [], [], own)} ==
+                 {title, links?}
+      end
+    end
+
     test "not when a suffix makes the number another one" do
-      for title <- ["FV 7/03/2027-B", "FV 7/03/2027/KOREKTY", "Usługi 7/03/2027-2"] do
+      for title <- [
+            "FV 7/03/2027_B",
+            "FV 7/03/2027.B",
+            "FV 7/03/2027-B",
+            "FV 7/03/2027/KOREKTY",
+            "Usługi 7/03/2027-2"
+          ] do
         assert {title, fits?(%{remittance_information_unstructured: title})} == {title, false}
       end
     end
@@ -710,6 +736,68 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
       refute paid?(invoice, context)
     end
 
+    test "leaves a payment from a payer that a correction of another invoice added", context do
+      invoice = sale!(context.tenant, "Acme", 1000)
+      another = sale!(context.tenant, "Budmax", 1000)
+
+      sale!(context.tenant, "Budmax", 1000, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: another.id,
+        third_parties: [
+          %{index: 0, role: :payer, full_name: "Acme", organization_id: context.tenant}
+        ]
+      })
+
+      transfer!(context.tenant, context.account.id, "Acme", 1000)
+      refute paid?(invoice, context)
+    end
+
+    test "leaves a payment of the rest of an expected one", context do
+      for {buyer, parts, links?} <- [
+            {"Acme", [500], false},
+            {"Budmax", [700, 800], true},
+            {"Cegielnia", [600], true}
+          ] do
+        invoice = sale!(context.tenant, buyer, 1000)
+        expected = expected!(context.tenant, buyer, 1500)
+
+        for net <- parts do
+          part = transfer!(context.tenant, context.account.id, buyer, net, ~D[2027-03-12])
+          fulfil!(context.tenant, expected, part)
+        end
+
+        transfer!(context.tenant, context.account.id, buyer, 1000)
+        assert {buyer, paid?(invoice, context)} == {buyer, links?}
+      end
+    end
+
+    test "leaves a payment while nobody can tell the rest of the buyer's expected one", context do
+      invoice = sale!(context.tenant, "Acme", 1000)
+      # A payout for two.
+      payout = transfer!(context.tenant, context.account.id, "Payment Institution", 600)
+
+      for buyer <- ["Acme", "Budmax"],
+          do: fulfil!(context.tenant, expected!(context.tenant, buyer, 1500), payout)
+
+      transfer!(context.tenant, context.account.id, "Acme", 1000)
+      refute paid?(invoice, context)
+    end
+
+    test "leaves a payment while one payment for two expected ones hides their rest", context do
+      for {buyer, parts} <- [{"Acme", [1000]}, {"Budmax", [600, 600]}] do
+        invoice = sale!(context.tenant, buyer, 1000)
+        expected = for _ <- 1..2, do: expected!(context.tenant, buyer, 1000)
+
+        for net <- parts do
+          part = transfer!(context.tenant, context.account.id, buyer, net, ~D[2027-03-01])
+          for one <- expected, do: fulfil!(context.tenant, one, part)
+        end
+
+        transfer!(context.tenant, context.account.id, buyer, 1000)
+        assert {buyer, paid?(invoice, context)} == {buyer, false}
+      end
+    end
+
     test "leaves a payment that a pro forma of the buyer under a display name may be for",
          context do
       invoice = sale!(context.tenant, "Acme", 1000)
@@ -826,6 +914,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
           effective_buyer_pesel: nil,
           effective_counterparty_id: nil,
           third_parties: [],
+          latest_correction: nil,
           is_corrected: false,
           reconciliation_status: :pending
         },
@@ -901,6 +990,14 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
       amount: gross(net),
       description: "Payment",
       counterparty_name: buyer,
+      organization_id: tenant
+    })
+  end
+
+  defp fulfil!(tenant, expected, transfer) do
+    Ash.Seed.seed!(Fulfilment, %{
+      expected_transaction_id: expected.id,
+      transaction_id: transfer.id,
       organization_id: tenant
     })
   end

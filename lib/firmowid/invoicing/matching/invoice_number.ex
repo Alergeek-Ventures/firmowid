@@ -190,7 +190,7 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
     prefix = series_before(number)
     title = title |> without_amounts(prefix, amounts, :sure_signs) |> title_tokens()
 
-    suffixed?(title, own) or
+    suffixed?(title, own) or after_another_series?(title, own, prefix) or
       title
       |> without_own([], own, prefix)
       |> any_position?(fn
@@ -222,7 +222,28 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   end
 
   # Whatever follows but the next field of the title.
-  defp glued_suffix?([%{gap: gap, key: key} | _]), do: gap in ["-", "/"] and key not in @transfer_fields
+  defp glued_suffix?([%{gap: gap, key: key} | _]), do: gap in ["-", "/", ".", "_", "\\"] and key not in @transfer_fields
+
+  # "FV XYZ 7/03/2027" is not "FV ABC 7/03/2027". An invoice without a series has none to compare.
+  defp after_another_series?(_title, _own, []), do: false
+  defp after_another_series?(_title, [], _prefix), do: false
+
+  defp after_another_series?(title, own, prefix) do
+    any_position?(title, fn before, rest ->
+      # "FV XYZ nr 7/03/2027".
+      before = Enum.drop_while(before, &(&1.key in @filler_words))
+
+      take(rest, own, []) != :error and another_series?(before, prefix)
+    end)
+  end
+
+  defp another_series?([%{digits?: false} = word | _] = before, prefix) do
+    not List.starts_with?(Enum.map(before, & &1.key), prefix) and
+      word.key not in (@generic_words ++ @joining_words ++ @transfer_fields) and
+      (series?(word) or after_series?(before))
+  end
+
+  defp another_series?(_before, _prefix), do: false
 
   # After a space only a short word, and none that joins the number with what follows.
   defp spaced_series?([%{gap: gap} = token | next]) do
@@ -610,9 +631,12 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
 
   defp day_of_month?(_tokens), do: false
 
-  # The tokens are a whole date alone, its year also as two digits.
-  defp full_date?([%{key: day, digits?: true}, %{key: month, digits?: true}, %{digits?: true} = year]),
-    do: date?([day, month, year.key]) or (String.length(year.text) == 2 and day?(day) and month_number?(month))
+  # The tokens are a whole date alone, with the month first too, its year also as two digits.
+  defp full_date?([first, second, last]) do
+    (day_of_month?([first, second]) and last.digits? and
+       (year?(last.key) or String.length(last.text) == 2)) or
+      (first.digits? and year?(first.key) and day_of_month?([second, last]))
+  end
 
   defp full_date?(_tokens), do: false
 
