@@ -22,6 +22,21 @@ defmodule Firmowid.Invoicing.Matching.Agreement do
     Enum.filter([:number, :party, :total], &agrees?(&1, invoice, transaction))
   end
 
+  @doc """
+  Whether the invoice gives up nothing a person checks when it takes `other` instead of `current`: its
+  number in the title and its exact amount, where `current` has them.
+  """
+  @spec as_good?(CostInvoice.t() | SalesInvoice.t(), Transaction.t(), Transaction.t()) ::
+          boolean()
+  def as_good?(invoice, current, other) do
+    # The party is left out: pairs that fit without the number have close names already, and what an
+    # expected payment is matched as has no display name loaded.
+    Enum.all?(
+      [:number, :total],
+      &(not agrees?(&1, invoice, current) or agrees?(&1, invoice, other))
+    )
+  end
+
   defp agrees?(:number, invoice, transaction) do
     InvoiceNumber.named?(
       transaction.remittance_information_unstructured,
