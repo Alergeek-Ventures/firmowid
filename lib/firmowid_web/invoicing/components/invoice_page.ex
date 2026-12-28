@@ -601,6 +601,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :invoice, :map, required: true
   attr :is_cost_invoice, :boolean, required: true
   attr :assistant?, :boolean, default: false
+  attr :question, :string, required: true, doc: "what the button asks the assistant right away"
   attr :can_write, :boolean, default: false
 
   attr :bank_connected?, :boolean,
@@ -635,7 +636,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           phx-click={
             Phoenix.LiveView.JS.push("ask",
               target: "#firmowid-assistant",
-              value: MatchingComponents.subject(@invoice)
+              value: Map.put(MatchingComponents.subject(@invoice), :question, @question)
             )
           }
         >

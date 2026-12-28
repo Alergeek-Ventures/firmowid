@@ -12,17 +12,23 @@ defmodule FirmowidWeb.Invoicing.Components.MatchingComponents do
   attr :accent, :string, required: true
   attr :class, :any, default: nil
   attr :subject, :map, required: true
+  attr :question, :string, required: true, doc: "sent right away as the user's first message"
   attr :variant, :string, default: "primary"
   slot :inner_block, required: true
 
-  @doc "Starts a new assistant conversation about the current invoice or transaction."
+  @doc "Asks the assistant the question in a new conversation about the current invoice or transaction."
   @spec assistant_button(map()) :: Rendered.t()
   def assistant_button(assigns) do
     ~H"""
     <FirmowidUI.Components.Button.button
       id={@id}
       type="button"
-      phx-click={Phoenix.LiveView.JS.push("ask", target: "#firmowid-assistant", value: @subject)}
+      phx-click={
+        Phoenix.LiveView.JS.push("ask",
+          target: "#firmowid-assistant",
+          value: Map.put(@subject, :question, @question)
+        )
+      }
       class={@class}
       variant={@variant}
       accent={@accent}

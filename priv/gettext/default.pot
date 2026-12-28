@@ -9513,9 +9513,24 @@ msgstr ""
 msgid "Find matching invoices"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Find more invoices this transaction pays, also those Firmowid did not propose."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Find outgoing transfers from the last three months that have no cost invoice."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Find the incoming transfer that refunds this invoice."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
+#, elixir-autogen, elixir-format
+msgid "Find the invoices this transaction pays, also among those the proposals do not show."
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -9523,10 +9538,20 @@ msgstr ""
 msgid "Find the next invoice number"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Find the payment for this invoice, also among transactions the proposals do not show."
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
 #, elixir-autogen, elixir-format
 msgid "Find the transfer"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Find the transfer that paid this invoice, also among transactions the proposals do not show."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex

@@ -299,9 +299,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         />
       </div>
       <.collective_sum :if={@collective} transaction={@transaction} collective={@collective} />
+      <%!-- No invoice can be linked to a transfer that meets an expected payment
+           (`invoice_matchable?`), so there the assistant has nothing to look for. --%>
       <.options
         transaction={@transaction}
-        assistant?={@assistant?}
+        assistant?={@assistant? and @state == :matched}
+        question={
+          gettext("Find more invoices this transaction pays, also those Firmowid did not propose.")
+        }
         can_skip?={false}
         heading?
       >
@@ -600,6 +605,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :assistant?, :boolean, default: false
   attr :can_skip?, :boolean, default: false
   attr :heading?, :boolean, default: false
+
+  attr :question, :string,
+    default: nil,
+    doc: "what the assistant is asked instead of the usual question"
+
   slot :invoice_search
   slot :invoice_upload
 
@@ -632,6 +642,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           <MatchingComponents.assistant_button
             id="transaction-assistant"
             subject={MatchingComponents.subject(@transaction)}
+            question={
+              @question ||
+                gettext(
+                  "Find the invoices this transaction pays, also among those the proposals do not show."
+                )
+            }
             accent={accent(@transaction)}
             variant="outline"
           >

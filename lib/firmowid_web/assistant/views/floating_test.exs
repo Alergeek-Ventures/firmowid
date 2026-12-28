@@ -305,6 +305,104 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     end)
   end
 
+  describe "asking from a page starts a conversation about its record with the question sent" do
+    setup %{conn: conn} do
+      owner = admin_fixture(%{plan: :przedsiebiorca})
+      # Without a connected bank an invoice's page has no transfers to search and no button.
+      account = bank_account_fixture!(owner, %{gocardless_id: "connected"})
+
+      %{
+        conn: log_in_user(conn, owner),
+        scope: Scope.new!(owner, owner.member.organization_id),
+        account: account
+      }
+    end
+
+    test "on a cost invoice", %{conn: conn, scope: scope} do
+      invoice = seed_document_invoice(scope)
+
+      assert_asked(
+        conn,
+        scope,
+        {~p"/kosztowe/#{invoice.id}", "#invoice-assistant"},
+        {"cost_invoice", invoice.id},
+        "Find the transfer that paid this invoice, also among transactions the proposals do not show."
+      )
+    end
+
+    test "on a sales invoice", %{conn: conn, scope: scope} do
+      invoice = seed_draft(scope, %{invoice_number: "FV/9/2026", ksef_number: "KSEF-9"})
+
+      assert_asked(
+        conn,
+        scope,
+        {~p"/sprzedazowe/#{invoice.id}", "#invoice-assistant"},
+        {"sales_invoice", invoice.id},
+        "Find the payment for this invoice, also among transactions the proposals do not show."
+      )
+    end
+
+    test "on a transaction", %{conn: conn, scope: scope, account: account} do
+      transaction =
+        Ash.Seed.seed!(Transaction, %{
+          organization_id: scope.tenant,
+          bank_account_id: account.id,
+          amount: Money.new!(:PLN, -100),
+          booking_date: ~D[2026-01-10],
+          value_date: ~D[2026-01-10],
+          creditor_name: "Acme Sp. z o.o."
+        })
+
+      assert_asked(
+        conn,
+        scope,
+        {~p"/transakcje/#{transaction.id}", "#transaction-assistant"},
+        {"transaction", transaction.id},
+        "Find the invoices this transaction pays, also among those the proposals do not show."
+      )
+    end
+  end
+
+  defp assert_asked(conn, scope, {path, button}, {type, id}, question) do
+    question = Gettext.gettext(Firmowid.Gettext, question)
+    {:ok, page, _html} = live(conn, path)
+    assistant = find_live_child(page, "floating-assistant-#{scope.tenant}")
+
+    # The button pushes to the assistant, another LiveView, which LiveViewTest does not follow.
+    [push] =
+      page
+      |> element(button)
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.attribute("phx-click")
+
+    assert [["push", %{"event" => event, "target" => "#firmowid-assistant", "value" => value}]] =
+             Jason.decode!(push)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      # The view queues the answer in its own process.
+      :sys.replace_state(assistant.pid, fn state ->
+        Process.put(:oban_testing, :manual)
+        state
+      end)
+
+      render_click(assistant, event, value)
+
+      assert has_element?(assistant, "#assistant-panel:not([hidden])", question)
+      assert has_element?(assistant, "#assistant-working")
+      assert [_answer] = all_enqueued(worker: Respond)
+    end)
+
+    assert [conversation] = Assistant.list_conversations!(scope: scope, page: false)
+    assert %{"type" => ^type, "id" => ^id} = conversation.subject
+
+    assert [%{role: :user, parts: [%{"type" => "text", "text" => ^question}]}] =
+             Assistant.list_messages!(%{conversation_id: conversation.id},
+               scope: scope,
+               page: false
+             )
+  end
+
   test "an invoice the assistant shows gets a card with its document only if the user may see it",
        %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})
