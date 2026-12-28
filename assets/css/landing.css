@@ -20,6 +20,14 @@
   --text-3xl--line-height: initial;
 }
 
+/* Lexend and the handwriting face have no Cyrillic: Ukrainian pages are set in Geist. The wordmark
+   (`font-logo`) stays in Lexend. `priv/static/landing/styles.css` does the same for the home page,
+   with a TODO(design-review) on the handwritten notes. */
+:root:lang(uk) {
+  --font-landing: var(--font-sans);
+  --font-hand: var(--font-sans);
+}
+
 @source "../js/landing.js";
 @source "../js/hooks";
 @source "../js/telemetry";
