@@ -85,6 +85,7 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert has_element?(view, "#transfers-left-out [data-reason=repeated]")
     # Not "pay it in your bank", which the split payment of the unpaid copy would say.
     assert has_element?(view, "#transfers-left-out [data-reason=other_copy_paid]")
+    refute has_element?(view, "#transfers-left-out [data-note]")
 
     # Also when the browser sends the copy's id, as from a page opened before the other one came.
     render_change(view, "change", %{"wybrane" => [copy.id, from_ksef.id]})
@@ -188,6 +189,18 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     Ash.Seed.update!(recent, %{issue_date: long_ago, sale_date: long_ago})
     view |> form("#transfers-form") |> render_submit()
     assert has_element?(view, "#transfer-choice-#{recent.id}[checked]")
+  end
+
+  test "shows older invoices at once when nothing else can be paid", %{conn: conn, scope: scope} do
+    older = invoice!(scope, issue_date: Date.add(LocalDate.today(), -90))
+    invoice!(scope, account_number: nil)
+
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+
+    assert has_element?(view, "#transfers-panel")
+    assert has_element?(view, "#transfer-choice-#{older.id}")
+    refute has_element?(view, "#transfer-choice-#{older.id}[checked]")
+    refute has_element?(view, "#transfers-show-older")
   end
 
   test "blocks a file with more transfers than the bank takes", %{conn: conn, scope: scope} do

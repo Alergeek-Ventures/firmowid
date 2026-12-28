@@ -34,7 +34,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   alias Phoenix.LiveView.Socket
 
   # A company without a bank connection never settles an invoice here, so its old ones wait
-  # behind a button instead of filling the list.
+  # behind a link instead of filling the list, unless there is nothing else to pay.
   @recent_days 60
 
   # What the company can fix in Firmowid, and what it has to pay by itself in the bank. Every
@@ -50,6 +50,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # Of those, the ones to look at; the rest miss details to fill in.
   @to_check [:invalid_amount, :payout_unsupported]
   @pay_in_bank [:split_payment, :foreign_currency, :foreign_account, :tax_account]
+
+  # The quiet text button beside a heading or under a list.
+  @quiet_button "cursor-pointer text-sm font-medium whitespace-nowrap text-grey-700 transition-colors duration-100 hover:text-grey-900 active:text-rust-700"
 
   @impl true
   def mount(params, session, %{assigns: %{live_action: :payouts}} = socket) do
@@ -204,8 +207,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # date would otherwise leave it in the total but not on the list.
   defp listed(%{older?: true, entries: entries}), do: entries
 
-  defp listed(%{entries: entries, selected: selected}),
-    do: Enum.reject(entries, &(older?(&1) and &1.transfer.id not in selected))
+  defp listed(%{entries: entries, selected: selected}) do
+    if only_older_payable?(entries),
+      do: entries,
+      else: Enum.reject(entries, &(older?(&1) and &1.transfer.id not in selected))
+  end
+
+  defp only_older_payable?(entries) do
+    payable = payable(entries)
+    payable != [] and Enum.all?(payable, &older?/1)
+  end
 
   defp older?(%{due_on: due_on}), do: Date.diff(LocalDate.today(), due_on) > @recent_days
   defp older?(_payout), do: false
@@ -248,11 +259,11 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         payable: payable,
         selectable?: selectable(payable) != [],
         sections: sections(listed -- payable),
-        # An older payable invoice behind the button is still something to transfer.
         explain_completion?:
           payable(assigns.entries) == [] and
             Enum.any?(listed, &to_fill_in?(&1.transfer.skip_reason)),
         chosen: chosen,
+        quiet_button: @quiet_button,
         older_count: length(assigns.entries) - length(listed),
         total: chosen |> Enum.map(& &1.transfer) |> BatchTransfer.total(),
         downloadable?: encoded != nil and limit == nil,
@@ -374,7 +385,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
                 id="transfers-select-all"
                 type="button"
                 variant="unstyled"
-                class="ml-auto cursor-pointer text-sm font-medium whitespace-nowrap text-grey-700 transition-colors duration-100 hover:text-grey-900 active:text-rust-700"
+                class={["ml-auto", @quiet_button]}
                 phx-click={if(@chosen == [], do: "select_all", else: "select_none")}
               >
                 {if @chosen == [], do: gettext("Select all"), else: gettext("Clear selection")}
@@ -391,9 +402,15 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             :if={@older_count > 0}
             id="transfers-show-older"
             type="button"
-            variant="outline"
-            size="small"
-            class="self-start"
+            variant="unstyled"
+            class={
+              [
+                "-mb-3 self-start py-3 md:-mb-0.5 md:py-0.5",
+                # 12px under the last row, while the touch target grows around the text.
+                if(@payable != [], do: "-mt-2 md:mt-0.5", else: "-mt-3 md:-mt-0.5"),
+                @quiet_button
+              ]
+            }
             phx-click="show_older"
           >
             {ngettext("Show %{count} older invoice", "Show %{count} older invoices", @older_count)}
@@ -622,14 +639,22 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # A transfer that stays out of the file. One markup for both layouts: in a narrow list the reason
   # and the button go under the name and amount, in a wide one they are columns.
   defp outside_row(assigns) do
-    assigns = assign(assigns, :amount, assigns.entry.transfer.amount)
+    # A left out transfer is not to be paid, so its row is just what it is, why and how much.
+    assigns =
+      assign(assigns,
+        amount: assigns.entry.transfer.amount,
+        left_out?: section(assigns.entry.transfer.skip_reason) == :left_out
+      )
 
     ~H"""
     <li class={[
       "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_5.75rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
-      @amount && "gap-y-2"
+      @amount && !@left_out? && "gap-y-2"
     ]}>
-      <div class="col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center">
+      <div class={[
+        "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
+        @left_out? && @amount && "row-span-2"
+      ]}>
         <.source_link entry={@entry} class="self-start role-card-title-dense wrap-anywhere">
           {@entry.transfer.recipient || gettext("No name")}
         </.source_link>
@@ -637,14 +662,18 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         <span :if={!@entry[:member_id]} class="role-secondary wrap-anywhere">
           {@entry.transfer.title}
         </span>
-        <.payment_notes entry={@entry} />
+        <.payment_notes :if={!@left_out?} entry={@entry} />
       </div>
       <span
         data-reason={@entry.transfer.skip_reason}
         class={[
-          "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end",
+          if(@left_out? && @amount,
+            do: "col-start-2 row-start-1 text-end",
+            else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
+          ),
           if(@fixable?, do: "text-brick-800", else: "text-grey-700"),
           if(@amount, do: "@xl:row-start-2", else: "@xl:row-span-4 @xl:row-start-1"),
+          @left_out? && @amount && "@xl:col-start-2",
           !@fixable? && "@xl:col-end-4"
         ]}
       >
@@ -653,7 +682,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       <span
         :if={@amount}
         class={[
-          "col-start-2 row-start-1 self-start text-end role-amount text-nowrap text-grey-900 @xl:row-start-3",
+          "col-start-2 self-start text-end role-amount text-nowrap text-grey-900 @xl:row-start-3",
+          if(@left_out?, do: "row-start-2", else: "row-start-1"),
           !@fixable? && "@xl:col-end-4"
         ]}
       >
