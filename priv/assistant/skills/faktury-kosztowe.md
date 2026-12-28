@@ -39,24 +39,24 @@ sources:
 
 ## Statusy i co znaczą
 
-- Odznaka na stronie faktury ma kolejność: najpierw pominięcie, potem „Zapłacono”, potem „Oczekiwany zwrot”, potem „Korekta”, potem „Po terminie”, a na końcu „Czeka na płatność”. Bez podłączonego banku pominięta faktura pokazuje odznakę „Opłacona poza bankiem”.
+- Odznaka na stronie faktury ma kolejność: najpierw pominięcie, potem „Oczekiwany zwrot”, potem „Zwrócono” albo „Zapłacono”, potem „Korekta”, potem „Po terminie”, a na końcu „Czeka na płatność”. Bez podłączonego banku pominięta faktura pokazuje odznakę „Opłacona poza bankiem”.
 - **„Pominięta”** pokazuje fakturę z wyłączonym wyszukiwaniem płatności, rozliczoną poza Firmowidem. Automat jej nie dopasuje do przelewu, a bez podłączonego banku przycisk pominięcia nazywa się „Oznacz jako opłaconą”.
 - Pominięcie cofasz tym samym przyciskiem na stronie faktury, a cofać je może rola „księgowość” albo „admin”.
 - Korekta powiązana z fakturą pierwotną nie ma własnego pominięcia i nie przełączysz jej osobno.
-- **„Zapłacono”** pokazuje fakturę z podpiętym przelewem.
-- **„Oczekiwany zwrot”** pokazuje fakturę, której własna kwota jest dodatnia, a dokument stwierdza zwrot należny od sprzedawcy. **„Korekta”** pokazuje pozostałą fakturę z dodatnią kwotą efektywną.
-- Automat nie podpina przelewu wychodzącego do faktury z dodatnią kwotą efektywną. Asystent połączy przelew zwrotu z fakturą pierwotną, a z samą korektą tylko, gdy Firmowid nie ma pierwotnej (plik szukanie-platnosci).
+- **„Zapłacono”** pokazuje fakturę z podpiętym przelewem, a **„Zwrócono”** po całym zwrocie.
+- **„Oczekiwany zwrot”** pokazuje fakturę, której własna kwota jest dodatnia, a dokument stwierdza zwrot, albo dopasowaną, gdy sprzedawca jeszcze oddaje pieniądze. **„Korekta”** pokazuje pozostałą fakturę z dodatnią kwotą efektywną.
+- Zwrot od sprzedawcy Firmowid proponuje do faktury pierwotnej, także zapłaconej, a bez niej do korekty (plik szukanie-platnosci).
 - **„Po terminie”** pokazuje otwartą fakturę, której termin płatności minął przed dzisiejszą datą w Polsce.
 - **„Czeka na płatność”** pokazuje otwartą fakturę przed terminem płatności albo bez daty terminu.
-- Etykieta kwoty „Do zapłaty” pokazuje fakturę bez podpiętego przelewu, która nie jest korektą zwrotu.
-- Etykieta kwoty „Razem do zwrotu” oznacza dodatnią kwotę efektywną po korektach.
+- Etykieta kwoty „Do zapłaty” pokazuje fakturę bez podpiętej zapłaty, która nie jest korektą zwrotu.
+- Etykieta kwoty „Razem do zwrotu” oznacza, ile sprzedawca ma jeszcze oddać.
 
 ## Co dzieje się samo
 
 - Faktura kosztowa z KSeF powstaje przy pobraniu z KSeF, a szczegóły zasad pobierania są w pliku ksef.
 - Faktura z pliku powstaje po zakończeniu odczytu dokumentu w tle i wtedy pojawia się na liście.
 - Automatyczne dopasowanie działa przy utworzeniu faktury kosztowej, po synchronizacji konta bankowego i co godzinę o 15. minucie czasu polskiego.
-- Kandydatem jest wyłącznie wydatek bankowy zaksięgowany od 30 dni przed wystawieniem do 60 dni po terminie płatności.
+- Kandydatem zapłaty jest wyłącznie wydatek bankowy zaksięgowany od 30 dni przed wystawieniem do 60 dni po terminie płatności.
 - Kandydat musi mieć kwotę w PLN w przedziale od 90% do 110% kwoty faktury przeliczonej na PLN.
 - Kandydat nie powstaje, gdy faktura nie ma daty wystawienia albo daty terminu płatności.
 - Automat podpina parę dopiero przy wyniku modelu co najmniej 0,9989. Automat nie ponawia pary, którą człowiek odpiął albo odrzucił, a przelewu na konto innego sprzedawcy sam nie podpina, tylko go proponuje.
@@ -145,8 +145,7 @@ sources:
 - Pobranie pojedynczej faktury: na stronie faktury kliknij „Pobierz”, a przy rodzinie korekt przycisk „Pobierz ZIP” pobiera wszystkie dokumenty.
 - Dane do przelewu: przy fakturze z kwotą do zapłaty kliknij na jej stronie „Dane do przelewu” i kopiuj pola osobno. Pole kwoty ma wartość bezwzględną.
 - Dopasowanie przelewu: na stronie faktury wybierz propozycję albo, przy podłączonym koncie bankowym, kliknij „Zapytaj Firmowida”.
-- Odpięcie jednego przelewu: przy karcie podpiętego przelewu kliknij „Cofnij dopasowanie”.
-- Odpięcie wszystkich przelewów: przy nagłówku panelu z więcej niż jednym przelewem kliknij „Cofnij dopasowanie”.
+- Odpięcie przelewu: przy karcie podpiętego przelewu kliknij „Cofnij dopasowanie”, przy kilku osobno na każdej.
 - Pominięcie faktury: poproś asystenta albo na stronie faktury kliknij „Pomiń” jako rola „księgowość” albo „admin”. Cofnięcie jest tym samym przyciskiem przy panelu pominiętym.
 - Notatka wewnętrzna: w panelu „Opis wewnętrzny” zapisz tekst, a pusty zapis przywraca opis wygenerowany przez Firmowid przyciskiem „Przywróć opis Firmowida”.
 - Kategoria: w podsumowaniu strony faktury wybierz kategorię jako rola „księgowość” albo „admin”.

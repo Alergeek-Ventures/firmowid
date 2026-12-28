@@ -62,8 +62,8 @@ sources:
 - Aplikacja nie wysyła e-maila o zbliżającym się końcu zgody.
 - Przelew po ostatniej udanej synchronizacji konta może jeszcze nie występować w Firmowidzie. Pobierane są tylko przelewy zaksięgowane w banku.
 - Ponowne pobranie aktualizuje wiersz po wewnętrznym identyfikatorze banku, bez duplikatów oraz bez nadawania na nowo połączeń, wynagrodzenia i notatki.
-- Automat łączy pewne pary, a słabsze pokazuje jako propozycje. Faktury kosztowej, z której sprzedawca oddaje pieniądze, aplikacja nie łączy z przelewem wychodzącym jako jej zapłaty.
-- Kandydatami są wyłącznie nierozliczone faktury i transakcje, a kierunek transakcji musi zgadzać się ze stroną faktury.
+- Automat łączy pewne pary, a słabsze pokazuje jako propozycje. Zwrot od sprzedawcy, także do zapłaconej faktury kosztowej, tylko proponuje (plik szukanie-platnosci).
+- Poza zwrotem kandydatami są wyłącznie nierozliczone faktury i transakcje, a kierunek transakcji musi zgadzać się ze stroną faktury.
 - Data zaksięgowania może wypadać od 30 dni przed wystawieniem do 60 dni po terminie płatności faktury.
 - Kwota w złotych może wynosić od 90% do 110% kwoty faktury, a bez daty wystawienia albo terminu płatności propozycji nie ma.
 - Automat łączy przy wyniku co najmniej 99,89% i nie oferuje kolejnym fakturom transakcji już użytej, a fakturę wgraną ze strony transakcji łączy od razu przy wyniku powyżej 90%. Nie łączy pary, którą człowiek odrzucił, przelewu na rachunek innego sprzedawcy ani pary, której tytuł nazywa inną fakturę. Takie pary zostają propozycjami na stronie faktury albo przelewu, a skrzynka pary odrzuconej przez człowieka nie proponuje.

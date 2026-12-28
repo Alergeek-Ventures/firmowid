@@ -965,6 +965,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         )
   end
 
+  # An incoming transfer of cost invoices alone is what their seller gave back.
+  defp matched_sentence(:matched, %Transaction{direction: :income, sales_invoices: [], cost_invoices: invoices}, _cards) do
+    ngettext(
+      "This payment is the seller's refund for the invoice below. Not the right one? Undo the matching.",
+      "This payment is the seller's refund for the invoices below. Not the right ones? Undo the matching.",
+      length(invoices)
+    )
+  end
+
   defp matched_sentence(:matched, transaction, [_one]) do
     if income?(transaction),
       do: gettext("This payment paid the invoice below. Not the right one? Undo the matching."),
@@ -1072,7 +1081,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     invoice_return_to = Navigation.transaction_show_path(transaction, return_to)
 
     Enum.map(transaction.sales_invoices, &sales_invoice_card(&1, invoice_return_to)) ++
-      Enum.map(transaction.cost_invoices, &cost_invoice_card(&1, invoice_return_to)) ++
+      Enum.map(transaction.cost_invoices, &cost_invoice_card(&1, transaction, invoice_return_to)) ++
       Enum.flat_map(transaction.expected_transactions, fn expected ->
         [
           expected_card(expected, income?(transaction))
@@ -1184,21 +1193,37 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     }
   end
 
-  defp cost_invoice_card(%CostInvoice{} = invoice, return_to) do
+  defp cost_invoice_card(%CostInvoice{} = invoice, transaction, return_to) do
     %{
       id: invoice.id,
       navigate: Navigation.cost_invoice_show_path(invoice, return_to),
       title: card_title(invoice.invoice_identifier, invoice.effective_seller_display_name),
       meta:
         invoice_information(
-          gettext("Cost invoice"),
+          if(income?(transaction),
+            do: gettext("Seller's refund"),
+            else: gettext("Cost invoice")
+          ),
           cost_invoice_source(invoice),
           issued(invoice.issue_date)
         ),
       note: nil,
       match: invoice.transaction_match,
-      amount: invoice.effective_amount
+      amount:
+        if(income?(transaction),
+          do: refunded(transaction, invoice),
+          else: invoice.effective_amount
+        )
     }
+  end
+
+  # What the transfer gave back on the invoice. Of a transfer for several it is not known, so the card
+  # tells what the invoice was lowered by, or its amount when Firmowid has no document that lowers it.
+  defp refunded(%Transaction{sales_invoices: [], cost_invoices: [_one]} = transaction, _invoice), do: transaction.amount
+
+  defp refunded(_transaction, %{amount: amount, effective_amount: effective}) do
+    lowered = if Money.positive?(amount), do: effective, else: Money.sub!(effective, amount)
+    if Money.positive?(lowered), do: lowered, else: effective
   end
 
   defp cost_invoice_source(%CostInvoice{} = invoice) do

@@ -81,6 +81,26 @@ defmodule Firmowid.Invoicing.Matching.Refund do
     end
   end
 
+  @doc """
+  What is still to pay on an invoice lowered by a correction that has only the seller's refunds linked, or
+  nil. Its payment was unlinked, or never matched.
+  """
+  @spec missing_payment(CostInvoice.t()) :: Money.t() | nil
+  def missing_payment(%CostInvoice{transactions: [_ | _] = transactions, effective_amount: effective} = invoice) do
+    # Without a correction it may be a credit note read from a file, which no payment belongs to.
+    lowered? = Money.compare!(effective, invoice.amount) == :gt
+
+    if lowered? and not Money.positive?(effective) and
+         Enum.all?(transactions, &Money.positive?(&1.amount)) do
+      balance = balance(invoice)
+
+      # Zero when the refund came in another currency, so what it takes from the payment is not known.
+      if Money.zero?(balance), do: effective, else: balance
+    end
+  end
+
+  def missing_payment(%CostInvoice{}), do: nil
+
   # What was paid above the effective amount.
   defp balance(%{transactions: transactions, effective_amount: effective} = invoice) do
     cond do
