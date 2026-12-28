@@ -40,7 +40,11 @@ defmodule FirmowidWeb.Invoicing.Components.SellerAccountWarning do
         <dl class="flex flex-wrap gap-x-6 gap-y-3">
           <div :for={row <- @rows} class="sm:min-w-61">
             <dt>{row.label}</dt>
-            <dd class="font-mono text-xs font-semibold">{row.account}</dd>
+            <dd class="font-mono text-xs">
+              <%!-- A screen reader gets the whole number; the groups on screen only show the difference. --%>
+              <span class="sr-only select-none">{row.account}</span>
+              <span aria-hidden="true" phx-no-format><%= for {{group, differs?}, index} <- Enum.with_index(row.groups) do %>{if index > 0, do: " "}<span class={[differs? && "font-semibold"]}>{group}</span><% end %></span>
+            </dd>
           </div>
         </dl>
         <p>
@@ -60,16 +64,28 @@ defmodule FirmowidWeb.Invoicing.Components.SellerAccountWarning do
   @spec badge_label() :: String.t()
   def badge_label, do: gettext("Different account")
 
-  @spec rows(SellerAccount.change()) :: [%{label: String.t(), account: String.t()}]
+  @spec rows(SellerAccount.change()) :: [
+          %{label: String.t(), account: String.t(), groups: [{String.t(), boolean()}]}
+        ]
   defp rows(change) do
+    account = AccountNumber.groups(change.account)
+    previous = AccountNumber.groups(change.previous_account)
+
     [
-      %{label: gettext("On this invoice"), account: grouped(change.account)},
-      %{
-        label: gettext("Previously (%{date})", date: TimeFormatter.format_date(change.previous_on)),
-        account: grouped(change.previous_account)
-      }
+      row(gettext("On this invoice"), account, previous),
+      row(
+        gettext("Previously (%{date})", date: TimeFormatter.format_date(change.previous_on)),
+        previous,
+        account
+      )
     ]
   end
 
-  defp grouped(account), do: account |> AccountNumber.groups() |> Enum.join(" ")
+  # Each group with whether it differs from the one in the same place of the other number.
+  defp row(label, groups, others) do
+    marked =
+      for {group, index} <- Enum.with_index(groups), do: {group, group != Enum.at(others, index)}
+
+    %{label: label, account: Enum.join(groups, " "), groups: marked}
+  end
 end
