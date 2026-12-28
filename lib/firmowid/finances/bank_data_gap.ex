@@ -33,8 +33,12 @@ defmodule Firmowid.Finances.BankDataGap do
   def connected_accounts(scope) do
     [scope: scope, load: [:syncable?, :sync_stopped?, :latest_successful_sync_at]]
     |> Finances.list_bank_accounts!()
-    |> Enum.reject(&is_nil(&1.gocardless_id))
+    |> Enum.filter(&connected?/1)
   end
+
+  @doc "Tells whether the account's transfers are fetched from its bank; a hand-added one gets none."
+  @spec connected?(BankAccount.t()) :: boolean()
+  def connected?(account), do: not is_nil(account.gocardless_id)
 
   @doc "Tells whether recent transfers of a connected account are missing in Firmowid."
   @spec gap?(BankAccount.t(), Date.t()) :: boolean()
