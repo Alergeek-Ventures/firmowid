@@ -7,16 +7,23 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
 
   - `:transport_error` — TCP/TLS failure (`Req.TransportError`)
   - `:server_error`    — HTTP 5xx response from GoCardless
+
+  or `Firmowid.Finances.RequisitionLimitReached` once the month's connections are used up.
   """
 
   alias Firmowid.ErrorKind
   alias Firmowid.Finances.GoCardless.TokenManager
+  alias Firmowid.Finances.RequisitionLimitReached
 
   require Logger
 
   @base_url "https://bankaccountdata.gocardless.com/api/v2"
 
   @bank_sync_timeout 1_500_000 * 4
+
+  @access_valid_for_days 90
+
+  @requisitions_page 100
 
   @doc """
   Lists available banking institutions for the given country code.
@@ -36,6 +43,31 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   end
 
   @doc """
+  Lists every requisition of our GoCardless account, also the expired ones, which GoCardless keeps.
+  """
+  @spec list_requisitions() :: {:ok, list(map())} | {:error, term()}
+  def list_requisitions, do: list_requisitions(0, [])
+
+  defp list_requisitions(offset, pages) do
+    path = "/requisitions/?limit=#{@requisitions_page}&offset=#{offset}"
+
+    case request(:get, path, :bank_data_requisition) do
+      {:ok, %{"next" => nil, "results" => results}} ->
+        {:ok, Enum.concat([results | pages])}
+
+      {:ok, %{"results" => results}} ->
+        list_requisitions(offset + @requisitions_page, [results | pages])
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  @doc "For how many days the owner's consent lets us read the bank."
+  @spec access_valid_for_days() :: pos_integer()
+  def access_valid_for_days, do: @access_valid_for_days
+
+  @doc """
   Creates an end-user agreement and a requisition for the given institution.
   Returns the full requisition body on success.
   """
@@ -45,7 +77,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
     agreement = %{
       institution_id: institution_id,
       max_historical_days: min(max_transaction_days, 90),
-      access_valid_for_days: 90,
+      access_valid_for_days: @access_valid_for_days,
       access_scope: ["balances", "details", "transactions"]
     }
 
@@ -349,6 +381,8 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   end
 
   defp error_reason(401, _body), do: :unauthorized
+  # An exception, because Ash turns an atom into an unknown error the screens cannot tell apart.
+  defp error_reason(402, _body), do: RequisitionLimitReached.exception([])
   defp error_reason(403, _body), do: :forbidden
   defp error_reason(404, _body), do: :not_found
 

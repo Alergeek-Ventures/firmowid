@@ -46,6 +46,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   alias FirmowidUI.Ksef.Connection
   alias FirmowidUI.Utilities.ForbiddenError
   alias FirmowidWeb.Auth.Utilities.Navigation, as: AuthNavigation
+  alias FirmowidWeb.BankSync.Utilities.ConnectionError
   alias FirmowidWeb.Billing.Utilities.MonthContext
   alias FirmowidWeb.Billing.Utilities.Navigation, as: BillingNavigation
   alias FirmowidWeb.Billing.Utilities.OcrLimit
@@ -836,7 +837,12 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
         {:error, error} ->
           Degradation.report(error, :bank_connection)
-          LiveToast.send_toast(:error, gettext("Could not start reconnecting."))
+
+          LiveToast.send_toast(
+            :error,
+            ConnectionError.text(error, gettext("Could not start reconnecting."))
+          )
+
           {:noreply, socket}
       end
     end

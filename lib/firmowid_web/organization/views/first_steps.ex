@@ -32,6 +32,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   alias Firmowid.Ksef.Credential
   alias FirmowidUI.Ksef.Connection
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
+  alias FirmowidWeb.BankSync.Utilities.ConnectionError
   alias FirmowidWeb.Billing.Utilities.Worksheet
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
@@ -1471,7 +1472,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
          LiveToast.put_toast(
            socket,
            :error,
-           gettext("Could not connect the bank account. Try again.")
+           ConnectionError.text(error, gettext("Could not connect the bank account. Try again."))
          )}
     end
   end

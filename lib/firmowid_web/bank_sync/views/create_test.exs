@@ -148,6 +148,23 @@ defmodule FirmowidWeb.BankSync.Views.CreateTest do
 
       assert rendered =~ "Nie udało się połączyć konta bankowego. Spróbuj ponownie."
     end
+
+    test "says that the month's connections are used up instead of asking to try again", %{
+      conn: conn
+    } do
+      Req.Test.stub(:bank_data_requisition, &Plug.Conn.send_resp(&1, 402, ""))
+
+      {:ok, view, _html} = live(conn, ~p"/ustawienia/bank/dodaj")
+
+      {rendered, _log} =
+        ExUnit.CaptureLog.with_log(fn ->
+          view |> element("#institution-N26") |> render_submit()
+        end)
+
+      refute rendered =~ "Nie udało się połączyć konta bankowego. Spróbuj ponownie."
+
+      assert rendered =~ "Limit nowych połączeń z bankami na ten miesiąc jest wyczerpany."
+    end
   end
 
   describe "mount" do

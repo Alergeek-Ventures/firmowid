@@ -207,6 +207,8 @@ config :firmowid, Oban,
        {"0 3 * * *", Firmowid.Invoicing.Workers.ExpungeAbandonedWizardStatesWorker, args: %{}},
        {"30 0 * * *", Firmowid.Invoicing.Workers.RecurringInvoicesWorker, args: %{}},
        {"10 3 * * *", Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker, args: %{}},
+       # 23:30 UTC in winter and 22:30 in summer: GoCardless counts its limit by UTC months.
+       {"30 0 * * *", Firmowid.Finances.Workers.ReconcileRequisitionsWorker, args: %{}},
        {"0 5 * * 0", Firmowid.Blobs.Workers.CheckStoredFilesWorker, args: %{}}
      ]}
   ]
