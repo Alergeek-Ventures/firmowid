@@ -38,6 +38,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   alias Firmowid.LocalDate
   alias Firmowid.Taxes.VatExemptionLimit
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
+  alias FirmowidWeb.Infrastructure.Utilities.QueryParams
   alias FirmowidWeb.Invoicing.Components.RegisterLookup
   alias FirmowidWeb.Invoicing.ProFormas.Components.ProFormaReview
   alias FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems
@@ -160,7 +161,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       %{"skopiuj" => invoice_id} ->
         # Defer to connected socket — same reason as below
         if connected?(socket) do
-          create_draft_from_copy(socket, scope, invoice_id)
+          create_draft_from_copy(socket, scope, invoice_id, copy_dates(params))
         else
           {:noreply, assign(socket, :loading, true)}
         end
@@ -175,6 +176,14 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         else
           {:noreply, assign(socket, :loading, true)}
         end
+    end
+  end
+
+  # A copy starts without dates, unless its link names the sale date.
+  defp copy_dates(params) do
+    case QueryParams.parse_date(params, "data_sprzedazy", nil) do
+      nil -> %{}
+      sale_date -> %{sale_date: sale_date}
     end
   end
 
@@ -201,7 +210,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     end
   end
 
-  defp create_draft_from_copy(socket, scope, invoice_id) do
+  defp create_draft_from_copy(socket, scope, invoice_id, dates) do
     org_id = scope.tenant
 
     case SalesInvoice.by_id(invoice_id,
@@ -215,11 +224,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
          |> push_patch(to: Navigation.sales_invoice_creator_path(), replace: true)}
 
       {:ok, base_invoice} ->
-        create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice)
+        create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice, dates)
     end
   end
 
-  defp create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice) do
+  defp create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice, dates) do
     case WizardState.create(%{organization_id: org_id}, scope: scope) do
       {:ok, draft} ->
         choice = SalesInvoiceCopy.buyer_address_choice(base_invoice)
@@ -234,7 +243,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
             base_invoice,
             socket.assigns.current_org,
             socket.assigns.bank_accounts,
-            scope
+            scope,
+            dates
           )
         )
 
@@ -276,7 +286,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp copied_kind(%{ksef_invoice_kind: :pro_forma}, _fields), do: :pro_forma
   defp copied_kind(_draft, fields), do: fields.ksef_invoice_kind
 
-  defp populate_draft_from_invoice(draft, base_invoice, organization, bank_accounts, scope) do
+  defp populate_draft_from_invoice(draft, base_invoice, organization, bank_accounts, scope, dates \\ %{}) do
     default_bank_account =
       InvoicePayment.find_selected_bank_account(bank_accounts, nil, base_invoice.currency)
 
@@ -284,7 +294,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       base_invoice |> SalesInvoiceCopy.fields(organization) |> Map.pop!(:sales_invoice_items)
 
     attrs =
-      Map.merge(fields, %{
+      fields
+      |> Map.merge(dates)
+      |> Map.merge(%{
         items: items,
         ksef_invoice_kind: copied_kind(draft, fields),
         seller_account_number: if(default_bank_account, do: default_bank_account.iban)
