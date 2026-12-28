@@ -1,9 +1,11 @@
 defmodule FirmowidWeb.Analysis.Components.Bars do
   @moduledoc """
-  The bars of a chart around one zero line: values above it and losses below, both to one scale,
-  so a negative value reads without its colour. The month chart of the analysis trends and the
-  charts of the assistant draw with it. Decimal amounts remain authoritative; bar lengths are
-  only a float projection.
+  The bars of a chart. Upright ones stand around one zero line: values above it and losses
+  below, both to one scale, so a negative value reads without its colour. The month chart of the
+  analysis trends and the assistant's draw with them. Lying ones, which compare the items of an
+  assistant chart, lie on tracks and do the same sideways: losses left of a common zero line,
+  marked "0", and profits right of it. Without losses there is no line and every bar starts at the
+  left edge. Decimal amounts remain authoritative; bar lengths are only a float projection.
   """
   use FirmowidWeb, :html
 
@@ -36,6 +38,11 @@ defmodule FirmowidWeb.Analysis.Components.Bars do
     }
   end
 
+  # Not the share, which rounds a loss far smaller than the largest profit to nothing.
+  @doc "Whether the scale has losses, so that its lying bars need the zero line and the \"0\"."
+  @spec losses?(scale()) :: boolean()
+  def losses?(scale), do: Decimal.positive?(scale.max_loss)
+
   @doc "The bar of an amount on the scale, or nil for zero."
   @spec mark(Decimal.t(), scale()) :: mark() | nil
   def mark(amount, scale) do
@@ -66,6 +73,11 @@ defmodule FirmowidWeb.Analysis.Components.Bars do
     default: "hidden @xl:block",
     doc: "when the rounded value shows at the bar's end"
 
+  attr :align, :atom,
+    default: :center,
+    values: [:center, :start, :end, :narrow_start, :narrow_end],
+    doc: "where the value sits: over the bar or from one of its edges, the `narrow_` ones only below the `@2xl` width"
+
   @doc """
   Renders one upright bar, as tall as its parent. The rounded value sits at the bar's free end,
   above a profit and below a loss; the parent leaves 34px for it on top. Inside a `group` the bar
@@ -79,13 +91,25 @@ defmodule FirmowidWeb.Analysis.Components.Bars do
       aria-hidden="true"
     >
       <span class="relative shrink-0 grow-0" style={"flex-basis: #{@scale.loss_share}%"}>
-        <.bar :if={@mark && @mark.side == :loss} mark={@mark} tone={@tone} labels={@labels} />
+        <.bar
+          :if={@mark && @mark.side == :loss}
+          mark={@mark}
+          tone={@tone}
+          labels={@labels}
+          align={@align}
+        />
       </span>
       <span
         class="relative shrink-0 grow-0 border-be border-grey-200"
         style={"flex-basis: #{@scale.profit_share}%"}
       >
-        <.bar :if={@mark && @mark.side == :profit} mark={@mark} tone={@tone} labels={@labels} />
+        <.bar
+          :if={@mark && @mark.side == :profit}
+          mark={@mark}
+          tone={@tone}
+          labels={@labels}
+          align={@align}
+        />
       </span>
     </span>
     """
@@ -94,6 +118,7 @@ defmodule FirmowidWeb.Analysis.Components.Bars do
   attr :mark, :map, required: true
   attr :tone, :atom, required: true
   attr :labels, :string, required: true
+  attr :align, :atom, required: true
 
   defp bar(assigns) do
     ~H"""
@@ -106,7 +131,8 @@ defmodule FirmowidWeb.Analysis.Components.Bars do
       ]}
     >
       <span class={[
-        "absolute inset-s-1/2 -translate-x-1/2 role-amount whitespace-nowrap",
+        "absolute role-amount whitespace-nowrap",
+        align_styles(@align),
         if(@mark.side == :loss, do: "-bottom-6.5", else: "-top-6.5"),
         if(@tone == :result and @mark.side == :loss, do: "text-brick-700", else: "text-grey-700"),
         @labels
@@ -117,40 +143,106 @@ defmodule FirmowidWeb.Analysis.Components.Bars do
     """
   end
 
-  attr :mark, :map, default: nil, doc: "`t:mark/0`, or nil for no bar"
+  attr :mark, :map, default: nil, doc: "`t:mark/0`, or nil for an empty track"
   attr :scale, :map, required: true, doc: "`t:scale/0` of the whole chart"
 
   attr :tone, :atom,
     default: :result,
     values: [:result, :costs, :income, :neutral],
-    doc: "as for `column/1`"
+    doc: "as for `column/1`; other than a loss among results, a negative amount is grey"
 
-  @doc "Renders one lying bar across its parent, a loss to the left of the zero line."
+  @doc """
+  Renders one lying bar on a track as wide as its parent. Where the chart has losses, the zero
+  line crosses the track: a loss reaches left of it and a profit right of it, both to one scale.
+  """
   @spec row(map()) :: Rendered.t()
   def row(assigns) do
+    assigns = assign(assigns, :losses?, losses?(assigns.scale))
+
     ~H"""
-    <span class="flex h-2" aria-hidden="true">
-      <span
-        :if={@scale.loss_share > 0}
-        class="-my-1 flex shrink-0 justify-end border-e border-grey-400 py-1"
-        style={"width: #{@scale.loss_share}%"}
-      >
-        <span
-          :if={@mark && @mark.side == :loss}
-          class={["min-w-0.5 rounded-s-xs", bar_styles(@tone, :loss)]}
-          style={"width: #{@mark.length}%"}
-        />
-      </span>
-      <span class="flex shrink-0" style={"width: #{@scale.profit_share}%"}>
-        <span
-          :if={@mark && @mark.side == :profit}
-          class={["min-w-0.5 rounded-e-xs", bar_styles(@tone, :profit)]}
-          style={"width: #{@mark.length}%"}
-        />
-      </span>
+    <span
+      class={["flex h-2 rounded-e-xs bg-grey-200", @losses? && "rounded-s-xs"]}
+      aria-hidden="true"
+    >
+      <.sides scale={@scale}>
+        <:loss>
+          <span
+            :if={@mark && @mark.side == :loss}
+            class={["min-w-0.5 rounded-s-xs", row_styles(@tone, :loss)]}
+            style={"width: #{@mark.length}%"}
+          />
+        </:loss>
+        <:zero>
+          <span class="absolute -inset-y-0.75 inset-s-0 w-px bg-grey-400" />
+        </:zero>
+        <:profit>
+          <span
+            :if={@mark && @mark.side == :profit}
+            class={["min-w-0.5 rounded-e-xs", row_styles(@tone, :profit)]}
+            style={"width: #{@mark.length}%"}
+          />
+        </:profit>
+      </.sides>
     </span>
     """
   end
+
+  attr :scale, :map, required: true, doc: "`t:scale/0` of the whole chart"
+
+  @doc """
+  Renders the "0" centred over the zero line of the `row/1`s below it, for a chart with
+  `losses?/1`.
+  """
+  @spec zero_label(map()) :: Rendered.t()
+  def zero_label(assigns) do
+    ~H"""
+    <span class="flex h-4" aria-hidden="true">
+      <.sides scale={@scale}>
+        <:zero>
+          <span class="absolute inset-s-1/2 -translate-x-1/2 text-xs role-secondary">0</span>
+        </:zero>
+      </.sides>
+    </span>
+    """
+  end
+
+  attr :scale, :map, required: true
+  slot :loss
+  slot :zero, required: true
+  slot :profit
+
+  # The two sides of a lying chart and the line between them, so the bars and the "0" share one
+  # layout. The sides split the width the line leaves in proportion to their largest values, and
+  # one that has a value keeps the 2px of the smallest bar.
+  defp sides(assigns) do
+    ~H"""
+    <span
+      :if={losses?(@scale)}
+      class="flex min-w-0.5 basis-0 justify-end"
+      style={"flex-grow: #{@scale.loss_share}"}
+    >
+      {render_slot(@loss)}
+    </span>
+    <span :if={losses?(@scale)} class="relative w-px shrink-0">{render_slot(@zero)}</span>
+    <span
+      class={["flex basis-0", Decimal.positive?(@scale.max_profit) && "min-w-0.5"]}
+      style={"flex-grow: #{@scale.profit_share}"}
+    >
+      {render_slot(@profit)}
+    </span>
+    """
+  end
+
+  defp align_styles(:center), do: "inset-s-1/2 -translate-x-1/2"
+  defp align_styles(:start), do: "inset-s-0"
+  defp align_styles(:end), do: "inset-e-0"
+  defp align_styles(:narrow_start), do: "inset-s-0 @2xl:inset-s-1/2 @2xl:-translate-x-1/2"
+
+  defp align_styles(:narrow_end), do: "inset-e-0 @2xl:inset-s-1/2 @2xl:inset-e-auto @2xl:-translate-x-1/2"
+
+  defp row_styles(:result, :loss), do: bar_styles(:result, :loss)
+  defp row_styles(_tone, :loss), do: "bg-grey-400"
+  defp row_styles(tone, :profit), do: bar_styles(tone, :profit)
 
   defp bar_styles(:result, :loss), do: "bg-brick-700 pointer-fine:group-hover:bg-brick-800"
   defp bar_styles(:costs, _side), do: "bg-rust-600 pointer-fine:group-hover:bg-rust-700"

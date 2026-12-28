@@ -1,9 +1,10 @@
 defmodule FirmowidWeb.Assistant.Components.Chart do
   @moduledoc """
   A bar chart the assistant drew from numbers it has read (`Firmowid.Assistant.Chart`): upright
-  bars by month, as in the analysis trends, or lying bars that compare items. The numbers are a
-  table, which is all a screen reader gets: under the items' bars at once, under the months'
-  bars after "Show the numbers".
+  bars by month, as in the analysis trends, or lying bars that compare items, on tracks as wide as
+  the card, with losses left of a common zero line marked "0". The numbers are a table, which is
+  all a screen reader gets: the items' table holds their bars, the months' table opens under
+  their bars with "Show the numbers".
   """
   use FirmowidWeb, :html
 
@@ -21,12 +22,17 @@ defmodule FirmowidWeb.Assistant.Components.Chart do
   # The names of more months than this would run into each other on a phone.
   @named_months 12
 
+  # The pixels the month chart and a character of its labels take on a phone, for telling whether
+  # a label at the first or the last column would leave the card.
+  @phone_width 326
+  @label_character 8
+
+  # The pixels of the card's padding a label may reach into.
+  @card_room 12
+
   attr :id, :string, required: true, doc: "The tool call that drew the chart."
   attr :chart, :map, required: true, doc: "`t:Firmowid.Assistant.Chart.t/0`"
 
-  # TODO(design-review): a bordered card like the other cards in the conversation, with the
-  # colours of Analiza (rust costs, teal income, graphite for the rest). Alternative: bars
-  # straight on the page background, without a frame.
   @doc "Renders the chart as a card in the conversation."
   @spec card(map()) :: Rendered.t()
   def card(assigns) do
@@ -61,25 +67,33 @@ defmodule FirmowidWeb.Assistant.Components.Chart do
         %{
           name: Periods.month_name(month, "LLL"),
           year: length(years) > 1 && year(month, index),
+          value: value,
           mark: value && Bars.mark(value, scale),
           open?: is_nil(value),
-          named?: length(assigns.chart.bars) <= @named_months or rem(month.month, 3) == 1
+          named?: length(assigns.chart.bars) <= @named_months or rem(month.month, 3) == 1,
+          align: :center
         }
       end
 
-    assigns = assign(assigns, scale: scale, bars: bars, labels: label_styles(bars))
+    assigns = assign(assigns, scale: scale, bars: label_bars(bars))
 
     ~H"""
     <div
       style={"grid-template-columns: repeat(#{length(@bars)}, minmax(0, 1fr))"}
-      class="grid h-56 gap-0.5 @2xl:gap-2"
+      class={["grid h-56 @2xl:gap-2", if(length(@bars) <= 12, do: "gap-1.5", else: "gap-0.5")]}
       aria-hidden="true"
     >
       <span
         :for={bar <- @bars}
         class="grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-2 pt-6.5"
       >
-        <Bars.column mark={bar.mark} scale={@scale} tone={tone(@chart.measure)} labels={@labels} />
+        <Bars.column
+          mark={bar.mark}
+          scale={@scale}
+          tone={tone(@chart.measure)}
+          labels={bar.labels}
+          align={bar.align}
+        />
         <span class={[
           "flex flex-col items-center text-xs whitespace-nowrap",
           if(bar.open?, do: "text-grey-400", else: "text-grey-700")
@@ -93,30 +107,21 @@ defmodule FirmowidWeb.Assistant.Components.Chart do
     </div>
     <p :if={open_months(@chart) != []} class="text-xs role-secondary" aria-hidden="true">
       {gettext("Not closed yet, amounts may change: %{months}",
-        months: @chart |> open_months() |> Enum.map_join(", ", &Periods.month_name(&1, "LLLL y"))
+        months:
+          @chart
+          |> open_months()
+          |> Enum.map_join(", ", &Firmowid.Cldr.Date.to_string!(&1, format: "LLLL y"))
       )}
     </p>
-    <div id={"#{@id}-numbers"} class="sr-only">
-      <table class="text-sm inline-full">
-        <.head label={gettext("Month")} value={value_label(@chart)} />
-        <tbody class="divide-y divide-grey-200">
-          <tr :for={bar <- @chart.bars}>
-            <th scope="row" class="py-1.5 text-start font-normal text-grey-700">
-              {Periods.month_name(bar.label, "LLLL y")}
-            </th>
-            <td class={["py-1.5 text-end", value_styles(bar.value)]}>
-              {if bar.value, do: value(bar.value, @chart.unit), else: pgettext("month", "Not closed")}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <%!-- Above the table it opens, so it stays where it was clicked. The negative margins leave
+    the card's padding under the closed button's text, whatever the height of its target. --%>
     <Button.button
       type="button"
       variant="unstyled"
-      class="group flex cursor-pointer items-center gap-1 self-start text-sm font-medium text-grey-700 min-block-6 pointer-coarse:min-block-11 pointer-fine:hover:text-grey-900"
+      class="group flex cursor-pointer items-center gap-1 self-start text-sm font-medium text-grey-700 min-block-6 pointer-coarse:min-block-11 pointer-coarse:aria-[expanded=false]:-mbe-3 pointer-fine:hover:text-grey-900 pointer-fine:aria-[expanded=false]:-mbe-0.5"
       aria-expanded="false"
       aria-controls={"#{@id}-numbers"}
+      data-holds-scroll
       phx-click={
         JS.toggle_class("sr-only", to: "##{@id}-numbers")
         |> JS.toggle_attribute({"aria-expanded", "true", "false"})
@@ -133,6 +138,21 @@ defmodule FirmowidWeb.Assistant.Components.Chart do
         aria-hidden="true"
       />
     </Button.button>
+    <div id={"#{@id}-numbers"} class="sr-only">
+      <table class="text-sm inline-full">
+        <.head label={gettext("Month")} value={value_label(@chart)} />
+        <tbody class="divide-y divide-grey-200">
+          <tr :for={bar <- @chart.bars}>
+            <th scope="row" class="py-1.5 text-start font-normal text-grey-700">
+              {Periods.month_name(bar.label, "LLLL y")}
+            </th>
+            <td class={["py-1.5 text-end", value_styles(bar.value)]}>
+              {if bar.value, do: value(bar.value, @chart.unit), else: pgettext("month", "Not closed")}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 
@@ -141,38 +161,96 @@ defmodule FirmowidWeb.Assistant.Components.Chart do
   defp year(%{month: month, year: year}, 0) when month < 11, do: year
   defp year(_month, _index), do: :none
 
-  defp label_styles(bars) do
+  # Every amount where all fit side by side; elsewhere only the highest one, if it is a gain, and
+  # the lowest one, if it is a loss. No neighbour reaches past either, and they stand on opposite
+  # sides of the zero line, so nothing covers them.
+  defp label_bars(bars) do
     longest = Enum.max(for %{mark: %{label: label}} <- bars, do: String.length(label))
     characters = (longest + 1) * length(bars)
 
-    cond do
-      characters <= @phone_characters -> "block"
-      characters <= @wide_characters -> "hidden @2xl:block"
-      true -> "hidden"
-    end
+    all =
+      cond do
+        characters <= @phone_characters -> "block"
+        characters <= @wide_characters -> "hidden @2xl:block"
+        true -> "hidden"
+      end
+
+    bars = Enum.map(bars, &Map.put(&1, :labels, all))
+
+    if all == "block", do: bars, else: label_extremes(bars)
+  end
+
+  defp label_extremes(bars) do
+    closed = for {%{value: value}, index} <- Enum.with_index(bars), value, do: {value, index}
+    {highest, top} = Enum.max_by(closed, &elem(&1, 0), Decimal)
+    {lowest, bottom} = Enum.min_by(closed, &elem(&1, 0), Decimal)
+
+    [Decimal.positive?(highest) && top, Decimal.negative?(lowest) && bottom]
+    |> Enum.filter(& &1)
+    |> Enum.reduce(bars, fn index, bars ->
+      List.update_at(bars, index, &extreme(&1, index, length(bars)))
+    end)
+  end
+
+  # A label much wider than its column would leave the card near either end. Where it has no room
+  # to stand centred, it starts or ends with its column: only on a phone where the wide chart
+  # has the room, as it does past its first and last column and where it shows every amount.
+  defp extreme(bar, index, count) do
+    gap = if count <= 12, do: 6, else: 2
+    column = (@phone_width - (count - 1) * gap) / count
+    overhang = (String.length(bar.mark.label) * @label_character - column) / 2
+    room = fn columns -> columns * (column + gap) + @card_room end
+    narrow? = bar.labels != "hidden" or (index > 0 and index < count - 1)
+
+    align =
+      cond do
+        overhang > room.(index) -> if narrow?, do: :narrow_start, else: :start
+        overhang > room.(count - 1 - index) -> if narrow?, do: :narrow_end, else: :end
+        true -> :center
+      end
+
+    %{bar | align: align, labels: "block"}
   end
 
   attr :chart, :map, required: true
 
-  # The bars lie under the names in the table itself, so nothing is said twice.
+  # The bars lie under the names in the table itself, in rows of their own that only the eye
+  # reads, so nothing is said twice.
   defp items(assigns) do
     assigns = assign(assigns, :scale, scale(assigns.chart))
 
     ~H"""
     <table class="text-sm inline-full">
       <.head label={gettext("Name")} value={value_label(@chart)} class="sr-only" />
-      <tbody>
-        <tr :for={bar <- @chart.bars}>
-          <th scope="row" class="w-full py-1.5 text-start font-normal text-grey-700">
-            <span class="mbe-1 block wrap-anywhere">{bar.label}</span>
-            <Bars.row
-              mark={Bars.mark(bar.value, @scale)}
-              scale={@scale}
-              tone={tone(@chart.measure)}
-            />
+      <tbody :if={Bars.losses?(@scale)} aria-hidden="true">
+        <tr>
+          <td colspan="2">
+            <Bars.zero_label scale={@scale} />
+          </td>
+        </tr>
+      </tbody>
+      <tbody :for={{bar, index} <- Enum.with_index(@chart.bars)}>
+        <tr class="align-top">
+          <th
+            scope="row"
+            class={[
+              "w-full text-start align-top font-normal wrap-anywhere text-grey-700",
+              if(index == 0, do: "pt-1.5", else: "pt-5")
+            ]}
+          >
+            {bar.label}
           </th>
-          <td class={["py-1.5 ps-4 text-end align-bottom leading-none", value_styles(bar.value)]}>
+          <td class={[
+            "ps-4 text-end align-top role-amount whitespace-nowrap",
+            amount_styles(@chart.measure, bar.value),
+            if(index == 0, do: "pt-1.5", else: "pt-5")
+          ]}>
             {value(bar.value, @chart.unit)}
+          </td>
+        </tr>
+        <tr aria-hidden="true">
+          <td colspan="2" class="pt-1.5">
+            <Bars.row mark={Bars.mark(bar.value, @scale)} scale={@scale} tone={tone(@chart.measure)} />
           </td>
         </tr>
       </tbody>
@@ -213,6 +291,10 @@ defmodule FirmowidWeb.Assistant.Components.Chart do
   defp value(value, :hours), do: gettext("%{hours} h", hours: Number.to_string!(value, format: "#,##0.##"))
 
   defp value(value, {:currency, code}), do: Money.to_string!(Money.new(code, value))
+
+  defp amount_styles(:result, value), do: if(Decimal.negative?(value), do: "text-brick-700", else: "text-grey-900")
+
+  defp amount_styles(_measure, _value), do: "text-grey-900"
 
   defp value_styles(nil), do: "text-grey-600"
   defp value_styles(_value), do: "role-amount whitespace-nowrap text-grey-900"
