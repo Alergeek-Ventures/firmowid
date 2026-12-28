@@ -246,6 +246,8 @@ This document covers the application UI only. The marketing landing page is
 an expressive surface with its own hand-drawn vocabulary and is deliberately
 out of scope here. It is set in Lexend (`font-landing`); only its previews of
 real product screens switch back to Geist (`font-sans`), so they look like the app.
+Lexend and the handwriting face (`font-hand`) have no Cyrillic, so the Ukrainian
+landing pages set everything except the wordmark and code in Geist.
 Inline code on its feature, help and guide pages is plain mono in the size, weight and
 colour of the text around it, without backticks.
 

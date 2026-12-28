@@ -347,7 +347,7 @@ defmodule FirmowidWeb.Landing.Components.FeaturePage do
               </div>
               <figcaption
                 :if={@landing.note}
-                class="absolute -bottom-12 left-2 flex -rotate-3 items-end gap-2 font-['Nothing_You_Could_Do',cursive] text-[22px] leading-none text-rust-600 sm:left-6"
+                class="absolute -bottom-12 left-2 flex -rotate-3 items-end gap-2 font-hand text-[22px] leading-none text-rust-600 sm:left-6"
               >
                 <svg
                   viewBox="0 0 60 40"

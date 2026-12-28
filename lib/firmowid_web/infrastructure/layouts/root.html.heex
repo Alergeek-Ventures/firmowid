@@ -106,7 +106,7 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href={~p"/images/favicon.png"} />
     <link rel="apple-touch-icon" href={~p"/images/favicon.png"} />
-    <%!-- the landing page is set in Lexend, the app in Geist --%>
+    <%!-- the landing page is set in Lexend, the app and the Ukrainian landing page in Geist --%>
     <link
       :if={assigns[:public_marketing?]}
       rel="preload"
@@ -116,7 +116,7 @@
       crossorigin
     />
     <link
-      :if={assigns[:public_marketing?]}
+      :if={assigns[:public_marketing?] && Gettext.get_locale(Firmowid.Gettext) != "uk"}
       rel="preload"
       as="font"
       type="font/woff2"
@@ -124,7 +124,15 @@
       crossorigin
     />
     <link
-      :if={!assigns[:public_marketing?]}
+      :if={assigns[:public_marketing?] && Gettext.get_locale(Firmowid.Gettext) == "uk"}
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={~p"/fonts/geist-cyrillic.woff2"}
+      crossorigin
+    />
+    <link
+      :if={!assigns[:public_marketing?] || Gettext.get_locale(Firmowid.Gettext) == "uk"}
       rel="preload"
       as="font"
       type="font/woff2"
@@ -132,7 +140,7 @@
       crossorigin
     />
     <link
-      :if={!assigns[:public_marketing?]}
+      :if={!assigns[:public_marketing?] || Gettext.get_locale(Firmowid.Gettext) == "uk"}
       rel="preload"
       as="font"
       type="font/woff2"

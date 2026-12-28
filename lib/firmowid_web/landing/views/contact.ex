@@ -51,7 +51,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
     ~H"""
     <.legal_page class="overflow-x-clip">
       <section class="mx-auto w-[min(1140px,calc(100%-32px))] pt-28 text-center lg:pt-36">
-        <p class="font-['Nothing_You_Could_Do',cursive] text-3xl leading-none text-rust-500 lg:text-[2rem]">
+        <p class="font-hand text-3xl leading-none text-rust-500 lg:text-[2rem]">
           Napisz do nas!
         </p>
         <h1 class="mt-5 text-[42px] leading-[1.1] font-bold tracking-[-0.125rem] text-balance lg:text-[4.5rem] lg:leading-[1.02]">
@@ -77,7 +77,7 @@ defmodule FirmowidWeb.Landing.Views.Contact do
               <p class="text-caps-sm font-semibold tracking-[.08em] text-grey-600 uppercase">
                 Nowa wiadomość
               </p>
-              <span class="-rotate-3 font-['Nothing_You_Could_Do',cursive] text-xl text-rust-500">
+              <span class="-rotate-3 font-hand text-xl text-rust-500">
                 bez formularzy
               </span>
             </div>

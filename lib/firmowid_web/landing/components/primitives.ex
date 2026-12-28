@@ -354,7 +354,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
     >
       <div class="mx-auto w-[calc(100%-var(--spacing)*8)] max-w-285">
         <div class="relative py-20 min-[861px]:py-30">
-          <p class="origin-left -rotate-4 font-['Nothing_You_Could_Do',cursive] text-[clamp(24px,2.8vw,32px)] leading-none text-[#d2936d]">
+          <p class="origin-left -rotate-4 font-hand text-[clamp(24px,2.8vw,32px)] leading-none text-[#d2936d]">
             {gettext("YOUR MOVE!")}
           </p>
           <h2 class="my-4 text-[clamp(32px,4.2vw,48px)] leading-[1.05] font-bold tracking-[-0.03em]">
