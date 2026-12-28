@@ -83,13 +83,16 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
         scope: scope
       )
 
-    Enum.sort_by(cost ++ sales, & &1.issue_date, Date)
+    # An invoice without a date comes last, as in the query.
+    Enum.sort_by(cost ++ sales, fn %{issue_date: date, id: id} ->
+      {is_nil(date), date && Date.to_gregorian_days(date), id}
+    end)
   end
 
   defp awaiting(resource, limit) do
     resource
     |> Ash.Query.filter(awaiting_history_reconciliation)
-    |> Ash.Query.sort(issue_date: :asc)
+    |> Ash.Query.sort(issue_date: :asc, id: :asc)
     |> Ash.Query.limit(limit)
   end
 
