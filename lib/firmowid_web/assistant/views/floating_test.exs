@@ -1394,9 +1394,17 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       assert has_element?(card.view, "#{card.id} button[phx-click='approve']:not([disabled])")
     end
 
+    # A trip that is not there has no data to show, only the reason.
     unknown = open_trip_plan(conn, owner, transfer, Ash.UUIDv7.generate())
-    refute has_element?(unknown.view, "#{unknown.id} button[phx-click='approve']")
 
+    assert has_element?(
+             unknown.view,
+             "#{unknown.id} [data-refusal]",
+             translated("The business trip was not found in the organization.")
+           )
+
+    refute has_element?(unknown.view, "#{unknown.id} dd")
+    refute has_element?(unknown.view, "#{unknown.id} button[phx-click='approve']")
     Ash.Seed.update!(transfer, %{delegation_id: trip.id, delegation_payment: :advance})
     removed = open_plan(conn, owner, "disconnect_transaction_delegation", %{id: transfer.id})
 
@@ -1752,6 +1760,45 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     refute has_element?(same.view, "#{same.id} button[phx-click='approve']:not([disabled])")
   end
 
+  test "a card shows a value that stays the same once, without marks", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+
+    transfer =
+      Ash.Seed.seed!(Transaction, %{
+        organization_id: owner.member.organization_id,
+        bank_account_id: bank_account_fixture!(owner).id,
+        amount: Money.new!(:PLN, -100),
+        booking_date: LocalDate.today(),
+        value_date: LocalDate.today(),
+        internal_note: "Druk"
+      })
+
+    same =
+      open_plan(conn, owner, "update_transaction_internal_note", %{
+        id: transfer.id,
+        input: %{internal_note: "Druk"}
+      })
+
+    refute has_element?(same.view, "#{same.id} dd del", "Druk")
+    refute has_element?(same.view, "#{same.id} dd svg")
+    assert has_element?(same.view, "#{same.id} dd", ~r/\A\s*Druk\s*\z/)
+  end
+
+  test "a draft card names both sides of a flag the edit turns off", %{conn: conn} do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    draft = seed_draft(Scope.new!(owner, owner.member.organization_id), %{is_cash_account: true})
+
+    plan =
+      open_plan(conn, owner, "update_sales_invoice_draft", %{
+        id: draft.id,
+        input: %{is_cash_account: false}
+      })
+
+    assert has_element?(plan.view, "#{plan.id} dt", "Metoda kasowa")
+    assert has_element?(plan.view, "#{plan.id} dd del", "Tak")
+    assert has_element?(plan.view, "#{plan.id} dd ins", "Nie")
+  end
+
   test "a counterparty's card shows only what changes and why a change is refused", %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})
     scope = Scope.new!(owner, owner.member.organization_id)
@@ -1805,6 +1852,12 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
                "#{refused.id} button[phx-click='approve']:not([disabled])"
              )
     end
+
+    # Clearing a flag turns it off, which has a name of its own.
+    Ash.Seed.update!(counterparty, %{is_different_mail_address: true})
+    unset = edit.("is_different_mail_address", nil)
+    assert has_element?(unset.view, "#{unset.id} dt", "Inny adres korespondencyjny")
+    assert has_element?(unset.view, "#{unset.id} dd ins", "Nie")
   end
 
   test "a third party's card names the role as the invoice form does and what a removal leaves",

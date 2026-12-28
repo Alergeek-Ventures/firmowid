@@ -1034,7 +1034,7 @@ and the period picker opens as a centred window.
 - **Don't** use the pills of the older screens in a new view: the dark `segmented_control`, `filter_tabs` or `filter_pills`. Those screens wait for a redesign (`filter_tabs` is on none today); switch views and filters with `segment_bar`.
 - **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, brick and moss scales from this file's frontmatter.
 - **Don't** edit `assets/css/design-tokens.css` by hand.
-- **Don't** put a dash and an arrow in front of a value that had none before: in a list of changes such a row shows only the new value, "before → after" is for changes, and a removed value is only struck through (`values/1` in `lib/firmowid_web/assistant/components/records.ex`).
+- **Don't** put a dash and an arrow in front of a value that had none before: in a list of changes such a row shows only the new value, "before → after" is for changes, a removed value is only struck through, and a value that stays the same has no marks at all (`values/1` in `lib/firmowid_web/assistant/components/records.ex`).
 
 ## Outside this file
 
