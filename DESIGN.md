@@ -295,7 +295,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 **The Canvas Rule.** Pages sit on the `grey-100` canvas and content lives on white tiles. Grey controls lying on the canvas use `grey-200`, hover `grey-300`, pressed `grey-400`, so a control never blends into the canvas.
 
-**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, as in Figma's main buttons, although it belongs to neither side.
+**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, although it belongs to neither side.
 
 **The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which one an action takes follows its rank (see Buttons, Rank on a screen). Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
@@ -337,7 +337,7 @@ takes is in the "Text roles" table.
 
 - **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart.
 - **Subpage title** (`role-subpage-title`, 27/32 600): pages inside those pages (an employee, a project, a counterparty, a delegation, an integration, a transaction, a form) keep this smaller title.
-- **Not the page title:** invoice pages are the exception and keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`, Figma 331:1071) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
+- **Not the page title:** invoice pages are the exception and keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
 - **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
 - **Sizes without a role:** `text-base` (16px) for form controls (text fields set it tight) and big buttons, `text-sm` (14/20) for small buttons, `text-xs` (12/16) for meta and tooltip text, and modal titles (see Modals).
 - **Caps** (`text-caps-sm`, 11px, 500): uppercase only for small section labels (the headings of the tiles beside the Skrzynka queue, such as "This month" and "Today at the company", day headings in Czasośledź, the sidebar's layer heading). The queue's own section headings are not caps (see Lists). Column headers and new elements use sentence case (`role-table-header`). Invoice screens keep their own headers.
@@ -689,8 +689,8 @@ transactions and pro formas.
 The icon set lives in the app. Take an icon from it first: `figma_icon` (`<.figma_icon
 name="czasosledz" class="size-4.5" />`, `FirmowidWeb.DesignSystem.Components.FigmaIcon`). When it
 has no fitting icon, take one from [Lucide](https://lucide.dev) through the `lucide_icons` package
-(`<Lucideicons.calendar_days />`), without looking in Figma. An icon the designer supplies is added
-to `figma_icon` from its SVG export, never redrawn by eye.
+(`<Lucideicons.calendar_days />`). An icon the designer supplies is added to `figma_icon` from its
+SVG export, never redrawn by eye.
 
 **A Lucide icon is matched to the size and stroke weight the app's own icons have at that size, and
 the agent names it in its report to the designer.** Both sets are drawn on a 24px grid with a stroke
@@ -761,7 +761,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Need | Primitive | Notes |
 |---|---|---|
 | Action | `FirmowidUI.Components.Button.button` / `Link.link kind="button"` | Variants and sizes below. |
-| Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
+| Text link | `Link.link kind="text"` | Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
@@ -774,7 +774,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Older screens only. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
-| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, the Figma lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
+| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, its own lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
 | Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. |
 | One self-contained record | `card` + `card_header` | The flat-by-default exception; never nested. |
 | Dialog or confirmation | `modal` + `modal_heading` + `modal_footer` | `size="large"`, see Modals. |
@@ -892,7 +892,7 @@ expression of the Two Sides of the Ledger Rule.
 - **Focus:** the border deepens to `grey-700` (see Focus).
 - **Error:** red text (`brick-600`) with an exclamation-circle icon under the field, never a bubble over it; the border of a text field, textarea or `searchable_select` also turns `brick-700`. The line appears only with the error and what is below moves down: `<.error>`, the default of `input/1` and `searchable_select`. Fields that keep the line all the time (`reserve_error`, or `error_slot/1` under the field) change when their screen is redesigned; a line that also holds a hint or a status taking turns with the error is not decided. The bubble (`is_tooltip`, a brick fill with an "i" icon) stays only on invoice screens, which this document does not cover; the counterparty form, the one other place that still has it, changes when it is redesigned.
 - **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
-- **Switch:** the Figma "Toggle": a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
+- **Switch:** a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
 
 ### Menus and Dropdowns
 One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants.
@@ -902,14 +902,15 @@ One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants.
 
 ### Period Picker
 The month and range picker is air-datepicker, themed in `assets/css/shared.css`
-through its `--adp-*` variables plus a few overrides. Figma: "Kalendarz okresu"
-(https://www.figma.com/design/VuAFwCL0WLvZlDUbnkODID/Firmowid---wielkie-porz%C4%85dki?node-id=18723-7008).
+through its `--adp-*` variables plus a few overrides.
 - **Trigger:** `month_picker` as is: a `tertiary` (grey fill) big button, 36px, with a calendar icon before the month. `size="small"` only in a row of small buttons.
 - **Shape:** a popover: white, 1px `grey-200` border, 4px radius, the overlay shadow (`shadow-small`). 248px content width and 4px padding; the header and footer are separated by 1px `grey-200` lines.
 - **Navigation:** 32px arrow buttons with a `grey-500` chevron and the year in Geist Medium 14, `grey-700`. Hover `grey-200`, pressed `grey-300`.
-- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400`.
+- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400` at 30% opacity. Cells have a 4px radius.
 - **Selection:** `teal-700` with white Medium text (hover `teal-800`). A range is a `teal-100` band with `teal-900` text (hover `teal-200`). Each row is its own segment, like a text selection: the start rounds its left side, the end its right, and a band cell in the first or last column rounds that side too. While a range is being chosen, the previewed end is `teal-100` with a 1px `teal-600` border.
 - **Footer action:** "Ten rok", a full-width text button in `grey-700` Medium, hover `grey-200`, which selects this whole year.
+- **Below 768px:** the picker opens as a centred window over a black/30 scrim, 320px wide, with
+  48px month cells and 16px text, and closes once a month (or both ends of a range) is picked.
 - **Behaviour:** the trigger names each click at once, worded like the server's label ("Marzec
   2026", then "Marzec – Czerwiec 2026"), and eases to the new label's width in 200ms ease-out as the
   text fades in (the `AirDatepicker` hook). The picker stays open; "Ten rok" selects January to
@@ -938,8 +939,7 @@ unassigned). Whether that stays is open.
 - **Mobile:** below 768px the sticky top bar's menu button slides the sidebar in over the page at full width (see Layout).
 
 ### Modals
-A white surface over a black/60 scrim, built from Figma's "Duży Modal Container"
-(`<.modal size="large">`). The default size (4px radius, 40px padding, overlay
+A white surface over a black/60 scrim (`<.modal size="large">`). The default size (4px radius, 40px padding, overlay
 shadow plus a faint border, a low-contrast close "×" top right) is outdated: new
 and changed modals use `size="large"`.
 
@@ -953,12 +953,11 @@ and changed modals use `size="large"`.
   (16px) black, 8px under the title. 24px between the header and the content.
 - **Footer:** 24px under the content, the buttons to the right, Small size, 8px
   apart: the secondary one ("Wróć", "Zamknij") on the left, the main one on the
-  right, with variants as in Buttons, Rank on a screen. Figma has no
-  `destructive` variant (used when cancelling or deleting an invoice, turning off
-  a link), so it is our own addition. A modal that only shows something and closes
-  with its cross has no footer.
+  right, with variants as in Buttons, Rank on a screen. `destructive` is for
+  cancelling or deleting an invoice and turning off a link. A modal that only shows
+  something and closes with its cross has no footer.
 - **Parts:** `modal_heading` fills the `:header` slot and `modal_footer` lays out the buttons.
-- **Mobile:** Figma does not design it. The panel keeps the full width and the
+- **Mobile:** the panel keeps the full width and the
   same margins; the footer buttons stay in one row while they fit and otherwise
   stack in a column, the main one on top.
 
