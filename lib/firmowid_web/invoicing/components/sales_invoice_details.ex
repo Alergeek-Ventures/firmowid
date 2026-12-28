@@ -886,8 +886,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   value={hd(@latest_invoice_snapshot.sales_invoice_items).name}
                   note={
                     ngettext(
-                      "%{count} item",
-                      "%{count} items",
+                      "%{count} line item",
+                      "%{count} line items",
                       length(@latest_invoice_snapshot.sales_invoice_items)
                     )
                   }

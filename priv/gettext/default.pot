@@ -399,8 +399,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/inbox/views/index.ex
-#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "%{count} item"
 msgid_plural "%{count} items"
@@ -425,6 +423,14 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "%{count} leave request"
 msgid_plural "%{count} leave requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} line item"
+msgid_plural "%{count} line items"
 msgstr[0] ""
 msgstr[1] ""
 
