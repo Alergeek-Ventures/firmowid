@@ -775,7 +775,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
-| Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
+| Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
 | View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
 | Several filters on at once | `toggle_bar` | Looks like `segment_bar`, but any number can be on, each a `grey-200` cell with an X that a second click turns off, so nothing slides; none on means everything. An optional count follows the name. It scrolls sideways when it does not fit. The categories above Skrzynka and the kinds of results in the shared search. On phones it is 48px tall (`segment_bar` stays 36px). "Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list stay on `filter_pills` for now. |
@@ -888,18 +888,30 @@ expression of the Two Sides of the Ledger Rule.
 - **Background:** white surface on the canvas.
 - **Internal Padding:** 24px; a small box inside a card has 12px by 16px (see Layout).
 
+### Messages
+The text of every message in the app follows these rules: toasts, field errors, confirmations, empty
+states, notices and tooltips.
+- Full sentences end with a full stop.
+- A title (of a window, a heading, an empty state or a toast), a field error of one short phrase and a
+  bare name or file name have none.
+- Something that failed starts with "Could not…" ("Nie udało się…") and says what to do next when there
+  is something to do. A refusal ("Nie można…") is not a failure and keeps its own opening.
+- No "successfully" ("pomyślnie") and no exclamation marks.
+
+Existing texts change when their screens are redesigned. Invoices and e-mails are outside these rules.
+
 ### Toasts
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast. All shapes and every message in the app are on `/development/toasty` (development only).
 - **One layout:** 384px wide in the bottom right corner, a 1px `grey-700` border at 10%, 4px radius, the small shadow, 16px padding. A 16px icon, 12px of space, the message (14/20), an optional action and always a close button (a 16px cross) at the top right. A title (Geist Medium 14/20, 4px above the message) is only for a message that needs a subject, such as a file name; a Phoenix flash has none.
 - **Kinds:** success (`moss-200`, `moss-700`, circle check) when what the user did is done, also a removal; info (white, black text, `grey-700` info icon) when something is under way or there is nothing to do; error (`brick-200`, `brick-700`, alert circle) when it failed. An inline info notice inside a white frame is `grey-100` (`FirmowidWeb.Onboarding.Components.Notice`).
 - **Action:** a small text link (Geist Medium 14/20, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
-- **Text:** full sentences with a full stop; a title and a bare name or file name have none. A failure starts with "Could not…" ("Nie udało się…") and says what to do next when there is something to do. No "successfully" and no exclamation marks.
+- **Text:** see Messages.
 
 ### Inputs / Fields
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
 - **Focus:** the border deepens to `grey-700` (see Focus).
-- **Error:** red text (`brick-600`) with an exclamation-circle icon under the field, never a bubble over it; the border of a text field, textarea or `searchable_select` also turns `brick-700`. The line appears only with the error and what is below moves down: `<.error>`, the default of `input/1` and `searchable_select`. Fields that keep the line all the time (`reserve_error`, or `error_slot/1` under the field) change when their screen is redesigned; a line that also holds a hint or a status taking turns with the error is not decided. The bubble (`is_tooltip`, a brick fill with an "i" icon) stays only on invoice screens, which this document does not cover; the counterparty form, the one other place that still has it, changes when it is redesigned.
+- **Error:** (text: see Messages) red text (`brick-600`) with an exclamation-circle icon under the field, never a bubble over it; the border of a text field, textarea or `searchable_select` also turns `brick-700`. The line appears only with the error and what is below moves down: `<.error>`, the default of `input/1` and `searchable_select`. Fields that keep the line all the time (`reserve_error`, or `error_slot/1` under the field) change when their screen is redesigned; a line that also holds a hint or a status taking turns with the error is not decided. The bubble (`is_tooltip`, a brick fill with an "i" icon) stays only on invoice screens, which this document does not cover; the counterparty form, the one other place that still has it, changes when it is redesigned.
 - **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
 - **Switch:** a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
 
