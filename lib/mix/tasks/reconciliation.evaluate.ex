@@ -95,7 +95,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
 
     range = %{from: midnight(options[:from]), until: midnight(options[:until])}
     details = if path = options[:details], do: create_private(path)
-    start(copy())
+    start(copy(), delays)
 
     {microseconds, {evaluations, differing}} =
       :timer.tc(fn -> evaluate(Keyword.get_values(options, :organization), delays, range) end)
@@ -218,7 +218,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
 
   defp midnight(day), do: day |> Date.from_iso8601!() |> LocalDate.start_of() |> DateTime.to_unix()
 
-  defp start(copy) do
+  defp start(copy, delays) do
     # Queries of a copy of production stay out of the output.
     Logger.configure(level: :error)
 
@@ -252,7 +252,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
         notifier: Oban.Notifiers.Isolated
       )
 
-    use_stored_rates()
+    use_stored_rates(delays)
     refuse_ksef()
   end
 
@@ -268,7 +268,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
     for [id] <- rows, do: Cachex.put!(:ksef, {:access_token, id}, "none")
   end
 
-  defp use_stored_rates do
+  defp use_stored_rates(delays) do
     actor = %SystemActor{org_id: nil, role: :exchange_rate_cache}
 
     rates =
@@ -278,7 +278,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
     if rates == [], do: Mix.raise("The copy has no exchange rates")
     Application.put_env(:firmowid, Converter, rates_provider: :api)
 
-    for date <- Date.range(~D[2000-01-01], Date.utc_today()) do
+    # The clock of a late run passes today by as much as its records are late. A day that is not here
+    # would be read from the database by another process, which has no connection.
+    last = Date.add(Date.utc_today(), div(max(delays.payments, delays.invoices), @day))
+
+    for date <- Date.range(~D[2000-01-01], last) do
       {_day, nearest} =
         Enum.min_by(rates, fn {day, _rates} -> {abs(Date.diff(day, date)), Date.to_erl(day)} end)
 
