@@ -375,7 +375,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
           <%= if @accounts == [] do %>
             <p id="transfers-no-account" class="role-body">
-              {gettext("Add your company's account in złoty first.")}
+              {gettext("Before you download the transfer batch, add your company's account in złoty.")}
               <.link
                 :if={@current_user.member.role == :admin}
                 kind="text"
@@ -431,7 +431,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             <.figma_icon name="download" class="size-5" />
             {gettext("Download the file")}
           </.button>
-          <p class="text-sm role-secondary">
+          <p :if={@accounts != []} id="transfers-closing-note" class="text-sm role-secondary">
             {if @live_action == :payouts,
               do:
                 gettext(

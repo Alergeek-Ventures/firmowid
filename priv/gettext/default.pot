@@ -3716,6 +3716,11 @@ msgstr ""
 msgid "Before you confirm the switch, Stripe shows how much you pay extra until the end of the current period."
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "Before you download the transfer batch, add your company's account in złoty."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "Before you issue the next invoice, ask the counterparty for a current EU VAT number."
