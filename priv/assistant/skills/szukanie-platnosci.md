@@ -25,6 +25,8 @@ sources:
 
 ### Jak szukać
 
+Gdy pytanie przychodzi z otwartej faktury albo z otwartego przelewu, ten rekord jest przedmiotem szukania. Nie pytaj ponownie, którego rekordu dotyczy.
+
 Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_records` i `list_sales_invoice_records` z `all: true`, a kilka kroków łącz w jednym skrypcie. Argumenty `ids`, `query`, `amount_from`, `amount_to`, `currency` i `merge_corrections` podawaj w `input`. Narzędzia bezpośrednie `list_transactions`, `list_cost_invoices` i `list_sales_invoices` oddają domyślnie tylko 25 rekordów. Zacznij bez dat i bez zawężania stanu rozliczenia. Gdy skrypt zgłosi ponad 5000 rekordów, zawęź kwotą albo rokiem.
 
 1. Odczytaj rekord po `ids`. Kwotą faktury kosztowej jest `effective_amount`, a sprzedażowej `effective_amount_due`.
@@ -33,7 +35,7 @@ Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_re
 4. Faktury kosztowe szukaj i sumuj z `merge_corrections: true`. Każda jest wtedy raz, a `effective_amount` i filtr kwoty uwzględniają jej korekty. Samą korektę, np. po jej numerze, znajdziesz tylko bez tego argumentu.
 5. Filtr kwoty faktur sprzedażowych porównuje `effective_amount`, więc kwotę do zapłaty `effective_amount_due` porównaj w skrypcie. Pomiń szkice, anulowane i zapłacone przy wystawieniu (`is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`).
 6. Wpłatę za fakturę zapłaconą przy wystawieniu śledzi oczekiwana płatność. Dla wpływu sprawdź więc też niespełnione (`is_fulfilled`) w `list_expected_transaction_records`, a pasującą połącz przez `connect_expected_transaction_transactions`.
-7. Szukaj numeru bez względu na kwotę. W tytułach przelewów działa `query` z całym numerem albo jego częścią, np. `118/2026` z `FV/118/2026`, a także z numerem KSeF. Faktur po numerze szukaj przez `filter`, np. `{invoice_identifier: {contains: "118/2026"}}`, a dla sprzedażowych przez `invoice_number`. Tak samo działa `ksef_number`. `query` porównuje tylko sześć pierwszych znaków numeru faktury i nie szuka po numerze KSeF.
+7. Szukaj numeru bez względu na kwotę. W tytułach przelewów działa `query` z całym numerem albo jego częścią, np. `118/2026` z `FV/118/2026`, a także z numerem KSeF. Faktur po numerze szukaj przez `filter`, np. `{invoice_identifier: {contains: "118/2026"}}`, a dla sprzedażowych przez `invoice_number`. Tak samo działa `ksef_number`. Numer KSeF w tytule przelewu jest dowodem dopasowania tak samo jak numer faktury, choć `query` faktur po numerze KSeF nie szuka.
 8. Trafienie to jeszcze nie ten numer: `1/2026` znajdzie też `11/2026`. Zanim uznasz numer za dowód, sprawdź, że tuż przed nim ani tuż po nim nie stoją w tytule albo na fakturze kolejne cyfry.
 9. Banki dzielą długie tytuły i gubią łączniki, więc gdy `query` nie znajdzie dokładnie tego numeru, porównaj numer z tytułami w skrypcie po usunięciu z obu spacji, `|` i `-`, bez względu na wielkość liter.
 10. Szukaj po rachunku: porównaj same cyfry `effective_account_number` faktury kosztowej i `creditor_account` przelewu. Rachunku nabywcy faktura sprzedażowa nie podaje, więc weź `debtor_account` z przelewów połączonych z jego innymi fakturami.
@@ -46,6 +48,8 @@ Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_re
 
 - Dowody są trzy: kto (rachunek albo nazwa), ile i za co (numer albo okres w tytule). Zaproponuj połączenie, gdy zgadzają się co najmniej dwa. Sama równa kwota nigdy nie wystarcza.
 - Inny numer albo okres w tytule przelewu przemawia przeciw dopasowaniu.
+- Rachunek przelewu należący do faktur innego sprzedawcy przemawia przeciw dopasowaniu. Firmowid sam takiego przelewu nie łączy, więc zostawia go człowiekowi.
+- Parę faktura–przelew, którą ktoś odłączył albo odrzucił w skrzynce, Firmowid sam nie łączy ponownie i skrzynka jej nie proponuje. Para nadal może widnieć w propozycjach na stronie faktury albo przelewu.
 - Przelew połączony już z fakturą (`cost_invoices_join_assoc`, `sales_invoices_join_assoc`) liczy się tylko w części, która zostaje po opłaceniu tamtej faktury. Gdy nic nie zostaje, nie proponuj go, np. sierpniowej opłaty za abonament do faktury za wrzesień.
 - Przelewu z wynagrodzeniem, delegacją albo oczekiwaną płatnością aplikacja nie połączy z fakturą. Pominięty przelew połączy.
 - Różnicę wyjaśnij korektą, potrąceniem, opłatą bankową, częściową zapłatą albo kursem. Niewyjaśnioną nazwij wprost.
@@ -57,6 +61,6 @@ Szukaj w skryptach, operacjami `list_transaction_records`, `list_cost_invoice_re
 - Połączyć przelew z fakturą może tylko rola „księgowość” albo „admin”. Użytkownikowi z rolą „fakturowanie” (`invoicing`) pokaż, co znalazłeś, i powiedz, kto może to połączyć, ale nie pytaj, czy połączyć.
 - Gdy przelew pokrywa tylko część faktury, to zanim zapytasz, czy go połączyć, powiedz, że po połączeniu faktura będzie miała status „Zapłacono”, bo statusu częściowego nie ma, a przypomnienia o zapłacie faktury sprzedażowej ustaną.
 - Zwrot od sprzedawcy to wpływ, którego propozycje nie pokazują. W `connect_cost_invoice_transactions` podaj id faktury pierwotnej (`original_invoice` korekty), a id samej korekty tylko wtedy, gdy Firmowid nie ma faktury pierwotnej.
-- Faktury kosztowej rodzaju `vat`, `upr` albo `zal` z dodatnimi `amount` i `effective_amount` aplikacja nie połączy z żadnym przelewem, bo sprzedawca oddaje na niej nadpłatę.
+- Faktury kosztowej, której sprzedawca jeszcze oddaje nadpłatę po korektach, aplikacja nie połączy z żadnym przelewem. Faktura kosztowa z dodatnią `effective_amount` nie dostaje propozycji przelewów wychodzących.
 - Gdy nic nie znajdziesz, powiedz to wprost: czego szukałeś i z kiedy są dane z banku.
 - Pominięcie faktury zaproponuj dopiero, gdy użytkownik powie, że zapłacono inaczej, np. gotówką. Pominięcie przelewu zaproponuj, gdy to opłata, która nie będzie miała faktury.

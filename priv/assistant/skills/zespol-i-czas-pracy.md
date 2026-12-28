@@ -29,7 +29,6 @@ sources:
 - Własny czas pracy jest na stronie „Czasośledź” pod adresem `/czasosledz`. Miesiąc zawężasz parametrem `miesiac`, a projekt parametrem `projekt`.
 - „Czasośledź” jest w każdej firmie. Nie ma przełącznika, który by go ukrywał.
 - Własna ewidencja godzin jest na stronie „Ewidencja godzin” pod adresem `/czasosledz/ewidencja`. Miesiąc wybierasz parametrem `miesiac`.
-- Własne wnioski o nieobecność są na stronie `/ustawienia/nieobecnosci`.
 - Własne delegacje pokazuje lista na stronie `/ustawienia/delegacje`, nową tworzysz na `/delegacje/dodaj`, a szczegóły odczytujesz z `/delegacje/<odwołanie>`.
 - Administrator rozpatruje delegację pracownika na stronie `/zarzadzanie/pracownicy/<id>/delegacje/<odwołanie>`.
 
@@ -37,8 +36,7 @@ sources:
 
 - Role od najniższej to „pracownik”, „fakturowanie”, „księgowość” i „admin”.
 - Rola „wystawianie faktur” stoi poza tą hierarchią. Ma ona rangę roli „pracownik”.
-- Zakładka „Aktywni” pokazuje członków bez daty zakończenia członkostwa.
-- Zakładka „Zarchiwizowani” pokazuje członków z datą zakończenia członkostwa.
+- Zakładka „Aktywni” pokazuje członków bez daty zakończenia członkostwa, a „Zarchiwizowani” członków z taką datą.
 - Odznaka „Konto zamknięte” oznacza zarchiwizowane członkostwo bez konta. Takiego członkostwa nie da się zalogować ani przywrócić do tej organizacji.
 - Członkostwo wstrzymane przez limit planu ma jednocześnie datę archiwizacji i datę wstrzymania przez plan. Podniesienie planu przywraca członka.
 - Aktywne zaproszenie to kod niezużyty, którego termin jeszcze nie minął.
@@ -68,8 +66,8 @@ sources:
 
 ## Co dzieje się samo
 
-- Rozpoczęcie nowej sesji zatrzymuje bieżącą sesję tej samej osoby. Tylko jedna sesja osoby może trwać naraz.
-- Aplikacja co pięć minut zatrzymuje sesję trwającą ponad 12 godzin. Koniec sesji skraca wtedy do 12 godzin albo do końca miesiąca startu, zależnie od tego, co nastąpi wcześniej.
+- Rozpoczęcie nowej sesji zatrzymuje bieżącą sesję tej samej osoby, bo tylko jedna sesja osoby może trwać naraz.
+- Aplikacja co pięć minut zatrzymuje sesję trwającą ponad 12 godzin. Jej koniec nie wykracza poza 12 godzin od startu, a sesja nadal liczy się w całości do miesiąca, w którym się zaczęła.
 - Złożenie ewidencji blokuje dodawanie, edycję i usuwanie sesji miesiąca.
 - Zatrzymanie trwającej sesji działa także w miesiącu ze złożoną ewidencją.
 - Przyjęta prośba o korektę albo anulowanie cofa ewidencję do wycofanej. Cofnięcie odblokowuje miesiąc, a odrzucona prośba zostawia blokadę.
@@ -88,9 +86,7 @@ sources:
 - Asystent nie widzi powodu ani notatki wniosku. Administrator widzi je na karcie zatwierdzenia.
 - Asystent nie tworzy delegacji, nie zatwierdza poleceń i nie przyjmuje rozliczeń. Kroki te wykonuje się na stronach delegacji.
 - Asystent nie usuwa ani nie dzieli sesji. Ekran „Czasośledź” ma usuwanie i podział sesji w aplikacji.
-- Oznaczenie miejsca pracy na dzień nie tworzy sesji. Nie liczy ono godzin i nie zastępuje sesji w ewidencji.
-- Formularz nieobecności nie pozwala złożyć urlopu wypoczynkowego, zwolnienia lekarskiego ani urlopu bezpłatnego.
-- Formularz nieobecności oferuje wyłącznie niedyspozycję, wypoczynek i inne.
+- Formularz nieobecności oferuje wyłącznie niedyspozycję, wypoczynek i inne, a nie pozwala złożyć urlopu wypoczynkowego, zwolnienia lekarskiego ani urlopu bezpłatnego.
 - Ewidencje godzin innych osób widzi administrator organizacji. Role „księgowość” i „fakturowanie” widzą wyłącznie własne ewidencje.
 - Szczegóły projektów, kontrahentów i planów opisują pliki kontrahenci-i-projekty oraz ustawienia-i-abonament.
 
@@ -106,11 +102,11 @@ sources:
 - Prośba o odebranie dostępu: użyj narzędzia bezpośredniego `archive_member`. Archiwizacja usuwa też wszystkie niezużyte zaproszenia firmy. Własnego członkostwa ani właściciela organizacji zarchiwizować nie możesz. Dostęp przywraca `restore_member`, o ile osoba ma konto.
 - Pytanie o własne sesje: użyj `list_sessions` w skrypcie albo bezpośrednio. Domyślny limit wynosi 25, więc kolejne strony pobierasz parametrem `offset`.
 - Pytanie o trwającą sesję: użyj `get_current_session` bezpośrednio albo w skrypcie. Pusty wynik oznacza, że żadna sesja zalogowanej osoby nie trwa.
-- Pytanie o sesje zespołu: w skrypcie użyj `list_team_sessions` z `member_id`, `month` i `year`. Administrator widzi wszystkich, a pozostałe role widzą wyłącznie własne sesje.
+- Pytanie o sesje zespołu: w skrypcie użyj `list_team_sessions` z `member_id`, `month` i `year`. Administrator widzi wszystkich, a pozostałe role widzą wyłącznie własne sesje. `month` i `year` oznaczają miesiąc startu sesji w Polsce, także gdy sesja kończy się w następnym miesiącu.
 - Pytanie o sesję trwającą: puste `end_datetime` oznacza trwanie sesji. `duration` dla takiej sesji liczy czas do bieżącego momentu.
 - Pytanie o start sesji: użyj bezpośrednio `start_session`. Start zatrzymuje bieżącą sesję. `project_id` bierzesz z `list_projects`.
 - Pytanie o zatrzymanie sesji: użyj bezpośrednio `stop_current_session`. Zatrzymanie działa także w miesiącu ze złożoną ewidencją.
-- Pytanie o pracę wstecz: użyj bezpośrednio `add_sessions`. Sesje muszą trwać najwyżej 24 godziny i mieścić się w jednym miesiącu. Nie mogą one także zachodzić na inne sesje.
+- Pytanie o pracę wstecz: użyj bezpośrednio `add_sessions`. Sesje muszą trwać najwyżej 24 godziny i nie mogą zachodzić na inne sesje. Sesja, która przekracza północ albo koniec miesiąca, liczy się w całości do dnia i miesiąca startu w Polsce.
 - Pytanie o edycję sesji: użyj bezpośrednio `edit_session`. Złożona ewidencja miesiąca blokuje zmianę sesji. Wyjątkiem jest wyłącznie zatrzymanie sesji.
 - Pytanie o oznaczenie miejsca pracy: użyj bezpośrednio `mark_workplace`. Oznaczenie zastępuje poprzednie oznaczenie z tego dnia i nie tworzy godzin.
 - Pytanie o oznaczenia miejsca pracy zespołu: w skrypcie użyj `list_workplaces`. Administrator widzi oznaczenia całego zespołu, a pozostałe role wyłącznie własne. `is_remote` równe prawda oznacza pracę zdalną, a fałsz biuro.
@@ -121,7 +117,7 @@ sources:
 - Pytanie o wnioski własne: użyj `list_leave_requests`. Skryptowe `list_team_leave_requests` celowo pomija powód i notatkę.
 - Pytanie o dni wniosku: `days_count` liczy dni powszednie od poniedziałku do piątku między `starts_on` a `ends_on` włącznie.
 - Pytanie o złożenie wniosku: użyj bezpośrednio `create_leave_request` wyłącznie z `reason` równym `indisposition`, `rest` albo `other`.
-- Prośba administratora o decyzję o oczekującym wniosku: użyj bezpośrednio narzędzia `accept_leave_request` albo `decline_leave_request` z `id` wniosku o statusie `pending` z `list_team_leave_requests`. Odrzucić można tylko `category` równą `leave`. Decyzji nie da się zmienić.
+- Prośba administratora o decyzję o oczekującym wniosku: użyj bezpośrednio narzędzia `accept_leave_request` albo `decline_leave_request` z `id` wniosku o statusie `pending` z `list_team_leave_requests`. Odrzucić można tylko `category` równą `leave`. Decyzji nie da się zmienić. Druga decyzja, także podjęta z nieświeżej strony, kończy się odmową z prośbą o odświeżenie strony.
 - Pytanie o stawki: w skrypcie użyj `list_salaries`. Stawki widzi wyłącznie administrator. Pozostałe role nie widzą nawet własnej stawki. `ends_at` oznacza początek kolejnej stawki.
 - Pytanie o wynagrodzenie miesiąca: użyj `list_monthly_salaries` wyłącznie jako administrator. `expected_amount` to stawka z końca miesiąca razy godziny zaokrąglone w górę.
 - Pytanie o ewidencję w wynagrodzeniu: `hours_submission_status` przyjmuje `submitted`, `withdrawn` oraz `missing`. `connected_transaction_id` łączy miesiąc z przelewem albo jest puste.
