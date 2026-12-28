@@ -47,8 +47,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @typedoc "Names an invoice among both kinds: nothing keeps a cost and a sales invoice from sharing an id."
   @type invoice_key :: {CostInvoice | SalesInvoice, Ash.UUID.t()}
 
-  @typedoc "What failed on a record, which its resource and id name."
-  @type failure :: {record_key :: {module(), Ash.UUID.t()}, error :: term()}
+  @typedoc "What failed on a record, which its resource and id name, or on the rule of its kind."
+  @type failure :: {key :: {module(), Ash.UUID.t() | :rule}, error :: term()}
 
   # Whoever uploads an invoice on a transaction's page says which payment it
   # belongs to, so that pair needs far less certainty than automatic matching.
@@ -329,13 +329,16 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   Auto-matches all unmatched cost invoices for an organization. A pair that fails is left out and
   the others are still matched, except with a transfer that an invoice which failed might have fitted
-  (`unrivalled_pairs_of/4`); the error tells about all that failed.
+  (`unrivalled_pairs_of/4`), and when what the rule needs cannot be read, only the pairs the model is
+  sure of are linked; the error tells about all that failed.
   """
   @spec match_cost_invoices(Scope.t()) :: :ok | {:error, PassError.t()}
   def match_cost_invoices(scope) do
-    payable_cost_invoices()
-    |> cost_invoices_to_match(scope)
-    |> match_invoices(list_pending_transactions(scope), [], %Matching.OnlyOwed{}, scope)
+    invoices = all_invoices_to_match(CostInvoice, scope)
+    transactions = list_pending_transactions(scope)
+    {rule, failures} = attempt_rule(CostInvoice, invoices, transactions, scope)
+
+    match_invoices(invoices, transactions, failures, rule, scope)
   end
 
   defp cost_invoices_to_match(query, scope) do
@@ -463,9 +466,15 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     release_failures = release_overpaid_amounts(scope)
     {_collective, transactions, failures} = settle_collective_payments(scope)
     invoices = all_invoices_to_match(SalesInvoice, scope)
-    owed = Matching.OnlyOwed.load(invoices, transactions, scope)
+    {rule, rule_failures} = attempt_rule(SalesInvoice, invoices, transactions, scope)
 
-    match_invoices(invoices, transactions, release_failures ++ failures, owed, scope)
+    match_invoices(
+      invoices,
+      transactions,
+      release_failures ++ rule_failures ++ failures,
+      rule,
+      scope
+    )
   end
 
   # Here and not where a correction is issued: one takes effect in several ways, such as when KSeF
@@ -543,25 +552,19 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
       true ->
         # What the pass reads, though of one invoice: another one may be a rival by it.
-        owed =
-          if resource == SalesInvoice,
-            do:
-              SalesInvoice
-              |> all_invoices_to_match(scope)
-              |> Matching.OnlyOwed.load(transactions, scope),
-            else: %Matching.OnlyOwed{}
+        rule = load_rule(resource, all_invoices_to_match(resource, scope), transactions, scope)
 
-        with :certain <- judge_candidate(invoices, Enum.filter(transactions, this?), owed, scope),
-             do: judge_rivals(invoices, transactions, owed, scope)
+        with :certain <- judge_candidate(invoices, Enum.filter(transactions, this?), rule, scope),
+             do: judge_rivals(invoices, transactions, rule, scope)
     end
   end
 
   # One invoice.
-  defp judge_rivals([invoice] = invoices, transactions, owed, scope) do
+  defp judge_rivals([invoice] = invoices, transactions, rule, scope) do
     # The pass leaves these transfers out before it compares the pairs.
     {transactions, _unconvertible} = split_unconvertible(transactions, invoices)
 
-    case unrivalled_pairs_of(invoices, transactions, MapSet.new(), owed, scope) do
+    case unrivalled_pairs_of(invoices, transactions, MapSet.new(), rule, scope) do
       {[_unrivalled], _contested, _failures} ->
         :certain
 
@@ -573,14 +576,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   # At most one invoice and one transaction.
-  defp judge_candidate(invoices, transactions, owed, scope) do
+  defp judge_candidate(invoices, transactions, rule, scope) do
     judge_by_history = judge_by_history(invoices, scope)
 
     judge = fn ->
       judgements =
         for invoice <- invoices,
             {transaction, score} <- scored_transactions(invoice, transactions),
-            do: judge(invoice, transaction, score, owed, judge_by_history)
+            do: judge(invoice, transaction, score, rule, judge_by_history)
 
       {:ok, List.first(judgements, {:uncertain, :not_a_candidate})}
     end
@@ -591,8 +594,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
-  defp match_invoices(invoices, transactions, failures, owed, scope) do
-    {pairs, pair_failures} = unrivalled_pairs(invoices, transactions, owed, scope)
+  defp match_invoices(invoices, transactions, failures, rule, scope) do
+    {pairs, pair_failures} = unrivalled_pairs(invoices, transactions, rule, scope)
 
     link_failures =
       for pair <- pairs, {:error, failure} <- [link_certain(pair, scope)], do: failure
@@ -607,7 +610,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       attempt([invoice, transaction], fn ->
         if Matching.RegressionPredictor.confident_match?(prediction_score),
           do: link_unsettled(transaction, [invoice], auto_match(prediction_score), scope),
-          else: link_only_owed(transaction, invoice, prediction_score, scope)
+          else: link_by_rule(transaction, invoice, prediction_score, scope)
       end)
 
     if result == {:ok, :linked},
@@ -616,44 +619,82 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     result
   end
 
-  # `Matching.OnlyOwed` found the pair, by all the documents and payments of the company, so it is
-  # asked again with what these are under the lock, the transfer too: `link_unsettled/5` compares only
-  # what every judgement reads of it. The invoice is read again as the pass does.
-  #
-  # A payment short of the amount due lacks the banks' fee, by the rule's own limits, which are wider
-  # than those of `Changes.AssignTransferAmounts`. So it settles the invoice whole, or the fee would
-  # stay to pay.
-  defp link_only_owed(transaction, invoice, prediction_score, scope) do
-    part = if not Money.equal?(transaction.amount, invoice.effective_amount_due), do: :all
-
+  defp link_by_rule(transaction, %resource{} = invoice, prediction_score, scope) do
     link_unsettled(
       transaction,
       [invoice],
-      %{confidence_score: prediction_score, source: :only_owed},
+      %{confidence_score: prediction_score, source: rule_source(resource)},
       scope,
-      links: [{:sales, invoice.id, part}],
-      still?: &still_only_owed?(invoice.id, &1, scope)
+      links: [rule_link(invoice, transaction)],
+      still?: &still_by_rule?(invoice, &1, scope)
     )
   end
 
-  defp still_only_owed?(invoice_id, transaction, scope) do
-    case invoices_to_match(SalesInvoice, [invoice_id], scope) do
+  # A payment short of the amount due lacks the banks' fee, by the limits of `Matching.OnlyOwed`, which
+  # are wider than those of `Changes.AssignTransferAmounts`. So it settles the invoice whole, or the fee
+  # would stay to pay. A cost invoice is always paid whole.
+  defp rule_link(%SalesInvoice{id: id, effective_amount_due: due}, transaction),
+    do: {:sales, id, if(not Money.equal?(transaction.amount, due), do: :all)}
+
+  defp rule_link(%CostInvoice{} = invoice, _transaction), do: invoice_ref(invoice)
+
+  # The rule of this kind of invoice found the pair, by the other documents and payments of the
+  # company, so it is asked again with what these are under the lock, the transfer too:
+  # `link_unsettled/5` compares only what every judgement reads of it. The invoice is read again as the
+  # pass does.
+  defp still_by_rule?(%resource{id: id}, transaction, scope) do
+    case invoices_to_match(resource, [id], scope) do
       [invoice] ->
-        [invoice]
-        |> Matching.OnlyOwed.load([transaction], scope)
-        |> Matching.OnlyOwed.fits?(invoice, transaction) and
-          not Matching.Certainty.contradicted?(invoice, transaction)
+        resource
+        |> load_rule([invoice], [transaction], scope)
+        |> judge_by_rule(invoice, transaction) == :certain and
+          not Matching.Certainty.contradicted?(invoice, transaction) and
+          not ([invoice]
+               |> Matching.OtherSellers.load(scope)
+               |> Matching.OtherSellers.paid?(invoice, transaction))
 
       [] ->
         false
     end
   end
 
+  # Without its rule the pass still links what the model is sure of.
+  defp attempt_rule(resource, invoices, transactions, scope) do
+    case rescued(fn -> {:ok, load_rule(resource, invoices, transactions, scope)} end) do
+      {:ok, rule} ->
+        {rule, []}
+
+      {:error, error} ->
+        Logger.warning("Automatic matching goes without #{rule_source(resource)}: #{ErrorKind.classify(error)}")
+
+        {nil, [{{resource, :rule}, error}]}
+    end
+  end
+
+  # What finds the pairs of a kind of invoice whose score is too low, with all it compares them with.
+  defp load_rule(CostInvoice, invoices, transactions, scope), do: Matching.OnlyFitting.load(invoices, transactions, scope)
+
+  defp load_rule(SalesInvoice, invoices, transactions, scope), do: Matching.OnlyOwed.load(invoices, transactions, scope)
+
+  defp rule_source(CostInvoice), do: :only_fitting
+  defp rule_source(SalesInvoice), do: :only_owed
+
+  defp judge_by_rule(nil, _invoice, _transaction), do: {:uncertain, :score}
+
+  defp judge_by_rule(%Matching.OnlyFitting{} = fitting, invoice, transaction),
+    do: Matching.OnlyFitting.judge(fitting, invoice, transaction)
+
+  defp judge_by_rule(%Matching.OnlyOwed{} = owed, invoice, transaction) do
+    if Matching.OnlyOwed.fits?(owed, invoice, transaction),
+      do: :certain,
+      else: {:uncertain, :score}
+  end
+
   # The invoices are of one kind and all of its pending ones. Returns the failures too.
-  defp unrivalled_pairs(invoices, transactions, owed, scope) do
+  defp unrivalled_pairs(invoices, transactions, rule, scope) do
     invoices = without_settled(invoices, scope)
     {transactions, unconvertible} = split_unconvertible(transactions, invoices)
-    {certain, failed} = certain_pairs(invoices, transactions, owed, scope)
+    {certain, failed} = certain_pairs(invoices, transactions, rule, scope)
     {pairs, _contested} = without_rivals(certain, certain, failed)
     {pairs, unconvertible ++ failures(failed)}
   end
@@ -774,15 +815,15 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   Only the transfers certain for the given invoices can have a rival that matters, so the other
   invoices are read only when there are such transfers, and scored only against them.
 
-  Certain here is what the model is sure of. `Matching.OnlyOwed` needs every document of the company,
-  which an import of its history does not have yet.
+  Certain here is what the model is sure of. `Matching.OnlyOwed` and `Matching.OnlyFitting` need every
+  document of the company, which an import of its history does not have yet.
   """
   @spec unrivalled_pairs_of([struct()], [Transaction.t()], MapSet.t(invoice_key()), Scope.t()) ::
           {[recommendation()], contested :: MapSet.t(invoice_key()), [failure()]}
   def unrivalled_pairs_of(invoices, transactions, except, scope),
-    do: unrivalled_pairs_of(invoices, transactions, except, %Matching.OnlyOwed{}, scope)
+    do: unrivalled_pairs_of(invoices, transactions, except, nil, scope)
 
-  defp unrivalled_pairs_of(invoices, transactions, except, owed, scope) do
+  defp unrivalled_pairs_of(invoices, transactions, except, rule, scope) do
     parts =
       invoices
       |> Enum.group_by(& &1.__struct__, & &1.id)
@@ -791,10 +832,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           resource
           |> invoices_to_match(ids, scope)
           |> without_settled(scope)
-          |> certain_pairs(transactions, owed, scope)
+          |> certain_pairs(transactions, rule, scope)
 
         except = MapSet.union(except, MapSet.new(ids, &{resource, &1}))
-        {others, other_failed} = rivals(resource, own, except, owed, scope)
+        {others, other_failed} = rivals(resource, own, except, rule, scope)
         {own, others, failed ++ other_failed}
       end)
 
@@ -807,9 +848,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # The certain pairs of the other invoices with the transfers of these pairs, and the invoices that
   # cannot be judged, each with its failure.
-  defp rivals(_resource, [], _except, _owed, _scope), do: {[], []}
+  defp rivals(_resource, [], _except, _rule, _scope), do: {[], []}
 
-  defp rivals(resource, pairs, except, owed, scope) do
+  defp rivals(resource, pairs, except, rule, scope) do
     transfers =
       pairs |> Enum.map(fn {_, transaction, _} -> transaction end) |> Enum.uniq_by(& &1.id)
 
@@ -825,7 +866,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       |> attempt_each(&(Matching.Windowing.pre_filter_invoice_transactions(&1, index) != []))
 
     {rivals, new_failed} =
-      certain_pairs(for({invoice, true} <- payable, do: invoice), transfers, owed, scope)
+      certain_pairs(for({invoice, true} <- payable, do: invoice), transfers, rule, scope)
 
     {rivals, failed ++ new_failed}
   end
@@ -859,9 +900,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # One index of the transactions serves all the invoices, none of them paid through a correction.
   # Returns the invoices that cannot be judged too, each with its failure.
-  defp certain_pairs([], _transactions, _owed, _scope), do: {[], []}
+  defp certain_pairs([], _transactions, _rule, _scope), do: {[], []}
 
-  defp certain_pairs(invoices, transactions, owed, scope) do
+  defp certain_pairs(invoices, transactions, rule, scope) do
     # Read after the pending records, so an undo that freed one of them is already among these.
     judge_by_history = judge_by_history(invoices, scope)
     index = Matching.Windowing.index(transactions)
@@ -869,7 +910,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     {pairs, failed} =
       attempt_each(invoices, fn invoice ->
         for {transaction, score} <- scored_transactions(invoice, index),
-            judge(invoice, transaction, score, owed, judge_by_history) == :certain,
+            judge(invoice, transaction, score, rule, judge_by_history) == :certain,
             do: {invoice, transaction, score}
       end)
 
@@ -896,19 +937,16 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   # Everything the pass asks about one candidate. `judge_pair/4` explains the pass with it.
-  defp judge(invoice, transaction, score, owed, judge_by_history) do
-    with :certain <- judge_by_evidence(owed, invoice, transaction, score),
+  defp judge(invoice, transaction, score, rule, judge_by_history) do
+    with :certain <- judge_by_evidence(rule, invoice, transaction, score),
          do: judge_by_history.(invoice, transaction)
   end
 
   # A pair the score leaves may still be the only one that fits, unless something contradicts it.
-  defp judge_by_evidence(owed, invoice, transaction, score) do
-    with {:uncertain, :score} <- Matching.Certainty.judge(invoice, transaction, score) do
-      if Matching.OnlyOwed.fits?(owed, invoice, transaction) and
-           not Matching.Certainty.contradicted?(invoice, transaction),
-         do: :certain,
-         else: {:uncertain, :score}
-    end
+  defp judge_by_evidence(rule, invoice, transaction, score) do
+    with {:uncertain, :score} <- Matching.Certainty.judge(invoice, transaction, score),
+         :certain <- judge_by_rule(rule, invoice, transaction),
+         do: Matching.Certainty.judge_contradictions(invoice, transaction)
   end
 
   @doc """

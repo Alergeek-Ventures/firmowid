@@ -3,10 +3,10 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
   How an invoice came to be connected to a transaction: `%{source: source, confidence_score: score}`,
   or nil when the event log has no record of that connection.
 
-  `source` is `:auto_match` (with the model's score), `:only_owed` (automatic matching found nothing
-  else the payment could be for), `:manual`, `:collective_identifier` (the title of the transfer
-  named the invoice) or `:history_reconciliation` (a link the KSeF history
-  import made on a language model's answer, which it no longer asks).
+  `source` is `:auto_match` (with the model's score), `:only_owed` or `:only_fitting` (automatic
+  matching found nothing else a payment of a sales or of a cost invoice could be for), `:manual`,
+  `:collective_identifier` (the title of the transfer named the invoice) or `:history_reconciliation`
+  (a link the KSeF history import made on a language model's answer, which it no longer asks).
   The connection is the latest event that connects the transaction to the invoice, unless a
   later event disconnects it again. One query reads the events of all the invoices.
   """
@@ -58,6 +58,7 @@ defmodule Firmowid.Invoicing.Calculations.TransactionMatch do
     case metadata["source"] do
       "auto_match" -> %{source: :auto_match, confidence_score: metadata["confidence_score"]}
       "only_owed" -> %{source: :only_owed, confidence_score: nil}
+      "only_fitting" -> %{source: :only_fitting, confidence_score: nil}
       "history_reconciliation" -> %{source: :history_reconciliation, confidence_score: nil}
       "collective_identifier" -> %{source: :collective_identifier, confidence_score: nil}
       "manual" -> %{source: :manual, confidence_score: nil}

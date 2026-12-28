@@ -36,7 +36,9 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   @spec contradicted?(struct(), struct()) :: boolean()
   def contradicted?(invoice, transaction), do: judge_contradictions(invoice, transaction) != :certain
 
-  defp judge_contradictions(invoice, transaction) do
+  @doc "The same as `contradicted?/2`, with the reason: `:certain` when nothing contradicts the pair."
+  @spec judge_contradictions(struct(), struct()) :: judgement()
+  def judge_contradictions(invoice, transaction) do
     cond do
       names_another_invoice?(invoice, transaction) -> {:uncertain, :names_another_invoice}
       only_number_agrees?(invoice, transaction) -> {:uncertain, :only_number_agrees}

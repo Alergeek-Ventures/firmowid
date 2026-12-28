@@ -95,12 +95,15 @@ defmodule Firmowid.Events.Event do
       authorize_if action(:latest_successful_sync)
     end
 
-    # Automatic matching leaves alone the pairs a person unlinked.
+    # Automatic matching leaves alone the pairs a person unlinked, and learns from those of costs a
+    # person linked.
     bypass [{SystemActorRole, roles: [:invoice_matcher]}, action([:list, :undone_fulfilments])] do
       authorize_if expr(
                      resource in [^CostInvoice, ^SalesInvoice, ^ExpectedTransaction] and
                        action in [:disconnect_transactions, :disconnect_all_transactions]
                    )
+
+      authorize_if expr(resource == ^CostInvoice and action == :connect_transactions)
     end
 
     # AshEvents writes events internally — they need bypass too

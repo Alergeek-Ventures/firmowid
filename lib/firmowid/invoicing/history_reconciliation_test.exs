@@ -168,6 +168,47 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     end
   end
 
+  test "links only what the model is sure of, not a pair that nothing else fits" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    days_ago = DateTime.shift(DateTime.utc_now(), day: -2)
+
+    invoice =
+      cost_invoice!(organization_id, "FV/FITS/1", "-250.00", ~D[2027-01-10], %{
+        inserted_at: days_ago
+      })
+
+    payment =
+      payment!(
+        organization_id,
+        bank_account_fixture!(admin),
+        "-250.00",
+        "Card 1234",
+        ~D[2027-01-12],
+        %{
+          creditor_name: "DOSTAWCA WARSAW",
+          inserted_at: days_ago
+        }
+      )
+
+    judge = fn -> InvoiceMatching.judge_pair(CostInvoice, invoice.id, payment.id, scope) end
+
+    # The hourly pass links such a pair, but not while the history is being settled.
+    recent = Ash.Seed.update!(invoice, %{awaiting_history_reconciliation: false})
+    assert judge.() == :certain
+    awaiting = cost_invoice!(organization_id, "FV/OLD/1", "-900.00", ~D[2026-01-02])
+    assert judge.() == {:uncertain, :score}
+    assert InvoiceMatching.match_cost_invoices(scope) == :ok
+    assert %{transactions: []} = cost_reload(invoice, scope)
+
+    Ash.Seed.update!(recent, %{awaiting_history_reconciliation: true})
+    assert HistoryReconciliation.reconcile(organization_id, 20) == :done
+
+    for settled <- [invoice, awaiting],
+        do: assert(%{skip_invoicing: true, transactions: []} = cost_reload(settled, scope))
+  end
+
   test "scores no other pending invoice when none of its own has a transfer" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -293,10 +334,10 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     })
   end
 
-  defp payment!(organization_id, bank_account, amount, title, date \\ ~D[2026-03-12]) do
+  defp payment!(organization_id, bank_account, amount, title, date \\ ~D[2026-03-12], attrs \\ %{}) do
     unique = System.unique_integer([:positive])
 
-    Ash.Seed.seed!(Transaction, %{
+    defaults = %{
       transaction_id: "TX-HISTORY-#{unique}",
       internal_transaction_id: "INT-TX-HISTORY-#{unique}",
       creditor_name: "Jan Kowalski",
@@ -310,7 +351,9 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
       bank_account_id: bank_account.id,
       skip_invoicing: false,
       organization_id: organization_id
-    })
+    }
+
+    Ash.Seed.seed!(Transaction, Map.merge(defaults, attrs))
   end
 
   defp cost_reload(invoice, scope), do: Invoicing.get_cost_invoice!(invoice.id, load: [:transactions], scope: scope)
