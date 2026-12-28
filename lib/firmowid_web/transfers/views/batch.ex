@@ -637,7 +637,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   attr :fixable?, :boolean, required: true
 
   # A transfer that stays out of the file. One markup for both layouts: in a narrow list the reason
-  # and the button go under the name and amount, in a wide one they are columns.
+  # stands over the amount, or goes under the name where there is a button to fix it; in a wide one
+  # they are columns.
   defp outside_row(assigns) do
     # A left out transfer is not to be paid, so its row is just what it is, why and how much.
     assigns =
@@ -649,11 +650,13 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     ~H"""
     <li class={[
       "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_5.75rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
-      @amount && !@left_out? && "gap-y-2"
+      @amount && @fixable? && "gap-y-2",
+      # The amount stays right under the reason, however many lines the name takes.
+      @amount && !@fixable? && "@max-xl:grid-rows-[auto_1fr]"
     ]}>
       <div class={[
         "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
-        @left_out? && @amount && "row-span-2"
+        !@fixable? && @amount && "row-span-2"
       ]}>
         <.source_link entry={@entry} class="self-start role-card-title-dense wrap-anywhere">
           {@entry.transfer.recipient || gettext("No name")}
@@ -667,13 +670,12 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       <span
         data-reason={@entry.transfer.skip_reason}
         class={[
-          if(@left_out? && @amount,
-            do: "col-start-2 row-start-1 text-end",
+          if(!@fixable? && @amount,
+            do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
             else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
           ),
           if(@fixable?, do: "text-brick-800", else: "text-grey-700"),
           if(@amount, do: "@xl:row-start-2", else: "@xl:row-span-4 @xl:row-start-1"),
-          @left_out? && @amount && "@xl:col-start-2",
           !@fixable? && "@xl:col-end-4"
         ]}
       >
@@ -683,7 +685,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         :if={@amount}
         class={[
           "col-start-2 self-start text-end role-amount text-nowrap text-grey-900 @xl:row-start-3",
-          if(@left_out?, do: "row-start-2", else: "row-start-1"),
+          if(@fixable?, do: "row-start-1", else: "row-start-2"),
           !@fixable? && "@xl:col-end-4"
         ]}
       >
