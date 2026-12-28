@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -254,6 +255,44 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     assert transactions_of(invoice, scope) == [transaction.id]
     refute has_element?(view, "#item-#{item_id}")
+  end
+
+  test "two equal invoices and their two payments are two proposals", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    [older, newer] = seed_equal_costs!(organization_id, 40, "-1230.00")
+    [first, second] = seed_equal_payments!(organization_id, 41, "-1230.00")
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+
+    assert proposed?(view, older, first)
+    assert proposed?(view, newer, second)
+
+    for invoice <- [older, newer], do: refute(to_pay?(view, invoice))
+    for transfer <- [first, second], do: refute(misses_invoice?(view, transfer))
+  end
+
+  test "a payment too many or too few leaves the rest in its own row", %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    today = LocalDate.today()
+
+    invoice = seed_cost_invoice!(organization_id, "FV/1", Date.add(today, -40), "-1230.00")
+    [first, second] = seed_equal_payments!(organization_id, 41, "-1230.00")
+
+    beta = %{seller: "Beta Drukarnia", seller_display_name: "Beta Drukarnia"}
+    [older, newer] = seed_equal_costs!(organization_id, 40, "-400.00", beta)
+    transfer = seed_payment!(organization_id, 41, "-400.00", "Beta Drukarnia")
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+
+    assert proposed?(view, invoice, first)
+    assert misses_invoice?(view, second)
+    refute misses_invoice?(view, first)
+
+    assert proposed?(view, older, transfer)
+    assert to_pay?(view, newer)
+    refute to_pay?(view, older)
   end
 
   test "an unpaid invoice is skipped from its row and brought back from the toast, unless paid meanwhile",
@@ -839,6 +878,45 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     Ash.Seed.seed!(CostInvoice, Map.merge(attributes, overrides))
   end
+
+  # Both in the order of their ids, which decides between equal ones.
+  defp seed_equal_costs!(organization_id, days_ago, amount, overrides \\ %{}) do
+    due_date = Date.add(LocalDate.today(), -days_ago)
+
+    ["FV/1/A", "FV/2/A"]
+    |> Enum.map(&seed_cost_invoice!(organization_id, &1, due_date, amount, overrides))
+    |> Enum.sort_by(& &1.id)
+  end
+
+  defp seed_equal_payments!(organization_id, days_ago, amount) do
+    Enum.sort_by(
+      for(_payment <- 1..2, do: seed_payment!(organization_id, days_ago, amount)),
+      & &1.id
+    )
+  end
+
+  # Its title names no invoice.
+  defp seed_payment!(organization_id, days_ago, amount, creditor_name \\ "Acme Sp. z o.o.") do
+    booked_on = Date.add(LocalDate.today(), -days_ago)
+
+    Ash.Seed.seed!(Transaction, %{
+      bank_account_id: bank_account_fixture_for_organization!(organization_id).id,
+      organization_id: organization_id,
+      amount: Money.new!(:PLN, amount),
+      creditor_name: creditor_name,
+      remittance_information_unstructured: "Zapłata za fakturę",
+      booking_date: booked_on,
+      value_date: booked_on
+    })
+  end
+
+  # The rows an overdue cost and a transfer can have. A row's whole id, as the parts of a row have
+  # ids that start with it.
+  defp proposed?(view, invoice, transfer), do: has_element?(view, "#item-#{Refusals.overdue_inbox_id(invoice, transfer)}")
+
+  defp to_pay?(view, invoice), do: has_element?(view, "#item-overdue-cost-#{invoice.id}")
+
+  defp misses_invoice?(view, transfer), do: has_element?(view, "#item-missing-invoice-#{transfer.id}")
 
   defp seed_correction!(original, number, issue_date, due_date, amount) do
     Ash.Seed.seed!(CostInvoice, %{
