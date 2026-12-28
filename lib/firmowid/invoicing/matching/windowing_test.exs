@@ -205,6 +205,18 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
              ]
     end
 
+    test "compares amounts in one currency without a rate", %{cost_invoice: cost_invoice} do
+      # The rates of the tests have no such currency, so asking for one would raise.
+      invoice = %{cost_invoice | effective_amount: Money.new!("AED", "-100.00")}
+
+      [_too_low, lowest] =
+        transactions =
+        for amount <- ["-89.99", "-90.00"],
+            do: %Transaction{amount: Money.new!("AED", amount), booking_date: ~D[2025-02-10]}
+
+      assert Windowing.pre_filter_invoice_transactions(invoice, transactions) == [lowest]
+    end
+
     test "keeps outgoing transfers for a cost and incoming ones for a sale", %{
       cost_invoice: cost_invoice
     } do

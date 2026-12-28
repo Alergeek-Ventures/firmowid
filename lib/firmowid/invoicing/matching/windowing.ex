@@ -63,7 +63,7 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   @doc """
   Keeps the transactions on the invoice's side (outgoing for a cost invoice,
   incoming for a sales invoice) booked within its `date_window/1`, whose amount
-  in PLN is within 10% of the invoice's.
+  is within 10% of the invoice's, in PLN when their currencies differ.
 
   Takes a transaction list or an index built with `index/1`. Returns the
   candidates in their input order.
@@ -127,35 +127,28 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   end
 
   defp filter_window(invoice, module, window) do
-    invoice_amount = ParametrizedResult.invoice_amount(invoice)
-
-    # A PLN invoice needs no exchange rate, so its bounds are computed once per
-    # call; another currency still converts the invoice for every pair.
-    matches_amount? =
-      if Money.to_currency_code(invoice_amount) == :PLN do
-        bounds = amount_bounds(pln_amount(invoice_amount, invoice.issue_date))
-        fn transaction -> within_amount_window?(bounds, transaction) end
-      else
-        # The invoice goes first, so the rate reads and their order do not change.
-        fn transaction ->
-          bounds = amount_bounds(pln_amount(invoice_amount, invoice.issue_date))
-          within_amount_window?(bounds, transaction)
-        end
-      end
-
     Enum.filter(window, fn transaction ->
-      matches_amount?.(transaction) and on_invoice_side?(module, transaction)
+      on_invoice_side?(module, transaction) and within_amount_window?(invoice, transaction)
     end)
   end
 
-  defp within_amount_window?({lower, upper}, transaction) do
-    transaction_amount = pln_amount(transaction.amount, transaction.booking_date)
+  defp within_amount_window?(invoice, transaction) do
+    {invoice_amount, transaction_amount} = comparable_amounts(invoice, transaction)
 
-    Decimal.gte?(transaction_amount, lower) and Decimal.lte?(transaction_amount, upper)
+    Decimal.gte?(transaction_amount, Decimal.mult(invoice_amount, Decimal.new("0.9"))) and
+      Decimal.lte?(transaction_amount, Decimal.mult(invoice_amount, Decimal.new("1.1")))
   end
 
-  defp amount_bounds(invoice_amount_pln) do
-    {Decimal.mult(invoice_amount_pln, Decimal.new("0.9")), Decimal.mult(invoice_amount_pln, Decimal.new("1.1"))}
+  # Amounts in one currency are compared as they are: in PLN, a change of the rate between the two days
+  # would add to their difference.
+  defp comparable_amounts(invoice, transaction) do
+    invoice_amount = ParametrizedResult.invoice_amount(invoice)
+
+    if Money.to_currency_code(invoice_amount) == Money.to_currency_code(transaction.amount) do
+      {absolute(invoice_amount), absolute(transaction.amount)}
+    else
+      {pln_amount(invoice_amount, invoice.issue_date), pln_amount(transaction.amount, transaction.booking_date)}
+    end
   end
 
   defp within_time_window?(past_cutoff, future_cutoff, transaction_date) do
@@ -167,16 +160,17 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   defp on_invoice_side?(SalesInvoice, transaction), do: Decimal.gt?(Money.to_decimal(transaction.amount), 0)
 
+  defp absolute(money), do: money |> Money.to_decimal() |> Decimal.abs()
+
   @doc """
   The amount in PLN without its sign, at the exchange rate of the date. Raises when there is no rate.
   """
   @spec pln_amount(Money.t(), Date.t()) :: Decimal.t()
-  def pln_amount(%Money{currency: :PLN} = money, _date), do: money |> Money.to_decimal() |> Decimal.abs()
+  def pln_amount(%Money{currency: :PLN} = money, _date), do: absolute(money)
 
   def pln_amount(money, date) do
     money
-    |> Money.to_decimal()
-    |> Decimal.abs()
+    |> absolute()
     |> Currencies.normalize_amount_to_pln(
       money |> Money.to_currency_code() |> Atom.to_string(),
       RateDate.normalize_rate_date(date)
