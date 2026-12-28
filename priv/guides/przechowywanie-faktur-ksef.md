@@ -62,7 +62,7 @@ Wgrane pliki leżą w programie tak długo, jak długo jest konto. Opis funkcji 
 
 ## Jak zrobić kopię faktur?
 
-Najprościej paczką za miesiąc. Przycisk „Pobierz” nad listą faktur otwiera okno „Pobierz faktury” z czterema opcjami, a do kopii archiwalnej zaznacza się wszystkie:
+Najprościej paczką za miesiąc. Na komputerze kliknij trzy kropki nad listą faktur, potem „Pobierz faktury za…” z nazwą miesiąca. Otworzy się okno „Pobierz faktury” z czterema opcjami, a do kopii archiwalnej zaznacza się wszystkie:
 
 - „Wgrane dokumenty cyfrowe (PDF)”;
 - „Faktury sprzedażowe”;

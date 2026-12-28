@@ -1,6 +1,7 @@
 defmodule FirmowidWeb.DesignSystem.Components.Menu do
   @moduledoc """
-  Action menu opened from a trigger (by default a "more" icon button), built on the
+  Action menu opened from a trigger (by default a "more" icon button, or a button with
+  text and a chevron when `trigger_text` is given), built on the
   design-system popover: it opens 4px under the trigger, traps focus and closes on
   Escape or a click outside.
 
@@ -18,6 +19,8 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   import FirmowidWeb.DesignSystem.Components.IconButton
   import FirmowidWeb.DesignSystem.Components.Tooltip
 
+  alias FirmowidUI.Components.Button
+  alias FirmowidUI.Components.FigmaIcon
   alias Phoenix.LiveView.Rendered
 
   @doc """
@@ -38,15 +41,28 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
     doc: "Extra classes of the trigger, for example a larger size for a custom trigger."
 
   attr :trigger_variant, :string,
-    values: ~w(menu bare),
+    values: ~w(menu bare tertiary),
     default: "menu",
-    doc: "`bare` leaves the trigger's colours to `trigger_class`."
+    doc: "`bare` leaves the trigger's colours to `trigger_class`; `tertiary` is the grey button of a toolbar."
+
+  attr :trigger_size, :string,
+    values: ~w(small big),
+    default: "small",
+    doc: "Control size of the trigger: 30px or 36px."
+
+  attr :trigger_text, :string,
+    default: nil,
+    doc: "Makes the trigger a tertiary button with this text and a chevron, instead of an icon."
 
   attr :tooltip, :string,
     default: nil,
     doc: "Shown beside the trigger (the light hint, on its left) instead of the native tooltip."
 
   slot :trigger, doc: "Custom trigger content; defaults to a vertical ellipsis icon."
+
+  slot :trigger_badge,
+    doc: "Drawn on the trigger's corner (see `UploadBadge`), which needs the trigger as its sibling."
+
   slot :inner_block, required: true
 
   def menu(assigns) do
@@ -65,18 +81,45 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
           label={@label}
           class={@trigger_class}
           variant={@trigger_variant}
+          size={@trigger_size}
           trigger={@trigger}
           native_title={false}
         />
       </.tooltip>
+      <Button.button
+        :if={@trigger_text}
+        id={"#{@id}-trigger"}
+        type="button"
+        variant="tertiary"
+        size={@trigger_size}
+        class={@trigger_class}
+        aria-haspopup="menu"
+        aria-expanded="false"
+        phx-click={show_popover("#{@id}-menu")}
+      >
+        {@trigger_text}
+        <FigmaIcon.figma_icon name="chevron_down" />
+      </Button.button>
       <.menu_trigger
-        :if={!@tooltip}
+        :if={!@tooltip and !@trigger_text and @trigger_badge == []}
         id={@id}
         label={@label}
         class={@trigger_class}
         variant={@trigger_variant}
+        size={@trigger_size}
         trigger={@trigger}
       />
+      <span :if={@trigger_badge != []} class="relative flex">
+        <.menu_trigger
+          id={@id}
+          label={@label}
+          class={@trigger_class}
+          variant={@trigger_variant}
+          size={@trigger_size}
+          trigger={@trigger}
+        />
+        {render_slot(@trigger_badge)}
+      </span>
       <.popover
         id={"#{@id}-menu"}
         reference_id={"#{@id}-trigger"}
@@ -107,6 +150,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   attr :label, :string, required: true
   attr :class, :any, default: nil
   attr :variant, :string, required: true
+  attr :size, :string, required: true
   attr :native_title, :boolean, default: true
   attr :trigger, :list, required: true
 
@@ -116,6 +160,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
       id={"#{@id}-trigger"}
       label={@label}
       variant={@variant}
+      size={@size}
       native_title={@native_title}
       class={@class}
       aria-haspopup="menu"
@@ -133,7 +178,8 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
 
   @doc """
   Renders a menu entry: a link when `navigate` or `patch` is given, an external link
-  opened in a new tab when `href` is, otherwise a button (pass `phx-click` and friends
+  opened in a new tab when `href` is (a file to save when `download` is too, in the same
+  tab), otherwise a button (pass `phx-click` and friends
   through `rest`). `danger` marks destructive actions. A `description` goes under the
   label in grey (Figma "Menu / Pozycja" with a description).
   """
@@ -141,6 +187,7 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   attr :navigate, :string, default: nil
   attr :patch, :string, default: nil
   attr :href, :string, default: nil
+  attr :download, :boolean, default: false, doc: "the `href` is a file to save"
   variant :tone, ~w(default danger), default: "default"
   attr :description, :string, default: nil
   attr :class, :any, default: nil
@@ -154,8 +201,9 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
     <a
       role="menuitem"
       href={@href}
-      target="_blank"
-      rel="noopener noreferrer"
+      download={@download}
+      target={!@download && "_blank"}
+      rel={!@download && "noopener noreferrer"}
       data-tone={@tone}
       class={[
         "fw-menu-item",

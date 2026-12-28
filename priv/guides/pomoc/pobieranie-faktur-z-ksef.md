@@ -17,14 +17,14 @@ Aktywne połączenie z KSeF. Jak je ustawić, opisuje instrukcja [Jak połączy�
 
 | Rodzaj              | Które dokumenty                                               | Gdzie je znajdziesz            |
 | ------------------- | ------------------------------------------------------------- | ------------------------------ |
-| Faktury kosztowe    | wszystkie faktury zakupu, na których Twoja firma jest nabywcą | „Faktury”, filtr „Zakupowe”    |
+| Faktury kosztowe    | wszystkie faktury zakupu, na których Twoja firma jest nabywcą | „Faktury”, filtr „Kosztowe”    |
 | Faktury sprzedażowe | faktury VAT i korekty wystawione poza Firmowidem              | „Faktury”, filtr „Sprzedażowe” |
 
 Faktur, które wystawiłeś w Firmowidzie, program nie pobiera drugi raz. Rozpoznaje je po numerze KSeF.
 
 Pobrana faktura sprzedażowa jest od razu zablokowana do edycji, tak samo jak faktura potwierdzona przez KSeF. Zachowuje dane sprzedawcy, daty i stawki z oryginalnego dokumentu.
 
-![Lista faktur z filtrem „Zakupowe”](/images/guides/pomoc/faktury-zakupowe.webp)
+![Lista faktur z filtrem „Kosztowe”](/images/guides/pomoc/faktury-zakupowe.webp)
 
 ## Kiedy i z jakiego okresu
 

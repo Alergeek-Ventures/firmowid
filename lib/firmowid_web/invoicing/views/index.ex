@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   import FirmowidUI.Components.Link
   import FirmowidWeb.Core.PubSubDebounce
   import FirmowidWeb.DesignSystem.Components.Badge
+  import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.DesignSystem.Components.MonthPicker
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
 
@@ -205,13 +206,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <%!-- From md the action labels show as the bar has room for them, which depends on the
-         sidebar, the month and the filters shown: the hook folds them one by one until the bar
-         fits, the download first, then the invoice from outside KSeF to its short name and to
-         its icon, and issuing an invoice last; on phones the actions float and keep their
-         labels. Above the bar as much room as between it and the column headings below it,
-         the same before and while scrolling: the bar starts at the top of the page, as it
-         sticks there. --%>
+    <%!-- From md the bar holds issuing an invoice and a "more" menu with the other actions.
+         The label shows as the bar has room for it, which depends on the sidebar, the month and
+         the filters shown: the hook folds it to its short name, then to its icon, and then
+         wraps the filters; on phones the actions float and keep their labels. Above the bar as
+         much room as between it and the column headings below it, the same before and while
+         scrolling: the bar starts at the top of the page, as it sticks there. --%>
     <div
       id="invoicing-toolbar"
       phx-hook=".FoldActions"
@@ -219,9 +219,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       class="group/toolbar sticky top-navbar z-10 flex justify-between bg-grey-100 py-4 data-fold-wrap:flex-wrap data-fold-wrap:gap-3! max-md:static max-md:z-auto max-md:flex-col max-md:gap-3 md:-mt-4 md:gap-4 md:pt-11 md:pb-3"
     >
       <script :type={Phoenix.LiveView.ColocatedHook} name=".FoldActions">
-        // Each step folds one more action, in this order, until the bar fits its width.
+        // Each step folds the actions further, in this order, until the bar fits its width.
         // Folded fully and still too wide, the filters wrap under the rest, as on phones.
-        const STEPS = ["data-fold-download", "data-fold-ksef-short", "data-fold-ksef", "data-fold-issue", "data-fold-wrap"];
+        const STEPS = ["data-fold-issue-short", "data-fold-issue", "data-fold-wrap"];
 
         export default {
           mounted() {
@@ -293,44 +293,29 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
                 do: gettext("Search transactions"),
                 else: gettext("Search invoices")
             }
-            class="shrink-0 group-data-fold-wrap/toolbar:mr-auto max-md:w-12 max-md:[&_input]:h-12"
+            class="shrink-0 group-data-fold-wrap/toolbar:mr-auto max-md:w-12 max-md:data-[expanded=true]:order-1 max-md:[&_input]:h-12"
           />
         </form>
+
+        <%!-- On phones the invoices to pay are reached from beside the search. --%>
+        <.menu
+          :if={transfers?(@costs_visible?, @params)}
+          id="invoicing-phone-actions"
+          label={gettext("More")}
+          trigger_variant="tertiary"
+          trigger_size="big"
+          trigger_class="size-12 [&>svg]:size-5!"
+          class="md:hidden"
+        >
+          <:trigger><.figma_icon name="three_dots_vertical" /></:trigger>
+          <.transfer_batch_item id="invoice-transfers-link-phone" class="min-h-11" />
+        </.menu>
       </div>
 
       <div
         phx-drop-target={@can_upload? && @uploads.file.ref}
         class="flex flex-row gap-3 max-md:contents"
       >
-        <%!-- The download reads the month itself, so it shows while the rows load and
-             goes only when the list turns out empty. --%>
-        <%= if @invoicing_entries != [] do %>
-          <.live_component
-            id="download-component"
-            module={FirmowidWeb.Invoicing.Components.DownloadModal}
-            month={@visible_month || @params.month}
-            costs_visible={@costs_visible?}
-            icon_only
-          />
-        <% end %>
-        <.link
-          :if={@costs_visible? and @params.filter == :invoices}
-          id="invoice-transfers-link"
-          navigate={TransfersNavigation.batch_path(:cost_invoices)}
-          kind="button"
-          variant="tertiary"
-          class="md:group-data-fold-download/toolbar:px-1.75!"
-          phx-hook="Tippy"
-          data-tippy-content={
-            gettext("One file with transfers for many cost invoices, to import into your bank")
-          }
-        >
-          <Lucideicons.landmark class="size-5" aria-hidden="true" />
-          <span class="md:group-data-fold-download/toolbar:sr-only">
-            {gettext("Transfer batch")}
-          </span>
-          <.badge class="md:group-data-fold-ksef-short/toolbar:hidden">BETA</.badge>
-        </.link>
         <%!-- The bar's actions sit closer together than page actions elsewhere. --%>
         <.page_actions
           :if={@can_issue? or @can_upload?}
@@ -338,10 +323,11 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
           class="md:gap-3! md:*:gap-3!"
         >
           <:action :if={@can_upload?}>
-            <%!-- On phones the control is a 56px pill: its curve passes 8px in from the corner. --%>
+            <%!-- On phones the control is a 56px pill: its curve passes 8px in from the corner. From
+                 md the file is chosen from the "more" menu, while the input stays here. --%>
             <form
               id="upload-form"
-              class="relative flex max-md:[--upload-badge-inset:0.5rem]"
+              class="relative flex max-md:[--upload-badge-inset:0.5rem] md:hidden"
               phx-change="upload"
               phx-submit="upload"
             >
@@ -353,7 +339,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
                 for={@uploads.file.ref}
                 variant="tertiary"
                 accent="rust"
-                class="relative md:group-data-fold-ksef/toolbar:px-1.75! md:[&>svg]:size-5!"
+                class="relative"
                 data-fab
               >
                 <span
@@ -368,11 +354,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
                   class="absolute top-0 left-0 size-full"
                 />
                 <Lucideicons.file />
-                <span class="block sm:grow sm:text-center md:group-data-fold-ksef-short/toolbar:hidden">
+                <span class="block sm:grow sm:text-center">
                   {gettext("Invoice from outside KSeF")}
-                </span>
-                <span class="hidden md:group-data-fold-ksef/toolbar:sr-only md:group-data-fold-ksef-short/toolbar:block">
-                  {pgettext("toolbar short label", "Outside KSeF")}
                 </span>
               </FirmowidUI.Components.Button.button>
               <UploadBadge.upload_badge
@@ -393,14 +376,73 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
               data-fab
             >
               <Lucideicons.square_pen class="size-6 md:size-5!" />
-              <span class="md:group-data-fold-issue/toolbar:sr-only">
+              <span class="md:group-data-fold-issue-short/toolbar:hidden">
                 {gettext("Issue invoice")}
+              </span>
+              <span class="hidden md:group-data-fold-issue/toolbar:sr-only md:group-data-fold-issue-short/toolbar:block">
+                {pgettext("toolbar short label", "Issue")}
               </span>
             </.link>
           </:action>
         </.page_actions>
+        <.menu
+          :if={transfers?(@costs_visible?, @params) or @invoicing_entries != [] or @can_upload?}
+          id="invoicing-actions"
+          label={gettext("More")}
+          trigger_variant="tertiary"
+          trigger_size="big"
+          class="max-md:hidden"
+        >
+          <:trigger><.figma_icon name="three_dots_vertical" /></:trigger>
+          <:trigger_badge :if={@can_upload?}>
+            <UploadBadge.upload_badge
+              id="invoicing-actions-upload-badge"
+              uploading={@currently_uploading_count}
+              processing={@processing_blobs_count}
+            />
+          </:trigger_badge>
+          <.transfer_batch_item
+            :if={transfers?(@costs_visible?, @params)}
+            id="invoice-transfers-link"
+          />
+          <%!-- The download reads the month itself, so it is offered while the rows load and
+               goes only when the list turns out empty. --%>
+          <.menu_item
+            :if={@invoicing_entries != []}
+            id="download-button"
+            phx-click={
+              JS.push_focus(to: "#invoicing-actions-trigger") |> show_modal("download-modal")
+            }
+          >
+            <.figma_icon name="download" />
+            {gettext("Download invoices for %{month}",
+              month: Firmowid.Cldr.Date.to_string!(@visible_month || @params.month, format: "LLLL")
+            )}
+          </.menu_item>
+          <.menu_item
+            :if={@can_upload?}
+            id="upload-menu-item"
+            phx-click={JS.dispatch("click", to: "##{@uploads.file.ref}")}
+            phx-hook="Tippy"
+            data-tippy-placement="left"
+            data-tippy-trigger="mouseenter"
+            data-tippy-content={
+              gettext("Invoices from foreign counterparties as PDF files or their photos (PNG, JPG)")
+            }
+          >
+            <.figma_icon name="file" />
+            {gettext("Add invoice from outside KSeF")}
+          </.menu_item>
+        </.menu>
       </div>
     </div>
+    <.live_component
+      :if={@invoicing_entries != []}
+      id="download-component"
+      module={FirmowidWeb.Invoicing.Components.DownloadModal}
+      month={@visible_month || @params.month}
+      costs_visible={@costs_visible?}
+    />
     <div class="relative mt-2 flex flex-col gap-4">
       <.search_empty_state
         :if={@params[:search] && @shown_entries == []}
@@ -436,6 +478,23 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
       <CostInvoiceUpload.drop_overlay :if={@can_upload?} upload={@uploads.file} class="-inset-3" />
     </div>
+    """
+  end
+
+  # Invoices to pay are cost invoices, so the batch is offered where those are listed.
+  defp transfers?(costs_visible?, params),
+    do: costs_visible? and params.filter == :invoices and params.subfilter != :sprzedazowe
+
+  attr :id, :string, required: true
+  attr :class, :any, default: nil
+
+  defp transfer_batch_item(assigns) do
+    ~H"""
+    <.menu_item id={@id} navigate={TransfersNavigation.batch_path(:cost_invoices)} class={@class}>
+      <.figma_icon name="konta_bankowe" />
+      {gettext("Transfer batch")}
+      <.badge>BETA</.badge>
+    </.menu_item>
     """
   end
 

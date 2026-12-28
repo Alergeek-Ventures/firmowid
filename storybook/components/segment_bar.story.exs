@@ -15,7 +15,7 @@ defmodule Storybook.Components.SegmentBar do
           """
           <:segment patch="/skrzynka/faktury" active>Wszystkie</:segment>
           <:segment patch="/skrzynka/faktury/sprzedazowe">Sprzedażowe</:segment>
-          <:segment patch="/skrzynka/faktury/zakupowe">Zakupowe</:segment>
+          <:segment patch="/skrzynka/faktury/zakupowe">Kosztowe</:segment>
           """
         ]
       },

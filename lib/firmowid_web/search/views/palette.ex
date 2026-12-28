@@ -683,6 +683,6 @@ defmodule FirmowidWeb.Search.Views.Palette do
   defp kind_label(:team), do: pgettext("sidebar", "Team")
 
   defp section_label(:sales), do: pgettext("search kind", "Sales invoices")
-  defp section_label(:costs), do: pgettext("search kind", "Purchase invoices")
+  defp section_label(:costs), do: pgettext("search kind", "Cost invoices")
   defp section_label(kind), do: kind_label(kind)
 end

@@ -7,6 +7,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
   import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.EmptyState
+  import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.DesignSystem.Components.Tooltip
   import FirmowidWeb.HoursRecord.Components.Status, only: [hours_record_status: 1]
   import FirmowidWeb.Inbox.Components.TeamPresence, only: [office_panel: 1]
@@ -425,12 +426,50 @@ defmodule FirmowidWeb.Management.Views.Employees do
      |> LiveToast.put_toast(:success, gettext("Bank account number copied."))}
   end
 
+  attr :id, :string, required: true
   attr :selected_date, Date, required: true
+  attr :class, :any, default: nil
+
+  defp transfer_batch_item(assigns) do
+    ~H"""
+    <.menu_item
+      id={@id}
+      navigate={TransfersNavigation.batch_path(:payouts, @selected_date)}
+      class={@class}
+    >
+      <.figma_icon name="konta_bankowe" />
+      {gettext("Transfer batch")}
+      <.badge>BETA</.badge>
+    </.menu_item>
+    """
+  end
+
+  attr :selected_date, Date, required: true
+  attr :live_action, :atom, required: true
 
   defp header_actions(assigns) do
     ~H"""
     <div class="flex gap-3 max-md:contents">
+      <.menu
+        :if={@live_action == :index}
+        id="payout-actions"
+        label={gettext("Payouts")}
+        trigger_text={gettext("Payouts")}
+        trigger_size="big"
+        class="max-md:hidden"
+      >
+        <.menu_item
+          id="payroll-report-link"
+          href={TimetrackerNavigation.salaries_csv_path(@selected_date)}
+          download
+        >
+          <.figma_icon name="invoice_1" />
+          {gettext("Payroll report")}
+        </.menu_item>
+        <.transfer_batch_item id="payout-transfers-link" selected_date={@selected_date} />
+      </.menu>
       <.link
+        :if={@live_action == :archive}
         kind="button"
         variant="tertiary"
         size="big"
@@ -439,17 +478,6 @@ defmodule FirmowidWeb.Management.Views.Employees do
         class="max-md:hidden"
       >
         <.figma_icon name="invoice_1" /> {gettext("Payroll report")}
-      </.link>
-      <.link
-        id="payout-transfers-link"
-        kind="button"
-        variant="tertiary"
-        size="big"
-        navigate={TransfersNavigation.batch_path(:payouts, @selected_date)}
-        class="max-md:hidden"
-      >
-        <Lucideicons.landmark class="size-5" aria-hidden="true" /> {gettext("Transfer batch")}
-        <.badge>BETA</.badge>
       </.link>
       <.page_actions>
         <:action>

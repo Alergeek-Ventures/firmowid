@@ -288,7 +288,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             type="button"
             variant="outline"
             size="small"
-            phx-click={show_modal("support-modal")}
+            phx-click={JS.push_focus() |> show_modal("transfer-feedback-modal")}
           >
             {gettext("Tell us how it went")}
           </.button>
@@ -313,13 +313,40 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         >
           <.empty_state
             :if={@entries == []}
-            size="small"
             title={
               if @live_action == :payouts,
                 do: gettext("No payouts for this month"),
-                else: gettext("No unpaid cost invoices to transfer")
+                else: gettext("No cost invoices to pay")
             }
-          />
+          >
+            <:icon>
+              <.figma_icon name={if @live_action == :payouts, do: "zespol", else: "faktury"} />
+            </:icon>
+            {if @live_action == :payouts,
+              do: gettext("People with a salary set will appear here."),
+              else: gettext("Unpaid invoices with payment by bank transfer will appear here.")}
+            <:action>
+              <.link
+                kind="button"
+                variant="tertiary"
+                size="small"
+                navigate={
+                  if @live_action == :payouts,
+                    do: back_path(@live_action, @month),
+                    else:
+                      InvoicingNavigation.invoicing_index_path(%{
+                        month: LocalDate.today(),
+                        filter: :invoices,
+                        subfilter: :zakupowe
+                      })
+                }
+              >
+                {if @live_action == :payouts,
+                  do: gettext("Go to the team"),
+                  else: gettext("See cost invoices")}
+              </.link>
+            </:action>
+          </.empty_state>
 
           <%= if @payable != [] do %>
             <div class="flex items-baseline gap-3 pb-1">
@@ -485,6 +512,17 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         };
       </script>
     </div>
+    <%!-- The feedback window of this page: the support form, asking about the bank. --%>
+    <.live_component
+      module={FirmowidWeb.Support.Components.Form}
+      id="transfer-feedback"
+      variant={:transfer}
+      bank={bank_name(@account)}
+      current_user={@current_user}
+      scope={@ash_scope}
+      current_uri={@current_uri}
+      live_action={@live_action}
+    />
     """
   end
 
@@ -651,6 +689,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp back_path(:payouts, month), do: Navigation.employees_path(:index, %{miesiac: month})
   defp back_path(:cost_invoices, _month), do: InvoicingNavigation.invoices_list_path()
+
+  # The bank the transfer window asks about.
+  defp bank_name(nil), do: nil
+
+  defp bank_name(account) do
+    case BankBadges.bank_for_account(account.iban) do
+      %{name: name} -> name
+      nil -> nil
+    end
+  end
 
   defp account_label(account) do
     digits = AccountNumber.key(account.iban)

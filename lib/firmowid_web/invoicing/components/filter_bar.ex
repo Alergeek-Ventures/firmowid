@@ -80,7 +80,7 @@ defmodule FirmowidWeb.Invoicing.Components.FilterBar do
   defp side_filters(:invoices),
     do: [
       sprzedazowe: {pgettext("invoice side filter", "Sales"), :income},
-      zakupowe: {pgettext("invoice side filter", "Purchase"), :expenses}
+      zakupowe: {pgettext("invoice side filter", "Cost"), :expenses}
     ]
 
   defp side_filters(:transactions),
