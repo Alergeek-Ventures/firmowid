@@ -525,6 +525,58 @@ defmodule Firmowid.Finances do
       select [:id, :booking_date, :amount, :salary_user_id, :salary_member_id, :salary_month]
       load [:reconciliation_status]
     end
+
+    tool :suggest_transaction_delegations, Transaction, :delegation_suggestions do
+      annotations title: "Suggest business trips for a transfer",
+                  read_only_hint: true,
+                  destructive_hint: false,
+                  open_world_hint: false
+
+      description "Suggest which business trip's advance or settlement a pending or skipped PLN transfer pays, best " <>
+                    "match first. The advance is paid before the trip; the settlement evens out its costs " <>
+                    "afterwards, and is an incoming transfer when the employee returns the rest of the advance. A " <>
+                    "part of a trip is suggested when its amount equals the transfer, or when the other side of the " <>
+                    "transfer is the travelling employee, by account or by any two shared parts of the name. That " <>
+                    "match alone proves nothing: the amount may then be anything up to 20% above the part's amount " <>
+                    "or the trip's whole cost, whichever is higher, and the transfer may be booked from a month " <>
+                    "before the trip was ordered or began, whichever is earlier, to six months after its end. So say " <>
+                    "by how much the amount differs. Only approved trips count. already_paid lists the parts that fit " <>
+                    "as well but another transfer pays, so they cannot take this one: when the user means such a " <>
+                    "trip, say that it is already paid, not that it was not found. Both lists are empty for a matched " <>
+                    "transfer or one in another currency. Requires an administrator. Changes nothing."
+    end
+
+    tool :connect_transaction_delegation, Transaction, :connect_delegation do
+      annotations title: "Assign transfer to business trip",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Assign a pending PLN transfer to the advance or the settlement of one business trip, only after " <>
+                    "the user approves the specific trip. Pass the transaction id, delegation_id and " <>
+                    "delegation_payment, advance or settlement: the payment of the suggestion. Repeating an " <>
+                    "existing assignment succeeds without changes. Restore a skipped transfer first. One transfer " <>
+                    "pays one part of a trip, and a part is paid by one transfer only; a conflict returns an error " <>
+                    "with its reason and changes nothing. Requires an administrator."
+
+      select [:id, :booking_date, :amount, :delegation_id, :delegation_payment]
+      load [:reconciliation_status]
+    end
+
+    tool :disconnect_transaction_delegation, Transaction, :disconnect_delegation do
+      annotations title: "Unassign transfer from business trip",
+                  read_only_hint: false,
+                  destructive_hint: true,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Remove a wrong business trip assignment from a transfer when the user asks. The bank transaction " <>
+                    "stays and becomes pending again. Requires an administrator."
+
+      select [:id, :booking_date, :amount, :delegation_id, :delegation_payment]
+      load [:reconciliation_status]
+    end
   end
 
   resources do

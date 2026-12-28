@@ -666,7 +666,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   end
 
   defp delegation_suggestions(%{assigns: %{salary_admin?: true, ash_scope: scope}}, transaction),
-    do: Finances.suggest_transaction_delegations!(transaction.id, scope: scope)
+    do: Finances.suggest_transaction_delegations!(transaction.id, scope: scope).suggestions
 
   defp delegation_suggestions(_socket, _transaction), do: []
 end

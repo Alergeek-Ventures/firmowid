@@ -23,6 +23,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Blobs
   alias Firmowid.Core
   alias Firmowid.Core.UserRole
+  alias Firmowid.Delegations.Delegation
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -1371,6 +1372,102 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
            )
   end
 
+  test "a business trip card names the trip, the person, the dates and the part the transfer pays",
+       %{conn: conn} do
+    owner = trip_owner()
+    transfer = seed_transfer(owner, -500)
+    trip = seed_trip(owner)
+    # Another trip of the same person with the same title.
+    second = seed_trip(owner, %{start_date: ~D[2026-01-19], end_date: ~D[2026-01-20]})
+
+    for {trip, dates} <- [{trip, "12-13.01.2026"}, {second, "19-20.01.2026"}] do
+      card = open_trip_plan(conn, owner, transfer, trip.id)
+      assert has_element?(card.view, card.id, "Jan Kowalski")
+
+      for {value, row} <-
+            Enum.with_index(["Wyjazd do klienta", "Anna Nowak", dates, "Zaliczka"], 1),
+          do: assert(has_element?(card.view, "#{card.id} dd:nth-of-type(#{row}) ins", value))
+
+      # The dates never break at their hyphen, and the reference says nothing to a reader.
+      assert has_element?(card.view, "#{card.id} ins.text-nowrap", dates)
+      refute has_element?(card.view, card.id, trip.reference)
+      assert has_element?(card.view, "#{card.id} button[phx-click='approve']:not([disabled])")
+    end
+
+    unknown = open_trip_plan(conn, owner, transfer, Ash.UUIDv7.generate())
+    refute has_element?(unknown.view, "#{unknown.id} button[phx-click='approve']")
+
+    Ash.Seed.update!(transfer, %{delegation_id: trip.id, delegation_payment: :advance})
+    removed = open_plan(conn, owner, "disconnect_transaction_delegation", %{id: transfer.id})
+
+    for value <- ["Wyjazd do klienta", "Anna Nowak", "12-13.01.2026", "Zaliczka"],
+        do: assert(has_element?(removed.view, "#{removed.id} del", value))
+
+    assert has_element?(removed.view, "#{removed.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "a business trip card shows the amount the trip expects and by how much the transfer differs",
+       %{conn: conn} do
+    owner = trip_owner()
+    trip = seed_trip(owner)
+    [expected, difference] = for amount <- [500, 200], do: to_string(Money.new!(:PLN, amount))
+
+    exact = open_trip_plan(conn, owner, seed_transfer(owner, -500), trip.id)
+    assert has_element?(exact.view, "#{exact.id} dd:nth-of-type(5) ins", expected)
+    refute has_element?(exact.view, exact.id, "Różnica względem przelewu")
+
+    lower = open_trip_plan(conn, owner, seed_transfer(owner, -300), trip.id)
+    assert has_element?(lower.view, "#{lower.id} dd:nth-of-type(5) ins", expected)
+    assert has_element?(lower.view, lower.id, "Różnica względem przelewu: #{difference}")
+    assert has_element?(lower.view, "#{lower.id} button[phx-click='approve']:not([disabled])")
+  end
+
+  test "a business trip card the assignment is certain to refuse says why and is not approvable",
+       %{conn: conn} do
+    owner = trip_owner()
+    [transfer, paying] = for _transfer <- 1..2, do: seed_transfer(owner, -500)
+    trip = seed_trip(owner)
+
+    other =
+      seed_trip(owner, %{title: "Targi", start_date: ~D[2026-01-19], end_date: ~D[2026-01-20]})
+
+    planned = seed_trip(owner, %{status: :pending})
+    Ash.Seed.update!(paying, %{delegation_id: trip.id, delegation_payment: :advance})
+
+    for {transfer, trip, reason} <- [
+          {transfer, trip, "Another transaction already pays this part of the business trip."},
+          {paying, other, "The transaction is already matched. Unlink it first."},
+          {transfer, planned, "The business trip does not expect such a transfer."}
+        ] do
+      card = open_trip_plan(conn, owner, transfer, trip.id)
+      assert has_element?(card.view, "#{card.id} [data-refusal]", translated(reason))
+      refute has_element?(card.view, "#{card.id} button[phx-click='approve']")
+      # The card still says which trip it is about.
+      assert has_element?(card.view, "#{card.id} ins", trip.title)
+    end
+  end
+
+  test "a business trip card that would change nothing says how things stand", %{conn: conn} do
+    owner = trip_owner()
+    transfer = seed_transfer(owner, -500)
+    trip = seed_trip(owner)
+
+    disconnect = open_plan(conn, owner, "disconnect_transaction_delegation", %{id: transfer.id})
+
+    assert_changes_nothing(
+      disconnect,
+      "The transfer is not assigned to any business trip. Reject the plan."
+    )
+
+    Ash.Seed.update!(transfer, %{delegation_id: trip.id, delegation_payment: :advance})
+    connect = open_trip_plan(conn, owner, transfer, trip.id)
+
+    assert_changes_nothing(
+      connect,
+      "The transfer is already assigned to this business trip. Reject the plan."
+    )
+  end
+
   test "a cost invoice card shows the skip, and a delete card for one from KSeF why it is refused",
        %{conn: conn} do
     owner = admin_fixture(%{plan: :przedsiebiorca})
@@ -2390,6 +2487,63 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       id: "#assistant-plan-#{conversation.version}",
       conversation_id: conversation.id
     }
+  end
+
+  defp assert_changes_nothing(plan, reason) do
+    assert has_element?(plan.view, "#{plan.id} [data-refusal]", translated(reason))
+    refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']")
+  end
+
+  defp translated(message), do: Gettext.gettext(Firmowid.Gettext, message)
+
+  defp open_trip_plan(conn, owner, transfer, trip_id) do
+    open_plan(conn, owner, "connect_transaction_delegation", %{
+      id: transfer.id,
+      input: %{delegation_id: trip_id, delegation_payment: "advance"}
+    })
+  end
+
+  defp trip_owner do
+    owner = admin_fixture(%{plan: :przedsiebiorca})
+    Ash.Seed.update!(owner.member, %{name: "Anna Nowak"})
+    owner
+  end
+
+  defp seed_transfer(owner, amount) do
+    Ash.Seed.seed!(Transaction, %{
+      organization_id: owner.member.organization_id,
+      bank_account_id: bank_account_fixture!(owner).id,
+      creditor_name: "Jan Kowalski",
+      amount: Money.new!(:PLN, amount),
+      booking_date: ~D[2026-01-10],
+      value_date: ~D[2026-01-10]
+    })
+  end
+
+  # Approved, so its advance may be paid.
+  defp seed_trip(owner, attributes \\ %{}) do
+    Ash.Seed.seed!(
+      Delegation,
+      Map.merge(
+        %{
+          organization_id: owner.member.organization_id,
+          member_id: owner.member.id,
+          status: :in_progress,
+          advance_amount: Money.new!(:PLN, 500),
+          title: "Wyjazd do klienta",
+          billing_month: ~D[2026-01-01],
+          command_date: ~D[2026-01-05],
+          destination: "Kraków",
+          transport_types: [:railway],
+          purpose: "Spotkanie z klientem",
+          expected_cost: Money.new!(:PLN, 500),
+          start_date: ~D[2026-01-12],
+          end_date: ~D[2026-01-13],
+          reference: "TRIP-#{System.unique_integer([:positive])}"
+        },
+        attributes
+      )
+    )
   end
 
   # Opens the assistant on the person's latest conversation.

@@ -45,7 +45,11 @@ defmodule Firmowid.Finances.Changes.ConnectDelegation do
     end
   end
 
-  defp conflict(transaction_id, delegation_id, payment, scope) do
+  @doc """
+  Why the transfer cannot be assigned to this part of the trip now, as a Gettext message, or `nil`.
+  """
+  @spec conflict(String.t(), String.t(), :advance | :settlement, Scope.t()) :: String.t() | nil
+  def conflict(transaction_id, delegation_id, payment, scope) do
     transaction =
       Finances.get_transaction!(transaction_id,
         load: [:direction, :reconciliation_status],

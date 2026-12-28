@@ -45,8 +45,8 @@ defmodule Firmowid.Finances.Transaction.Assignments do
       change RecalculateForecasts
     end
 
-    action :delegation_suggestions, {:array, Types.DelegationSuggestion} do
-      description "Find unpaid advances and settlements of business trips a transfer may pay, best match first."
+    action :delegation_suggestions, Types.DelegationSuggestions do
+      description "Find advances and settlements of business trips a transfer may pay, and those already paid."
 
       argument :transaction_id, :uuid,
         allow_nil?: false,

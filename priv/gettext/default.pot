@@ -2254,6 +2254,7 @@ msgctxt "company settings"
 msgid "Administrators get them Monday to Friday, at most twice a day. When they are off, invoices still download to Firmowid."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
@@ -2558,6 +2559,7 @@ msgstr ""
 msgid "Amount entered by hand; Firmowid calculated %{amount}. Once the transfer arrives, you confirm it here."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "business trip transfer"
@@ -3231,6 +3233,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
+msgid "Assign the transfer to a business trip"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
 msgid "Assign the transfer to a salary"
 msgstr ""
 
@@ -3876,6 +3883,7 @@ msgctxt "REGON"
 msgid "Business operating"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #, elixir-autogen, elixir-format
 msgctxt "business trips table"
@@ -7463,6 +7471,7 @@ msgstr ""
 msgid "Date payment received"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #, elixir-autogen, elixir-format
 msgctxt "business trips table"
@@ -7860,6 +7869,7 @@ msgctxt "registration"
 msgid "Didn't get the code?"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #, elixir-autogen, elixir-format
@@ -8721,6 +8731,7 @@ msgstr ""
 #: lib/firmowid/payroll/employment_contract_emails.ex
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid/timetracker/leave_request_emails.ex
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
@@ -9575,6 +9586,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Finances"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Find a matching business trip"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -16669,6 +16685,7 @@ msgid_plural "Payroll · %{count} people"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #, elixir-autogen, elixir-format
 msgctxt "business trip transfer"
@@ -19351,6 +19368,7 @@ msgstr ""
 msgid "Settlement"
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/transactions/components/delegation_components.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
@@ -23255,6 +23273,16 @@ msgstr ""
 msgid "The transfer amount differs from the expected salary by more than 20% (at least 1000 PLN)."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The transfer is already assigned to this business trip. Reject the plan."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The transfer is not assigned to any business trip. Reject the plan."
+msgstr ""
+
 #: lib/firmowid/invoicing/actions/issue_wizard_state.ex
 #, elixir-autogen, elixir-format
 msgid "The transfer that paid the pro forma has been matched or skipped in the meantime, so the invoice was not issued. Create the invoice from the pro forma again."
@@ -24957,6 +24985,11 @@ msgstr ""
 #: lib/firmowid_ui/invoicing/issuance.ex
 #, elixir-autogen, elixir-format
 msgid "Unable to refresh the invoice status. Try again."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/presentation.ex
+#, elixir-autogen, elixir-format
+msgid "Unassign the transfer from a business trip"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex

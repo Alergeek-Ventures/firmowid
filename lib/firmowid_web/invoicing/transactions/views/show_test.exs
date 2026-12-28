@@ -311,11 +311,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
              %{delegation_id: first, payment: :advance},
              %{delegation_id: second, payment: :advance}
            ] =
-             Finances.suggest_transaction_delegations!(advance.id, scope: scope)
+             Finances.suggest_transaction_delegations!(advance.id, scope: scope).suggestions
 
     assert {first, second} == {trip.id, open.id}
-    assert Finances.suggest_transaction_delegations!(salary.id, scope: scope) == []
-    assert Finances.suggest_transaction_delegations!(namesake.id, scope: scope) == []
+    assert Finances.suggest_transaction_delegations!(salary.id, scope: scope).suggestions == []
+    assert Finances.suggest_transaction_delegations!(namesake.id, scope: scope).suggestions == []
 
     admin_conn = log_in_user(conn, admin)
     {:ok, view, _html} = live(admin_conn, ~p"/transakcje/#{advance.id}")

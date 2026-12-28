@@ -5,8 +5,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   rows alone do not show.
 
   A malformed call or a record the user cannot read gives `:error`, a write that changes nothing
-  gives `:unchanged`, and one its action rejects gives `:refused` with the action's reason: each
-  time the card stays rejectable but not approvable.
+  gives `:unchanged` or `:refused` with how things stand, and one its action rejects gives `:refused`
+  with the action's reason and, when they tell what was asked for, the changes: each time the card stays rejectable but not approvable.
   """
   use Gettext, backend: Firmowid.Gettext
 
@@ -28,9 +28,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Core
   alias Firmowid.Core.UserRole
   alias Firmowid.Core.Validations.ValidateIban
+  alias Firmowid.Delegations
+  alias Firmowid.Delegations.Settlement
   alias Firmowid.Finances
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.BankSync
+  alias Firmowid.Finances.Changes.ConnectDelegation
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
@@ -65,6 +68,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Analysis.Components.PeriodDetails
   alias FirmowidWeb.Analysis.Utilities.Amounts
+  alias FirmowidWeb.Delegations.Utilities.DelegationPresentation
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Invoicing.Utilities.VatExemption
   alias FirmowidWeb.Settings.Utilities.TaxSettings
@@ -96,6 +100,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     :voluntary_sickness
   ]
   @sides %{"income" => :income, "expenses" => :expenses}
+  @delegation_payments %{"advance" => :advance, "settlement" => :settlement}
   @leave_reasons %{"indisposition" => :indisposition, "rest" => :rest, "other" => :other}
 
   # The tools that skip a record in payment matching or return it there, and what each acts on.
@@ -109,7 +114,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   @tools Map.keys(@note_kinds) ++
            Map.keys(@skips) ++
-           ~w(connect_sales_invoice_transactions connect_transaction_salary disconnect_transaction_salary set_analysis_entry_category
+           ~w(connect_sales_invoice_transactions connect_transaction_salary disconnect_transaction_salary
+              connect_transaction_delegation disconnect_transaction_delegation set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
               copy_sales_invoice_to_draft create_invoice_draft_from_pro_forma
@@ -134,7 +140,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   @type record_ref :: {atom(), String.t()}
   @type change ::
-          %{label: String.t(), from: String.t() | nil, to: String.t() | nil} | item_changes()
+          %{
+            required(:label) => String.t(),
+            required(:from) => String.t() | nil,
+            required(:to) => String.t() | nil,
+            optional(:nowrap?) => boolean()
+          }
+          | item_changes()
 
   @typedoc "The invoice lines a revision changes, adds or removes, and how many it leaves."
   @type item_changes :: %{label: String.t(), items: [item_change()], unchanged: [String.t()]}
@@ -269,6 +281,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   @spec preview(map(), Scope.t()) ::
           {:ok, [record_ref()], [change()]}
           | {:refused, [record_ref()], String.t() | {String.t(), String.t()}}
+          | {:refused, [record_ref()], String.t(), [change()]}
           | :error
           | :unchanged
   def preview(%{name: "send_sales_invoice_email", arguments: arguments} = call, scope),
@@ -684,6 +697,48 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     with {:ok, transaction} <- read(:transaction, id, scope),
          {:ok, before} <- salary(transaction, scope) do
       {:ok, [{:transaction, id}], [change(gettext("Salary"), before, nil)]}
+    end
+  end
+
+  defp preview("connect_transaction_delegation", %{"id" => id, "input" => input}, scope) do
+    with %{"delegation_id" => delegation_id, "delegation_payment" => payment} <- input,
+         {:ok, payment} <- Map.fetch(@delegation_payments, payment),
+         {:ok, transaction} <- read(:transaction, id, scope),
+         {:ok, before} <- business_trip(transaction, scope),
+         {:ok, later} <- business_trip(delegation_id, payment, scope) do
+      references = [{:transaction, id}]
+      changes = trip_changes(before, later) ++ [expected_change(before, later, transaction)]
+
+      cond do
+        before && {before.id, before.payment} == {later.id, later.payment} ->
+          unchanged(
+            references,
+            gettext("The transfer is already assigned to this business trip. Reject the plan.")
+          )
+
+        reason = ConnectDelegation.conflict(id, later.id, payment, scope) ->
+          {:refused, references, Gettext.gettext(Firmowid.Gettext, reason), Enum.filter(changes, & &1)}
+
+        true ->
+          {:ok, references, changes}
+      end
+    else
+      _invalid -> :error
+    end
+  end
+
+  defp preview("disconnect_transaction_delegation", %{"id" => id}, scope) do
+    references = [{:transaction, id}]
+
+    with {:ok, transaction} <- read(:transaction, id, scope),
+         {:ok, before} <- business_trip(transaction, scope) do
+      if before,
+        do: {:ok, references, trip_changes(before, nil)},
+        else:
+          unchanged(
+            references,
+            gettext("The transfer is not assigned to any business trip. Reject the plan.")
+          )
     end
   end
 
@@ -1618,7 +1673,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   # Keeps the record on the card, so that a plan of several calls shows which one is needless.
-  defp unchanged(references), do: {:refused, references, gettext("This changes nothing. Reject the plan.")}
+  defp unchanged(references, reason \\ gettext("This changes nothing. Reject the plan.")),
+    do: {:refused, references, reason}
 
   defp left_out_accounts(entries) do
     Enum.map_join(entries, "; ", fn {account, state} ->
@@ -2132,6 +2188,74 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       month: Calendar.strftime(month, "%m.%Y")
     )
   end
+
+  # What the transfer's page names of a trip. Its own row always shows, because one person's trips to
+  # the same client may differ only in their dates.
+  defp trip_changes(before, later) do
+    details = [
+      change(gettext("Employee"), before[:employee], later[:employee]),
+      "business trips table"
+      |> pgettext("Dates")
+      |> change(before[:dates], later[:dates])
+      |> Map.put(:nowrap?, true),
+      change(pgettext("business trip transfer", "Pays for"), before[:part], later[:part])
+    ]
+
+    [
+      change(pgettext("business trips table", "Business trip"), before[:title], later[:title])
+      | Enum.reject(details, &(&1.from == &1.to))
+    ]
+  end
+
+  defp expected_change(_before, %{expected: nil}, _transaction), do: nil
+
+  defp expected_change(before, %{expected: expected}, %{amount: amount}) do
+    difference =
+      if Money.to_currency_code(amount) == Money.to_currency_code(expected),
+        do: Money.abs(Money.sub!(Money.abs(amount), expected))
+
+    later =
+      if difference && Money.positive?(difference) do
+        "#{expected} · #{gettext("Difference from transfer: %{amount}", amount: to_string(difference))}"
+      else
+        to_string(expected)
+      end
+
+    earlier = before && before.expected && to_string(before.expected)
+    change(pgettext("business trip transfer", "Amount from the business trip"), earlier, later)
+  end
+
+  defp business_trip(%{delegation_id: nil}, _scope), do: {:ok, nil}
+
+  defp business_trip(%{delegation_id: id, delegation_payment: payment}, scope), do: business_trip(id, payment, scope)
+
+  defp business_trip(id, payment, scope) when is_binary(id) do
+    with {:ok, trip} <-
+           result(
+             Delegations.get_delegation(id,
+               scope: scope,
+               load: [:expenses, member: :display_name]
+             )
+           ) do
+      expected = Enum.find(Settlement.payments(trip), &(&1.kind == payment))
+
+      {:ok,
+       %{
+         id: trip.id,
+         payment: payment,
+         title: trip.title,
+         employee: trip.member.display_name,
+         dates: DelegationPresentation.format_range(trip.start_date, trip.end_date),
+         part: delegation_payment(payment),
+         expected: expected && expected.amount
+       }}
+    end
+  end
+
+  defp business_trip(_id, _payment, _scope), do: :error
+
+  defp delegation_payment(:advance), do: gettext("Advance")
+  defp delegation_payment(:settlement), do: pgettext("business trip transfer", "Settlement")
 
   defp tags([]), do: nil
 
