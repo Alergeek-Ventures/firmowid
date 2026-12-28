@@ -297,7 +297,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 **The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, as in Figma's main buttons, although it belongs to neither side.
 
-**The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which of them a neutral screen takes first is still open. Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
+**The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which one an action takes follows its rank (see Buttons, Rank on a screen). Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
 **The Pastel Before Solid Rule.** Status and secondary emphasis use the tint plus deep-text pair (for example, `rust-200` with `rust-900`). Solid accent fills are reserved for the one primary action in a view.
 
@@ -779,12 +779,19 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Primary (directional):** a solid rust fill for cost-side actions and a solid teal fill for sales-side actions, with white text. Hover and active step to the deeper shades.
 - **Tertiary:** a pastel tint with deepest-shade text (rust or teal), or a grey (`grey-200`) fill for neutral.
 - **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover `grey-800`), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side.
-- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. A black button there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button. On phones the buttons of these rows are 48px tall with 16px text.
+- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button. On phones the buttons of these rows are 48px tall with 16px text.
 - **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: today `rust-700` on every screen for a link with no accent, also where nothing is a cost, and `teal-600` with the teal accent on sales (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Plain:** `plain` has no fill, no border and no hover or pressed style of its own; the caller's classes colour it (one link in Settings today).
 - **Destructive / Success:** a brick-tint or moss-tint fill with deep (800) text, not solid red or green.
 - **Loading:** buttons dim to 75% opacity during LiveView click and submit loading.
+
+**Rank on a screen.** A default, not a hard rule: a screen normally has one black button (`special`),
+for its main action. Other actions are grey (`tertiary` grey); "Anuluj" (in a modal also "Wróć" or
+"Zamknij") and what can wait take `outline`. Two exceptions: in a list of matters, such as Skrzynka,
+several rows may each have a black button; and the main button of a destructive action is
+`destructive`, not black. Any other departure needs the designer's consent and is then added here.
+Invoice screens are not covered (see Scope). Other screens take this rank when they are redesigned.
 
 ### Control states
 What the button primitives do today (rest is described above):
@@ -917,11 +924,11 @@ and changed modals use `size="large"`.
   `text-xl/[1.3]` (23px) `font-medium` black, the description `text-base/[1.35]`
   (16px) black, 8px under the title. 24px between the header and the content.
 - **Footer:** 24px under the content, the buttons to the right, Small size, 8px
-  apart: the secondary one in `outline` on the left ("Wróć", "Zamknij"), the
-  main one in the black `special` variant on the right. In a destructive
-  action (cancelling or deleting an invoice, turning off a link) the main button
-  is `destructive`; Figma has no such variant, so this is our own addition. A
-  modal that only shows something and closes with its cross has no footer.
+  apart: the secondary one ("Wróć", "Zamknij") on the left, the main one on the
+  right, with variants as in Buttons, Rank on a screen. Figma has no
+  `destructive` variant (used when cancelling or deleting an invoice, turning off
+  a link), so it is our own addition. A modal that only shows something and closes
+  with its cross has no footer.
 - **Parts:** `modal_heading` fills the `:header` slot and `modal_footer` lays out the buttons.
 - **Mobile:** Figma does not design it. The panel keeps the full width and the
   same margins; the footer buttons stay in one row while they fit and otherwise
