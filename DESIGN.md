@@ -304,7 +304,8 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 dates, identifiers) are `grey-900`, in every column of a list, not only the first. Descriptions and
 running text are `grey-700`. Labels, column headers and meta are `grey-600`, and so is a value dimmed
 on purpose, such as a zero in Zespół. Ledger and status colours still win, and invoice screens are
-outside this rule. The counterparty column in Projekty, the identifier in Kontrahenci, category names
+outside this rule. Modal titles and descriptions (see Modals) and the text of an info toast are black
+today; that is not decided. The counterparty column in Projekty, the identifier in Kontrahenci, category names
 in Analiza and the pure black in Transakcje, Analiza amounts and Czasośledź differ today and change
 when those screens are next worked on.
 
