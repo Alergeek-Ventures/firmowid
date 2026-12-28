@@ -22,6 +22,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   @type recommendation :: {invoice :: struct(), Transaction.t(), score :: float()}
 
+  @typedoc "Names an invoice among both kinds: nothing keeps a cost and a sales invoice from sharing an id."
+  @type invoice_key :: {CostInvoice | SalesInvoice, Ash.UUID.t()}
+
   # Whoever uploads an invoice on a transaction's page says which payment it
   # belongs to, so that pair needs far less certainty than automatic matching.
   @uploaded_invoice_link_threshold 0.9
@@ -417,38 +420,53 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     )
   end
 
+  # Narrowed by its query, not its arguments: given ids, the list of sales invoices has other rules.
+  defp invoices_to_match(CostInvoice, ids, scope),
+    do: payable_cost_invoices() |> Ash.Query.filter(id in ^ids) |> cost_invoices_to_match(scope)
+
+  defp invoices_to_match(SalesInvoice, ids, scope),
+    do: payable_sales_invoices() |> Ash.Query.filter(id in ^ids) |> sales_invoices_to_match(scope)
+
+  defp all_invoices_to_match(CostInvoice, scope), do: cost_invoices_to_match(payable_cost_invoices(), scope)
+
+  defp all_invoices_to_match(SalesInvoice, scope), do: sales_invoices_to_match(payable_sales_invoices(), scope)
+
   @doc """
   What `match_cost_invoices/1` or `match_sales_invoices/1`, run now, would hold against linking the
-  pair: the first of their rules that leaves it for a person, or `:certain`. Links nothing. The pair
-  is not compared with others, so a certain one can still lose to a better pair.
+  pair: the first of their rules that leaves it for a person, or `:certain`. Links nothing. The last
+  reason is `:rival`: no rule is against the pair, but another pair of its invoice or of its
+  transaction is just as certain (`unrivalled_pairs_of/4`).
   """
   @spec judge_pair(CostInvoice | SalesInvoice, Ash.UUID.t(), Ash.UUID.t(), Scope.t()) ::
           Matching.Certainty.judgement()
   def judge_pair(resource, invoice_id, transaction_id, scope) do
-    transactions = scope |> list_pending_transactions() |> Enum.filter(&(&1.id == transaction_id))
+    pending = list_pending_transactions(scope)
 
-    # The query is narrowed, not the arguments: given ids, the list of sales invoices has other rules.
-    {collective, transactions, invoices} =
-      case resource do
-        CostInvoice ->
-          query = Ash.Query.filter(payable_cost_invoices(), id == ^invoice_id)
-          {[], transactions, cost_invoices_to_match(query, scope)}
+    {collective, transactions} =
+      if resource == SalesInvoice,
+        do: CollectivePayment.split(pending, scope),
+        else: {[], pending}
 
-        SalesInvoice ->
-          {collective, others} = CollectivePayment.split(transactions, scope)
-          query = Ash.Query.filter(payable_sales_invoices(), id == ^invoice_id)
-          {collective, others, sales_invoices_to_match(query, scope)}
-      end
+    this? = &(&1.id == transaction_id)
+    invoices = invoices_to_match(resource, [invoice_id], scope)
 
     cond do
-      collective != [] ->
+      Enum.any?(collective, this?) ->
         {:uncertain, :collective_payment}
 
       not Enum.empty?(settled_through_correction(invoices, scope)) ->
         {:uncertain, :settled_through_correction}
 
       true ->
-        judge_candidate(invoices, transactions, scope)
+        with :certain <- judge_candidate(invoices, Enum.filter(transactions, this?), scope),
+             do: judge_rivals(invoices, transactions, scope)
+    end
+  end
+
+  defp judge_rivals(invoices, transactions, scope) do
+    case unrivalled_pairs_of(invoices, transactions, MapSet.new(), scope) do
+      {[_unrivalled], _contested} -> :certain
+      {[], _contested} -> {:uncertain, :rival}
     end
   end
 
@@ -464,23 +482,111 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     List.first(judgements, {:uncertain, :not_a_candidate})
   end
 
-  # One pending index serves a whole organization pass, so its transactions are
-  # read once and a taken one is not offered to the invoices that follow.
-  defp match_invoices([], _transactions, _connect, _scope), do: :ok
-
   defp match_invoices(invoices, transactions, connect, scope) do
-    settled = settled_through_correction(invoices, scope)
-    invoices = Enum.reject(invoices, &(&1.id in settled))
+    {pairs, _contested} = unrivalled_pairs(invoices, transactions, scope)
 
-    # Read after the pending records, so an undo that freed one of them is already among these.
-    judge_by_history = judge_by_history(invoices, scope)
+    Enum.each(pairs, fn {invoice, transaction, prediction_score} ->
+      connect.(invoice, [transaction.id], prediction_score, scope)
 
-    _index =
-      Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
-        match_invoice(invoice, index, judge_by_history, connect, scope)
+      Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
+    end)
+  end
+
+  # The invoices are of one kind and all of its pending ones.
+  defp unrivalled_pairs(invoices, transactions, scope) do
+    certain = invoices |> without_settled(scope) |> certain_pairs(transactions, scope)
+    without_rivals(certain, certain)
+  end
+
+  @doc """
+  The pairs of the given pending invoices, of either kind, that automatic matching may link: certain
+  ones without a rival. With them the invoices that have a certain transfer but also a rival, on
+  either side, and so wait for a person. Every pending invoice can be a rival, except those with the
+  `except` keys.
+
+  Of two equal invoices and one payment, or one invoice and two equal payments, nothing tells which
+  belong together. A pair that something contradicts, such as another number in the title, a person's
+  refusal or another seller's account, is not certain, so it is no rival either.
+
+  Only the transfers certain for the given invoices can have a rival that matters, so the other
+  invoices are read only when there are such transfers, and scored only against them.
+  """
+  @spec unrivalled_pairs_of([struct()], [Transaction.t()], MapSet.t(invoice_key()), Scope.t()) ::
+          {[recommendation()], contested :: MapSet.t(invoice_key())}
+  def unrivalled_pairs_of(invoices, transactions, except, scope) do
+    {own, others} =
+      invoices
+      |> Enum.group_by(& &1.__struct__, & &1.id)
+      |> Enum.map(fn {resource, ids} ->
+        own =
+          resource
+          |> invoices_to_match(ids, scope)
+          |> without_settled(scope)
+          |> certain_pairs(transactions, scope)
+
+        except = MapSet.union(except, MapSet.new(ids, &{resource, &1}))
+        {own, rivals(resource, own, except, scope)}
+      end)
+      |> Enum.unzip()
+
+    own = Enum.concat(own)
+    without_rivals(own, own ++ Enum.concat(others))
+  end
+
+  # The certain pairs of the other invoices with the transfers of these pairs.
+  defp rivals(_resource, [], _except, _scope), do: []
+
+  defp rivals(resource, pairs, except, scope) do
+    transfers =
+      pairs |> Enum.map(fn {_, transaction, _} -> transaction end) |> Enum.uniq_by(& &1.id)
+
+    index = Matching.Windowing.index(transfers)
+
+    resource
+    |> all_invoices_to_match(scope)
+    |> Enum.reject(&(invoice_key(&1) in except))
+    # Before their amounts are converted, which fails for a currency without a rate.
+    |> without_settled(scope)
+    # Most of them none of these transfers can pay, so nothing more is read about those.
+    |> Enum.filter(&(Matching.Windowing.pre_filter_invoice_transactions(&1, index) != []))
+    |> certain_pairs(transfers, scope)
+  end
+
+  # Which of the pairs share neither side with another of the certain ones.
+  defp without_rivals(pairs, certain) do
+    per_invoice = Enum.frequencies_by(certain, fn {invoice, _, _} -> invoice_key(invoice) end)
+    per_transaction = Enum.frequencies_by(certain, fn {_, transaction, _} -> transaction.id end)
+
+    {unrivalled, contested} =
+      Enum.split_with(pairs, fn {invoice, transaction, _score} ->
+        per_invoice[invoice_key(invoice)] == 1 and per_transaction[transaction.id] == 1
       end)
 
-    :ok
+    {unrivalled, MapSet.new(contested, fn {invoice, _, _} -> invoice_key(invoice) end)}
+  end
+
+  @doc "The key of an invoice of either kind."
+  @spec invoice_key(CostInvoice.t() | SalesInvoice.t()) :: invoice_key()
+  def invoice_key(%resource{id: id}), do: {resource, id}
+
+  # Leaves out the invoices paid through a correction. They are of one kind.
+  defp without_settled(invoices, scope) do
+    settled = settled_through_correction(invoices, scope)
+    Enum.reject(invoices, &(&1.id in settled))
+  end
+
+  # One index of the transactions serves all the invoices, none of them paid through a correction.
+  defp certain_pairs([], _transactions, _scope), do: []
+
+  defp certain_pairs(invoices, transactions, scope) do
+    # Read after the pending records, so an undo that freed one of them is already among these.
+    judge_by_history = judge_by_history(invoices, scope)
+    index = Matching.Windowing.index(transactions)
+
+    for invoice <- invoices,
+        {transaction, score} <- scored_transactions(invoice, index),
+        judge(invoice, transaction, score, judge_by_history) == :certain,
+        do: {invoice, transaction, score}
   end
 
   # Judges the pairs of the given invoices by what a person refused and whose account was paid.
@@ -508,22 +614,6 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
          do: judge_by_history.(invoice, transaction)
   end
 
-  # Connects the invoice to the best of the candidates that are certain and claims that
-  # transaction; without one the index stays as it was.
-  defp match_invoice(invoice, index, judge_by_history, connect, scope) do
-    case certain_transaction(invoice, index, judge_by_history) do
-      {transaction, prediction_score} ->
-        connect.(invoice, [transaction.id], prediction_score, scope)
-
-        Logger.info("Matched invoice #{invoice.id} with transaction #{transaction.id} (score #{prediction_score})")
-
-        Matching.Windowing.claim(index, transaction.id)
-
-      nil ->
-        index
-    end
-  end
-
   @doc "Every transaction that waits for its invoice."
   @spec list_pending_transactions(Scope.t(), [atom()]) :: [Transaction.t()]
   def list_pending_transactions(scope, load \\ []) do
@@ -544,17 +634,6 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     invoice
     |> scored_transactions(transactions)
     |> Enum.sort_by(fn {transaction, prediction_score} -> {-prediction_score, transaction.id} end)
-  end
-
-  # The first of equally scored candidates wins. The mass passes give them in the order of their
-  # ids, the order of the sort above, so they need no sort of their own.
-  defp certain_transaction(invoice, source, judge_by_history) do
-    invoice
-    |> scored_transactions(source)
-    |> Enum.filter(fn {transaction, prediction_score} ->
-      judge(invoice, transaction, prediction_score, judge_by_history) == :certain
-    end)
-    |> Enum.max_by(fn {_transaction, prediction_score} -> prediction_score end, fn -> nil end)
   end
 
   defp scored_transactions(invoice, source) do

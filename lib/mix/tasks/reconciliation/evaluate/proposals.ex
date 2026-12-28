@@ -15,9 +15,12 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   (`InvoiceMatching.judge_pair/4`), and tells it in `kept_by`:
 
     * the reason of the first rule of the pass that leaves the pair for a person, in the pass's own word;
+    * `rival`, the last of those reasons: every rule lets the pair through, but another pair of the invoice
+      or of the transaction is just as certain, so the pass links neither;
     * `not_a_candidate:` and the condition above, when the pass does not even score the pair;
     * `taken_earlier`: the pass itself gave the invoice or the transaction to another in an earlier hour;
-    * `outranked`: every rule lets the pair through, but the pass linked one of the two to another now;
+    * `outranked`: every rule lets the pair through and it has no rival, but the pass linked one of the two
+      to another now, as when a collective transfer pays the invoice first;
     * `nothing`: every rule lets the pair through and the pass linked neither.
 
   The pass ran on the very state that is explained, with both records there, so `nothing` is not a matter

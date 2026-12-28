@@ -5,11 +5,10 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   the bank transaction that paid it or skipped, never left among the unpaid invoices. An invoice the
   company linked or skipped meanwhile keeps that, and a partly paid one keeps waiting for the rest.
 
-  The transactions the matching model scores for an invoice (`InvoiceMatching`) are its candidates,
-  except those a person refused and those that paid another seller (`Matching.OtherSellers`). The
-  best one automatic matching would link (`Matching.Certainty`) is linked. Without one the invoice
-  is skipped, also when it has no candidates at all, as one from before the bank history or one paid
-  through its correction (`InvoiceMatching.settled_through_correction/2`).
+  An invoice is linked to the transaction the hourly pass would link it to
+  (`InvoiceMatching.unrivalled_pairs_of/4`). When another pair is just as certain, the invoice stays
+  pending and a person decides. Without a certain transaction it is skipped, as one from before the
+  bank history or one paid through its correction.
 
   The matching model on our server makes that choice alone: no invoice or transaction is sent to a
   language model, which the privacy policy promises about matching. Collective transfers are
@@ -20,9 +19,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
-  alias Firmowid.Invoicing.Matching.Certainty
-  alias Firmowid.Invoicing.Matching.OtherSellers
-  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CollectivePayment
 
@@ -45,12 +41,19 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
           {:ok, %{lines: lines}} <- [CollectivePayment.propose(transaction, scope)],
           line <- lines,
           into: MapSet.new(),
-          do: line.invoice.id
+          do: InvoiceMatching.invoice_key(line.invoice)
 
-    {waiting, invoices} = Enum.split_with(invoices, &(&1.id in named))
+    {waiting, invoices} = Enum.split_with(invoices, &(InvoiceMatching.invoice_key(&1) in named))
     Enum.each(waiting, &mark(&1, :keep, scope))
 
-    _unmatched = Enum.reduce(invoices, transactions, &settle(&1, &2, scope))
+    {pairs, contested} = InvoiceMatching.unrivalled_pairs_of(invoices, transactions, named, scope)
+
+    pairs =
+      Map.new(pairs, fn {invoice, transaction, score} ->
+        {InvoiceMatching.invoice_key(invoice), {transaction, score}}
+      end)
+
+    Enum.each(invoices, &settle(&1, pairs, contested, scope))
 
     if rest == [], do: :done, else: :more
   end
@@ -102,82 +105,39 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
     |> Ash.Query.limit(limit)
   end
 
-  # Returns the transactions still free for the next invoices. A cost correction is settled with
-  # the invoice it corrects.
-  defp settle(%CostInvoice{original_invoice: %CostInvoice{}} = correction, transactions, scope) do
-    mark(correction, :keep, scope)
-    transactions
-  end
+  # A cost correction is settled with the invoice it corrects.
+  defp settle(%CostInvoice{original_invoice: %CostInvoice{}} = correction, _pairs, _contested, scope),
+    do: mark(correction, :keep, scope)
 
-  defp settle(invoice, transactions, scope) do
-    with false <- settled?(invoice),
-         {transaction, score} <- certain_candidate(invoice, transactions, scope) do
-      link(invoice, transaction, score, transactions, scope)
-    else
-      true ->
-        mark(invoice, :keep, scope)
-        transactions
+  defp settle(invoice, pairs, contested, scope) do
+    key = InvoiceMatching.invoice_key(invoice)
 
-      nil ->
-        mark(invoice, :skip, scope)
-        transactions
+    cond do
+      settled?(invoice) -> mark(invoice, :keep, scope)
+      pair = pairs[key] -> link(invoice, pair, scope)
+      # From now on an ordinary pending invoice, which a person decides about.
+      key in contested -> mark(invoice, :keep, scope)
+      true -> mark(invoice, :skip, scope)
     end
-  end
-
-  # The best of the candidates sure enough to be linked without asking anyone, as in the hourly pass.
-  # An invoice paid through its correction has none, as there.
-  defp certain_candidate(invoice, transactions, scope) do
-    candidate =
-      invoice
-      |> candidates(transactions, scope)
-      |> Enum.find(fn {transaction, score} -> Certainty.certain?(invoice, transaction, score) end)
-
-    if candidate && Enum.empty?(InvoiceMatching.settled_through_correction([invoice], scope)),
-      do: candidate
   end
 
   defp settled?(invoice), do: invoice.reconciliation_status != :pending
 
-  # A refund (a cost invoice with a positive amount, a sales one with a negative amount due) is not
-  # paid by a transaction on the invoice's side.
-  defp candidates(%CostInvoice{effective_amount: amount} = invoice, transactions, scope) do
-    if Money.positive?(amount), do: [], else: score(invoice, transactions, scope)
-  end
-
-  defp candidates(%SalesInvoice{effective_amount_due: amount} = invoice, transactions, scope) do
-    if Money.negative?(amount), do: [], else: score(invoice, transactions, scope)
-  end
-
-  defp score(invoice, transactions, scope) do
-    refusals = Refusals.load([invoice], scope)
-    other_sellers = OtherSellers.load([invoice], scope)
-
-    invoice
-    |> InvoiceMatching.score_and_sort_transactions(transactions)
-    |> Enum.reject(fn {transaction, _score} ->
-      Refusals.refused?(refusals, invoice, transaction) or
-        OtherSellers.paid?(other_sellers, invoice, transaction)
-    end)
-  end
-
-  # The company may have linked the invoice or the transaction meanwhile.
-  defp link(invoice, transaction, score, transactions, scope) do
-    others = List.delete(transactions, transaction)
-
+  # The company may have linked the invoice or the transaction meanwhile. No other transaction is
+  # certain for the invoice.
+  defp link(invoice, {transaction, score}, scope) do
     cond do
       invoice |> reload(scope) |> settled?() ->
         mark(invoice, :keep, scope)
-        transactions
 
       Finances.list_transactions!(%{ids: [transaction.id], reconciliation: :pending},
         scope: scope
       ) == [] ->
-        settle(invoice, others, scope)
+        mark(invoice, :skip, scope)
 
       true ->
         connect(invoice, transaction, score, scope)
         mark(invoice, :keep, scope)
-        others
     end
   end
 

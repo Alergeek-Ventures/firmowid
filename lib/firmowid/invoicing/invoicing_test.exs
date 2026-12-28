@@ -492,6 +492,103 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert proposed.id == second.id
   end
 
+  test "automatic matching leaves equally certain pairs for a person" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account = bank_account_fixture!(admin)
+
+    invoice = &uploaded_cost_invoice!(admin, %{amount: Money.new!("PLN", &1)})
+
+    pay = fn amount, title ->
+      uploaded_invoice_payment!(admin, bank_account, %{
+        amount: Money.new!("PLN", amount),
+        remittance_information_unstructured: title,
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+    end
+
+    # Two equal invoices and one payment, then one invoice and two equal payments.
+    invoices = [invoice.("-100.00"), invoice.("-100.00"), invoice.("-200.00")]
+    payment = pay.("-100.00", "Payment 100 PLN")
+    for _twice <- 1..2, do: pay.("-200.00", "Payment 200 PLN")
+
+    assert InvoiceMatching.match_cost_invoices(InvoiceMatching.matcher_scope(scope.tenant)) == :ok
+    assert Enum.map(invoices, &linked_transaction_ids(&1, scope)) == [[], [], []]
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+    recommended = InvoiceMatching.recommendations(pending, scope, 0.9989)
+
+    assert Enum.any?(recommended, fn {_invoice, transaction, _score} ->
+             transaction.id == payment.id
+           end)
+  end
+
+  test "the judgement of a pair names a rival on either side" do
+    admin = admin_fixture()
+    scope = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    pay = fn ->
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: "Payment 100 PLN",
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+    end
+
+    invoice = uploaded_cost_invoice!(admin)
+    payment = pay.()
+    judge = fn -> InvoiceMatching.judge_pair(CostInvoice, invoice.id, payment.id, scope) end
+    assert judge.() == :certain
+
+    equal_payment = pay.()
+    assert judge.() == {:uncertain, :rival}
+
+    Core.snooze_inbox_item!(Refusals.inbox_id(invoice, equal_payment), nil, scope: scope_for(admin))
+
+    assert judge.() == :certain
+
+    uploaded_cost_invoice!(admin)
+    assert judge.() == {:uncertain, :rival}
+  end
+
+  test "automatic matching links equal pairs that a number or a person's refusal tells apart" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    bank_account = bank_account_fixture!(admin)
+
+    invoice = fn number, amount ->
+      uploaded_cost_invoice!(admin, %{
+        invoice_identifier: number,
+        amount: Money.new!("PLN", amount)
+      })
+    end
+
+    pay = fn amount, title ->
+      uploaded_invoice_payment!(admin, bank_account, %{
+        amount: Money.new!("PLN", amount),
+        remittance_information_unstructured: title,
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+    end
+
+    first = invoice.("FV 1/01/2026", "-100.00")
+    second = invoice.("FV 2/01/2026", "-100.00")
+    second_payment = pay.("-100.00", "FV 2/01/2026")
+    first_payment = pay.("-100.00", "FV 1/01/2026")
+
+    third = invoice.("FV 3/01/2026", "-200.00")
+    [third_payment, refused] = for _twice <- 1..2, do: pay.("-200.00", "Payment 200 PLN")
+    Core.snooze_inbox_item!(Refusals.inbox_id(third, refused), nil, scope: scope)
+
+    assert InvoiceMatching.match_cost_invoices(InvoiceMatching.matcher_scope(scope.tenant)) == :ok
+
+    assert Enum.map([first, second, third], &linked_transaction_ids(&1, scope)) ==
+             [[first_payment.id], [second_payment.id], [third_payment.id]]
+  end
+
   test "suggests transfers from 30 days before the issue date to 60 days after the due date" do
     admin = admin_fixture()
     scope = scope_for(admin)

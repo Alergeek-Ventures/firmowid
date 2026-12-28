@@ -10,6 +10,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.SalesInvoice
 
   test "links each invoice awaiting it to the payment matching is sure of, else skips it" do
@@ -83,6 +84,111 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
 
     assert HistoryReconciliation.reconcile(organization_id, 20) == :done
     assert %{skip_invoicing: true, transactions: []} = cost_reload(invoice, scope)
+  end
+
+  test "leaves invoices that one payment fits equally well for a person" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    payment!(organization_id, bank_account_fixture!(admin), "-250.00", "Zapłata 250 PLN")
+
+    # Due on the day of the payment, to the payee it names.
+    invoices =
+      for number <- ["FV 1/2026", "FV 2/2026"] do
+        cost_invoice!(organization_id, number, "-250.00", ~D[2026-02-26], %{
+          seller_display_name: "Jan Kowalski"
+        })
+      end
+
+    # The second one is settled in another batch.
+    assert HistoryReconciliation.reconcile(organization_id, 1) == :more
+    assert HistoryReconciliation.reconcile(organization_id, 1) == :done
+
+    for invoice <- invoices do
+      assert %{skip_invoicing: false, awaiting_history_reconciliation: false, transactions: []} =
+               cost_reload(invoice, scope)
+    end
+  end
+
+  test "scores no other pending invoice when none of its own has a transfer" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    bank_account = bank_account_fixture!(admin)
+
+    # From long before the bank history, beside current invoices with transfers of their own.
+    old = cost_invoice!(organization_id, "FV/OLD/1", "-250.00", ~D[2025-03-02])
+
+    for number <- 1..3 do
+      cost_invoice!(organization_id, "FV/NEW/#{number}", "-250.00", ~D[2026-03-02], %{
+        awaiting_history_reconciliation: false
+      })
+
+      payment!(organization_id, bank_account, "-250.00", "FV/NEW/#{number}")
+    end
+
+    # Calls are counted only in a loaded module, which nothing before this may have loaded.
+    Code.ensure_loaded!(ParametrizedResult)
+    scoring = {ParametrizedResult, :generate_parametrized_result, 2}
+    assert :erlang.trace_pattern(scoring, true, [:call_count]) == 1
+    on_exit(fn -> :erlang.trace_pattern(scoring, false, [:call_count]) end)
+
+    assert HistoryReconciliation.reconcile(organization_id, 20) == :done
+    assert :erlang.trace_info(scoring, :call_count) == {:call_count, 0}
+
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    assert %{skip_invoicing: true, transactions: []} = cost_reload(old, scope)
+  end
+
+  test "asks for no rate of an invoice paid through its correction" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    bank_account = bank_account_fixture!(admin)
+    payment = payment!(organization_id, bank_account, "-250.00", "FV/PAID/1 250 PLN")
+    paid = cost_invoice!(organization_id, "FV/PAID/1", "-250.00", ~D[2026-03-02])
+
+    # In a currency that has no rate in tests, so converting its amount would raise.
+    foreign = %{amount: Money.new!("BGN", "-100.00"), awaiting_history_reconciliation: false}
+
+    # Linked before the invoice it corrects reached Firmowid: later the link is refused.
+    correction =
+      cost_invoice!(
+        organization_id,
+        "FV/BGN/1/K",
+        "0",
+        ~D[2026-03-02],
+        Map.merge(foreign, %{invoice_type: :kor, original_invoice_ksef_number: "KSEF-FV/BGN/1"})
+      )
+
+    settling = payment!(organization_id, bank_account, "-10.00", "FV/BGN/1/K")
+
+    Invoicing.connect_cost_invoice_transactions_auto_match!(correction, [settling.id], 1.0, scope)
+    cost_invoice!(organization_id, "FV/BGN/1", "0", ~D[2026-03-02], foreign)
+
+    assert HistoryReconciliation.reconcile(organization_id, 20) == :done
+    assert %{transactions: [%{id: payment_id}]} = cost_reload(paid, scope)
+    assert payment_id == payment.id
+  end
+
+  test "keeps apart a cost and a sales invoice with one id" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+
+    payment =
+      payment!(organization_id, bank_account_fixture!(admin), "-250.00", "FV/PAID/1 250 PLN")
+
+    # The older one is settled first.
+    sales = sales_invoice!(organization_id, "FV/SALES/1", ~D[2026-03-01])
+    cost = cost_invoice!(organization_id, "FV/PAID/1", "-250.00", ~D[2026-03-02], %{id: sales.id})
+
+    assert HistoryReconciliation.reconcile(organization_id, 20) == :done
+
+    assert %{skip_invoicing: true, transactions: []} =
+             Invoicing.get_sales_invoice!(sales.id, load: [:transactions], scope: scope)
+
+    assert %{skip_invoicing: false, transactions: [%{id: payment_id}]} = cost_reload(cost, scope)
+    assert payment_id == payment.id
   end
 
   defp cost_invoice!(organization_id, number, amount, issue_date, attrs \\ %{}) do
