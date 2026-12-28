@@ -50,6 +50,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
           links: [judged()],
           recommended: [judged()],
           standing: [judged()],
+          failures: %{String.t() => pos_integer()},
           hour_count: non_neg_integer(),
           pass_count: non_neg_integer(),
           look_count: non_neg_integer()
@@ -122,7 +123,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     end
 
     evaluation
-    |> Map.take([:letter, :hour_count, :pass_count, :look_count])
+    |> Map.take([:letter, :failures, :hour_count, :pass_count, :look_count])
     |> Map.merge(%{
       links: place.(made ++ left),
       recommended: evaluation.recommended |> Enum.map(&inbox_link(&1, evaluation)) |> of_inbox.(),
@@ -428,8 +429,29 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     Transactions that arrived from #{options[:from] || "the first"} until #{options[:until] || "the last"}
     Late by days: payments #{options[:delay_payments] || 0}, invoices #{options[:delay_invoices] || 0}
     #{passes}
+    #{failures(evaluations)}
     Final state matches history: #{state}\
     """
+  end
+
+  # The kind of an error holds nothing of the record it failed on (`Firmowid.ErrorKind`).
+  defp failures(evaluations) do
+    counts =
+      evaluations
+      |> Enum.flat_map(& &1.failures)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Enum.map(fn {kind, counts} -> {kind, Enum.sum(counts)} end)
+      |> Enum.sort_by(fn {kind, count} -> {-count, kind} end)
+
+    total = counts |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+    Enum.join(
+      [
+        "Records the matching pass failed on, counted in each hour they failed in: #{total}"
+        | for({kind, count} <- counts, do: "  #{kind}: #{count}")
+      ],
+      "\n"
+    )
   end
 
   defp section(title, links) do

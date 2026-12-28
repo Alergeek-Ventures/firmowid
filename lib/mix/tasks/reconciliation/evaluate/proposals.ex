@@ -16,7 +16,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
 
     * the reason of the first rule of the pass that leaves the pair for a person, in the pass's own word;
     * `rival`, the last of those reasons: every rule lets the pair through, but another pair of the invoice
-      or of the transaction is just as certain, so the pass links neither;
+      or of the transaction is just as certain, or an invoice the pass fails on might be the one the
+      transaction pays, so the pass links nothing;
+    * `failed`: the pass fails on the pair, for example because a currency has no exchange rate;
     * `not_a_candidate:` and the condition above, when the pass does not even score the pair;
     * `taken_earlier`: the pass itself gave the invoice or the transaction to another in an earlier hour;
     * `outranked`: every rule lets the pair through and it has no rival, but the pass linked one of the two
