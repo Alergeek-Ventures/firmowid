@@ -67,6 +67,72 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
       assert linked_transaction_ids(invoice, scope) == [payment.id]
     end
+
+    test "leaves for a person what the title, the account or a refusal contradicts" do
+      admin = admin_fixture()
+      scope = InvoiceMatching.matcher_scope(admin.member.organization_id)
+      bank_account = bank_account_fixture!(admin)
+      other_account = "61109010140000071219812874"
+
+      uploaded_cost_invoice!(admin, %{
+        seller_nip: "5260250274",
+        account_number: other_account,
+        skip_invoicing: true
+      })
+
+      upload = fn number, payment_attrs ->
+        invoice =
+          uploaded_cost_invoice!(admin, %{invoice_identifier: number, seller_nip: "1234563218"})
+
+        payment =
+          uploaded_invoice_payment!(
+            admin,
+            bank_account,
+            Map.merge(
+              %{
+                booking_date: ~D[2026-01-24],
+                value_date: ~D[2026-01-24],
+                remittance_information_unstructured: number
+              },
+              payment_attrs
+            )
+          )
+
+        {invoice, payment}
+      end
+
+      link = fn {invoice, payment} ->
+        assert InvoiceMatching.match_cost_invoice_to_transaction(invoice.id, payment.id, scope) ==
+                 :ok
+
+        linked_transaction_ids(invoice, scope)
+      end
+
+      other_number =
+        upload.("FV 1/01/2026", %{remittance_information_unstructured: "FV 9/01/2026 100 PLN"})
+
+      other_seller = upload.("FV 2/01/2026", %{creditor_account: "PL" <> other_account})
+      {invoice, payment} = refused = upload.("FV 3/01/2026", %{})
+      Core.snooze_inbox_item!(Refusals.inbox_id(invoice, payment), nil, scope: scope_for(admin))
+
+      assert Enum.map([other_number, other_seller, refused], link) == [[], [], []]
+
+      # Less than automatic matching needs is still enough, also when the transfer pays another invoice.
+      {invoice, payment} =
+        likely = upload.("FV 4/01/2026", %{remittance_information_unstructured: "Payment"})
+
+      assert [{_transaction, score}] =
+               InvoiceMatching.score_and_sort_transactions(
+                 Invoicing.get_cost_invoice!(invoice.id, load: [:effective_amount], scope: scope),
+                 Finances.list_transactions!(%{ids: [payment.id]}, load: [:amount], scope: scope)
+               )
+
+      assert score > 0.9 and score < 0.9989
+      assert link.(likely) == [payment.id]
+
+      {second_invoice, _payment} = upload.("FV 5/01/2026", %{})
+      assert link.({second_invoice, payment}) == [payment.id]
+    end
   end
 
   test "automatic matching leaves alone what a person refused and what the title contradicts" do
