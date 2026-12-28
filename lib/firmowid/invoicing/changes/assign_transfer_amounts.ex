@@ -116,15 +116,16 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
       is_nil(stated) ->
         {:ok, smaller(transaction.unassigned_amount, left)}
 
-      stated.currency != left.currency or not Money.positive?(stated) or
-        Money.compare!(stated, left) == :gt or
-          Money.compare!(stated, transaction.unassigned_amount) == :gt ->
-        {:error, gettext_noop("The amount is more than the transaction has left or the invoice still needs.")}
+      fits?(stated, smaller(transaction.unassigned_amount, left)) ->
+        {:ok, stated}
 
       true ->
-        {:ok, stated}
+        {:error, gettext_noop("The amount is more than the transaction has left or the invoice still needs.")}
     end
   end
+
+  defp fits?(stated, most),
+    do: stated.currency == most.currency and Money.positive?(stated) and Money.compare!(stated, most) != :gt
 
   defp comparable?(transaction, invoice) do
     due = invoice.effective_amount_due

@@ -2448,7 +2448,7 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
-msgid "Already paid"
+msgid "Already received"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
