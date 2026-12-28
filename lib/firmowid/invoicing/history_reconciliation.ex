@@ -8,7 +8,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   The transactions the matching model scores for an invoice (`InvoiceMatching`) are its candidates,
   except those a person refused and those that paid another seller (`Matching.OtherSellers`). The
   best one automatic matching would link (`Matching.Certainty`) is linked. Without one the invoice
-  is skipped, also when it has no candidates at all, as one from before the bank history.
+  is skipped, also when it has no candidates at all, as one from before the bank history or one paid
+  through its correction (`InvoiceMatching.settled_through_correction/2`).
 
   The matching model on our server makes that choice alone: no invoice or transaction is sent to a
   language model, which the privacy policy promises about matching. Collective transfers are
@@ -119,10 +120,15 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   end
 
   # The best of the candidates sure enough to be linked without asking anyone, as in the hourly pass.
+  # An invoice paid through its correction has none, as there.
   defp certain_candidate(invoice, transactions, scope) do
-    invoice
-    |> candidates(transactions, scope)
-    |> Enum.find(fn {transaction, score} -> Certainty.certain?(invoice, transaction, score) end)
+    candidate =
+      invoice
+      |> candidates(transactions, scope)
+      |> Enum.find(fn {transaction, score} -> Certainty.certain?(invoice, transaction, score) end)
+
+    if candidate && Enum.empty?(InvoiceMatching.settled_through_correction([invoice], scope)),
+      do: candidate
   end
 
   defp settled?(invoice), do: invoice.reconciliation_status != :pending
