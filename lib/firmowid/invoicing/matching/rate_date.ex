@@ -13,7 +13,11 @@ defmodule Firmowid.Invoicing.Matching.RateDate do
   def normalize_rate_date(%Date{} = date) do
     # A UTC day, unlike `LocalDate.today/0`: the rate service closes its day in UTC, so after Polish
     # midnight yesterday in Poland may still lack its final rate, and the rate read is kept for good.
-    yesterday = LocalDate.now() |> DateTime.to_date() |> Date.shift(day: -1)
+    yesterday =
+      LocalDate.now()
+      |> DateTime.shift_zone!("Etc/UTC")
+      |> DateTime.to_date()
+      |> Date.shift(day: -1)
 
     case Date.compare(date, yesterday) do
       :gt -> yesterday
