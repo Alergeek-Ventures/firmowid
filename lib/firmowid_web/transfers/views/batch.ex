@@ -760,20 +760,22 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   end
 
   # Why the chosen transfers do not fit in one file of the bank.
-  defp limit_message({:transfers, limit}, count, account) do
+  defp limit_message({:transfers, excess}, count, account) do
     ngettext(
       "%{count} transfer is selected, and %{bank} takes up to %{limit} in one file. Clear at least %{excess}.",
       "%{count} transfers are selected, and %{bank} takes up to %{limit} in one file. Clear at least %{excess}.",
       count,
       bank: ElixirFile.documented_system(account.iban),
-      limit: limit,
-      excess: count - limit
+      limit: count - excess,
+      excess: excess
     )
   end
 
-  defp limit_message(:size, _count, account) do
-    gettext(
-      "The file is too large, because %{bank} takes up to 10 kB. Clear some of the transfers.",
+  defp limit_message({:size, excess}, _count, account) do
+    ngettext(
+      "The file is too large, because %{bank} takes up to 10 kB. Clear at least %{count} transfer.",
+      "The file is too large, because %{bank} takes up to 10 kB. Clear at least %{count} transfers.",
+      excess,
       bank: ElixirFile.documented_system(account.iban)
     )
   end

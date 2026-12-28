@@ -227,6 +227,35 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert length(String.split(file, "\r\n", trim: true)) == 50
   end
 
+  test "asks to clear enough for both limits, when the size leaves out more than the number", %{
+    conn: conn,
+    scope: scope
+  } do
+    # The payer's name is on every line, so a long one makes fewer than 50 transfers fill the file.
+    scope.tenant
+    |> Firmowid.Core.get_organization!(authorize?: false)
+    |> Ash.Seed.update!(%{name: String.duplicate("Przedsiębiorstwo ", 4)})
+
+    invoices = for number <- 101..160, do: invoice!(scope, invoice_identifier: "FV/#{number}")
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+
+    choose(view, invoices)
+    message = view |> element("#transfers-too-large") |> render()
+
+    [excess] =
+      Regex.run(~r/(\d+)\D*\z/, String.replace(message, ~r/<[^>]*>/, ""), capture: :all_but_first)
+
+    excess = String.to_integer(excess)
+    assert excess > 10
+
+    choose(view, Enum.drop(invoices, excess - 1))
+    assert has_element?(view, "#transfers-download[disabled]")
+
+    choose(view, Enum.drop(invoices, excess))
+    refute has_element?(view, "#transfers-too-large")
+    refute has_element?(view, "#transfers-download[disabled]")
+  end
+
   test "pays only complete payouts of employees with an account", %{conn: conn, scope: scope} do
     month = ~D[2026-01-01]
     paid = employee!(scope, "Jan Kowalski", "PL93102000030000777788889999", month)
