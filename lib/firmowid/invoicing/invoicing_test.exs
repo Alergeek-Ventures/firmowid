@@ -99,21 +99,59 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
     refused = pay.(invoice.invoice_identifier)
     Core.snooze_inbox_item!(Refusals.inbox_id(invoice, refused), nil, scope: scope)
+    refused_overdue = pay.(invoice.invoice_identifier)
+
+    Core.snooze_inbox_item!(Refusals.overdue_inbox_id(invoice, refused_overdue), nil, scope: scope)
+
     assert InvoiceMatching.match_cost_invoices(matcher) == :ok
     assert linked_transaction_ids(invoice, scope) == []
 
-    # Neither is proposed again, and another payment still is linked.
+    # None is proposed again, and another payment still is linked, also one put aside for some days.
     pending = InvoiceMatching.list_pending_transactions(scope)
 
     proposed =
       for {_, transaction, _} <- InvoiceMatching.recommendations(pending, scope, 0.0),
           do: transaction.id
 
-    refute undone.id in proposed or refused.id in proposed
+    refute Enum.any?([undone, refused, refused_overdue], &(&1.id in proposed))
 
     payment = pay.(invoice.invoice_identifier)
+    Core.snooze_inbox_item!(Refusals.inbox_id(invoice, payment), 7, scope: scope)
     assert InvoiceMatching.match_cost_invoices(matcher) == :ok
     assert linked_transaction_ids(invoice, scope) == [payment.id]
+  end
+
+  test "automatic matching leaves a likely pair below its threshold for a person" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+    invoice = uploaded_cost_invoice!(admin)
+
+    pay = fn title ->
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: title,
+        booking_date: ~D[2026-01-24],
+        value_date: ~D[2026-01-24]
+      })
+    end
+
+    # The seller, the amount and the day agree, but the title tells nothing.
+    pay.("Payment for invoice")
+
+    assert [{_transaction, score}] =
+             InvoiceMatching.score_and_sort_transactions(
+               Invoicing.get_cost_invoice!(invoice.id, load: [:effective_amount], scope: scope),
+               InvoiceMatching.list_pending_transactions(scope, [:amount])
+             )
+
+    assert score > 0.95 and score < 0.9989
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    sure = pay.("Payment 100 PLN")
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == [sure.id]
   end
 
   # The model compares amounts without their sign.
