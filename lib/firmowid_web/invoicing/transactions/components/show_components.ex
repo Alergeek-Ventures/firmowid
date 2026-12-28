@@ -1076,8 +1076,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           expected_kind(expected),
           pgettext("transaction page", "expected %{date}", date: expected.date)
         ),
-      note: pgettext("transaction page", "Linked by the assistant"),
-      match: nil,
+      note: nil,
+      match: expected.transaction_match,
       amount: expected.amount
     }
   end

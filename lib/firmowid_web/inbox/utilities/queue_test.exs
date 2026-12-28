@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias FirmowidWeb.Inbox.Utilities.Decisions
   alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
+  alias FirmowidWeb.Invoicing.Utilities.Navigation
 
   test "the month shows the income of the whole month, like the analysis" do
     admin = admin_fixture()
@@ -345,6 +346,21 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
 
     refute proposal.(replacement)
     assert item(scope, organization, Date.add(expected.date, 10), "expected-#{replacement.id}")
+  end
+
+  test "a late payment of an invoice paid on issue asks about the transfer, not about the invoice" do
+    {scope, organization, _account} = company!()
+    invoice = invoice_paid_on_issue!(scope)
+    [expected] = invoice.expected_transactions
+
+    item = item(scope, organization, Date.add(expected.date, 10), "expected-#{expected.id}")
+
+    assert Map.take(item, [:title, :note, :page, :decisions]) == %{
+             title: "Brak przelewu z wpłatą za #{invoice.invoice_number}",
+             note: "Faktura jest oznaczona jako opłacona. Brakuje tylko przelewu z banku. Sprawdź, czy wpłynął na konto.",
+             page: %{label: "Wskaż przelew", href: Navigation.transactions_list_path()},
+             decisions: []
+           }
   end
 
   test "a pro forma past its date without a payment shows, one paid asks for its invoice" do

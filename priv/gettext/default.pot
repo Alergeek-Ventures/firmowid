@@ -13204,12 +13204,6 @@ msgstr ""
 msgid "Linked by hand with the invoice"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/transactions/components/show_components.ex
-#, elixir-autogen, elixir-format
-msgctxt "transaction page"
-msgid "Linked by the assistant"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/match_cell.ex
 #, elixir-autogen, elixir-format
 msgid "Linked with the invoice"
@@ -14894,6 +14888,12 @@ msgstr ""
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
 #, elixir-autogen, elixir-format
+msgid "No transfer for the payment of %{number}"
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
 msgid "No transfer: %{description}"
 msgstr ""
 
@@ -15771,7 +15771,6 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
-#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoice"
 msgstr ""
@@ -22283,6 +22282,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice could not be sent again. Refresh the page."
+msgstr ""
+
+#: lib/firmowid_web/development/views/inbox_scenarios.ex
+#: lib/firmowid_web/inbox/utilities/queue/expected_payments.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice counts as paid. Only the transfer from the bank is missing. Check whether it reached the account."
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/verify_invoice_review.ex

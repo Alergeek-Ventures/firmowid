@@ -1020,7 +1020,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     panel = "#transaction-matching[data-state=expected]"
     assert has_element?(view, panel, "Oczekiwana płatność · Social security for December")
     assert has_element?(view, panel, "Prognoza podatków")
-    assert has_element?(view, panel, "Połączona przez asystenta")
+    assert has_element?(view, panel, "Dopasowano ręcznie")
     assert has_element?(view, panel, "Komplet")
     refute has_element?(view, "#transaction-matching [phx-click=unlink_all]")
   end

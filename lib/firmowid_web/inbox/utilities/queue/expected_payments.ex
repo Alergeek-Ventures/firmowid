@@ -165,7 +165,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
       side: if(income?, do: :sales, else: :cost),
       due_on: expected.date,
       icon: "repeat",
-      title: gettext("No transfer: %{description}", description: expected.description),
+      title: missing_title(expected),
       amount: money(expected.amount),
       context: nil,
       person: short_legal_forms(expected.counterparty_name),
@@ -176,24 +176,29 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
           value: gettext("no transfer matched to this payment")
         }
       ],
+      note: missing_note(expected),
       decisions: decisions(expected),
       action: gettext("Check"),
-      page:
-        case expected.sales_invoices do
-          [invoice | _] ->
-            %{
-              label: gettext("Open the invoice"),
-              href: InvoicingNavigation.sales_invoice_show_path(invoice)
-            }
-
-          [] ->
-            %{
-              label: gettext("Find the transfer"),
-              href: InvoicingNavigation.transactions_list_path()
-            }
-        end
+      page: %{
+        label: gettext("Find the transfer"),
+        href: InvoicingNavigation.transactions_list_path()
+      }
     }
   end
+
+  # An invoice paid on issue is settled; what is in question is the transfer that brings the money.
+  defp missing_title(%{sales_invoices: [invoice | _]}),
+    do: gettext("No transfer for the payment of %{number}", number: invoice.invoice_number)
+
+  defp missing_title(expected), do: gettext("No transfer: %{description}", description: expected.description)
+
+  defp missing_note(%{sales_invoices: [_ | _]}),
+    do:
+      gettext(
+        "The invoice counts as paid. Only the transfer from the bank is missing. Check whether it reached the account."
+      )
+
+  defp missing_note(_expected), do: nil
 
   defp note(expected) do
     if ExpectedTransaction.amount_entered_by_hand?(expected),
