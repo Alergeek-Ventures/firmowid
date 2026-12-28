@@ -169,6 +169,162 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumberTest do
            )
   end
 
+  describe "an amount in the title that equals the invoice's own number" do
+    @amount Money.new!("PLN", "100.00")
+
+    defp named_beside_amount?(title, number),
+      do: InvoiceNumber.named?(title, number, nil, transferred: @amount, due: @amount)
+
+    test "does not name the invoice" do
+      for {title, number} <- [
+            {"Payment for invoice, 100 PLN", "FV 100"},
+            {"Payment for invoice, 100 PLN", "100"},
+            {"Faktura 100,00 zł", "FV 100"},
+            {"KZ, 100 PLN", "KZ 100"}
+          ] do
+        assert {title, number, named_beside_amount?(title, number)} == {title, number, false}
+      end
+    end
+
+    test "is told by a currency sign or code before it" do
+      amounts = fn currency ->
+        amount = Money.new!(currency, "100.00")
+        [transferred: amount, due: amount]
+      end
+
+      named =
+        for {written, currency} <- [
+              {"€100", "EUR"},
+              {"$100", "USD"},
+              {"£ 100", "GBP"},
+              {"PLN 100.00", "PLN"}
+            ],
+            InvoiceNumber.named?(
+              "Payment for invoice, #{written}",
+              "FV 100",
+              nil,
+              amounts.(currency)
+            ),
+            do: written
+
+      assert named == []
+
+      # The seller's own series is no currency, and an amount in another currency is not a known one.
+      assert InvoiceNumber.named?("EUR 100", "EUR 100", nil, amounts.("EUR"))
+      assert InvoiceNumber.another_named?("EUR 100", "EUR 99", nil, amounts.("EUR"))
+      assert named_beside_amount?("Invoice, €100", "FV 100")
+    end
+
+    test "is told by a currency written as a word or far from it" do
+      for {currency, titles} <- [
+            {"PLN",
+             [
+               "Faktura 100 złotych",
+               "Faktura 100  PLN",
+               "Faktura 100.- zł",
+               "Faktura 100 zlotych"
+             ]},
+            {"EUR", ["Faktura 100 euro"]},
+            {"USD", ["Faktura 100 dolarów"]}
+          ] do
+        amount = Money.new!(currency, "100.00")
+        named? = &InvoiceNumber.named?(&1, "FV 100", nil, transferred: amount, due: amount)
+        assert Enum.filter(titles, named?) == []
+      end
+    end
+
+    test "is told by a word for a currency in any form" do
+      named =
+        for {word, currency} <- [
+              {"złotówek", "PLN"},
+              {"euros", "EUR"},
+              {"dollars", "USD"},
+              {"dolara", "USD"},
+              {"pounds", "GBP"},
+              {"funta", "GBP"},
+              {"francs", "CHF"},
+              {"franka", "CHF"}
+            ],
+            amount = Money.new!(currency, "100.00"),
+            InvoiceNumber.named?("Invoice 100 #{word}", "FV 100", nil,
+              transferred: amount,
+              due: amount
+            ),
+            do: word
+
+      assert named == []
+    end
+
+    test "is told by less when it may be another invoice's number, so that no wrong link is made" do
+      another =
+        for {title, currency} <- [
+              {"FV 100 Euro-Market", "EUR"},
+              {"FV 100 Euro Market", "EUR"},
+              {"FV 100 Frank i Syn", "CHF"},
+              {"Payment for invoice, €100", "EUR"}
+            ],
+            amount = Money.new!(currency, "100.00"),
+            InvoiceNumber.another_named?(title, "FV 12/2026", nil,
+              transferred: amount,
+              due: amount
+            ),
+            do: title
+
+      assert another == [
+               "FV 100 Euro-Market",
+               "FV 100 Euro Market",
+               "FV 100 Frank i Syn",
+               "Payment for invoice, €100"
+             ]
+
+      assert InvoiceNumber.another_named?("Rest of the invoice, 1230 PLN", "FV 12/2026", nil,
+               transferred: @amount,
+               due: @amount,
+               total: Money.new!("PLN", "1230.00")
+             )
+    end
+
+    test "is told by its grosze after a word for an invoice, though another invoice's stays a number" do
+      titles = ["Payment for invoice, 100,00", "Faktura 100,-", "Faktura 100.-"]
+      assert Enum.filter(titles, &named_beside_amount?(&1, "FV 100")) == []
+
+      # In doubt a number of another invoice is worth asking a person about.
+      amounts = [transferred: @amount, due: @amount]
+
+      assert Enum.reject(titles, &InvoiceNumber.another_named?(&1, "FV 12/2026", nil, amounts)) ==
+               []
+
+      refute InvoiceNumber.named?("Faktura 100,00", "FV 100", nil,
+               transferred: Money.new!("PLN", "123.00"),
+               due: @amount
+             )
+    end
+
+    test "is not looked for in a run of digits longer than any amount" do
+      assert named_beside_amount?("FV 100 ref " <> String.duplicate("7", 36), "FV 100")
+    end
+
+    test "leaves the number the title also gives outside the amount" do
+      for title <- ["FV 100, 100 PLN", "100 PLN za FV 100", "FV 100 kwota 100,00 zł"],
+          do: assert({title, named_beside_amount?(title, "FV 100")} == {title, true})
+    end
+
+    test "leaves a short number after a word for an invoice, and one with its year" do
+      for {title, number} <- [
+            {"FV 100", "FV 100"},
+            {"Faktura nr 100", "FV 100"},
+            {"FV 100/2026 100 PLN", "FV 100/2026"}
+          ],
+          do: assert({title, named_beside_amount?(title, number)} == {title, true})
+
+      # A number before a currency that equals no known amount stays a number.
+      assert InvoiceNumber.named?("FV 100 PLN 123,00", "FV 100", nil,
+               transferred: Money.new!("PLN", "123.00"),
+               due: Money.new!("PLN", "123.00")
+             )
+    end
+  end
+
   test "reads KSeF numbers, also broken by a bank, and does not take their parts for numbers" do
     assert InvoiceNumber.named?(
              "1234567890-20260101-0A7B3C 9D1E2F-4A",

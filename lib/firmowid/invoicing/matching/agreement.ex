@@ -41,7 +41,8 @@ defmodule Firmowid.Invoicing.Matching.Agreement do
     InvoiceNumber.named?(
       transaction.remittance_information_unstructured,
       ParametrizedResult.invoice_identifier(invoice),
-      invoice.ksef_number
+      invoice.ksef_number,
+      ParametrizedResult.title_amounts(invoice, transaction)
     )
   end
 
