@@ -75,6 +75,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias Phoenix.Socket.Broadcast
 
+  # The open search may need the room of the assistant's label (see `Header.folding_search/1`):
+  # the button becomes its 32px icon, easing with the field; the label stays for screen readers.
+  @fold_assistant "md:gap-0 md:group-data-search-fold/header:group-has-[input[type=search]:is(:focus,:not(:placeholder-shown))]/header:h-8"
+  @fold_assistant_label "grid grid-cols-[1fr] transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none md:group-data-search-fold/header:group-has-[input[type=search]:is(:focus,:not(:placeholder-shown))]/header:grid-cols-[0fr]"
+
   # Rows a section shows before "Show N more".
   @folded 10
 
@@ -821,6 +826,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         chosen: chosen,
         shown: assigns.items |> matching(assigns.query) |> in_categories(chosen),
         folded: @folded,
+        fold_assistant: @fold_assistant,
+        fold_assistant_label: @fold_assistant_label,
         session?: assigns.layer == :me
       )
 
@@ -858,66 +865,87 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       >
         <.live_file_input upload={@uploads.transfer_invoice} />
       </form>
-      <%!-- Too narrow for both, the search and the assistant drop under the title. On phones
-           (Figma "Podgląd 390") the date and the title sit beside 48px buttons for the items
-           put aside and the search, level with the title's foot and 4px from the edge; the assistant waits in
-           the bar at the bottom. --%>
+      <%!-- From 768px the company and date have their own line, and the title shares the next one
+           with the buttons; too narrow for both, they drop under it. Opening the search changes no
+           line: `data-search-row` (see `folding_search`) holds the header as it is at rest, and
+           beside the title the field may come 12px close to it. On phones (Figma "Podgląd 390")
+           the date and the title sit beside 48px buttons for the items put aside and the search,
+           level with the title's foot and 4px from the edge; the assistant waits in the bar at
+           the bottom. --%>
       <div class="flex flex-col gap-3">
-        <header class="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2">
-          <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:shrink-0">
-            <%!-- On phones as wide as the page: the buttons are beside the title below it. --%>
-            <p class="truncate text-sm role-secondary max-md:w-[calc(100vw-2rem)]">
-              {short_company_name(@current_org.name)} ·
-              <span class="max-md:hidden">{TimeFormatter.format_date(@today, "EEEE, d MMMM y")}</span>
-              <%!-- On phones the short weekday, without its dot, and no year: "śr, 11 listopada". --%>
-              <span class="md:hidden">{phone_date(@today)}</span>
-            </p>
-            <h1 :if={@calendar} class="page-title">{pgettext("inbox view", "Calendar")}</h1>
-            <.title
-              :if={is_nil(@calendar)}
-              greeting={greeting(@items)}
-              put_aside={length(@put_aside)}
-              showing_put_aside={@showing_put_aside?}
-            />
-          </div>
-          <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0">
-            <.put_aside_button
-              :if={length(@put_aside) > 0 and is_nil(@calendar)}
-              count={length(@put_aside)}
-              showing_put_aside={@showing_put_aside?}
-            />
-            <.folding_search
-              :if={is_nil(@calendar)}
-              id="inbox-search"
-              query={@query}
-              placeholder={gettext("Search the inbox")}
-            />
-            <.view_switch :if={@calendar?} calendar?={@calendar != nil} />
-            <%!-- On the company layer it stands in for the launcher of the assistant's panel. --%>
-            <.button
-              :if={@assistant_panel?}
-              id="inbox-open-assistant"
-              type="button"
-              size="small"
-              variant="tertiary"
-              class="shrink-0 max-md:hidden"
-              data-assistant-entry
-              phx-click={JS.push("open", target: "#firmowid-assistant")}
-            >
-              <Lucideicons.message_square aria-hidden="true" />{gettext("Ask Firmowid")}
-            </.button>
-            <.link
-              :if={!@assistant_panel?}
-              kind="button"
-              navigate={AssistantNavigation.page_path()}
-              size="small"
-              variant="tertiary"
-              class="shrink-0 max-md:hidden"
-            >
-              <Lucideicons.message_square aria-hidden="true" />{gettext("Ask Firmowid")}
-            </.link>
-          </div>
-        </header>
+        <div class="flex flex-col">
+          <p class="truncate text-sm role-secondary max-md:hidden">
+            {short_company_name(@current_org.name)} · {TimeFormatter.format_date(
+              @today,
+              "EEEE, d MMMM y"
+            )}
+          </p>
+          <header class="group/header flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2 md:data-[search-row=inline]:flex-nowrap md:data-[search-row=inline]:gap-x-3">
+            <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:max-w-full md:shrink-0">
+              <%!-- On phones as wide as the page: the buttons are beside the title below it.
+                   The short weekday, without its dot, and no year: "śr, 11 listopada". --%>
+              <p class="w-[calc(100vw-2rem)] truncate text-sm role-secondary md:hidden">
+                {short_company_name(@current_org.name)} · {phone_date(@today)}
+              </p>
+              <h1 :if={@calendar} class="page-title">{pgettext("inbox view", "Calendar")}</h1>
+              <.title
+                :if={is_nil(@calendar)}
+                greeting={greeting(@items)}
+                put_aside={length(@put_aside)}
+                showing_put_aside={@showing_put_aside?}
+              />
+            </div>
+            <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0 md:group-data-[search-row=wrapped]/header:basis-full">
+              <.put_aside_button
+                :if={length(@put_aside) > 0 and is_nil(@calendar)}
+                count={length(@put_aside)}
+                showing_put_aside={@showing_put_aside?}
+              />
+              <.folding_search
+                :if={is_nil(@calendar)}
+                id="inbox-search"
+                query={@query}
+                placeholder={gettext("Search the inbox")}
+              />
+              <.view_switch :if={@calendar?} calendar?={@calendar != nil} />
+              <%!-- On the company layer it stands in for the launcher of the assistant's panel. --%>
+              <.button
+                :if={@assistant_panel?}
+                id="inbox-open-assistant"
+                type="button"
+                size="small"
+                variant="tertiary"
+                class={["shrink-0 max-md:hidden", @fold_assistant]}
+                data-assistant-button
+                data-assistant-entry
+                phx-click={JS.push("open", target: "#firmowid-assistant")}
+              >
+                <Lucideicons.message_square aria-hidden="true" />
+                <span class={@fold_assistant_label} data-assistant-label>
+                  <span class="overflow-hidden">
+                    <span class="block pl-1.5">{gettext("Ask Firmowid")}</span>
+                  </span>
+                </span>
+              </.button>
+              <.link
+                :if={!@assistant_panel?}
+                kind="button"
+                navigate={AssistantNavigation.page_path()}
+                size="small"
+                variant="tertiary"
+                class={["shrink-0 max-md:hidden", @fold_assistant]}
+                data-assistant-button
+              >
+                <Lucideicons.message_square aria-hidden="true" />
+                <span class={@fold_assistant_label} data-assistant-label>
+                  <span class="overflow-hidden">
+                    <span class="block pl-1.5">{gettext("Ask Firmowid")}</span>
+                  </span>
+                </span>
+              </.link>
+            </div>
+          </header>
+        </div>
         <.category_filter
           :if={@filter_row? and is_nil(@calendar)}
           categories={@categories}
