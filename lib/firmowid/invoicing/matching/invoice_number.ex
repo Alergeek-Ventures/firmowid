@@ -17,8 +17,10 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
   # A number after one of these is of another document, even when an invoice has the same.
   @other_documents ~w(FORMA KOREKTA KOREKTY OFERTA OFERTY PROFORMA UMOWA UMOWY ZAMÓWIENIA ZAMÓWIENIE ZAMOWIENIA ZAMOWIENIE ZLECENIA ZLECENIE)
 
-  # Its parts are as short as one digit, which would pass for another number. A bank may break it.
-  @ksef_number ~r/(?:\d\s*){10}-\s*(?:\d\s*){8}-\s*(?:[0-9A-F]\s*){12}-\s*[0-9A-F]\s*[0-9A-F]/i
+  # Its parts are as short as one digit, which would pass for another number. A bank may break it or
+  # drop its hyphens, and numbers of KSeF 1.0 have one more in the technical part. Without hyphens
+  # it has no spaces, so that a bank account in groups of digits is not taken for one.
+  @ksef_number ~r/(?:\d\s*){10}-\s*(?:\d\s*){8}-\s*(?:[0-9A-F]\s*){6}-?\s*(?:[0-9A-F]\s*){6}-\s*[0-9A-F]\s*[0-9A-F]|(?<![0-9A-Z])\d{10}20\d{6}[0-9A-F]{14}(?![0-9A-Z])/i
 
   # A lone group of digits shorter than this may be a year, an amount or a quantity.
   @min_lone_digits 5
