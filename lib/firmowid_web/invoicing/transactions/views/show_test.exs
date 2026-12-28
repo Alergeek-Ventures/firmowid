@@ -980,6 +980,36 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     refute has_element?(view, "#transaction-matching [phx-click=unlink_all]")
   end
 
+  test "offers an upload only when a matched transfer can still take an invoice", %{conn: conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    conn = log_in_user(conn, admin)
+
+    invoiced = transaction_fixture!(admin, %{})
+    link_transaction_to_cost_invoice!(admin, invoiced, cost_invoice_fixture!(admin))
+    {:ok, view, _html} = live(conn, ~p"/transakcje/#{invoiced.id}")
+
+    assert has_element?(
+             view,
+             "#transaction-matching[data-state=matched] #transaction-invoice-upload"
+           )
+
+    assert has_element?(view, "#file-drop-overlay")
+
+    expected =
+      Finances.create_expected_transaction!(
+        %{date: ~D[2026-01-20], amount: Money.new!(:PLN, -100), description: "Tax"},
+        scope: scope
+      )
+
+    settled = transaction_fixture!(admin, %{})
+    Finances.connect_expected_transaction_transactions!(expected, [settled.id], scope: scope)
+    {:ok, view, _html} = live(conn, ~p"/transakcje/#{settled.id}")
+    assert has_element?(view, "#transaction-matching[data-state=expected]")
+    refute has_element?(view, "#transaction-invoice-upload")
+    refute has_element?(view, "#file-drop-overlay")
+  end
+
   test "shows the invoice an expected income was paid on issue with, next to its expectation", %{
     conn: conn
   } do
