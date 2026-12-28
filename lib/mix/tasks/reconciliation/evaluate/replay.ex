@@ -72,9 +72,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
           [ids]
         )
 
-        # Matching reads transactions in no given order, and invoices only by issue date, so of two equal ones
-        # it takes whichever the database returns first. A rewritten table without gaps, where returning rows
-        # are appended in the order of their ids, and fresh statistics make that the same in every run.
+        # A read without an order of its own returns rows as the table holds them. A rewritten table without
+        # gaps, where returning rows are appended in the order of their ids, and fresh statistics make that the
+        # same in every run.
         query("cluster #{table} using #{table}_pkey")
         query("analyze #{table}")
         query("delete from #{table} where organization_id = any($1)", [ids])
