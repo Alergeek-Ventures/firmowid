@@ -1219,8 +1219,11 @@ defmodule Firmowid.Invoicing do
                     "with one transaction, only when the user or the payer gave another split. An invoice paid in " <>
                     "part stays unpaid with outstanding_amount left, and what a transaction has left " <>
                     "(unassigned_amount in list_transaction_records) can pay another invoice of the client. A " <>
-                    "transaction assigned to a salary cannot be connected. Existing connections are kept. Requires " <>
-                    "an accountant or administrator."
+                    "transaction assigned to a salary cannot be connected. Connecting a transaction that is connected " <>
+                    "to this invoice already keeps the connection and works out its part again: amount replaces the " <>
+                    "part, and without it the part grows by what the transaction has left and the invoice still " <>
+                    "needs. A connection that settles the whole invoice, such as one in another currency, stays as it " <>
+                    "is and takes no amount. Requires an accountant or administrator."
 
       select [:id, :invoice_number]
       load [:transactions, :outstanding_amount]
@@ -2189,22 +2192,54 @@ defmodule Firmowid.Invoicing do
     )
   end
 
-  @typedoc "A sales invoice may state the part of the transaction that pays it, or `:all` when it is settled whole."
+  @typedoc """
+  A sales invoice may state the part of the transaction that pays it, `:all` when it is settled whole,
+  or `:nothing` for a link that pays none of it. Without a part one is worked out.
+  """
   @type invoice_link ::
-          {:cost | :sales, Ash.UUID.t()} | {:sales, Ash.UUID.t(), Money.t() | :all | nil}
+          {:cost | :sales, Ash.UUID.t()}
+          | {:sales, Ash.UUID.t(), Money.t() | :all | :nothing | nil}
 
   @doc """
-  The links of a transaction, as `connect_transaction_to_invoices/4` takes them to restore them. It
+  The links of a transaction, as `restore_invoice_links/3` takes them once they were removed. It
   needs `:cost_invoices` and `:sales_invoices_join_assoc` loaded.
   """
   @spec invoice_links(Transaction.t()) :: [invoice_link()]
   def invoice_links(%Transaction{cost_invoices: cost, sales_invoices_join_assoc: sales}) do
     Enum.map(cost, &{:cost, &1.id}) ++
       Enum.map(sales, fn
-        %{amount: nil} = link -> {:sales, link.sales_invoice_id, :all}
-        # A second payment of a paid invoice gets its zero again on its own.
-        link -> {:sales, link.sales_invoice_id, if(Money.positive?(link.amount), do: link.amount)}
+        %{amount: nil} = link ->
+          {:sales, link.sales_invoice_id, :all}
+
+        # A second payment of a paid invoice, or one of an invoice cancelled since.
+        link ->
+          {:sales, link.sales_invoice_id, if(Money.zero?(link.amount), do: :nothing, else: link.amount)}
       end)
+  end
+
+  @doc """
+  Undoes the unlinking of a transaction: links it to the invoices `invoice_links/1` recorded before, all
+  or none. When it has an invoice again, someone decided anew meanwhile, so nothing is written and the
+  result is `:linked_meanwhile`.
+  """
+  @spec restore_invoice_links(Ash.UUID.t(), [invoice_link()], Scope.t()) ::
+          {:ok, :restored | :linked_meanwhile} | {:error, term()}
+  def restore_invoice_links(transaction_id, links, scope) do
+    Ash.transact(
+      [Transaction, CostInvoice, SalesInvoice],
+      fn ->
+        with :ok <- lock_for_linking(transaction_id, links, scope),
+             {:ok, %{cost_invoices: [], sales_invoices: []}} <-
+               load_transaction_with_linked_invoices(transaction_id, scope),
+             {:ok, _invoices} <- connect_transaction_to_invoices(transaction_id, links, scope) do
+          :restored
+        else
+          {:ok, %Transaction{}} -> :linked_meanwhile
+          {:error, error} -> {:error, error}
+        end
+      end,
+      tenant: scope.tenant
+    )
   end
 
   @doc """
@@ -2242,8 +2277,9 @@ defmodule Firmowid.Invoicing do
 
   defp connect_invoice({:sales, id}, transaction_id, opts), do: connect_invoice({:sales, id, nil}, transaction_id, opts)
 
-  defp connect_invoice({:sales, id, :all}, transaction_id, opts) do
-    context = Map.put(opts[:context] || %{}, :settles_whole?, true)
+  defp connect_invoice({:sales, id, part}, transaction_id, opts) when part in [:all, :nothing] do
+    flag = if part == :all, do: :settles_whole?, else: :pays_nothing?
+    context = Map.put(opts[:context] || %{}, flag, true)
     connect_invoice({:sales, id, nil}, transaction_id, Keyword.put(opts, :context, context))
   end
 

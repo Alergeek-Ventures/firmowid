@@ -691,9 +691,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
              :transactions_join_assoc,
              :expected_transactions
            ]),
-         {:ok, transactions} <- new_transfers(ids, invoice, scope),
-         {:ok, parts} <- AssignTransferAmounts.parts(transactions, invoice, stated) do
-      {:ok, references, payment_split(parts, invoice)}
+         {:ok, transactions} <- transfers_to_link(ids, scope),
+         {:ok, parts, left} <- AssignTransferAmounts.parts(transactions, invoice, stated) do
+      {:ok, references, payment_split(parts, left, invoice)}
     else
       {:error, reason} -> {:refused, references, Gettext.gettext(Firmowid.Gettext, reason)}
       :error -> :error
@@ -1572,43 +1572,55 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp preview_reminder(_arguments, _earlier, _scope), do: :error
 
-  # The transfers a plan would link, in the order the write takes them.
-  defp new_transfers(ids, invoice, scope) do
-    linked = Enum.map(invoice.transactions_join_assoc, & &1.transaction_id)
-
-    result(
-      Finances.list_transactions(%{ids: ids -- linked},
-        scope: scope,
-        page: false,
-        load: [:unassigned_amount, :cost_invoices, :sales_invoices_join_assoc],
-        query: [sort: [booking_date: :asc, id: :asc]]
-      )
-    )
-  end
-
-  defp payment_split(parts, invoice) do
-    if parts == [] or Enum.any?(parts, fn {_transaction, part} -> is_nil(part) end) do
-      []
-    else
-      paid = parts |> Enum.map(&elem(&1, 1)) |> Enum.reduce(&Money.add!/2)
-      left = Money.sub!(invoice.outstanding_amount, paid)
-
-      whole? =
-        Enum.all?(parts, fn {transaction, part} -> Money.equal?(part, transaction.amount) end)
-
-      [
-        if(!whole?, do: change(gettext("Pays this invoice"), nil, Money.to_string!(paid))),
-        if(Money.positive?(left),
-          do:
-            change(
-              gettext("Amount left to pay"),
-              Money.to_string!(invoice.outstanding_amount),
-              Money.to_string!(left)
-            )
-        )
-      ]
+  # The transfers a plan would link, or link again, in the order the write takes them, if it finds them all.
+  defp transfers_to_link(ids, scope) do
+    with {:ok, transactions} <-
+           result(
+             Finances.list_transactions(%{ids: ids},
+               scope: scope,
+               page: false,
+               load: [:unassigned_amount, :cost_invoices, :sales_invoices_join_assoc],
+               query: [sort: [booking_date: :asc, id: :asc]]
+             )
+           ) do
+      if length(transactions) == length(Enum.uniq(ids)), do: {:ok, transactions}, else: :error
     end
   end
+
+  # Nothing for links that stay as they are. A transfer that settles the invoice whole has no part, so the
+  # total beside it is not known, but what an existing link gains is.
+  defp payment_split(parts, left, invoice) do
+    parts =
+      Enum.map(parts, fn {transaction, part} ->
+        %{
+          own: AssignTransferAmounts.own_part(transaction, invoice),
+          part: part,
+          amount: transaction.amount
+        }
+      end)
+
+    known? = Enum.all?(parts, & &1.part)
+    shown = if known?, do: parts, else: Enum.filter(parts, &(&1.own && &1.part))
+
+    if Enum.all?(shown, &(&1.own && Money.equal?(&1.own, &1.part))),
+      do: [],
+      else: [paid_change(shown), if(known?, do: left_change(invoice.outstanding_amount, left))]
+  end
+
+  defp paid_change(parts) do
+    before = parts |> Enum.map(& &1.own) |> Enum.reject(&is_nil/1) |> total()
+
+    if before || Enum.any?(parts, &(not Money.equal?(&1.part, &1.amount))),
+      do: change(gettext("Pays this invoice"), before, parts |> Enum.map(& &1.part) |> total())
+  end
+
+  defp left_change(before, left) do
+    if Money.positive?(left),
+      do: change(gettext("Amount left to pay"), Money.to_string!(before), Money.to_string!(left))
+  end
+
+  defp total([]), do: nil
+  defp total(amounts), do: amounts |> Enum.reduce(&Money.add!/2) |> Money.to_string!()
 
   # What the linked transfers already paid, shown only when the invoice is partly paid.
   defp already_paid(%{outstanding_amount: %Money{} = left, effective_amount_due: %Money{} = total}) do

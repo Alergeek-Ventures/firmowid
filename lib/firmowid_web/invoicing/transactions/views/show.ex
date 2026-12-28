@@ -250,20 +250,16 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     transaction = socket.assigns.transaction
     scope = socket.assigns.ash_scope
 
-    # Something was linked meanwhile: the unlinking is no longer the last word.
-    if transaction.cost_invoices ++ transaction.sales_invoices == [] do
-      case Invoicing.connect_transaction_to_invoices(transaction.id, linked, scope) do
-        {:ok, _invoices} ->
-          {:noreply,
-           socket
-           |> assign(:unlinked_invoices, nil)
-           |> assign_transaction(reload_transaction(transaction.id, scope))}
+    case Invoicing.restore_invoice_links(transaction.id, linked, scope) do
+      # When something was linked meanwhile, the page shows that instead: the unlinking is no longer the last word.
+      {:ok, _restored_or_linked_meanwhile} ->
+        {:noreply,
+         socket
+         |> assign(:unlinked_invoices, nil)
+         |> assign_transaction(reload_transaction(transaction.id, scope))}
 
-        {:error, _error} ->
-          {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
-      end
-    else
-      {:noreply, assign(socket, :unlinked_invoices, nil)}
+      {:error, _error} ->
+        {:noreply, put_flash(socket, :error, gettext("Could not link this transaction to the invoice."))}
     end
   end
 
