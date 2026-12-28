@@ -14,16 +14,32 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   @same_name 0.8
   @same_account 0.9
 
+  @typedoc "Whether a pair may be linked automatically and, if not, the first rule against it."
+  @type judgement :: :certain | {:uncertain, reason :: atom()}
+
   @doc "Whether the pair with this score is sure enough to be linked automatically."
   @spec certain?(struct(), struct(), float()) :: boolean()
-  def certain?(invoice, transaction, score) do
-    RegressionPredictor.confident_match?(score) and not contradicted?(invoice, transaction)
+  def certain?(invoice, transaction, score), do: judge(invoice, transaction, score) == :certain
+
+  @doc "The same as `certain?/3`, with the reason of a refusal."
+  @spec judge(struct(), struct(), float()) :: judgement()
+  def judge(invoice, transaction, score) do
+    if RegressionPredictor.confident_match?(score),
+      do: judge_contradictions(invoice, transaction),
+      else: {:uncertain, :score}
   end
 
   @doc "Whether the title names another invoice, or nothing but the number tells that it is this one."
   @spec contradicted?(struct(), struct()) :: boolean()
-  def contradicted?(invoice, transaction),
-    do: names_another_invoice?(invoice, transaction) or only_number_agrees?(invoice, transaction)
+  def contradicted?(invoice, transaction), do: judge_contradictions(invoice, transaction) != :certain
+
+  defp judge_contradictions(invoice, transaction) do
+    cond do
+      names_another_invoice?(invoice, transaction) -> {:uncertain, :names_another_invoice}
+      only_number_agrees?(invoice, transaction) -> {:uncertain, :only_number_agrees}
+      true -> :certain
+    end
+  end
 
   defp names_another_invoice?(invoice, transaction) do
     InvoiceNumber.another_named?(
