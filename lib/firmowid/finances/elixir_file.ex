@@ -29,6 +29,10 @@ defmodule Firmowid.Finances.ElixirFile do
   @mbank "1140"
   @nest "1870"
 
+  # mBank's limits of one file.
+  @mbank_transfers 50
+  @mbank_bytes 10_240
+
   # The online banking whose own instructions describe the format, by the bank code of an account
   # (the four digits after its check digits).
   @documented_systems %{
@@ -49,11 +53,25 @@ defmodule Firmowid.Finances.ElixirFile do
   @spec documented_system(String.t()) :: String.t() | nil
   def documented_system(account), do: @documented_systems[bank_code(account)]
 
-  @doc "Whether the file is larger than the bank of the paying account takes: mBank has a limit of 50 transfers and 10,240 bytes."
-  @spec too_large?(binary(), String.t()) :: boolean()
-  def too_large?(file, account) do
-    bank_code(account) == @mbank and
-      (byte_size(file) > 10_240 or length(String.split(file, "\r\n", trim: true)) > 50)
+  @doc """
+  The limit of the paying account's bank that the file exceeds, or `nil`. mBank takes up to 50
+  transfers and 10,240 bytes; the number of transfers is reported when both are exceeded.
+  """
+  @spec exceeded_limit(binary(), String.t()) :: {:transfers, pos_integer()} | :size | nil
+  def exceeded_limit(file, account) do
+    cond do
+      bank_code(account) != @mbank ->
+        nil
+
+      length(String.split(file, "\r\n", trim: true)) > @mbank_transfers ->
+        {:transfers, @mbank_transfers}
+
+      byte_size(file) > @mbank_bytes ->
+        :size
+
+      true ->
+        nil
+    end
   end
 
   defp line(%BatchTransfer{skip_reason: nil} = transfer, payer, date) do
