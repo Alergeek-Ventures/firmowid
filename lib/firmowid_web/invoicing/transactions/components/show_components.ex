@@ -645,7 +645,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           "The payer named these invoices in the title of the transfer. Some are already settled, so the decision is yours."
         )
 
-      Enum.all?(lines, & &1.paid) ->
+      CollectivePayment.split_by_payer?(collective) ->
         gettext("The payer split it this way in the KSeF collective identifier.")
 
       CollectivePayment.exact?(collective) ->
@@ -653,16 +653,17 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           "The payer named these invoices in the title of the transfer. The amounts add up, so you can settle them."
         )
 
-      collective.difference && Money.negative?(collective.difference) ->
-        gettext("The payer gave no amounts, so the invoices due the earliest go first.")
-
-      collective.difference ->
-        gettext("The payment covers all the invoices and leaves an overpayment.")
-
-      true ->
+      # The amounts cannot be compared, or what the payer stated is not what came.
+      is_nil(collective.difference) or Enum.all?(lines, & &1.paid) ->
         gettext(
           "The payer named these invoices in the title of the transfer. The amounts do not add up, so the decision is yours."
         )
+
+      Money.negative?(collective.difference) ->
+        gettext("The payer gave no amounts, so the invoices due the earliest go first.")
+
+      true ->
+        gettext("The payment covers all the invoices and leaves an overpayment.")
     end
   end
 
