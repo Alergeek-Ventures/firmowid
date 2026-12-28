@@ -306,6 +306,12 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
     assert [{%{id: ^older}, score}, {%{id: ^newer}, score}] =
              InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope)
+
+    cost_invoice = Invoicing.get_cost_invoice!(older, load: [:effective_amount], scope: scope)
+    newest_first = scope |> InvoiceMatching.list_pending_transactions([:amount]) |> Enum.reverse()
+
+    assert [{%{id: ^older}, same}, {%{id: ^newer}, same}] =
+             InvoiceMatching.score_and_sort_transactions(cost_invoice, newest_first)
   end
 
   defp uploaded_cost_invoice!(admin, attrs \\ %{}) do
