@@ -47,6 +47,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     :payout_incomplete,
     :payout_unsupported
   ]
+  # Of those, the ones to look at; the rest miss details to fill in.
+  @to_check [:invalid_amount, :payout_unsupported]
   @pay_in_bank [:split_payment, :foreign_currency, :foreign_account, :tax_account]
 
   @impl true
@@ -219,6 +221,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     end
   end
 
+  defp to_fill_in?(reason), do: reason in @to_complete and reason not in @to_check
+
   defp section(reason) when reason in @to_complete, do: :to_complete
   defp section(reason) when reason in @pay_in_bank, do: :pay_in_bank
   defp section(_reason), do: :left_out
@@ -236,6 +240,10 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         payable: payable,
         selectable?: selectable(payable) != [],
         sections: sections(listed -- payable),
+        # An older payable invoice behind the button is still something to transfer.
+        explain_completion?:
+          payable(assigns.entries) == [] and
+            Enum.any?(listed, &to_fill_in?(&1.transfer.skip_reason)),
         chosen: chosen,
         older_count: length(assigns.entries) - length(listed),
         total: chosen |> Enum.map(& &1.transfer) |> BatchTransfer.total(),
@@ -442,7 +450,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             id={"transfers-#{section |> Atom.to_string() |> String.replace("_", "-")}"}
             class="flex flex-col gap-3"
           >
-            <h2 class="role-section">{title}</h2>
+            <div class="flex flex-col gap-1">
+              <h2 class="role-section">{title}</h2>
+              <p
+                :if={section == :to_complete and @explain_completion?}
+                id="transfers-to-complete-explanation"
+                class="max-w-160 text-sm text-grey-700"
+              >
+                {completion_explanation(@live_action)}
+              </p>
+            </div>
             <ul class="flex flex-col gap-2">
               <.outside_row :for={entry <- entries} entry={entry} fixable?={section == :to_complete} />
             </ul>
@@ -655,7 +672,19 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     end
   end
 
-  defp action(reason) when reason in [:payout_unsupported, :invalid_amount], do: pgettext("transfer batch", "Check")
+  defp completion_explanation(:payouts),
+    do:
+      gettext(
+        "There are no payouts to transfer yet. Fill in the missing details and you will be able to add them to the batch."
+      )
+
+  defp completion_explanation(:cost_invoices),
+    do:
+      gettext(
+        "There are no invoices to transfer yet. Fill in the missing details and you will be able to add them to the batch."
+      )
+
+  defp action(reason) when reason in @to_check, do: pgettext("transfer batch", "Check")
 
   defp action(_reason), do: pgettext("transfer batch", "Complete")
 

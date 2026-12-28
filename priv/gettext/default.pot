@@ -23623,6 +23623,16 @@ msgstr ""
 msgid "There are no costs with the category %{filter} in this period."
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "There are no invoices to transfer yet. Fill in the missing details and you will be able to add them to the batch."
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "There are no payouts to transfer yet. Fill in the missing details and you will be able to add them to the batch."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "There is no counterparty to merge this one with. Two counterparties can be merged when they are of the same type and at most one of them has a number (NIP, EU VAT or PESEL)."
