@@ -1103,13 +1103,17 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   end
 
   defp render_cell(%{column: "amount", invoicing_entry: %SalesInvoice{} = invoice} = assigns) do
-    amount = invoice.effective_amount
-
-    assigns = assign(assigns, :amount, amount)
+    assigns =
+      assign(assigns, amount: invoice.effective_amount, partly_paid?: partly_paid?(assigns))
 
     ~H"""
     <div class="relative py-2 pr-5 text-right">
-      {@amount}
+      <span class={@partly_paid? && "max-md:hidden"}>{@amount}</span>
+      <%!-- A phone tile has no status, so what is left takes the place of the whole amount. --%>
+      <span :if={@partly_paid?} class="flex items-center justify-end gap-1.5 text-amber-700 md:hidden">
+        <InvoicePage.paid_ring invoice={@invoicing_entry} />
+        {@invoicing_entry.outstanding_amount}
+      </span>
     </div>
     """
   end
@@ -1388,10 +1392,14 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           total: @invoicing_entry.effective_amount_due
         )
       }
-      class="flex w-32 flex-row gap-2 overflow-hidden"
+      class="flex w-max min-w-32 flex-row"
     >
-      <div class="flex h-6 w-full items-center justify-center rounded-md bg-brick-200 px-2 text-caps-sm font-medium whitespace-nowrap text-brick-700 uppercase">
-        {pgettext("invoice status", "Partly paid")}
+      <%!-- Not in capitals like the other statuses: it carries an amount. --%>
+      <div class="flex h-6 w-full items-center justify-between gap-1 rounded-md bg-amber-200 px-2 text-xs font-medium whitespace-nowrap text-amber-700 tabular-nums">
+        {pgettext("invoice status", "%{amount} left",
+          amount: InvoicePage.short_amount(@invoicing_entry.outstanding_amount)
+        )}
+        <InvoicePage.paid_ring invoice={@invoicing_entry} />
       </div>
     </div>
     """
@@ -1658,6 +1666,22 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  defp render_cell(%{invoicing_entry: %SalesInvoice{} = invoice, column: "issue_date"} = assigns) do
+    assigns = assign(assigns, value: invoice.issue_date, partly_paid?: partly_paid?(assigns))
+
+    ~H"""
+    <span class={@partly_paid? && "max-md:hidden"}>
+      <.date_value :if={@value} date={@value} />
+    </span>
+    <%!-- Finishes the amount left above it on a phone tile. --%>
+    <span :if={@partly_paid?} class="md:hidden">
+      {gettext("left of %{total}",
+        total: InvoicePage.short_amount(@invoicing_entry.effective_amount_due)
+      )}
+    </span>
+    """
+  end
+
   # plain render (fallback)
   defp render_cell(%{invoicing_entry: invoicing_entry, column: column} = assigns) do
     # Use existing atoms to avoid atom exhaustion
@@ -1673,6 +1697,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     <% end %>
     """
   end
+
+  # Whether to show what is left to pay; hidden from a member who does not see matching.
+  defp partly_paid?(assigns),
+    do: assigns[:matching_visible] == true and status_for_entry(assigns.invoicing_entry) == "partly_paid"
 
   attr :date, Date, required: true
 

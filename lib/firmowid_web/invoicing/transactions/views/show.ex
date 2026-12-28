@@ -164,7 +164,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
             salary_suggestions={@salary_suggestions}
             delegation_suggestions={@delegation_suggestions}
             refund_suggestions={@refund_suggestions}
-            overpayment_invoices={@overpayment_invoices}
+            next_invoice={@next_invoice}
             salary_admin?={@salary_admin?}
             gross_salary_amount={@gross_salary_amount}
             expected_salary_amount={@expected_salary_amount}
@@ -508,7 +508,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     %{invoice_suggestions: suggestions, invoice_search?: search?, ash_scope: scope} =
       socket.assigns
 
-    offered = Enum.map(suggestions, &elem(&1, 0)) ++ socket.assigns.overpayment_invoices
+    offered = Enum.map(suggestions, &elem(&1, 0)) ++ List.wrap(socket.assigns.next_invoice)
 
     case Enum.find(offered, &(&1.id == id)) do
       %{} = invoice ->
@@ -637,7 +637,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     )
     |> assign(:salary_suggestions, salary_suggestions)
     |> assign(:refund_suggestions, refund_suggestions(transaction, scope))
-    |> assign(:overpayment_invoices, InvoiceMatching.invoices_for_overpayment(transaction, scope))
+    |> assign(:next_invoice, InvoiceMatching.next_invoice_for_overpayment(transaction, scope))
     |> assign(:collective, collective_payment(transaction, scope))
     |> then(&if(&1.assigns.can_upload?, do: assign_upload_counts(&1), else: &1))
   end

@@ -107,9 +107,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
-  @doc "The client's other invoices waiting for payment that an overpaid transfer may pay next, the earliest due first."
-  @spec invoices_for_overpayment(Transaction.t(), Scope.t()) :: [SalesInvoice.t()]
-  def invoices_for_overpayment(%Transaction{overpaid?: true} = transaction, scope) do
+  @doc "The client's invoice an overpaid transfer may pay next: of those waiting for payment, the one due the earliest."
+  @spec next_invoice_for_overpayment(Transaction.t(), Scope.t()) :: SalesInvoice.t() | nil
+  def next_invoice_for_overpayment(%Transaction{overpaid?: true} = transaction, scope) do
     paid =
       Ash.load!(
         transaction.sales_invoices,
@@ -129,21 +129,22 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           (effective_counterparty_id in ^clients or effective_buyer_display_name_label in ^names)
       )
       |> Ash.Query.sort(effective_due_date: :asc, id: :asc)
-      |> Ash.Query.limit(3)
+      |> Ash.Query.limit(1)
 
-    Invoicing.list_sales_invoices!(
-      %{
-        reconciliation: :pending,
-        submission: :confirmed,
-        currency: to_string(transaction.amount.currency)
-      },
+    %{
+      reconciliation: :pending,
+      submission: :confirmed,
+      currency: to_string(transaction.amount.currency)
+    }
+    |> Invoicing.list_sales_invoices!(
       query: query,
       load: [:outstanding_amount, :effective_due_date],
       scope: scope
     )
+    |> List.first()
   end
 
-  def invoices_for_overpayment(%Transaction{}, _scope), do: []
+  def next_invoice_for_overpayment(%Transaction{}, _scope), do: nil
 
   # The model compares amounts without their sign, so a refund the seller owes would take an
   # outgoing transfer of the same size for its payment.

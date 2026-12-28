@@ -4,7 +4,7 @@ defmodule Storybook.Tokens do
 
   alias FirmowidUI.Components.Button
 
-  @palettes ~w(grey rust teal moss brick)
+  @palettes ~w(grey rust teal moss brick amber)
   @steps ~w(50 100 200 300 400 500 600 700 800 900 950)
   @text_sizes [
     {"text-caps-sm", "11px"},

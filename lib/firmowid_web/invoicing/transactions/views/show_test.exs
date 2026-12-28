@@ -70,7 +70,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
       assert has_element?(view, "#transaction-matching[data-state=matched]")
       assert has_element?(view, "#paid-invoice-status-#{paid.id}", "Zapłacono")
-      assert has_element?(view, "#paid-invoice-status-#{partly_paid.id}", "46,00")
+      assert has_element?(view, "#paid-invoice-status-#{partly_paid.id}", ~r/46\szł/u)
       assert linked_ids(context) == Enum.sort(Enum.map(invoices, & &1.id))
     end
 
@@ -156,12 +156,12 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
       view |> element("#overpayment-invoice-#{next.id} button") |> render_click()
       refute has_element?(view, "#overpayment")
-      assert has_element?(view, "#paid-invoice-status-#{next.id}", "46,00")
+      assert has_element?(view, "#paid-invoice-status-#{next.id}", ~r/46\szł/u)
 
       render_click(view, "unlink_all", %{})
       assert linked_ids(context) == []
       render_click(view, "undo_unlink", %{})
-      assert has_element?(view, "#paid-invoice-status-#{next.id}", "46,00")
+      assert has_element?(view, "#paid-invoice-status-#{next.id}", ~r/46\szł/u)
     end
 
     test "links the transfer that gave an overpayment back", context do

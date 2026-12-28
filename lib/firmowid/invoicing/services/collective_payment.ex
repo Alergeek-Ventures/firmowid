@@ -163,7 +163,7 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
       found
       |> Enum.map(&invoices[&1["ksefNumber"]])
       |> Enum.uniq_by(& &1.id)
-      |> Enum.sort_by(&{&1.effective_due_date || ~D[9999-12-31], &1.invoice_number, &1.id})
+      |> Enum.sort_by(&{Date.to_gregorian_days(&1.effective_due_date || ~D[9999-12-31]), &1.invoice_number, &1.id})
       |> Enum.map(&%{invoice: &1, due: &1.outstanding_amount, paid: paid(payments[&1.id])})
       |> split_transfer(transferred)
 

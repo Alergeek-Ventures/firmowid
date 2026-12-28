@@ -20,6 +20,7 @@ defmodule Storybook.Components.Badge do
           for {tone, label} <- [
                 {"neutral", "szkic"},
                 {"success", "opłacona"},
+                {"partial", "częściowo"},
                 {"danger", "po terminie"},
                 {"cost", "koszt"},
                 {"sales", "sprzedaż"}
