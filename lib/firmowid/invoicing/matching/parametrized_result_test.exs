@@ -360,6 +360,54 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
       assert result5.amount_present_in_remittance_information_unstructured == 0.0
       assert result5.is_same_currency == 0.0
     end
+
+    test "the title holds the amount only when it stands there as a number of its own" do
+      for {title, amount, present} <- [
+            {"Payment PLN 1234", "1234.56", 1.0},
+            {"1 234,56 PLN", "1234.56", 1.0},
+            {"1.234,56 PLN", "1234.56", 1.0},
+            {"1,234.56 PLN", "1234.56", 1.0},
+            {"PLN1234.56", "1234.56", 1.0},
+            {"FV 1/2026 250 PLN", "250.00", 1.0},
+            {"FV/PAID/1 250 PLN", "250.00", 1.0},
+            {"-49.99 PLN", "49.99", 1.0},
+            {"kwota 49,99PLN", "49.99", 1.0},
+            {"Zapłata 100 PLN.", "100.00", 1.0},
+            {"Zapłata 100,- PLN", "100.00", 1.0},
+            # A part of an invoice number, of a date, of another amount or a VAT rate.
+            {"FV 7/2026 PLN", "20.00", 0.0},
+            {"2026-01-20 PLN", "20.00", 0.0},
+            {"FV 1490 PLN", "49.00", 0.0},
+            {"FV 49/2026 PLN", "49.00", 0.0},
+            {"49,50 PLN", "49.00", 0.0},
+            {"1.49 PLN", "49.00", 0.0},
+            {"FV 7/2026 PLN", "2026.00", 0.0},
+            {"12.01.2026 PLN", "12.00", 0.0},
+            {"12.01.2026 PLN", "12.01", 0.0},
+            {"VAT 23% PLN", "23.00", 0.0},
+            {"/VAT/23,00/IDC/1/INV/FV 1 PLN", "23.00", 0.0}
+          ] do
+        amount = Money.new!("PLN", "-" <> amount)
+
+        invoice = %CostInvoice{
+          seller_display_name: "Acme",
+          due_date: ~D[2026-01-15],
+          effective_amount: amount
+        }
+
+        transaction = %Transaction{
+          creditor_name: "Acme",
+          booking_date: ~D[2026-01-15],
+          amount: amount,
+          remittance_information_unstructured: title
+        }
+
+        result = ParametrizedResult.generate_parametrized_result(invoice, transaction)
+
+        assert {title, amount, result.amount_present_in_remittance_information_unstructured} ==
+                 {title, amount, present}
+      end
+    end
   end
 
   describe "edge cases" do

@@ -138,16 +138,25 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp amount_present_in_remittance_information_unstructured(remittance_information_unstructured, amount, currency) do
     boolean_to_float(
       String.contains?(remittance_information_unstructured, currency) and
-        String.contains?(
-          remittance_information_unstructured,
-          amount
-          |> Money.to_decimal()
-          |> Decimal.abs()
-          |> Decimal.to_float()
-          |> trunc()
-          |> to_string()
-        )
+        remittance_information_unstructured =~ written_amount(amount)
     )
+  end
+
+  # The amount as a number of its own, not digits of a longer number, a date, an invoice number or
+  # a percentage. Its cents may be missing, but others make it another amount. A space may separate
+  # its thousands or two numbers, so "234 567" also holds 567 and 234.
+  defp written_amount(amount) do
+    [whole, cents] =
+      amount
+      |> Money.to_decimal()
+      |> Decimal.abs()
+      |> Decimal.round(2)
+      |> Decimal.to_string(:normal)
+      |> String.split(".")
+
+    whole = String.replace(whole, ~r/(?<=\d)(?=(?:\d{3})+$)/, fn _ -> "[\\s.,]?" end)
+
+    ~r/(?<![\d\/])(?<!\d[.,-])#{whole}(?:[.,]#{cents})?(?![.,\/-]?\d)(?!\s?%)/u
   end
 
   @spec calculate_difference_in_days(Date.t(), Date.t()) :: integer()
