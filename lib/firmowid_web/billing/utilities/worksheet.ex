@@ -128,6 +128,13 @@ defmodule FirmowidWeb.Billing.Utilities.Worksheet do
   def limited_label(:users), do: gettext("Users")
   def limited_label(:active_projects), do: gettext("Projects")
 
+  @doc """
+  Returns the exception to the users limit (`PlanCatalog.free_accountants/0`), told wherever the
+  limit is shown.
+  """
+  @spec free_accountants_text() :: String.t()
+  def free_accountants_text, do: gettext("Up to 2 people with the accounting role do not take a seat in the plan.")
+
   defp context(:bank_institutions), do: gettext("Banks with at least one synchronized account.")
 
   defp context(:users) do

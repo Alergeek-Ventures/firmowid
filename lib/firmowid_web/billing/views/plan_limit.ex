@@ -187,6 +187,10 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
                     )}
                   </p>
                 </div>
+                <p :if={list.kind == :users} class="mt-1 text-sm text-grey-600">
+                  {Worksheet.free_accountants_text()}
+                  {gettext("They stay switched on and are not on this list.")}
+                </p>
                 <ul class="mt-2 divide-y divide-grey-200 rounded-2xl border border-grey-300 bg-white px-5">
                   <li :for={item <- list.items}>
                     <label class={[
@@ -293,8 +297,6 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
   defp mount_choice(socket, app_path) do
     %{current_user: user, current_org: org, ash_scope: scope} = socket.assigns
     usage = PlanLimits.usage(org)
-    exceeded = PlanCatalog.exceeded(usage, org.billing_plan)
-    limits = PlanCatalog.plan!(org.billing_plan).limits
     switched_on = PlanLimits.switched_on(org, scope)
     fitting_plan = PlanCatalog.fitting_plan(usage)
 
@@ -302,10 +304,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
     # The owner always stays, and a member cannot switch themselves off.
     locked = MapSet.new([owner_member_id, user.member.id])
 
-    lists =
-      for kind <- exceeded do
-        %{kind: kind, items: switched_on[kind], limit: limits[kind]}
-      end
+    lists = lists(org, usage, switched_on)
 
     socket
     |> assign(
@@ -336,6 +335,15 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
       period_form: to_form(%{"billing_period" => "monthly"})
     )
     |> assign_offer()
+  end
+
+  # What the admin chooses from: everything switched on of each kind above the plan's limit.
+  defp lists(org, usage, switched_on) do
+    limits = PlanCatalog.plan!(org.billing_plan).limits
+
+    for kind <- PlanCatalog.exceeded(usage, org.billing_plan) do
+      %{kind: kind, items: switched_on[kind], limit: limits[kind]}
+    end
   end
 
   # What the upgrade section offers: nothing for a plan granted by hand; a company that already
@@ -412,21 +420,39 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
     %{current_org: org, ash_scope: scope} = socket.assigns
     selected = selected_from(params, socket.assigns)
     kept = Map.new(selected, fn {kind, ids} -> {kind, MapSet.to_list(ids)} end)
-    # The plan may have changed since the page opened, such as an upgrade paid in another tab.
+    # The page may have gone stale since it opened, such as by an upgrade paid in another tab.
     org = Core.get_organization!(org.id, scope: scope)
 
-    if org.billing_plan == socket.assigns.billing_plan do
-      keep(socket, org, kept, selected, scope)
-    else
+    cond do
+      # Nothing is left to choose, such as after another admin saved a choice.
+      is_nil(org.plan_limit_decision_on) ->
+        {:noreply, push_navigate(socket, to: socket.assigns.app_path)}
+
       # What was ticked fits the old plan; `keep` would switch off the rest under the new one.
-      {:noreply,
-       socket
-       |> LiveToast.put_toast(
-         :info,
-         gettext("Your plan has changed. Check what stays switched on again.")
-       )
-       |> push_navigate(to: Navigation.plan_limit_path())}
+      org.billing_plan != socket.assigns.billing_plan ->
+        choose_again(
+          socket,
+          gettext("Your plan has changed. Check what stays switched on again.")
+        )
+
+      # `keep` switches off everything that is not ticked, also what the page never showed, such as
+      # a person who joined after it opened.
+      shown(lists(org, PlanLimits.usage(org), PlanLimits.switched_on(org, scope))) !=
+          shown(socket.assigns.lists) ->
+        choose_again(socket, gettext("The list has changed. Check what stays switched on again."))
+
+      true ->
+        keep(socket, org, kept, selected, scope)
     end
+  end
+
+  defp shown(lists), do: Enum.map(lists, &{&1.kind, Enum.map(&1.items, fn item -> item.id end)})
+
+  defp choose_again(socket, message) do
+    {:noreply,
+     socket
+     |> LiveToast.put_toast(:info, message)
+     |> push_navigate(to: Navigation.plan_limit_path())}
   end
 
   defp keep(socket, org, kept, selected, scope) do
