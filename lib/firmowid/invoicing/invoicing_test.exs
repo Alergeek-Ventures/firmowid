@@ -528,8 +528,12 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     pending = InvoiceMatching.list_pending_transactions(scope)
     assert Enum.map(pending, & &1.id) == ids
 
-    assert [{invoice, transaction, _score}] = InvoiceMatching.recommendations(pending, scope, 0.5)
-    assert {invoice.id, transaction.id} == {older, older}
+    # Each invoice is proposed a transfer of its own.
+    recommendations = InvoiceMatching.recommendations(pending, scope, 0.5)
+
+    assert Enum.map(recommendations, fn {invoice, transaction, _score} ->
+             {invoice.id, transaction.id}
+           end) == [{older, older}, {newer, newer}]
 
     assert Enum.map(Invoicing.list_cost_invoices!(%{}, scope: scope), & &1.id) == ids
     assert Enum.map(Invoicing.list_sales_invoices!(%{}, scope: scope), & &1.id) == ids

@@ -170,9 +170,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   @doc """
-  Pending invoices of both sides with the pending transaction that fits each best, when it
-  scores at least `min_score`, best first. A transaction is recommended for the one invoice it
-  fits best, leaving out the pairs a person refused (`Matching.Refusals`).
+  Pending invoices of both sides, each with one pending transaction and each transaction once,
+  scoring at least `min_score`, best first, without the pairs a person refused
+  (`Matching.Refusals`). `Matching.Pairing` says how they are chosen when several fit.
   """
   @spec recommendations([Transaction.t()], Scope.t(), float()) :: [recommendation()]
   def recommendations(pending_transactions, scope, min_score) do
@@ -220,24 +220,16 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           [recommendation()]
   def recommendations_for(invoices, pending_transactions, refused?, min_score) do
     transaction_index = Matching.Windowing.index(pending_transactions)
+    best_first = fn {invoice, transaction, score} -> {-score, invoice.id, transaction.id} end
 
-    invoices
-    |> Enum.flat_map(fn invoice ->
-      best =
-        invoice
-        |> scored_transactions(transaction_index)
-        |> Enum.reject(fn {transaction, score} ->
-          score < min_score or refused?.(invoice, transaction)
-        end)
-        |> Enum.max_by(fn {_transaction, score} -> score end, fn -> nil end)
+    pairs =
+      for invoice <- invoices,
+          {transaction, score} <- scored_transactions(invoice, transaction_index),
+          score >= min_score,
+          not refused?.(invoice, transaction),
+          do: {invoice, transaction, score}
 
-      case best do
-        {transaction, score} -> [{invoice, transaction, score}]
-        nil -> []
-      end
-    end)
-    |> Enum.sort_by(fn {invoice, _transaction, score} -> {-score, invoice.id} end)
-    |> Enum.uniq_by(fn {_invoice, transaction, _score} -> transaction.id end)
+    pairs |> Enum.sort_by(best_first) |> Matching.Pairing.choose() |> Enum.sort_by(best_first)
   end
 
   @doc """
