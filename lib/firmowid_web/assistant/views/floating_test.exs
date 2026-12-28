@@ -1555,6 +1555,19 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     refute has_element?(cleared.view, "#{cleared.id} del", "1234563218")
     assert has_element?(cleared.view, "#{cleared.id} button[phx-click='approve']:not([disabled])")
 
+    # A removed value is only struck through, one set where there was none stands alone, and only a
+    # changed one follows the old one.
+    refute has_element?(cleared.view, "#{cleared.id} dd svg")
+
+    set = edit.("phone", "600 100 200")
+    assert has_element?(set.view, "#{set.id} dd", ~r/\A\s*600 100 200\s*\z/)
+    refute has_element?(set.view, "#{set.id} dd svg")
+
+    changed = edit.("email", "faktury@example.com")
+    assert has_element?(changed.view, "#{changed.id} del", "biuro@example.com")
+    assert has_element?(changed.view, "#{changed.id} dd svg")
+    assert has_element?(changed.view, "#{changed.id} ins", "faktury@example.com")
+
     for {field, value, reason} <- [
           {"tax_id", "1234567890", "NIP"},
           {"country", "DE", "999999999"},

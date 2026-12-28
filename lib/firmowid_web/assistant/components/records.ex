@@ -339,7 +339,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
 
   attr :changes, :list, required: true
 
-  # Each changed field as it was and as it will be; a dash marks no value.
+  # Each changed field as it was and as it will be.
   defp changes(assigns) do
     ~H"""
     <dl class="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm max-[30rem]:grid-cols-1 max-[30rem]:gap-y-0">
@@ -362,16 +362,21 @@ defmodule FirmowidWeb.Assistant.Components.Records do
 
   attr :change, :map, required: true
 
+  # A value set where there was none stands alone, and a removed one is struck through like a removed
+  # invoice line, with the word for screen readers, which may not announce the strike.
   defp values(assigns) do
     ~H"""
     <del :if={@change.from} class="text-grey-600">{@change.from}</del>
-    <span :if={!@change.from} class="text-grey-400" aria-hidden="true">—</span>
     <Lucideicons.arrow_right
+      :if={@change.from && @change.to}
       class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"
       aria-hidden="true"
     />
     <ins :if={@change.to} class="font-medium text-grey-900 no-underline">{@change.to}</ins>
-    <span :if={!@change.to} class="text-grey-400">{gettext("none")}</span>
+    <span
+      :if={!@change.to}
+      class={[if(@change.from, do: "sr-only", else: "text-grey-400")]}
+    >{gettext("none")}</span>
     """
   end
 
