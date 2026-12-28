@@ -244,7 +244,7 @@ the brand recognisable, and on the landing page (see below).
 
 This document covers the application UI only. The marketing landing page is
 an expressive surface with its own hand-drawn vocabulary and is deliberately
-out of scope here. It is set in Lexend (`font-landing`); only its previews of
+out of scope here, except for the no-gradients rule under Don't, which covers it too. It is set in Lexend (`font-landing`); only its previews of
 real product screens switch back to Geist (`font-sans`), so they look like the app.
 Lexend and the handwriting face (`font-hand`) have no Cyrillic, so the Ukrainian
 landing pages set everything except the wordmark and code in Geist.
@@ -872,6 +872,7 @@ and changed modals use `size="large"`.
 - **Do** go through `FirmowidUI.Components.Button` and its variants instead of hand-rolled button classes.
 
 ### Don't:
+- **Don't** use gradients, in the app or on the marketing pages. A surface is one flat colour, and two sections of different colours meet at a straight edge, without a fade between them. Patterns with hard edges (hatching, the highlighter behind a word) are not gradients, even when CSS draws them with a gradient function.
 - **Don't** use the pills of the older screens in a new view: the dark `segmented_control`, `filter_tabs` or `filter_pills`. Those screens wait for a redesign; switch views and filters with `segment_bar`.
 - **Don't** use rust or teal decoratively or for neutral actions. Their meaning is the ledger side.
 - **Don't** rely on the default `variant="primary"` for neutral actions; it renders rust.
