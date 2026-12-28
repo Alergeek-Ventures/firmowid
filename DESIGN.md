@@ -299,9 +299,22 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 **The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which one an action takes follows its rank (see Buttons, Rank on a screen). Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
-**The Pastel Before Solid Rule.** Status and secondary emphasis use the tint plus deep-text pair (for example, `rust-200` with `rust-900`). Solid accent fills are reserved for the one primary action in a view.
+**The Pastel Before Solid Rule.** Status and secondary emphasis use the tint plus deep-text pair (for example, `moss-200` with `moss-900`, the `success` badge). Solid accent fills are reserved for the one primary action in a view.
 
-**Status colour meanings are open.** Which `badge` tone or colour a state takes is not decided yet. `cost` and `sales` name the side of the ledger, not a state. Today rust also marks things that are no cost: the "acting as another user" bar, the pulsing badge and dot while files are sent, the plan badge and over-limit bar in Settings, and the step numbers of the KSeF connection. Whether they stay is open; do not add more.
+**Status colours.** A default for every status, by `badge` tone:
+
+- **Green** (`success`, moss): done, paid, approved.
+- **Red** (`danger`, brick): overdue, error, rejected.
+- **Grey** (`neutral`): draft, waiting, in progress, archived.
+
+Rust and teal (`cost`, `sales`) name the side of the ledger only, never a status (the one recorded
+exception is in the Two Sides rule). Text always names the status; colour is never the only sign. A
+departure needs the designer's consent and is then added here. Screens waiting for a redesign take
+these colours when they are redesigned; invoice screens are not covered (see Scope).
+
+Today rust also marks things that are no cost: the "acting as another user" bar, the pulsing badge and
+dot while files are sent, the plan badge and over-limit bar in Settings, and the step numbers of the
+KSeF connection. These are not approved exceptions, and new screens don't copy them.
 
 ## Typography
 
@@ -740,7 +753,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Text link | `Link.link kind="text"` | Figma's "Link": Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
-| Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `danger`, `cost`, `sales`. |
+| Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
@@ -894,7 +907,7 @@ the top, 4px corners, no shadow. Below 768px it fills the screen. It does not an
 ### Company calendar
 Today's bars are 24px high with 4px ends: an accepted absence `moss-200` with `moss-900` text, a
 pending one white with a dashed `grey-500` border, a birthday `grey-200`, taxes and ZUS `rust-200`
-with `rust-900` (money going out), a paid one marked with a check. The current day is a black disc.
+with `rust-900` (money going out: the ledger side, not a status), a paid one marked with a check. The current day is a black disc.
 The legend's marks are 20×16px with 2px corners.
 
 ### Chart colours
