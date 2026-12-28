@@ -43,6 +43,11 @@
 :where(.fw-alert[data-tone="neutral"]) { @apply border border-grey-200 bg-white text-grey-900; }
 :where(.fw-alert[data-tone="success"]) { @apply bg-moss-100 text-moss-900; }
 :where(.fw-alert[data-tone="danger"]) { @apply bg-brick-100 text-brick-900; }
+:where(.fw-alert[data-placement="end"]) { @apply lg:items-center; }
+:where(.fw-alert[data-placement="below"] .fw-alert-content) { @apply flex-col; }
+:where(.fw-alert[data-placement="end"] .fw-alert-content) { @apply flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-3; }
+:where(.fw-alert[data-placement="below"] .fw-alert-actions) { @apply mt-2; }
+:where(.fw-alert[data-placement="end"] .fw-alert-actions) { @apply mt-2 lg:mt-0 lg:shrink-0; }
 /* FirmowidWeb.DesignSystem.Components.Badge.badge/1 */
 :where(.fw-badge[data-tone="neutral"]) { @apply bg-grey-200 text-grey-800; }
 :where(.fw-badge[data-tone="success"]) { @apply bg-moss-200 text-moss-900; }

@@ -60,9 +60,10 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     {:ok, view, html} = live(conn, ~p"/fakturowanie/przelewy")
 
-    assert has_element?(view, "#transfers-skipped [data-reason=no_account]")
-    assert has_element?(view, "#transfers-skipped [data-reason=split_payment]")
+    assert has_element?(view, "#transfers-to-complete [data-reason=no_account]")
+    assert has_element?(view, "#transfers-pay-in-bank [data-reason=split_payment]")
     refute has_element?(view, "#transfers-payable")
+    refute has_element?(view, "#transfers-panel")
     refute html =~ paid_by_card.invoice_identifier
   end
 
@@ -80,9 +81,9 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
     assert has_element?(view, "#transfer-#{from_ksef.id} [data-note=partly-paid]")
     assert has_element?(view, "#transfer-#{from_ksef.id} [data-note=factor]")
-    assert has_element?(view, "#transfers-skipped [data-reason=repeated]")
+    assert has_element?(view, "#transfers-left-out [data-reason=repeated]")
     # Not "pay it in your bank", which the split payment of the unpaid copy would say.
-    assert has_element?(view, "#transfers-skipped [data-reason=other_copy_paid]")
+    assert has_element?(view, "#transfers-left-out [data-reason=other_copy_paid]")
 
     # Also when the browser sends the copy's id, as from a page opened before the other one came.
     render_change(view, "change", %{"wybrane" => [copy.id, from_ksef.id]})
@@ -96,7 +97,7 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     invoice!(scope, split_payment: true, paid_before_issue: Decimal.new("40"))
 
     {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
-    assert has_element?(view, "#transfers-skipped [data-note=partly-paid]")
+    assert has_element?(view, "#transfers-pay-in-bank [data-note=partly-paid]")
   end
 
   test "warns about a changed account of the seller before the download", %{
@@ -112,6 +113,27 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     choose(view, [changed])
     assert has_element?(view, "#transfer-account-warning-#{changed.id}")
+  end
+
+  test "selects all but a changed account, which is chosen only by hand", %{
+    conn: conn,
+    scope: scope
+  } do
+    today = LocalDate.today()
+    usual = invoice!(scope, issue_date: Date.add(today, -30), account_number: @known)
+    changed = invoice!(scope, issue_date: today, account_number: @new)
+    {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
+
+    view |> element("#transfers-select-all") |> render_click()
+    assert has_element?(view, "#transfer-choice-#{usual.id}[checked]")
+    refute has_element?(view, "#transfer-choice-#{changed.id}[checked]")
+
+    choose(view, [usual, changed])
+    assert has_element?(view, "#transfer-choice-#{changed.id}[checked]")
+
+    # With anything chosen the link clears it all.
+    view |> element("#transfers-select-all") |> render_click()
+    refute has_element?(view, "#transfers-payable input[checked]")
   end
 
   test "shows a warning that appeared meanwhile instead of the file", %{conn: conn, scope: scope} do
@@ -178,8 +200,8 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     assert has_element?(view, "#transfer-#{paid.member.id}", "4420,43")
     refute has_element?(view, "#transfer-#{without_account.member.id}")
-    assert has_element?(view, "#transfers-skipped [data-reason=no_account]")
-    assert has_element?(view, "#transfers-skipped [data-reason=payout_incomplete]")
+    assert has_element?(view, "#transfers-to-complete [data-reason=no_account]")
+    assert has_element?(view, "#transfers-to-complete [data-reason=payout_incomplete]")
 
     view |> form("#transfers-form") |> render_submit()
     assert_push_event(view, "download-transfers", %{content: file})
