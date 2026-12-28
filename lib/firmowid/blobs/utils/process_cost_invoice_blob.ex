@@ -246,6 +246,9 @@ defmodule Firmowid.Blobs.Utils.ProcessCostInvoiceBlob do
   # A file uploaded on a transaction's page names that transaction, which takes
   # the invoice at a lower score than the general matching the creation signal
   # starts in the background.
+  #
+  # The invoice is saved by now, so a failure here, which that function reports, does not mark its file
+  # as unreadable.
   defp link_uploaded_transaction(cost_invoice, %{processing_metadata: %{"transaction_id" => transaction_id}}) do
     InvoiceMatching.match_cost_invoice_to_transaction(
       cost_invoice.id,

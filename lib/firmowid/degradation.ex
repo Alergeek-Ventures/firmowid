@@ -1,8 +1,8 @@
 defmodule Firmowid.Degradation do
   @moduledoc """
-  Reports to Sentry an external service failure the user does not see as an error,
-  because the feature degrades instead: it leaves a detail out, falls back to manual
-  entry or tries again later.
+  Reports to Sentry a failure, usually of an external service, that the user does not
+  see as an error, because the feature degrades instead: it leaves a detail out, falls
+  back to manual entry or tries again later.
 
   Nothing crashes on that path, so nothing else would report it, and a broken
   integration would go unnoticed. Sentry's privacy filter drops error messages, so
@@ -14,7 +14,7 @@ defmodule Firmowid.Degradation do
   alias Firmowid.Sentry
 
   defmodule DegradedFeatureError do
-    @moduledoc "The Sentry event of a feature that degraded because an external service failed."
+    @moduledoc "The Sentry event of a feature that degraded instead of failing."
     defexception [:feature]
 
     @impl true

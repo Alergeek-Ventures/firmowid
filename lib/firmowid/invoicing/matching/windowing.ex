@@ -75,6 +75,22 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
     end
   end
 
+  @doc """
+  Whether the invoice could be compared with the transaction, by its side and `date_window/1` alone.
+  The amounts are left out, so this answers also when they cannot be converted.
+  """
+  @spec comparable?(CostInvoice.t() | SalesInvoice.t(), Transaction.t()) :: boolean()
+  def comparable?(%module{} = invoice, transaction) do
+    case date_window(invoice) do
+      nil ->
+        false
+
+      {first, last} ->
+        within_time_window?(first, last, transaction.booking_date) and
+          on_invoice_side?(module, transaction)
+    end
+  end
+
   # An index is read only in the months the window touches; the input positions
   # decide the scoring order and the ties.
   defp within_dates(%__MODULE__{} = index, past_cutoff, future_cutoff) do
@@ -141,9 +157,13 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   defp on_invoice_side?(SalesInvoice, transaction), do: Decimal.gt?(Money.to_decimal(transaction.amount), 0)
 
-  defp pln_amount(%Money{currency: :PLN} = money, _date), do: money |> Money.to_decimal() |> Decimal.abs()
+  @doc """
+  The amount in PLN without its sign, at the exchange rate of the date. Raises when there is no rate.
+  """
+  @spec pln_amount(Money.t(), Date.t()) :: Decimal.t()
+  def pln_amount(%Money{currency: :PLN} = money, _date), do: money |> Money.to_decimal() |> Decimal.abs()
 
-  defp pln_amount(money, date) do
+  def pln_amount(money, date) do
     money
     |> Money.to_decimal()
     |> Decimal.abs()

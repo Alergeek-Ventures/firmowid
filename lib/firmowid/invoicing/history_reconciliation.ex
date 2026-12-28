@@ -32,30 +32,49 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   def reconcile(organization_id, limit) do
     scope = InvoiceMatching.matcher_scope(organization_id)
 
-    {collective, transactions} = InvoiceMatching.settle_collective_payments(scope)
+    {collective, transactions, failures} = InvoiceMatching.settle_collective_payments(scope)
     {invoices, rest} = scope |> awaiting_invoices(limit + 1) |> Enum.split(limit)
 
-    # An invoice a waiting collective transfer names is not unpaid: a person decides about both.
-    named =
-      for transaction <- collective,
-          {:ok, %{lines: lines}} <- [CollectivePayment.propose(transaction, scope)],
-          line <- lines,
-          into: MapSet.new(),
-          do: InvoiceMatching.invoice_key(line.invoice)
-
+    {named, proposal_failures} = invoices_of_collective_payments(collective, scope)
     {waiting, invoices} = Enum.split_with(invoices, &(InvoiceMatching.invoice_key(&1) in named))
     Enum.each(waiting, &mark(&1, :keep, scope))
 
-    {pairs, contested} = InvoiceMatching.unrivalled_pairs_of(invoices, transactions, named, scope)
+    {pairs, contested, pair_failures} =
+      InvoiceMatching.unrivalled_pairs_of(invoices, transactions, named, scope)
+
+    failed = MapSet.new(pair_failures, fn {key, _error} -> key end)
 
     pairs =
       Map.new(pairs, fn {invoice, _transaction, _score} = pair ->
         {InvoiceMatching.invoice_key(invoice), pair}
       end)
 
-    Enum.each(invoices, &settle(&1, pairs, contested, scope))
+    for invoice <- invoices,
+        InvoiceMatching.invoice_key(invoice) not in failed,
+        do: settle(invoice, pairs, contested, scope)
 
-    if rest == [], do: :done, else: :more
+    case InvoiceMatching.pass_result(failures ++ proposal_failures ++ pair_failures) do
+      :ok -> if rest == [], do: :done, else: :more
+      {:error, error} -> raise error
+    end
+  end
+
+  # An invoice a waiting collective transfer names is not unpaid: a person decides about both.
+  defp invoices_of_collective_payments(collective, scope) do
+    results =
+      for transaction <- collective,
+          do:
+            InvoiceMatching.attempt([transaction], fn ->
+              {:ok, CollectivePayment.propose(transaction, scope)}
+            end)
+
+    named =
+      for {:ok, {:ok, %{lines: lines}}} <- results,
+          line <- lines,
+          into: MapSet.new(),
+          do: InvoiceMatching.invoice_key(line.invoice)
+
+    {named, for({:error, failure} <- results, do: failure)}
   end
 
   @doc "Whether any of the organization's invoices awaits reconciliation."

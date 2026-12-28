@@ -5,6 +5,9 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
 
+  # Only to receive the reports the application would send.
+  # credo:disable-for-next-line Checks.RejectDirectSentrySdk
+  alias Elixir.Sentry, as: SentrySDK
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Finances
@@ -135,6 +138,40 @@ defmodule Firmowid.Invoicing.InvoicingTest do
       {second_invoice, _payment} = upload.("FV 5/01/2026", %{})
       assert link.({second_invoice, payment}) == [payment.id]
     end
+
+    test "reports a failure, which nothing may try again, and leaves the invoice saved" do
+      admin = admin_fixture()
+      scope = InvoiceMatching.matcher_scope(admin.member.organization_id)
+      # There is no exchange rate for its currency.
+      invoice = uploaded_cost_invoice!(admin, %{amount: Money.new!("KZT", "-100.00")})
+      payment = uploaded_invoice_payment!(admin, bank_account_fixture!(admin), %{})
+      receive_sentry_reports()
+
+      result = InvoiceMatching.match_cost_invoice_to_transaction(invoice.id, payment.id, scope)
+
+      assert_received {:sentry_report, %{tags: %{action: :uploaded_invoice_link, error_kind: kind}}}
+
+      assert kind =~ "ExchangeRateError"
+      assert result == :ok
+      assert linked_transaction_ids(invoice, scope) == []
+    end
+  end
+
+  # Runs in this process, so the test receives the reports as they would leave the application.
+  defp receive_sentry_reports do
+    test = self()
+
+    SentrySDK.put_config(:before_send, fn event ->
+      send(test, {:sentry_report, Firmowid.Sentry.before_send(event)})
+      nil
+    end)
+
+    SentrySDK.put_config(:dsn, "http://public@localhost:1/1")
+
+    on_exit(fn ->
+      SentrySDK.put_config(:dsn, nil)
+      SentrySDK.put_config(:before_send, {Firmowid.Sentry, :before_send})
+    end)
   end
 
   test "an automatic link is made only while the pair is unsettled and nobody refused it" do
@@ -223,6 +260,82 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     match = %{confidence_score: 0.9999, source: :auto_match}
     assert InvoiceMatching.link_unsettled(found, [invoice], match, matcher) == {:ok, :settled}
     assert linked_transaction_ids(invoice, scope) == []
+  end
+
+  test "a transfer without an exchange rate does not stop the matching of the others" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+    invoice = uploaded_cost_invoice!(admin)
+
+    unconvertible =
+      uploaded_invoice_payment!(admin, bank_account, %{amount: Money.new!("KZT", "-100.00")})
+
+    payment = certain_payment!(admin, bank_account, invoice)
+
+    assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, unconvertible.id, matcher) ==
+             {:uncertain, :failed}
+
+    assert {:error, %InvoiceMatching.PassError{count: 1}} =
+             InvoiceMatching.match_cost_invoices(matcher)
+
+    assert linked_transaction_ids(invoice, scope) == [payment.id]
+  end
+
+  test "an invoice that cannot be judged keeps others from the transfers it might have fitted" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    invoice = uploaded_cost_invoice!(admin)
+    # There is no exchange rate for its currency.
+    uploaded_cost_invoice!(admin, %{amount: Money.new!("KZT", "-100.00")})
+    payment = certain_payment!(admin, bank_account_fixture!(admin), invoice)
+
+    assert {:error, %InvoiceMatching.PassError{count: 1}} =
+             InvoiceMatching.match_cost_invoices(matcher)
+
+    assert linked_transaction_ids(invoice, scope) == []
+
+    assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, payment.id, matcher) ==
+             {:uncertain, :rival}
+  end
+
+  test "an invoice that cannot be judged does not stop the matching outside its dates" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+    invoice = uploaded_cost_invoice!(admin)
+    payment = certain_payment!(admin, bank_account, invoice)
+
+    uploaded_cost_invoice!(admin, %{
+      amount: Money.new!("KZT", "-100.00"),
+      issue_date: ~D[2026-06-10],
+      due_date: ~D[2026-06-24]
+    })
+
+    # Only a transfer within its dates makes it ask for the exchange rate.
+    uploaded_invoice_payment!(admin, bank_account, %{booking_date: ~D[2026-06-20]})
+
+    assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, payment.id, matcher) == :certain
+
+    assert {:error, %InvoiceMatching.PassError{count: 1}} =
+             InvoiceMatching.match_cost_invoices(matcher)
+
+    assert linked_transaction_ids(invoice, scope) == [payment.id]
+  end
+
+  test "a lost database connection stops a pass instead of failing each of its records" do
+    attempt = fn fun -> InvoiceMatching.attempt([%CostInvoice{id: Ash.UUID.generate()}], fun) end
+
+    lost = DBConnection.ConnectionError.exception("tcp recv: closed")
+    assert_raise DBConnection.ConnectionError, fn -> attempt.(fn -> raise lost end) end
+    assert_raise DBConnection.ConnectionError, fn -> attempt.(fn -> {:error, lost} end) end
+
+    # Ash passes it on with only its text left.
+    passed_on = Ash.Error.to_error_class(Ash.Error.to_ash_error(lost))
+    assert_raise Ash.Error.Unknown, fn -> attempt.(fn -> {:error, passed_on} end) end
   end
 
   test "automatic matching leaves alone what a person refused and what the title contradicts" do
@@ -812,6 +925,15 @@ defmodule Firmowid.Invoicing.InvoicingTest do
         attrs
       )
     )
+  end
+
+  # One that names the invoice and comes on its due date.
+  defp certain_payment!(admin, bank_account, invoice) do
+    uploaded_invoice_payment!(admin, bank_account, %{
+      remittance_information_unstructured: invoice.invoice_identifier,
+      booking_date: invoice.due_date,
+      value_date: invoice.due_date
+    })
   end
 
   defp linked_transaction_ids(invoice, scope) do
