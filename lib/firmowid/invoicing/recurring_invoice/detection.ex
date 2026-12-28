@@ -15,12 +15,14 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Detection do
   alias Firmowid.Invoicing.RecurringInvoice.Schedule
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.StripePayment
+  alias Firmowid.SystemActor
 
   require Ash.Query
 
   @months 3
 
   @type suggestion :: %{
+          nip: String.t(),
           invoices: [SalesInvoice.t()],
           last: SalesInvoice.t(),
           issue_day: 1..31,
@@ -37,18 +39,20 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Detection do
           do: {nip, Enum.map(three, & &1.id)}
 
     planned = if regular == [], do: MapSet.new(), else: planned_clients(scope)
-    ids = for {nip, ids} <- regular, not MapSet.member?(planned, nip), do: ids
+    regular = Enum.reject(regular, fn {nip, _ids} -> MapSet.member?(planned, nip) end)
+    ids = Enum.flat_map(regular, &elem(&1, 1))
+    details = with_details(ids, scope)
+    paid_in_stripe = paid_in_stripe(ids, scope)
 
-    details = ids |> List.flatten() |> with_details(scope)
-
-    for three <- ids,
+    for {nip, three} <- regular,
+        Enum.all?(three, &(is_map_key(details, &1) and &1 not in paid_in_stripe)),
         invoices = Enum.map(three, &details[&1]),
         same?(invoices),
-        do: suggestion(invoices, today)
+        do: invoices |> suggestion(today) |> Map.put(:nip, nip)
   end
 
   # Read first and without details, as a store may issue thousands a month. Only an invoice sent to
-  # KSeF from Firmowid has a session, and one issued for a Stripe payment has the payment's id.
+  # KSeF from Firmowid has a session.
   defp issued_by_hand(scope, today) do
     from = today |> Date.beginning_of_month() |> Date.shift(month: -@months)
 
@@ -59,8 +63,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Detection do
         |> Ash.Query.filter(
           issue_date >= ^from and buyer_type == :company and buyer_country == "PL" and
             is_nil(external_id) and
-            (is_nil(ksef_number) or not is_nil(ksef_session_reference_number)) and
-            not exists(StripePayment, id == parent(id))
+            (is_nil(ksef_number) or not is_nil(ksef_session_reference_number))
         )
         |> Ash.Query.select([:id, :issue_date, :buyer_id])
     )
@@ -105,9 +108,24 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Detection do
     |> Map.new(&{&1.id, &1})
   end
 
+  # An invoice issued for a Stripe payment has the payment's id. Only admins may read the payments, and
+  # an accountant is not to be shown a client whom Stripe keeps invoicing.
+  defp paid_in_stripe([], _scope), do: []
+
+  defp paid_in_stripe(ids, scope) do
+    StripePayment
+    |> Ash.Query.filter(id in ^ids)
+    |> Ash.Query.select([:id])
+    |> Ash.read!(
+      actor: %SystemActor{org_id: scope.tenant, role: :stripe_invoicing},
+      tenant: scope.tenant
+    )
+    |> Enum.map(& &1.id)
+  end
+
   # As they stand after corrections; amounts in two currencies are never equal.
   defp same?([first | others] = invoices) do
-    not Enum.any?(invoices, & &1.is_cancelled) and
+    not Enum.any?(invoices, & &1.is_cancelled) and Money.positive?(first.effective_amount_due) and
       Enum.all?(
         others,
         &(Money.compare(&1.effective_amount_due, first.effective_amount_due) == :eq)
