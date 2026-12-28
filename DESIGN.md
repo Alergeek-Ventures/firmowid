@@ -431,7 +431,11 @@ width of the pages waiting for a redesign is decided when they are redesigned.
 
 Spacing is in multiples of 4px.
 
-- **Page:** 32px above the content from 768px; 16px from the screen edges on
+- **Page:** 32px above the content from 768px. On phones 24px under the top bar, and 16px in Skrzynka,
+  where a small grey line (company and date) stands above the title; a single transaction's coloured
+  header starts right under the bar. Skrzynka (12px today), Czasośledź (16px), Asystent (17px),
+  Analiza and the transaction list (32px) differ today and change when next worked on; invoice screens
+  are outside this. 16px from the screen edges on
   phones (24px on the log-in and sign-up forms). Full-width lists may run edge
   to edge on phones.
 - **Side padding on desktop** follows the content. Pages with a lot of it (wide
@@ -452,7 +456,7 @@ Spacing is in multiples of 4px.
 - **Forms:** 16px from one field to the next.
 
 These are still open and are decided when the next screen is designed: the space
-above the content on phones, the space between sections, the space under a heading that sits above a list or section, the space
+between sections, the space under a heading that sits above a list or section, the space
 between cards on phones, and the space from a field's label to its field. So is
 any other value not listed here.
 
