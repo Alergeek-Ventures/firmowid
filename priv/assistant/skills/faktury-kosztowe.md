@@ -49,7 +49,7 @@ sources:
 - Korekta powiązana z fakturą pierwotną nie ma własnego pominięcia i nie przełączysz jej osobno.
 - **„Zapłacono”** pokazuje fakturę z co najmniej jedną podpiętą transakcją bankową.
 - **„Korekta”** pokazuje fakturę, której kwota efektywna po korektach jest dodatnia i oznacza zwrot należny od sprzedawcy.
-- Korekta zwrotu pokazuje panel „Oczekiwany zwrot” z zapowiedzią dopasowania przyszłego wpływu na konto.
+- Korekta zwrotu pokazuje panel „Oczekiwany zwrot”, ale automat nie łączy zwrotu. Asystent połączy go z fakturą pierwotną, a z samą korektą tylko, gdy Firmowid nie ma pierwotnej (plik szukanie-platnosci).
 - **„Po terminie”** pokazuje otwartą fakturę, której termin płatności minął przed dzisiejszą datą w Polsce.
 - **„Czeka na płatność”** pokazuje otwartą fakturę przed terminem płatności albo bez daty terminu.
 - Etykieta kwoty „Zapłacono” pokazuje fakturę z co najmniej jednym podpiętym przelewem.
@@ -60,9 +60,7 @@ sources:
 
 - Faktura kosztowa z KSeF powstaje przy pobraniu z KSeF, a szczegóły zasad pobierania są w pliku ksef.
 - Faktura z pliku powstaje po zakończeniu odczytu dokumentu w tle i wtedy pojawia się na liście.
-- Automatyczne dopasowanie działa przy utworzeniu faktury kosztowej.
-- Automatyczne dopasowanie działa też po synchronizacji konta bankowego.
-- Przebieg dopasowania dla organizacji działa dodatkowo co godzinę o 15. minucie czasu polskiego.
+- Automatyczne dopasowanie działa przy utworzeniu faktury kosztowej, po synchronizacji konta bankowego i co godzinę o 15. minucie czasu polskiego.
 - Jeden przebieg dopasowania dla organizacji przetwarza naraz wszystkie oczekujące faktury kosztowe tej organizacji.
 - Kandydatem jest wyłącznie wydatek bankowy zaksięgowany od 30 dni przed wystawieniem do 60 dni po terminie płatności.
 - Kandydat musi mieć kwotę w PLN w przedziale od 90% do 110% kwoty faktury przeliczonej na PLN.
@@ -119,8 +117,7 @@ sources:
 - Pytanie o odznakę na stronie faktury: kolejność odznaki stawia `skip_invoicing` przed podpiętymi transakcjami.
 - Pytanie o przeterminowanie z filtra: węższy warunek z `overdue_on` wymaga kwoty ujemnej, przelewu bankowego, braku transakcji także na korektach, braku pominięcia oraz braku oczekiwania na historię.
 - Pytanie o kandydatów przelewu: okno rozstrzygają `issue_date` oraz `due_date`, a kwotę porównuje się po przeliczeniu na PLN.
-- Pytanie o sugestie przelewu: w skrypcie użyj wspólnego narzędzia odczytu `suggest_cost_invoice_transactions` z id faktury pierwotnej. Narzędzie działa też bezpośrednio.
-- Pytanie o podpięcie przelewu: narzędzie bezpośrednie `connect_cost_invoice_transactions` czeka na zatwierdzenie użytkownika.
+- Pytanie o przelew: `suggest_cost_invoice_transactions` z id faktury pierwotnej zwraca połączone przelewy i kandydatów z okna. Dalsze szukanie i łączenie opisuje plik szukanie-platnosci.
 - Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy z `transaction_ids`.
 - Pytanie o odpięcie wszystkich przelewów: asystent nie ma narzędzia do usunięcia wszystkich połączeń naraz.
 - Pytanie, co zapłacić dostawcom: użyj `list_payables`, tytuły przelewów są w wyniku. Po terminie mów „niepotwierdzone”, nie „zaległe”.
@@ -157,7 +154,7 @@ sources:
 - Podgląd albo pobranie w rozmowie: poproś asystenta o pokazanie faktury, a na karcie kliknij „Podgląd” albo „Pobierz”.
 - Pobranie pojedynczej faktury: na stronie faktury kliknij „Pobierz”, a przy rodzinie korekt przycisk „Pobierz ZIP” pobiera wszystkie dokumenty.
 - Dane do przelewu: przy fakturze z kwotą do zapłaty kliknij na jej stronie „Dane do przelewu” i kopiuj pola osobno. Pole kwoty ma wartość bezwzględną.
-- Dopasowanie przelewu: na stronie faktury wybierz propozycję albo użyj wyszukiwania starszych transakcji.
+- Dopasowanie przelewu: na stronie faktury wybierz propozycję albo kliknij „Zapytaj Firmowida”.
 - Odpięcie jednego przelewu: przy karcie podpiętego przelewu kliknij „Cofnij dopasowanie”.
 - Odpięcie wszystkich przelewów: przy nagłówku panelu z więcej niż jednym przelewem kliknij „Cofnij dopasowanie”.
 - Pominięcie faktury: poproś asystenta albo na stronie faktury kliknij „Pomiń” jako rola „księgowość” albo „admin”. Cofnięcie jest tym samym przyciskiem przy panelu pominiętym.

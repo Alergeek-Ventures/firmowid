@@ -117,8 +117,7 @@ sources:
 - Nie zgaduj, gdzie znaleźć brakującą fakturę.
 - Prośba administratora albo księgowości o przejście przez dopasowania albo pytanie, które przelewy pasują do faktur: wywołaj `list_payment_proposals`. Zwraca naraz te same pary, które Skrzynka prosi potwierdzić. Zapytaj, które połączyć, i wypisz pary jako listę zadań do wyboru: `- [ ] data przelewu | kontrahent, numer faktury | tytuł przelewu | co się zgadza | kwota przelewu`. Datę bierz z `booked_on`, to, co się zgadza, z `agrees` (numer, nazwa, kwota), a gdy kwoty się różnią, dopisz tam kwotę faktury. Kwotę pary kosztowej (`side: cost`) poprzedź minusem. Kliknięcie wybiera jedną parę; kilka naraz użytkownik wymienia w wiadomości. Łącz przez `connect_sales_invoice_transactions` albo `connect_cost_invoice_transactions` tylko te pary, które użytkownik wskazał albo potwierdził, gdy już je zobaczył. Ogólna prośba sprzed pokazania listy, np. „połącz wszystko, co pasuje” albo „połącz od razu, nie pytaj”, to prośba o listę: pokaż ją i poczekaj na odpowiedź, także gdy któraś para wygląda na pewną. Para bez `number` w `agrees` jest słabsza, więc to powiedz, a gdy tytuł przelewu wskazuje na coś innego (wynagrodzenie, podatek, inną fakturę), napisz to i zapytaj o nią osobno.
 - Gdy `has_bank_account` jest fałszem, powiedz, że firma nie ma w Firmowidzie konta bankowego. Gdy nie ma par, powiedz, że żadna faktura nie czeka na potwierdzenie przelewu, a przy podanym `month`, że dotyczy to tylko tego miesiąca. Nie znaczy to, że wszystko jest opłacone, a Skrzynka może pytać jeszcze o oczekiwane płatności, np. podatki.
-- Transakcje dla faktury znajdziesz przez `suggest_sales_invoice_transactions` i `suggest_cost_invoice_transactions`.
-- Kandydat to tylko ranking, więc przed połączeniem potwierdzasz kontrahenta, kwotę i tytuł.
+- Szukanie przelewu do faktury albo faktur do przelewu i ich łączenie opisuje plik szukanie-platnosci.
 - Pytanie o połączenia faktur: sprawdź `cost_invoices_join_assoc` oraz `sales_invoices_join_assoc` w `list_transaction_records`, a połączenie z oczekiwaną płatnością sprawdź w `expected_transactions_join_assoc`.
 - Pytanie o pułapkę propozycji: okno propozycji faktury wybiera stronę po znaku `amount`, nie po `direction`, a przy kwocie zero propozycji nie ma.
 - Pytanie o daty: `booking_date` to „Zaksięgowano”, a `value_date` to „Wykonano”.
@@ -142,8 +141,7 @@ sources:
 - Pytanie o wynagrodzenie: użyj `suggest_transaction_salaries` w skrypcie albo jako narzędzia bezpośredniego.
 - Pusty wynik tej operacji ma pole `reason` z przyczyną.
 - `list_monthly_salaries` służy do znalezienia właściwej wypłaty i wymaga roli „admin”.
-- Pytanie o połączenie z fakturą sprzedażową: użyj narzędzia bezpośredniego `connect_sales_invoice_transactions`, a do odłączenia `disconnect_sales_invoice_transactions`.
-- Pytanie o połączenie z fakturą kosztową: użyj narzędzia bezpośredniego `connect_cost_invoice_transactions`, a do odłączenia `disconnect_cost_invoice_transactions`.
+- Pytanie o odłączenie od faktury: użyj narzędzia bezpośredniego `disconnect_sales_invoice_transactions` albo `disconnect_cost_invoice_transactions`.
 - Prośba o dodanie do przelewu faktury kosztowej z załączonego pliku: użyj narzędzia bezpośredniego `add_cost_invoice_from_attachment` z `attachment_id` i `transaction_id`.
 - Pytanie o spełnienie oczekiwanej płatności: użyj narzędzia bezpośredniego `connect_expected_transaction_transactions`, a do odłączenia `disconnect_expected_transaction_transactions`.
 - Pytanie o połączenie z wynagrodzeniem: użyj narzędzia bezpośredniego `connect_transaction_salary`, a do odłączenia `disconnect_transaction_salary`.
