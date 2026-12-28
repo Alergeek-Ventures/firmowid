@@ -114,19 +114,23 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
         <ul class="mbs-7 grid gap-3.5 text-sm text-grey-900">
           <.permission text={
             gettext(
-              "Reads the company's inbox, invoices, pro formas, clients, transfers, salaries, working time, leave and who works where"
+              "Reads the company's inbox, invoices, pro formas, clients, transfers, salaries, business trips, working time, leave and who works where"
             )
           }>
             <Lucideicons.eye class="size-4.5" />
           </.permission>
           <.permission text={
             gettext(
-              "Records working time, leave and where you work, adds notes and categories, corrects expected payments, and matches transfers with invoices and salaries"
+              "Records working time, leave and where you work, adds notes and categories, corrects expected payments, matches transfers with invoices, salaries and business trips, and remembers for the whole company that a transfer does not pay an invoice"
             )
           }>
             <Lucideicons.pencil_line class="size-4.5" />
           </.permission>
-          <.permission text={gettext("Skips costs paid outside the connected bank accounts")}>
+          <.permission text={
+            gettext(
+              "Skips transfers and invoices that need no matching, such as costs paid outside the connected bank accounts"
+            )
+          }>
             <Lucideicons.banknote class="size-4.5" />
           </.permission>
           <.permission text={gettext("Asks the connected banks for new transfers when you want them")}>

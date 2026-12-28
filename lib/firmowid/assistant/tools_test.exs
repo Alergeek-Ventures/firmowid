@@ -40,7 +40,9 @@ defmodule Firmowid.Assistant.ToolsTest do
              refuse_payment_match restore_payment_match)a
   # MCP has these too, beside the list that gives them their refs.
   @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs
-                 update_expected_transaction)a
+                 update_expected_transaction skip_transaction_for_matching skip_sales_invoice restore_sales_invoice
+                 connect_transaction_delegation disconnect_transaction_delegation refuse_payment_match
+                 restore_payment_match)a
   @admin_writes ~w(delete_cost_invoice connect_transaction_delegation disconnect_transaction_delegation)a
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
                     copy_sales_invoice_to_draft send_sales_invoice_email)a

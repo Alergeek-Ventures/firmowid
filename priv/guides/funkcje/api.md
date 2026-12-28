@@ -95,7 +95,7 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 ## Co zrobisz przez API
 
-API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, dodawaniem pliku z rozmowy i zgłaszaniem problemu, oraz wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
+API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, poza listą kosztów po terminie, pomijaniem faktur i przelewów, przywracaniem pominiętych faktur, zapamiętywaniem, że przelew nie dotyczy faktury, i cofaniem takiego odrzucenia, wskazywaniem delegacji, którą opłaca przelew, przypisywaniem go do niej i cofaniem przypisania, poprawianiem spodziewanych płatności i cofaniem poprawek, synchronizacją banków i sprawdzaniem jej stanu, dodawaniem pliku z rozmowy i zgłaszaniem problemu. Ma za to trzy własne: wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
 
 | Obszar                     | Przykładowe operacje                                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |

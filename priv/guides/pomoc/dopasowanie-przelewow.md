@@ -2,7 +2,7 @@
 title: "Jak działa dopasowanie przelewów do faktur w Firmowidzie"
 description: "Kiedy Firmowid sam łączy przelew z fakturą, co bierze pod uwagę, skąd biorą się propozycje i jak zatwierdzić, cofnąć albo pominąć dopasowanie."
 published: 2026-11-18
-updated: 2026-12-27
+updated: 2026-12-28
 category: bank-i-platnosci
 ---
 
@@ -71,7 +71,7 @@ W pierwszym przypadku wystarczy poczekać. W drugim kliknij „Zapytaj Firmowida
 
 ## Pomijanie i przywracanie
 
-„Pomiń” oznacza fakturę albo przelew jako rozliczone poza systemem. Tak zamykasz opłaty bankowe, przelewy między własnymi rachunkami, podatki i faktury zapłacone gotówką. Pominięty przelew przestaje pojawiać się w propozycjach. Decyzję cofasz przyciskiem „Przywróć”. Koszty zapłacone poza podłączonym kontem pominiesz i przywrócisz też w rozmowie z asystentem albo z Claude i ChatGPT.
+„Pomiń” oznacza fakturę albo przelew jako rozliczone poza systemem. Tak zamykasz opłaty bankowe, przelewy między własnymi rachunkami, podatki i faktury zapłacone gotówką. Pominięty przelew przestaje pojawiać się w propozycjach. Decyzję cofasz przyciskiem „Przywróć”. Przelewy, koszty i faktury sprzedażowe pominiesz i przywrócisz też w rozmowie z asystentem albo z Claude i ChatGPT.
 
 ## Cofanie dopasowania
 
