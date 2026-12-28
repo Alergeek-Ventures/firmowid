@@ -224,6 +224,31 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
       assert linked(collective, context) == Enum.sort([first.id, second.id])
     end
 
+    test "does not stop the matching of other transfers when it fails", context do
+      named = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
+      other = invoice!("1234563218-20270106-62EAFD400000-B4", "300.00", context)
+
+      list_in_ksef!([
+        %{
+          "ksefNumber" => named.ksef_number,
+          "payment" => %{"amount" => "unreadable", "currency" => "PLN"}
+        }
+      ])
+
+      collective = transfer!(@identifier, "123.00", context)
+
+      single =
+        other.ksef_number
+        |> transfer!("369.00", context)
+        |> Ash.Seed.update!(%{debtor_name: "Acme Sp. z o.o."})
+
+      assert {:error, %InvoiceMatching.PassError{count: 1}} =
+               context |> matcher() |> InvoiceMatching.match_sales_invoices()
+
+      assert linked(collective, context) == []
+      assert linked(single, context) == [other.id]
+    end
+
     test "leaves the invoices it names to matching when the imported history is reconciled",
          context do
       first = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
