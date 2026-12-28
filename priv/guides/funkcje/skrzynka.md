@@ -2,7 +2,7 @@
 title: "Skrzynka: wszystko, co czeka na Ciebie, na jednej liście"
 description: "Skrzynka to pierwszy ekran Firmowida: faktury po terminie, przelewy do potwierdzenia, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku na jednej liście. Jest w każdym planie."
 published: 2026-11-18
-updated: 2026-12-11
+updated: 2026-12-28
 landing:
   kicker: "Funkcje · Skrzynka"
   note: "wszystko na jednej liście"
@@ -70,16 +70,18 @@ Pod listą jest rząd „Na skróty” z akcjami, których firma używa najczę�
 
 Spraw nie oznacza się jako załatwione. Sprawa znika automatycznie, gdy przestaje być aktualna.
 
-| Sprawa                               | Znika, gdy                                                          |
-| ------------------------------------ | ------------------------------------------------------------------- |
-| Faktura po terminie                  | przelew zostanie dopasowany do faktury                              |
-| Faktura z pasującym przelewem        | zatwierdzisz przelew albo któreś z nich zostanie rozliczone inaczej |
-| Bank                                 | odnowisz zgodę i przelewy znów się pobierają                        |
-| KSeF                                 | połączysz KSeF                                                      |
-| Wniosek, ewidencja, delegacja, umowa | zapadnie decyzja albo dokument zostanie podpisany lub rozliczony    |
-| Limit planu                          | firma mieści się w planie albo wybierzesz wyższy                    |
+| Sprawa                               | Znika, gdy                                                                                          |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Faktura po terminie                  | przelew zostanie dopasowany do faktury                                                              |
+| Faktura z pasującym przelewem        | zatwierdzisz przelew, wybierzesz „To nie ta faktura” albo któreś z nich zostanie rozliczone inaczej |
+| Bank                                 | odnowisz zgodę i przelewy znów się pobierają                                                        |
+| KSeF                                 | połączysz KSeF                                                                                      |
+| Wniosek, ewidencja, delegacja, umowa | zapadnie decyzja albo dokument zostanie podpisany lub rozliczony                                    |
+| Limit planu                          | firma mieści się w planie albo wybierzesz wyższy                                                    |
 
 Lista odświeża się automatycznie, gdy ktoś z zespołu coś zmieni. Odłożona sprawa trafia do grupy „Odłożone” i jest ukryta dla całej firmy, a przycisk „Przywróć” zwraca ją na listę. Przelewy do faktur dopasowuje [integracja z bankiem](/funkcje/bank).
+
+„To nie ta faktura” działa na stałe i dla całej firmy: Skrzynka nie zaproponuje już tej pary, a Firmowid nie połączy jej automatycznie. Faktura i przelew nadal czekają na rozliczenie. Po pomyłce połączysz je ręcznie na stronie faktury albo przelewu.
 
 ## Ile to kosztuje
 
