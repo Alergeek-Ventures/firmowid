@@ -23628,16 +23628,6 @@ msgstr ""
 msgid "There are no costs with the category %{filter} in this period."
 msgstr ""
 
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgid "There are no invoices to transfer yet. Fill in the missing details and you will be able to add them to the batch."
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgid "There are no payouts to transfer yet. Fill in the missing details and you will be able to add them to the batch."
-msgstr ""
-
 #: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
 msgid "There is no counterparty to merge this one with. Two counterparties can be merged when they are of the same type and at most one of them has a number (NIP, EU VAT or PESEL)."
@@ -23696,6 +23686,11 @@ msgstr ""
 msgid "These features send data to OpenAI or Anthropic, directly or through OpenRouter. OpenAI Ireland Ltd and Anthropic Ireland, Limited process the data under data processing agreements with standard contractual clauses; OpenRouter, Inc. passes it on without storing its content. The data is not used to train models. OpenAI and Anthropic keep the data we send and the responses in their abuse logs for up to 30 days. When the model searches the web, the query goes to the services the model's provider uses, on their terms."
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "These invoices cannot be added to the transfer batch yet. Fill in the missing details first."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "These payments may be the rest. Choose the right one and Firmowid will add it."
@@ -23704,6 +23699,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "These payments may settle this invoice. Choose the right one and Firmowid will mark it as paid."
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "These payouts cannot be added to the transfer batch yet. Fill in the missing details first."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
