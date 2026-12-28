@@ -506,10 +506,17 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         is_cost_invoice
         bank_connected?={@bank_connected?}
         assistant?={@assistant? and not overpaid?(@invoice)}
+        question={payment_question(@invoice)}
         can_write={@can_write}
       />
     </InvoicePage.panel>
     """
+  end
+
+  defp payment_question(invoice) do
+    if refund?(invoice),
+      do: gettext("Find the incoming transfer that refunds this invoice."),
+      else: gettext("Find the transfer that paid this invoice, also among transactions the proposals do not show.")
   end
 
   defp open_panel_title(invoice, bank_connected?) do

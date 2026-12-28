@@ -1120,6 +1120,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         is_cost_invoice={false}
         bank_connected?={@bank_connected?}
         assistant?={@assistant?}
+        question={
+          gettext(
+            "Find the payment for this invoice, also among transactions the proposals do not show."
+          )
+        }
         can_write={@can_write}
       />
     </InvoicePage.panel>
