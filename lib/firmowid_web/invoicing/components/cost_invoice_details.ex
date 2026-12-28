@@ -333,7 +333,13 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
                   :if={item_names(@invoice) != []}
                   label={gettext("Items")}
                   value={hd(item_names(@invoice))}
-                  note={ngettext("%{count} item", "%{count} items", length(item_names(@invoice)))}
+                  note={
+                    ngettext(
+                      "%{count} line item",
+                      "%{count} line items",
+                      length(item_names(@invoice))
+                    )
+                  }
                   piece_id="items"
                 />
               </div>
