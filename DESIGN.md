@@ -264,11 +264,11 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 600–950 for text and hover/active states.
 
 ### Primary
-- **Burnt Rust** (`rust-700`): the colour of costs and purchases. Cost-invoice headers and accents, cost amounts in entry tables, cost-side primary buttons, and cost search results. Darker steps (`rust-800`, `rust-900`) serve hover, active and the text on rust tints.
+- **Burnt Rust** (`rust-700`): the colour of costs and purchases. Cost-invoice headers and accents, cost amounts in entry tables, the `primary` buttons that keep this side (see Buttons, Rank on a screen), and cost search results. Darker steps (`rust-800`, `rust-900`) serve hover, active and the text on rust tints.
 - **Rust Tint / Rust Wash** (`rust-200`, `rust-100`): pastel backgrounds for cost-side tertiary buttons, cost invoice source badges, cost amount cells and cost invoice detail headers.
 
 ### Secondary
-- **Deep Sea Teal** (`teal-700`): the colour of sales and revenue. Sales-invoice accents, income rows, sales-side primary buttons, and date-picker selection. Deeper steps handle hover, active and text on teal tints.
+- **Deep Sea Teal** (`teal-700`): the colour of sales and revenue. Sales-invoice accents, income rows, the `primary` buttons that keep this side (see Buttons, Rank on a screen), and date-picker selection. Deeper steps handle hover, active and text on teal tints.
 - **Sea Teal Tint / Wash** (`teal-200`, `teal-100`): pastel backgrounds for sales-side tertiary buttons, sales and KSeF source badges, and income cells. `teal-100` is also the band of a pro forma's page: it announces income but is no sale, so it stays lighter than an invoice's `teal-200` band (`InvoicePage.band` with `pale`).
 
 ### Tertiary
@@ -299,7 +299,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 **The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which one an action takes follows its rank (see Buttons, Rank on a screen). Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
-**The Pastel Before Solid Rule.** Status and secondary emphasis use the tint plus deep-text pair (for example, `moss-200` with `moss-900`, the `success` badge). Solid accent fills are reserved for the one primary action in a view.
+**The Pastel Before Solid Rule.** Status and secondary emphasis use the tint plus deep-text pair (for example, `moss-200` with `moss-900`, the `success` badge). Solid rust and teal button fills are only for the cases in Buttons, Rank on a screen.
 
 **Status colours.** A default for every status, by `badge` tone:
 
@@ -789,9 +789,9 @@ stay as they are. Project tags, the category selector's own chips, look like a b
 ### Buttons
 Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and a press that shrinks the button to 97%.
 - **Shape:** 4px corners and fixed heights (see Control Sizes).
-- **Primary (directional):** a solid rust fill for cost-side actions and a solid teal fill for sales-side actions, with white text. Hover and active step to the deeper shades.
+- **Primary (directional):** a solid rust or teal fill with white text; hover and active step to the deeper shades. It is not the main button of a screen: see Rank on a screen for the only place a new screen takes it.
 - **Tertiary:** a pastel tint with deepest-shade text (rust or teal), or a grey (`grey-200`) fill for neutral.
-- **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover `grey-800`), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side.
+- **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover `grey-800`), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side; `special` is also the main button where the subject is a cost or a sale (see Rank on a screen).
 - **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens: there a `grey-100` fill means a disabled button. On phones the buttons of these rows are 48px tall with 16px text.
 - **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: today `rust-700` on every screen for a link with no accent, also where nothing is a cost, and `teal-600` with the teal accent on sales (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
@@ -800,11 +800,15 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Loading:** buttons dim to 75% opacity during LiveView click and submit loading.
 
 **Rank on a screen.** A default, not a hard rule: a screen normally has one black button (`special`),
-for its main action. Other actions are grey (`tertiary` grey); "Anuluj" (in a modal also "Wróć" or
-"Zamknij") and what can wait take `outline`. Two exceptions: in a list of matters, such as Skrzynka,
-several rows may each have a black button; and the main button of a destructive action is
-`destructive`, not black. Any other departure needs the designer's consent and is then added here.
-Invoice screens are not covered (see Scope). Other screens take this rank when they are redesigned.
+for its main action, on every screen: settings, delegations, leave, forms and plan limits included,
+also where the subject is a cost or a sale. Other actions are grey (`tertiary` grey); "Anuluj" (in a modal also "Wróć" or
+"Zamknij") and what can wait take `outline`. Three exceptions: in a list of matters, such as
+Skrzynka, several rows may each have a black button; the main button of a destructive action is
+`destructive`, not black; and on a transaction's page the actions that match or settle it ("Dopasuj",
+"Rozlicz", "Potwierdź") keep the colour of its side (`primary`, rust for money out, teal for money
+in). Any other departure needs the designer's consent and is then added here. Invoice screens are not
+covered (see Scope), and the invoice and pro forma cards in the Assistant's chat, which concern
+invoices, stay as they are today. Other screens take this rank when they are redesigned.
 
 ### Control states
 What the button primitives do today (rest is described above):
