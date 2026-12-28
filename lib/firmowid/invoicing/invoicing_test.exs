@@ -190,6 +190,55 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert InvoiceMatching.recommendations(pending, scope, 0.0) == []
   end
 
+  test "an incoming transfer is never the payment of a sales invoice that owes the buyer money" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    organization_id = admin.member.organization_id
+    item = %{index: 0, name: "Usługa", quantity: Decimal.new(1), unit: "szt."}
+    price = %{unit_price: Decimal.new("100.00"), vat_rate: "23", organization_id: organization_id}
+
+    # 123.00 less the 223.00 deducted: 100.00 to give back.
+    invoice =
+      seed_sales_disconnect_invoice!(organization_id, %{
+        issue_date: ~D[2026-01-10],
+        due_date: ~D[2026-01-24],
+        sales_invoice_items: [Map.merge(item, price)],
+        settlement_entries: [
+          %{
+            index: 0,
+            kind: :deduction,
+            amount: Decimal.new("223.00"),
+            reason: "Zwrot",
+            organization_id: organization_id
+          }
+        ]
+      })
+
+    transfer =
+      uploaded_invoice_payment!(admin, bank_account_fixture!(admin), %{
+        debtor_name: invoice.buyer_full_name,
+        amount: Money.new!("PLN", "100.00"),
+        remittance_information_unstructured: invoice.invoice_number
+      })
+
+    assert InvoiceMatching.match_sales_invoices(InvoiceMatching.matcher_scope(organization_id)) ==
+             :ok
+
+    invoice =
+      Invoicing.get_sales_invoice!(invoice.id,
+        load: [:transactions, :effective_amount_due, :effective_buyer_display_name_label],
+        scope: scope
+      )
+
+    assert Money.equal?(invoice.effective_amount_due, Money.new!("PLN", "-100.00"))
+    assert invoice.transactions == []
+    assert InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope) == []
+    assert InvoiceMatching.get_potential_invoices_for_transaction(transfer, scope) == []
+
+    pending = InvoiceMatching.list_pending_transactions(scope)
+    assert InvoiceMatching.recommendations(pending, scope, 0.0) == []
+  end
+
   test "automatic matching leaves a transfer to another supplier's account for a person" do
     admin = admin_fixture()
     scope = scope_for(admin)

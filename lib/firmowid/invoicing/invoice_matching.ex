@@ -40,11 +40,16 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   Combines unmatched transactions with already-attached ones and scores them
   using the ML regression predictor. A cost invoice the seller refunds has none, as
-  in `payable_cost_invoices/0`.
+  in `payable_cost_invoices/0`, and neither has a sales invoice with nothing left to receive,
+  as in `payable_sales_invoices/0`.
   """
   @spec get_potential_transactions_for_invoice(struct(), Scope.t()) :: [{struct(), float()}]
   def get_potential_transactions_for_invoice(%CostInvoice{effective_amount: %Money{} = amount} = invoice, scope) do
     if Money.positive?(amount), do: [], else: potential_transactions(invoice, scope)
+  end
+
+  def get_potential_transactions_for_invoice(%SalesInvoice{effective_amount_due: %Money{} = amount} = invoice, scope) do
+    if Money.positive?(amount), do: potential_transactions(invoice, scope), else: []
   end
 
   def get_potential_transactions_for_invoice(invoice, scope), do: potential_transactions(invoice, scope)
@@ -103,6 +108,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   # outgoing transfer of the same size for its payment.
   defp payable_cost_invoices, do: Ash.Query.filter(CostInvoice, effective_amount[:amount] <= 0)
 
+  # For the same reason an incoming transfer must not pay a sales invoice whose deductions exceed
+  # its total, so that we owe the buyer.
+  defp payable_sales_invoices do
+    SalesInvoice
+    |> Ash.Query.filter(do: SalesInvoice.payable_filter())
+    |> Ash.Query.filter(effective_amount_due[:amount] > 0)
+  end
+
   defp pending_invoices_for_transaction(transaction, scope) do
     case Decimal.compare(Money.to_decimal(transaction.amount), Decimal.new(0)) do
       :lt ->
@@ -115,7 +128,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       :gt ->
         Invoicing.list_sales_invoices!(
           %{reconciliation: :pending, submission: :confirmed},
-          query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
+          query: payable_sales_invoices(),
           load: [
             :effective_amount_due,
             :effective_buyer_display_name_label,
@@ -152,7 +165,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     sales_invoices =
       Invoicing.list_sales_invoices!(
         %{reconciliation: :pending, submission: :confirmed},
-        query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
+        query: payable_sales_invoices(),
         load: [:effective_buyer_display_name_label, :effective_amount_due, :effective_due_date],
         scope: scope
       )
@@ -304,7 +317,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     %{reconciliation: :pending, submission: :confirmed, date_field: :due_date}
     |> Invoicing.list_sales_invoices!(
-      query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
+      query: payable_sales_invoices(),
       load: [:effective_buyer_display_name_label, :effective_amount_due],
       scope: scope
     )
