@@ -34,4 +34,23 @@ defmodule Firmowid.Invoicing.Matching.CertaintyTest do
              1.0
            )
   end
+
+  test "a title naming another invoice makes a payment that agrees in everything else uncertain" do
+    invoice = %CostInvoice{
+      seller: "Acme Sp. z o.o.",
+      seller_display_name: "Acme",
+      due_date: ~D[2026-12-15],
+      effective_amount: Money.new!("PLN", "-1230.00"),
+      invoice_identifier: "FV 12/12/2026"
+    }
+
+    payment = %Transaction{
+      creditor_name: "Acme Sp. z o.o.",
+      booking_date: ~D[2026-12-15],
+      amount: Money.new!("PLN", "-1230.00"),
+      remittance_information_unstructured: "FV 13/12/2026"
+    }
+
+    refute Certainty.certain?(invoice, payment, 1.0)
+  end
 end

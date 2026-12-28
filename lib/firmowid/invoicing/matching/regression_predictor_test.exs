@@ -15,4 +15,9 @@ defmodule Firmowid.Invoicing.Matching.RegressionPredictorTest do
       assert RegressionPredictor.confident_match?(score)
     end
   end
+
+  test "confident_match?/1 starts at 0.9989" do
+    assert RegressionPredictor.confident_match?(0.9989)
+    refute RegressionPredictor.confident_match?(0.9988)
+  end
 end

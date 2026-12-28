@@ -151,5 +151,49 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
                &(&1.amount |> Money.to_currency_code() |> Atom.to_string() == "PLN")
              )
     end
+
+    test "keeps the same days of a list and of an index: 30 before the issue date to 60 after the due date",
+         %{
+           cost_invoice: cost_invoice
+         } do
+      transactions =
+        for date <- [~D[2024-12-15], ~D[2024-12-16], ~D[2025-04-16], ~D[2025-04-17]],
+            do: %Transaction{amount: Money.new!("PLN", "-100.00"), booking_date: date}
+
+      for source <- [transactions, Windowing.index(transactions)] do
+        assert [%{booking_date: ~D[2024-12-16]}, %{booking_date: ~D[2025-04-16]}] =
+                 Windowing.pre_filter_invoice_transactions(cost_invoice, source)
+      end
+    end
+
+    test "keeps amounts up to 10% away from the invoice's", %{cost_invoice: cost_invoice} do
+      [_too_low, lowest, highest, _too_high] =
+        transactions =
+        for amount <- ["-89.99", "-90.00", "-110.00", "-110.01"],
+            do: %Transaction{amount: Money.new!("PLN", amount), booking_date: ~D[2025-02-10]}
+
+      assert Windowing.pre_filter_invoice_transactions(cost_invoice, transactions) == [
+               lowest,
+               highest
+             ]
+    end
+
+    test "keeps outgoing transfers for a cost and incoming ones for a sale", %{
+      cost_invoice: cost_invoice
+    } do
+      [outgoing, incoming] =
+        transactions =
+        for amount <- ["-100.00", "100.00"],
+            do: %Transaction{amount: Money.new!("PLN", amount), booking_date: ~D[2025-02-10]}
+
+      sales_invoice = %SalesInvoice{
+        issue_date: ~D[2025-01-15],
+        due_date: ~D[2025-02-15],
+        effective_amount_due: Money.new!("PLN", "100.00")
+      }
+
+      assert Windowing.pre_filter_invoice_transactions(cost_invoice, transactions) == [outgoing]
+      assert Windowing.pre_filter_invoice_transactions(sales_invoice, transactions) == [incoming]
+    end
   end
 end
