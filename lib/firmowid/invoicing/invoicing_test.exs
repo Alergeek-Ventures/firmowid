@@ -475,7 +475,12 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
     invoice =
       Invoicing.get_sales_invoice!(invoice.id,
-        load: [:transactions, :effective_amount_due, :effective_buyer_display_name_label],
+        load: [
+          :transactions,
+          :effective_amount_due,
+          :outstanding_amount,
+          :effective_buyer_display_name_label
+        ],
         scope: scope
       )
 
