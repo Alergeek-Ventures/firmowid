@@ -216,6 +216,8 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
            )
 
     assert has_element?(view, "[role=status] #transfers-too-large")
+    # Only the number is over, so the size is not the reason given.
+    refute view |> element("#transfers-too-large") |> render() =~ "kB"
     view |> form("#transfers-form") |> render_submit()
     refute_push_event(view, "download-transfers", %{}, 0)
 
@@ -227,7 +229,7 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert length(String.split(file, "\r\n", trim: true)) == 50
   end
 
-  test "asks to clear enough for both limits, when the size leaves out more than the number", %{
+  test "blocks a file larger than the bank takes, also with fewer transfers", %{
     conn: conn,
     scope: scope
   } do
@@ -236,22 +238,16 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     |> Firmowid.Core.get_organization!(authorize?: false)
     |> Ash.Seed.update!(%{name: String.duplicate("Przedsiębiorstwo ", 4)})
 
-    invoices = for number <- 101..160, do: invoice!(scope, invoice_identifier: "FV/#{number}")
+    invoices = for _ <- 1..50, do: invoice!(scope, [])
     {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
 
     choose(view, invoices)
-    message = view |> element("#transfers-too-large") |> render()
-
-    [excess] =
-      Regex.run(~r/(\d+)\D*\z/, String.replace(message, ~r/<[^>]*>/, ""), capture: :all_but_first)
-
-    excess = String.to_integer(excess)
-    assert excess > 10
-
-    choose(view, Enum.drop(invoices, excess - 1))
     assert has_element?(view, "#transfers-download[disabled]")
+    assert has_element?(view, "#transfers-too-large", "kB")
+    view |> form("#transfers-form") |> render_submit()
+    refute_push_event(view, "download-transfers", %{}, 0)
 
-    choose(view, Enum.drop(invoices, excess))
+    choose(view, Enum.take(invoices, 40))
     refute has_element?(view, "#transfers-too-large")
     refute has_element?(view, "#transfers-download[disabled]")
   end

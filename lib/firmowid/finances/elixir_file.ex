@@ -54,38 +54,24 @@ defmodule Firmowid.Finances.ElixirFile do
   def documented_system(account), do: @documented_systems[bank_code(account)]
 
   @doc """
-  The limit of the paying account's bank that the file exceeds, or `nil`, with the fewest transfers
-  to leave out so that it meets both: mBank takes up to 50 transfers and 10,240 bytes. The number
-  is what counts (`:transfers`) unless the size asks to leave out more (`:size`).
+  The limit of the paying account's bank that the file exceeds, or `nil`: mBank takes up to 50
+  transfers and 10,240 bytes. The size is reported when both are exceeded.
   """
-  @spec exceeded_limit(binary(), String.t()) :: {:transfers | :size, pos_integer()} | nil
+  @spec exceeded_limit(binary(), String.t()) :: :size | {:transfers, pos_integer()} | nil
   def exceeded_limit(file, account) do
-    if bank_code(account) == @mbank do
-      lines = String.split(file, "\r\n", trim: true)
-      count = length(lines)
+    cond do
+      bank_code(account) != @mbank ->
+        nil
 
-      case count - fitting(lines) do
-        0 ->
-          nil
+      byte_size(file) > @mbank_bytes ->
+        :size
 
-        excess when count > @mbank_transfers and excess == count - @mbank_transfers ->
-          {:transfers, excess}
+      length(String.split(file, "\r\n", trim: true)) > @mbank_transfers ->
+        {:transfers, @mbank_transfers}
 
-        excess ->
-          {:size, excess}
-      end
+      true ->
+        nil
     end
-  end
-
-  # How many of the file's lines fit in one, the shortest first, as that leaves out the fewest.
-  defp fitting(lines) do
-    lines
-    # With its CRLF.
-    |> Enum.map(&(byte_size(&1) + 2))
-    |> Enum.sort()
-    |> Enum.take(@mbank_transfers)
-    |> Enum.scan(&+/2)
-    |> Enum.count(&(&1 <= @mbank_bytes))
   end
 
   defp line(%BatchTransfer{skip_reason: nil} = transfer, payer, date) do
