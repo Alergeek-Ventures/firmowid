@@ -482,7 +482,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               <p
                 :if={section == :to_complete and @explain_completion?}
                 id="transfers-to-complete-explanation"
-                class="max-w-160 text-sm text-grey-700"
+                class="text-sm text-grey-700"
               >
                 {completion_explanation(@live_action)}
               </p>
