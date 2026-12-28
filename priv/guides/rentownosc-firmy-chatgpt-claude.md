@@ -2,7 +2,7 @@
 title: "Rentowność firmy w ChatGPT i Claude: jak zapytać AI o wynik"
 description: "Jak Firmowid przekazuje ChatGPT i Claude przychody, koszty, kategorie i projekty firmy przez MCP: jak to działa, co asystent AI policzy i czego nie zrobi."
 published: 2026-12-15
-updated: 2026-12-23
+updated: 2026-12-28
 category: ai-api-i-open-source
 ---
 
@@ -21,7 +21,7 @@ MCP, czyli Model Context Protocol, to otwarty standard łączenia asystentów AI
 
 | Pole wpisu       | Co zawiera                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| kwota            | kwota dokumentu i waluta oraz kwota w złotych, ujemna dla wydatków                                            |
+| kwota            | kwota dokumentu, a przy sprzedaży opłaconej częściowo to, co wpłynęło; w walucie i w zł, ujemna dla wydatków  |
 | miesiąc          | miesiąc, do którego wpis jest liczony                                                                         |
 | kontrahent       | nazwa, NIP i działalność z rejestrów publicznych (PKD)                                                        |
 | kategoria        | na przykład wynagrodzenia, oprogramowanie, lokal, sprzedaż                                                    |

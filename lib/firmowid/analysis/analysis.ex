@@ -56,8 +56,11 @@ defmodule Firmowid.Analysis do
 
       description "List the entries behind the income and expense analysis for whole months, at most 12: " <>
                     "sales invoices, cost invoices, standalone bank transactions, salary and business trip transfers. " <>
-                    "Each entry has its document amount and currency, the month it is counted in, and amount_pln " <>
+                    "Each entry has its amount and currency, the month it is counted in, and amount_pln " <>
                     "as counted in the totals (negative for expenses; nil when internal or zero, i.e. not counted). " <>
+                    "Both amounts are the document's, but for an issued sales invoice still waiting for part of its payment " <>
+                    "they are only the part received; the rest is in the unpaid figure of the analysis screen, which " <>
+                    "this tool does not return. " <>
                     "category is the industry template category (e.g. payroll, software, premises, sales), nil while " <>
                     "unclassified; category_source says who chose it: owner (confirmed), rule (salary, business trip, ZUS or tax " <>
                     "payment) or classifier, with category_probability for the classifier's choice. " <>
