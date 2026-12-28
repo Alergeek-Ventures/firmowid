@@ -42,7 +42,6 @@ sources:
 ## Statusy i co znaczą
 
 - **Dopasowana** oznacza transakcję połączoną z fakturą kosztową, fakturą sprzedażową, wynagrodzeniem, delegacją albo transakcją oczekiwaną, a sama flaga pominięcia bez połączenia oznacza **Pominięta**.
-- Połączenie z dowolnym ze wskazanych rekordów wygrywa ze flagą pominięcia.
 - Brak połączenia i brak flagi pominięcia oznaczają transakcję **Nierozliczona**, którą pokazuje filtr „Niedopasowane”.
 - Transakcja nie ma statusu częściowego. Strona wpłaty pokazuje przy każdej fakturze sprzedażowej, czy jest zapłacona, czy ile zostało, a na dole „Nadpłatę”, gdy z wpłaty coś zostało. Nadpłatę zalicza się przyciskiem „Zalicz” na następną fakturę klienta albo oddaje przelewem, a na stronie tego przelewu Firmowid proponuje połączenie „Zwrot nadpłaty”.
 - **Dopasowana faktura** albo **Dopasowane faktury** oznacza stronę transakcji z połączonymi fakturami.
@@ -85,7 +84,6 @@ sources:
 - Aplikacja nie pokazuje salda konta ani na karcie konta, ani na stronie transakcji, więc asystent salda z tych danych nie poda.
 - Asystent nie podłącza ani nie ponawia połączenia z bankiem i nie zarządza kontami bankowymi. Może tylko uruchomić synchronizację konta.
 - Wgranie faktury kosztowej do transakcji jest możliwe tylko na jej stronie albo w rozmowie z asystentem i tylko przy wydatku.
-- Przy transakcji połączonej z wynagrodzeniem, delegacją albo pominiętej wgrania faktury nie ma.
 - W aplikacji nie ma formularza oczekiwanej płatności. Ręczną dodaje, zmienia i usuwa asystent, a pozostałe powstają z prognozy podatków albo przy fakturze zapłaconej przy wystawieniu.
 - W płatności z prognozy podatków albo z faktury zapłaconej przy wystawieniu asystent zmienia tylko kwotę i datę. Nie usuwa jej.
 - Transakcja wynagrodzenia nie płaci faktury, a transakcja faktury albo wynagrodzenia nie spełnia oczekiwanej płatności.
@@ -118,13 +116,13 @@ sources:
 - Czy przelew powinien już występować: porównaj jego datę z `latest_successful_sync_at` konta. Przelew po tej dacie nie został jeszcze pobrany.
 - Pytanie o oczekiwane płatności: w skrypcie użyj `list_expected_transaction_records`, bo `list_expected_transactions` jest pomijane w skryptach.
 - Pytanie o spełnienie oczekiwanej płatności: `is_fulfilled` jest prawdą przy co najmniej jednej połączonej transakcji, `transactions_join_assoc` zawiera ich `id`, a `sales_invoices_join_assoc` zawiera faktury zapłacone przy wystawieniu, natomiast niepuste `forecast_key` oznacza wyłącznie prognozę podatków.
-- Pytanie o wynagrodzenie: użyj `suggest_transaction_salaries` w skrypcie albo jako narzędzia bezpośredniego.
-- Pusty wynik tej operacji ma pole `reason` z przyczyną.
+- Pytanie o wynagrodzenie: użyj `suggest_transaction_salaries` w skrypcie albo jako narzędzia bezpośredniego. Pusty wynik ma pole `reason` z przyczyną.
 - `list_monthly_salaries` służy do znalezienia właściwej wypłaty i wymaga roli „admin”.
 - Pytanie o odłączenie od faktury: użyj narzędzia bezpośredniego `disconnect_sales_invoice_transactions` albo `disconnect_cost_invoice_transactions`.
 - Prośba o dodanie do przelewu faktury kosztowej z załączonego pliku: użyj narzędzia bezpośredniego `add_cost_invoice_from_attachment` z `attachment_id` i `transaction_id`.
 - Pytanie o spełnienie oczekiwanej płatności: użyj narzędzia bezpośredniego `connect_expected_transaction_transactions`, a do odłączenia `disconnect_expected_transaction_transactions`.
 - Pytanie o połączenie z wynagrodzeniem: użyj narzędzia bezpośredniego `connect_transaction_salary`, a do odłączenia `disconnect_transaction_salary`.
+- Pytanie administratora o delegację przelewu: użyj narzędzia bezpośredniego `suggest_transaction_delegations`. Gdy część delegacji opłaca już inny przelew, narzędzie podaje ją w `already_paid`: powiedz to, zamiast pisać, że delegacji nie ma. Wskazaną zaliczkę albo rozliczenie łączy `connect_transaction_delegation`, a odłącza `disconnect_transaction_delegation`.
 - Pytanie o przywrócenie transakcji: użyj narzędzia bezpośredniego `restore_transaction_for_matching`.
 - Pytanie o notatkę wewnętrzną: użyj narzędzia bezpośredniego `update_transaction_internal_note`, które przyjmuje co najwyżej 10000 znaków.
 - Prośba o pominięcie transakcji: użyj narzędzia bezpośredniego `skip_transaction_for_matching`, osobno dla każdej transakcji. Kilka wywołań w jednej turze trafia na jedną kartę. Dopasowaną transakcję trzeba najpierw odłączyć.

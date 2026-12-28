@@ -665,6 +665,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     if Changes.covers?(call.name) do
       case Changes.preview(call, scope) do
         {:ok, references, changes} -> {call, {:ok, references}, changes}
+        {:refused, references, reason, changes} -> {call, {:refused, references, reason}, changes}
         failure -> {call, failure, []}
       end
     else
@@ -1086,6 +1087,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("read_cost_invoice_file_again"), do: gettext("Read the invoice file again")
   defp tool_label("list_monthly_salaries"), do: gettext("Search monthly salaries")
   defp tool_label("suggest_transaction_salaries"), do: gettext("Find a matching salary")
+  defp tool_label("suggest_transaction_delegations"), do: gettext("Find a matching business trip")
   defp tool_label("list_counterparties"), do: gettext("Search counterparties")
 
   defp tool_label("link_sales_invoice_counterparty"), do: gettext("Link the invoice to a counterparty")
@@ -1127,6 +1129,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp tool_label("connect_transaction_salary"), do: gettext("Assign the transfer to a salary")
 
   defp tool_label("disconnect_transaction_salary"), do: gettext("Unassign the transfer from a salary")
+
+  defp tool_label("connect_transaction_delegation"), do: gettext("Assign the transfer to a business trip")
+
+  defp tool_label("disconnect_transaction_delegation"), do: gettext("Unassign the transfer from a business trip")
 
   defp tool_label("set_analysis_entry_category"), do: gettext("Set the analysis category")
 

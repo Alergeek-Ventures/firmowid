@@ -1,6 +1,7 @@
 defmodule Firmowid.Finances.Transaction.Actions.DelegationSuggestions do
   @moduledoc """
-  Finds the unpaid advances and settlements of business trips that a transfer may pay.
+  Finds the unpaid advances and settlements of business trips that a transfer may pay, and names
+  apart those that fit as well but another transfer already pays.
 
   A part of a trip is proposed when its amount equals the transfer, or when the other side of the
   transfer is the travelling employee, by account or by two words of the name: a shared first
@@ -34,7 +35,7 @@ defmodule Firmowid.Finances.Transaction.Actions.DelegationSuggestions do
            ) do
       if transaction.reconciliation_status == :matched or
            Money.to_currency_code(transaction.amount) != :PLN,
-         do: {:ok, []},
+         do: {:ok, %{suggestions: [], already_paid: []}},
          else: {:ok, suggestions(transaction, scope)}
     end
   end
@@ -47,10 +48,18 @@ defmodule Firmowid.Finances.Transaction.Actions.DelegationSuggestions do
           in_window?(delegation, transaction.booking_date),
           payment <- Settlement.payments(delegation),
           payment.direction == transaction.direction,
-          not MapSet.member?(paid, {delegation.id, payment.kind}),
           candidate <- candidate(delegation, payment, transaction),
           do: candidate
 
+    {already_paid, unpaid} =
+      candidates
+      |> best_first()
+      |> Enum.split_with(&MapSet.member?(paid, {&1.delegation_id, &1.payment}))
+
+    %{suggestions: unpaid, already_paid: already_paid}
+  end
+
+  defp best_first(candidates) do
     candidates
     |> Enum.sort_by(
       fn {_rank, suggestion} -> Money.to_decimal(suggestion.difference) end,

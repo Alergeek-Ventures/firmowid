@@ -366,13 +366,16 @@ defmodule FirmowidWeb.Assistant.Components.Records do
   # invoice line, with the word for screen readers, which may not announce the strike.
   defp values(assigns) do
     ~H"""
-    <del :if={@change.from} class="text-grey-600">{@change.from}</del>
+    <del :if={@change.from} class={["text-grey-600", @change[:nowrap?] && "text-nowrap"]}>{@change.from}</del>
     <Lucideicons.arrow_right
       :if={@change.from && @change.to}
       class="mx-1.5 inline-block size-3.5 -translate-y-px text-grey-400"
       aria-hidden="true"
     />
-    <ins :if={@change.to} class="font-medium text-grey-900 no-underline">{@change.to}</ins>
+    <ins
+      :if={@change.to}
+      class={["font-medium text-grey-900 no-underline", @change[:nowrap?] && "text-nowrap"]}
+    >{@change.to}</ins>
     <span
       :if={!@change.to}
       class={[if(@change.from, do: "sr-only", else: "text-grey-400")]}

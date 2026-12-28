@@ -113,6 +113,10 @@ defmodule Firmowid.AiTools do
     :wait_for_ksef_submissions,
     :wait_for_cost_invoice_files,
     :skip_transaction_for_matching,
+    # They show who travelled where and what the company paid for it.
+    :suggest_transaction_delegations,
+    :connect_transaction_delegation,
+    :disconnect_transaction_delegation,
     :create_expected_transaction,
     :delete_expected_transaction,
     :create_expected_invoice,

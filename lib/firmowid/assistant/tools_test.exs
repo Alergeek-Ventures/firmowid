@@ -13,6 +13,7 @@ defmodule Firmowid.Assistant.ToolsTest do
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Blobs
   alias Firmowid.Core
+  alias Firmowid.Delegations.Delegation
   alias Firmowid.Finances
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
@@ -32,11 +33,11 @@ defmodule Firmowid.Assistant.ToolsTest do
              skip_sales_invoice restore_sales_invoice delete_sales_invoice_draft create_sales_invoice_client_link
              revoke_sales_invoice_client_link copy_sales_invoice_to_draft send_sales_invoice_email
              send_sales_invoice_payment_reminder create_sales_invoice_payment_reminder skip_overdue_costs
-             restore_skipped_costs)a
+             restore_skipped_costs connect_transaction_delegation disconnect_transaction_delegation)a
   # MCP has these too, beside the list that gives them their refs.
   @mcp_writes ~w(skip_cost_invoice restore_cost_invoice skip_overdue_costs restore_skipped_costs
                  update_expected_transaction)a
-  @admin_writes [:delete_cost_invoice]
+  @admin_writes ~w(delete_cost_invoice connect_transaction_delegation disconnect_transaction_delegation)a
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
                     copy_sales_invoice_to_draft send_sales_invoice_email)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
@@ -96,6 +97,60 @@ defmodule Firmowid.Assistant.ToolsTest do
     assert {:error, _reason} = run(scope, :skip_transaction_for_matching, %{"id" => matched.id})
     assert status(matched, scope) == :matched
     refute Finances.get_transaction!(matched.id, scope: scope).skip_invoicing
+  end
+
+  test "an administrator assigns one transfer to the advance of a business trip and takes it back",
+       %{
+         owner: owner,
+         scope: scope
+       } do
+    admin = Scope.new!(owner, scope.tenant)
+    trip = seed_trip(owner.member, Money.new!(:PLN, 100))
+    [transfer, second] = for _transfer <- 1..2, do: seed_transaction(owner)
+
+    suggest = fn transaction ->
+      input = %{"input" => %{"transaction_id" => transaction.id}}
+      assert {:ok, result} = run(admin, :suggest_transaction_delegations, input)
+      Jason.decode!(result)
+    end
+
+    assert %{
+             "suggestions" => [
+               %{
+                 "delegation_id" => trip_id,
+                 "payment" => "advance",
+                 "title" => "Wyjazd do klienta"
+               }
+             ],
+             "already_paid" => []
+           } = suggest.(transfer)
+
+    assert trip_id == trip.id
+    part = %{"delegation_id" => trip_id, "delegation_payment" => "advance"}
+
+    connect = fn transaction ->
+      run(admin, :connect_transaction_delegation, %{"id" => transaction.id, "input" => part})
+    end
+
+    for _repeated <- 1..2, do: assert({:ok, _result} = connect.(transfer))
+    assert status(transfer, scope) == :matched
+
+    # A part another transfer pays is left out, and the result says so.
+    assert %{
+             "suggestions" => [],
+             "already_paid" => [%{"delegation_id" => ^trip_id, "payment" => "advance"}]
+           } =
+             suggest.(second)
+
+    assert {:error, reason} = connect.(second)
+    assert inspect(reason) =~ "Another transaction already pays this part of the business trip."
+    assert status(second, scope) == :pending
+
+    assert {:ok, _result} =
+             run(admin, :disconnect_transaction_delegation, %{"id" => transfer.id})
+
+    assert status(transfer, scope) == :pending
+    assert {:ok, _result} = connect.(second)
   end
 
   test "an expected transaction is added, changed and deleted", %{scope: scope} do
@@ -1019,6 +1074,26 @@ defmodule Firmowid.Assistant.ToolsTest do
       amount: Money.new!(:PLN, -100),
       booking_date: ~D[2026-01-10],
       value_date: ~D[2026-01-10]
+    })
+  end
+
+  # Approved, so its advance may be paid; the dates are those of `seed_transaction/1`.
+  defp seed_trip(member, advance) do
+    Ash.Seed.seed!(Delegation, %{
+      organization_id: member.organization_id,
+      member_id: member.id,
+      status: :in_progress,
+      advance_amount: advance,
+      title: "Wyjazd do klienta",
+      billing_month: ~D[2026-01-01],
+      command_date: ~D[2026-01-05],
+      destination: "Kraków",
+      transport_types: [:railway],
+      purpose: "Spotkanie z klientem",
+      expected_cost: Money.new!(:PLN, 500),
+      start_date: ~D[2026-01-12],
+      end_date: ~D[2026-01-13],
+      reference: "TRIP-#{System.unique_integer([:positive])}"
     })
   end
 

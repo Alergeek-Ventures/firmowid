@@ -84,7 +84,7 @@ sources:
 - Asystent nie tworzy ani nie zmienia umów, stawek, deklaracji podatkowych i faktów płacowych. Ma on do nich wyłącznie odczyt.
 - Asystent nie składa ewidencji, nie zgłasza jej zmiany i nie rozpatruje prośby. Czat nie przyjmuje podpisanego dokumentu.
 - Asystent nie widzi powodu ani notatki wniosku. Administrator widzi je na karcie zatwierdzenia.
-- Asystent nie tworzy delegacji, nie zatwierdza poleceń i nie przyjmuje rozliczeń. Kroki te wykonuje się na stronach delegacji.
+- Asystent nie tworzy delegacji, nie zatwierdza poleceń i nie przyjmuje rozliczeń. Robi się to na stronach delegacji. Administratorowi przypisuje przelew do zaliczki albo rozliczenia.
 - Asystent nie usuwa ani nie dzieli sesji. Ekran „Czasośledź” ma usuwanie i podział sesji w aplikacji.
 - Formularz nieobecności oferuje wyłącznie niedyspozycję, wypoczynek i inne, a nie pozwala złożyć urlopu wypoczynkowego, zwolnienia lekarskiego ani urlopu bezpłatnego.
 - Ewidencje godzin innych osób widzi administrator organizacji. Role „księgowość” i „fakturowanie” widzą wyłącznie własne ewidencje.
