@@ -468,7 +468,7 @@ shadows, and write the token, not its value.
   desktop, the disconnect confirmations) have a 1px `grey-200` border; dark floating elements take
   the floating shadow and no border.
 - **Bottom panel** (`shadow-sheet`, `0 -4px 24px` black at 12%): panels drawn up from the bottom
-  of a phone screen.
+  of a phone screen (when a phone uses one: see Modals).
 - **Paper** (`shadow-paper`): the company card of onboarding only
   (`FirmowidWeb.Organization.Components.CompanyCard`), which reads as a sheet of paper.
 
@@ -895,7 +895,8 @@ expression of the Two Sides of the Ledger Rule.
 - **Switch:** a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
 
 ### Menus and Dropdowns
-One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants.
+One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants. On phones, see "Window or
+sheet on phones" under Modals.
 - **Shared:** 1px grey-200 border, 4px radius, the overlay shadow (`shadow-small`), 4px padding. Items are 36px tall with 12px side padding and 14px text; hover fills them grey-200.
 - **List** (`menu` + `menu_item`, actions from a button): white, at least 192px wide and wider when its content needs it, 4px under the button.
 - **Dropdown** (`dropdown_panel_styles/0` + `dropdown_option/1`, options of a select field): grey-50 like the select, 4px under its trigger. Under a full-width field it is as wide as the field (the project in the time tracker form); under a compact trigger it is as wide as its longest option. The selected option (`aria-selected`) has a check on the right.
@@ -942,6 +943,13 @@ unassigned). Whether that stays is open.
 A white surface over a black/60 scrim (`<.modal size="large">`). The default size (4px radius, 40px padding, overlay
 shadow plus a faint border, a low-contrast close "×" top right) is outdated: new
 and changed modals use `size="large"`.
+
+**Window or sheet on phones.** Confirmations and short forms open in a window: this modal. A panel
+from the bottom (sheet) is for changing something about a list row, with the list behind it: editing
+an entry in Czasośledź, putting a matter aside in Skrzynka. Exception: the company card while setting
+up a company or signing up stays a sheet, because it slides out of a bar that is always at the bottom
+of the screen. Menus open at their button (the options for putting a matter aside come up in a sheet),
+and the period picker opens as a centred window.
 
 - **Panel:** 4px radius, 32px padding, up to `max-w-172` (688px with the
   scrim's 24px margin on each side, so the panel itself is about 640px), no shadow and no ring.
