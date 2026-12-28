@@ -686,16 +686,27 @@ transactions and pro formas.
 
 ## Icons
 
-Icons come from Figma first: the "Icons" page of the Firmowid file is the
-source of truth, and its set lives in code as `figma_icon`
-(`<.figma_icon name="czasosledz" class="size-4.5" />`,
-`FirmowidWeb.DesignSystem.Components.FigmaIcon`). Each icon is drawn on a 24px
-grid and scales to 16, 18 and 20px with its stroke (2px at 24px), following
-`currentColor`. Add a missing Figma icon to that module from its SVG export,
-never redrawn by eye.
+The icon set lives in the app. Take an icon from it first: `figma_icon` (`<.figma_icon
+name="czasosledz" class="size-4.5" />`, `FirmowidWeb.DesignSystem.Components.FigmaIcon`). When it
+has no fitting icon, take one from [Lucide](https://lucide.dev) through the `lucide_icons` package
+(`<Lucideicons.calendar_days />`), without looking in Figma. An icon the designer supplies is added
+to `figma_icon` from its SVG export, never redrawn by eye.
 
-Only when Figma has no icon for the job, use [Lucide](https://lucide.dev)
-through the `lucide_icons` package (`<Lucideicons.calendar_days />`).
+**A Lucide icon is matched to the size and stroke weight the app's own icons have at that size, and
+the agent names it in its report to the designer.** Both sets are drawn on a 24px grid with a stroke
+of 2 that scales with the icon and follows `currentColor`, so at the same size a Lucide icon left at
+its default weight matches:
+
+| Icon size | 14px | 16px | 18px | 20px | 24px |
+| --- | --- | --- | --- | --- | --- |
+| Stroke on screen | 1.17px | 1.33px | 1.5px | 1.67px | 2px |
+
+Some icons differ today: `faktury` and `ewidencja` are drawn at 1.75 (on the 24px grid), the dots
+inside `chat_bubble_left_ellipsis` at 1.5, `card`, `check_box` and `invoice_full` are filled shapes,
+and the 14px plus of "Add organization" in the account menu and the lens of the search button are
+thickened. Beside one of these, match the weight that shows (`stroke-width` on the Lucide icon). The
+set has no icon above 24px, so the weight of a larger one is not decided.
+
 Heroicons (`<.icon name="hero-…" />`) are the oldest set and remain only in
 existing code until it is touched; do not add new ones.
 
