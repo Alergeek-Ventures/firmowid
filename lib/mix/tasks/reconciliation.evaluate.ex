@@ -15,6 +15,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
   so a later version is measured by running the same command on it. For a pair the pass did not link it
   asks the matching code which rule kept it (`Mix.Tasks.Reconciliation.Evaluate.Proposals`).
 
+  The day a new rule starts on is ignored (`Firmowid.Invoicing.Matching.StartDate`): a replay shows what
+  the rules of today would have done all along.
+
   Hours in which nothing arrived and nothing was decided are left out. A rule that waits for time to
   pass therefore acts in the next hour in which something happened.
 
@@ -233,6 +236,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
     Req.default_options(adapter: &refuse_request/1, retry: false)
     Application.put_env(:ex_money, :auto_start_exchange_rate_service, false)
     Application.put_env(:ash, :missed_notifications, :ignore)
+    Application.put_env(:firmowid, :ignore_matching_start_dates, true)
 
     # A second connection would write outside the transaction that is rolled back.
     # Parallel workers return rows in any order.

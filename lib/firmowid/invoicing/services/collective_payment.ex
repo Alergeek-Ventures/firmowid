@@ -128,10 +128,17 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
     end
   end
 
-  # Banks break long titles, and the bank parser joins the parts with " | ". Some drop the hyphens.
+  @doc """
+  The title without spaces and breaks, in capital letters, to look for KSeF numbers in: banks break
+  long titles, and the bank parser joins the parts with " | ".
+  """
+  @spec unbroken(String.t() | nil) :: String.t()
+  def unbroken(title), do: (title || "") |> String.replace(~r/[\s|]/u, "") |> String.upcase()
+
+  # Some banks drop the hyphens.
   defp references(%Transaction{amount: amount, remittance_information_unstructured: title}, nip) do
     if Money.positive?(amount) do
-      title = (title || "") |> String.replace(~r/[\s|]/u, "") |> String.upcase()
+      title = unbroken(title)
 
       {scan(@identifier, title, nip), scan(@ksef_number, Regex.replace(@identifier, title, " "), nip)}
     else
