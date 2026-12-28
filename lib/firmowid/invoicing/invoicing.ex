@@ -2163,16 +2163,18 @@ defmodule Firmowid.Invoicing do
   end
 
   @doc """
-  Locks the transaction and then the invoices, costs before sales and each by id, until the end of the
-  database transaction. Whatever changes the links of several invoices at once takes its locks here
+  Locks the transaction, or several, and then the invoices, costs before sales and each by id, until the
+  end of the database transaction. Whatever changes the links of several invoices at once takes its locks here
   first: in one order, two of them wait for each other instead of ending in a deadlock.
   """
-  @spec lock_for_linking(Ash.UUID.t(), [invoice_link()], Scope.t()) :: :ok | {:error, term()}
-  def lock_for_linking(transaction_id, invoice_refs, scope) do
+  @spec lock_for_linking(Ash.UUID.t() | [Ash.UUID.t()], [invoice_link()], Scope.t()) ::
+          :ok | {:error, term()}
+  def lock_for_linking(transaction_ids, invoice_refs, scope) do
     ids = Enum.group_by(invoice_refs, &elem(&1, 0), &elem(&1, 1))
     opts = [query: [lock: :for_update, sort: [id: :asc]], scope: scope]
 
-    with {:ok, _transactions} <- Finances.list_transactions(%{ids: [transaction_id]}, opts),
+    with {:ok, _transactions} <-
+           Finances.list_transactions(%{ids: List.wrap(transaction_ids)}, opts),
          {:ok, _invoices} <- list_cost_invoices(%{ids: Map.get(ids, :cost, [])}, opts),
          {:ok, _invoices} <- list_sales_invoices(%{ids: Map.get(ids, :sales, [])}, opts),
          do: :ok

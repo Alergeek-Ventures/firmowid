@@ -395,6 +395,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.History do
   defp source("auto_match", _score), do: :upload
   defp source("only_owed", _score), do: :automaton
   defp source("only_fitting", _score), do: :automaton
+  defp source("joint_payment", _score), do: :automaton
   defp source("collective_identifier", _score), do: :collective
   defp source("history_reconciliation", _score), do: :language_model
   defp source(_other, _score), do: :unknown

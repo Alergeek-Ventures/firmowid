@@ -13,7 +13,9 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   The matching model on our server makes that choice alone: no invoice or transaction is sent to a
   language model, which the privacy policy promises about matching. Collective transfers are
-  settled first, as in the hourly pass (`InvoiceMatching.settle_collective_payments/1`).
+  settled first, as in the hourly pass (`InvoiceMatching.settle_collective_payments/1`). Payments of
+  several invoices, or in several transfers, are not looked for (`Matching.JointPayment`): that needs all
+  the invoices, and the import is still bringing them.
 
   An invoice that fails stays awaiting and is tried again, while the others of its batch are settled.
   That includes one whose dates allow a transfer without an exchange rate: the transfer may have paid
@@ -26,7 +28,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
-  alias Firmowid.Invoicing.Services.CollectivePayment
 
   require Ash.Query
 
@@ -43,7 +44,8 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
     {collective, transactions, failures} = InvoiceMatching.settle_collective_payments(scope)
     {invoices, rest} = scope |> awaiting_invoices(limit + 1) |> Enum.split(limit)
 
-    {named, proposal_failures} = invoices_of_collective_payments(collective, scope)
+    # An invoice a waiting collective transfer names is not unpaid: a person decides about both.
+    {named, proposal_failures} = InvoiceMatching.named_by_collective(collective, scope)
     unnamed = Enum.reject(invoices, &(InvoiceMatching.invoice_key(&1) in named))
 
     {pairs, contested, pair_failures} =
@@ -73,24 +75,6 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
              InvoiceMatching.pass_result(failures ++ proposal_failures ++ pair_failures ++ settle_failures),
            do: :done
     end
-  end
-
-  # An invoice a waiting collective transfer names is not unpaid: a person decides about both.
-  defp invoices_of_collective_payments(collective, scope) do
-    results =
-      for transaction <- collective,
-          do:
-            InvoiceMatching.attempt([transaction], fn ->
-              {:ok, CollectivePayment.propose(transaction, scope)}
-            end)
-
-    named =
-      for {:ok, {:ok, %{lines: lines}}} <- results,
-          line <- lines,
-          into: MapSet.new(),
-          do: InvoiceMatching.invoice_key(line.invoice)
-
-    {named, for({:error, failure} <- results, do: failure)}
   end
 
   @doc "Whether any of the organization's invoices awaits reconciliation."
