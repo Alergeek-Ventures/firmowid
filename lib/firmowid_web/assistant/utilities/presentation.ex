@@ -646,6 +646,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           records: preview_records(references, records),
           changes: changes,
           warning: if(match?({:ok, _references}, references), do: Changes.warning(call, scope)),
+          refusal_title: refusal_title(references),
           refusal: refusal(references)
         }
       end)
@@ -678,7 +679,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp preview_records(:error, _records), do: [nil]
   defp preview_records(:unchanged, _records), do: []
 
+  # Only some refusals have a heading of their own.
+  defp refusal_title({:refused, _references, {title, _text}}), do: title
+  defp refusal_title(_call), do: nil
+
   defp refusal(:unchanged), do: gettext("This changes nothing. Reject the plan.")
+  defp refusal({:refused, _references, {_title, text}}), do: text
   defp refusal({:refused, _references, reason}), do: reason
   defp refusal(_approvable), do: nil
 

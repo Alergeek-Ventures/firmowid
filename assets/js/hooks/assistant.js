@@ -73,6 +73,9 @@ export const AssistantChat = {
     this.el.addEventListener("click", this.onHoldScroll);
     this.el.addEventListener("assistant-restart", this.onRestart);
     this.newMessages.addEventListener("click", this.scrollToLatest);
+    // The last focused element, also after it is disabled or removed.
+    this.onFocus = (event) => (this.focused = event.target);
+    this.el.addEventListener("focusin", this.onFocus);
     window.visualViewport?.addEventListener("resize", this.updateViewportInset);
     this.contentObserver = new ResizeObserver(() => {
       if (!this.holdScroll) this.followLatest();
@@ -138,6 +141,13 @@ export const AssistantChat = {
     if (!this.page) sessionStorage.setItem(`${this.storageKey}:open`, this.el.dataset.open);
     sessionStorage.setItem(`${this.storageKey}:conversation`, this.conversationId);
     this.followLatest();
+    this.keepPlanFocus();
+  },
+  // A plan that can no longer be approved loses its confirm button: focus moves to reject.
+  keepPlanFocus() {
+    if (!this.focused?.matches("[data-plan-approve]") || this.focused.isConnected) return;
+    if (document.activeElement !== document.body) return;
+    this.el.querySelector("[data-plan-reject]")?.focus({ preventScroll: true });
   },
   draftKey(id) {
     return `${this.storageKey}:${id}:draft`;
@@ -181,6 +191,7 @@ export const AssistantChat = {
     this.el.removeEventListener("click", this.onHoldScroll);
     this.el.removeEventListener("assistant-restart", this.onRestart);
     this.newMessages.removeEventListener("click", this.scrollToLatest);
+    this.el.removeEventListener("focusin", this.onFocus);
     window.visualViewport?.removeEventListener("resize", this.updateViewportInset);
     this.contentObserver.disconnect();
     this.consentObserver.disconnect();

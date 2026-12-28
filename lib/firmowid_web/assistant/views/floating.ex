@@ -323,6 +323,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       status={@conversation_status}
       form_error={@form_error}
       history_open?={@history_open?}
+      plan_available?={@plan.available?}
       upload={@upload}
     />
     <Start.suggestions
