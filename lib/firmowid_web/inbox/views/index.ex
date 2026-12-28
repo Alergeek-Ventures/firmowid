@@ -47,6 +47,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     only: [office_panel: 1, office_summary: 1, team_today: 1]
 
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
+  import FirmowidWeb.Management.Components.ListToolbar, only: [search_empty_state: 1]
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Error.Invalid
@@ -640,13 +641,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             {:noreply, socket}
         end
     end
+
+    # Another tab started one meanwhile: show it instead of starting a second.
   end
 
   def handle_event("start_session", _params, %{assigns: %{session: nil, last_session: %{} = last}} = socket) do
     scope = socket.assigns.ash_scope
 
     case Session.get_current(scope: scope, load: [:project]) do
-      # Another tab started one meanwhile: show it instead of starting a second.
       {:ok, %Session{} = running} ->
         session_changed({:ok, running}, socket)
 
@@ -966,12 +968,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             ]}
           >
             <.all_done :if={@items == [] and not @session?} class="flex-1 justify-center" />
-            <p
+            <%!-- Only a phrase can leave nothing: a chosen category has at least one item. --%>
+            <.search_empty_state
               :if={@items != [] and @shown == []}
-              class="rounded-sm bg-white px-5 py-4 text-sm role-secondary"
+              search={@query}
+              search_id="inbox-search-form"
             >
-              {gettext("No items match your search.")}
-            </p>
+              <:icon><Lucideicons.inbox class="text-grey-400" /></:icon>
+            </.search_empty_state>
             <.queue_section
               :for={section <- @sections}
               :key={section.id}

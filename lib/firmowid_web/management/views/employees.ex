@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
   alias FirmowidWeb.Management.Utilities.Navigation
   alias FirmowidWeb.Payroll.Components.MonthlyPayout
   alias FirmowidWeb.Payroll.Components.PayoutEstimates
+  alias FirmowidWeb.Search.Utilities.SearchIndex
   alias FirmowidWeb.Timetracker.Utilities.Navigation, as: TimetrackerNavigation
   alias Phoenix.Socket.Broadcast
 
@@ -104,6 +105,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
       socket
       |> assign(:params, params)
       |> assign(:selected_date, selected_date)
+      |> assign(:search, params["szukaj"] || "")
       |> assign_employees()
       |> assign(
         :view,
@@ -119,8 +121,8 @@ defmodule FirmowidWeb.Management.Views.Employees do
     {:noreply, socket}
   end
 
-  defp assign_employees(%{assigns: %{selected_date: date, ash_scope: scope}} = socket) do
-    # 1. Memberships. A closed account keeps its
+  defp assign_employees(%{assigns: %{selected_date: date, search: search, ash_scope: scope}} = socket) do
+    # 1. Memberships, narrowed to the search phrase. A closed account keeps its
     # membership, so the archive shows the person even without an account.
     list_filters =
       case socket.assigns.live_action do
@@ -129,10 +131,12 @@ defmodule FirmowidWeb.Management.Views.Employees do
       end
 
     members =
-      Core.list_management_members!(list_filters,
+      list_filters
+      |> Core.list_management_members!(
         scope: scope,
         load: [:display_name, :user, avatar_blob: [:url]]
       )
+      |> SearchIndex.narrow(search)
 
     # 2. Time worked per member: this month for the active, all their time for the archived
     time_by_member =
@@ -260,6 +264,13 @@ defmodule FirmowidWeb.Management.Views.Employees do
            gettext("Could not update the rates: %{error}", error: error_message(error))
          )}
     end
+  end
+
+  def handle_event("search", %{"szukaj" => search}, socket) do
+    params = Map.put(socket.assigns.params, "szukaj", String.trim(search))
+    path = Navigation.employees_path(socket.assigns.live_action, params)
+
+    {:noreply, push_patch(socket, to: path, replace: true)}
   end
 
   def handle_event("change-month", %{"month" => month}, socket) do

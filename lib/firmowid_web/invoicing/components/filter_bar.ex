@@ -41,7 +41,7 @@ defmodule FirmowidWeb.Invoicing.Components.FilterBar do
       <.segment_bar id="side-filter" label={gettext("Filters")}>
         <:segment
           :for={{subfilter, label, side, count} <- @segments}
-          patch={build_url(@params.month, @params.filter, subfilter)}
+          patch={Navigation.invoicing_index_path(%{@params | subfilter: subfilter})}
           active={@chosen == subfilter}
           phx-mounted={subfilter == :niedopasowane && segment_in()}
           phx-remove={subfilter == :niedopasowane && segment_out()}
@@ -88,12 +88,4 @@ defmodule FirmowidWeb.Invoicing.Components.FilterBar do
       wplywy: {pgettext("transaction direction filter", "Incoming"), :income},
       wydatki: {pgettext("transaction direction filter", "Outgoing"), :expenses}
     ]
-
-  defp build_url(month, filter, subfilter) do
-    Navigation.invoicing_index_path(%{
-      month: month,
-      filter: filter,
-      subfilter: subfilter
-    })
-  end
 end

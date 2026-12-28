@@ -11,7 +11,10 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   import FirmowidWeb.Core.PubSubDebounce
   import FirmowidWeb.DesignSystem.Components.MonthPicker
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [guard_upload_progress: 2]
-  import FirmowidWeb.Search.Components.SearchButton, only: [search_button: 1]
+
+  import FirmowidWeb.Management.Components.ListToolbar,
+    only: [expanding_search: 1, search_empty_state: 1]
+
   import Phoenix.Component, except: [link: 1]
 
   alias Ash.Notifier.Notification
@@ -41,6 +44,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.EntriesTable
   alias FirmowidWeb.Invoicing.Utilities.Navigation
+  alias FirmowidWeb.Search.Utilities.SearchIndex
   alias Phoenix.LiveView.JS
   alias Phoenix.Socket.Broadcast
 
@@ -262,16 +266,20 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
           unmatched_count={unmatched_in_month(@unmatched_count, @visible_month)}
         />
 
-        <%!-- On phones it stands beside the month, as tall. --%>
-        <.search_button
-          kinds={searched_kinds(@params)}
-          label={
-            if @params.filter == :transactions,
-              do: gettext("Search transactions"),
-              else: gettext("Search invoices")
-          }
-          class="max-md:size-12"
-        />
+        <%!-- On phones it stands beside the month, as tall; opened, it takes a row of its own.
+             Invoices and transactions each have their own field. --%>
+        <form class="contents" phx-submit="search">
+          <.expanding_search
+            id={"search-container-#{@params.filter}"}
+            search={@params[:search] || ""}
+            search_label={
+              if @params.filter == :transactions,
+                do: gettext("Search transactions"),
+                else: gettext("Search invoices")
+            }
+            class="max-md:w-12 max-md:[&_input]:h-12"
+          />
+        </form>
       </div>
 
       <div
@@ -360,21 +368,27 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       </div>
     </div>
     <div class="relative mt-2 flex flex-col gap-4">
+      <.search_empty_state
+        :if={@params[:search] && @shown_entries == []}
+        search={@params.search}
+        search_id={"search-container-#{@params.filter}"}
+      >
+        <:icon>
+          <Lucideicons.arrow_left_right :if={@params.filter == :transactions} class="text-grey-400" />
+          <Lucideicons.file_text :if={@params.filter == :invoices} class="text-grey-400" />
+        </:icon>
+      </.search_empty_state>
       <EntriesTable.table
+        :if={!(@params[:search] && @shown_entries == [])}
         mode={@params.filter}
         by_month
         opening_month={@params.month}
         name_first_month={@params.subfilter == :niedopasowane}
-        invoicing_entries={
-          listed_entries(@invoicing_entries, @newest_entries) &&
-            window_entries(listed_entries(@invoicing_entries, @newest_entries), @entries_window)
-        }
-        more_loading={is_nil(@invoicing_entries) and @newest_entries != nil}
+        invoicing_entries={@shown_entries && window_entries(@shown_entries, @entries_window)}
+        more_loading={is_nil(@invoicing_entries) and @shown_entries != nil}
         load_newer={newer_entries?(@entries_window) && "load-newer-entries"}
         load_more={
-          listed_entries(@invoicing_entries, @newest_entries) &&
-            older_entries?(listed_entries(@invoicing_entries, @newest_entries), @entries_window) &&
-            "load-older-entries"
+          @shown_entries && older_entries?(@shown_entries, @entries_window) && "load-older-entries"
         }
         return_to={Navigation.invoicing_index_path(@params)}
         can_write_invoicing={can_write_invoicing?(@current_user)}
@@ -403,33 +417,44 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     if is_nil(parsed.filter) do
       {:noreply, push_navigate(socket, to: InboxNavigation.inbox_path(:company), replace: true)}
     else
-      # The other list counts other unmatched entries, so its count gives way until read.
-      socket =
-        if socket.assigns[:params][:filter] == parsed.filter,
-          do: socket,
-          else: assign(socket, :unmatched_count, nil)
-
-      socket =
-        socket
-        |> assign(:params, parsed)
-        |> assign(:entries_window, {0, @window_rows})
-        # Kept across patches, like the hook's own record of the month it last reported.
-        |> assign_new(:visible_month, fn -> nil end)
-        # Other params show other entries, so the old ones give way to placeholders.
-        |> assign(:invoicing_entries, nil)
-        |> assign(:newest_entries, nil)
-        |> read_newest_entries()
-        |> refetch_invoicing_entries()
-
-      {:noreply, socket}
+      if same_list?(socket.assigns[:params], parsed),
+        do: {:noreply, narrow_list(socket, parsed)},
+        else: {:noreply, load_list(socket, parsed)}
     end
   end
 
-  # The search opens on what the list shows: both sides of the invoices, or the one filtered to.
-  defp searched_kinds(%{filter: :transactions}), do: [:transactions]
-  defp searched_kinds(%{subfilter: :sprzedazowe}), do: [:sales]
-  defp searched_kinds(%{subfilter: :zakupowe}), do: [:costs]
-  defp searched_kinds(_params), do: [:sales, :costs]
+  # A new phrase narrows the entries already read, so they are not read again.
+  defp same_list?(nil, _params), do: false
+
+  defp same_list?(current, params),
+    do: current[:search] != params[:search] and Map.delete(current, :search) == Map.delete(params, :search)
+
+  defp narrow_list(socket, params) do
+    socket
+    |> assign(:params, params)
+    |> assign(:entries_window, {0, @window_rows})
+    |> assign_shown_entries()
+  end
+
+  defp load_list(socket, parsed) do
+    # The other list counts other unmatched entries, so its count gives way until read.
+    socket =
+      if socket.assigns[:params][:filter] == parsed.filter,
+        do: socket,
+        else: assign(socket, :unmatched_count, nil)
+
+    socket
+    |> assign(:params, parsed)
+    |> assign(:entries_window, {0, @window_rows})
+    # Kept across patches, like the hook's own record of the month it last reported.
+    |> assign_new(:visible_month, fn -> nil end)
+    # Other params show other entries, so the old ones give way to placeholders.
+    |> assign(:invoicing_entries, nil)
+    |> assign(:newest_entries, nil)
+    |> assign(:shown_entries, nil)
+    |> read_newest_entries()
+    |> refetch_invoicing_entries()
+  end
 
   # A member who does not see costs sees only the sales invoices, whichever list was asked for;
   # the list still leads to the inbox when none was.
@@ -449,7 +474,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     # and a month older than every entry has nothing to show, so the hook only puts
     # the picker back on the month on screen.
     heading_index =
-      Enum.find_index(socket.assigns.invoicing_entries, fn
+      Enum.find_index(socket.assigns.shown_entries, fn
         {:month, heading} -> Date.compare(heading, target) != :gt
         _entry -> false
       end)
@@ -471,6 +496,17 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
          |> assign(:entries_window, window)
          |> push_event("scroll-to-month", %{month: month})}
     end
+  end
+
+  # Typing replaces the history entry, so Back leaves the list instead of replaying phrases.
+  def handle_event("search", %{"szukaj" => search}, socket) do
+    params =
+      case String.trim(search) do
+        "" -> Map.delete(socket.assigns.params, :search)
+        phrase -> Map.put(socket.assigns.params, :search, phrase)
+      end
+
+    {:noreply, push_patch(socket, to: Navigation.invoicing_index_path(params), replace: true)}
   end
 
   # The list downloads the month on screen, which the picker names.
@@ -831,6 +867,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   defp update_entry(%{assigns: %{invoicing_entries: nil, newest_entries: [_ | _] = newest}} = socket, id, changes) do
     socket
     |> assign(:newest_entries, update_entries(newest, id, changes))
+    |> assign_shown_entries()
     |> refetch_invoicing_entries()
   end
 
@@ -838,11 +875,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   defp update_entry(%{assigns: %{invoicing_entries: nil}} = socket, _id, _changes), do: socket
 
   defp update_entry(socket, id, changes) do
-    assign(
-      socket,
-      :invoicing_entries,
-      update_entries(socket.assigns.invoicing_entries, id, changes)
-    )
+    socket
+    |> assign(:invoicing_entries, update_entries(socket.assigns.invoicing_entries, id, changes))
+    |> assign_shown_entries()
   end
 
   # A grouped transaction may split its group or empty it, and an unskipped one may join a
@@ -865,13 +900,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       end)
 
     if regroup_entries?(entries, id, changes) do
-      entries
-      |> Enum.flat_map(fn
-        %TransactionGroup{transactions: transactions} -> transactions
-        {:month, _month} -> []
-        entry -> [entry]
-      end)
-      |> with_month_separators()
+      entries |> ungrouped() |> with_month_separators()
     else
       entries
     end
@@ -985,6 +1014,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
      socket
      |> assign(:invoicing_entries, entries)
      |> assign(:newest_entries, nil)
+     |> assign_shown_entries()
      |> assign_projects_column(month, scope)}
   end
 
@@ -1004,6 +1034,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       {:noreply,
        socket
        |> assign(:newest_entries, entries)
+       |> assign_shown_entries()
        |> assign_projects_column(params.month, scope)}
     else
       {:noreply, socket}
@@ -1068,9 +1099,32 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   defp newer_entries?({first, _count}), do: first > 0
 
-  # Every entry once read; until then the newest months, when they came first.
-  defp listed_entries(nil, newest_entries), do: newest_entries
-  defp listed_entries(entries, _newest_entries), do: entries
+  # Every entry once read; until then the newest months, when they came first. A phrase not
+  # found among the newest may still be further back, so the placeholders stay.
+  defp assign_shown_entries(%{assigns: %{invoicing_entries: entries, newest_entries: newest, params: params}} = socket) do
+    shown =
+      case {entries, newest && narrow_entries(newest, params[:search])} do
+        {nil, []} -> nil
+        {nil, found} -> found
+        {entries, _newest} -> narrow_entries(entries, params[:search])
+      end
+
+    assign(socket, :shown_entries, shown)
+  end
+
+  defp narrow_entries(entries, nil), do: entries
+
+  # Grouped again from the transactions found, so a group counts and sums only those.
+  defp narrow_entries(entries, phrase),
+    do: entries |> ungrouped() |> SearchIndex.narrow(phrase) |> with_month_separators()
+
+  defp ungrouped(entries) do
+    Enum.flat_map(entries, fn
+      %TransactionGroup{transactions: transactions} -> transactions
+      {:month, _month} -> []
+      entry -> [entry]
+    end)
+  end
 
   defp older_entries?(entries, {first, count}), do: length(entries) > first + count
 

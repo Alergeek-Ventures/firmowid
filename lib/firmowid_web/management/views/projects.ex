@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
   alias Firmowid.Timetracker.Project
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
+  alias FirmowidWeb.Search.Utilities.SearchIndex
 
   on_mount {FirmowidWeb.Infrastructure.Hooks.RequireAdmin, :default}
 
@@ -44,6 +45,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
       socket
       |> assign(:params, params)
       |> assign(:selected_date, selected_date)
+      |> assign(:search, params["szukaj"] || "")
       |> assign_projects()
 
     {:noreply, socket}
@@ -53,6 +55,11 @@ defmodule FirmowidWeb.Management.Views.Projects do
   def handle_event("change-month", %{"month" => month}, socket) do
     params = Map.put(socket.assigns.params, "miesiac", month)
     {:noreply, refresh_page(socket, params)}
+  end
+
+  def handle_event("search", %{"szukaj" => search}, socket) do
+    params = Map.put(socket.assigns.params, "szukaj", String.trim(search))
+    {:noreply, refresh_page(socket, params, replace: true)}
   end
 
   def handle_event("unarchive_project", %{"id" => id}, socket) do
@@ -70,6 +77,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
   defp assign_projects(socket) do
     scope = socket.assigns.ash_scope
     date = socket.assigns.selected_date
+    search = socket.assigns.search
 
     {filter_args, all_time?} =
       case socket.assigns.live_action do
@@ -90,6 +98,7 @@ defmodule FirmowidWeb.Management.Views.Projects do
       |> Ash.Query.load(counterparty: [:display_label])
       |> Ash.Query.sort(name: :asc)
       |> Ash.read!(scope: scope)
+      |> SearchIndex.narrow(search)
       |> Enum.map(fn project ->
         seconds = project.aggregates[:duration] || 0
         Map.put(project, :duration, seconds)
@@ -211,13 +220,16 @@ defmodule FirmowidWeb.Management.Views.Projects do
     Regex.scan(~r/(\d+)\s(\S+)/u, duration_text(seconds), capture: :all_but_first)
   end
 
-  defp refresh_page(socket, params) do
+  defp refresh_page(socket, params, opts \\ []) do
     params =
       Map.reject(params, fn
         {_k, ""} -> true
         {_k, v} -> is_nil(v)
       end)
 
-    push_patch(socket, to: Navigation.projects_path(socket.assigns.live_action, params))
+    push_patch(socket,
+      to: Navigation.projects_path(socket.assigns.live_action, params),
+      replace: Keyword.get(opts, :replace, false)
+    )
   end
 end

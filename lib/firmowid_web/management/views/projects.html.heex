@@ -16,7 +16,7 @@
     <.month_and_search
       selected_date={@selected_date}
       active_months={@active_months}
-      search_kinds={[:projects]}
+      search={@search}
       search_label={gettext("Search projects")}
     >
       <.scope_switch label={gettext("Project scope")}>
@@ -78,8 +78,16 @@
         <span />
       </div>
 
+      <.search_empty_state
+        :if={@projects == [] and @search != ""}
+        search={@search}
+        class="col-span-full"
+      >
+        <:icon><Lucideicons.folder_kanban class="text-grey-400" /></:icon>
+      </.search_empty_state>
       <%= if @projects == [] do %>
         <.empty_state
+          :if={@search == ""}
           size="small"
           title={
             cond do

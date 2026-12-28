@@ -24,7 +24,7 @@
 
   <%!-- 24px around the toolbar, as between the title, the toolbar and the table. --%>
   <div class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-4 bg-grey-100 py-6 max-md:static max-md:z-auto max-md:flex-col max-md:flex-nowrap max-md:items-stretch">
-    <div class="flex flex-wrap items-center gap-4 max-md:gap-3">
+    <form class="flex flex-wrap items-center gap-4 max-md:gap-3" phx-submit="search">
       <.scope_switch label={gettext("Counterparty scope")}>
         <:option
           patch={Navigation.counterparties_path(:index, @params)}
@@ -67,8 +67,8 @@
         </:pill>
       </.filter_pills>
 
-      <.search_button kinds={[:counterparties]} label={gettext("Search counterparties")} />
-    </div>
+      <.expanding_search search={@search} search_label={gettext("Search counterparties")} />
+    </form>
 
     <.switch
       :if={@payments_visible?}
@@ -146,7 +146,11 @@
         </.button>
       </:col>
       <:empty>
+        <.search_empty_state :if={@search != ""} search={@search}>
+          <:icon><Lucideicons.building_2 class="text-grey-400" /></:icon>
+        </.search_empty_state>
         <.empty_state
+          :if={@search == ""}
           size="small"
           title={
             cond do

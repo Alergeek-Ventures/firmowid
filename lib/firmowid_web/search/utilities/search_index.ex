@@ -90,10 +90,87 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   """
   @spec filter([entry()], String.t()) :: [entry()]
   def filter(records, phrase) do
-    words = phrase |> normalize() |> String.split()
+    words = words(phrase)
 
-    Enum.filter(records, fn %{text: text} -> Enum.all?(words, &String.contains?(text, &1)) end)
+    Enum.filter(records, &has_words?(&1.text, words))
   end
+
+  @doc """
+  Narrows the list of a page to the records that match the phrase as they would in the shared
+  search. An empty phrase keeps every record.
+  """
+  @spec narrow([struct()], String.t()) :: [struct()]
+  def narrow(records, phrase) do
+    case words(phrase) do
+      [] -> records
+      words -> Enum.filter(records, &has_words?(text(&1), words))
+    end
+  end
+
+  defp words(phrase), do: phrase |> normalize() |> String.split()
+
+  defp has_words?(text, words), do: Enum.all?(words, &String.contains?(text, &1))
+
+  # What a phrase is matched against: what the record's row shows and the other numbers and
+  # names it goes by.
+  defp text(record), do: record |> texts() |> Enum.reject(&is_nil/1) |> Enum.join(" ") |> normalize()
+
+  defp texts(%SalesInvoice{} = invoice) do
+    [
+      invoice.effective_buyer_display_name_label,
+      invoice.invoice_number,
+      amount_text(invoice.effective_amount),
+      invoice.pro_forma && invoice.pro_forma.number
+    ] ++
+      Enum.map(invoice.sales_invoice_items, & &1.name) ++
+      Enum.map(invoice.corrections, & &1.invoice_number)
+  end
+
+  defp texts(%ProFormaInvoice{} = pro_forma) do
+    [pro_forma.buyer_display_name_label, pro_forma.number, amount_text(pro_forma.amount)] ++
+      Enum.map(pro_forma.items, & &1.name)
+  end
+
+  defp texts(%ExpectedInvoice{} = expected) do
+    [expected.buyer_display_name_label, amount_text(expected.amount)] ++
+      Enum.map(expected.items, & &1.name)
+  end
+
+  defp texts(%CostInvoice{} = invoice) do
+    [
+      invoice.effective_seller_display_name,
+      invoice.seller,
+      invoice.invoice_identifier,
+      invoice.description,
+      amount_text(invoice.effective_amount)
+    ] ++ Enum.map(invoice.correction_invoices, & &1.invoice_identifier)
+  end
+
+  defp texts(%Transaction{} = transaction) do
+    [
+      transaction.counterparty_display_name,
+      transaction.remittance_information_unstructured,
+      amount_text(transaction.signed_amount)
+    ]
+  end
+
+  defp texts(%ExpectedTransaction{} = transaction),
+    do: [transaction.counterparty_name, transaction.description, amount_text(transaction.amount)]
+
+  defp texts(%Counterparty{} = counterparty) do
+    [
+      counterparty.display_label,
+      counterparty.full_name,
+      counterparty.given_name,
+      counterparty.surname,
+      counterparty.tax_id,
+      counterparty.email
+    ]
+  end
+
+  defp texts(%Project{} = project), do: [project.name, project.counterparty && project.counterparty.display_label]
+
+  defp texts(%Member{} = member), do: [member.display_name, member.user && to_string(member.user.email)]
 
   defp list(:sales, scope) do
     invoices =
@@ -158,22 +235,18 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   defp record(%SalesInvoice{} = invoice) do
     items = Enum.map_join(invoice.sales_invoice_items, ", ", & &1.name)
 
-    build(invoice.id,
+    build(invoice,
       title: invoice.effective_buyer_display_name_label,
       detail: detail([invoice.invoice_number, items]),
       date: invoice.issue_date,
       amount: invoice.effective_amount,
       badge: {:invoice, InvoicingBadges.invoice_source_badge_variant(invoice)},
-      path: InvoicingNavigation.sales_invoice_show_path(invoice),
-      also: [
-        invoice.pro_forma && invoice.pro_forma.number
-        | Enum.map(invoice.corrections, & &1.invoice_number)
-      ]
+      path: InvoicingNavigation.sales_invoice_show_path(invoice)
     )
   end
 
   defp record(%ProFormaInvoice{} = pro_forma) do
-    build(pro_forma.id,
+    build(pro_forma,
       title: pro_forma.buyer_display_name_label,
       detail: detail([pro_forma.number, Enum.map_join(pro_forma.items, ", ", & &1.name)]),
       date: pro_forma.issue_date,
@@ -184,7 +257,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   end
 
   defp record(%ExpectedInvoice{} = expected) do
-    build(expected.id,
+    build(expected,
       title: expected.buyer_display_name_label,
       detail: detail(Enum.map(expected.items, & &1.name)),
       date: expected.issue_date,
@@ -196,7 +269,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   end
 
   defp record(%CostInvoice{} = invoice) do
-    build(invoice.id,
+    build(invoice,
       title: invoice.effective_seller_display_name,
       detail: detail([invoice.invoice_identifier, invoice.description]),
       date: invoice.issue_date,
@@ -204,13 +277,12 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       badge: {:invoice, InvoicingBadges.invoice_source_badge_variant(invoice)},
       path: InvoicingNavigation.cost_invoice_show_path(invoice),
       status: invoice.reconciliation_status,
-      linkable?: not CostInvoice.awaits_overpayment_refund?(invoice),
-      also: [invoice.seller | Enum.map(invoice.correction_invoices, & &1.invoice_identifier)]
+      linkable?: not CostInvoice.awaits_overpayment_refund?(invoice)
     )
   end
 
   defp record(%Transaction{} = transaction) do
-    build(transaction.id,
+    build(transaction,
       title: transaction.counterparty_display_name,
       detail: detail([transaction.remittance_information_unstructured]),
       date: transaction.booking_date,
@@ -222,7 +294,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
 
   # An expected transaction has no page of its own; the list opens at its month.
   defp record(%ExpectedTransaction{} = transaction) do
-    build(transaction.id,
+    build(transaction,
       title: transaction.counterparty_name,
       detail: detail([transaction.description]),
       date: transaction.date,
@@ -244,18 +316,17 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   end
 
   defp record(%Counterparty{} = counterparty) do
-    build(counterparty.id,
+    build(counterparty,
       title: counterparty.display_label,
       detail: detail([counterparty.tax_id, counterparty.email]),
       archived?: counterparty.archived_at != nil,
       badge: {:icon, "company"},
-      path: ManagementNavigation.counterparty_path(counterparty.id),
-      also: [counterparty.full_name]
+      path: ManagementNavigation.counterparty_path(counterparty.id)
     )
   end
 
   defp record(%Project{} = project) do
-    build(project.id,
+    build(project,
       title: project.name,
       detail: detail([project.counterparty && project.counterparty.display_label]),
       archived?: project.archived_at != nil,
@@ -265,7 +336,7 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
   end
 
   defp record(%Member{} = member) do
-    build(member.id,
+    build(member,
       title: member.display_name,
       detail: detail([member.user && to_string(member.user.email)]),
       archived?: member.archived_at != nil,
@@ -274,22 +345,19 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
     )
   end
 
-  defp build(id, fields) do
-    {also, fields} = Keyword.pop(fields, :also, [])
-
-    record =
-      Map.merge(
-        %{id: id, date: nil, amount: nil, archived?: false, status: nil, linkable?: true},
-        Map.new(fields)
-      )
-
-    text =
-      [record.title, record.detail, amount_text(record.amount) | also]
-      |> Enum.reject(&is_nil/1)
-      |> Enum.join(" ")
-      |> normalize()
-
-    Map.put(record, :text, text)
+  defp build(source, fields) do
+    Map.merge(
+      %{
+        id: source.id,
+        date: nil,
+        amount: nil,
+        archived?: false,
+        status: nil,
+        linkable?: true,
+        text: text(source)
+      },
+      Map.new(fields)
+    )
   end
 
   defp detail(parts), do: parts |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
