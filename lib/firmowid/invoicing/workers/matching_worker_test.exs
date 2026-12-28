@@ -28,8 +28,9 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorkerTest do
 
   test "a failing cost invoice fails the job only after the sales invoices are matched",
        context do
-    # There is no exchange rate for its currency.
+    # There is no exchange rate for its currency, and an outgoing transfer to compare it with.
     cost_invoice!(context, "KZT")
+    payment!(context, "-123.00")
     sale = sales_invoice!(context, "PLN")
     payment = payment!(context)
 
@@ -43,6 +44,7 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorkerTest do
 
   test "the job tells about the failures of both sides", context do
     cost_invoice!(context, "KZT")
+    payment!(context, "-123.00")
     sales_invoice!(context, "KZT", "FV 8/2026")
     # Its payment might as well be for the one that fails.
     sale = sales_invoice!(context, "PLN")
@@ -78,7 +80,7 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorkerTest do
   test "a history reconciliation that fails or is cut off is queued again by the hourly job",
        context do
     cost_invoice!(context, "KZT", %{awaiting_history_reconciliation: true})
-    payment!(context)
+    payment!(context, "-123.00")
 
     Oban.Testing.with_testing_mode(:manual, fn ->
       {:ok, _job} = HistoryReconciliationWorker.enqueue(context.organization_id)
@@ -144,12 +146,12 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorkerTest do
     })
   end
 
-  defp payment!(%{organization_id: organization_id, bank_account_id: bank_account_id}) do
+  defp payment!(%{organization_id: organization_id, bank_account_id: bank_account_id}, amount \\ "123.00") do
     Ash.Seed.seed!(Transaction, %{
-      transaction_id: "TX-WORKER",
-      internal_transaction_id: "INT-TX-WORKER",
+      transaction_id: "TX-WORKER#{amount}",
+      internal_transaction_id: "INT-TX-WORKER#{amount}",
       debtor_name: "Acme Sp. z o.o.",
-      amount: Money.new!("PLN", "123.00"),
+      amount: Money.new!("PLN", amount),
       booking_date: ~D[2026-01-12],
       value_date: ~D[2026-01-12],
       remittance_information_unstructured: "FV 7/2026 123 PLN",
