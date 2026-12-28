@@ -590,13 +590,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     scope = socket.assigns.ash_scope
     invoices = Map.get(socket.assigns.unlinked_matches, id, [])
 
-    # Something was linked meanwhile: the unlinking is no longer the last word.
-    with %{cost_invoices: [], sales_invoices: []} <-
-           Finances.get_transaction!(id, load: [:cost_invoices, :sales_invoices], scope: scope),
-         {:ok, _invoices} <- Invoicing.connect_transaction_to_invoices(id, invoices, scope) do
-      {:noreply, refetch_invoicing_entries(socket)}
-    else
-      %Transaction{} ->
+    case Invoicing.restore_invoice_links(id, invoices, scope) do
+      # When something was linked meanwhile, the list shows that instead: the unlinking is no longer the last word.
+      {:ok, _restored_or_linked_meanwhile} ->
         {:noreply, refetch_invoicing_entries(socket)}
 
       {:error, _error} ->

@@ -40,11 +40,18 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
   code_interface do
     define :read, action: :read
     define :create, action: :create
+    define :set_amount, action: :set_amount
     define :destroy, action: :destroy
   end
 
   actions do
     defaults [:read, :destroy, create: [:sales_invoice_id, :transaction_id, :amount]]
+
+    update :set_amount do
+      description "Change how much of the invoice the link covers. The caller keeps it within what both sides have."
+      accept [:amount]
+      require_attributes [:amount]
+    end
   end
 
   policies do

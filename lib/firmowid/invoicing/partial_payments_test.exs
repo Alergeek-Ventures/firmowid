@@ -346,6 +346,170 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
     end
   end
 
+  describe "linking a linked transfer again" do
+    test "gives a second payment to the invoice once the first one is unlinked", context do
+      invoice = invoice!("1000.00", context)
+      first = transfer!("1230.00", context)
+      second = transfer!("1230.00", context)
+      connect!(invoice, first, context)
+      connect!(invoice, second, context)
+
+      Invoicing.disconnect_sales_invoice_transactions!(invoice, [first.id], scope: context.scope)
+      assert state(invoice, context) == {:pending, pln("1230.00")}
+      assert next_invoice(second, context) == invoice.id
+
+      for _again <- 1..2 do
+        connect!(invoice, second, context)
+        assert state(invoice, context) == {:matched, pln("0.00")}
+        assert left(second, context) == pln("0.00")
+      end
+    end
+
+    test "replaces its part with the stated one, up to what both sides have", context do
+      invoice = invoice!("1000.00", context)
+      connect!(invoice, transfer!("400.00", context), context)
+      transfer = transfer!("900.00", context)
+
+      for {amount, to_pay, on_transfer} <- [
+            {"500.00", "330.00", "400.00"},
+            {"700.00", "130.00", "200.00"},
+            {"700.00", "130.00", "200.00"},
+            {"830.00", "0.00", "70.00"},
+            {"100.00", "730.00", "800.00"}
+          ] do
+        assert {:ok, _invoice} = connect_part(invoice, transfer, amount, context)
+
+        assert {amount, state(invoice, context), left(transfer, context)} ==
+                 {amount, {if(to_pay == "0.00", do: :matched, else: :pending), pln(to_pay)}, pln(on_transfer)}
+      end
+
+      for amount <- ["830.01", "0.00", "-1.00"] do
+        assert {:error, _error} = connect_part(invoice, transfer, amount, context)
+      end
+
+      assert {:error, _error} =
+               connect_part(invoice!("9000.00", context), transfer, "800.01", context)
+
+      assert left(transfer, context) == pln("800.00")
+    end
+
+    test "keeps a stated split while the transfer has nothing left", context do
+      first = invoice!("1000.00", context)
+      second = invoice!("1000.00", context)
+      transfer = transfer!("1230.00", context)
+      assert {:ok, _invoice} = connect_part(first, transfer, "500.00", context)
+      assert {:ok, _invoice} = connect_part(second, transfer, "730.00", context)
+
+      for invoice <- [first, second, first], do: connect!(invoice, transfer, context)
+
+      assert state(first, context) == {:pending, pln("730.00")}
+      assert state(second, context) == {:pending, pln("500.00")}
+    end
+
+    test "comes before a new transfer of the same call", context do
+      invoice = invoice!("1000.00", context)
+      new = transfer!("1230.00", context, %{booking_date: Date.add(LocalDate.today(), -3)})
+      linked = transfer!("1000.00", context)
+      assert {:ok, _invoice} = connect_part(invoice, linked, "100.00", context)
+
+      Invoicing.connect_sales_invoice_transactions!(invoice, [new.id, linked.id], scope: context.scope)
+
+      assert state(invoice, context) == {:matched, pln("0.00")}
+      assert left(linked, context) == pln("0.00")
+      assert left(new, context) == pln("1000.00")
+    end
+
+    test "pays what a correction raised with the overpayment of the same transfer", context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("1500.00", context)
+      connect!(invoice, transfer, context)
+      invoice!("1000.00", context, %{due_date: LocalDate.today()})
+      correct!(invoice, "1100.00", context)
+
+      assert state(invoice, context) == {:pending, pln("123.00")}
+      assert next_invoice(transfer, context) == invoice.id
+
+      connect!(invoice, transfer, context)
+      assert state(invoice, context) == {:matched, pln("0.00")}
+      assert left(transfer, context) == pln("147.00")
+    end
+
+    test "changes nothing when the link settles the whole invoice, and takes no amount",
+         context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("500.00", context)
+
+      link =
+        Ash.Seed.seed!(SalesInvoiceTransaction, %{
+          sales_invoice_id: invoice.id,
+          transaction_id: transfer.id,
+          organization_id: context.scope.tenant
+        })
+
+      connect!(invoice, transfer, context)
+      assert {:error, _error} = connect_part(invoice, transfer, "500.00", context)
+      assert Ash.reload!(link, scope: context.scope).amount == nil
+      assert state(invoice, context) == {:matched, pln("0.00")}
+    end
+  end
+
+  describe "a link of a transfer that changed meanwhile" do
+    test "keeps its part when the bank lowered the transfer below what it pays", context do
+      first = invoice!("1000.00", context)
+      second = invoice!("1000.00", context)
+      transfer = transfer!("100.00", context)
+      assert {:ok, _invoice} = connect_part(first, transfer, "10.00", context)
+      assert {:ok, _invoice} = connect_part(second, transfer, "90.00", context)
+      Ash.Seed.update!(transfer, %{amount: pln("70.00")})
+
+      connect!(first, transfer, context)
+      assert parts(first, context) == %{transfer.id => pln("10.00")}
+    end
+
+    test "is restored with a part of zero, also when the invoice was cancelled", context do
+      invoice = invoice!("1000.00", context)
+      connect!(invoice, transfer!("1230.00", context), context)
+      second = transfer!("1230.00", context)
+      connect!(invoice, second, context)
+      correct!(invoice, "0.00", context)
+
+      links = unlink!(second, context)
+      assert undo(second, links, context) == {:ok, :restored}
+      assert parts(invoice, context)[second.id] == pln("0.00")
+      assert left(second, context) == pln("1230.00")
+    end
+
+    test "is not restored once someone linked the transfer again", context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("1230.00", context)
+      assert {:ok, _invoice} = connect_part(invoice, transfer, "500.00", context)
+
+      links = unlink!(transfer, context)
+      assert {:ok, _invoice} = connect_part(invoice, transfer, "700.00", context)
+
+      assert undo(transfer, links, context) == {:ok, :linked_meanwhile}
+      assert parts(invoice, context) == %{transfer.id => pln("700.00")}
+    end
+
+    test "leaves a transfer in the invoice's new currency without a part", context do
+      invoice = invoice!("1000.00", context)
+      connect!(invoice, transfer!("1230.00", context), context)
+      correct!(invoice, "500.00", context, %{currency: "EUR"})
+      euro = transfer!("1.00", context, %{amount: Money.new!(:EUR, "100.00")})
+
+      assert {:error, _error} =
+               Invoicing.connect_sales_invoice_transactions(
+                 invoice,
+                 [euro.id],
+                 %{amount: euro.amount},
+                 scope: context.scope
+               )
+
+      connect!(invoice, euro, context)
+      assert Map.fetch!(parts(invoice, context), euro.id) == nil
+    end
+  end
+
   describe "an overpayment" do
     test "pays the next invoice of the client", context do
       transfer = transfer!("1500.00", context)
@@ -428,11 +592,37 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   defp connect!(invoice, transfer, %{scope: scope}),
     do: Invoicing.connect_sales_invoice_transactions!(invoice, [transfer.id], scope: scope)
 
+  defp connect_part(invoice, transfer, amount, %{scope: scope}),
+    do: Invoicing.connect_sales_invoice_transactions(invoice, [transfer.id], %{amount: pln(amount)}, scope: scope)
+
+  # Returns what the undo needs, as the pages keep it.
+  defp unlink!(transfer, %{scope: scope}) do
+    transfer = Ash.load!(transfer, [:cost_invoices, :sales_invoices_join_assoc], scope: scope)
+    {:ok, _transaction} = Invoicing.disconnect_transaction_from_all_invoices(transfer, scope)
+    Invoicing.invoice_links(transfer)
+  end
+
+  defp undo(transfer, links, %{scope: scope}), do: Invoicing.restore_invoice_links(transfer.id, links, scope)
+
+  # The invoice the transfer's page offers its overpayment to.
+  defp next_invoice(transfer, %{scope: scope}) do
+    transfer =
+      Ash.load!(transfer, [:overpaid?, :unassigned_amount, :sales_invoices], scope: scope)
+
+    with %{id: id} <- InvoiceMatching.next_invoice_for_overpayment(transfer, scope), do: id
+  end
+
   defp match!(%{scope: scope}),
     do: :ok = scope.tenant |> InvoiceMatching.matcher_scope() |> InvoiceMatching.match_sales_invoices()
 
   defp linked?(invoice, transfer, %{scope: scope}),
     do: Enum.any?(Ash.load!(invoice, :transactions, scope: scope).transactions, &(&1.id == transfer.id))
+
+  defp parts(invoice, %{scope: scope}) do
+    for link <- Ash.load!(invoice, :transactions_join_assoc, scope: scope).transactions_join_assoc,
+        into: %{},
+        do: {link.transaction_id, link.amount && Money.round(link.amount)}
+  end
 
   defp state(invoice, %{scope: scope}) do
     invoice =
@@ -481,6 +671,16 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
 
   defp refund!(amount, context, attributes \\ %{}),
     do: transfer!(amount, context, Map.merge(%{debtor_name: nil, creditor_name: "ACME SP Z O O"}, attributes))
+
+  defp correct!(invoice, net, context, attributes \\ %{}) do
+    correction = %{
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: invoice.id,
+      ksef_number: "1234563218-20270107-62EAFD400000-C1"
+    }
+
+    invoice!(net, context, Map.merge(correction, attributes))
+  end
 
   defp invoice!(net, %{scope: scope}, attributes \\ %{}) do
     seed_sales_invoice!(

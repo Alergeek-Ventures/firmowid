@@ -20,6 +20,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   alias Firmowid.SystemActor
 
   require Ash.Query
+  require Ash.Sort
   require Logger
 
   defmodule PassError do
@@ -145,7 +146,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
-  @doc "The client's invoice an overpaid transfer may pay next: of those waiting for payment, the one due the earliest."
+  @doc """
+  The client's invoice an overpaid transfer may pay next: of those waiting for payment, one it is linked
+  to already, then the one due the earliest.
+  """
   @spec next_invoice_for_overpayment(Transaction.t(), Scope.t()) :: SalesInvoice.t() | nil
   def next_invoice_for_overpayment(%Transaction{overpaid?: true} = transaction, scope) do
     paid =
@@ -163,10 +167,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       SalesInvoice
       |> Ash.Query.filter(do: SalesInvoice.payable_filter())
       |> Ash.Query.filter(
-        id not in ^ids and outstanding_amount[:amount] > 0 and
+        outstanding_amount[:amount] > 0 and
           (effective_counterparty_id in ^clients or effective_buyer_display_name_label in ^names)
       )
-      |> Ash.Query.sort(effective_due_date: :asc, id: :asc)
+      |> Ash.Query.sort([
+        {Ash.Sort.expr_sort(id in ^ids, :boolean), :desc},
+        effective_due_date: :asc,
+        id: :asc
+      ])
       |> Ash.Query.limit(1)
 
     %{
