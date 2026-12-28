@@ -25,9 +25,12 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   require Logger
 
   # Only one such job per organization waits in the queue at a time, so a slow
-  # run does not pile up hourly cron jobs.
+  # run does not pile up hourly cron jobs. The next hour's job is the retry: what
+  # fails, such as a missing exchange rate, takes hours to change, and each
+  # attempt matches the whole organization again.
   defp organization_job(organization_id) do
     new(%{name: "match_organization", organization_id: organization_id},
+      max_attempts: 1,
       unique: [
         period: :infinity,
         keys: [:name, :organization_id],
@@ -69,7 +72,9 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
     if HistoryReconciliation.awaiting?(scope),
       do: {:ok, _job} = HistoryReconciliationWorker.enqueue(organization_id)
 
-    InvoiceMatching.match_cost_invoices(scope)
-    InvoiceMatching.match_sales_invoices(scope)
+    # Both sides are matched before the job fails.
+    costs = InvoiceMatching.match_cost_invoices(scope)
+    sales = InvoiceMatching.match_sales_invoices(scope)
+    InvoiceMatching.combine_results([costs, sales])
   end
 end

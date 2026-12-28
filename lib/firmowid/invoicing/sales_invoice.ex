@@ -2253,10 +2253,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     from Finances.Signals do
+      # A failed pass is not repeated here: the hourly job is its retry.
       on :bank_account_synced, :match_pending_invoices,
         delivery:
           {AshOban.Signals,
-           queue: :invoicing, unique: [keys: [:organization_id], states: [:available, :scheduled, :retryable]]}
+           queue: :invoicing,
+           max_attempts: 1,
+           unique: [keys: [:organization_id], states: [:available, :scheduled, :retryable]]}
     end
   end
 

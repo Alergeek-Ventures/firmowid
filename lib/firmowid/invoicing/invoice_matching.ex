@@ -661,6 +661,20 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     {:error, pass_error(counts)}
   end
 
+  @doc """
+  One result of several passes. Their errors name no records, so a transfer that failed in two of
+  them counts twice.
+  """
+  @spec combine_results([:ok | {:error, PassError.t()}]) :: :ok | {:error, PassError.t()}
+  def combine_results(results) do
+    case for {:error, %PassError{counts: counts}} <- results, do: counts do
+      [] -> :ok
+      counts -> {:error, counts |> Enum.reduce(&add_counts/2) |> pass_error()}
+    end
+  end
+
+  defp add_counts(counts, total), do: Map.merge(total, counts, fn _kind, a, b -> a + b end)
+
   defp pass_error(counts),
     do: %PassError{count: counts |> Map.values() |> Enum.sum(), error_kinds: Map.keys(counts), counts: counts}
 
