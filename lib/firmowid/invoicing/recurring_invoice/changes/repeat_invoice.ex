@@ -35,7 +35,8 @@ defmodule Firmowid.Invoicing.RecurringInvoice.Changes.RepeatInvoice do
              scope: scope,
              load: [:is_cancelled, :settlement_entries]
            ),
-         {:ok, copy} <- SalesInvoiceCopy.draft_input(id, %{}, scope),
+         {:ok, copy} <-
+           SalesInvoiceCopy.draft_input(id, Map.take(invoice, [:sale_date, :due_date]), scope),
          {:ok, default} <-
            Finances.get_default_bank_account_for_currency(invoice.currency, scope) do
       issue_date = invoice.issue_date
