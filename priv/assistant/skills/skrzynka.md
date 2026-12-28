@@ -26,7 +26,7 @@ sources:
 ## Niezapłacone faktury sprzedażowe
 
 - Faktura sprzedażowa po terminie czeka w skrzynce, dopóki Firmowid nie dopasuje do niej wpłaty albo ktoś jej nie pominie.
-- „Skopiuj przypomnienie” kopiuje gotową wiadomość dla klienta: numer faktury, termin, kwotę i link do faktury, a gdy faktura podaje konto do zapłaty i płatności nie odbiera faktor, także konto i tytuł przelewu. Firmowid jej nie wysyła, robi to użytkownik.
+- „Skopiuj przypomnienie” kopiuje gotową wiadomość dla klienta: numer faktury, termin, kwotę i link do faktury, a gdy faktura podaje konto do zapłaty i płatności nie odbiera faktor, także konto i tytuł przelewu. Skopiowaną wiadomość wysyła użytkownik. E-mail z przypomnieniem wyśle asystent, gdy użytkownik o to poprosi i zatwierdzi kartę.
 - Kliknięcie włącza link dla klienta, który otwiera fakturę bez logowania. Fakturę otworzysz z rozwiniętego wiersza przyciskiem „Otwórz fakturę”.
 - Przypomnienie po polsku dostaje nabywca z Polski, a każdy inny po angielsku.
 - Gdy klient dostaje co miesiąc fakturę na tę samą kwotę, skrzynka może zaproponować cykl faktur. Cykl możesz dodać albo dodać i zmienić; jego prognozy czekają w skrzynce, a Firmowid nie wysyła ich do KSeF bez wystawienia.
