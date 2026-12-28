@@ -6,7 +6,7 @@ defmodule Firmowid.Events.Event do
 
   Stores action events for resources that opt into event tracking: bank
   account synchronizations, from which their sync status is derived, and
-  invoice to transaction matches.
+  matches of transactions to invoices and expected payments.
 
   This resource uses AshEvents for derivation only — not for replay.
   """
@@ -19,6 +19,7 @@ defmodule Firmowid.Events.Event do
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
 
@@ -61,6 +62,12 @@ defmodule Firmowid.Events.Event do
       prepare build(sort: [occurred_at: :desc])
     end
 
+    read :undone_fulfilments do
+      description "List the events that unlinked transactions from the company's expected payments."
+
+      filter expr(resource == ^ExpectedTransaction and action == :disconnect_transactions)
+    end
+
     read :latest_successful_sync do
       description "Read successful sync events for event-log lookups."
 
@@ -89,9 +96,9 @@ defmodule Firmowid.Events.Event do
     end
 
     # Automatic matching leaves alone the pairs a person unlinked.
-    bypass [{SystemActorRole, roles: [:invoice_matcher]}, action(:list)] do
+    bypass [{SystemActorRole, roles: [:invoice_matcher]}, action([:list, :undone_fulfilments])] do
       authorize_if expr(
-                     resource in [^CostInvoice, ^SalesInvoice] and
+                     resource in [^CostInvoice, ^SalesInvoice, ^ExpectedTransaction] and
                        action in [:disconnect_transactions, :disconnect_all_transactions]
                    )
     end
@@ -107,13 +114,13 @@ defmodule Firmowid.Events.Event do
       authorize_if {ActorRole, role: :admin}
     end
 
-    policy action([:read, :list]) do
-      description "The roles that read transactions see only the events that connect invoices and transactions."
+    policy action([:read, :list, :undone_fulfilments]) do
+      description "The roles that read transactions see only the events that connect them to invoices and expected payments."
 
       forbid_unless {AtLeastRole, role: :invoicing}
 
       authorize_if expr(
-                     resource in [^CostInvoice, ^SalesInvoice] and
+                     resource in [^CostInvoice, ^SalesInvoice, ^ExpectedTransaction] and
                        action in [
                          :connect_transactions,
                          :disconnect_transactions,

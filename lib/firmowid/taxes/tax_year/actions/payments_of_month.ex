@@ -16,10 +16,10 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
   use Ash.Resource.Actions.Implementation
 
   alias Firmowid.Analysis
-  alias Firmowid.Core
   alias Firmowid.Finances
   alias Firmowid.Finances.BankDataGap
   alias Firmowid.Finances.ExpectedTransaction
+  alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.Taxes
@@ -74,13 +74,8 @@ defmodule Firmowid.Taxes.TaxYear.Actions.PaymentsOfMonth do
   defp transfers(expected, scope, today) do
     {linked, open} = Enum.split_with(expected, &(&1.transactions != []))
 
-    refused =
-      for %{until: nil, item_id: id} <- Core.list_inbox_snoozes!(scope: scope),
-          into: MapSet.new(),
-          do: id
-
     open
-    |> LevyTransfers.match(refused, scope, today)
+    |> LevyTransfers.match(Refusals.expected(scope).item_ids, scope, today)
     |> Map.new(fn {id, transfer} -> {id, [transfer]} end)
     |> Map.merge(Map.new(linked, &{&1.id, &1.transactions}))
   end
