@@ -396,6 +396,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           <InvoicePage.summary_item label={gettext("Status")}>
             <div>
               <InvoicePage.status_badge tone={elem(@status, 0)}>
+                <InvoicePage.paid_ring :if={@payment_state == :partly_paid} invoice={@invoice} />
                 {elem(@status, 1)}
               </InvoicePage.status_badge>
             </div>
@@ -697,7 +698,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         </.modal_footer>
       </.modal>
 
-      <InvoicePage.columns>
+      <InvoicePage.columns phone_flow={@payment_state == :partly_paid}>
         <:left>
           <section
             :if={@show_timeline}
@@ -905,6 +906,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             can_write={@can_write_invoicing?}
             bank_connected?={@bank_connected?}
             assistant?={AssistantNavigation.available?(@current_user.member.organization)}
+            return_to={@return_to}
           />
 
           <InvoicePage.panel
@@ -970,6 +972,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   attr :can_write, :boolean, required: true
   attr :bank_connected?, :boolean, required: true
   attr :assistant?, :boolean, required: true
+  attr :return_to, :string, required: true
 
   # A draft made from a pro forma that a transfer has already paid.
   defp payment_panel(%{state: :draft, invoice: %{transactions: [_ | _]}} = assigns) do
@@ -1071,11 +1074,9 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         <.payment_details invoice={@invoice} />
       </:action>
       <InvoicePage.panel_text>
-        {ngettext(
-          "This invoice is settled. Below is the payment that paid it.",
-          "This invoice is settled. Below are the payments that paid it.",
-          length(@invoice.transactions)
-        )}
+        {if match?([_], @invoice.transactions),
+          do: gettext("This invoice is settled. Below is the payment that paid it."),
+          else: gettext("This invoice is settled. Below are the payments that paid it.")}
       </InvoicePage.panel_text>
       <.matched_transfers invoice={@invoice} potential_transactions={@potential_transactions} />
     </InvoicePage.panel>
@@ -1098,6 +1099,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       align="start"
       data-state={@state}
       title={gettext("Payment")}
+      class="max-lg:order-first"
     >
       <:action>
         <.payment_details invoice={@invoice} amount={@invoice.outstanding_amount} />
@@ -1113,7 +1115,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         remark={gettext("%{amount} left", amount: @invoice.outstanding_amount)}
         flat
       />
-      <.matched_transfers invoice={@invoice} potential_transactions={@potential_transactions} />
+      <.payments invoice={@invoice} return_to={@return_to} can_write={@can_write} />
       <InvoicePage.panel_text :if={@others != []}>
         {gettext("These payments may be the rest. Choose the right one and Firmowid will add it.")}
       </InvoicePage.panel_text>
@@ -1123,18 +1125,21 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         potential_transactions={@others}
         name_field={:debtor_name}
       />
-      <InvoicePage.other_options
-        invoice={@invoice}
-        is_cost_invoice={false}
-        bank_connected?={@bank_connected?}
-        assistant?={@assistant?}
-        question={
-          gettext(
-            "Find the payment of the rest of this invoice, also among transactions the proposals do not show."
-          )
-        }
-        can_write={@can_write}
-      />
+      <InvoicePage.more_options :if={@assistant? or @can_write} id="more-options">
+        <InvoicePage.other_options
+          folded
+          invoice={@invoice}
+          is_cost_invoice={false}
+          bank_connected?={@bank_connected?}
+          assistant?={@assistant?}
+          question={
+            gettext(
+              "Find the payment of the rest of this invoice, also among transactions the proposals do not show."
+            )
+          }
+          can_write={@can_write}
+        />
+      </InvoicePage.more_options>
     </InvoicePage.panel>
     """
   end
@@ -1248,6 +1253,48 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     """
   end
 
+  attr :invoice, SalesInvoice, required: true
+  attr :return_to, :string, required: true
+  attr :can_write, :boolean, required: true
+
+  # What came of an invoice still waiting for the rest.
+  defp payments(assigns) do
+    parts = Map.new(assigns.invoice.transactions_join_assoc, &{&1.transaction_id, &1.amount})
+
+    assigns =
+      assign(assigns,
+        payments: Enum.map(assigns.invoice.transactions, &{&1, parts[&1.id] || &1.amount}),
+        return_to: Navigation.sales_invoice_show_path(assigns.invoice, assigns.return_to)
+      )
+
+    ~H"""
+    <div id="invoice-payments" class="flex flex-col">
+      <div
+        :for={{transaction, part} <- @payments}
+        id={"matched-transaction-#{transaction.id}"}
+        class="flex items-center justify-between gap-4 border-t border-grey-200 py-3 last:pb-0"
+      >
+        <div class="flex min-w-0 flex-col gap-1">
+          <Link.link
+            kind="unstyled"
+            navigate={Navigation.transaction_show_path(transaction, @return_to)}
+            class="text-base text-grey-900 tabular-nums hover:underline"
+          >
+            {part}
+          </Link.link>
+          <p class="text-sm text-grey-600">
+            {transaction.booking_date}
+            <%= if !Money.equal?(part, transaction.amount) do %>
+              · {gettext("from a payment of %{amount}", amount: transaction.amount)}
+            <% end %>
+          </p>
+        </div>
+        <.disconnect_button :if={@can_write} transaction_id={transaction.id} />
+      </div>
+    </div>
+    """
+  end
+
   attr :transaction_id, :string, required: true
 
   defp disconnect_button(assigns) do
@@ -1356,7 +1403,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp status(:cancelled), do: {"neutral", gettext("Cancelled")}
   defp status(:paid_on_issue), do: {"success", pgettext("invoice status", "Paid")}
   defp status(:matched), do: {"success", pgettext("invoice status", "Paid")}
-  defp status(:partly_paid), do: {"danger", pgettext("invoice status", "Partly paid")}
+  defp status(:partly_paid), do: {"partial", pgettext("invoice status", "Partly paid")}
   defp status(:settled_by_advances), do: {"success", gettext("Paid by advances")}
   defp status(:submitting), do: {"neutral", gettext("Sending to KSeF")}
   defp status(:ksef_failed), do: {"danger", gettext("Sending failed")}

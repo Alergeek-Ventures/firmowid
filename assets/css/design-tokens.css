@@ -60,6 +60,17 @@
   --color-brick-800: #6F1618;
   --color-brick-900: #400407;
   --color-brick-950: #2A0002;
+  --color-amber-50: #FFF9F3;
+  --color-amber-100: #FCEEE0;
+  --color-amber-200: #FAD9B9;
+  --color-amber-300: #EFBF91;
+  --color-amber-400: #E5A45F;
+  --color-amber-500: #D08B3D;
+  --color-amber-600: #B4711C;
+  --color-amber-700: #8E5400;
+  --color-amber-800: #5B3400;
+  --color-amber-900: #2E1801;
+  --color-amber-950: #1B0D01;
   --text-caps-sm: 11px;
   --text-caps-sm--line-height: calc(16 / 11);
   --text-xs: 12px;

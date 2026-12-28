@@ -589,23 +589,79 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           :if={@navigate}
           kind="unstyled"
           navigate={@navigate}
-          class="min-w-0 truncate text-sm text-grey-900 hover:underline"
+          class="min-w-0 truncate text-base text-grey-900 hover:underline"
         >
           {@name}
         </.link>
-        <p :if={!@navigate} class="min-w-0 truncate text-sm text-grey-900">{@name}</p>
-        <p class="text-sm font-semibold whitespace-nowrap text-grey-900">{@paid}</p>
+        <p :if={!@navigate} class="min-w-0 truncate text-base text-grey-900">{@name}</p>
+        <p class="text-base font-semibold whitespace-nowrap text-grey-900 tabular-nums">{@paid}</p>
       </div>
-      <div class="h-1.5 overflow-hidden rounded-full bg-grey-200" aria-hidden="true">
+      <div class="h-2 overflow-hidden rounded-full bg-grey-200" aria-hidden="true">
         <div class="h-full bg-teal-700" style={"width: #{@percent}%"}></div>
       </div>
-      <div class="flex items-baseline justify-between gap-4 text-xs/[1.4] font-medium">
+      <div class="flex items-baseline justify-between gap-4 text-sm">
         <p class="min-w-0 text-grey-600">{@note}</p>
-        <p class={["whitespace-nowrap", if(@full?, do: "text-grey-600", else: "text-brick-700")]}>
+        <p class={["whitespace-nowrap", if(@full?, do: "text-grey-600", else: "text-amber-700")]}>
           {@remark}
         </p>
       </div>
     </div>
+    """
+  end
+
+  @doc "Draws how much of an invoice is paid as a small ring, in the colour of the text beside it."
+  @spec paid_ring(map()) :: Rendered.t()
+  attr :invoice, Firmowid.Invoicing.SalesInvoice, required: true
+  attr :class, :any, default: "size-4"
+
+  def paid_ring(assigns) do
+    %{effective_amount_due: due, outstanding_amount: left} = assigns.invoice
+    assigns = assign(assigns, :percent, percent(Money.sub!(due, left), due))
+
+    ~H"""
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      class={["shrink-0 -rotate-90", @class]}
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6" class="opacity-25" />
+      <circle cx="8" cy="8" r="6" pathLength="100" stroke-dasharray={"#{@percent} 100"} />
+    </svg>
+    """
+  end
+
+  @doc "Writes an amount without its grosze when there are none, for a narrow place."
+  @spec short_amount(Money.t()) :: String.t()
+  def short_amount(amount) do
+    if Decimal.integer?(Money.to_decimal(amount)),
+      do: Money.to_string!(amount, fractional_digits: 0),
+      else: Money.to_string!(amount)
+  end
+
+  @doc "Folds what a panel seldom needs under one line, so that the main decision stays alone."
+  @spec more_options(map()) :: Rendered.t()
+  attr :id, :string, required: true
+  slot :inner_block, required: true
+
+  def more_options(assigns) do
+    ~H"""
+    <details
+      id={@id}
+      class="group/more border-t border-grey-200 pt-4"
+      phx-mounted={JS.ignore_attributes("open")}
+    >
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm text-grey-700 hover:text-grey-900 [&::-webkit-details-marker]:hidden">
+        {gettext("More options")}
+        <.figma_icon
+          name="chevron_down"
+          class="size-4 transition-transform duration-200 ease-out group-open/more:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      {render_slot(@inner_block)}
+    </details>
     """
   end
 
@@ -695,6 +751,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     required: true,
     doc: "without a bank there is no transfer to search for: the invoice is marked as paid by hand"
 
+  attr :folded, :boolean,
+    default: false,
+    doc: "inside `more_options`, which draws the rule itself"
+
   def other_options(assigns) do
     # Without a bank there are no older transactions the assistant could search.
     assigns = assign(assigns, :assistant?, assigns.assistant? and assigns.bank_connected?)
@@ -702,7 +762,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     ~H"""
     <div
       :if={@assistant? or @can_write}
-      class="@container mt-2 flex flex-col gap-3 border-t border-grey-200 pt-6"
+      class={[
+        "@container flex flex-col gap-3",
+        if(@folded, do: "pt-4", else: "mt-2 border-t border-grey-200 pt-6")
+      ]}
     >
       <div
         :if={@assistant?}
@@ -1109,11 +1172,16 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   @doc """
   Renders the invoice status as the Figma "Faktura / Etykieta statusu": the design-system
-  badge with the tint's 700 text (grey, moss, brick) the invoice page uses.
+  badge with the tint's 700 text (grey, moss, amber, brick) the invoice page uses.
   """
   @spec status_badge(map()) :: Rendered.t()
   attr :id, :string, default: "invoice-status-badge"
-  attr :tone, :string, values: ~w(neutral success danger), required: true
+  attr :tone, :string, values: ~w(neutral success partial danger), required: true
+
+  attr :large, :boolean,
+    default: false,
+    doc: "at the size of the text around it, when it carries an amount"
+
   slot :inner_block, required: true
 
   def status_badge(assigns) do
@@ -1125,8 +1193,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         case @tone do
           "neutral" -> "text-grey-700!"
           "success" -> "text-moss-700!"
+          "partial" -> "text-amber-700!"
           "danger" -> "text-brick-700!"
-        end
+        end,
+        @large && "h-7! text-sm!"
       ]}
     >
       {render_slot(@inner_block)}

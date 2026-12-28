@@ -60,6 +60,17 @@ colors:
   brick-800: "#6F1618"
   brick-900: "#400407"
   brick-950: "#2A0002"
+  amber-50: "#FFF9F3"
+  amber-100: "#FCEEE0"
+  amber-200: "#FAD9B9"
+  amber-300: "#EFBF91"
+  amber-400: "#E5A45F"
+  amber-500: "#D08B3D"
+  amber-600: "#B4711C"
+  amber-700: "#8E5400"
+  amber-800: "#5B3400"
+  amber-900: "#2E1801"
+  amber-950: "#1B0D01"
 typography:
   caps-sm:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
@@ -233,7 +244,7 @@ restyle either of them.
 Firmowid is a well-kept account book on a craftsman's workbench. It is orderly
 and dependable, but made by people for people. Surfaces are friendly rather
 than clinical. The greys are true neutrals (chroma 0) on a soft grey canvas; the
-warmth of the brand comes from the accents (rust, teal, moss, brick) and the
+warmth of the brand comes from the accents (rust, teal, moss, brick, amber) and the
 type, not from tinted greys.
 
 Components are warm and tactile, and a heavy black sidebar frames the workspace
@@ -253,10 +264,10 @@ file is out of date. Fonts, spacing and animations live in
 ## Colors
 
 An earthy ledger palette: two directional accents on a neutral grey field, plus
-moss and brick for outcomes. The greys are true neutrals (chroma 0); the warmth
+moss and brick for outcomes and amber for what is only partly done. The greys are true neutrals (chroma 0); the warmth
 comes from the accents, never from the greys.
 
-Five palettes (`grey`, `rust`, `teal`, `moss`, `brick`) share one step naming,
+Six palettes (`grey`, `rust`, `teal`, `moss`, `brick`, `amber`) share one step naming,
 50–950. The anchor steps (100, 200, 700 and the widely used ones) are the
 colours the product was designed with; the other steps are spaced between them,
 and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest text. Step
@@ -274,6 +285,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 ### Tertiary
 - **Moss** (`moss-700` on `moss-200`): positive outcomes such as matched transactions and success states and buttons.
 - **Brick** (`brick-700` on `brick-200`): errors, destructive actions and validation. Destructive buttons are a brick-tint fill with brick text, never a solid red block.
+- **Amber** (`amber-700` on `amber-200`): something begun and still waiting for the rest, such as an invoice paid in part. Not an error (brick) and not a cost: amber is yellower and brighter than rust, which stays on the cost side.
 
 ### Neutral
 - **Ink** (`black`): the sidebar and the phone top bar, the neutral "special" button and the back-link disc.
@@ -289,7 +301,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 ### Named Rules
 **The Slate for Meta Rule.** Meta and secondary text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). A translucent grey (such as `grey-700/50`) is no better for text that has to be read. The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
 
-**The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
+**The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`, `amber`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
 
 **The Even Ramp Rule.** The light greys follow an even lightness ramp: step sizes grow steadily from white to `grey-500` (OKLCH L 100 / 98.5 / 97.0 / 91.9 / 86.1 / 77.9 / 66.7). Do not add in-between steps (no `grey-150`); use the nearest step.
 
@@ -305,6 +317,8 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 
 - **Green** (`success`, moss): done, paid, approved.
 - **Red** (`danger`, brick): overdue, error, rejected.
+- **Amber** (`partial`): begun and still waiting for the rest, such as an invoice paid in part (the owner's
+  decision). What has not begun yet stays grey.
 - **Grey** (`neutral`): draft, waiting, in progress, archived.
 
 Rust and teal (`cost`, `sales`) name the side of the ledger only, never a status (the one recorded
@@ -764,7 +778,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Text link | `Link.link kind="text"` | Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
-| Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
+| Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |

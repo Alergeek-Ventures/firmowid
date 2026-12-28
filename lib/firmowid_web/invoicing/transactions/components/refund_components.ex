@@ -16,7 +16,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.RefundComponents do
   alias Phoenix.LiveView.Rendered
 
   attr :transaction, Transaction, required: true
-  attr :invoices, :list, required: true, doc: "the client's invoices the overpayment may pay next"
+
+  attr :next_invoice, :any,
+    required: true,
+    doc: "the client's invoice the overpayment may pay next, if any"
 
   @doc "Renders what an overpaid transfer has left and what can be done with it."
   @spec overpayment(map()) :: Rendered.t()
@@ -24,11 +27,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.RefundComponents do
     ~H"""
     <div id="overpayment" class="flex flex-col gap-3 border-t border-grey-200 pt-4">
       <div class="flex items-baseline justify-between gap-4">
-        <h3 class="role-subsection">{gettext("Overpayment")}</h3>
-        <p class="role-amount whitespace-nowrap text-teal-700">{@transaction.unassigned_amount}</p>
+        <h3 class="text-base text-grey-900">{gettext("Overpayment")}</h3>
+        <p class="text-base font-semibold whitespace-nowrap text-grey-900 tabular-nums">
+          {@transaction.unassigned_amount}
+        </p>
       </div>
       <InvoicePage.panel_text>
-        {if @invoices == [],
+        {if is_nil(@next_invoice),
           do:
             gettext(
               "You can give it back with a transfer. Once it is in your bank account, Firmowid proposes linking it with this payment."
@@ -39,19 +44,19 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.RefundComponents do
             )}
       </InvoicePage.panel_text>
       <InvoicePage.proposal_card
-        :for={invoice <- @invoices}
-        id={"overpayment-invoice-#{invoice.id}"}
+        :if={@next_invoice}
+        id={"overpayment-invoice-#{@next_invoice.id}"}
         accent="teal"
-        name={invoice.invoice_number}
-        meta={gettext("due %{date}", date: invoice.effective_due_date)}
-        amount={invoice.outstanding_amount}
+        name={@next_invoice.invoice_number}
+        meta={gettext("due %{date}", date: @next_invoice.effective_due_date)}
+        amount={@next_invoice.outstanding_amount}
         stack
       >
         <:action>
           <.button
             type="button"
             phx-click="connect_invoice"
-            phx-value-invoice_id={invoice.id}
+            phx-value-invoice_id={@next_invoice.id}
             variant="outline"
             accent="teal"
             size="small"
@@ -65,6 +70,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.RefundComponents do
   end
 
   attr :suggestions, :list, required: true
+  slot :inner_block, doc: "what else the transfer may be, folded"
 
   @doc "Renders the overpaid transfers an outgoing one may give back, each with a confirmation."
   @spec proposals(map()) :: Rendered.t()
@@ -87,7 +93,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.RefundComponents do
           accent="rust"
           name={suggestion.counterparty_name}
           meta={gettext("payment of %{date}", date: suggestion.booking_date)}
-          meta_extra={suggestion.title}
           amount={suggestion.overpayment}
           stack
         >
@@ -105,6 +110,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.RefundComponents do
           </:action>
         </InvoicePage.proposal_card>
       </div>
+      <InvoicePage.more_options :if={@inner_block != []} id="more-options">
+        <div class="flex flex-col gap-4 pt-4">{render_slot(@inner_block)}</div>
+      </InvoicePage.more_options>
     </InvoicePage.panel>
     """
   end

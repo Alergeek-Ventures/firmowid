@@ -8,14 +8,15 @@ defmodule FirmowidWeb.DesignSystem.Components.Badge do
 
   @doc """
   Renders a status badge. `cost` and `sales` follow the ledger side; `success` and
-  `danger` mark outcomes; everything else is `neutral`.
+  `danger` mark outcomes and `partial` what is only partly done; everything else is `neutral`.
   """
   @spec badge(map()) :: Phoenix.LiveView.Rendered.t()
-  variant :tone, ~w(neutral success danger cost sales), default: "neutral"
+  variant :tone, ~w(neutral success partial danger cost sales), default: "neutral"
 
   styles :tone,
     neutral: "bg-grey-200 text-grey-800",
     success: "bg-moss-200 text-moss-900",
+    partial: "bg-amber-200 text-amber-900",
     danger: "bg-brick-200 text-brick-800",
     cost: "bg-rust-200 text-rust-900",
     sales: "bg-teal-200 text-teal-900"

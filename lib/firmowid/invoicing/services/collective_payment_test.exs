@@ -88,6 +88,33 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
       assert linked(transfer, context) == Enum.sort([first.id, second.id])
     end
 
+    test "pays the invoices due the earliest first when the payer states no amounts", context do
+      later =
+        "1234563218-20270104-6310EC800000-DA"
+        |> invoice!("100.00", context)
+        |> Ash.Seed.update!(%{due_date: ~D[2027-01-05]})
+
+      earlier =
+        "1234563218-20270105-62EAFD400000-B3"
+        |> invoice!("200.00", context)
+        |> Ash.Seed.update!(%{due_date: ~D[2026-12-29]})
+
+      list_in_ksef!([
+        %{"ksefNumber" => later.ksef_number},
+        %{"ksefNumber" => earlier.ksef_number}
+      ])
+
+      transfer = transfer!(@identifier, "300.00", context)
+      match!(context)
+
+      assert {:ok, proposal} = CollectivePayment.propose(transfer, context.scope)
+
+      assert CollectivePayment.links(proposal) == [
+               {:sales, earlier.id, Money.new!(:PLN, "246.00")},
+               {:sales, later.id, Money.new!(:PLN, "54.00")}
+             ]
+    end
+
     test "waits for a person when it pays less, and asks KSeF once", context do
       invoice = invoice!("1234563218-20270104-6310EC800000-DA", "100.00", context)
       second = invoice!("1234563218-20270105-62EAFD400000-B3", "200.00", context)

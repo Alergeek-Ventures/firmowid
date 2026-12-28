@@ -205,9 +205,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   attr :delegation_suggestions, :list, default: []
   attr :refund_suggestions, :list, default: []
 
-  attr :overpayment_invoices, :list,
-    default: [],
-    doc: "the client's invoices the rest of an overpaid transfer may pay next"
+  attr :next_invoice, :any,
+    default: nil,
+    doc: "the client's invoice the rest of an overpaid transfer may pay next"
 
   attr :salary_admin?, :boolean, default: false
   attr :gross_salary_amount, :any, default: nil
@@ -285,7 +285,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       data-state={@state}
       align="start"
       title={matched_title(@state, @cards)}
-      class="max-lg:order-2 max-md:px-4"
+      class={["max-md:px-4", if(@split?, do: "max-lg:order-1", else: "max-lg:order-2")]}
     >
       <:action>
         <InvoicePage.complete_status
@@ -295,13 +295,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           title={gettext("Undo matching")}
         />
       </:action>
-      <InvoicePage.panel_text :if={@cards != []}>
-        {if @collective,
-          do:
-            gettext(
-              "The payer named these invoices in the title of the transfer. Not the right ones? Undo the matching."
-            ),
-          else: matched_sentence(@state, @transaction, @cards)}
+      <InvoicePage.panel_text :if={!@split? and @cards != []}>
+        {matched_sentence(@state, @transaction, @cards)}
       </InvoicePage.panel_text>
       <div :if={@split?} id="paid-invoices" class="flex flex-col">
         <.paid_invoice
@@ -330,7 +325,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <RefundComponents.overpayment
         :if={@transaction.overpaid?}
         transaction={@transaction}
-        invoices={@overpayment_invoices}
+        next_invoice={@next_invoice}
       />
       <div :if={@transaction.refunds != []} id="refunds" class="flex flex-col">
         <RefundComponents.transfer_row
@@ -343,7 +338,20 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <%!-- No invoice can be linked to a transfer that meets an expected payment
            (`invoice_matchable?`), so there the assistant has nothing to look for and an
            upload nothing to link to. --%>
+      <InvoicePage.more_options :if={@split? and @state == :matched and @assistant?} id="more-options">
+        <.options
+          transaction={@transaction}
+          assistant?={@assistant? and @state == :matched}
+          question={
+            gettext("Find more invoices this transaction pays, also those Firmowid did not propose.")
+          }
+          can_skip?={false}
+        >
+          <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
+        </.options>
+      </InvoicePage.more_options>
       <.options
+        :if={!@split?}
         transaction={@transaction}
         assistant?={@assistant? and @state == :matched}
         question={
@@ -394,7 +402,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <p
         :if={@collective.difference && Money.positive?(@collective.difference)}
         id="collective-overpayment"
-        class="flex items-baseline justify-between gap-4 border-t border-grey-200 pt-4 text-sm text-grey-900"
+        class="flex items-baseline justify-between gap-4 border-t border-grey-200 pt-4 text-base text-grey-900"
       >
         {gettext("Overpayment")}
         <span class="font-semibold whitespace-nowrap">{@collective.difference}</span>
@@ -406,7 +414,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         phx-click="settle_collective"
         variant="primary"
         accent={accent(@transaction)}
-        class="self-start"
+        class="max-sm:w-full sm:self-start"
       >
         {if @exact?,
           do: ngettext("Settle %{count} invoice", "Settle %{count} invoices", @payable),
@@ -417,10 +425,26 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         transaction={@transaction}
         suggestions={@others}
       />
-      <.options transaction={@transaction} assistant?={@assistant?} can_skip?={@can_skip?} heading?>
+      <InvoicePage.more_options :if={@assistant? or @can_skip?} id="more-options">
+        <.options transaction={@transaction} assistant?={@assistant?} can_skip?={@can_skip?} />
+      </InvoicePage.more_options>
+    </InvoicePage.panel>
+    """
+  end
+
+  defp matching_state(%{refund_suggestions: [_ | _]} = assigns) do
+    ~H"""
+    <RefundComponents.proposals suggestions={@refund_suggestions}>
+      <.invoice_proposals
+        :if={@invoice_suggestions != []}
+        transaction={@transaction}
+        suggestions={@invoice_suggestions}
+      />
+      <.options transaction={@transaction} assistant?={@assistant?} can_skip?={@can_skip?}>
+        <:invoice_search :for={search <- @invoice_search}>{render_slot(search)}</:invoice_search>
         <:invoice_upload :for={upload <- @invoice_upload}>{render_slot(upload)}</:invoice_upload>
       </.options>
-    </InvoicePage.panel>
+    </RefundComponents.proposals>
     """
   end
 
@@ -436,7 +460,6 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     assigns = assign(assigns, :last_panel, last_panel)
 
     ~H"""
-    <RefundComponents.proposals :if={@refund_suggestions != []} suggestions={@refund_suggestions} />
     <InvoicePage.panel
       :if={@invoice_suggestions != [] or @last_panel == :invoice}
       id="transaction-matching"
@@ -453,7 +476,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         transaction={@transaction}
         suggestions={@invoice_suggestions}
       />
-      <.no_proposals :if={@invoice_suggestions == [] and @refund_suggestions == []} />
+      <.no_proposals :if={@invoice_suggestions == []} />
       <.options
         :if={@last_panel == :invoice}
         transaction={@transaction}
@@ -539,9 +562,9 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       id={"collective-missing-#{number}"}
       class="flex flex-col gap-1 border-b border-grey-200 py-4 last:border-b-0 last:pb-0"
     >
-      <p class="text-sm text-grey-900">{gettext("Invoice to check")}</p>
-      <p class="text-xs/[1.4] font-medium wrap-anywhere text-grey-600">{number}</p>
-      <p class="text-xs/[1.4] font-medium text-brick-700">
+      <p class="text-base text-grey-900">{gettext("Invoice to check")}</p>
+      <p class="text-sm wrap-anywhere text-grey-600">{number}</p>
+      <p class="text-sm text-brick-700">
         {gettext("Firmowid does not have it or cannot settle it with a transfer")}
       </p>
     </div>
@@ -567,11 +590,11 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         <.link
           kind="unstyled"
           navigate={Navigation.sales_invoice_show_path(@invoice, @return_to)}
-          class="truncate text-sm text-grey-900 hover:underline"
+          class="truncate text-base text-grey-900 hover:underline"
         >
           {@invoice.invoice_number}
         </.link>
-        <p class="text-xs/[1.4] font-medium text-grey-600">
+        <p class="text-sm text-grey-600">
           {if @paid && !Money.equal?(@paid, @invoice.effective_amount_due),
             do: gettext("%{paid} of %{total}", paid: @paid, total: @invoice.effective_amount_due),
             else: @invoice.effective_amount_due}
@@ -579,10 +602,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       </div>
       <InvoicePage.status_badge
         id={"paid-invoice-status-#{@invoice.id}"}
-        tone={if(Money.positive?(@invoice.outstanding_amount), do: "danger", else: "success")}
+        large
+        tone={if(Money.positive?(@invoice.outstanding_amount), do: "partial", else: "success")}
       >
+        <InvoicePage.paid_ring :if={Money.positive?(@invoice.outstanding_amount)} invoice={@invoice} />
         {if Money.positive?(@invoice.outstanding_amount),
-          do: gettext("%{amount} left", amount: @invoice.outstanding_amount),
+          do:
+            pgettext("invoice status", "%{amount} left",
+              amount: InvoicePage.short_amount(@invoice.outstanding_amount)
+            ),
           else: pgettext("invoice status", "Paid")}
       </InvoicePage.status_badge>
     </div>
@@ -626,12 +654,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         )
 
       collective.difference && Money.negative?(collective.difference) ->
-        gettext(
-          "The payer named these invoices, but not the amounts. The payment is not enough for all of them, so the earliest due go first."
-        )
+        gettext("The payer gave no amounts, so the invoices due the earliest go first.")
 
       collective.difference ->
-        gettext("The payer named these invoices. The payment covers all of them and leaves an overpayment.")
+        gettext("The payment covers all the invoices and leaves an overpayment.")
 
       true ->
         gettext(

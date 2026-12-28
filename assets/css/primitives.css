@@ -46,6 +46,7 @@
 /* FirmowidWeb.DesignSystem.Components.Badge.badge/1 */
 :where(.fw-badge[data-tone="neutral"]) { @apply bg-grey-200 text-grey-800; }
 :where(.fw-badge[data-tone="success"]) { @apply bg-moss-200 text-moss-900; }
+:where(.fw-badge[data-tone="partial"]) { @apply bg-amber-200 text-amber-900; }
 :where(.fw-badge[data-tone="danger"]) { @apply bg-brick-200 text-brick-800; }
 :where(.fw-badge[data-tone="cost"]) { @apply bg-rust-200 text-rust-900; }
 :where(.fw-badge[data-tone="sales"]) { @apply bg-teal-200 text-teal-900; }
