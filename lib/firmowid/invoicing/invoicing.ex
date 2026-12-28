@@ -864,7 +864,8 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: true
 
       description "E-mail a payment reminder for an overdue sales invoice to its buyer, for the amount left to " <>
-                    "pay, only when the user asks to send it. It refuses an invoice that is not waiting for an " <>
+                    "pay, when the user asks to remind the client or to send a reminder. For the text alone use " <>
+                    "create_sales_invoice_payment_reminder. It refuses an invoice that is not waiting for an " <>
                     "overdue payment, another address than the buyer's, and a second reminder to the same " <>
                     "address on the same day. The result means the e-mail is queued: whether it was delivered " <>
                     "to the mail provider is on the invoice page. Call it once per invoice. Limits keep it " <>
