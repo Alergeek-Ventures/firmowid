@@ -1,0 +1,661 @@
+defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
+  @moduledoc false
+  use Firmowid.DataCase
+
+  import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
+  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
+
+  alias Firmowid.Core
+  alias Firmowid.Finances
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.HistoryReconciliation
+  alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.Matching.RegressionPredictor
+  alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Scope
+
+  # As a card terminal writes it, too unlike the seller's name to prove anything.
+  @recipient "www.top-up.example Warszawa"
+
+  setup do
+    admin = admin_fixture()
+
+    context = %{
+      organization_id: admin.member.organization_id,
+      scope: %Scope{actor: admin, tenant: admin.member.organization_id},
+      account: bank_account_fixture!(admin)
+    }
+
+    # A person linked the seller's previous invoice, so its recipient is known.
+    previous = invoice!(context, "-50.00", ~D[2027-01-05])
+    paid = transfer!(context, "-50.00", ~D[2027-01-04])
+    Invoicing.connect_cost_invoice_transactions!(previous, [paid.id], scope: context.scope)
+
+    Map.put(context, :previous, previous)
+  end
+
+  describe "one invoice for everything paid since the previous one" do
+    setup context do
+      transfers =
+        for {amount, day} <- [
+              {"-10.00", ~D[2027-01-08]},
+              {"-25.00", ~D[2027-01-20]},
+              {"-25.00", ~D[2027-02-03]}
+            ],
+            do: transfer!(context, amount, day)
+
+      %{invoice: invoice!(context, "-60.00", ~D[2027-02-05]), transfers: transfers}
+    end
+
+    test "is linked to all these transfers, and none of the next month", context do
+      next = transfer!(context, "-10.00", ~D[2027-02-06])
+      match!(context)
+
+      assert linked(context.invoice, context) == ids(context.transfers)
+      assert next.id in pending(context)
+    end
+
+    test "waits while a transfer is missing", context do
+      later = invoice!(context, "-70.00", ~D[2027-03-05])
+      transfer!(context, "-45.00", ~D[2027-02-20])
+      match!(context)
+
+      assert linked(context.invoice, context) == ids(context.transfers)
+      assert linked(later, context) == []
+
+      last = transfer!(context, "-25.00", ~D[2027-03-01])
+      match!(context)
+      assert last.id in linked(later, context)
+    end
+
+    test "is left when one transfer pays exactly as much", context do
+      transfer!(context, "-60.00", ~D[2027-02-10], %{creditor_name: "Payment service"})
+      assert_left(context)
+    end
+
+    test "is left when the seller issued two invoices that day", context do
+      invoice!(context, "-15.00", ~D[2027-02-05])
+      assert_left(context)
+    end
+
+    test "is left when the recipient also takes payments for another seller", context do
+      other =
+        invoice!(context, "-80.00", ~D[2027-01-05], %{
+          seller: "Other Sp. z o.o.",
+          seller_display_name: "Other"
+        })
+
+      paid = transfer!(context, "-80.00", ~D[2027-01-04])
+      Invoicing.connect_cost_invoice_transactions!(other, [paid.id], scope: context.scope)
+      assert_left(context)
+    end
+
+    test "is left when transfers of either boundary day fit", context do
+      invoice = invoice!(context, "-35.00", ~D[2027-03-05])
+      for day <- [~D[2027-02-05], ~D[2027-03-05]], do: transfer!(context, "-10.00", day)
+      transfer!(context, "-20.00", ~D[2027-02-20])
+      transfer!(context, "-5.00", ~D[2027-02-21])
+      match!(context)
+
+      assert linked(invoice, context) == []
+    end
+
+    test "is left when a title names another invoice", context do
+      transfers = [
+        transfer!(context, "-30.00", ~D[2027-02-10], %{
+          remittance_information_unstructured: "Faktura nr 8/03/2027"
+        }),
+        transfer!(context, "-40.00", ~D[2027-02-11])
+      ]
+
+      invoice = invoice!(context, "-70.00", ~D[2027-03-05], %{invoice_identifier: "FV 9/03/2027"})
+      match!(context)
+
+      assert linked(invoice, context) == []
+      assert ids(transfers) -- pending(context) == []
+    end
+
+    test "is not linked again after a person undid one of the links", context do
+      match!(context)
+      [first | _] = context.transfers
+
+      Invoicing.disconnect_cost_invoice_transactions!(
+        context.invoice,
+        Enum.map(context.transfers, & &1.id),
+        scope: context.scope
+      )
+
+      assert_left(context)
+      assert first.id in pending(context)
+    end
+
+    test "is left when one of the transfers was booked before the rule started", context do
+      [first | _] = context.transfers
+      Ash.Seed.update!(first, %{booking_date: ~D[2026-12-28], value_date: ~D[2026-12-28]})
+      Ash.Seed.update!(context.previous, %{issue_date: ~D[2026-12-20], due_date: ~D[2026-12-20]})
+      assert_left(context)
+    end
+
+    test "waits while the history of the company is being imported", context do
+      imported =
+        invoice!(context, "-15.00", ~D[2025-06-05], %{
+          ksef_number: "KSEF-HISTORY",
+          awaiting_history_reconciliation: true
+        })
+
+      assert_left(context)
+
+      Ash.Seed.update!(imported, %{awaiting_history_reconciliation: false})
+      match!(context)
+      assert linked(context.invoice, context) == ids(context.transfers)
+    end
+
+    test "is not looked for by the import of history", context do
+      invoice = Ash.Seed.update!(context.invoice, %{awaiting_history_reconciliation: true})
+      assert HistoryReconciliation.reconcile(context.organization_id, 20) == :done
+
+      assert linked(invoice, context) == []
+      assert ids(context.transfers) -- pending(context) == []
+    end
+  end
+
+  test "a recipient no invoice was linked to yet is left for a person", context do
+    invoice = invoice!(context, "-60.00", ~D[2027-02-05])
+
+    for {amount, day} <- [{"-35.00", ~D[2027-01-08]}, {"-25.00", ~D[2027-01-20]}],
+        do: transfer!(context, amount, day, %{creditor_name: "Unknown shop"})
+
+    match!(context)
+    assert linked(invoice, context) == []
+  end
+
+  test "transfers in another currency do not count", context do
+    invoice = invoice!(context, "-60.00", ~D[2027-02-05])
+    transfer!(context, "-35.00", ~D[2027-01-08])
+    transfer!(context, "-25.00", ~D[2027-01-20], %{amount: Money.new!(:EUR, "-25.00")})
+
+    match!(context)
+    assert linked(invoice, context) == []
+  end
+
+  describe "one transfer for several invoices" do
+    setup context do
+      %{
+        invoices: for(amount <- ["-200.00", "-30.00"], do: invoice!(context, amount, ~D[2027-02-01]))
+      }
+    end
+
+    test "is linked to all the seller's open invoices", context do
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+      match!(context)
+
+      for invoice <- context.invoices, do: assert(linked(invoice, context) == [transfer.id])
+    end
+
+    test "is left when it pays only some of them and names none", context do
+      invoice!(context, "-40.00", ~D[2027-02-02])
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+      match!(context)
+
+      assert transfer.id in pending(context)
+    end
+
+    test "is linked to those its title names, by the seller's name alone", context do
+      open = invoice!(context, "-40.00", ~D[2027-02-02])
+      title = Enum.map_join(context.invoices, ", ", & &1.invoice_identifier)
+
+      transfer =
+        transfer!(context, "-230.00", ~D[2027-02-05], %{
+          creditor_name: "Acme Mobile",
+          remittance_information_unstructured: title
+        })
+
+      match!(context)
+
+      for invoice <- context.invoices, do: assert(linked(invoice, context) == [transfer.id])
+      assert linked(open, context) == []
+    end
+
+    test "is left, as the other one is, when the rule for costs finds a payment of one of them", context do
+      since = DateTime.add(DateTime.utc_now(), -25, :hour)
+      seller = %{seller: "Globex Cloud Inc.", seller_display_name: "Globex Cloud", inserted_at: since}
+      to_seller = %{creditor_name: "GLOBEX CLOUD GLOBEX.COM", inserted_at: since}
+
+      [first, second] =
+        for {amount, number} <- [{"-75.00", "GC/1101/2027"}, {"-310.00", "GC/1102/2027"}],
+            do: invoice!(context, amount, ~D[2027-02-10], Map.put(seller, :invoice_identifier, number))
+
+      single = transfer!(context, "-75.00", ~D[2027-02-12], to_seller)
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+      judge = fn -> InvoiceMatching.judge_pair(CostInvoice, first.id, single.id, matcher) end
+
+      # The rule finds the pair, not the score.
+      scored = Ash.load!(first, :effective_amount, scope: matcher)
+      [{_single, score}] = InvoiceMatching.score_and_sort_transactions(scored, [single])
+      refute RegressionPredictor.confident_match?(score)
+      assert judge.() == :certain
+
+      joint =
+        transfer!(context, "-385.00", ~D[2027-02-12], %{
+          creditor_name: "Globex Cloud",
+          remittance_information_unstructured: "GC/1101/2027, GC/1102/2027"
+        })
+
+      assert judge.() == {:uncertain, :rival}
+      match!(context)
+
+      assert Enum.map([first, second], &linked(&1, context)) == [[], []]
+      assert ids([single, joint]) -- pending(context) == []
+    end
+
+    test "is left when another seller's invoice is for exactly as much", context do
+      invoice!(context, "-230.00", ~D[2027-02-01], %{
+        seller: "Other Sp. z o.o.",
+        seller_display_name: "Other"
+      })
+
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+      match!(context)
+
+      assert transfer.id in pending(context)
+    end
+  end
+
+  describe "instalments that name the invoice" do
+    setup context do
+      %{
+        invoice: invoice!(context, "-900.00", ~D[2027-02-05], %{invoice_identifier: "FV 7/02/2027"})
+      }
+    end
+
+    test "are linked once they pay all of it", context do
+      first = instalment!(context, "-600.00", ~D[2027-02-10], "Acme Mobile")
+      match!(context)
+      assert linked(context.invoice, context) == []
+
+      second = instalment!(context, "-300.00", ~D[2027-03-10], "Acme Mobile")
+      match!(context)
+      assert linked(context.invoice, context) == ids([first, second])
+
+      assert %{transaction_match: %{source: :joint_payment}} =
+               Ash.load!(context.invoice, [transaction_match: %{transaction_id: second.id}], scope: context.scope)
+    end
+
+    test "are linked all or none when one of them was settled meanwhile", context do
+      transfers =
+        [first, second] =
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+      judged = Ash.load!(context.invoice, :effective_amount, scope: matcher)
+      other = invoice!(context, "-300.00", ~D[2027-02-06])
+      Invoicing.connect_cost_invoice_transactions!(other, [second.id], scope: context.scope)
+
+      assert InvoiceMatching.link_unsettled(transfers, [judged], %{source: :auto_match}, matcher) ==
+               {:ok, :settled}
+
+      assert linked(context.invoice, context) == []
+      assert first.id in pending(context)
+    end
+
+    test "are left when they might pay an invoice that cannot be judged", context do
+      for amount <- ["-600.00", "-300.00"],
+          do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      # There is no exchange rate for its currency.
+      invoice!(context, "-1.00", ~D[2027-02-05], %{amount: Money.new!("KZT", "-100.00")})
+
+      assert {:error, %InvoiceMatching.PassError{count: 1}} =
+               context.organization_id
+               |> InvoiceMatching.matcher_scope()
+               |> InvoiceMatching.match_cost_invoices()
+
+      assert linked(context.invoice, context) == []
+    end
+
+    test "are not completed by a payment of another seller's invoice of that number", context do
+      instalment!(context, "-600.00", ~D[2027-02-10], "Acme Mobile")
+      instalment!(context, "-300.00", ~D[2027-02-11], "Jan Kowalski")
+      assert_left(context)
+    end
+  end
+
+  describe "a transfer for several sales invoices" do
+    setup context do
+      invoices = for net <- ["100.00", "200.00"], do: sales_invoice!(context, net)
+      title = Enum.map_join(invoices, ", ", & &1.invoice_number)
+
+      %{invoices: invoices, transfer: incoming!(context, "369.00", title)}
+    end
+
+    test "pays each its own amount, and an undone link frees just that", context do
+      %{invoices: [first, second] = invoices, transfer: transfer} = context
+      match_sales!(context)
+
+      assert Enum.map(invoices, &parts(&1, context)) ==
+               [%{transfer.id => pln("123.00")}, %{transfer.id => pln("246.00")}]
+
+      Invoicing.disconnect_sales_invoice_transactions!(first, [transfer.id], scope: context.scope)
+
+      assert state(first, context) == {:pending, pln("123.00")}
+      assert state(second, context) == {:matched, pln("0.00")}
+      assert left(transfer, context) == pln("123.00")
+    end
+
+    test "pays what is still owed on a partly paid one", context do
+      %{invoices: [first, second], transfer: transfer} = context
+      earlier = incoming!(context, "46.00", "Payment")
+      Invoicing.connect_sales_invoice_transactions!(second, [earlier.id], scope: context.scope)
+
+      match_sales!(context)
+      assert parts(first, context) == %{}
+
+      transfer = Ash.Seed.update!(transfer, %{amount: pln("323.00")})
+      match_sales!(context)
+
+      assert parts(first, context) == %{transfer.id => pln("123.00")}
+
+      assert parts(second, context) == %{
+               earlier.id => pln("46.00"),
+               transfer.id => pln("200.00")
+             }
+    end
+
+    test "is judged by what is left of it after a refund", context do
+      %{invoices: invoices, transfer: transfer} = context
+      transfer = Ash.Seed.update!(transfer, %{amount: pln("400.00")})
+      mistaken = sales_invoice!(context, "300.00")
+
+      Invoicing.connect_sales_invoice_transactions!(mistaken, [transfer.id], scope: context.scope)
+
+      refund = transfer!(context, "-31.00", ~D[2027-02-20], %{creditor_name: "Client Sp. z o.o."})
+      Finances.connect_transaction_refund!(refund, transfer.id, scope: context.scope)
+
+      Invoicing.disconnect_sales_invoice_transactions!(mistaken, [transfer.id], scope: context.scope)
+
+      match_sales!(context)
+
+      assert Enum.map(invoices, &parts(&1, context)) ==
+               [%{transfer.id => pln("123.00")}, %{transfer.id => pln("246.00")}]
+
+      assert left(transfer, context) == pln("0.00")
+    end
+
+    test "states also a part as small as a bank fee", context do
+      invoices = [large, small] = for net <- ["1000.00", "4.00"], do: sales_invoice!(context, net)
+      transfer = incoming!(context, "1234.92", Enum.map_join(invoices, ", ", & &1.invoice_number))
+      match_sales!(context)
+
+      assert parts(large, context) == %{transfer.id => pln("1230.00")}
+      assert parts(small, context) == %{transfer.id => pln("4.92")}
+    end
+
+    test "is left, as the other one is, when another transfer pays one of them as surely",
+         context do
+      %{invoices: [first, second], transfer: transfer} = context
+      single = incoming!(context, "123.00", first.invoice_number)
+      match_sales!(context)
+
+      assert Enum.map([first, second], &parts(&1, context)) == [%{}, %{}]
+      assert ids([transfer, single]) -- pending(context) == []
+
+      assert InvoiceMatching.judge_pair(
+               SalesInvoice,
+               first.id,
+               single.id,
+               InvoiceMatching.matcher_scope(context.organization_id)
+             ) == {:uncertain, :rival}
+    end
+
+    test "holds back no single transfer when it was booked before the rule started", context do
+      %{invoices: [first, _second], transfer: transfer} = context
+      Ash.Seed.update!(transfer, %{booking_date: ~D[2026-12-28], value_date: ~D[2026-12-28]})
+
+      for invoice <- context.invoices,
+          do: Ash.Seed.update!(invoice, %{issue_date: ~D[2027-01-20]})
+
+      single = incoming!(context, "123.00", first.invoice_number, ~D[2027-01-21])
+      match_sales!(context)
+
+      assert parts(first, context) == %{single.id => pln("123.00")}
+      assert transfer.id in pending(context)
+    end
+
+    test "is left when another transfer names the same invoices", context do
+      %{invoices: invoices, transfer: transfer} = context
+      twin = incoming!(context, "369.00", transfer.remittance_information_unstructured)
+      match_sales!(context)
+
+      assert Enum.map(invoices, &parts(&1, context)) == [%{}, %{}]
+      assert ids([transfer, twin]) -- pending(context) == []
+    end
+  end
+
+  describe "several transfers for a sales invoice" do
+    setup context do
+      invoice = sales_invoice!(context, "1000.00")
+
+      %{
+        invoice: invoice,
+        instalments:
+          for(
+            amount <- ["1000.00", "230.00"],
+            do: incoming!(context, amount, "Rata, #{invoice.invoice_number}")
+          )
+      }
+    end
+
+    test "pay a part each, and undoing one leaves the right rest", context do
+      %{invoice: invoice, instalments: [first, second]} = context
+      match_sales!(context)
+
+      assert parts(invoice, context) == %{
+               first.id => pln("1000.00"),
+               second.id => pln("230.00")
+             }
+
+      Invoicing.disconnect_sales_invoice_transactions!(invoice, [second.id], scope: context.scope)
+      assert state(invoice, context) == {:pending, pln("230.00")}
+      assert left(second, context) == pln("230.00")
+    end
+
+    test "close the rest of a partly paid one", context do
+      %{invoice: invoice, instalments: [first, second]} = context
+      earlier = incoming!(context, "500.00", "Payment")
+      Invoicing.connect_sales_invoice_transactions!(invoice, [earlier.id], scope: context.scope)
+      Ash.Seed.update!(first, %{amount: pln("500.00")})
+      match_sales!(context)
+
+      assert parts(invoice, context) == %{
+               earlier.id => pln("500.00"),
+               first.id => pln("500.00"),
+               second.id => pln("230.00")
+             }
+    end
+  end
+
+  test "a partly paid sales invoice is left when no title names it", context do
+    # A person linked the client's previous invoice, so who pays for the client is known.
+    previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
+    paid = incoming!(context, "61.50", "Payment", ~D[2027-01-06])
+    Invoicing.connect_sales_invoice_transactions!(previous, [paid.id], scope: context.scope)
+
+    [first, second] = for net <- ["100.00", "200.00"], do: sales_invoice!(context, net)
+    earlier = incoming!(context, "46.00", "Payment")
+    Invoicing.connect_sales_invoice_transactions!(second, [earlier.id], scope: context.scope)
+
+    transfer = incoming!(context, "323.00", "Payment")
+    match_sales!(context)
+
+    assert parts(first, context) == %{}
+    assert transfer.id in pending(context)
+  end
+
+  test "an invoice that a waiting collective transfer names is left for a person", context do
+    context.organization_id
+    |> Core.get_organization!(scope: context.scope)
+    |> Ash.Seed.update!(%{nip: "1234563218"})
+
+    numbers = ["1234563218-20270104-6310EC800000-DA", "1234563218-20270105-62EAFD400000-B3"]
+
+    invoices =
+      for {net, number} <- Enum.zip(["100.00", "200.00"], numbers),
+          do: sales_invoice!(context, net, %{ksef_number: number})
+
+    # It pays less than the invoices it names, so a person decides about it.
+    collective = incoming!(context, "300.00", Enum.join(numbers, " "))
+    other = incoming!(context, "369.00", Enum.map_join(invoices, ", ", & &1.invoice_number))
+    match_sales!(context)
+
+    assert Enum.map(invoices, &parts(&1, context)) == [%{}, %{}]
+    assert ids([collective, other]) -- pending(context) == []
+  end
+
+  defp instalment!(context, amount, day, recipient) do
+    transfer!(context, amount, day, %{
+      creditor_name: recipient,
+      remittance_information_unstructured: "Rata, FV 7/02/2027"
+    })
+  end
+
+  defp assert_left(context) do
+    match!(context)
+    assert linked(context.invoice, context) == []
+  end
+
+  defp match!(context) do
+    assert context.organization_id
+           |> InvoiceMatching.matcher_scope()
+           |> InvoiceMatching.match_cost_invoices() == :ok
+  end
+
+  defp linked(invoice, context) do
+    invoice.id
+    |> Invoicing.get_cost_invoice!(load: [:transactions], scope: context.scope)
+    |> Map.fetch!(:transactions)
+    |> ids()
+  end
+
+  defp pending(context), do: context.scope |> InvoiceMatching.list_pending_transactions() |> ids()
+
+  defp ids(records), do: records |> Enum.map(& &1.id) |> Enum.sort()
+
+  defp invoice!(context, amount, day, attrs \\ %{}) do
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(
+        %{
+          seller: "Acme Mobile Sp. z o.o.",
+          seller_display_name: "Acme Mobile",
+          invoice_identifier: "AM/#{System.unique_integer([:positive])}/#{day.month}",
+          sale_date: day,
+          issue_date: day,
+          due_date: day,
+          amount: Money.new!(:PLN, amount),
+          organization_id: context.organization_id
+        },
+        attrs
+      )
+    )
+  end
+
+  defp transfer!(context, amount, day, attrs \\ %{}) do
+    unique = System.unique_integer([:positive])
+
+    Ash.Seed.seed!(
+      Transaction,
+      Map.merge(
+        %{
+          transaction_id: "TX-JOINT-#{unique}",
+          internal_transaction_id: "INT-TX-JOINT-#{unique}",
+          creditor_name: @recipient,
+          debtor_name: "Firmowid Sp. z o.o.",
+          amount: Money.new!(:PLN, amount),
+          booking_date: day,
+          value_date: day,
+          remittance_information_unstructured: "Card payment",
+          bank_account_id: context.account.id,
+          organization_id: context.organization_id
+        },
+        attrs
+      )
+    )
+  end
+
+  defp match_sales!(context) do
+    assert context.organization_id
+           |> InvoiceMatching.matcher_scope()
+           |> InvoiceMatching.match_sales_invoices() == :ok
+  end
+
+  # How much of each transfer pays the invoice.
+  defp parts(invoice, context) do
+    invoice.id
+    |> Invoicing.get_sales_invoice!(load: [:transactions_join_assoc], scope: context.scope)
+    |> Map.fetch!(:transactions_join_assoc)
+    |> Map.new(&{&1.transaction_id, &1.amount && Money.round(&1.amount)})
+  end
+
+  defp state(invoice, context) do
+    invoice =
+      Invoicing.get_sales_invoice!(invoice.id,
+        load: [:reconciliation_status, :outstanding_amount],
+        scope: context.scope
+      )
+
+    {invoice.reconciliation_status, Money.round(invoice.outstanding_amount)}
+  end
+
+  defp left(transfer, context) do
+    transfer.id
+    |> Finances.get_transaction!(load: [:unassigned_amount], scope: context.scope)
+    |> Map.fetch!(:unassigned_amount)
+    |> Money.round()
+  end
+
+  defp pln(amount), do: Money.new!(:PLN, amount)
+
+  defp incoming!(context, amount, title, day \\ ~D[2027-02-15]) do
+    transfer!(context, amount, day, %{
+      creditor_name: "Firmowid Sp. z o.o.",
+      debtor_name: "Client Sp. z o.o.",
+      remittance_information_unstructured: title
+    })
+  end
+
+  defp sales_invoice!(context, net, attrs \\ %{}) do
+    number = System.unique_integer([:positive])
+
+    seed_sales_invoice!(
+      Map.merge(
+        %{
+          invoice_number: "FV/#{number}/2027",
+          issue_date: ~D[2027-02-10],
+          sale_date: ~D[2027-02-10],
+          due_date: ~D[2027-02-24],
+          currency: "PLN",
+          invoice_type: :poland,
+          ksef_invoice_kind: :vat,
+          payment_method: :transfer,
+          buyer_full_name: "Client Sp. z o.o.",
+          locked_at: DateTime.utc_now(:second),
+          sales_invoice_items: [
+            %{
+              name: "Service",
+              quantity: Decimal.new(1),
+              unit: "szt.",
+              unit_price: Decimal.new(net),
+              vat_rate: "23"
+            }
+          ]
+        },
+        attrs
+      ),
+      scope: context.scope
+    )
+  end
+end

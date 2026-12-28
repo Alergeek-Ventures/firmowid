@@ -60,6 +60,7 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
   end
 
   defp link(changeset, transactions, invoice, stated, scope) do
+    # Not `:joint_payment`: its links together leave no rest, and what one of them leaves pays the next.
     automatic? =
       changeset.context[:ash_events_metadata][:source] in [
         :auto_match,
