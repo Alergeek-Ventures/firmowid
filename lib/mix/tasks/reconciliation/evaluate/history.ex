@@ -79,6 +79,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.History do
           arrivals: %{String.t() => number()},
           delays: %{payments: integer(), invoices: integer()},
           sides: %{String.t() => :cost | :sales},
+          incoming: MapSet.t(String.t()),
           transactions: %{String.t() => number()}
         }
 
@@ -189,6 +190,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.History do
         cost_invoices
         |> Map.new(&{&1.id, :cost})
         |> Map.merge(Map.new(sales_invoices, &{&1.id, :sales})),
+      incoming: transactions |> Enum.filter(& &1.incoming?) |> MapSet.new(& &1.id),
       transactions: Map.new(transactions, &{&1.id, &1.inserted_at})
     }
   end
@@ -278,17 +280,21 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.History do
   end
 
   defp transactions(id) do
-    for [id, inserted_at, updated_at, decided] <-
+    for [id, inserted_at, updated_at, decided, incoming?] <-
           rows(
             """
             select id::text, extract(epoch from inserted_at)::float8, extract(epoch from updated_at)::float8,
               case when salary_month is not null then 'salary' when delegation_id is not null then 'trip'
-                when skip_invoicing then 'skipped_transaction' end
+                when skip_invoicing then 'skipped_transaction' end,
+              (amount).amount > 0
             from transactions where organization_id = $1 order by id
             """,
             id
           ),
-        do: record("transactions", id, inserted_at, updated_at, decided)
+        do:
+          "transactions"
+          |> record(id, inserted_at, updated_at, decided)
+          |> Map.put(:incoming?, incoming?)
   end
 
   defp cost_invoices(id) do
