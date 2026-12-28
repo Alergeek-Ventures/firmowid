@@ -408,7 +408,7 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
     seed_sales_invoice!(
       Map.merge(
         %{
-          invoice_number: "FV/#{System.unique_integer([:positive])}/2027",
+          invoice_number: "FV/#{next_number()}/2027",
           issue_date: Date.add(LocalDate.today(), -6),
           sale_date: Date.add(LocalDate.today(), -6),
           due_date: Date.add(LocalDate.today(), 8),
@@ -425,6 +425,9 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
       scope: scope
     )
   end
+
+  # Invoices due the same day are listed by their numbers, compared as text.
+  defp next_number, do: [:positive, :monotonic] |> System.unique_integer() |> to_string() |> String.pad_leading(20, "0")
 
   defp item(net) do
     %{
