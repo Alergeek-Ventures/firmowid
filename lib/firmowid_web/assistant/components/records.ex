@@ -278,7 +278,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         </div>
       </div>
       <p :if={!@plan.readable?} class="role-body text-brick-700">
-        {gettext("Some records could not be read. Reject this plan and ask for a new one.")}
+        {gettext("Some records could not be read. Reject this proposal and ask for a new one.")}
       </p>
       <div class="flex flex-col gap-3">
         <p
@@ -317,10 +317,12 @@ defmodule FirmowidWeb.Assistant.Components.Records do
 
   defp approve_label(:delete), do: gettext("Delete")
   defp approve_label(:forget), do: gettext("Forget")
+  defp approve_label(:withdraw), do: gettext("Undo")
   defp approve_label(:confirm), do: gettext("Confirm")
 
   defp approving_label(:delete), do: gettext("Deleting…")
   defp approving_label(:forget), do: gettext("Forgetting…")
+  defp approving_label(:withdraw), do: gettext("Undoing…")
   defp approving_label(:confirm), do: gettext("Confirming…")
 
   attr :id, :string, required: true

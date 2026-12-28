@@ -156,11 +156,6 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
 
   attr :plan_available?, :boolean, default: true, doc: "Whether the waiting plan can be approved."
 
-  attr :plan_action, :atom,
-    default: :confirm,
-    values: [:confirm, :delete, :forget],
-    doc: "What the waiting plan's approve button does."
-
   attr :start?, :boolean,
     default: false,
     doc: "Whether the field sits on the page's start screen."
@@ -215,7 +210,9 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
         {@form_error}
       </p>
       <p :if={@status == :awaiting_approval} class="mbe-2 text-xs role-secondary">
-        {approval_hint(@plan_available?, @plan_action)}
+        {if @plan_available?,
+          do: gettext("Confirm or reject before sending another message."),
+          else: gettext("Reject this change before sending another message.")}
       </p>
       <div
         class={[
@@ -343,12 +340,6 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
     <span class="sr-only" role="status">{Presentation.status_label(@status)}</span>
     """
   end
-
-  defp approval_hint(false, _action), do: gettext("Reject this change before sending another message.")
-
-  defp approval_hint(true, :confirm), do: gettext("Confirm or reject the changes before sending another message.")
-
-  defp approval_hint(true, _removal), do: gettext("Confirm or reject before sending another message.")
 
   defp launcher_label(:running), do: gettext("Assistant is working…")
   defp launcher_label(:awaiting_approval), do: gettext("Review changes")
