@@ -64,7 +64,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
         phx-click={show_modal(@modal_id)}
       >
         <%= if @trigger_label do %>
-          <FirmowidWeb.DesignSystem.Components.FigmaIcon.figma_icon name="download" />
+          <FirmowidUI.Components.FigmaIcon.figma_icon name="download" />
           <span>{@trigger_label}</span>
         <% else %>
           <Lucideicons.download />

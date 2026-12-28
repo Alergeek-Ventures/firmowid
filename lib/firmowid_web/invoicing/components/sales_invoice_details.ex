@@ -3,8 +3,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.CoreComponents
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import FirmowidWeb.DesignSystem.Components.Menu
   import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
 

@@ -11,7 +11,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.PictureVariants
-  alias FirmowidWeb.DesignSystem.Components.FigmaIcon
+  alias FirmowidUI.Components.FigmaIcon
   alias Phoenix.HTML.Form
   alias Phoenix.HTML.FormField
   alias Phoenix.LiveView.JS
@@ -546,7 +546,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
       {@rest}
     >
       <span class="inline-flex size-6 items-center justify-center rounded-full bg-black text-white">
-        <Lucideicons.chevron_left class="size-4" />
+        <FigmaIcon.figma_icon name="chevron_left" class="size-4" />
       </span>
       <.back_label :if={!@icon_only} blocks={@inner_block} />
     </.link>

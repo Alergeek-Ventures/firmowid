@@ -147,7 +147,10 @@ defmodule FirmowidUI.Components.Inputs do
             else: Map.get(@selected_labels, @value, selected_option_label(@options, @value))
           )}
         </span>
-        <Lucideicons.chevron_down class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-grey-700 peer-disabled:text-grey-300" />
+        <FirmowidUI.Components.FigmaIcon.figma_icon
+          name="chevron_down"
+          class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-grey-700 peer-disabled:text-grey-300"
+        />
       </div>
       <.error :for={msg <- @errors} :if={@show_error} is_tooltip={@is_tooltip} target={@id}>
         {msg}

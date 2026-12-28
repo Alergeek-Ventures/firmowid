@@ -6,7 +6,7 @@ defmodule Storybook.Components.FigmaIcon do
   alias PhoenixStorybook.Stories.Variation
   alias PhoenixStorybook.Stories.VariationGroup
 
-  def function, do: &FirmowidWeb.DesignSystem.Components.FigmaIcon.figma_icon/1
+  def function, do: &FirmowidUI.Components.FigmaIcon.figma_icon/1
 
   def attributes, do: [%Attr{id: :name, type: :string}]
 

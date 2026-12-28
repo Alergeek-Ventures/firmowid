@@ -12,7 +12,7 @@ defmodule Storybook.Components.IconButton do
 
   def function, do: &FirmowidWeb.DesignSystem.Components.IconButton.icon_button/1
 
-  def imports, do: [{FirmowidWeb.DesignSystem.Components.FigmaIcon, figma_icon: 1}]
+  def imports, do: [{FirmowidUI.Components.FigmaIcon, figma_icon: 1}]
 
   def attributes do
     [

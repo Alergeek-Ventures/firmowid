@@ -21,7 +21,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
-  alias FirmowidWeb.DesignSystem.Components.FigmaIcon
+  alias FirmowidUI.Components.FigmaIcon
   alias FirmowidWeb.Inbox.Components.SidebarNav
   alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Infrastructure.Layouts

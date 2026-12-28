@@ -14,9 +14,9 @@ defmodule FirmowidWeb.Analysis.Components.PeriodDetails do
   """
   use FirmowidWeb, :html
 
+  import FirmowidUI.Components.FigmaIcon, only: [figma_icon: 1]
   import FirmowidWeb.Analysis.Utilities.Amounts, only: [whole_money: 1]
   import FirmowidWeb.DesignSystem.Components.EmptyState, only: [empty_state: 1]
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon, only: [figma_icon: 1]
   import FirmowidWeb.DesignSystem.Components.Menu, only: [dropdown_panel_styles: 0]
 
   alias Firmowid.Analysis.IndustryTemplate

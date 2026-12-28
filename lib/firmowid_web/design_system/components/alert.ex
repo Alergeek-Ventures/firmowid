@@ -6,6 +6,8 @@ defmodule FirmowidWeb.DesignSystem.Components.Alert do
   use FirmowidUI, :html
   use FirmowidUI.Primitive
 
+  import FirmowidUI.Components.FigmaIcon
+
   @doc """
   Renders an inline alert. `danger` is announced immediately (`role="alert"`);
   the other tones are polite status messages.
@@ -35,9 +37,13 @@ defmodule FirmowidWeb.DesignSystem.Components.Alert do
       ]}
       {@rest}
     >
-      <Lucideicons.info :if={@tone == "neutral"} class="size-5 shrink-0 text-grey-700" />
-      <Lucideicons.circle_check :if={@tone == "success"} class="size-5 shrink-0 text-moss-700" />
-      <Lucideicons.triangle_alert :if={@tone == "danger"} class="size-5 shrink-0 text-brick-700" />
+      <.figma_icon :if={@tone == "neutral"} name="info" class="size-5 shrink-0 text-grey-700" />
+      <.figma_icon :if={@tone == "success"} name="circle_check" class="size-5 shrink-0 text-moss-700" />
+      <.figma_icon
+        :if={@tone == "danger"}
+        name="alert_triangle"
+        class="size-5 shrink-0 text-brick-700"
+      />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p :if={@title} class="font-medium">{@title}</p>
         <div>{render_slot(@inner_block)}</div>

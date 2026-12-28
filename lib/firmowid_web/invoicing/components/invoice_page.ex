@@ -8,8 +8,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
+  import FirmowidUI.Components.FigmaIcon
   import FirmowidUI.Components.Link
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing.Matching.Windowing

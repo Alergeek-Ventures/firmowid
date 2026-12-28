@@ -6,7 +6,7 @@ defmodule FirmowidWeb.Analysis.Components.ProjectSwitcher do
   """
   use FirmowidWeb, :html
 
-  import FirmowidWeb.DesignSystem.Components.FigmaIcon, only: [figma_icon: 1]
+  import FirmowidUI.Components.FigmaIcon, only: [figma_icon: 1]
 
   import FirmowidWeb.DesignSystem.Components.Menu,
     only: [dropdown_panel_styles: 0, menu_separator: 1]
