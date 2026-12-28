@@ -29,7 +29,6 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
   alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
   alias FirmowidWeb.Management.Utilities.Navigation
-  alias FirmowidWeb.Payroll.Components.MonthlyPayout
   alias FirmowidWeb.Transfers.Utilities.Batch
   alias FirmowidWeb.Transfers.Utilities.Navigation, as: TransfersNavigation
   alias Phoenix.LiveView.Socket
@@ -37,6 +36,18 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # A company without a bank connection never settles an invoice here, so its old ones wait
   # behind a button instead of filling the list.
   @recent_days 60
+
+  # What the company can fix in Firmowid, and what it has to pay by itself in the bank. Every
+  # other reason goes to the last section, so no transfer drops off the page.
+  @to_complete [
+    :no_account,
+    :invalid_account,
+    :no_recipient,
+    :invalid_amount,
+    :payout_incomplete,
+    :payout_unsupported
+  ]
+  @pay_in_bank [:split_payment, :foreign_currency, :foreign_account, :tax_account]
 
   @impl true
   def mount(params, session, %{assigns: %{live_action: :payouts}} = socket) do
@@ -143,7 +154,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   end
 
   def handle_event("select_all", _params, socket) do
-    ids = for entry <- payable(listed(socket.assigns)), do: entry.transfer.id
+    ids = for entry <- selectable(payable(listed(socket.assigns))), do: entry.transfer.id
     {:noreply, assign(socket, :selected, MapSet.new(ids))}
   end
 
@@ -192,6 +203,26 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp payable(entries), do: Enum.filter(entries, &is_nil(&1.transfer.skip_reason))
 
+  # A changed account of the seller is chosen only by hand, one by one.
+  defp selectable(payable), do: Enum.reject(payable, & &1[:account_change])
+
+  defp sections(skipped) do
+    by_section = Enum.group_by(skipped, &section(&1.transfer.skip_reason))
+
+    for {section, title} <- [
+          to_complete: gettext("To be completed"),
+          pay_in_bank: gettext("To be paid in the bank"),
+          left_out: gettext("Left out")
+        ],
+        entries = by_section[section] do
+      {section, title, entries}
+    end
+  end
+
+  defp section(reason) when reason in @to_complete, do: :to_complete
+  defp section(reason) when reason in @pay_in_bank, do: :pay_in_bank
+  defp section(_reason), do: :left_out
+
   @impl true
   def render(assigns) do
     listed = listed(assigns)
@@ -203,7 +234,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     assigns =
       assign(assigns,
         payable: payable,
-        skipped: listed -- payable,
+        selectable?: selectable(payable) != [],
+        sections: sections(listed -- payable),
         chosen: chosen,
         older_count: length(assigns.entries) - length(listed),
         total: chosen |> Enum.map(& &1.transfer) |> BatchTransfer.total(),
@@ -212,20 +244,36 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       )
 
     ~H"""
-    <div class="flex w-full flex-col gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-12">
-      <header class="flex flex-col gap-4">
+    <%!-- From 1024px the month stands beside the title, below that under the notice. --%>
+    <div class="grid w-full grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto]">
+      <header class="flex flex-col gap-4 lg:col-start-1 lg:row-start-1">
         <.back navigate={back_path(@live_action, @month)} class="self-start">
           {if @live_action == :payouts, do: pgettext("sidebar", "Team"), else: gettext("Invoices")}
         </.back>
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="role-subpage-title">{@page_title}</h1>
+          <h1 class="role-subpage-title">{gettext("Transfer batch")}</h1>
           <.badge id="transfers-beta">BETA</.badge>
         </div>
       </header>
 
-      <.alert id="transfers-beta-note" class="max-w-4xl">
+      <.month_picker
+        :if={@live_action == :payouts}
+        id="month"
+        show_on_mobile
+        selected_date={@month}
+        active_months={@active_months}
+        class="max-lg:row-start-4 max-lg:w-full lg:col-start-2 lg:row-start-1 lg:self-end"
+      />
+
+      <p id="transfers-explanation" class="-mt-3 max-w-160 text-sm text-grey-700 lg:col-span-full">
         {gettext(
-          "We are still testing this file with various banks. Import it into your bank and tell us how it went: name the bank and quote the message it showed if it refused the file."
+          "Download one file with all the transfers and upload it to your bank. The transfers fill in by themselves, and the bank sends them only after you confirm."
+        )}
+      </p>
+
+      <.alert id="transfers-beta-note" placement="end" class="lg:col-span-full">
+        {gettext(
+          "We are testing this file with various banks. Let us know whether yours accepted it."
         )}
         <:actions>
           <.button
@@ -239,38 +287,22 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         </:actions>
       </.alert>
 
+      <%!-- Below 1280px the panel stands between the list and the other sections. --%>
       <.form
         for={%{}}
         id="transfers-form"
         phx-change="change"
         phx-submit="download"
         phx-hook=".TransfersDownload"
-        class="flex items-start gap-8 max-xl:flex-col max-xl:items-stretch"
+        class={[
+          "grid grid-cols-[minmax(0,1fr)] gap-6 lg:col-span-full",
+          @payable != [] && "xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr] xl:gap-x-8"
+        ]}
       >
-        <div class="flex min-w-0 flex-1 flex-col gap-6">
-          <div class="flex flex-wrap items-center gap-3">
-            <.month_picker
-              :if={@live_action == :payouts}
-              id="month"
-              show_on_mobile
-              selected_date={@month}
-              active_months={@active_months}
-            />
-            <.button
-              :if={@payable != []}
-              id="transfers-select-all"
-              type="button"
-              variant="tertiary"
-              phx-click={
-                if(length(@chosen) == length(@payable), do: "select_none", else: "select_all")
-              }
-            >
-              {if length(@chosen) == length(@payable),
-                do: gettext("Clear selection"),
-                else: gettext("Select all")}
-            </.button>
-          </div>
-
+        <div
+          :if={@entries == [] or @payable != [] or @older_count > 0}
+          class="@container flex min-w-0 flex-col gap-2 xl:col-start-1"
+        >
           <.empty_state
             :if={@entries == []}
             size="small"
@@ -281,80 +313,68 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             }
           />
 
-          <ul :if={@payable != []} id="transfers-payable" class="flex flex-col gap-2">
-            <li :for={entry <- @payable} id={"transfer-#{entry.transfer.id}"}>
-              <.payable_row
-                entry={entry}
-                selected?={entry.transfer.id in @selected}
-              />
-            </li>
-          </ul>
+          <%= if @payable != [] do %>
+            <div class="flex items-baseline gap-3 pb-1">
+              <h2 class="role-section">{gettext("To transfer")}</h2>
+              <span id="transfers-count" class="text-sm role-secondary">
+                {pgettext("transfer batch", "%{selected} of %{total}",
+                  selected: length(@chosen),
+                  total: length(@payable)
+                )}
+              </span>
+              <.button
+                :if={@chosen != [] or @selectable?}
+                id="transfers-select-all"
+                type="button"
+                variant="unstyled"
+                class="ml-auto cursor-pointer text-sm font-medium whitespace-nowrap text-grey-700 transition-colors duration-100 hover:text-grey-900 active:text-rust-700"
+                phx-click={if(@chosen == [], do: "select_all", else: "select_none")}
+              >
+                {if @chosen == [], do: gettext("Select all"), else: gettext("Clear selection")}
+              </.button>
+            </div>
+            <ul id="transfers-payable" class="flex flex-col gap-2">
+              <li :for={entry <- @payable} id={"transfer-#{entry.transfer.id}"}>
+                <.payable_row entry={entry} selected?={entry.transfer.id in @selected} />
+              </li>
+            </ul>
+          <% end %>
 
           <.button
             :if={@older_count > 0}
             id="transfers-show-older"
             type="button"
             variant="outline"
+            size="small"
             class="self-start"
             phx-click="show_older"
           >
-            {ngettext(
-              "Show %{count} invoice due earlier",
-              "Show %{count} invoices due earlier",
-              @older_count
-            )}
+            {ngettext("Show %{count} older invoice", "Show %{count} older invoices", @older_count)}
           </.button>
-
-          <section :if={@skipped != []} id="transfers-skipped" class="flex flex-col gap-3">
-            <h2 class="role-section">{gettext("Not in the file")}</h2>
-            <ul class="flex flex-col gap-2">
-              <li
-                :for={entry <- @skipped}
-                class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-sm bg-white px-4 py-3"
-              >
-                <div class="flex min-w-0 flex-col">
-                  <.source_link entry={entry} class="role-card-title-dense wrap-anywhere">
-                    {entry.transfer.recipient || gettext("No name")}
-                  </.source_link>
-                  <span class="text-sm role-secondary wrap-anywhere">{entry.transfer.title}</span>
-                  <.payment_notes entry={entry} />
-                </div>
-                <div class="flex flex-col items-end max-sm:items-start">
-                  <span data-reason={entry.transfer.skip_reason} class="text-sm text-brick-800">
-                    {skip_reason(entry.transfer.skip_reason)}
-                  </span>
-                  <span :if={entry.transfer.amount} class="role-amount text-grey-600">
-                    {entry.transfer.amount}
-                  </span>
-                </div>
-              </li>
-            </ul>
-          </section>
         </div>
 
-        <aside class="sticky top-6 flex w-88 shrink-0 flex-col gap-5 rounded-sm bg-white p-5 max-xl:static max-xl:w-full">
-          <dl class="flex flex-col gap-1">
+        <aside
+          :if={@payable != []}
+          id="transfers-panel"
+          class="flex flex-col gap-4 self-start rounded-sm bg-white p-6 max-xl:self-stretch xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1"
+        >
+          <dl class="flex justify-between gap-1">
             <dt class="role-label">
-              {ngettext(
-                "%{count} transfer, in total",
-                "%{count} transfers, in total",
-                length(@chosen)
-              )}
+              {ngettext("%{count} transfer", "%{count} transfers", length(@chosen))}
             </dt>
             <dd id="transfers-total" class="role-figure-main text-grey-900">{@total}</dd>
           </dl>
 
           <%= if @accounts == [] do %>
             <p id="transfers-no-account" class="role-body">
-              {gettext(
-                "Add your company's PLN account first: the file says which account to pay from."
-              )}
+              {gettext("Add your company's account in złoty first.")}
               <.link
                 :if={@current_user.member.role == :admin}
                 kind="text"
+                size="small"
                 navigate={~p"/ustawienia/bank/dodaj"}
               >
-                {gettext("Add bank account")}
+                {pgettext("transfer batch", "Add account")}
               </.link>
             </p>
           <% else %>
@@ -370,21 +390,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               type="date"
               id="transfers-date"
               name="data"
+              input_class="figma-date-icon"
               label={gettext("Transfer date")}
               value={@date}
               min={LocalDate.today()}
               required
             />
-            <p id="transfers-bank-note" class="role-body">
-              {bank_note(@account)}
-              {gettext(
-                "Banks accept few characters, so the file has l instead of ł and leaves out signs such as & and quotation marks."
-              )}
-            </p>
-            <p :if={@too_large?} id="transfers-too-large" class="role-body text-brick-800">
-              {gettext(
-                "mBank takes up to 50 transfers and 10 kB in one file. Select fewer and download several files."
-              )}
+            <p id="transfers-bank-note" class="role-body text-grey-700">{bank_note(@account)}</p>
+            <p :if={@too_large?} id="transfers-too-large" class="flex gap-2 text-sm text-brick-700">
+              <.figma_icon name="alert_triangle" class="mt-0.5 size-4 shrink-0" />
+              {gettext("mBank takes up to 50 transfers and 10 kB in one file. Select fewer.")}
             </p>
           <% end %>
 
@@ -394,7 +409,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             class="role-body text-grey-900"
           >
             {gettext(
-              "We are not certain of the data of some of these invoices. Compare the account and amount with the document, and check that it does not require split payment."
+              "We read some of the data from documents. Compare the account and amount with the invoice, and check that it does not require split payment."
             )}
           </p>
 
@@ -405,21 +420,34 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             disabled={not @downloadable?}
             class="w-full"
           >
-            <Lucideicons.file_down class="size-5" aria-hidden="true" />
+            <.figma_icon name="download" class="size-5" />
             {gettext("Download the file")}
           </.button>
           <p class="text-sm role-secondary">
             {if @live_action == :payouts,
               do:
                 gettext(
-                  "Downloading does not mark the payouts as paid. They count as paid once the transfer appears on your account, so do not import the same file twice."
+                  "Do not import the same file twice. We will mark the payouts as paid when the transfers appear on your account."
                 ),
               else:
                 gettext(
-                  "Downloading does not mark the invoices as paid. They count as paid once the transfer appears on your account, so do not import the same file twice."
+                  "Do not import the same file twice. We will mark the invoices as paid when the transfers appear on your account."
                 )}
           </p>
         </aside>
+
+        <div :if={@sections != []} class="@container flex min-w-0 flex-col gap-6 xl:col-start-1">
+          <section
+            :for={{section, title, entries} <- @sections}
+            id={"transfers-#{section |> Atom.to_string() |> String.replace("_", "-")}"}
+            class="flex flex-col gap-3"
+          >
+            <h2 class="role-section">{title}</h2>
+            <ul class="flex flex-col gap-2">
+              <.outside_row :for={entry <- entries} entry={entry} fixable?={section == :to_complete} />
+            </ul>
+          </section>
+        </div>
       </.form>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".TransfersDownload">
@@ -464,26 +492,41 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
           }
           class="mt-1 size-4 shrink-0 cursor-pointer rounded-sm border border-grey-700 text-grey-700 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
         />
-        <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_8rem] gap-x-6 gap-y-1 max-md:grid-cols-[minmax(0,1fr)_auto]">
+        <%!-- Columns only where the account number has its own line. --%>
+        <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 @[40rem]:grid-cols-[minmax(16.5rem,1.2fr)_minmax(0,1fr)_8rem]">
           <div class="flex min-w-0 flex-col">
-            <span class="flex flex-wrap items-center gap-2">
-              <.source_link entry={@entry} class="role-card-title-dense wrap-anywhere">
-                {@entry.transfer.recipient}
-              </.source_link>
-              <.badge :if={@entry[:account_change]} tone="danger">{badge_label()}</.badge>
-            </span>
-            <span class="text-sm text-grey-700 tabular-nums">
+            <.source_link
+              entry={@entry}
+              title={@entry.transfer.recipient}
+              class="max-w-full self-start role-card-title-dense wrap-anywhere @[40rem]:truncate"
+            >
+              {@entry.transfer.recipient}
+            </.source_link>
+            <span class={[
+              "text-sm tabular-nums",
+              if(@entry[:account_change], do: "font-medium text-brick-700", else: "text-grey-700")
+            ]}>
               {@entry.transfer.account |> AccountNumber.groups() |> Enum.join(" ")}
             </span>
           </div>
-          <div class="flex min-w-0 flex-col text-sm max-md:order-last max-md:col-span-full">
+          <div class="flex min-w-0 flex-col text-sm @max-[40rem]:order-last @max-[40rem]:col-span-full">
             <span class="wrap-anywhere text-grey-900">{@entry.transfer.title}</span>
             <span :if={@entry[:due_on]} class="role-secondary">
               {gettext("due %{date}", date: TimeFormatter.format_date(@entry.due_on))}
             </span>
             <.payment_notes entry={@entry} />
           </div>
-          <span class="text-end role-amount text-nowrap text-grey-900">{@entry.transfer.amount}</span>
+          <div class="text-end">
+            <div class="role-amount text-nowrap text-grey-900">{@entry.transfer.amount}</div>
+            <div
+              :if={@entry[:account_change]}
+              data-note="changed-account"
+              class="flex items-center justify-end gap-1 text-sm font-semibold whitespace-nowrap text-brick-700"
+            >
+              <.figma_icon name="alert_triangle" class="size-4 shrink-0" />
+              {badge_label()}
+            </div>
+          </div>
         </div>
       </div>
       <.seller_account_warning
@@ -497,27 +540,89 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   end
 
   attr :entry, :map, required: true
+  attr :fixable?, :boolean, required: true
+
+  # A transfer that stays out of the file. One markup for both layouts: in a narrow list the reason
+  # and the button go under the name and amount, in a wide one they are columns.
+  defp outside_row(assigns) do
+    assigns = assign(assigns, :amount, assigns.entry.transfer.amount)
+
+    ~H"""
+    <li class={[
+      "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_5.75rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
+      @amount && "gap-y-2"
+    ]}>
+      <div class="col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center">
+        <.source_link entry={@entry} class="self-start role-card-title-dense wrap-anywhere">
+          {@entry.transfer.recipient || gettext("No name")}
+        </.source_link>
+        <%!-- A payout's title only repeats the month chosen above. --%>
+        <span :if={!@entry[:member_id]} class="role-secondary wrap-anywhere">
+          {@entry.transfer.title}
+        </span>
+        <.payment_notes entry={@entry} />
+      </div>
+      <span
+        data-reason={@entry.transfer.skip_reason}
+        class={[
+          "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end",
+          if(@fixable?, do: "text-brick-800", else: "text-grey-700"),
+          if(@amount, do: "@xl:row-start-2", else: "@xl:row-span-4 @xl:row-start-1"),
+          !@fixable? && "@xl:col-end-4"
+        ]}
+      >
+        {skip_reason(@entry.transfer.skip_reason)}
+      </span>
+      <span
+        :if={@amount}
+        class={[
+          "col-start-2 row-start-1 self-start text-end role-amount text-nowrap text-grey-900 @xl:row-start-3",
+          !@fixable? && "@xl:col-end-4"
+        ]}
+      >
+        {@amount}
+      </span>
+      <.link
+        :if={@fixable?}
+        kind="button"
+        variant="outline"
+        size="small"
+        navigate={source_path(@entry)}
+        aria-label={action_label(@entry)}
+        class={[
+          "col-start-2 min-w-23 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
+          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1")
+        ]}
+      >
+        {action(@entry.transfer.skip_reason)}
+      </.link>
+    </li>
+    """
+  end
+
+  attr :entry, :map, required: true
 
   # Also outside the file, where the invoice may have to be paid by hand.
   defp payment_notes(assigns) do
     ~H"""
     <span :if={@entry[:partly_paid?]} data-note="partly-paid" class="text-sm role-secondary">
-      {gettext("A part was paid before the invoice was issued. This is the rest.")}
+      {gettext("The rest after a partial payment")}
     </span>
     <span :if={@entry[:account_is_factors?]} data-note="factor" class="text-sm role-secondary">
-      {gettext("The account belongs to a factoring company, not to the seller.")}
+      {gettext("A factoring company's account")}
     </span>
     """
   end
 
   attr :entry, :map, required: true
   attr :class, :any, default: nil
+  attr :rest, :global
   slot :inner_block, required: true
 
   # The invoice or the employee behind the transfer, where what is missing can be filled in.
   defp source_link(assigns) do
     ~H"""
-    <.link kind="unstyled" navigate={source_path(@entry)} class={["hover:underline", @class]}>
+    <.link kind="unstyled" navigate={source_path(@entry)} class={["hover:underline", @class]} {@rest}>
       {render_slot(@inner_block)}
     </.link>
     """
@@ -541,29 +646,36 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp bank_note(account) do
     case ElixirFile.documented_system(account.iban) do
       nil ->
-        gettext(
-          "We have not confirmed that this bank imports this format (Elixir-O). Look for it among the formats when you import transfers."
-        )
+        gettext("We do not know yet whether this bank accepts the file (Elixir-O format).")
 
       system ->
-        gettext(
-          "%{bank} describes this format (Elixir-O) in its instructions for importing transfers.",
+        gettext("According to its instructions, %{bank} accepts this format (Elixir-O).",
           bank: system
         )
     end
   end
 
-  defp skip_reason(:split_payment), do: gettext("Requires split payment, pay it in your bank")
-  defp skip_reason(:repeated), do: gettext("Another copy of the same invoice")
-  defp skip_reason(:other_copy_paid), do: gettext("Another copy of this invoice is already paid")
-  defp skip_reason(:already_paid), do: gettext("Already paid")
-  defp skip_reason(:payout_incomplete), do: MonthlyPayout.status_label(nil)
-  defp skip_reason(:payout_unsupported), do: MonthlyPayout.status_label(%{status: :unsupported})
+  defp action(reason) when reason in [:payout_unsupported, :invalid_amount], do: pgettext("transfer batch", "Check")
+
+  defp action(_reason), do: pgettext("transfer batch", "Complete")
+
+  # Says whose details, as a list of equal buttons does not.
+  defp action_label(%{transfer: transfer}),
+    do: "#{action(transfer.skip_reason)}: #{transfer.recipient || gettext("No name")}"
+
+  defp skip_reason(:split_payment), do: pgettext("transfer batch", "Split payment")
+  defp skip_reason(:repeated), do: pgettext("transfer batch", "Duplicate")
+  defp skip_reason(:other_copy_paid), do: pgettext("transfer batch", "Another copy is paid")
+  defp skip_reason(:already_paid), do: pgettext("transfer batch", "Paid")
+  defp skip_reason(:payout_incomplete), do: pgettext("transfer batch", "Missing details")
+  defp skip_reason(:payout_unsupported), do: pgettext("transfer batch", "Needs checking")
   defp skip_reason(:no_recipient), do: gettext("No recipient name")
-  defp skip_reason(:foreign_currency), do: gettext("Currency other than PLN")
-  defp skip_reason(:invalid_amount), do: gettext("Amount that cannot be transferred")
-  defp skip_reason(:tax_account), do: gettext("Taxes and ZUS need a different kind of transfer")
+  defp skip_reason(:foreign_currency), do: pgettext("transfer batch", "Other currency")
+  defp skip_reason(:invalid_amount), do: pgettext("transfer batch", "Invalid amount")
+  defp skip_reason(:tax_account), do: pgettext("transfer batch", "Taxes or ZUS")
   defp skip_reason(:no_account), do: gettext("No account number")
   defp skip_reason(:foreign_account), do: gettext("Foreign account")
   defp skip_reason(:invalid_account), do: gettext("Invalid account number")
+  # A reason added later still shows with its transfer, until it gets words of its own.
+  defp skip_reason(_reason), do: gettext("Not in the file")
 end

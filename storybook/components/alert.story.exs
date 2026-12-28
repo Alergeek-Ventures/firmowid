@@ -8,7 +8,8 @@ defmodule Storybook.Components.Alert do
 
   def function, do: &FirmowidWeb.DesignSystem.Components.Alert.alert/1
 
-  def attributes, do: [%Attr{id: :tone, type: :string}, %Attr{id: :title, type: :string}]
+  def attributes,
+    do: [%Attr{id: :tone, type: :string}, %Attr{id: :title, type: :string}, %Attr{id: :placement, type: :string}]
 
   def variations do
     [
@@ -16,6 +17,15 @@ defmodule Storybook.Components.Alert do
         id: :default,
         attributes: %{title: "Synchronizacja z KSeF trwa"},
         slots: ["Nowe faktury pojawią się na liście w ciągu kilku minut."]
+      },
+      %Variation{
+        id: :actions_at_the_end,
+        description: "Akcja po prawej (od 1024px)",
+        attributes: %{placement: "end"},
+        slots: [
+          "Testujemy ten plik z różnymi bankami. Daj znać, czy Twój go przyjął.",
+          ~s(<:actions><button class="rounded-sm border border-grey-200 px-2 py-1 text-sm font-medium">Napisz, jak poszło</button></:actions>)
+        ]
       },
       %VariationGroup{
         id: :tones,
