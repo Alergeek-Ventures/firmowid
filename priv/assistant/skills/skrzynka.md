@@ -62,7 +62,7 @@ sources:
 
 ## Czego aplikacja nie robi
 
-- Aplikacja nie pomija sama kosztów, które czekają w skrzynce. Sama pomija tylko faktury pobrane z KSeF ponad dwa miesiące po wystawieniu, do których nie znalazła przelewu.
+- Aplikacja nie pomija sama kosztów, które czekają w skrzynce. Z faktur sama pomija tylko pobrane z KSeF ponad dwa miesiące po wystawieniu, do których nie znalazła przelewu.
 - Aplikacja nie pokazuje listy spraw usuniętych na stałe.
 - Asystent nie odkłada spraw i nie usuwa powiadomień.
 

@@ -48,7 +48,7 @@ sources:
 - **Dopasowana faktura** albo **Dopasowane faktury** oznacza stronę transakcji z połączonymi fakturami.
 - **Dopasowana płatność** oznacza wyłącznie dopasowanie do transakcji oczekiwanej, a jej karta pokazuje „Prognoza podatków” albo „Faktura zapłacona przy wystawieniu”.
 - Panel „Wynagrodzenie” pokazuje pracownika i miesiąc. Brutto i szacowaną kwotę na rękę pokazuje tylko roli „admin”, a szacunku nie pokazuje przy wariancie B2B ani bez szacunku.
-- **Transakcja pominięta** oznacza transakcję wyłączoną z dopasowania decyzją użytkownika, a **Brak propozycji** oznacza brak kandydata przy transakcji nierozliczonej.
+- **Transakcja pominięta** oznacza transakcję wyłączoną z dopasowania, a **Brak propozycji** oznacza brak kandydata przy transakcji nierozliczonej.
 - **Konto rozłączone** oznacza zatrzymaną synchronizację z powodu odrzuconej albo wygasłej zgody. Oznacza też, że ostatnia synchronizacja ostatecznie się nie udała; przy przyjętej zgodzie konto nadal synchronizuje się z harmonogramem.
 - Tekst „aktualizacja: …” oznacza udaną synchronizację i jej czas, a tekst „jeszcze nie zsynchronizowano” oznacza konto nigdy skutecznie niezsynchronizowane.
 - „Zgoda banku” ma tekst „ważna do …”, a od 14 dni przed końcem także czerwoną odznakę z liczbą pozostałych dni i przycisk „Połącz ponownie”. Po terminie ma tekst „wygasła …”.

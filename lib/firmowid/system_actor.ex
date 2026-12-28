@@ -29,7 +29,8 @@ defmodule Firmowid.SystemActor do
 
   - `:invoice_matcher` — matches bank transactions to invoices. Can read transactions,
     invoices, bank accounts, the organization and the pairs people refused, connect/disconnect
-    transaction links, and skip invoices.
+    transaction links, skip invoices, skip transfers to payees that never send one, and take such
+    skips back.
 
   - `:bank_sync` — synchronizes bank data from GoCardless. Can expire requisitions,
     read and upsert bank accounts, and upsert synced transactions.

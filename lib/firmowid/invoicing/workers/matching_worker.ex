@@ -6,7 +6,8 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     * `"matching"` (cron) — enqueues one `"match_organization"` job per organization,
     * `"match_organization"` — matches all pending cost and sales invoices of one
-      organization.
+      organization, skips the transfers to payees that never send an invoice and returns those of
+      a payee that has a document after all.
 
   Matching after a new cost invoice or a bank sync runs in the listeners of
   `Firmowid.Invoicing.Signals.cost_invoice_created` and
@@ -18,6 +19,7 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   alias Firmowid.Core.Organization
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.NeverInvoiced
   alias Firmowid.Invoicing.Workers.HistoryReconciliationWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -71,5 +73,9 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     InvoiceMatching.match_cost_invoices(scope)
     InvoiceMatching.match_sales_invoices(scope)
+
+    # After matching, so that a transfer that fits an invoice is not skipped.
+    NeverInvoiced.skip(scope)
+    :ok
   end
 end
