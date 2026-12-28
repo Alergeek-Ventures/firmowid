@@ -1366,6 +1366,11 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(deleted.view, "#{deleted.id} [data-warning]")
     assert has_element?(deleted.view, "#{deleted.id} button[phx-click='approve']:not([disabled])")
 
+    assert has_element?(
+             deleted.view,
+             "#{deleted.id} [data-plan-approve][data-variant='destructive']"
+           )
+
     Ash.Seed.update!(expected, %{forecast_key: "vat:2026-11"})
     forecast = open_plan(conn, owner, "delete_expected_transaction", %{id: expected.id})
     assert has_element?(forecast.view, forecast.id, "Czynsz")
@@ -1628,6 +1633,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(skipped.view, skipped.id, "Acme Sp. z o.o.")
     assert has_element?(skipped.view, "#{skipped.id} del", "Czeka na dopasowanie")
     assert has_element?(skipped.view, "#{skipped.id} ins", "Pomijana")
+    assert has_element?(skipped.view, "#{skipped.id} [data-plan-approve][data-variant='special']")
     assert has_element?(skipped.view, "#{skipped.id} button[phx-click='approve']:not([disabled])")
 
     deleted = open_plan(conn, owner, "delete_cost_invoice", %{id: invoice.id})
