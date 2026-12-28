@@ -144,6 +144,20 @@ exist, otherwise the term Ukrainian sources use for the Polish institution.
 Record each new term with its source link in the PR and reuse what Accent
 already has.
 
+### Costs: "koszt", never "zakup"
+
+In Polish text about costs, use only "koszt" and its forms: "koszt", "koszty",
+"koszta", "kosztowa". Do not use "zakup", "zakupy", "zakupowa" or other words
+from that family.
+
+- Write "faktura kosztowa" and "Kosztowe", not "faktura zakupu", "faktura
+  zakupowa" or "Zakupowe".
+- The rule covers all visible Polish text: interface, emails, guides, help pages
+  and the assistant's answers. It also applies to user-facing URLs and query
+  values you add.
+- It does not cover text that is not about costs (buying a Firmowid plan) or
+  verbatim quotes and titles of external sources.
+
 ## Translation review
 
 Scale the review with what a wrong translation costs, the same test as
