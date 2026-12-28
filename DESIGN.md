@@ -288,10 +288,11 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 - **Amber** (`amber-700` on `amber-200`): something begun and still waiting for the rest, such as an invoice paid in part. Not an error (brick) and not a cost: amber is yellower and brighter than rust, which stays on the cost side.
 
 ### Neutral
-- **Ink** (`black`): the sidebar and the phone top bar, the neutral "special" button and the back-link disc.
-- **Charcoal** (`grey-900`): the strongest body text and headings on light surfaces. Labels are `grey-600` (`role-label`).
-- **Graphite** (`grey-700`): the workhorse text colour (by far the most used), neutral secondary buttons, active filter chips and icon buttons.
-- **Slate** (`grey-600`): secondary and meta text: descriptions, dates, column headers, captions, counters and help text (4.95:1 on white). The blank stamp fields' names and step captions on the onboarding company card use it too; the field's ring stays as pale as print.
+- **Ink** (`black`): the sidebar and the phone top bar, the neutral "special" button and the back-link disc. Names of records
+  and values are not black but `grey-900` (the Three Greys Rule).
+- **Charcoal** (`grey-900`): headings, names of records and values on light surfaces (the Three Greys Rule).
+- **Graphite** (`grey-700`): running text and descriptions (the Three Greys Rule), neutral secondary buttons, active filter chips and icon buttons.
+- **Slate** (`grey-600`): labels, column headers and meta text (the Three Greys Rule): captions, counters, help text and the date or detail that only annotates a row (4.95:1 on white). The blank stamp fields' names and step captions on the onboarding company card use it too; the field's ring stays as pale as print.
 - **Pebble** (`grey-500`): placeholders, disabled states and decorative icons only. Never the colour of text that has to be read.
 - **Stone Line** (`grey-200`): the default 1px border on cards, inputs and outline buttons, the neutral tertiary fill, and outline-button hover.
 - **Field Paper** (`grey-50`): select backgrounds only, so a select reads as slightly recessed paper on a white card. Text inputs stay white.
@@ -299,6 +300,14 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 - **Surface** (`white`): cards, modals, popovers and tables.
 
 ### Named Rules
+**The Three Greys Rule.** Text takes its grey from what it is. Names of records and values (amounts,
+dates, identifiers) are `grey-900`, in every column of a list, not only the first. Descriptions and
+running text are `grey-700`. Labels, column headers and meta are `grey-600`, and so is a value dimmed
+on purpose, such as a zero in Zespół. Ledger and status colours still win, and invoice screens are
+outside this rule. The counterparty column in Projekty, the identifier in Kontrahenci, category names
+in Analiza and the pure black in Transakcje, Analiza amounts and Czasośledź differ today and change
+when those screens are next worked on.
+
 **The Slate for Meta Rule.** Meta and secondary text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). A translucent grey (such as `grey-700/50`) is no better for text that has to be read. The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
 
 **The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`, `amber`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
@@ -382,7 +391,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 | Title or list heading in a dense card | `role-card-title-dense` | 14/20 500 grey-900 |
 | Lead: the intro paragraph directly under a page title or greeting, and the full sentences of the Analiza first review | `role-lead` | 16/24 400, in the paragraph's own colour |
 | Conversation: a question and the reply to it | `role-conversation` | 16/24 400; tables, tiles and meta lines inside a reply keep their own roles |
-| Body | `role-body` | 14/20 400 grey-700; text that is grey-900 stays grey-900 (the utility sets no colour) |
+| Body | `role-body` | 14/20 400; no colour of its own, so give the text its grey by the Three Greys Rule |
 | Secondary | `role-secondary` | the element's size (14/20 or 12/16), 400 grey-600 |
 | Label | `role-label` | 14/20 500 grey-600; 400 where 500 would wrap more |
 | Column header of a list or table | `role-table-header` | 14/20 400 grey-600, sentence case |
