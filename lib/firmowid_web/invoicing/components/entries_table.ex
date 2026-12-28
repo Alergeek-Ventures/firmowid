@@ -1108,7 +1108,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
     ~H"""
     <div class="relative py-2 pr-5 text-right">
-      <span class={@partly_paid? && "max-md:hidden"}>{@amount}</span>
+      <span class={[@partly_paid? && "max-md:hidden"]}>{@amount}</span>
       <%!-- A phone tile has no status, so what is left takes the place of the whole amount. --%>
       <span :if={@partly_paid?} class="flex items-center justify-end gap-1.5 text-amber-700 md:hidden">
         <InvoicePage.paid_ring invoice={@invoicing_entry} />
@@ -1670,7 +1670,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     assigns = assign(assigns, value: invoice.issue_date, partly_paid?: partly_paid?(assigns))
 
     ~H"""
-    <span class={@partly_paid? && "max-md:hidden"}>
+    <span class={[@partly_paid? && "max-md:hidden"]}>
       <.date_value :if={@value} date={@value} />
     </span>
     <%!-- Finishes the amount left above it on a phone tile. --%>

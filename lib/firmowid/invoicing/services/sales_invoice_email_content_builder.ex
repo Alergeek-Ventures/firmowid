@@ -17,8 +17,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   Builds localized email content for a sales invoice delivery type.
 
   The invoice must have `:effective_amount_due`, `:outstanding_amount`, `:effective_due_date`, `:is_paid_on_issue`,
-  `:is_correction`, `:is_corrected` and `:third_parties` loaded, and for a `:reminder`
-  also `:outstanding_amount`, the amount left to pay.
+  `:is_correction`, `:is_corrected` and `:third_parties` loaded.
   Without `firmowid_branding` the email leaves out the note that the invoice was
   issued in Firmowid. With `e_invoice?` it says what the attached XML file is.
   """

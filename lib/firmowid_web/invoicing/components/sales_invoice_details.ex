@@ -1360,12 +1360,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       matching_visible? and invoice.skip_invoicing ->
         :skipped
 
-      matching_visible? and invoice.transactions != [] and
-          Money.positive?(invoice.outstanding_amount) ->
-        :partly_paid
-
       matching_visible? and invoice.transactions != [] ->
-        :matched
+        if Money.positive?(invoice.outstanding_amount), do: :partly_paid, else: :matched
 
       invoice.is_settled_by_advances ->
         :settled_by_advances

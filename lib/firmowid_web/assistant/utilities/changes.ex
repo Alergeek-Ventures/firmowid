@@ -1508,7 +1508,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     if (left.currency == total.currency and Decimal.positive?(left.amount)) &&
          Decimal.compare(left.amount, total.amount) == :lt do
       received = Money.new!(total.currency, Decimal.sub(total.amount, left.amount))
-      change(gettext("Already paid"), nil, Money.to_string!(received))
+      change(gettext("Already received"), nil, Money.to_string!(received))
     end
   end
 
