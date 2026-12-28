@@ -627,6 +627,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   @forgets ~w(forget_notes)
   @withdraws ~w(forget_counterparty_categories)
   @removals @deletes ++ @forgets
+  # Red for what they take away for good (pending invitations, a client link), but they delete no record
+  # the person asked about, so the label and the note stay those of any change.
+  @irreversible ~w(archive_member revoke_sales_invoice_client_link)
 
   @doc "Builds the decision preview from tool arguments and records read with the user's scope."
   @spec plan(map(), Scope.t()) :: map()
@@ -673,7 +676,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       available?: readable? and not Enum.any?(previews, & &1.refusal),
       readable?: readable?,
       lists_changes?: Enum.any?(calls, fn {call, _references, _changes} -> Changes.lists_changes?(call.name) end),
-      deletes?: Enum.any?(names, &(&1 in @removals)),
+      destructive?: Enum.any?(names, &(&1 in @removals or &1 in @irreversible)),
       only_removals?: only?(names, @removals),
       action: approval_action(names),
       calls: previews

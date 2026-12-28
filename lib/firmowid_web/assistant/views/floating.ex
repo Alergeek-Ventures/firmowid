@@ -830,7 +830,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
         available?: true,
         readable?: true,
         lists_changes?: false,
-        deletes?: false,
+        destructive?: false,
         only_removals?: false,
         action: :confirm,
         calls: []

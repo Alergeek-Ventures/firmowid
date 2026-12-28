@@ -2010,6 +2010,12 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert has_element?(archive.view, "#{archive.id} [data-warning]")
     assert has_element?(archive.view, "#{archive.id} button[phx-click='approve']:not([disabled])")
 
+    assert has_element?(
+             archive.view,
+             "#{archive.id} [data-plan-approve][data-variant='destructive']",
+             "Zatwierdź"
+           )
+
     active = open_plan(conn, owner, "restore_member", arguments)
     refute has_element?(active.view, "#{active.id} button[phx-click='approve']:not([disabled])")
 

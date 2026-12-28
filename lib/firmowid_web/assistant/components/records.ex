@@ -301,7 +301,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
           <Button.button
             :if={@plan.available?}
             type="button"
-            variant={if @plan.deletes?, do: "destructive", else: "special"}
+            variant={if @plan.destructive?, do: "destructive", else: "special"}
             class="pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
             data-plan-approve
             phx-click="approve"
