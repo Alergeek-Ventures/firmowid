@@ -1809,7 +1809,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        :create_client_link,
                        :revoke_client_link,
                        :send_email,
-                       :send_payment_reminder,
                        :link_counterparty,
                        :preview_invoice,
                        :get_next_number,

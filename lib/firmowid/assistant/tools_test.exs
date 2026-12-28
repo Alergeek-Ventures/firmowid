@@ -38,8 +38,7 @@ defmodule Firmowid.Assistant.ToolsTest do
                  update_expected_transaction)a
   @admin_writes [:delete_cost_invoice]
   @issuer_writes ~w(delete_sales_invoice_draft create_sales_invoice_client_link revoke_sales_invoice_client_link
-                    copy_sales_invoice_to_draft send_sales_invoice_email
-                    send_sales_invoice_payment_reminder)a
+                    copy_sales_invoice_to_draft send_sales_invoice_email)a
   @team_writes ~w(create_organization_invite delete_organization_invite change_member_role
                   archive_member restore_member accept_leave_request decline_leave_request
                   request_stripe_invoice create_tax_year update_tax_year)a
