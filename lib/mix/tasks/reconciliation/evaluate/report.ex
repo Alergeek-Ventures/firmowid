@@ -12,7 +12,9 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
 
   A link belongs to the quarter, and to the range of `--from` and `--until`, in which its transaction
   really arrived. Pairs of an invoice paid by several transfers, or of a transfer that pays several
-  invoices, are counted in a row of their own; the summary counts all links.
+  invoices, in history or by the links of the pass, are counted in a row of their own; the summary counts
+  all links. Each pair has its own verdict, so a group the pass linked only in part would look like a
+  success: the groups of history are therefore counted as well, by how much of each the pass linked.
 
   In the summary a link that is `same` is a true positive and one that is `different` a false positive. A
   true partner was held back when `--delay-payments` or `--delay-invoices` alone kept it from being there
@@ -73,6 +75,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     salary: "the transaction was a salary",
     trip: "the transaction paid a business trip",
     expected: "it was an expected payment",
+    skipped_both: "the invoice and the transaction were both skipped",
     skipped_transaction: "the transaction was skipped",
     skipped_invoice: "the invoice was skipped",
     late_partner: "the real partner arrives after the data ends"
@@ -107,6 +110,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
       |> Enum.frequencies()
 
     made_pairs = MapSet.new(evaluation.made, & &1.pair)
+    made_counts = evaluation.made |> Enum.flat_map(&Tuple.to_list(&1.pair)) |> Enum.frequencies()
     made = Enum.map(evaluation.made, &verdict(&1, evaluation, link_counts))
 
     left =
@@ -116,16 +120,16 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         judged(:left, link.source, %{side: link.side, pair: pair}, evaluation)
       end
 
-    place = &place(&1, evaluation, link_counts, range)
-
     of_inbox = fn pairs ->
-      pairs |> Enum.map(&verdict(&1, evaluation, link_counts)) |> place.()
+      pairs
+      |> Enum.map(&verdict(&1, evaluation, link_counts))
+      |> place(evaluation, [link_counts], range)
     end
 
     evaluation
     |> Map.take([:letter, :failures, :hour_count, :pass_count, :look_count])
     |> Map.merge(%{
-      links: place.(made ++ left),
+      links: place(made ++ left, evaluation, [link_counts, made_counts], range),
       recommended: evaluation.recommended |> Enum.map(&inbox_link(&1, evaluation)) |> of_inbox.(),
       standing: evaluation.standing |> Enum.map(&inbox_link(&1, evaluation)) |> of_inbox.()
     })
@@ -134,11 +138,11 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
   defp inbox_link({invoice_id, _transaction_id} = pair, %{sides: sides}), do: %{side: sides[invoice_id], pair: pair}
 
   # Which transaction's time a link belongs to, and only the links of the range, always in one order.
-  defp place(links, evaluation, link_counts, range) do
+  defp place(links, evaluation, counts, range) do
     links
     |> Enum.map(fn %{pair: {invoice_id, transaction_id}} = link ->
       several? =
-        Map.get(link_counts, invoice_id, 0) > 1 or Map.get(link_counts, transaction_id, 0) > 1
+        Enum.any?(counts, &(Map.get(&1, invoice_id, 0) > 1 or Map.get(&1, transaction_id, 0) > 1))
 
       arrived_at = Map.fetch!(evaluation.transactions, transaction_id)
       Map.merge(link, %{several?: several?, arrived_at: arrived_at, quarter: quarter(arrived_at)})
@@ -172,6 +176,13 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
 
       linked?(transaction_id, evaluation, link_counts) ->
         :transaction_linked_elsewhere
+
+      # Whoever skips both sides says neither waits for anything, not that they do not belong together.
+      match?(
+        {:skipped_transaction, :skipped_invoice},
+        {evaluation.decided[transaction_id], evaluation.decided[invoice_id]}
+      ) ->
+        :skipped_both
 
       true ->
         evaluation.decided[transaction_id] || evaluation.decided[invoice_id] ||
@@ -267,6 +278,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         header(evaluations, options, differing_tables),
         headline(all.links),
         summary(columns),
+        groups(columns),
         kept(columns),
         proposals(columns)
       ] ++
@@ -317,6 +329,31 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
         &(&1.later? and &1.reason == :person)
       ),
       count.("  the same, not known who linked", &(&1.later? and &1.reason == :unknown))
+    ])
+  end
+
+  # An invoice with all its transfers in history, or a transfer with all its invoices, is one group.
+  defp groups(columns) do
+    groups =
+      for {_, group} <- columns do
+        history = Enum.filter(group.links, &(&1.verdict in [:same, :left]))
+
+        for position <- [0, 1],
+            {_id, [_first, _second | _] = pairs} <-
+              Enum.group_by(history, &elem(&1.pair, position)),
+            do: Enum.count(pairs, &(&1.verdict == :same)) / length(pairs)
+      end
+
+    count = fn label, counted? -> [label | Enum.map(groups, &Enum.count(&1, counted?))] end
+
+    wide_table([
+      [
+        "Invoices and transfers with several partners in history"
+        | Enum.map(columns, &elem(&1, 0))
+      ],
+      count.("  the pass linked all of them", &(&1 == 1)),
+      count.("  the pass linked a part of them", &(&1 > 0 and &1 < 1)),
+      count.("  the pass linked none", &(&1 == 0))
     ])
   end
 
