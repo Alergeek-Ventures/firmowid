@@ -724,7 +724,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
          {:ok, payment} <- Map.fetch(@delegation_payments, payment),
          {:ok, transaction} <- read(:transaction, id, scope),
          {:ok, before} <- business_trip(transaction, scope),
-         {:ok, later} <- business_trip(delegation_id, payment, scope) do
+         {:ok, later} <- chosen_trip(transaction, delegation_id, payment, scope) do
       references = [{:transaction, id}]
       changes = trip_changes(before, later) ++ [expected_change(before, later, transaction)]
 
@@ -742,6 +742,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
           {:ok, references, changes}
       end
     else
+      {:refused, _references, _reason} = refusal -> refusal
       _invalid -> :error
     end
   end
@@ -2014,6 +2015,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     }
   end
 
+  # Of a counterparty and of its third parties.
+  @flags [:is_different_mail_address, :is_default]
   @counterparty_fields ~w(type full_name given_name surname display_name tax_id internal_id pesel krs regon address
                           country is_different_mail_address mail_address mail_country email phone description)a
 
@@ -2029,9 +2032,9 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   defp counterparty_value(_field, value), do: value
 
   defp field_changes(fields, labels, saved, changeset, show) do
-    # A new record leaves out what is off; a saved one shows a flag that goes off.
+    # A new record leaves out the flags that are off; a saved one shows both sides of a flag.
     value = fn field, value ->
-      if saved && value == false, do: gettext("No"), else: show.(field, value)
+      if saved && field in @flags, do: yes_no(value), else: show.(field, value)
     end
 
     fields
@@ -2293,6 +2296,20 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     change(pgettext("business trip transfer", "Amount from the business trip"), earlier, later)
   end
 
+  # A well-formed id of a trip the user cannot read is refused with the assignment's own reason; the
+  # card has nothing of the trip to show.
+  defp chosen_trip(transaction, id, payment, scope) do
+    with :error <- business_trip(id, payment, scope),
+         {:ok, id} <- Ecto.UUID.cast(id),
+         reason when is_binary(reason) <-
+           ConnectDelegation.conflict(transaction.id, id, payment, scope) do
+      {:refused, [{:transaction, transaction.id}], Gettext.gettext(Firmowid.Gettext, reason)}
+    else
+      {:ok, trip} -> {:ok, trip}
+      _malformed -> :error
+    end
+  end
+
   defp business_trip(%{delegation_id: nil}, _scope), do: {:ok, nil}
 
   defp business_trip(%{delegation_id: id, delegation_payment: payment}, scope), do: business_trip(id, payment, scope)
@@ -2470,7 +2487,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
     [
       {gettext("Invoice type"), &invoice_type(&1.invoice_type)},
-      {gettext("Advance invoice"), &flag(&1.ksef_invoice_kind == :advance)},
+      {gettext("Advance invoice"), &flag(&1.ksef_invoice_kind == :advance, saved)},
       {gettext("Seller"), & &1.seller_display_name},
       {gettext("Buyer type"), &buyer_type(&1.buyer_type)},
       {gettext("Buyer"), & &1.buyer_full_name},
@@ -2482,10 +2499,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {gettext("Address"), & &1.buyer_address},
       {pgettext("sales invoice creator", "Country"), & &1.buyer_country},
       {gettext("Address country"), & &1.buyer_address_country},
-      {gettext("Tax ID other than an EU VAT number"), &flag(&1.buyer_other_tax_id)},
+      {gettext("Tax ID other than an EU VAT number"), &flag(&1.buyer_other_tax_id, saved)},
       {gettext("Correspondence address"), & &1.buyer_mail_address},
       {gettext("Correspondence country"), & &1.buyer_mail_country},
-      {gettext("Different correspondence address"), &flag(&1.buyer_is_different_mail_address)},
+      {gettext("Different correspondence address"), &flag(&1.buyer_is_different_mail_address, saved)},
       {gettext("Email"), & &1.buyer_email},
       {gettext("Phone"), & &1.buyer_phone},
       {gettext("Description"), & &1.buyer_description},
@@ -2495,14 +2512,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {gettext("Payment date"), &(&1.paid_on && date(&1.paid_on))},
       {gettext("Payment method"), &payment_method(&1.payment_method)},
       {gettext("Bank account number"), & &1.seller_account_number},
-      {gettext("Cash accounting"), &flag(&1.is_cash_account)},
-      {gettext("Reverse charge"), &flag(&1.is_reverse_charge)},
+      {gettext("Cash accounting"), &flag(&1.is_cash_account, saved)},
+      {gettext("Reverse charge"), &flag(&1.is_reverse_charge, saved)},
       {gettext("VAT exemption"), &(&1.vat_exemption_type && VatExemption.label(&1.vat_exemption_type))},
       {gettext("Exemption basis"), & &1.vat_exemption_basis},
       {gettext("Invoice note"), & &1.invoice_note},
       {gettext("Third parties"), &third_parties(&1.third_parties)},
       {gettext("Internal note"), & &1.internal_note},
-      {gettext("Email the invoice to the counterparty once it is issued"), &flag(&1.should_send_emails)}
+      {gettext("Email the invoice to the counterparty once it is issued"), &flag(&1.should_send_emails, saved)}
     ]
     |> Enum.filter(& &1)
     |> Enum.map(fn {label, value} ->
@@ -2836,6 +2853,10 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp flag(true), do: gettext("Yes")
   defp flag(_value), do: nil
+
+  # A new invoice leaves out the flags that are off; a saved one shows both sides of a flag.
+  defp flag(value, nil), do: flag(value)
+  defp flag(value, _saved), do: yes_no(value)
 
   # Every field a revision can write, plus the reviewed ones it refreshes. Decimals compare by
   # value: a saved 1.0 is the proposed 1.

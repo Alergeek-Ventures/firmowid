@@ -362,6 +362,13 @@ defmodule FirmowidWeb.Assistant.Components.Records do
 
   attr :change, :map, required: true
 
+  # A value that stays the same is no change, so it has no marks.
+  defp values(%{change: %{from: same, to: same}} = assigns) when not is_nil(same) do
+    ~H"""
+    <span class="font-medium text-grey-900">{@change.to}</span>
+    """
+  end
+
   # A value set where there was none stands alone, and a removed one is struck through like a removed
   # invoice line, with the word for screen readers, which may not announce the strike.
   defp values(assigns) do
