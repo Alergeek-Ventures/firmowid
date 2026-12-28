@@ -167,6 +167,32 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
       end
     end
 
+    test "counts the last day from the issue date when the due date is before it", %{
+      cost_invoice: cost_invoice
+    } do
+      invoice = %{cost_invoice | due_date: ~D[1970-01-01]}
+
+      [_too_early, first, last, _too_late] =
+        transactions =
+        for date <- [~D[2024-12-15], ~D[2024-12-16], ~D[2025-03-16], ~D[2025-03-17]],
+            do: %Transaction{amount: Money.new!("PLN", "-100.00"), booking_date: date}
+
+      for source <- [transactions, Windowing.index(transactions)] do
+        assert Windowing.pre_filter_invoice_transactions(invoice, source) == [first, last]
+      end
+    end
+
+    test "believes a due date a day before the issue date", %{cost_invoice: cost_invoice} do
+      invoice = %{cost_invoice | due_date: ~D[2025-01-14]}
+
+      [last, _too_late] =
+        transactions =
+        for date <- [~D[2025-03-15], ~D[2025-03-16]],
+            do: %Transaction{amount: Money.new!("PLN", "-100.00"), booking_date: date}
+
+      assert Windowing.pre_filter_invoice_transactions(invoice, transactions) == [last]
+    end
+
     test "keeps amounts up to 10% away from the invoice's", %{cost_invoice: cost_invoice} do
       [_too_low, lowest, highest, _too_high] =
         transactions =
