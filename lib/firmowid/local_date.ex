@@ -8,11 +8,15 @@ defmodule Firmowid.LocalDate do
   @timezone "Europe/Warsaw"
 
   @doc """
-  Returns today's date in Poland; the `:now` application env, a `DateTime`, overrides the
-  clock, as tests do to stand right after Polish midnight.
+  Returns the current moment; the `:now` application env, a `DateTime`, overrides the clock, as
+  tests do to stand right after Polish midnight.
   """
+  @spec now() :: DateTime.t()
+  def now, do: Application.get_env(:firmowid, :now) || DateTime.utc_now()
+
+  @doc "Returns today's date in Poland."
   @spec today() :: Date.t()
-  def today, do: of(Application.get_env(:firmowid, :now) || DateTime.utc_now())
+  def today, do: of(now())
 
   @doc "Returns the date in Poland at a moment in time."
   @spec of(DateTime.t()) :: Date.t()
