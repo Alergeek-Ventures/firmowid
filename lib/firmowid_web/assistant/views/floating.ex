@@ -324,6 +324,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       form_error={@form_error}
       history_open?={@history_open?}
       plan_available?={@plan.available?}
+      plan_action={@plan.action}
       upload={@upload}
     />
     <Start.suggestions
@@ -826,7 +827,15 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       conversation: nil,
       subject: nil,
       turns: [],
-      plan: %{available?: true, readable?: true, lists_changes?: false, deletes?: false, calls: []},
+      plan: %{
+        available?: true,
+        readable?: true,
+        lists_changes?: false,
+        deletes?: false,
+        only_removals?: false,
+        action: :confirm,
+        calls: []
+      },
       invoices: %{},
       documents: %{},
       invites: %{},

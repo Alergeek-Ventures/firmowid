@@ -1160,7 +1160,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       plan = revise.(input)
       assert has_element?(plan.view, "#{plan.id} #{approve}:not([disabled])")
       assert has_element?(plan.view, "#{plan.id} button[phx-click='deny'][data-variant='ghost']")
-      assert has_element?(plan.view, "#assistant-form p", "Zatwierdź lub odrzuć plan")
+      assert has_element?(plan.view, "#assistant-form p", "Zatwierdź lub odrzuć zmiany")
       assert has_element?(plan.view, "#{plan.id} del", "GTU_12")
       assert has_element?(plan.view, "#{plan.id} p", "Zapiszemy tylko zmiany")
     end
@@ -1370,6 +1370,10 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
              deleted.view,
              "#{deleted.id} [data-plan-approve][data-variant='destructive']"
            )
+
+    assert has_element?(deleted.view, "#{deleted.id} [data-plan-approve]", "Usuń")
+    assert has_element?(deleted.view, "#assistant-form p", "Potwierdź lub odrzuć,")
+    refute has_element?(deleted.view, "#{deleted.id} p", "Zapiszemy tylko zmiany")
 
     Ash.Seed.update!(expected, %{forecast_key: "vat:2026-11"})
     forecast = open_plan(conn, owner, "delete_expected_transaction", %{id: expected.id})
