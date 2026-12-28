@@ -982,6 +982,6 @@ landing pages set everything except the wordmark and code in Geist. Inline code 
 and guide pages is plain mono in the size, weight and colour of the text around it, without
 backticks.
 
-Every e-mail, also one to a client, is built with `Firmowid.Mailer.Letter`. E-mails keep their own
-line heights and set the title of their header band in Lexend (Geist in Ukrainian ones, as Lexend
-has no Cyrillic). Whether the rest of this file applies to them is open.
+E-mails are outside this document too. Every e-mail, also one to a client, is built with
+`Firmowid.Mailer.Letter`. E-mails keep their own line heights and set the title of their header band
+in Lexend (Geist in Ukrainian ones, as Lexend has no Cyrillic).
