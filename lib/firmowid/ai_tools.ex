@@ -117,6 +117,8 @@ defmodule Firmowid.AiTools do
     :suggest_transaction_delegations,
     :connect_transaction_delegation,
     :disconnect_transaction_delegation,
+    :refuse_payment_match,
+    :restore_payment_match,
     :create_expected_transaction,
     :delete_expected_transaction,
     :create_expected_invoice,

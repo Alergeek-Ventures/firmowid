@@ -826,7 +826,7 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
       conversation: nil,
       subject: nil,
       turns: [],
-      plan: %{available?: true, readable?: true, calls: []},
+      plan: %{available?: true, readable?: true, lists_changes?: false, calls: []},
       invoices: %{},
       documents: %{},
       invites: %{},

@@ -1171,6 +1171,36 @@ defmodule Firmowid.Invoicing do
                     "call it again once these are settled. Changes nothing. Requires an accountant or administrator."
     end
 
+    tool :refuse_payment_match, PaymentProposals, :refuse do
+      annotations title: "Mark that a transfer does not pay an invoice",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Remember that a transfer does not pay an invoice, when the user says so of a proposed pair. Pass " <>
+                    "the invoice_id and transaction_id of list_payment_proposals or of a suggestion. Firmowid stops " <>
+                    "linking the pair by itself and proposing it in the inbox, for the whole company; the " <>
+                    "suggestions for one invoice or transfer may still name it. Nothing is skipped: the invoice and " <>
+                    "the transfer both keep waiting for a match. Do not call it when the user only puts the decision " <>
+                    "off. A linked pair returns an error: unlink it instead, which is remembered as well. Undo with " <>
+                    "restore_payment_match. Requires an accountant or administrator."
+    end
+
+    tool :restore_payment_match, PaymentProposals, :allow_again do
+      annotations title: "Allow a refused payment match again",
+                  read_only_hint: false,
+                  destructive_hint: false,
+                  idempotent_hint: true,
+                  open_world_hint: false
+
+      description "Undo refuse_payment_match when the user asks, with the same ids, so that Firmowid may link and " <>
+                    "propose the invoice and the transfer together again. It links nothing itself. When " <>
+                    "can_be_proposed is false, a person unlinked the pair before and Firmowid still leaves it alone: " <>
+                    "say that it can only be linked by hand or with a connect tool. Requires an accountant or " <>
+                    "administrator."
+    end
+
     tool :connect_sales_invoice_transactions, SalesInvoice, :connect_transactions do
       annotations title: "Connect sales invoice payments",
                   read_only_hint: false,
@@ -1853,6 +1883,8 @@ defmodule Firmowid.Invoicing do
 
     resource PaymentProposals do
       define :list_payment_proposals, action: :list
+      define :refuse_payment_match, action: :refuse, args: [:invoice_id, :transaction_id]
+      define :restore_payment_match, action: :allow_again, args: [:invoice_id, :transaction_id]
     end
 
     resource Firmowid.Invoicing.CounterpartyProposal do

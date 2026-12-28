@@ -134,10 +134,14 @@ defmodule Firmowid.Invoicing.Matching.Refusals do
   @doc "Whether a person refused this pair."
   @spec refused?(t(), struct(), struct()) :: boolean()
   def refused?(%__MODULE__{} = refusals, invoice, transaction) do
-    MapSet.member?(refusals.undone, {invoice.id, transaction.id}) or
+    undone?(refusals, invoice, transaction) or
       MapSet.member?(refusals.inbox_ids, inbox_id(invoice, transaction)) or
       MapSet.member?(refusals.inbox_ids, overdue_inbox_id(invoice, transaction))
   end
+
+  @doc "Whether a person undid a link of this pair. The event log keeps it, so it cannot be taken back."
+  @spec undone?(t(), struct(), struct()) :: boolean()
+  def undone?(%__MODULE__{undone: undone}, invoice, transaction), do: MapSet.member?(undone, {invoice.id, transaction.id})
 
   @doc "The id of the inbox item that proposes the pair."
   @spec inbox_id(struct(), struct()) :: String.t()

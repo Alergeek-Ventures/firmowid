@@ -270,7 +270,7 @@ defmodule FirmowidWeb.Assistant.Components.Records do
         {gettext("Some records could not be read. Reject this plan and ask for a new one.")}
       </p>
       <div class="flex flex-col gap-3">
-        <p :if={@plan.available?} class="text-xs role-secondary">
+        <p :if={@plan.available? and @plan.lists_changes?} class="text-xs role-secondary">
           {gettext("Only the changes listed above will be applied.")}
         </p>
         <div class="flex items-center justify-end gap-2">
