@@ -26,7 +26,8 @@ sources:
 
 - Strona główna ustawień to `/ustawienia/konto`.
 - Sekcja „Dane dostępowe” jest na stronie `/ustawienia/konto`.
-- Sekcja „Zaloguj się przez Google” jest na stronie `/ustawienia/konto`.
+- Sekcja „Zaloguj się przez Google” jest na stronie `/ustawienia/konto`. Sekcja „Inne sposoby logowania” pokazuje tam dostawców poza Google, gdy aplikacja ma ich włączonych.
+- Osoba logująca się może wybrać Google, a gdy aplikacja ma je włączonych, także Facebooka, Microsoft albo Apple. Połączenie dostawcy innego niż Google wymaga świeżego zalogowania.
 - Sekcja „Powiadomienia i prywatność” jest na stronie `/ustawienia/konto`.
 - Sekcja „Zamykanie konta” jest na stronie `/ustawienia/konto`.
 - Własne dokumenty masz na stronie `/ustawienia/dokumenty`.
@@ -38,6 +39,9 @@ sources:
 - Podstrona Stripe ma adres `/ustawienia/integracje/stripe`.
 - Filtr „Do sprawdzenia” historii Stripe działa przez parametr `filtr=do-sprawdzenia`.
 - Przełączenie organizacji robi formularz pod adresem `/organizacja/przelacz`.
+- Sekcja „Numery faktur” jest na stronie `/ustawienia/firma`. Administrator wpisuje tam przykładowy numer, a nowe faktury kontynuują jego format.
+- Przełącznik „Osobna numeracja dla osób prywatnych” włącza osobny format numerów faktur dla osób prywatnych.
+- Przełącznik „Maile o nowych fakturach kosztowych w KSeF” jest na stronie `/ustawienia/firma`, gdy firma ma połączone KSeF i plan z tymi mailami. Administratorzy dostają te maile od poniedziałku do piątku, co najwyżej dwa razy dziennie.
 - Pole „Nazwa na fakturach” trafia na faktury jako pełna nazwa firmy.
 - Pole „Nazwa w aplikacji” jest krótką nazwą pokazywaną w aplikacji.
 - Pole „NIP” podajesz jako numer identyfikacji podatkowej firmy, a aplikacja sprawdza go w rejestrach publicznych.
@@ -64,6 +68,8 @@ sources:
 - Plan Przedsiębiorca: 29 zł netto miesięcznie albo 276 zł netto rocznie, 5 użytkowników, 3 banki, projekty bez limitu, 50 dokumentów OCR i pytania do asystenta bez limitu.
 - Plan Firma: 149 zł netto miesięcznie albo 1428 zł netto rocznie, użytkownicy, banki, projekty, dokumenty OCR i pytania do asystenta bez limitu.
 - Limit OCR liczy wyłącznie dokumenty wysłane do odczytu automatycznego w bieżącym miesiącu.
+- Limit użytkowników nie liczy dwóch najdłużej obecnych osób o roli „księgowość”. Kolejna osoba z tą rolą zajmuje miejsce w limicie.
+- Funkcja faktur oczekiwanych, czyli planowanych na późniejszy dzień, jest dostępna od planu Mini. Faktury oczekiwane dodane wcześniej działają także w planie Darmowy.
 - **„Limit przekroczony”** pokazuje bieżące użycie ponad limit planu.
 - **„bez limitu”** pokazuje pozycję bez limitu w danym planie.
 - **„Połączono ze Stripe”** pokazuje połączone konto Stripe firmy.
@@ -79,27 +85,23 @@ sources:
 
 ## Co dzieje się samo
 
-- Zmiana NIP kasuje poprzedni wynik sprawdzenia w rejestrach.
-- Zmiana NIP od razu kolejkuje nowe sprawdzenie w rejestrach publicznych.
+- Zmiana NIP kasuje poprzedni wynik sprawdzenia w rejestrach i od razu kolejkuje nowe sprawdzenie.
 - Ustawienie płatnika VAT kasuje typ i podstawę zwolnienia z VAT.
 - Nowa krajowa faktura płatnika VAT bez wyboru metody kasowej zaczyna się od ostatnio użytej metody kasowej.
 - Wystawienie krajowej faktury przez płatnika VAT nadpisuje zapamiętaną metodę kasową.
 - Ukrycie logo Firmowida działa tylko w planach z funkcją faktur bez brandingiem.
 - Przypomnienia dla kontrahentów działają tylko w planach z tą funkcją i przy włączonym przełączniku firmy.
-- Skaner przypomnień działa codziennie o 7:15 czasu polskiego.
 - Przypomnienie trafia do odbiorcy faktury nie częściej niż co siedem dni, gdy termin płatności minął, a faktura nie ma dopasowanej płatności ani płatności oczekiwanej.
-- Płatności Stripe pobierają się co pięć minut czasu polskiego.
 - Firmowid sam wystawia fakturę za każdą udaną płatność przyjętą od czasu połączenia konta Stripe i wysyła ją do KSeF.
 - Zwrot Stripe dostaje korektę faktury płatności po przyjęciu jej przez KSeF.
 - Problemy integracji Stripe trafiają mailem do adminów nie częściej niż raz na godzinę.
 - Ponowne wystawienie faktury płatności Stripe i korekta zwrotu próbują się co najwyżej trzy razy.
 - Kontrola limitów planu działa codziennie o 9:00 czasu polskiego.
-- Pierwsze przekroczenie limitu odkłada decyzję o wyłączaniu nadmiaru do pierwszego dnia następnego miesiąca.
-- Kolejne przekroczenie limitu daje decyzję tego samego dnia.
+- Pierwsze przekroczenie limitu odkłada decyzję o wyłączaniu nadmiaru do pierwszego dnia następnego miesiąca, a kolejne daje decyzję tego samego dnia.
 - Brak decyzji wyłącza nadmiar po siedmiu dniach od dnia decyzji.
 - Nadmiar wyłącza się przez archiwizację albo zawieszenie bez kasowania danych.
 - Przy planie nadanym ręcznie (`plan_granted?` z `get_organization`) aplikacja nie wyłącza nadmiaru użytkowników, banków ani projektów. Limit OCR nadal obowiązuje.
-- Właściciel organizacji zawsze zostaje włączony przy wyłączaniu nadmiaru.
+- Przy wyłączaniu nadmiaru właściciel organizacji i dwaj księgowi bez miejsca w limicie zawsze zostają włączeni.
 - Przejście na droższy plan przywraca wyłącznie to, co wyłączył limit planu.
 - Okres powitalny trwa sześćdziesiąt dni od utworzenia organizacji.
 - Pierwszy zakup planu płatnego zaczyna się od sześćdziesięciu darmowych dni okresu próbnego.
@@ -144,7 +146,7 @@ sources:
 - Pytanie o cenę planu: operacja `get_plan_usage` zwraca ceny netto w polach `monthly_price_net_pln` oraz `yearly_price_net_pln` elementów `plans`.
 - Cena brutto planu wynika z ceny netto powiększonej o 23 procent VAT i zaokrąglonej do grosza.
 - Pytanie komu wolno czytać plan i limity: operacja `get_plan_usage` wymaga roli admin.
-- Pytanie o miesięczne zużycie z przeszłości: w skrypcie `run_script` użyj `list_billing_snapshots` i pól `month`, `billing_plan`, `active_non_owner_users_count`, `synced_bank_institutions_count`, `synced_bank_accounts_count`, `active_projects_count` oraz `frozen_at`.
+- Pytanie o miesięczne zużycie z przeszłości: w skrypcie `run_script` użyj `list_billing_snapshots` i pól `month`, `billing_plan`, `active_non_owner_users_count`, `active_accountants_count`, `synced_bank_institutions_count`, `synced_bank_accounts_count`, `active_projects_count` oraz `frozen_at`. Pole `active_accountants_count` jest puste dla miesięcy zamrożonych, zanim aplikacja zaczęła je liczyć.
 - Pułapka: najnowsza migawka z `list_billing_snapshots` dotyczy miesiąca już zamkniętego, nigdy bieżącego miesiąca.
 - Pytanie o powód wyłączenia osoby przez limit planu: pole `suspended_by_plan_at` zwraca operacja `list_members` w skrypcie `run_script`.
 - Pytanie o powód wyłączenia projektu przez limit planu: pole `suspended_by_plan_at` zwraca operacja `list_company_projects` w skrypcie `run_script`.
@@ -154,7 +156,8 @@ sources:
 - Pytanie, czy klucz API jest jeszcze używany: decyduje pole `last_used_at` operacji `list_api_keys`, zapisywane najwyżej raz na godzinę.
 - Pułapka: puste `last_used_at` przy wypełnionym `usage_recorded_since` znaczy tylko, że klucza nie użyto od tej daty. Wcześniej aplikacja nie zapisywała użyć.
 - Pytanie o połączone aplikacje AI: w skrypcie `run_script` użyj operacji `list_oauth_consents` i oprzyj odpowiedź na polach `client_id`, `scope`, `organization_id` oraz `granted_at`.
-- Pułapka: operacja `list_oauth_consents` nie zwraca nazwy aplikacji.
+- Pułapka: operacja `list_oauth_consents` nie zwraca nazwy aplikacji ani ustawienia „Tylko odczyt”.
+- Klucz firmowy nie wykonuje operacji o stawkach wynagrodzeń, także gdy ma rolę „admin”.
 - Pytanie o połączenie Stripe firmy: w skrypcie `run_script` użyj operacji `get_stripe_connection`.
 - Pytanie o płatności Stripe: w skrypcie `run_script` użyj operacji `list_stripe_payments` i dopasuj płatność po polu `payment_intent_id`.
 - Pytanie, które płatności Stripe nie mają faktury: operacja `list_stripe_payments` zwraca statusy `pending`, `skipped`, `untaxed` oraz `failed` bez faktury i status `invoiced` z fakturą w polu `sales_invoice`.
@@ -173,12 +176,9 @@ sources:
 - Włącz przypomnienia przełącznikiem „Przypomnienia o płatnościach dla kontrahentów” jako rola „admin” w planie z tą funkcją.
 - Zamknij własne konto przyciskiem „Zamknij konto” w sekcji „Zamykanie konta”, a potem potwierdź tym samym przyciskiem w oknie.
 - Bez świeżego zalogowania okno zamykania konta każe najpierw zalogować się ponownie przyciskiem „Zaloguj się ponownie”.
-- Rozłącz aplikację AI przyciskiem „Rozłącz” przy aplikacji na liście „Połączone aplikacje” i potwierdź rozłączenie w oknie.
+- Rozłącz aplikację AI przyciskiem „Rozłącz” przy aplikacji na liście „Połączone aplikacje” i potwierdź rozłączenie w oknie. Przy połączonej aplikacji jej właściciel może włączyć przełącznik „Tylko odczyt”, a aplikacja w tym trybie czyta dane, ale nie dodaje ani nie zmienia niczego w Firmowidzie.
 - Utwórz klucz firmowy przyciskiem „Nowy klucz” z wyborem „Do firmy” jako rola „admin” na stronie `/ustawienia/integracje/api`.
-- Sprawdź datę ostatniego użycia klucza API przy kluczu na liście na stronie `/ustawienia/integracje/api`, zanim go unieważnisz.
 - Podłącz Stripe przyciskiem „Połącz ze Stripe” jako rola „admin” przy połączonym KSeF na stronie `/ustawienia/integracje/stripe`.
-- Zobacz płatności Stripe bez faktury na stronie `/ustawienia/integracje/stripe` pod wyborem „Do sprawdzenia”, aby zobaczyć płatności „Do wystawienia ręcznie” i „Nie udało się wystawić faktury”.
-- Zobacz płatności Stripe pominięte celowo na tej samej stronie pod wyborem „Wszystkie”, gdzie mają status „Bez faktury”.
+- Płatności Stripe bez faktury zobaczysz na stronie `/ustawienia/integracje/stripe` pod wyborem „Do sprawdzenia”, a pominięte celowo pod wyborem „Wszystkie” ze statusem „Bez faktury”.
 - Kup plan przyciskiem z nazwą planu, na przykład „Kup plan Mini”, jako właściciel na stronie `/ustawienia/abonament`.
-- Zarządzaj subskrypcją przyciskiem „Zarządzaj abonamentem” jako właściciel na stronie `/ustawienia/abonament`.
-- Zmień kartę albo anuluj subskrypcję w portalu Stripe z przycisku „Zarządzaj abonamentem”.
+- Zarządzaj subskrypcją i zmień kartę albo anuluj ją w portalu Stripe przyciskiem „Zarządzaj abonamentem” jako właściciel na stronie `/ustawienia/abonament`.

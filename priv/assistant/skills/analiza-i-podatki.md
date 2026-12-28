@@ -32,8 +32,7 @@ sources:
 - Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”. „Cała firma” usuwa zawężenie.
 - Kliknięcie domkniętego miesiąca w Trendach całej firmy (nie po zawężeniu) otwiera Podsumowanie zawężone do tego miesiąca.
 - Przy przelewie z przypisaniem do projektu, firmy albo podatków odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania zawężone do tych przypisań jego faktur albo przelewu; bez takiego przypisania odnośnika nie ma.
-- Dla ról „księgowość” i „admin” menu kontrahenta przy kategorii w Podsumowaniu pokazuje sekcję „Dokumenty”: do trzech największych dokumentów z pokazanych miesięcy, a przycisk „Pokaż wszystkie (liczba)” rozwija pozostałe. Każdy dokument otwiera swoją fakturę albo przelew, a powrót prowadzi do analizy.
-- Gdy adres określa kilka zawężeń naraz, przycisk przełącznika pokazuje pierwsze z nich i liczbę pozostałych.
+- Dla ról „księgowość” i „admin” menu kontrahenta przy kategorii w Podsumowaniu pokazuje sekcję „Dokumenty”: do trzech największych dokumentów z pokazanych miesięcy, a przycisk „Pokaż wszystkie (liczba)” rozwija pozostałe. 
 - Po zawężeniu bez wpisów ani nieopłaconych faktur objętych zawężeniem w pokazanych miesiącach aplikacja zamiast liczb pokazuje informację o ich braku.
 - Ustawienia podatkowe są w ustawieniach firmy pod adresem /ustawienia, w karcie „Podatki i ZUS”, osobno dla każdego roku.
 
@@ -42,7 +41,6 @@ sources:
 - **Niedomknięty** oznacza miesiąc niezakończony albo z więcej niż dwiema fakturami czekającymi na zapłatę.
 - Miesiąc staje się domknięty po zakończeniu, gdy zostanie co najwyżej dwie jego nieopłacone faktury.
 - **Brak wpisów** oznacza domknięty miesiąc bez przychodów i kosztów oraz bez nieopłaconych faktur; po zawężeniu liczą się tylko wybrane kategorie.
-- Komunikat „Poza sumą: nieopłacone faktury …” oznacza kwotę faktur czekających na zapłatę, która nie weszła do wyniku.
 - **Do przypisania** oznacza grupę bez kategorii branżowej pokazaną osobie, która może edytować kategorie.
 - **Bez kategorii** oznacza grupę bez kategorii branżowej pokazaną osobie bez prawa edycji i w legendzie paska.
 - **Zatwierdzone** oznacza regułę właściciela, która decyduje o wpisach kontrahenta po tej samej stronie, także przyszłych.
@@ -62,25 +60,20 @@ sources:
 
 - Do sum wchodzą faktury z dopasowanym przelewem spoza własnych kont firmy.
 - Do sum wchodzi też faktura z oczekiwaną płatnością albo oznaczeniem pomijającym fakturowanie.
-- Do sum wchodzą przelewy pominięte i niedopasowane spoza własnych kont oraz przelewy przypięte do wynagrodzeń, a faktura bez tych warunków nie wchodzi do wyniku.
-- Samodzielny przelew między własnymi kontami nie wchodzi do przychodów ani kosztów, także gdy własne konto jest rozpoznane tylko po nazwie firmy.
+- Do sum wchodzą przelewy pominięte i niedopasowane spoza własnych kont oraz przelewy przypięte do wynagrodzeń i delegacji. Faktura bez tych warunków nie wchodzi do wyniku.
+- Samodzielny przelew między własnymi kontami nie wchodzi do przychodów ani kosztów. Aplikacja rozpoznaje też własny przelew po nazwie firmy i przelew walutowy oznaczony przez bank.
+- Faktura rozliczeniowa, której zaliczki przewyższają jej kwotę, oraz ujemna korekta samodzielna obniżają przychody. Fakturę kosztową nadpłaconą wcześniej aplikacja liczy tylko kwotą jej korekt, a bez korekt wcale.
 - Faktura liczy się w miesiącu sprzedaży, samotny przelew w miesiącu księgowania, a wynagrodzenie w miesiącu wynagrodzenia.
 - Kwoty obce są przeliczane kursem z dnia wpisu, nie późniejszym niż dzisiaj, a brak kursu przerywa liczenie.
 - Kilka projektów wpisu dzieli jego kwotę po równo albo według ustalonych procentów; resztowe grosze trafiają do największych reszt.
 - Pensja dzieli się według sekund czasu pracy z miesiąca wynagrodzenia, a bez takiego czasu trafia w całości do firmy.
-- Wynagrodzenie, przelew na konto ZUS płatnika i przelew na mikrorachunek podatkowy dostają kategorię pewną bez klasyfikatora.
+- Wynagrodzenie, przelew na konto ZUS płatnika, przelew na mikrorachunek podatkowy i wypływający przelew przypięty do delegacji dostają kategorię pewną bez klasyfikatora.
 - Kategorię kontrahenta ustala kolejno reguła właściciela, sygnał pewny, klasyfikator albo brak kategorii.
-- Kontrahentów łączą wspólny numer z faktur, nazwy z dopasowanych przelewów i konta tylko z jego faktur.
-- Klasyfikator działa co godzinę o minucie 45 czasu polskiego dla bieżącego i poprzedniego roku w firmach używających analizy.
-- Klasyfikator widzi branżę, opis do 500 znaków, kwotę, nazwę kontrahenta i jego działalność z rejestrów przy numerze z faktury.
-- Pewność co najmniej 0,85 jest prawie pewna, od 0,6 dość pewna, a poniżej 0,6 to zgadywanie.
-- Co godzinę aplikacja nadaje projekt klienta wydanym fakturom sprzedaży bez przypisania.
-- Nadanie działa w firmach używających analizy, gdy co najmniej dwie faktury klienta oznaczył ręcznie człowiek i każda ma wyłącznie ten sam projekt.
-- Otwarcie Podsumowania przez osobę z rolą „księgowość” albo „admin” kolejkuje klasyfikację wpisów bez kategorii.
-- Poprawienie propozycji regułą właściciela odświeża propozycje w tle.
+- Kontrahentów łączą wspólny numer z faktur, ten sam zapisany kontrahent, nazwy z dopasowanych przelewów i konta tylko z jego faktur.
+- Klasyfikator działa co godzinę o minucie 45 czasu polskiego dla bieżącego i poprzedniego roku w firmach używających analizy. Widzi branżę, opis do 500 znaków, kwotę, nazwę kontrahenta i jego działalność z rejestrów przy numerze z faktury, a pewność co najmniej 0,85 jest prawie pewna, od 0,6 dość pewna, poniżej 0,6 to zgadywanie.
+- Co godzinę aplikacja nadaje projekt klienta wydanym fakturom sprzedaży bez przypisania, gdy co najmniej dwie jego faktury oznaczył ręcznie człowiek i każda ma tylko ten sam projekt.
 - Jeden miesiąc porównuje się z miesiącem poprzednim, a wiele miesięcy z tymi samymi miesiącami rok wcześniej.
 - Porównanie znika bez dodatniego przychodu w okresie porównawczym.
-- Okres co najmniej czterech domkniętych miesięcy pokazuje także ostatnie trzy miesiące.
 - Przy jednym wybranym miesiącu dopisek „zwykle” oznacza średnią pozostałych domkniętych miesięcy.
 - Zmiana poniżej 10 procent albo różnica poniżej 2 procent sumy kolumny jest traktowana jak szum.
 - Przy dodatnim przychodzie i wyniku kwoty kosztów i reszty ze 100 zł sumują się do 100.
@@ -88,15 +81,11 @@ sources:
 - Prognoza podatków zapisuje oczekiwane płatności codziennie o 5:10 czasu polskiego.
 - Około minutę po zmianie danych aplikacja przelicza prognozę, a po zapisaniu roku podatkowego zaraz.
 - Horyzont sięga końca drugiego miesiąca po dzisiejszym.
-- Okresy po horyzoncie liczą tylko istniejące dokumenty.
 - Bieżący miesiąc dostaje typową resztę miesiąca, a kolejne miesiące typowy miesiąc.
-- Obie wartości są medianą z trzech poprzednich miesięcy dla każdej strony.
-- Gdy prognozy z trzech ostatnich okresów objętych historią banku rozmijają się z wpłatami bardziej niż 1,5 raza, dokumenty nie oddają wpłat.
-- Okres jeszcze przed terminem, w horyzoncie prognozy i z kwotą rozmijającą się z medianą wpłat bardziej niż 1,5 raza dostaje tę medianę zamiast kwoty z dokumentów.
+- Obie wartości są medianą z trzech poprzednich miesięcy dla każdej strony. Gdy prognozy z trzech ostatnich okresów objętych historią banku rozmijają się z wpłatami bardziej niż 1,5 raza, dokumenty nie oddają wpłat, a okres przed terminem w horyzoncie, którego kwota odbiega od mediany wpłat danego podatku ponad 1,5 raza, dostaje tę medianę zamiast kwoty z dokumentów.
 - Rok bez ustawień używa ostatniego zapisanego wcześniejszego roku.
 - Bez żadnego roku CIT, PIT i ZUS pochodzą z wpłat, a VAT z dokumentów według podpowiedzianego okresu, z taką samą korektą wpłatami. Bez podpowiedzi VAT też pochodzi z wpłat.
 - Nadwyżka VAT przechodzi dalej po odjęciu zwrotu z urzędu.
-- Rok zaczyna bez nadwyżki z poprzedniego roku.
 - CIT i PIT liczy się narastająco od 1 stycznia: podatek do końca okresu minus wcześniejsze zaliczki, nie poniżej 0 zł.
 - Strata obniża późniejsze zaliczki.
 
@@ -115,7 +104,6 @@ sources:
 - Faktura kosztowa bez kwoty VAT nie daje naliczonego VAT i w CIT liczy się brutto.
 - Przychód z przelewu bez faktury prognoza liczy brutto tylko wtedy, gdy przelew jest pominięty, a jego kategoria przychodów jest inna niż „Pozostałe przychody”, więc zawyża przychód podatnika VAT.
 - Własnej kategorii nie usuniesz ani nie zmienisz jej koloru.
-- Asystent nie uruchamia klasyfikatora.
 
 ## Jak odpowiadać
 
@@ -131,7 +119,7 @@ sources:
 - Pytanie o alternatywy klasyfikatora: tylko w `run_script` użyj `list_entry_categories` i pola `probabilities` dla `entity_type` i `resource_id`.
 - Pytanie o powód klasyfikatora: narzędzia wpisów nie podają powodu z dokumentu; nie wymyślaj go.
 - Pytanie o regułę kontrahenta: tylko w `run_script` użyj `list_counterparty_categories`, a `category` działa też dla przyszłych wpisów.
-- Pytanie o podział wpisu: `allocation` podaje udziały `amount_pln` rodzajów `project`, `shared_cost`, `company`, `taxes` albo `unassigned`. `shared_cost` to tag z `overhead` równym prawdzie.
+- Pytanie o podział wpisu: `allocation` podaje udziały `amount_pln` rodzajów `project`, `shared_cost`, `company`, `taxes` albo `unassigned`. Udziały dokumentu obniżającego przychody są ujemne.
 - Pytanie o tagi wpisu: tylko w `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
 - Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu.
 - Faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
@@ -148,8 +136,9 @@ sources:
 - Ustawienia podatkowe czyta `list_tax_years`. Narzędzia `list_tax_years`, `suggest_tax_settings`, `forecast_taxes` i `list_tax_payments` wymagają roli „admin”.
 - Pytanie o podpowiedź ustawień: użyj `suggest_tax_settings`, ale propozycja z przelewów staje się ustawieniem dopiero po zapisaniu roku przez admina.
 - Prośba admina o zapis ustawień roku: użyj `create_tax_year` dla nowego roku albo `update_tax_year` dla zapisanego, a o brakujące wartości zapytaj.
-- Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue` albo `typical_payment` (mediana wpłat, która zastąpiła kwotę z dokumentów `documents_amount`).
-- Pytanie, ile zostało w miesiącu do zapłaty urzędowi i ZUS albo czy podatek zapłacono: użyj `list_tax_payments`. Kwotę podaj jako „około” w pełnych złotych (`entered_by_hand` dokładnie), a brak przelewu z dniem pobrania.
+- Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue` albo `typical_payment` (mediana wpłat, która zastąpiła kwotę z dokumentów `documents_amount`). Gdy `rates_year` albo `health_rates_year` w `details` jest inny niż rok okresu i kwoty nie zastąpiła mediana wpłat (`typical_payment`), powiedz, że kwota jest szacunkiem z ogłoszonych kwot innego roku.
+- Pytanie, ile zostało w miesiącu do zapłaty urzędowi i ZUS albo czy podatek zapłacono: użyj `list_tax_payments`. Kwotę szacowaną podaj jako „około” w pełnych złotych, a kwotę wpisaną ręcznie (`entered_by_hand`) podaj dokładnie.
+- Gdy `transfer` ma wartość `unknown`, nie mów, że podatku nie zapłacono, bo dane z banku mają lukę albo ich brakuje. Brak przelewu w stanie `not_seen` podaj z dniem pobrania.
 - Pytanie o kurs waluty: tylko w `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
 
 ## Jak to zrobić
@@ -158,11 +147,11 @@ sources:
 - Role „pracownik” i „wystawianie faktur” są przekierowywane z /analiza do strony głównej.
 - Szczegóły domkniętego miesiąca otwierasz kliknięciem w Trendach całej firmy; „Pokaż cały okres” przywraca cały okres.
 - Kategorię kontrahenta potwierdzasz, wybierając ją przy nim w Podsumowaniu; wymaga roli „księgowość” albo „admin”.
-- Cofasz ją przyciskiem „Cofnij” w powiadomieniu w ciągu 10 sekund, a później przez asystenta.
+- Cofasz ją przyciskiem „Cofnij” w powiadomieniu, które znika po 20 sekundach, a później przez asystenta.
 - Przypisanie wpisu zmieniasz selektorem kategorii przy fakturze albo przelewie, na liście albo w szczegółach; wymaga roli „księgowość” albo „admin”.
 - Selektor nie zmienia przelewu wynagrodzenia ani faktury bez przelewu i bez oznaczenia pomijającego fakturowanie.
 - Nową kategorię tworzysz opcją „Nowa kategoria” po wpisaniu nowej nazwy; przypisuje się do tego wpisu. Jej nazwę i to, czy jest funkcją firmy, zmienisz tylko przez asystenta.
 - Przypisanie czyścisz opcją „Wyczyść kategorie”.
-- Selektor pokazuje procenty projektów, ale ustala je tylko asystent: odnośnik „Ustal procenty z asystentem” jest na stronie faktury i przelewu. Dodanie projektu w selektorze przywraca równy podział.
+- Selektor pokazuje procenty projektów, ale ustala je tylko asystent. Przyciskiem „Ustal procenty z asystentem” osoba z rolą „księgowość” albo „admin” zaczyna podział edytowalnego wpisu na projekty, gdy plan ma asystenta. Dodanie projektu w selektorze przywraca równy podział.
 - Ustawienia podatkowe roku zapisuje wyłącznie rola „admin”: przez asystenta, po zatwierdzeniu karty, albo w karcie „Podatki i ZUS” w ustawieniach firmy.
 - Nieopłacone kwoty widać po najechaniu na słupek miesiąca w Trendach i pod kolumnami w Podsumowaniu, także po zawężeniu.

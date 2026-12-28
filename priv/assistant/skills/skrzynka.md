@@ -29,6 +29,8 @@ sources:
 - „Skopiuj przypomnienie” kopiuje gotową wiadomość dla klienta: numer faktury, termin, kwotę i link do faktury, a gdy faktura podaje konto do zapłaty i płatności nie odbiera faktor, także konto i tytuł przelewu. Firmowid jej nie wysyła, robi to użytkownik.
 - Kliknięcie włącza link dla klienta, który otwiera fakturę bez logowania. Fakturę otworzysz z rozwiniętego wiersza przyciskiem „Otwórz fakturę”.
 - Przypomnienie po polsku dostaje nabywca z Polski, a każdy inny po angielsku.
+- Gdy klient dostaje co miesiąc fakturę na tę samą kwotę, skrzynka może zaproponować cykl faktur. Cykl możesz dodać albo dodać i zmienić; jego prognozy czekają w skrzynce, a Firmowid nie wysyła ich do KSeF bez wystawienia.
+- Prognoza faktury pojawia się w skrzynce na tydzień przed terminem wystawienia i zostaje tam, aż ktoś ją wystawi albo pominie. Prognoza do automatycznego wystawienia pojawia się dopiero w swoim dniu, chyba że wystawienie wcześniej się nie udało. Fakturę wystawioną automatycznie skrzynka pokazuje w „Informacjach” przez tydzień, a faktury, której nie udało się wystawić, szuka się w „Do naprawy”.
 
 ## Koszty w skrzynce
 
@@ -37,8 +39,10 @@ sources:
 - Stare koszty pojawiają się zwykle razem, gdy firma połączy KSeF i pobierze wcześniejsze faktury.
 - Koszty, które trafiły do Firmowida ponad dwa tygodnie po terminie, skrzynka zwija w jeden wiersz z przyciskiem „Zapytaj”, gdy są co najmniej dwa. Kliknięcie wiersza rozwija te koszty.
 - Koszt, do którego pasuje przelew, ma w skrzynce osobną sprawę: potwierdzenie tego przelewu.
+- Rozwinięty wiersz przelewu bez faktury ma przycisk „Dodaj fakturę”. Po odczytaniu pliku Firmowid łączy fakturę z przelewem sam albo prosi o potwierdzenie tego połączenia w tym wierszu.
+- Wydatek bez faktury z zamykanego miesiąca albo wcześniejszy, z nazwanym odbiorcą, zostaje w skrzynce, dopóki ktoś go nie rozliczy. Wśród wydatków bez faktury skrzynka nie pokazuje podatków, przelewów własnych ani wypłat dla zespołu. Podatki i ZUS z prognozy pokazuje osobno, od tygodnia przed terminem.
 - Koszt opłacony poza Firmowidem trzeba pominąć. Faktura znika wtedy ze skrzynki, dostaje status „Pominięta”, wchodzi do kosztów w analizie, a Firmowid nie szuka już do niej przelewu.
-- Pominięcie cofniesz przyciskiem „Cofnij pominięcie” na stronie faktury albo z asystentem. Nieopłacona faktura po terminie wraca wtedy do skrzynki.
+- Rozwinięty wiersz nieopłaconej faktury kosztowej i przeterminowanej faktury sprzedażowej ma przycisk „Pomiń”. Pominięcie cofniesz od razu z komunikatu, przyciskiem „Cofnij pominięcie” na stronie faktury albo z asystentem. Nieopłacona faktura po terminie wraca wtedy do skrzynki.
 
 ## Pliki, których nie udało się odczytać
 
@@ -54,7 +58,7 @@ sources:
 - „Usuń powiadomienie” chowa sprawę na stałe. Koszt usunięty przed terminem wraca jednak do skrzynki, gdy nie zostanie opłacony na czas.
 - Jedno i drugie działa dla całej firmy, nie tylko dla osoby, która kliknęła.
 - „Usuń powiadomienie” przy koszcie nie zmienia faktury: nadal czeka na płatność, a Firmowid szuka do niej przelewu. Gdy znajdzie pasujący, pokaże go w skrzynce do potwierdzenia. Fakturę opłaconą poza Firmowidem lepiej pominąć.
-- Po usunięciu sprawy przycisk „Cofnij” jest widoczny przez 10 sekund.
+- Po usunięciu sprawy przycisk „Cofnij” jest widoczny przez 20 sekund.
 
 ## Czego aplikacja nie robi
 

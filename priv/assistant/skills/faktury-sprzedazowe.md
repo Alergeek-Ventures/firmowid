@@ -35,9 +35,7 @@ sources:
 - Przycisk „Wystaw fakturę” otwiera kreator pod adresem /sprzedazowe.
 - Kreator ma kroki: „Wybierz kontrahenta”, „Sprzedawane towary/usługi”, „Termin i forma płatności” i „Podgląd faktury”.
 - Strona faktury jest pod adresem /sprzedazowe/<id>; identyfikator bierzesz z narzędzia listy, a do strony prowadzi link z komórki kontrahenta w wierszu listy.
-- Menu „Więcej akcji” może zawierać „Pokaż w” z oznaczeniem KSeF, „Wystaw podobną” i „Link dla klienta…”.
-- Menu może też zawierać „Edytuj fakturę”, „Wystaw korektę”, „Anuluj fakturę…” i „Usuń”, zależnie od stanu faktury i roli.
-- „Kategoria” i „Projekt” są w podsumowaniu strony faktury.
+- Menu „Więcej akcji” może zawierać „Pokaż w” z oznaczeniem KSeF, „Wystaw podobną” i „Link dla klienta…”, a zależnie od stanu faktury i roli także „Edytuj fakturę”, „Wystaw korektę”, „Anuluj fakturę…” i „Usuń”.
 
 ## Statusy i co znaczą
 
@@ -47,35 +45,25 @@ sources:
 - **Prognoza** to faktura, którą firma dopiero wystawi w planowanym dniu. Nie ma numeru, nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Pominięta znika z listy, ale znajdzie ją wyszukiwarka.
 - **Cykl** (faktura cykliczna) to faktura powtarzana co miesiąc, kwartał albo rok. Jej kolejne wystąpienia to zwykłe prognozy, widoczne około trzech miesięcy naprzód: na liście mają status „Cykliczna”, a zmienione ręcznie „Zmieniona”. Pojedyncza prognoza ma status „Prognoza”. W dniu wystawienia status zastępuje przycisk „Wystaw”.
 - **Zapłacono** znaczy, że faktura ma połączoną transakcję bankową albo była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
-- **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką.
+- **Opłacona zaliczkami** znaczy, że faktura jest rozliczona zaliczkami i nie czeka na wpłatę.
+- **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką. Gdy konto bankowe nie jest podłączone, przycisk nazywa się „Oznacz jako opłaconą”, a faktura pokazuje status „Opłacona poza bankiem”.
 - Statusu „częściowo opłacona” nie ma.
 - **Wysyłanie do KSeF**, **Błąd wysyłki** i **Czeka na KSeF** opisują tylko drogę dokumentu do KSeF.
 - **Po terminie** znaczy, że efektywny termin płatności po korekcie jest wcześniejszy niż dziś.
 - **Czeka na wpłatę** znaczy, że faktura jest wystawiona oraz nie jest opłacona, pominięta, zaległa ani w drodze do KSeF.
 - **Korekta** z kwotą „Razem do zwrotu” znaczy, że samodzielna korekta ma ujemną kwotę do zapłaty i organizacja oddaje pieniądze nabywcy.
-- Kolejność strony: zwrot, szkic, anulowana, zapłacona przy wystawieniu, pominięta, dopasowana, wysyłka do KSeF, po terminie, czeka na wpłatę.
 
 ## Co dzieje się samo
 
-- Numeracja miesięczna ma format NN/MM/YYYY z opcjonalną serią na końcu, na przykład 01/10/2026/A.
-- Numeracja roczna ma format N/YYYY albo PREFIKS/N/YYYY, gdzie prefiks to wielkie litery ASCII, zwykle inicjały organizacji bez form prawnych.
-- Numer faktury wystawionej w Firmowidzie musi być wolny w całej organizacji, niezależnie od rodzaju dokumentu.
-- Faktura zaliczkowa dokumentuje wpłatę otrzymaną przed sprzedażą i używa daty sprzedaży jako daty zapłaty.
-- Faktura rozliczeniowa powstaje tylko przez import z KSeF, bo w kreatorze wybiera się wyłącznie rodzaj VAT albo zaliczkową.
+- Firmowid proponuje numer w kolejności: przykład dla tego rodzaju faktur, format ostatniej faktury dla tego rodzaju nabywcy, przykład ogólny, format ostatniej faktury firmy, a na końcu `NN/MM/YYYY`. Osobną numerację osób prywatnych można wyłączyć w ustawieniach, a faktury ze Stripe mają osobny format, gdy firma go ustawi.
+- Standardowa propozycja miesięczna to `NN/MM/YYYY` z opcjonalną serią, a roczna to `N/YYYY` albo `PREFIKS/N/YYYY`; prefiks to wielkie litery ASCII. Aplikacja przyjmuje inne separatory, rok na początku oraz własne prefiksy i przyrostki.
+- Faktura zaliczkowa dokumentuje wpłatę otrzymaną przed sprzedażą i używa daty sprzedaży jako daty zapłaty. Faktura rozliczeniowa powstaje tylko przez import z KSeF, bo w kreatorze wybiera się wyłącznie rodzaj VAT albo zaliczkową.
 - Opłaty rozliczenia podnoszą kwotę do zapłaty, a potrącenia obniżają.
-- Kwota do zapłaty po korekcie to zaokrąglone brutto najnowszej korekty powiększone o rozliczenie oryginału i udziały korekty zbiorczej.
-- Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży.
-- Korekta z jednym numerem korygowanej używa kursów faktury korygowanej.
-- Korekty zbiorcza i samodzielna używają świeżych kursów NBP.
-- E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online albo od razu przy wystawieniu offline.
+- Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta z jednym numerem korygowanej używa kursów faktury korygowanej, a korekty zbiorcza i samodzielna używają świeżych kursów NBP.
+- E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online, od razu przy wystawieniu offline albo od razu przy wystawieniu poza KSeF dla osoby prywatnej.
 - Automatycznie nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
-- Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego.
-- Automat wymaga numeru faktury, numeru KSeF i terminu płatności wcześniejszego niż dziś przy kwocie brutto różnej od zera.
-- Automat wymaga też braku pominięcia, braku oczekiwania na uzgodnienie historii, braku połączonej transakcji i oczekiwanej płatności.
-- Przypomnienie dostaje tylko dokument bieżącego stanu łańcucha, gdy korzeń nie jest anulowany i żaden dokument łańcucha nie ma dopasowania.
-- Ten sam odbiorca dostaje kolejne przypomnienie najwcześniej po siedmiu dniach od ostatniego wysłanego.
-- Gdy ostatnia dostawa do tego odbiorcy się nie powiodła, przypomnień do niego nie ma.
-- Automat działa tylko, gdy plan zawiera przypomnienia o płatnościach i organizacja ich nie wyłączyła.
+- Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego tylko przy włączonych przypomnieniach w planie. Dokument musi mieć numer faktury oraz numer KSeF albo pole `ksef_exemption`, termin wcześniejszy niż dziś i kwotę brutto różną od zera, bez pominięcia, oczekiwania na uzgodnienie historii, połączonej transakcji i oczekiwanej płatności.
+- Ten sam odbiorca dostaje kolejne przypomnienie najwcześniej po siedmiu dniach od ostatniego wysłanego. Gdy ostatnia dostawa do tego odbiorcy się nie powiodła, przypomnień do niego nie ma.
 
 ## Czego aplikacja nie robi
 
@@ -84,24 +72,19 @@ sources:
 - Korekta w Firmowidzie zachowuje podatkową tożsamość nabywcy, ale importowana z KSeF może zmienić numer VAT.
 - Błędny numer VAT UE naprawia się najpierw poprawą kontrahenta; potwierdzenie przy korekcie powtarzającej numer zaznaczasz ręcznie.
 - Faktury offline bez numeru KSeF nie da się anulować ani skorygować. Zrobisz to dopiero, gdy KSeF ją przyjmie; do tego czasu nie wystawiaj drugiej za tę samą sprzedaż.
-- Asystent nie czyta treści PDF i nie podaje adresu pliku, a tylko pokazuje kartę z podglądem i pobraniem.
-- PDF z karty w rozmowie nie zawiera komentarza wewnętrznego; wersję z komentarzem pobiera się na stronie faktury.
-- Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline i tylko do nabywcy. Nie wyśle przypomnienia, własnej treści ani wiadomości pod inny adres.
+- Asystent nie czyta treści PDF, tylko pokazuje kartę z podglądem i pobraniem; wersję z komentarzem wewnętrznym pobiera się na stronie faktury.
+- Asystent wysyła e-mailem tylko fakturę przyjętą przez KSeF albo wystawioną offline lub poza KSeF i tylko do nabywcy. Nie wyśle przypomnienia, własnej treści ani wiadomości pod inny adres.
 - Wysyłka na prośbę ma limity, żeby nikt nie użył Firmowida do spamu: jedna faktura raz na 24 godziny i 3 razy łącznie, a cała firma 20 na 24 godziny.
-- Firma przez pierwsze 30 dni w Firmowidzie wysyła na prośbę najwyżej 3 faktury na 24 godziny i tylko przyjęte przez KSeF. E-maili automatycznych limity nie dotyczą.
+- Firma przez pierwsze 30 dni w Firmowidzie wysyła na prośbę najwyżej 3 faktury na 24 godziny i tylko przyjęte przez KSeF; fakturę wystawioną poza KSeF wyśle po upływie tego czasu. E-maili automatycznych limity nie dotyczą.
 
 ## Jak odpowiadać
 
 - Pytanie o status w skrypcie: czytaj `list_sales_invoice_records` i policz stan z `is_draft`, `is_cancelled`, `is_paid_on_issue`, `is_paid_advance_correction`, `skip_invoicing`, `reconciliation_status`, `ksef_submission_status` oraz `effective_due_date`.
-- Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo przy połączeniu z transakcją lub oczekiwaną płatnością.
-- Wartość `skipped` występuje tylko przy włączonym `skip_invoicing` bez połączenia i bez takiej korekty.
+- Pytanie o opłacenie: `reconciliation_status` to `matched` przy korekcie zaliczkowej zapłaconej przy wystawieniu albo przy połączeniu z transakcją lub oczekiwaną płatnością, a `skipped` występuje tylko przy włączonym `skip_invoicing` bez połączenia i bez takiej korekty.
 - Rola „wystawianie faktur” wystawia faktury, ale nie widzi dopasowań, korekt, anulowania ani pomijania. Nie ma dla niej pól `reconciliation_status` i `skip_invoicing` ani filtrów `reconciliation` i `overdue_on`.
-- Pytanie o kwotę do zapłaty: użyj `effective_amount_due` zamiast `amount` albo `effective_amount`, bo anulowana faktura ma tu zero także z rozliczeniem.
-- Pytanie o sumę po korektach: użyj `effective_amount`, bo `amount` jest kwotą brutto samego dokumentu.
-- Lista bez `documents` składa korekty w pierwotną, z wyjątkiem samodzielnej korekty zaliczkowej spoza KSeF i przy `ids`/rodzaju.
-- Korekta jako osobny dokument: użyj `documents` ustawionego na prawdę albo rodzaju `kor`, `kor_advance` lub `kor_settlement`.
-- Termin po korekcie: `effective_due_date` pochodzi z najnowszej korekty nawet wtedy, gdy korekta terminu nie ma.
-- Nabywca po korekcie: `effective_counterparty_id` pochodzi z najnowszej korekty, a bez niej wraca do faktury pierwotnej.
+- Pytanie o kwotę: użyj `effective_amount_due` zamiast `effective_amount`, bo anulowana faktura ma tu zero także z rozliczeniem. Sumę po korektach podaje `effective_amount`, a `amount` jest kwotą brutto samego dokumentu.
+- Lista bez `documents` składa korekty w pierwotną, z wyjątkiem samodzielnej korekty zaliczkowej spoza KSeF i przy `ids`/rodzaju. Korektę jako osobny dokument pokaże `documents` ustawione na prawdę albo rodzaj `kor`, `kor_advance` lub `kor_settlement`.
+- Po korekcie `effective_due_date` pochodzi z najnowszej korekty nawet wtedy, gdy korekta terminu nie ma, a `effective_counterparty_id` wraca do faktury pierwotnej, gdy korekty nie ma.
 - Pytanie o odczyt w skrypcie: używaj `list_sales_invoice_records`, `list_sales_invoice_items`, `list_sales_invoice_third_parties`, `list_sales_invoice_settlement_entries`, `list_sales_invoice_email_deliveries` oraz `list_sales_invoice_ksef_submissions` z identyfikatorami faktur w `ids`.
 - Narzędzia części zwracają własny dokument o `ids`, nie najnowszą korektę.
 - Kursy walut do skryptu: `list_exchange_rates` zwraca dla `cache_date` słownik `rates` oraz `retrieved_at` i `expires_at`.
@@ -116,10 +99,10 @@ sources:
 - Prognozy faktur: `list_expected_invoices` z `open` ustawionym na prawdę podaje te do wystawienia. Kwot prognoz nigdy nie dodawaj do sprzedaży.
 - Zmiana jednej prognozy: `update_expected_invoice` nie rusza pozostałych. Gdy zmienia się nabywca, podaj komplet jego danych, bo dane poprzedniego znikają.
 - Faktura, której firma nie wystawi: `skip_expected_invoice`. Prognozę dodaną przez pomyłkę usuwa `delete_expected_invoice`, czego nie da się cofnąć.
-- Faktury cykliczne ustawia się w aplikacji, narzędzia do nich nie ma. Nowy cykl: w kroku „Termin i forma płatności” kreatora, w części „Powtarzanie”. Zmiana wszystkich kolejnych faktur, wstrzymanie i zakończenie: „Ustawienia cyklu” na stronie prognozy. Jedno wystąpienie, z `recurring_invoice_id`, zmieniasz jak inną prognozę: `update_expected_invoice` rusza tylko je i od tej pory cykl go nie zmienia. Nie usuwaj go, tylko pomiń.
+- Faktury cykliczne ustawia się w aplikacji, narzędzia do nich nie ma. Nowy cykl: w kroku „Termin i forma płatności” kreatora, w części „Powtarzanie”. Zmiana wszystkich kolejnych faktur, wstrzymanie i zakończenie: „Ustawienia cyklu” na stronie prognozy.
 - Prośba o stałą fakturę co miesiąc: powiedz o cyklu w kreatorze. Nie dodawaj zamiast niego serii pojedynczych prognoz, chyba że użytkownik chce osobnych faktur, na przykład etapów umowy.
 - Prośba o fakturę z prognozy: użyj narzędzia bezpośredniego `create_invoice_draft_from_expected_invoice`. Zapisany szkic wystawia `preview_sales_invoice`. Termin płatności liczy się od dnia wystawienia.
-- Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli przyjęta przez KSeF numerowana faktura VAT bez udziałów zbiorczych i jeszcze nieanulowana.
+- Pytanie o anulowanie: wymagane jest `is_cancellable`, czyli numerowana faktura VAT przyjęta przez KSeF albo wystawiona poza KSeF, bez udziałów zbiorczych i jeszcze nieanulowana.
 - Asystent przygotowuje korektę zerującą z przyczyną do 256 znaków zamiast narzędzia anulowania, a wystawienie czeka na zatwierdzenie użytkownika na karcie.
 - Następny numer: `get_next_sales_invoice_number` z datą wystawienia, `format` i serią organizacji niczego nie zapisuje.
 - Pytanie o wynik KSeF po wystawieniu w czacie: wywołaj raz bezpośrednie `wait_for_ksef_submissions` ze wszystkimi fakturami rozmowy dopiero po ostatniej.
@@ -131,42 +114,37 @@ sources:
 - Prośba o przypomnienie klientowi o zapłacie: użyj narzędzia bezpośredniego `create_sales_invoice_payment_reminder` i podaj `text` z wyniku słowo w słowo jako cytat, z twardym końcem każdego wiersza. Wysyła go użytkownik, nie Firmowid.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
-- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Kilka wywołań w jednej turze trafia na jedną kartę. Wymagają roli „księgowość” albo „admin”. Szkicu nie da się pominąć, a zamiast korekty wybierz fakturę pierwotną. Fakturę dopasowaną do płatności najpierw odepnij, a pominięcie zaproponuj dopiero po zatwierdzeniu, bo na wspólnej karcie dostanie odmowę.
+- Prośba o pominięcie faktury: użyj narzędzia bezpośredniego `skip_sales_invoice`, a do cofnięcia `restore_sales_invoice`, osobno dla każdej faktury. Wymagają roli „księgowość” albo „admin”, a szkicu nie da się pominąć. Fakturę dopasowaną najpierw odepnij i pominięcie zaproponuj dopiero po zatwierdzeniu odepnienia, bo na wspólnej karcie dostanie odmowę.
 - Prośba o podobną fakturę do wystawienia później: użyj narzędzia bezpośredniego `copy_sales_invoice_to_draft`, a wcześniej dopytaj o datę sprzedaży i termin płatności (kopia zaliczkowej bez korekt terminu nie ma). Kopia bierze stan po korektach, bez zbiorczych, a z anulowanej stan sprzed anulowania, oraz aktualny adres kontrahenta. Numeru ani zapłaty nie przenosi. Korekta nie ma opłat, potrąceń ani rodzaju „zaliczkowa”, więc szkic po niej to faktura VAT bez nich. Inne pola zmień potem przez `update_sales_invoice_draft`. Gdy podobna faktura ma być wystawiona od razu, odczytaj ją `get_sales_invoice` i użyj `preview_sales_invoice`.
 - Prośba o usunięcie szkicu: użyj narzędzia bezpośredniego `delete_sales_invoice_draft`, raz dla każdego szkicu. Nie da się tego cofnąć. Wystawionej faktury asystent nie usuwa: zaproponuj korektę albo anulowanie.
-- Pytanie o notatki: `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy.
-- `invoice_note` jest częścią dokumentu u nabywcy.
+- `internal_note` ma limit 10000 znaków, jest tylko w Firmowidzie i nie idzie do KSeF ani nabywcy, a `invoice_note` jest częścią dokumentu u nabywcy.
 - Notatka w czacie: narzędzie bezpośrednie `update_sales_invoice_internal_note` zastępuje ją po zatwierdzeniu na karcie, a `null` ją czyści.
 - Pytanie o kontrahenta faktury: narzędzie bezpośrednie `link_sales_invoice_counterparty` łączy wystawioną fakturę bez kontrahenta z istniejącym, nie zmieniając nabywcy na fakturze.
 - Pytanie o VAT: krajowy nabywca ma wybór „23”, „8”, „5” i „zw” z domyślną stawką „23”, a cena pozycji przy „zw” jest ceną brutto.
+- Zagraniczny nabywca z unijnym numerem VAT dostaje stałą stawkę „np II”, a nabywca spoza Unii stałą stawkę „np I”. Nabywca z Unii bez numeru VAT dostaje polskie stawki.
 - Pytanie o zwolnienie VAT: podstawa to art. 113, art. 43, art. 82 ust. 3 albo dyrektywa 2006/112/WE, a „inna podstawa” wymaga własnego tekstu do 256 znaków.
 - Pytanie o walutę: pozycja trzyma przeliczenie w `currency_rate` (puste w PLN), a faktura nazywa źródło i tabelę NBP w `currency_rate_source`, `nbp_table` i `nbp_table_date`.
-- Pytanie o dopasowanie wpłaty: `suggest_sales_invoice_transactions` zwraca połączone transakcje i kandydatów z okna. Dalej: plik szukanie-platnosci.
 - Odsetki za opóźnienie albo wezwanie do zapłaty: znajdź faktury przez `overdue_on` (bez `query`, bo odmieniona nazwa klienta nic nie znajdzie), kwoty weź z `calculate_late_payment_interest` i napisz: „zgodnie z prawem możesz zażądać odsetek”. Przed pismem sprawdź pasujące przelewy i podaj, z kiedy są dane z banku. Treść pisma napisz w rozmowie, bo aplikacja jej nie wysyła.
 - Pytanie o zapłatę przy wystawieniu: decydują `paid_on` faktury VAT i rodzaj `advance`; nie dopisuj dopasowania bankowego.
 
 ## Jak to zrobić
 
-- Nowa faktura: /fakturowanie → „Wystaw fakturę” → „Wybierz kontrahenta” → „Sprzedawane towary/usługi” → „Termin i forma płatności” → „Podgląd faktury”.
 - Nabywca wpisany ręcznie w kreatorze zapisuje się jako kontrahent, jeśli twoja rola może zarządzać kontrahentami. Gdy taki kontrahent już jest, szkic tylko się z nim łączy, a karta kontrahenta się nie zmienia.
-- Wyjątek: firma z UE z numerem innym niż VAT UE zostaje tylko na fakturze.
-- Wystawienie wymaga roli „wystawianie faktur”, „księgowość” albo „admin” oraz połączenia z KSeF.
+- Wystawienie w KSeF wymaga roli „wystawianie faktur”, „księgowość” albo „admin” oraz połączenia z KSeF. Fakturę dla osoby prywatnej kupującej na własny użytek możesz wystawić poza KSeF po potwierdzeniu tego zakupu. Jej korektę zwykle wystawisz poza KSeF; w KSeF wystawisz ją, gdy faktura albo jej wcześniejsza korekta jest już w KSeF, gdy korekta zmienia nabywcę na firmę albo gdy dane nabywcy są niejasne.
+- Przed wystawieniem kreator pokazuje firmie zwolnionej z VAT na podstawie art. 113 limit 240 000 zł i kwotę sprzedaży po tej fakturze. Po przekroczeniu limitu faktura powinna zawierać VAT, a firma najpierw składa formularz VAT-R i oznacza się jako podatnik VAT w danych firmy.
 - Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
-- Edycja: szkic edytujesz z „Edytuj fakturę”, a wystawioną fakturę zmieniasz wyłącznie korektą.
 - Pro forma: asystent ją wystawi i zapisze z niej szkic faktury, a pobranie PDF, wysłanie e-mailem i usunięcie są na jej stronie (/pro-forma/<id>). Z jednej pro formy powstaje jedna faktura.
 - Prognoza faktury: wpisuje ją asystent, a na jej stronie (/prognozy-faktur/<id>) przycisk „Wystaw fakturę” otwiera wypełniony kreator na podglądzie. „Edytuj” zmienia tylko tę prognozę. W „Więcej akcji” są „Pomiń” i, poza cyklem, „Usuń”. Z jednej prognozy powstaje jedna faktura.
 - W dniu wystawienia i tydzień przed nim prognoza jest w Skrzynce jako „Faktura do wystawienia”. „Wystaw” wystawia ją jednym kliknięciem z dzisiejszą datą i kolejnym numerem i wysyła do KSeF. Bez połączenia z KSeF przycisk prowadzi na stronę prognozy. Tak działa cykl z wyborem „Najpierw mi pokaż”, domyślnym.
 - „Wystawiaj automatycznie”, w kreatorze albo w „Ustawieniach cyklu”: Firmowid sam wystawia fakturę w nocy na początku jej dnia i wysyła do KSeF, a Skrzynka o tym informuje. Zaległości sprzed włączenia i faktur spóźnionych o więcej niż trzy dni sam nie wystawi. Gdy się nie uda, prognoza zostaje bez numeru, a w Skrzynce jest „Nie udało się wystawić faktury” z powodem. Przez trzy dni próbuje ponownie każdej nocy; po poprawieniu prognozy można też wystawić ją od razu.
-- Klienta, który dostał po jednej fakturze na tę samą kwotę w trzech kolejnych miesiącach, Skrzynka pokazuje jako „Wygląda na stałą fakturę” (od planu Mini, tylko firmy z polskim NIP). „Dodaj” zakłada cykl co miesiąc na wzór ostatniej faktury, bez automatycznego wystawiania. „Dodaj i zmień” od razu otwiera „Ustawienia cyklu”. „To nie jest stała faktura” chowa propozycję na stałe.
+- Klienta, który dostał po jednej fakturze na tę samą dodatnią kwotę w każdym z trzech kolejnych miesięcy i nie płacił przez Stripe, Skrzynka pokazuje jako „Wygląda na stałą fakturę” (od planu Mini, tylko firmy z polskim NIP). „Dodaj” zakłada cykl co miesiąc na wzór ostatniej faktury, bez automatycznego wystawiania. „Dodaj i zmień” od razu otwiera „Ustawienia cyklu”. „To nie jest stała faktura” chowa propozycję na stałe.
 - „Ustawienia cyklu” (/faktury-cykliczne/<id>) pokazują obok formularza „Co się zmieni”. „Wstrzymaj cykl” chowa prognozy, a „Wznów cykl” je przywraca; faktur za czas przerwy nikt nie wystawi wstecz. „Przywróć z cyklu” na stronie zmienionej prognozy cofa ręczne zmiany.
 - Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
-- Kopiowanie: poproś asystenta o szkic podobnej faktury albo strona faktury → „Więcej akcji” → „Wystaw podobną” → kreator na kroku kontrahenta.
-- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”.
-- Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”. Bez propozycji kliknij „Zapytaj Firmowida”.
-- Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”.
-- E-mail z fakturą do nabywcy: poproś asystenta; w samej aplikacji nie ma przycisku ponownego wysłania.
-- Odwołanie linku: poproś asystenta albo „Link dla klienta…” → „Wyłącz go” → „Wyłącz link”.
+- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”. Bez podłączonego konta bankowego przycisk nazywa się „Oznacz jako opłaconą”.
+- Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”. Bez propozycji i z podłączonym kontem bankowym kliknij „Zapytaj Firmowida”.
+- Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”. Wyłączysz go tamże: „Wyłącz go” → „Wyłącz link”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
+- Dla firmy z innego kraju Unii Europejskiej okno pobierania oferuje też plik XML e-faktury w standardzie EN 16931 obok PDF. Firmowid dołącza go do zwykłego e-maila z fakturą, ale nie do przypomnienia o płatności.
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).
