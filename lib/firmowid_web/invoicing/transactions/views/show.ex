@@ -60,9 +60,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     :overpaid?,
     :sales_invoices_join_assoc,
     :refunded_transaction,
-    :refunds,
-    # An expected payment, such as a tax forecast or an invoice paid on issue, fulfilled by this transaction.
-    expected_transactions: [sales_invoices: @sales_invoice_loads]
+    :refunds
   ]
 
   @impl true
@@ -569,13 +567,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     CostInvoiceUpload.assign_counts(socket, transaction_id: socket.assigns.transaction.id)
   end
 
-  # The linked invoices also tell how each came to be linked to this very transaction.
+  # The linked invoices and expected payments also tell how each came to be linked to this very transaction.
   defp transaction_loads(id) do
     match = [transaction_match: %{transaction_id: id}]
 
     [
       {:cost_invoices, @cost_invoice_loads ++ match},
-      {:sales_invoices, @sales_invoice_loads ++ match}
+      {:sales_invoices, @sales_invoice_loads ++ match},
+      # An expected payment, such as a tax forecast or an invoice paid on issue, fulfilled by this transaction.
+      {:expected_transactions, [{:sales_invoices, @sales_invoice_loads} | match]}
       | @transaction_loads
     ]
   end

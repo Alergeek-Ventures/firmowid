@@ -453,6 +453,14 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         match("1", :sales, "FV/7/10/2026", "Kowalski i Wspólnicy", "1 230,00 zł", today, -7),
         leave("1", "Ola Lewandowska", :vacation, today, 17, 2),
         expected("1", "leasing", "Leasing Plus S.A.", "2 152,50 zł", today, -5),
+        expected_invoice_payment(
+          "2",
+          "FV/4/11/2026",
+          "Kwiaciarnia Pod Lipą",
+          "861,00 zł",
+          today,
+          -6
+        ),
         tax("cit", "CIT za październik", "6 310,00 zł", today, 0),
         tax("pit", "PIT-4 za październik", "4 128,00 zł", today, 0),
         payable("311", "Biuro Rachunkowe Cyfrowe", "984,00 zł", today, 0),
@@ -1196,6 +1204,22 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
       page: %{label: gettext("Find the transfer"), href: "#"},
       action: gettext("Check")
     }
+  end
+
+  # The payment of an invoice paid on issue: the invoice is settled, its transfer has not come.
+  defp expected_invoice_payment(id, number, counterparty, amount, today, due_in) do
+    id
+    |> expected(number, counterparty, amount, today, due_in)
+    |> Map.merge(%{
+      category: :sales,
+      side: :sales,
+      title: gettext("No transfer for the payment of %{number}", number: number),
+      note:
+        gettext(
+          "The invoice counts as paid. Only the transfer from the bank is missing. Check whether it reached the account."
+        ),
+      decisions: []
+    })
   end
 
   defp session(minutes_ago) do
