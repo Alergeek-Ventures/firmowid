@@ -83,6 +83,13 @@ export const AssistantChat = {
       sessionStorage.removeItem(this.draftKey(this.conversationId));
       this.syncSend();
     });
+    // A question a page asked that was refused: it waits in the field, unless the person has a draft there.
+    this.handleEvent("assistant-draft", ({ text }) => {
+      this.syncConversation();
+      if (this.input.value.trim() !== "") return;
+      this.input.value = text;
+      this.storeDraft();
+    });
     this.handleEvent("assistant-sent", ({ conversation_id, source_id }) => {
       this.syncConversation();
       sessionStorage.removeItem(this.draftKey(source_id));
