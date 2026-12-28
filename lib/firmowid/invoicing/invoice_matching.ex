@@ -237,22 +237,27 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   """
   @spec match_cost_invoices(Scope.t()) :: :ok
   def match_cost_invoices(scope) do
-    %{
-      date_from: ~D[1970-01-01],
-      date_to: ~D[2100-01-01],
-      date_field: :due_date,
-      reconciliation: :pending,
-      merge_corrections: true
-    }
-    |> Invoicing.list_cost_invoices!(
-      query: payable_cost_invoices(),
-      load: [:effective_amount],
-      scope: scope
-    )
+    payable_cost_invoices()
+    |> cost_invoices_to_match(scope)
     |> match_invoices(
       list_pending_transactions(scope),
       &Invoicing.connect_cost_invoice_transactions_auto_match!/4,
       scope
+    )
+  end
+
+  defp cost_invoices_to_match(query, scope) do
+    Invoicing.list_cost_invoices!(
+      %{
+        date_from: ~D[1970-01-01],
+        date_to: ~D[2100-01-01],
+        date_field: :due_date,
+        reconciliation: :pending,
+        merge_corrections: true
+      },
+      query: query,
+      load: [:effective_amount],
+      scope: scope
     )
   end
 
@@ -285,7 +290,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
          when prediction_score > @uploaded_invoice_link_threshold <-
            score_and_sort_transactions(invoice, transactions),
          false <- Matching.Certainty.contradicted?(invoice, transaction),
-         false <- left_for_person(invoices, scope).(invoice, transaction) do
+         :certain <- judge_by_history(invoices, scope).(invoice, transaction) do
       Invoicing.connect_cost_invoice_transactions_auto_match!(
         invoice,
         [transaction.id],
@@ -340,17 +345,69 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   def match_sales_invoices(scope) do
     {_collective, transactions} = settle_collective_payments(scope)
 
-    %{reconciliation: :pending, submission: :confirmed, date_field: :due_date}
-    |> Invoicing.list_sales_invoices!(
-      query: payable_sales_invoices(),
-      load: [:effective_buyer_display_name_label, :effective_amount_due],
-      scope: scope
-    )
+    payable_sales_invoices()
+    |> sales_invoices_to_match(scope)
     |> match_invoices(
       transactions,
       &Invoicing.connect_sales_invoice_transactions_auto_match!/4,
       scope
     )
+  end
+
+  defp sales_invoices_to_match(query, scope) do
+    Invoicing.list_sales_invoices!(
+      %{reconciliation: :pending, submission: :confirmed, date_field: :due_date},
+      query: query,
+      load: [:effective_buyer_display_name_label, :effective_amount_due],
+      scope: scope
+    )
+  end
+
+  @doc """
+  What `match_cost_invoices/1` or `match_sales_invoices/1`, run now, would hold against linking the
+  pair: the first of their rules that leaves it for a person, or `:certain`. Links nothing. The pair
+  is not compared with others, so a certain one can still lose to a better pair.
+  """
+  @spec judge_pair(CostInvoice | SalesInvoice, Ash.UUID.t(), Ash.UUID.t(), Scope.t()) ::
+          Matching.Certainty.judgement()
+  def judge_pair(resource, invoice_id, transaction_id, scope) do
+    transactions = scope |> list_pending_transactions() |> Enum.filter(&(&1.id == transaction_id))
+
+    # The query is narrowed, not the arguments: given ids, the list of sales invoices has other rules.
+    {collective, transactions, invoices} =
+      case resource do
+        CostInvoice ->
+          query = Ash.Query.filter(payable_cost_invoices(), id == ^invoice_id)
+          {[], transactions, cost_invoices_to_match(query, scope)}
+
+        SalesInvoice ->
+          {collective, others} = CollectivePayment.split(transactions, scope)
+          query = Ash.Query.filter(payable_sales_invoices(), id == ^invoice_id)
+          {collective, others, sales_invoices_to_match(query, scope)}
+      end
+
+    cond do
+      collective != [] ->
+        {:uncertain, :collective_payment}
+
+      not Enum.empty?(settled_through_correction(invoices, scope)) ->
+        {:uncertain, :settled_through_correction}
+
+      true ->
+        judge_candidate(invoices, transactions, scope)
+    end
+  end
+
+  # At most one invoice and one transaction.
+  defp judge_candidate(invoices, transactions, scope) do
+    judge_by_history = judge_by_history(invoices, scope)
+
+    judgements =
+      for invoice <- invoices,
+          {transaction, score} <- scored_transactions(invoice, transactions),
+          do: judge(invoice, transaction, score, judge_by_history)
+
+    List.first(judgements, {:uncertain, :not_a_candidate})
   end
 
   # One pending index serves a whole organization pass, so its transactions are
@@ -362,31 +419,45 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     invoices = Enum.reject(invoices, &(&1.id in settled))
 
     # Read after the pending records, so an undo that freed one of them is already among these.
-    left_for_person? = left_for_person(invoices, scope)
+    judge_by_history = judge_by_history(invoices, scope)
 
     _index =
       Enum.reduce(invoices, Matching.Windowing.index(transactions), fn invoice, index ->
-        match_invoice(invoice, index, left_for_person?, connect, scope)
+        match_invoice(invoice, index, judge_by_history, connect, scope)
       end)
 
     :ok
   end
 
-  # Tells the pairs of the given invoices that a person refused or that paid another seller.
-  defp left_for_person(invoices, scope) do
+  # Judges the pairs of the given invoices by what a person refused and whose account was paid.
+  defp judge_by_history(invoices, scope) do
     refusals = Matching.Refusals.load(invoices, scope)
     other_sellers = Matching.OtherSellers.load(invoices, scope)
 
     fn invoice, transaction ->
-      Matching.Refusals.refused?(refusals, invoice, transaction) or
-        Matching.OtherSellers.paid?(other_sellers, invoice, transaction)
+      cond do
+        Matching.Refusals.refused?(refusals, invoice, transaction) ->
+          {:uncertain, :refused}
+
+        Matching.OtherSellers.paid?(other_sellers, invoice, transaction) ->
+          {:uncertain, :paid_another_seller}
+
+        true ->
+          :certain
+      end
     end
+  end
+
+  # Everything the pass asks about one candidate. `judge_pair/4` explains the pass with it.
+  defp judge(invoice, transaction, score, judge_by_history) do
+    with :certain <- Matching.Certainty.judge(invoice, transaction, score),
+         do: judge_by_history.(invoice, transaction)
   end
 
   # Connects the invoice to the best of the candidates that are certain and claims that
   # transaction; without one the index stays as it was.
-  defp match_invoice(invoice, index, left_for_person?, connect, scope) do
-    case certain_transaction(invoice, index, left_for_person?) do
+  defp match_invoice(invoice, index, judge_by_history, connect, scope) do
+    case certain_transaction(invoice, index, judge_by_history) do
       {transaction, prediction_score} ->
         connect.(invoice, [transaction.id], prediction_score, scope)
 
@@ -423,12 +494,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # The first of equally scored candidates wins. The mass passes give them in the order of their
   # ids, the order of the sort above, so they need no sort of their own.
-  defp certain_transaction(invoice, source, left_for_person?) do
+  defp certain_transaction(invoice, source, judge_by_history) do
     invoice
     |> scored_transactions(source)
     |> Enum.filter(fn {transaction, prediction_score} ->
-      Matching.Certainty.certain?(invoice, transaction, prediction_score) and
-        not left_for_person?.(invoice, transaction)
+      judge(invoice, transaction, prediction_score, judge_by_history) == :certain
     end)
     |> Enum.max_by(fn {_transaction, prediction_score} -> prediction_score end, fn -> nil end)
   end
