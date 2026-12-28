@@ -871,7 +871,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   defp origin_text(:collective_identifier), do: pgettext("transaction page", "Named by the payer in the title")
 
-  # Matched by the history reconciliation or by an automatic match without a score.
+  # Matched by the history reconciliation, as the only fitting pair, or by an automatic match without a score.
   defp origin_text(_automatic), do: pgettext("transaction page", "Matched automatically")
 
   attr :card, :map, required: true
