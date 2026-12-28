@@ -223,6 +223,29 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       assert state(next, context) == {:pending, pln("960.00")}
     end
 
+    test "is offered to the next invoice still waiting, not to a cancelled one", context do
+      cancelled =
+        invoice!("500.00", context, %{
+          ksef_number: "1234563218-20270101-62EAFD400000-A1",
+          due_date: LocalDate.today()
+        })
+
+      invoice!("0.00", context, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: cancelled.id,
+        ksef_number: "1234563218-20270102-62EAFD400000-A2"
+      })
+
+      next = invoice!("1000.00", context, %{ksef_number: "1234563218-20270103-62EAFD400000-A3"})
+      transfer = transfer!("1500.00", context)
+      connect!(invoice!("1000.00", context), transfer, context)
+
+      transfer =
+        Ash.load!(transfer, [:overpaid?, :unassigned_amount, :sales_invoices], scope: context.scope)
+
+      assert InvoiceMatching.next_invoice_for_overpayment(transfer, context.scope).id == next.id
+    end
+
     test "is the whole transfer when the invoice was paid twice", context do
       invoice = invoice!("1000.00", context)
       connect!(invoice, transfer!("1230.00", context), context)

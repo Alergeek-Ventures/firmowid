@@ -125,7 +125,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       SalesInvoice
       |> Ash.Query.filter(do: SalesInvoice.payable_filter())
       |> Ash.Query.filter(
-        id not in ^ids and
+        id not in ^ids and outstanding_amount[:amount] > 0 and
           (effective_counterparty_id in ^clients or effective_buyer_display_name_label in ^names)
       )
       |> Ash.Query.sort(effective_due_date: :asc, id: :asc)
