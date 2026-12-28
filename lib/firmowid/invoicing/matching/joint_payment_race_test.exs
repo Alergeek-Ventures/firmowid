@@ -62,7 +62,9 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
     transfer =
       independently(fn ->
         numbers = ["1101/02/2027", "1102/02/2027"]
-        for {net, number} <- Enum.zip([100, 200], numbers), do: sales_invoice!(data.tenant, net, number)
+
+        for {net, number} <- Enum.zip([100, 200], numbers),
+            do: sales_invoice!(data.tenant, net, number)
 
         transfer!(data, "369.00", %{
           debtor_name: "Acme",
@@ -84,6 +86,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
     assert Task.await(pass, @timeout) == :ok
     assert independently(fn -> SalesInvoiceTransaction.read!(scope: data.matcher) end) == []
   end
+
   # Holds the group's locks, so the pass has found the group by the time it waits for them.
   defp under_lock(%{invoice: invoice, transfers: transfers, matcher: matcher} = data, amount, attrs) do
     Repo.transaction(fn ->
@@ -145,6 +148,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
       ]
     })
   end
+
   defp transfer!(data, amount, attrs \\ %{}) do
     unique = System.unique_integer([:positive])
 

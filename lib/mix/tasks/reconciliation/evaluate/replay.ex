@@ -208,7 +208,15 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Replay do
       }
 
       proposals =
-        Map.new(pairs, &{&1, Proposals.look(history.links[&1].side, &1, known, scope)})
+        Map.new(pairs, fn {invoice_id, transaction_id} = pair ->
+          several? =
+            Enum.any?(history.links, fn {{other_invoice_id, other_transaction_id} = other, _link} ->
+              other != pair and
+                (other_invoice_id == invoice_id or other_transaction_id == transaction_id)
+            end)
+
+          {pair, Proposals.look(history.links[pair].side, pair, known, several?, scope)}
+        end)
 
       query("rollback to savepoint before_look")
 

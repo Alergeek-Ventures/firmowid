@@ -585,16 +585,22 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
           proposal.invoices,
           proposal.inbox,
           kept.kept_by,
-          json(kept.features)
+          json(kept.features),
+          joint(link)
         ]
       end
 
     header =
       ~w(organization side verdict reason partners quarter invoice_id transaction_id source score made_at history_at
-        place_in_invoice_list place_in_transaction_list inbox kept_by features)
+        place_in_invoice_list place_in_transaction_list inbox kept_by features joint)
 
     Enum.map_join([header | rows], &(Enum.join(&1, "\t") <> "\n"))
   end
+
+  # What the invoice and what the transfer say about being linked to several, before the pass ran.
+  defp joint(%{proposal: %{joint: %{} = joint}}), do: "invoice:#{joint.invoice},transfer:#{joint.transfer}"
+
+  defp joint(_link), do: nil
 
   defp json(nil), do: nil
 

@@ -219,14 +219,27 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert linked(open, context) == []
     end
 
-    test "is left, as the other one is, when the rule for costs finds a payment of one of them", context do
-      since = DateTime.add(DateTime.utc_now(), -25, :hour)
-      seller = %{seller: "Globex Cloud Inc.", seller_display_name: "Globex Cloud", inserted_at: since}
+    test "is left, as the other one is, when the rule for costs finds a payment of one of them",
+         context do
+      since = DateTime.shift(DateTime.utc_now(), hour: -25)
+
+      seller = %{
+        seller: "Globex Cloud Inc.",
+        seller_display_name: "Globex Cloud",
+        inserted_at: since
+      }
+
       to_seller = %{creditor_name: "GLOBEX CLOUD GLOBEX.COM", inserted_at: since}
 
       [first, second] =
         for {amount, number} <- [{"-75.00", "GC/1101/2027"}, {"-310.00", "GC/1102/2027"}],
-            do: invoice!(context, amount, ~D[2027-02-10], Map.put(seller, :invoice_identifier, number))
+            do:
+              invoice!(
+                context,
+                amount,
+                ~D[2027-02-10],
+                Map.put(seller, :invoice_identifier, number)
+              )
 
       single = transfer!(context, "-75.00", ~D[2027-02-12], to_seller)
       matcher = InvoiceMatching.matcher_scope(context.organization_id)
@@ -387,8 +400,12 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
     test "states also a part as small as a bank fee", context do
       invoices = [large, small] = for net <- ["1000.00", "4.00"], do: sales_invoice!(context, net)
-      transfer = incoming!(context, "1234.92", Enum.map_join(invoices, ", ", & &1.invoice_number))
-      match_sales!(context)
+      transfer = incoming!(context, "1234.92", "Payment")
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+      judged = Ash.load!(invoices, :outstanding_amount, scope: matcher)
+
+      assert InvoiceMatching.link_unsettled(transfer, judged, %{source: :joint_payment}, matcher) ==
+               {:ok, :linked}
 
       assert parts(large, context) == %{transfer.id => pln("1230.00")}
       assert parts(small, context) == %{transfer.id => pln("4.92")}
@@ -403,12 +420,13 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert Enum.map([first, second], &parts(&1, context)) == [%{}, %{}]
       assert ids([transfer, single]) -- pending(context) == []
 
-      assert InvoiceMatching.judge_pair(
-               SalesInvoice,
-               first.id,
-               single.id,
-               InvoiceMatching.matcher_scope(context.organization_id)
-             ) == {:uncertain, :rival}
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      assert InvoiceMatching.judge_pair(SalesInvoice, first.id, single.id, matcher) ==
+               {:uncertain, :rival}
+
+      assert InvoiceMatching.judge_joint_pair(SalesInvoice, first.id, transfer.id, matcher) ==
+               %{invoice: {:uncertain, :sum_differs}, transfer: {:uncertain, :rival}}
     end
 
     test "holds back no single transfer when it was booked before the rule started", context do
