@@ -590,7 +590,8 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResultTest do
         effective_buyer_display_name_label: "Acme Corp",
         seller_account_number: account,
         issue_date: ~D[2025-01-01],
-        effective_amount_due: amount
+        effective_amount_due: amount,
+        outstanding_amount: amount
       }
 
       cost = %CostInvoice{
