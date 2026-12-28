@@ -212,11 +212,11 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       id="invoicing-toolbar"
       phx-hook=".FoldActions"
       phx-mounted={JS.ignore_attributes("data-fold-*")}
-      class="group/toolbar sticky top-navbar z-10 flex justify-between bg-grey-100 py-4 data-fold-wrap:flex-wrap data-fold-wrap:gap-y-3 max-md:static max-md:z-auto max-md:flex-col max-md:gap-3 md:-mt-4 md:gap-4 md:pt-11 md:pb-3"
+      class="group/toolbar sticky top-navbar z-10 flex justify-between bg-grey-100 py-4 data-fold-wrap:flex-wrap data-fold-wrap:gap-3! max-md:static max-md:z-auto max-md:flex-col max-md:gap-3 md:-mt-4 md:gap-4 md:pt-11 md:pb-3"
     >
       <script :type={Phoenix.LiveView.ColocatedHook} name=".FoldActions">
         // Each step folds one more action, in this order, until the bar fits its width.
-        // Folded fully and still too wide, the actions wrap under the filters.
+        // Folded fully and still too wide, the filters wrap under the rest, as on phones.
         const STEPS = ["data-fold-download", "data-fold-ksef-short", "data-fold-ksef", "data-fold-issue", "data-fold-wrap"];
 
         export default {
@@ -224,13 +224,19 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
             this.desktop = window.matchMedia("(min-width: 48rem)");
             this.fit = () => this.fold();
             this.observer = new ResizeObserver(this.fit);
-            this.observer.observe(this.el);
-            this.observer.observe(this.el.firstElementChild);
+            this.observe();
             this.desktop.addEventListener("change", this.fit);
             this.fold();
           },
           updated() {
+            this.observe();
             this.fold();
+          },
+          // Wrapped, the first group has no box of its own, so the search that widens and
+          // narrows in it is watched too. Each list has its own search.
+          observe() {
+            const search = this.el.querySelector("[data-expanded]");
+            [this.el, this.el.firstElementChild, search].forEach(el => el && this.observer.observe(el));
           },
           destroyed() {
             this.observer.disconnect();
@@ -251,7 +257,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
           }
         }
       </script>
-      <div class="flex items-center gap-3 max-md:flex-wrap">
+      <div class="flex items-center gap-3 group-data-fold-wrap/toolbar:contents max-md:flex-wrap">
         <%!-- The label is the month scrolled to, set in the browser; the server renders the
              first one and leaves the input alone afterwards. --%>
         <.month_picker
@@ -283,7 +289,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
                 do: gettext("Search transactions"),
                 else: gettext("Search invoices")
             }
-            class="max-md:w-12 max-md:[&_input]:h-12"
+            class="shrink-0 group-data-fold-wrap/toolbar:mr-auto max-md:w-12 max-md:[&_input]:h-12"
           />
         </form>
       </div>
@@ -546,8 +552,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   end
 
   def handle_event("toggle-skip-invoicing", %{"id" => id, "type" => type}, socket) do
-    socket = do_toggle_skip(socket, id, type)
-    {:noreply, socket}
+    {:noreply, socket |> do_toggle_skip(id, type) |> recount_unmatched()}
   end
 
   # The user says the transaction paid another invoice; the toast takes back this very step.
@@ -615,7 +620,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   # The group's button skips every one of its transactions, whether or not some were skipped already.
   def handle_event("toggle-skip-invoicing-group", %{"transaction_ids" => transaction_ids}, socket) do
     socket = Enum.reduce(transaction_ids, socket, &skip_transaction(&2, &1))
-    {:noreply, socket}
+    {:noreply, recount_unmatched(socket)}
   end
 
   @impl true
@@ -957,6 +962,11 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
       |> with_month_separators()
     end)
   end
+
+  # A click changes its row at once, while the list is read again only seconds later: the count
+  # beside the filter must not wait for that read.
+  defp recount_unmatched(%{assigns: %{params: %{filter: filter}, ash_scope: scope}} = socket),
+    do: start_unmatched_count(socket, filter, scope)
 
   # The "unmatched" filter of a list counts its entries still waiting to be matched, month by
   # month: invoices without a payment or transactions without a document. It shows only while

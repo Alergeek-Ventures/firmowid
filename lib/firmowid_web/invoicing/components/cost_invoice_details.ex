@@ -424,7 +424,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       title={InvoicePage.skipped_title(@bank_connected?)}
     >
       <:action>
-        <InvoicePage.skipped_status can_write={@can_write} bank_connected?={@bank_connected?} />
+        <InvoicePage.skipped_status
+          can_write={@can_write}
+          bank_connected?={@bank_connected?}
+          overdue?={past_due?(@invoice)}
+        />
       </:action>
       <InvoicePage.panel_text>{InvoicePage.skipped_text(@bank_connected?)}</InvoicePage.panel_text>
     </InvoicePage.panel>
@@ -563,6 +567,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         is_cost_invoice
         refund?={refund?(@invoice)}
         listed?={@potential_transactions != []}
+        overdue?={past_due?(@invoice)}
         bank_connected?={@bank_connected?}
         assistant?={@assistant? and not overpaid?(@invoice)}
         question={payment_question(@invoice)}
@@ -697,8 +702,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   defp open?(invoice), do: not invoice.skip_invoicing and invoice.transactions == []
 
-  defp overdue?(invoice) do
-    open?(invoice) and invoice.effective_due_date != nil and
+  defp overdue?(invoice), do: open?(invoice) and past_due?(invoice)
+
+  # A refund has no date the company would be late with.
+  defp past_due?(invoice) do
+    not refund?(invoice) and invoice.effective_due_date != nil and
       Date.before?(invoice.effective_due_date, LocalDate.today())
   end
 

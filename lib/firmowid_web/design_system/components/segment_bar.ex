@@ -41,7 +41,7 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
       role={if Enum.any?(@segment, & &1[:patch]), do: "navigation", else: "group"}
       aria-label={@label}
       class={[
-        "relative flex h-9 items-center gap-0.5 overflow-hidden rounded-md border border-grey-200 max-md:w-full",
+        "relative flex h-9 scrollbar-none items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-md border border-grey-200 max-md:w-full",
         @fill && "w-full"
       ]}
     >
@@ -113,6 +113,11 @@ defmodule FirmowidWeb.DesignSystem.Components.SegmentBar do
             highlight.style.width = `${segment.offsetWidth}px`;
             highlight.style.translate = `${segment.offsetLeft}px`;
             highlight.dataset.ready = "";
+            // Where the segments do not fit, the bar scrolls sideways to the chosen one.
+            const start = segment.offsetLeft;
+            const end = start + segment.offsetWidth - this.el.clientWidth;
+            if (this.el.scrollLeft > start) this.el.scrollLeft = start;
+            else if (this.el.scrollLeft < end) this.el.scrollLeft = end;
             if (!animate) {
               highlight.offsetWidth;
               highlight.style.transition = "";

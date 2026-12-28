@@ -111,6 +111,14 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     render_hook(invoices, "visible-month", %{"month" => Date.to_iso8601(month)})
     assert has_element?(invoices, "#side-filter a", ~r/Niedopasowane\s*1/)
 
+    # Marking the invoice and taking it back change the count at once.
+    invoices |> element("##{invoice.id}-button") |> render_click()
+    render_async(invoices)
+    refute has_element?(invoices, "#side-filter a", "Niedopasowane")
+    invoices |> element("##{invoice.id}-button") |> render_click()
+    render_async(invoices)
+    assert has_element?(invoices, "#side-filter a", ~r/Niedopasowane\s*1/)
+
     {:ok, unmatched, _html} = live(conn, ~p"/fakturowanie?filtr=faktury&podfiltr=niedopasowane")
     render_async(unmatched)
     assert has_element?(unmatched, "#invoicing-entries tr[id='#{invoice.id}-row']")

@@ -1055,7 +1055,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       title={InvoicePage.skipped_title(@bank_connected?)}
     >
       <:action>
-        <InvoicePage.skipped_status can_write={@can_write} bank_connected?={@bank_connected?} />
+        <InvoicePage.skipped_status
+          can_write={@can_write}
+          bank_connected?={@bank_connected?}
+          overdue?={overdue?(@invoice)}
+        />
       </:action>
       <InvoicePage.panel_text>{InvoicePage.skipped_text(@bank_connected?)}</InvoicePage.panel_text>
     </InvoicePage.panel>
@@ -1184,6 +1188,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       <InvoicePage.other_options
         invoice={@invoice}
         is_cost_invoice={false}
+        overdue?={@state == :overdue}
         bank_connected?={@bank_connected?}
         assistant?={@assistant?}
         question={

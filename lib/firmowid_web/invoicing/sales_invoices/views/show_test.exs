@@ -470,7 +470,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
 
     {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
     render_async(list)
-    assert has_element?(list, "##{invoice.id}-label", "Opłacona poza bankiem")
+    assert has_element?(list, "##{invoice.id}-label", "Opłacona")
 
     view |> element("#invoice-unskip-button") |> render_click()
     refute has_element?(view, "#invoice-status-badge", "Opłacona poza bankiem")

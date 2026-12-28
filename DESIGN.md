@@ -798,7 +798,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
-| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
+| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
 | Several filters on at once | `toggle_bar` | Looks like `segment_bar`, but any number can be on, each a `grey-200` cell with an X that a second click turns off, so nothing slides; none on means everything. An optional count follows the name. It scrolls sideways when it does not fit. The categories above Skrzynka and the kinds of results in the shared search. On phones it is 48px tall (`segment_bar` stays 36px). "Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list stay on `filter_pills` for now. |
 | Search across the app | `SearchButton`, `Search.Views.Palette` | "Szukaj" in the side menu (Ctrl K, ⌘K) searches the whole app, in one window over the page with every kind of record; a search on a page narrows that page's list instead (`search_field`). The window appears at once, without motion. |
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Older screens only. |
@@ -826,6 +826,12 @@ employee and project pages, settings, and the user's own area except Czasośled�
 invoice ones. The badges those share with the rest of the app (invoice source, bank, project tags)
 stay as they are. Project tags, the category selector's own chips, look like a badge: 24px high,
 4px corners, a `grey-200` fill and 12px medium `grey-700` text.
+
+### Status buttons
+On one screen every status is equally wide: 164px when "Mark as paid" is among them, 128px
+otherwise. In the list they are 24px high with 11px capitals; on the page of an invoice or a
+transaction 30px high, 140px wide, with 14px text in sentence case. A status is information: only
+the button beside it can be clicked.
 
 ### Buttons
 Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and a press that shrinks the button to 97%.
@@ -902,6 +908,11 @@ Skrzynka's section headings are 14px medium `grey-900` in sentence case (see Cap
 `grey-600`; the heading of "Do naprawy" is `brick-700`.
 
 In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue, where costs that reached Firmowid long overdue share one row in the place of the oldest; the other sections go by deadline and category alone.
+
+The lists of invoices and transactions follow the room beside the sidebar, not the width of the
+window. A list narrower than 680px shows tiles, as on phones, instead of the table. When the bar
+above it does not fit, the filters move to a second line; when they do not fit there either, they
+scroll sideways.
 
 ### Chips (filters)
 The pills of older screens (`filter_pills`, `segmented_control`).

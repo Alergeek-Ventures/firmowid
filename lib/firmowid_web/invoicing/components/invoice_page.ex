@@ -769,6 +769,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     default: false,
     doc: "inside `more_options`, which draws the rule itself"
 
+  attr :overdue?, :boolean, default: false, doc: "the invoice still waits past its due date"
+
   def other_options(assigns) do
     # Without a bank there are no older transactions the assistant could search.
     assigns = assign(assigns, :assistant?, assigns.assistant? and assigns.bank_connected?)
@@ -840,7 +842,13 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
              the pair then glides into the header, where `skipped_status` takes over (MotionCard). --%>
         <div class="group/skip flex shrink-0 gap-2" data-skip-group data-motion-anchor>
           <span
-            class="flex h-7.5 w-10 items-center justify-center rounded-sm border border-grey-200 bg-white text-grey-900 transition-[width,background-color,border-color,color] duration-300 ease-in-out group-data-skipping/skip:w-[66px] group-data-skipping/skip:border-moss-200 group-data-skipping/skip:bg-moss-200 group-data-skipping/skip:text-moss-700"
+            class={[
+              "flex h-7.5 w-10 items-center justify-center rounded-sm border transition-[width,background-color,border-color,color] duration-300 ease-in-out group-data-skipping/skip:w-[66px] group-data-skipping/skip:border-moss-200 group-data-skipping/skip:bg-moss-200 group-data-skipping/skip:text-moss-700",
+              if(@overdue? and @bank_connected?,
+                do: "border-brick-200 bg-brick-200 text-brick-700",
+                else: "border-grey-200 bg-white text-grey-900"
+              )
+            ]}
             aria-hidden="true"
           >
             <.figma_icon name="card" class="size-4" />
@@ -853,7 +861,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
             size="small"
             class={[
               "relative overflow-hidden group-data-skipping/skip:w-[66px] group-data-skipping/skip:transition-[width,scale,background-color] group-data-skipping/skip:duration-300 group-data-skipping/skip:ease-in-out",
-              if(@bank_connected?, do: "w-[111px]", else: "w-46")
+              if(@bank_connected?, do: "w-23", else: "w-46")
             ]}
           >
             <span class="transition-opacity duration-100 ease-out group-data-skipping/skip:opacity-0">
@@ -881,6 +889,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     required: true,
     doc: "without a bank the invoice was marked as paid by hand, and the undo says so"
 
+  attr :overdue?, :boolean,
+    default: false,
+    doc: "the due date has passed, which shows again after undo"
+
   def skipped_status(assigns) do
     assigns =
       assign(
@@ -894,10 +906,22 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
     ~H"""
     <%!-- On undo it turns back into "Skip" in place first (InvoiceMotion): the tile shrinks
-         to 40px and whitens, the button widens to 111px and shows its label again. --%>
-    <div class="group/skip flex shrink-0 gap-2" data-skip-group data-motion-anchor>
+         to 40px and takes its waiting colour, the button widens to 92px and shows its label again. --%>
+    <div
+      class={["group/skip flex shrink-0 gap-2", (@can_write and @bank_connected?) && "w-35"]}
+      data-skip-group
+      data-motion-anchor
+    >
       <span
-        class="flex h-7.5 w-[66px] shrink-0 items-center justify-center rounded-sm border border-moss-200 bg-moss-200 text-moss-700 transition-[width,background-color,border-color,color] duration-300 ease-in-out group-data-skipping/skip:w-10 group-data-skipping/skip:border-grey-200 group-data-skipping/skip:bg-white group-data-skipping/skip:text-grey-900"
+        class={[
+          "flex h-7.5 w-[66px] shrink-0 items-center justify-center rounded-sm border border-moss-200 bg-moss-200 text-moss-700 transition-[width,background-color,border-color,color] duration-300 ease-in-out group-data-skipping/skip:w-10",
+          if(@overdue? and @bank_connected?,
+            do:
+              "group-data-skipping/skip:border-brick-200 group-data-skipping/skip:bg-brick-200 group-data-skipping/skip:text-brick-700",
+            else:
+              "group-data-skipping/skip:border-grey-200 group-data-skipping/skip:bg-white group-data-skipping/skip:text-grey-900"
+          )
+        ]}
         title={skipped_title(@bank_connected?)}
       >
         <.figma_icon name="card" class="size-4" />
@@ -908,13 +932,17 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         type="button"
         variant="tertiary"
         size="small"
-        class={[
-          "relative w-[66px] shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out",
-          if(@bank_connected?,
-            do: "group-data-skipping/skip:w-[111px]",
-            else: "group-data-skipping/skip:w-46"
-          )
-        ]}
+        class={
+          [
+            "relative overflow-hidden",
+            # Beside a bank the button takes what the tile leaves, so the pair stays 140px throughout.
+            if(@bank_connected?,
+              do: "min-w-0 flex-1",
+              else:
+                "w-[66px] shrink-0 transition-[width] duration-300 ease-in-out group-data-skipping/skip:w-46"
+            )
+          ]
+        }
         phx-hook="InvoiceMotion"
         phx-click="toggle-invoicing"
         aria-label={@undo_label}
@@ -966,7 +994,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   @doc """
   Renders the Figma "Status buttony" Type=Komplet: the green "Complete" tile and, to undo,
-  a grey icon button beside it. Without `undo` the tile fills the 128px and ends with a check.
+  a grey icon button beside it. Without `undo` the tile fills the 140px and ends with a check.
   The rest attributes (`phx-click`, `aria-label`, `title`) go to the undo button.
   """
   @spec complete_status(map()) :: Rendered.t()
@@ -975,15 +1003,15 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   def complete_status(assigns) do
     ~H"""
-    <div class="flex h-7.5 w-32 shrink-0 gap-2">
+    <div class="flex h-7.5 w-35 shrink-0 gap-2">
       <div class={[
         "flex h-full items-center rounded-sm bg-moss-200 text-sm/none font-medium text-moss-700",
-        if(@undo, do: "w-[87px] justify-center", else: "w-full justify-between px-2")
+        if(@undo, do: "flex-1 justify-center", else: "w-full justify-between px-2")
       ]}>
         <span>{gettext("Complete")}</span>
         <.figma_icon :if={!@undo} name="check" class="size-4" />
       </div>
-      <.button :if={@undo} type="button" variant="tertiary" size="small" class="w-[33px] px-0" {@rest}>
+      <.button :if={@undo} type="button" variant="tertiary" size="small" class="w-8 px-0" {@rest}>
         <.figma_icon name="return" class="size-4" />
       </.button>
     </div>
@@ -1000,8 +1028,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   def document_status(%{skipped: true} = assigns) do
     ~H"""
-    <div class="flex h-7.5 w-32 shrink-0 gap-2">
-      <div class="flex h-full flex-1 items-center justify-center rounded-sm bg-moss-200 text-moss-700">
+    <div class="flex h-7.5 w-35 shrink-0 gap-2">
+      <div class="flex h-full w-[66px] shrink-0 items-center justify-center rounded-sm bg-moss-200 text-moss-700">
         <.figma_icon name="invoice_full" class="size-4" />
       </div>
       <%!-- TODO(design-review): provisional (DSL migration): px-0 now applies, undo and the tile are
@@ -1023,8 +1051,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   def document_status(assigns) do
     ~H"""
-    <div class="flex h-7.5 w-32 shrink-0 gap-2">
-      <div class="flex h-full w-[33px] items-center justify-center rounded-sm bg-grey-200 text-grey-900">
+    <div class="flex h-7.5 w-35 shrink-0 gap-2">
+      <div class="flex h-full w-10 items-center justify-center rounded-sm bg-grey-200 text-grey-700">
         <.figma_icon name="invoice_full" class="size-4" />
       </div>
       <.button type="button" variant="tertiary" size="small" class="flex-1" {@rest}>
