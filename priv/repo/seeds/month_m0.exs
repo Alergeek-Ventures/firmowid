@@ -19,6 +19,8 @@ defmodule Firmowid.Seeds.MonthM0 do
   Two cost invoice files that could not be read: a receipt without a legible date and amount, and an
   invoice whose reading broke off.
 
+  Regular client without an invoice this month: Studio Wzór, three monthly invoices before it.
+
   KSeF showcase invoices for Północny Kod (2 states):
     01/ — plain invoice, no KSeF
     02/ — confirmed draft (locked), not submitted to KSeF
@@ -41,6 +43,7 @@ defmodule Firmowid.Seeds.MonthM0 do
   alias Firmowid.Core.User
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Seeds.Helpers
+  alias Firmowid.TimeFormatter
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   require Ash.Query
@@ -64,6 +67,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_late_supplier(bytecraft)
     seed_unpaid_invoices(bytecraft, cps, prefix)
     seed_unread_files(bytecraft)
+    seed_regular_client(bytecraft)
     seed_ksef_scenarios(bytecraft, cps, prefix)
     seed_s08_current_month_invoice(bytecraft, prefix)
     seed_counterparty_suggestion_invoices(bytecraft, cps)
@@ -445,6 +449,44 @@ defmodule Firmowid.Seeds.MonthM0 do
         bytecraft.id,
         contents
       )
+    end
+  end
+
+  # Invoices on the 1st of each of the three months before this one, so on whichever day the database
+  # is seeded the inbox proposes a cycle, or on the free plan says that the next one is due.
+  defp seed_regular_client(bytecraft) do
+    for months_back <- 1..3 do
+      date = Helpers.date_months_ago(months_back, 1)
+      number = "BC/08/#{Helpers.month_prefix(months_back)}"
+
+      Helpers.get_or_create_sales_invoice(number, bytecraft.id, %{
+        "invoice_type" => "poland",
+        "issue_date" => date,
+        "sale_date" => date,
+        "due_date" => Date.add(date, 14),
+        "currency" => "PLN",
+        "buyer_display_name" => "Studio Wzór",
+        "buyer_full_name" => "Studio Wzór spółka z ograniczoną odpowiedzialnością",
+        "buyer_address" => "ul. Przykładowa 7, 00-001 Warszawa",
+        "buyer_country" => "PL",
+        "buyer_id" => "9999999999",
+        "buyer_type" => "company",
+        "payment_method" => "transfer",
+        "is_reverse_charge" => false,
+        "is_cash_account" => false,
+        "sales_invoice_items" => [
+          %{
+            "name" => "Opieka nad stroną internetową, #{TimeFormatter.format_date(date, "LLLL y")}",
+            "quantity" => 1,
+            "unit" => "szt.",
+            "unit_price" => 1200.00,
+            "vat_rate" => "23"
+          }
+        ],
+        # Sent to KSeF from here, and paid outside the bank accounts Firmowid sees.
+        ksef_session_reference_number: "SEED-#{number}",
+        skip_invoicing: true
+      })
     end
   end
 

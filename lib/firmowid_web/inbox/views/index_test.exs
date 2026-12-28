@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias Firmowid.SystemActor
   alias Firmowid.Timetracker
@@ -65,6 +66,59 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     render_hook(employee_view, "restore_item", %{"id" => "ksef-disconnected"})
     {:ok, admin_view, _html} = build_conn() |> log_in_user(admin) |> live(~p"/skrzynka")
     refute has_element?(admin_view, "#item-ksef-disconnected")
+  end
+
+  test "a regular client's due invoice is prepared, put off or left out from its row", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+    this_month = Date.beginning_of_month(LocalDate.today())
+
+    [last | _] =
+      for back <- 1..3 do
+        date = Date.shift(this_month, month: -back)
+
+        seed_sales_invoice!(
+          Map.merge(base_invoice_attrs(), %{
+            invoice_number: "FV/#{back}",
+            buyer_type: :company,
+            buyer_id: "1234567890",
+            buyer_country: "PL",
+            sale_date: date,
+            issue_date: date,
+            due_date: date,
+            skip_invoicing: true,
+            sales_invoice_items: [base_item_attrs(%{name: "Hosting"})]
+          }),
+          scope: scope
+        )
+      end
+
+    item = "#item-monthly-invoice-#{last.id}-#{this_month}"
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    open_item(view, "monthly-invoice-#{last.id}-#{this_month}")
+
+    assert has_element?(
+             view,
+             ~s(#{item} a[href*="skopiuj=#{last.id}"][href*="data_sprzedazy=#{this_month}"])
+           )
+
+    # The buttons fold the row away in the browser first, which then sends these events.
+    id = "monthly-invoice-#{last.id}-#{this_month}"
+    assert has_element?(view, "#{item} button", "Nie będzie faktury")
+    assert has_element?(view, "#{item} button", "Odłóż")
+
+    render_hook(view, "snooze_item", %{"id" => id, "days" => "7"})
+    refute has_element?(view, item)
+    view |> element("#inbox-put-aside-toggle") |> render_click()
+    view |> element("#put-aside-#{id}-restore") |> render_click()
+    assert has_element?(view, item)
+
+    render_hook(view, "snooze_item", %{"id" => id})
+    refute has_element?(view, item)
+    render_hook(view, "undo_item", %{"id" => id})
+    assert has_element?(view, item)
   end
 
   test "a pending leave request leads the admin to the employee's leaves", %{conn: conn} do
@@ -274,7 +328,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
        %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
-    today = Firmowid.LocalDate.today()
+    today = LocalDate.today()
 
     invoice =
       Ash.Seed.seed!(
@@ -311,7 +365,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
     scope = %Scope{actor: admin, tenant: organization_id}
-    booked_on = Date.shift(Firmowid.LocalDate.today(), month: -2)
+    booked_on = Date.shift(LocalDate.today(), month: -2)
 
     transaction =
       Ash.Seed.seed!(Transaction, %{
@@ -388,7 +442,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
        %{conn: conn} do
     admin = admin_fixture(%{plan: :przedsiebiorca})
     organization_id = admin.member.organization_id
-    today = Firmowid.LocalDate.today()
+    today = LocalDate.today()
 
     arrived_today =
       &seed_cost_invoice!(organization_id, "FV/#{&1}", Date.add(today, -&1), "-100.00", %{

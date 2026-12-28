@@ -14666,6 +14666,11 @@ msgstr ""
 msgid "No month of this period is closed yet."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/monthly_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "No monthly invoice for %{month} yet"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #, elixir-autogen, elixir-format
 msgid "No monthly invoice yet"
@@ -16838,6 +16843,12 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Premises and utilities"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/monthly_invoices.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox item, a copy of the last invoice"
+msgid "Prepare"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/presentation.ex
@@ -22509,6 +22520,11 @@ msgstr ""
 msgid "The most went to %{category}."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue/monthly_invoices.ex
+#, elixir-autogen, elixir-format
+msgid "The new invoice will be a copy of this one, with the sale date %{date}. Check the month in the item names."
+msgstr ""
+
 #: lib/firmowid_web/timetracker/views/index.html.heex
 #, elixir-autogen, elixir-format
 msgid "The new session overlaps %{count} existing one. After saving it will change like this:"
@@ -23204,6 +23220,7 @@ msgstr ""
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #: lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
+#: lib/firmowid_web/inbox/utilities/queue/monthly_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "There will be no invoice"
 msgstr ""

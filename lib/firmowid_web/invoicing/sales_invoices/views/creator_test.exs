@@ -857,6 +857,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
            )
   end
 
+  test "a copy opened for a month starts with its sale date", %{conn: conn} do
+    admin = admin_fixture()
+    source_invoice = sales_invoice_fixture!(admin, %{})
+    conn = log_in_user(conn, admin)
+
+    {:ok, _view, _html} =
+      live(conn, "/sprzedazowe?skopiuj=#{source_invoice.id}&data_sprzedazy=2026-02-28")
+
+    assert %{id: id, sale_date: ~D[2026-02-28], due_date: nil} = copied_draft!(admin)
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{id}&krok=3")
+    assert has_element?(view, "input[name='form[sale_date]'][value='2026-02-28']")
+  end
+
   test "copy of a VAT invoice paid on issue is a VAT invoice, not an advance one", %{conn: conn} do
     admin = admin_fixture()
     source_invoice = sales_invoice_fixture!(admin, %{paid_on: ~D[2026-01-10]})

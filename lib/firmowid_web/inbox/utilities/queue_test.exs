@@ -11,7 +11,9 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
+  alias Firmowid.Invoicing.ExpectedInvoice
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Ksef.Credential
   alias Firmowid.Scope
   alias Firmowid.Timetracker.LeaveRequest
@@ -382,6 +384,198 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     assert late.(scope, organization, ~D[2026-11-18]) == []
   end
 
+  test "a client invoiced once a month is due from their usual day until the 10th, or until the next invoice" do
+    {scope, organization, _account} = company!()
+    # The number is written in two ways; the last day of a month is the 30th in a shorter one.
+    regular_invoice!(scope, ~D[2026-08-31], ~D[2026-08-31])
+    regular_invoice!(scope, ~D[2026-09-30], ~D[2026-09-30], buyer_id: "PL 123-456-78-90")
+    last = regular_invoice!(scope, ~D[2026-10-31], ~D[2026-10-31])
+
+    id = "monthly-invoice-#{last.id}-2026-11-01"
+    find = &item(scope, organization, &1, id)
+
+    refute find.(~D[2026-11-29])
+    assert %{section: :month, invoice: %{lines: ["Hosting"]}} = item = find.(~D[2026-11-30])
+    # Last invoiced for the last day of a month, so is the copy.
+    assert copy_params(item) == %{"skopiuj" => last.id, "data_sprzedazy" => "2026-11-30"}
+    assert item.note =~ "30.11.2026"
+    assert find.(~D[2026-12-10])
+    refute find.(~D[2026-12-11])
+
+    # A plan with recurring invoices gets a cycle proposed for the client instead.
+    refute item(scope, %{organization | billing_plan: :mini}, ~D[2026-11-30], id)
+
+    accountant = user_fixture(%{role: :accountant, organization_id: organization.id})
+    refute item(Scope.new!(accountant, organization.id), organization, ~D[2026-11-30], id)
+    {other_scope, other_organization, _account} = company!()
+    refute item(other_scope, other_organization, ~D[2026-11-30], id)
+
+    # The copy's sale date is picked anew, so the invoice may count for the next month.
+    regular_invoice!(scope, ~D[2026-12-02], ~D[2026-12-02])
+    assert regular_ids(scope, organization, ~D[2026-12-10]) == []
+  end
+
+  test "an invoice issued early in a month is the one for the month of its sale" do
+    {scope, organization, _account} = company!()
+    regular_invoice!(scope, ~D[2026-08-31], ~D[2026-09-01])
+    regular_invoice!(scope, ~D[2026-09-30], ~D[2026-10-02])
+    last = regular_invoice!(scope, ~D[2026-10-31], ~D[2026-11-02])
+
+    assert regular_ids(scope, organization, ~D[2026-12-01]) == []
+
+    for today <- [~D[2026-12-02], ~D[2027-01-10]] do
+      assert %{title: "Nie ma jeszcze comiesięcznej faktury za listopad"} =
+               item(scope, organization, today, "monthly-invoice-#{last.id}-2026-11-01")
+    end
+
+    assert regular_ids(scope, organization, ~D[2027-01-11]) == []
+  end
+
+  test "only a steady client whose last invoice was issued by hand in Firmowid is due" do
+    due? = fn last, more ->
+      {scope, organization, _account} = company!()
+
+      for month <- [8, 9],
+          do: regular_invoice!(scope, Date.new!(2026, month, 5), Date.new!(2026, month, 5))
+
+      invoice = regular_invoice!(scope, ~D[2026-10-05], ~D[2026-10-05], last)
+      more.(scope, invoice)
+      regular_ids(scope, organization, ~D[2026-11-05]) != []
+    end
+
+    nothing = fn _scope, _invoice -> :ok end
+
+    assert due?.([], nothing)
+    assert due?.([ksef_number: "KSEF-1", ksef_session_reference_number: "SESSION-1"], nothing)
+    refute due?.([ksef_number: "KSEF-2"], nothing)
+    refute due?.([external_id: "ORDER-1"], nothing)
+    refute due?.([buyer_id: "9876543210"], nothing)
+    refute due?.([buyer_country: "DE"], nothing)
+    refute due?.([buyer_type: :individual], nothing)
+
+    # A second invoice in any of the three months.
+    refute due?.([], fn scope, _invoice ->
+             regular_invoice!(scope, ~D[2026-08-20], ~D[2026-08-20])
+           end)
+
+    refute due?.([], fn scope, _invoice ->
+             regular_invoice!(scope, ~D[2026-10-20], ~D[2026-10-20])
+           end)
+
+    refute due?.([], fn scope, invoice ->
+             Ash.Seed.seed!(StripePayment, %{
+               id: invoice.id,
+               organization_id: scope.tenant,
+               payment_intent_id: "pi_1",
+               paid_at: ~U[2026-10-05 10:00:00Z],
+               amount: Decimal.new("123.00"),
+               currency: "PLN",
+               status: :invoiced
+             })
+           end)
+
+    # A cancelled invoice leaves its month without one.
+    refute due?.([], fn scope, invoice ->
+             regular_invoice!(scope, ~D[2026-10-05], ~D[2026-10-06],
+               ksef_invoice_kind: :kor,
+               corrected_invoice_id: invoice.id,
+               quantity: 0
+             )
+           end)
+  end
+
+  test "a month billed in another way already has no invoice due" do
+    due? = fn more ->
+      {scope, organization, _account} = company!()
+
+      for month <- 8..10,
+          do: regular_invoice!(scope, Date.new!(2026, month, 5), Date.new!(2026, month, 5))
+
+      more.(scope)
+      regular_ids(scope, organization, ~D[2026-11-05]) != []
+    end
+
+    draft = fn sale_date ->
+      &regular_invoice!(&1, sale_date, nil, invoice_number: nil, due_date: sale_date)
+    end
+
+    pro_forma = fn attributes -> &seed_pro_forma!(&1, "PF/1", "123.00", attributes) end
+
+    assert due?.(fn _scope -> :ok end)
+
+    refute due?.(&regular_invoice!(&1, ~D[2026-11-04], ~D[2026-11-04], ksef_invoice_kind: :advance))
+
+    refute due?.(&regular_invoice!(&1, ~D[2026-11-04], ~D[2026-11-04], ksef_invoice_kind: :settlement))
+
+    refute due?.(draft.(~D[2026-11-30]))
+    refute due?.(pro_forma.(%{buyer_id: "PL1234567890", buyer_country: "PL"}))
+
+    # A forecast left from a plan with recurring invoices asks for the invoice itself.
+    refute due?.(
+             &Ash.Seed.seed!(ExpectedInvoice, %{
+               organization_id: &1.tenant,
+               issue_date: ~D[2026-11-05],
+               payment_days: 14,
+               amount: Money.new!(:PLN, "123.00"),
+               invoice_type: :poland,
+               currency: "PLN",
+               buyer_type: :company,
+               buyer_full_name: "Acme Sp. z o.o.",
+               buyer_country: "PL",
+               buyer_id: "PL1234567890",
+               items: []
+             })
+           )
+
+    # A draft of an earlier month, another client's pro forma and one from before the last invoice.
+    assert due?.(draft.(~D[2026-10-20]))
+    assert due?.(pro_forma.(%{buyer_id: "9876543210", buyer_country: "PL"}))
+
+    assert due?.(
+             pro_forma.(%{
+               buyer_id: "1234567890",
+               buyer_country: "PL",
+               issue_date: ~D[2026-10-01]
+             })
+           )
+  end
+
+  test "one invoice issued months late does not put the next one off" do
+    {scope, organization, _account} = company!()
+    regular_invoice!(scope, ~D[2026-08-05], ~D[2026-10-15])
+    regular_invoice!(scope, ~D[2026-09-05], ~D[2026-09-05])
+    regular_invoice!(scope, ~D[2026-10-05], ~D[2026-10-07])
+
+    assert regular_ids(scope, organization, ~D[2026-11-06]) == []
+    assert [_due] = regular_ids(scope, organization, ~D[2026-11-07])
+  end
+
+  test "a corrected last invoice counts, and is copied, as it stands after the correction" do
+    {scope, organization, _account} = company!()
+
+    for month <- 8..9,
+        do: regular_invoice!(scope, Date.new!(2026, month, 5), Date.new!(2026, month, 5))
+
+    last = regular_invoice!(scope, ~D[2026-11-03], ~D[2026-11-03], buyer_id: "9876543210")
+
+    assert regular_ids(scope, organization, ~D[2026-12-05]) == []
+
+    correction =
+      regular_invoice!(scope, ~D[2026-10-05], ~D[2026-11-04],
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: last.id,
+        quantity: 2,
+        name: "Hosting i domena"
+      )
+
+    # Due for November, on the 5th; the last invoice's own issue date is a month later than the rest.
+    assert %{section: :soon, invoice: %{lines: ["Hosting i domena"]}} =
+             item =
+             item(scope, organization, ~D[2026-11-05], "monthly-invoice-#{last.id}-2026-11-01")
+
+    assert copy_params(item) == %{"skopiuj" => correction.id, "data_sprzedazy" => "2026-11-05"}
+  end
+
   defp company! do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -395,6 +589,43 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     do: :company |> Queue.items(scope, organization, today) |> Enum.find(&(&1.id == id))
 
   defp ids(scope, organization, today), do: :company |> Queue.items(scope, organization, today) |> Enum.map(& &1.id)
+
+  defp regular_ids(scope, organization, today),
+    do: scope |> ids(organization, today) |> Enum.filter(&String.starts_with?(&1, "monthly-invoice-"))
+
+  defp copy_params(%{href: "/sprzedazowe?" <> query}), do: URI.decode_query(query)
+
+  defp regular_invoice!(scope, sale_date, issue_date, attributes \\ []) do
+    {quantity, attributes} = Keyword.pop(attributes, :quantity, 1)
+    {name, attributes} = Keyword.pop(attributes, :name, "Hosting")
+
+    seed_sales_invoice!(
+      Map.merge(
+        %{
+          invoice_number: "FV/#{System.unique_integer([:positive])}",
+          buyer_type: :company,
+          buyer_full_name: "Acme Sp. z o.o.",
+          buyer_id: "1234567890",
+          buyer_country: "PL",
+          sale_date: sale_date,
+          issue_date: issue_date,
+          due_date: issue_date,
+          currency: "PLN",
+          skip_invoicing: true,
+          sales_invoice_items: [
+            %{
+              name: name,
+              quantity: quantity,
+              unit: "szt.",
+              unit_price: Decimal.new("100.00")
+            }
+          ]
+        },
+        Map.new(attributes)
+      ),
+      scope: scope
+    )
+  end
 
   defp transfer!(account, attributes) do
     {title, attributes} = Map.pop(attributes, :title)
@@ -431,8 +662,8 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     )
   end
 
-  defp seed_pro_forma!(scope, number, amount) do
-    Ash.Seed.seed!(ProFormaInvoice, %{
+  defp seed_pro_forma!(scope, number, amount, attributes \\ %{}) do
+    pro_forma = %{
       organization_id: scope.tenant,
       number: number,
       invoice_type: :poland,
@@ -445,7 +676,9 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
       buyer_full_name: "Acme Sp. z o.o.",
       buyer_display_name: "Acme Sp. z o.o.",
       items: []
-    })
+    }
+
+    Ash.Seed.seed!(ProFormaInvoice, Map.merge(pro_forma, attributes))
   end
 
   defp seed_cost_invoice!(organization_id, seller, issue_date, ksef_number, seller_nip \\ nil) do
