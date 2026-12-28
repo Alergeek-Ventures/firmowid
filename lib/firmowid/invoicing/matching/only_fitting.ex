@@ -207,17 +207,29 @@ defmodule Firmowid.Invoicing.Matching.OnlyFitting do
     Finances.list_transactions!(%{}, query: query, load: [:amount], scope: scope)
   end
 
-  # The linked invoices of the sellers of these, the latest first, each with the transactions a person
-  # linked it to. The oldest links have no event, and automatic matching was not there yet.
+  # The linked invoices of the sellers of these, also under other names that begin with the same telling
+  # word, the latest first, each with the transactions a person linked it to. The oldest links have no
+  # event, and automatic matching was not there yet.
   defp linked_by_people(invoices, scope) do
     names = invoices |> Enum.flat_map(&seller_names/1) |> Enum.uniq()
     nips = invoices |> Enum.map(& &1.seller_nip) |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq()
+    words = names |> Enum.map(&first_telling_word/1) |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    # The query writes Polish letters as `words/1` does. Without a word it gets NULL, which matches
+    # nothing.
+    word = if words != [], do: "(^|[^a-z])(#{Enum.join(words, "|")})([^a-z]|$)"
 
     query =
       Ash.Query.filter(
         CostInvoice,
         issue_date >= ^Date.add(LocalDate.today(), -@habit_days) and exists(transactions, true) and
-          (seller in ^names or seller_display_name in ^names or seller_nip in ^nips)
+          (seller in ^names or seller_display_name in ^names or seller_nip in ^nips or
+             fragment(
+               "lower(translate(concat_ws(' ', ?, ?), 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ', 'acelnoszzACELNOSZZ')) ~ ?::text",
+               seller,
+               seller_display_name,
+               ^word
+             ))
       )
 
     linked =
@@ -323,16 +335,26 @@ defmodule Firmowid.Invoicing.Matching.OnlyFitting do
 
   defp just_arrived?(%{inserted_at: at}), do: DateTime.diff(LocalDate.now(), at, :hour) < @hours_to_settle
 
+  # Each name by its own latest links: those of another seller whose name begins with the same word do
+  # not hide this one's.
   defp other_habit?(fitting, invoice) do
     fitting.linked
-    |> Stream.filter(&same_seller?(&1, invoice))
-    |> Enum.take(@habit_links)
+    |> Enum.filter(&same_seller?(&1, invoice))
+    |> Enum.group_by(&seller_names/1)
+    |> Enum.flat_map(fn {_names, linked} -> Enum.take(linked, @habit_links) end)
     |> Enum.any?(fn linked -> not Enum.all?(linked.transactions, &in_time?(linked, &1)) end)
   end
 
   defp same_seller?(invoice, other) do
     (invoice.seller_nip not in [nil, ""] and invoice.seller_nip == other.seller_nip) or
-      Enum.any?(seller_names(invoice), &(&1 in seller_names(other)))
+      Enum.any?(seller_names(invoice), fn name ->
+        word = first_telling_word(name)
+
+        Enum.any?(
+          seller_names(other),
+          &(&1 == name or (word != nil and first_telling_word(&1) == word))
+        )
+      end)
   end
 
   defp same_amount_nearby?(fitting, invoice, transaction) do
@@ -485,6 +507,8 @@ defmodule Firmowid.Invoicing.Matching.OnlyFitting do
           second in title
     end
   end
+
+  defp first_telling_word(name), do: name |> words() |> telling_words() |> List.first()
 
   defp telling_words(words), do: Enum.reject(words, &(&1 in @common_words))
 
