@@ -16,16 +16,18 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
+  alias FirmowidWeb.Invoicing.Utilities.Navigation, as: InvoicingNavigation
 
   @doc """
   Takes the decision and tells what came of it: `:done`, or `:settled` when someone else settled the
   matter since the page showed it, or when what comes of it is not known yet, as with a file being
   read again. After `:put_aside` the matter is still open and the item waits aside
-  for that many days. `undo/3` takes back a `:skipped` one.
+  for that many days. After `:go` the page to continue on opens. `undo/3` takes back a `:skipped` one.
   """
   @spec take(Item.decision(), Ash.Scope.t()) ::
           {:done | :settled | :skipped, String.t()}
           | {:put_aside, pos_integer(), String.t()}
+          | {:go, path :: String.t(), String.t()}
           | {:error, term()}
   def take(%{action: action, record_id: id}, scope) when action in [:accept_leave_request, :decline_leave_request] do
     case Timetracker.get_leave_request(id, scope: scope, not_found_error?: false) do
@@ -165,6 +167,26 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
       {:ok, nil} -> {:settled, gettext("Already settled.")}
       {:error, %Invalid{}} -> {:settled, gettext("Already settled.")}
       {:error, error} -> {:error, error}
+    end
+  end
+
+  # The cycle begins with the client's last invoice; its id and the day of issue make the record id.
+  def take(%{action: action, record_id: record_id}, scope)
+      when action in [:add_recurring_invoice, :add_and_change_recurring_invoice] do
+    [invoice_id, day] = String.split(record_id, ":")
+
+    case Invoicing.repeat_invoice(invoice_id, %{issue_day: String.to_integer(day)}, scope: scope) do
+      {:ok, cycle} when action == :add_and_change_recurring_invoice ->
+        {:go, InvoicingNavigation.recurring_invoice_path(cycle.id), gettext("The cycle was added.")}
+
+      {:ok, _cycle} ->
+        {:done, gettext("The cycle was added. Its forecasts are on the invoice list.")}
+
+      {:error, %Invalid{} = error} ->
+        {:settled, error_text(error)}
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 

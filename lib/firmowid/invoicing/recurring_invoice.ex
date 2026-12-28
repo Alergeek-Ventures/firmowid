@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
   ## Actions
 
     * `:start` — begin a cycle with an invoice just issued or saved, its first occurrence
+    * `:repeat_invoice` — begin a monthly cycle with an invoice issued earlier
     * `:update` — change the pattern or the rhythm from a chosen day on
     * `:pause` / `:resume` — hide the occurrences; those missed in between are never issued
     * `:finish` — end it and remove what was not issued
@@ -56,6 +57,18 @@ defmodule Firmowid.Invoicing.RecurringInvoice do
 
       change ApplyInput
       change __MODULE__.Changes.SetAutomaticFrom
+      change {__MODULE__.Changes.SyncOccurrences, step: :start}
+    end
+
+    create :repeat_invoice do
+      description "Begin a monthly cycle with an invoice issued before, its first occurrence."
+      accept [:issue_day]
+      argument :sales_invoice_id, :uuid, allow_nil?: false
+      argument :expected_invoice, ExpectedInvoiceInput, public?: false
+
+      change set_attribute(:rhythm, :monthly)
+      change __MODULE__.Changes.RepeatInvoice
+      change {ApplyInput, past?: true}
       change {__MODULE__.Changes.SyncOccurrences, step: :start}
     end
 
