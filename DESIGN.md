@@ -476,7 +476,7 @@ Inset lines that mark a focused field or a selected row are borders, not elevati
 
 **Shared with invoice screens.** These show on invoice screens too, which keep their present look,
 so they stay as they are everywhere: the searchable select's list
-(`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble
+(`shadow-lg`), the floating "+" on phones (`shadow-lg`), the field error bubble of invoice screens
 (`0 2px 8px` black at 15%) and tooltips (`0 2px 8px` black at 8%). Invoice screens keep their own shadows.
 
 **Exceptions.** The cookie banner keeps `shadow-2xl`, because it also shows on the landing page. The
@@ -879,7 +879,7 @@ expression of the Two Sides of the Ledger Rule.
 ### Inputs / Fields
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text.
 - **Focus:** the border deepens to `grey-700` (see Focus).
-- **Error:** the border turns brick and a brick error bubble with an exclamation icon appears. In a form whose fields must not move, `reserve_error` keeps one line for the error under the field; `error_slot/1` keeps the same room for an error and a hint or a status that takes turns with it.
+- **Error:** red text (`brick-600`) with an exclamation-circle icon under the field, never a bubble over it; the border of a text field, textarea or `searchable_select` also turns `brick-700`. The line appears only with the error and what is below moves down: `<.error>`, the default of `input/1` and `searchable_select`. Fields that keep the line all the time (`reserve_error`, or `error_slot/1` under the field) change when their screen is redesigned; a line that also holds a hint or a status taking turns with the error is not decided. The bubble (`is_tooltip`, a brick fill with an "i" icon) stays only on invoice screens, which this document does not cover; the counterparty form, the one other place that still has it, changes when it is redesigned.
 - **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
 - **Switch:** the Figma "Toggle": a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
 
