@@ -120,6 +120,116 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       assert state(invoice, context) == {:matched, pln("0.00")}
     end
 
+    test "leaves more than a small difference to pay, or on the transfer", context do
+      # At most 1% of the amount due, and no more than 20.00.
+      for {net, amount, status, to_pay, on_transfer} <- [
+            {"1000.00", "1217.70", :matched, "0.00", "0.00"},
+            {"1000.00", "1217.69", :pending, "12.31", "0.00"},
+            {"1000.00", "1242.30", :matched, "0.00", "0.00"},
+            {"1000.00", "1242.31", :matched, "0.00", "12.31"},
+            {"10000.00", "12280.00", :matched, "0.00", "0.00"},
+            {"10000.00", "12279.99", :pending, "20.01", "0.00"}
+          ] do
+        invoice = invoice!(net, context)
+        transfer = transfer!(amount, context)
+
+        {:ok, _invoices} =
+          Invoicing.connect_transaction_to_invoices(
+            transfer.id,
+            [{:sales, invoice.id}],
+            context.scope,
+            %{confidence_score: 0.99, source: :auto_match}
+          )
+
+        assert {amount, state(invoice, context), left(transfer, context)} ==
+                 {amount, {status, pln(to_pay)}, pln(on_transfer)}
+      end
+    end
+
+    test "leaves the missing part of a payment that names the invoice to pay", context do
+      invoice = invoice!("1000.00", context)
+      transfer = naming!(invoice, "1110.00", context)
+
+      match!(context)
+      assert linked?(invoice, transfer, context)
+      assert state(invoice, context) == {:pending, pln("120.00")}
+    end
+
+    test "leaves an overpayment on the transfer", context do
+      invoice = invoice!("1000.00", context)
+      transfer = naming!(invoice, "1340.00", context)
+
+      match!(context)
+      assert state(invoice, context) == {:matched, pln("0.00")}
+      assert left(transfer, context) == pln("110.00")
+    end
+
+    test "asks for the difference when a correction raises an invoice paid exactly", context do
+      invoice = invoice!("1000.00", context)
+      naming!(invoice, "1230.00", context)
+
+      match!(context)
+      assert state(invoice, context) == {:matched, pln("0.00")}
+
+      invoice!("1100.00", context, %{
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        ksef_number: "1234563218-20270107-62EAFD400000-C1"
+      })
+
+      assert state(invoice, context) == {:pending, pln("123.00")}
+    end
+
+    test "pays only its part when it closed the rest and the first payment is unlinked",
+         context do
+      invoice = invoice!("1000.00", context)
+      first = transfer!("1000.00", context)
+      connect!(invoice, first, context)
+      naming!(invoice, "230.00", context)
+
+      match!(context)
+      assert state(invoice, context) == {:matched, pln("0.00")}
+
+      Invoicing.disconnect_sales_invoice_transactions!(invoice, [first.id], scope: context.scope)
+      assert state(invoice, context) == {:pending, pln("1000.00")}
+    end
+
+    test "settles an invoice from an imported history whole, whatever is missing", context do
+      invoice = invoice!("1000.00", context, %{awaiting_history_reconciliation: true})
+      transfer = naming!(invoice, "1110.00", context)
+
+      assert HistoryReconciliation.reconcile(context.scope.tenant, 20) == :done
+      assert linked?(invoice, transfer, context)
+      assert state(invoice, context) == {:matched, pln("0.00")}
+    end
+
+    test "leaves out a transfer that was given back whole", context do
+      paid = invoice!("1000.00", context)
+      connect!(paid, transfer!("1230.00", context), context)
+      next = invoice!("1000.00", context)
+
+      # A second payment of the first invoice, given back and then unlinked.
+      second = naming!(next, "1230.00", context)
+      connect!(paid, second, context)
+
+      Finances.connect_transaction_refund!(refund!("-1230.00", context), second.id, scope: context.scope)
+
+      Invoicing.disconnect_sales_invoice_transactions!(paid, [second.id], scope: context.scope)
+
+      match!(context)
+      refute linked?(next, second, context)
+
+      # Given back after the pass had read it.
+      next = Ash.load!(next, :outstanding_amount, scope: context.scope)
+
+      assert InvoiceMatching.link_unsettled(
+               second,
+               [next],
+               %{confidence_score: 0.99, source: :auto_match},
+               InvoiceMatching.matcher_scope(context.scope.tenant)
+             ) == {:ok, :settled}
+    end
+
     test "closes the rest only with a transfer that names the invoice and pays exactly the rest",
          context do
       invoice = invoice!("1000.00", context)
@@ -321,6 +431,9 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   defp match!(%{scope: scope}),
     do: :ok = scope.tenant |> InvoiceMatching.matcher_scope() |> InvoiceMatching.match_sales_invoices()
 
+  defp linked?(invoice, transfer, %{scope: scope}),
+    do: Enum.any?(Ash.load!(invoice, :transactions, scope: scope).transactions, &(&1.id == transfer.id))
+
   defp state(invoice, %{scope: scope}) do
     invoice =
       Invoicing.get_sales_invoice!(invoice.id,
@@ -362,6 +475,9 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       )
     )
   end
+
+  defp naming!(invoice, amount, context),
+    do: transfer!(amount, context, %{remittance_information_unstructured: "Faktura #{invoice.invoice_number}"})
 
   defp refund!(amount, context, attributes \\ %{}),
     do: transfer!(amount, context, Map.merge(%{debtor_name: nil, creditor_name: "ACME SP Z O O"}, attributes))

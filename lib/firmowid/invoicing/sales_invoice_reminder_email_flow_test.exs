@@ -166,6 +166,29 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
       end)
     end
 
+    test "partly paid invoice flow does not send a reminder" do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        admin = mini_admin_fixture()
+        processor_scope = processor_scope(admin.member.organization_id)
+        counterparty = valid_counterparty_fixture!(admin)
+
+        invoice =
+          confirmed_sales_invoice_fixture!(admin, processor_scope, %{
+            counterparty_id: counterparty.id,
+            should_send_emails: true,
+            due_date: Date.add(Date.utc_today(), -1)
+          })
+
+        paid_transaction_fixture!(admin, invoice, Money.new!(invoice.currency, "1.00"))
+
+        assert %{reconciliation_status: :pending} =
+                 Ash.load!(invoice, :reconciliation_status, scope: scope_for(admin))
+
+        assert 0 == run_reminder_scan!(processor_scope)
+        refute_enqueued_email_job(invoice, :reminder)
+      end)
+    end
+
     test "invoice without KSeF number flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
         admin = mini_admin_fixture()
@@ -450,7 +473,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
     })
   end
 
-  defp paid_transaction_fixture!(user, invoice) do
+  defp paid_transaction_fixture!(user, invoice, part \\ nil) do
     bank_account =
       Ash.Seed.seed!(BankAccount, %{
         organization_id: user.member.organization_id,
@@ -482,7 +505,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
     Ash.Seed.seed!(SalesInvoiceTransaction, %{
       organization_id: user.member.organization_id,
       sales_invoice_id: invoice.id,
-      transaction_id: transaction.id
+      transaction_id: transaction.id,
+      amount: part
     })
   end
 end

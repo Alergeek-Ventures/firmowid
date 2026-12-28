@@ -237,9 +237,22 @@ defmodule Firmowid.Invoicing.Services.CollectivePayment do
       |> Money.equal?(Money.add!(total, difference))
   end
 
-  @doc "The links of a transfer nobody has to decide about: a part only where the payer stated it."
-  @spec certain_links(proposal()) :: [{:sales, Ash.UUID.t(), Money.t() | nil}]
-  def certain_links(%{lines: lines}), do: Enum.map(lines, &{:sales, &1.invoice.id, &1.paid})
+  @doc """
+  The links of a transfer nobody has to decide about, for
+  `Invoicing.connect_transaction_to_invoices/4`, each with its part.
+
+  When the transfer pays every invoice in full and one of them has nothing to pay, such as a cancelled
+  one, or awaits the reconciliation of its imported history, that one can only be settled whole. A
+  transfer cannot have links of both kinds, so then all of them are, whatever the payer stated. A
+  split that leaves something to pay keeps the stated amounts.
+  """
+  @spec certain_links(proposal()) :: [{:sales, Ash.UUID.t(), Money.t() | :all}]
+  def certain_links(%{lines: lines} = proposal) do
+    whole? = exact?(proposal) and Enum.any?(lines, &settled_only_whole?/1)
+    Enum.map(lines, &{:sales, &1.invoice.id, if(whole?, do: :all, else: &1.part)})
+  end
+
+  defp settled_only_whole?(line), do: line.invoice.awaiting_history_reconciliation or not Money.positive?(line.part)
 
   @doc "The links the proposed split makes, for `Invoicing.connect_transaction_to_invoices/4`."
   @spec links(proposal()) :: [{:sales, Ash.UUID.t(), Money.t() | nil}]

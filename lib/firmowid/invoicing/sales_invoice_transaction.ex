@@ -10,8 +10,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
   One pair has one row. Its `amount` is how much of the invoice's amount due the link covers, in the
   invoice's currency: never negative, and zero for a second payment of an invoice paid already. A
   link without it settles the whole invoice, whatever the transfer was: so does every link made
-  before amounts were kept, every one automatic matching makes, and one whose sides cannot be
-  compared, such as a transfer in another currency.
+  before amounts were kept, one whose sides cannot be compared, such as a transfer in another
+  currency, and one automatic matching makes when the difference is small or the invoice came with an
+  imported history (`Changes.AssignTransferAmounts`).
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
