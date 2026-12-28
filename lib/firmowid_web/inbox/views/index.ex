@@ -641,14 +641,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             {:noreply, socket}
         end
     end
-
-    # Another tab started one meanwhile: show it instead of starting a second.
   end
 
   def handle_event("start_session", _params, %{assigns: %{session: nil, last_session: %{} = last}} = socket) do
     scope = socket.assigns.ash_scope
 
     case Session.get_current(scope: scope, load: [:project]) do
+      # Another tab started one meanwhile: show it instead of starting a second.
       {:ok, %Session{} = running} ->
         session_changed({:ok, running}, socket)
 

@@ -139,6 +139,30 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
     assert Decimal.eq?(salary.hourly_rate, Decimal.new("123.45"))
   end
 
+  test "a search in the rate editor keeps every rate in the form", %{conn: conn} do
+    admin = admin_fixture()
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+    employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
+
+    {:ok, lv, _html} = conn |> log_in_user(admin) |> live(~p"/zarzadzanie/pracownicy")
+    lv |> element("input[phx-click='toggle_wages_view']") |> render_click()
+    lv |> element("button[phx-click='toggle_wage_editor']") |> render_click()
+
+    lv
+    |> form("form[phx-submit='save_wages']", %{
+      "employee" => %{
+        admin.member.id => %{"wage" => "40"},
+        employee.member.id => %{"wage" => "50"}
+      }
+    })
+    |> render_change()
+
+    render_patch(lv, ~p"/zarzadzanie/pracownicy?szukaj=qqqq")
+    lv |> form("form[phx-submit='save_wages']") |> render_submit()
+
+    assert [_, _] = Payroll.list_salaries!(%{active_at: Date.utc_today()}, scope: scope)
+  end
+
   test "saving the rates untouched keeps the decimals of an hourly rate", %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id

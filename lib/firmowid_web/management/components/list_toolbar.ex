@@ -69,6 +69,7 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
       phx-hook=".ExpandingSearch"
       phx-update="ignore"
       data-expanded={to_string(@search != "")}
+      data-search={@search}
       class={[
         "group relative w-9 overflow-hidden rounded-sm transition-[width] duration-300 ease-out data-[expanded=true]:w-60 max-md:data-[expanded=true]:w-full data-[expanded=false]:[&_input]:border-transparent data-[expanded=false]:[&_input]:bg-grey-200 data-[expanded=false]:[&_input]:placeholder:text-transparent data-[expanded=false]:hover:[&_input]:bg-grey-300 data-[expanded=false]:[&_svg]:stroke-[2.4] data-[expanded=false]:[&_svg]:text-grey-900",
         @class
@@ -98,6 +99,7 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
           mounted() {
             const input = this.el.querySelector("input");
             this.input = input;
+            this.search = this.el.dataset.search;
             this.el.addEventListener("search:clear", () => {
               input.value = "";
               input.dispatchEvent(new Event("input", {bubbles: true}));
@@ -117,6 +119,12 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
           // The server's data-expanded reaches even an ignored element, and an emptied field
           // must not narrow while someone types in it.
           updated() {
+            // Back and Forward change the phrase in the address, which the ignored field
+            // does not follow by itself.
+            const {search} = this.el.dataset;
+            if (search !== this.search && document.activeElement !== this.input)
+              this.input.value = search;
+            this.search = search;
             const open = document.activeElement === this.input || this.input.value !== "";
             this.el.dataset.expanded = String(open);
             this.input.tabIndex = open ? 0 : -1;

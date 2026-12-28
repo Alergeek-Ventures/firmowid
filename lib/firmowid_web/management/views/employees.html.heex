@@ -48,6 +48,7 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <form
         id="employees-table"
+        phx-change="type_wages"
         phx-submit="save_wages"
         class={
           [
@@ -155,271 +156,279 @@
           </p>
         </div>
 
-        <%= if Enum.empty?(@employees) do %>
-          <%!-- Figma "Pusty stan / Zarchiwizowani": the small empty state, with the room of a list. --%>
-          <.search_empty_state :if={@search != ""} search={@search} class="col-span-full">
-            <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
-          </.search_empty_state>
-          <.empty_state
-            :if={@search == ""}
-            size="small"
-            title={
-              cond do
-                @live_action == :archive -> gettext("You have no archived employees")
-                true -> gettext("There are no active employees to show.")
-              end
-            }
-            class="col-span-full gap-4! py-16! [&_p+div]:max-w-none"
-          >
-            <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
-            <%= if @live_action == :archive do %>
-              {gettext(
-                "People you archive, for example when you stop working together, end up here."
-              )}
-            <% end %>
-          </.empty_state>
-        <% else %>
-          <div
-            :for={{employee, index} <- Enum.with_index(@employees)}
-            :key={employee.member.id}
-            class="col-span-full grid h-14 grid-cols-subgrid"
-            style={"--row: #{min(index, 12)}"}
-          >
-            <div class={[
-              "grid grid-cols-subgrid items-center rounded-sm bg-white px-4",
-              cond do
-                roles_column?(assigns) ->
-                  "col-span-4 max-md:col-span-3"
+        <%!-- Figma "Pusty stan / Zarchiwizowani": the small empty state, with the room of a list. --%>
+        <.search_empty_state
+          :if={@employees == [] and @search != ""}
+          search={@search}
+          class="col-span-full"
+        >
+          <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
+        </.search_empty_state>
+        <.empty_state
+          :if={@employees == [] and @search == ""}
+          size="small"
+          title={
+            cond do
+              @live_action == :archive -> gettext("You have no archived employees")
+              true -> gettext("There are no active employees to show.")
+            end
+          }
+          class="col-span-full gap-4! py-16! [&_p+div]:max-w-none"
+        >
+          <:icon><.figma_icon name="zespol" class="text-grey-400" /></:icon>
+          <%= if @live_action == :archive do %>
+            {gettext(
+              "People you archive, for example when you stop working together, end up here."
+            )}
+          <% end %>
+        </.empty_state>
+        <div
+          :for={
+            {employee, index} <-
+              Enum.with_index(if @view == :wage_editor, do: @all_employees, else: @employees)
+          }
+          :key={employee.member.id}
+          class={[
+            "col-span-full h-14 grid-cols-subgrid",
+            if(employee.matches?, do: "grid", else: "hidden")
+          ]}
+          style={"--row: #{min(index, 12)}"}
+        >
+          <div class={[
+            "grid grid-cols-subgrid items-center rounded-sm bg-white px-4",
+            cond do
+              roles_column?(assigns) ->
+                "col-span-4 max-md:col-span-3"
 
-                @view == :standard and @live_action == :archive ->
-                  "col-span-4"
+              @view == :standard and @live_action == :archive ->
+                "col-span-4"
 
-                @live_action == :index ->
-                  "col-span-6"
+              @live_action == :index ->
+                "col-span-6"
 
-                true ->
-                  "col-span-7"
-              end
-            ]}>
-              <div class="flex min-w-0 items-center gap-4">
-                <.avatar class={["size-8 shrink-0", @live_action == :archive && "opacity-50"]}>
-                  <.avatar_image
-                    :if={employee.member.avatar_blob}
-                    blob={employee.member.avatar_blob}
-                    sizes="32px"
-                    alt={gettext("Avatar")}
-                  />
-                  <.avatar_fallback class="bg-grey-700 text-sm font-medium text-white">
-                    {to_string(employee.member.display_name || "")
-                    |> String.slice(0, 1)
-                    |> String.upcase()}
-                  </.avatar_fallback>
-                </.avatar>
-                <.link
-                  kind="unstyled"
-                  navigate={
-                    Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
-                  }
-                  class={[
-                    "min-w-0 truncate role-card-title hover:underline",
-                    if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
-                  ]}
-                  title={employee.member.display_name}
-                >
-                  {employee.member.display_name}
-                </.link>
-                <span
-                  :if={is_nil(employee.member.user_id)}
-                  class="shrink-0 text-xs role-secondary"
-                >
-                  {gettext("Account closed")}
-                </span>
-                <FirmowidWeb.DesignSystem.Components.Badge.badge
-                  :if={@view != :standard and MonthlyPayout.amount(employee.monthly_payout)}
-                  class="bg-grey-100! text-grey-600!"
-                >
-                  {PayoutEstimates.contract_label(employee.monthly_payout.result.variant)}
-                </FirmowidWeb.DesignSystem.Components.Badge.badge>
-              </div>
-
-              <%!-- Room between the role and the hours, which align to the right. --%>
-              <%!-- The column is as wide as its widest pill (max-content); the others stretch to it. --%>
-              <div
-                :if={roles_column?(assigns)}
-                class="transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none max-md:hidden starting:translate-x-1 starting:opacity-0"
+              true ->
+                "col-span-7"
+            end
+          ]}>
+            <div class="flex min-w-0 items-center gap-4">
+              <.avatar class={["size-8 shrink-0", @live_action == :archive && "opacity-50"]}>
+                <.avatar_image
+                  :if={employee.member.avatar_blob}
+                  blob={employee.member.avatar_blob}
+                  sizes="32px"
+                  alt={gettext("Avatar")}
+                />
+                <.avatar_fallback class="bg-grey-700 text-sm font-medium text-white">
+                  {to_string(employee.member.display_name || "")
+                  |> String.slice(0, 1)
+                  |> String.upcase()}
+                </.avatar_fallback>
+              </.avatar>
+              <.link
+                kind="unstyled"
+                navigate={
+                  Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
+                }
+                class={[
+                  "min-w-0 truncate role-card-title hover:underline",
+                  if(@live_action == :archive, do: "text-grey-600", else: "text-grey-900")
+                ]}
+                title={employee.member.display_name}
               >
-                <%!-- The owner's and your own role cannot be changed (see the Member policies). --%>
-                <%= if is_nil(employee.member.user_id) or employee.member.user_id in [@current_user.id, @current_org.owner_id] do %>
-                  <.role_badge role={employee.member.role} neutral />
-                <% else %>
-                  <.button
-                    type="button"
-                    variant="unstyled"
-                    phx-click="open_update_role_modal"
-                    phx-value-member_id={employee.member.id}
-                    aria-label={
-                      gettext("Change role of %{name}",
-                        name: employee.member.display_name
-                      )
-                    }
-                    class="flex w-full cursor-pointer rounded-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-teal-700 active:scale-97"
-                  >
-                    <.role_badge role={employee.member.role} neutral>
-                      <.figma_icon name="chevron_down" class="size-4 text-black" />
-                    </.role_badge>
-                  </.button>
-                <% end %>
-              </div>
+                {employee.member.display_name}
+              </.link>
+              <span
+                :if={is_nil(employee.member.user_id)}
+                class="shrink-0 text-xs role-secondary"
+              >
+                {gettext("Account closed")}
+              </span>
+              <FirmowidWeb.DesignSystem.Components.Badge.badge
+                :if={@view != :standard and MonthlyPayout.amount(employee.monthly_payout)}
+                class="bg-grey-100! text-grey-600!"
+              >
+                {PayoutEstimates.contract_label(employee.monthly_payout.result.variant)}
+              </FirmowidWeb.DesignSystem.Components.Badge.badge>
+            </div>
 
-              <%!-- The units in grey; no time at all is grey as a whole. --%>
-              <p class={[
-                "flex items-baseline justify-end gap-1 text-nowrap",
-                @view == :standard && "md:min-w-30",
-                if(employee.time_worked == 0 or @live_action == :archive,
-                  do: "text-grey-600",
-                  else: "text-grey-900"
-                )
-              ]}>
-                <%!-- Whole hours, rounded up, in both views (Figma "Wiersz pracownika"); archived
-                     rows are greyed out, their units a step paler. --%>
-                <span class="flex items-baseline gap-0.5">
-                  {ceil(employee.time_worked / 3600)}<span class={[
-                    "text-sm role-secondary",
-                    if(@live_action == :archive, do: "text-grey-400", else: "text-grey-600")
-                  ]}>{pgettext(
-                    "hours worked unit",
-                    "hrs"
-                  )}</span>
-                </span>
-              </p>
-
-              <%= if @live_action == :archive do %>
-                <p class="text-right text-grey-900">
-                  <%= if employee.member.archived_at do %>
-                    {Calendar.strftime(employee.member.archived_at, "%d.%m.%Y")}
-                  <% end %>
-                </p>
+            <%!-- Room between the role and the hours, which align to the right. --%>
+            <%!-- The column is as wide as its widest pill (max-content); the others stretch to it. --%>
+            <div
+              :if={roles_column?(assigns)}
+              class="transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none max-md:hidden starting:translate-x-1 starting:opacity-0"
+            >
+              <%!-- The owner's and your own role cannot be changed (see the Member policies). --%>
+              <%= if is_nil(employee.member.user_id) or employee.member.user_id in [@current_user.id, @current_org.owner_id] do %>
+                <.role_badge role={employee.member.role} neutral />
+              <% else %>
+                <.button
+                  type="button"
+                  variant="unstyled"
+                  phx-click="open_update_role_modal"
+                  phx-value-member_id={employee.member.id}
+                  aria-label={
+                    gettext("Change role of %{name}",
+                      name: employee.member.display_name
+                    )
+                  }
+                  class="flex w-full cursor-pointer rounded-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-teal-700 active:scale-97"
+                >
+                  <.role_badge role={employee.member.role} neutral>
+                    <.figma_icon name="chevron_down" class="size-4 text-black" />
+                  </.role_badge>
+                </.button>
               <% end %>
+            </div>
 
-              <%= if @view in [:wages, :wage_editor] do %>
-                <%!-- One field in both states, so entering the editor morphs it instead of
+            <%!-- The units in grey; no time at all is grey as a whole. --%>
+            <p class={[
+              "flex items-baseline justify-end gap-1 text-nowrap",
+              @view == :standard && "md:min-w-30",
+              if(employee.time_worked == 0 or @live_action == :archive,
+                do: "text-grey-600",
+                else: "text-grey-900"
+              )
+            ]}>
+              <%!-- Whole hours, rounded up, in both views (Figma "Wiersz pracownika"); archived
+                     rows are greyed out, their units a step paler. --%>
+              <span class="flex items-baseline gap-0.5">
+                {ceil(employee.time_worked / 3600)}<span class={[
+                  "text-sm role-secondary",
+                  if(@live_action == :archive, do: "text-grey-400", else: "text-grey-600")
+                ]}>{pgettext(
+                  "hours worked unit",
+                  "hrs"
+                )}</span>
+              </span>
+            </p>
+
+            <%= if @live_action == :archive do %>
+              <p class="text-right text-grey-900">
+                <%= if employee.member.archived_at do %>
+                  {Calendar.strftime(employee.member.archived_at, "%d.%m.%Y")}
+                <% end %>
+              </p>
+            <% end %>
+
+            <%= if @view in [:wages, :wage_editor] do %>
+              <%!-- One field in both states, so entering the editor morphs it instead of
                      swapping it: shown, it reads as text as wide as its digits; editing, it grows
                      into Figma's "Text input and select (34px)", rust (1px grey border, 2px rust-300
                      with focus, the inset shadow adding the pixel without moving the text). Rows
                      follow each other 20ms apart, the first 12. --%>
-                <div class="flex items-center gap-1.5 justify-self-end transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name={"employee[#{employee.member.id}][wage]"}
-                    value={shown_rate(employee.hourly_rate)}
-                    readonly={@view == :wages}
-                    tabindex={if(@view == :wages, do: "-1")}
-                    aria-label={pgettext("hourly rate", "Rate")}
-                    style={
-                      if(@view == :wages, do: "width: #{rate_width(employee.hourly_rate)}ch")
-                    }
-                    class={[
-                      "h-8.5 [appearance:textfield] rounded-sm border text-right text-base/[1.35] tabular-nums transition-[width,padding,border-color,background-color,color] delay-[calc(var(--row)*20ms)] duration-300 ease-out focus:ring-0 focus:outline-none motion-reduce:transition-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-                      if(@view == :wage_editor,
-                        do:
-                          "w-22 border-grey-200 bg-white px-3 text-black focus:border-rust-300 focus:shadow-[inset_0_0_0_1px_var(--color-rust-300)]",
-                        else:
-                          "pointer-events-none border-transparent bg-transparent px-0 text-grey-900"
-                      )
-                    ]}
-                  />
-                  <span class={[
-                    "text-nowrap transition-[color,font-size] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none",
+              <div class="flex items-center gap-1.5 justify-self-end transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  name={"employee[#{employee.member.id}][wage]"}
+                  value={
+                    (@view == :wage_editor && @typed_rates[employee.member.id]) ||
+                      shown_rate(employee.hourly_rate)
+                  }
+                  readonly={@view == :wages}
+                  tabindex={if(@view == :wages, do: "-1")}
+                  aria-label={pgettext("hourly rate", "Rate")}
+                  style={if(@view == :wages, do: "width: #{rate_width(employee.hourly_rate)}ch")}
+                  class={[
+                    "h-8.5 [appearance:textfield] rounded-sm border text-right text-base/[1.35] tabular-nums transition-[width,padding,border-color,background-color,color] delay-[calc(var(--row)*20ms)] duration-300 ease-out focus:ring-0 focus:outline-none motion-reduce:transition-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
                     if(@view == :wage_editor,
-                      do: "text-sm role-secondary",
-                      else: "text-base text-grey-900"
+                      do:
+                        "w-22 border-grey-200 bg-white px-3 text-black focus:border-rust-300 focus:shadow-[inset_0_0_0_1px_var(--color-rust-300)]",
+                      else:
+                        "pointer-events-none border-transparent bg-transparent px-0 text-grey-900"
                     )
-                  ]}>
-                    {gettext("PLN/h")}
-                  </span>
-                </div>
-
-                <p class="text-end text-nowrap text-grey-700 tabular-nums transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0">
-                  {(employee.monthly_payout && employee.monthly_payout.gross) || "—"}
-                </p>
-                <p
-                  class="text-end role-amount text-nowrap text-grey-900 transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0"
-                  title={MonthlyPayout.status_label(employee.monthly_payout)}
-                >
-                  {MonthlyPayout.amount(employee.monthly_payout) || "—"}
-                </p>
-              <% end %>
-
-              <div class={[
-                "flex items-center justify-end",
-                if(@live_action == :archive, do: "gap-6", else: "gap-3")
-              ]}>
-                <.button
-                  :if={@live_action == :archive and not is_nil(employee.member.user_id)}
-                  type="button"
-                  variant="tertiary"
-                  size="small"
-                  phx-click="unarchive_employee"
-                  phx-value-id={employee.member.id}
-                >
-                  {gettext("Restore")}
-                </.button>
-                <.link
-                  kind="unstyled"
-                  navigate={
-                    Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
-                  }
-                  class="flex items-center"
-                  aria-label={
-                    gettext("Show details of employee %{name}",
-                      name: employee.member.display_name
-                    )
-                  }
-                >
-                  <.figma_icon name="chevron_right" class="size-4 text-black" />
-                </.link>
+                  ]}
+                />
+                <span class={[
+                  "text-nowrap transition-[color,font-size] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none",
+                  if(@view == :wage_editor,
+                    do: "text-sm role-secondary",
+                    else: "text-base text-grey-900"
+                  )
+                ]}>
+                  {gettext("PLN/h")}
+                </span>
               </div>
-            </div>
 
-            <div
-              :if={@live_action == :index}
-              class="flex w-[221px] items-center justify-between gap-3.75 rounded-sm bg-white p-4 max-md:hidden"
-            >
-              <.hours_record_status
-                hours_record={employee.hours_record}
-                member={employee.member}
-                change_request_path={
+              <p class="text-end text-nowrap text-grey-700 tabular-nums transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0">
+                {(employee.monthly_payout && employee.monthly_payout.gross) || "—"}
+              </p>
+              <p
+                class="text-end role-amount text-nowrap text-grey-900 transition-[opacity,translate] delay-[calc(var(--row)*20ms)] duration-300 ease-out motion-reduce:transition-none starting:translate-x-1 starting:opacity-0"
+                title={MonthlyPayout.status_label(employee.monthly_payout)}
+              >
+                {MonthlyPayout.amount(employee.monthly_payout) || "—"}
+              </p>
+            <% end %>
+
+            <div class={[
+              "flex items-center justify-end",
+              if(@live_action == :archive, do: "gap-6", else: "gap-3")
+            ]}>
+              <.button
+                :if={@live_action == :archive and not is_nil(employee.member.user_id)}
+                type="button"
+                variant="tertiary"
+                size="small"
+                phx-click="unarchive_employee"
+                phx-value-id={employee.member.id}
+              >
+                {gettext("Restore")}
+              </.button>
+              <.link
+                kind="unstyled"
+                navigate={
                   Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
                 }
-              />
-
-              <.tooltip
-                id={"bank-number-tooltip-#{employee.member.id}"}
-                text={
-                  if employee.member.bank_account_number,
-                    do: gettext("Copy bank account number"),
-                    else: gettext("No bank account number")
+                class="flex items-center"
+                aria-label={
+                  gettext("Show details of employee %{name}",
+                    name: employee.member.display_name
+                  )
                 }
               >
-                <.button
-                  type="button"
-                  variant="unstyled"
-                  id={"copy-bank-number-#{employee.member.id}"}
-                  phx-hook="CopyToClipboard"
-                  disabled={is_nil(employee.member.bank_account_number)}
-                  phx-click="copy-bank-number"
-                  phx-value-number={employee.member.bank_account_number}
-                  aria-label={gettext("Copy bank account number")}
-                  class="inline-flex cursor-pointer items-center justify-center text-grey-700 transition-colors hover:text-black disabled:pointer-events-none disabled:text-grey-400"
-                >
-                  <.figma_icon name="card" class="size-6" />
-                </.button>
-              </.tooltip>
+                <.figma_icon name="chevron_right" class="size-4 text-black" />
+              </.link>
             </div>
           </div>
-        <% end %>
+
+          <div
+            :if={@live_action == :index}
+            class="flex w-[221px] items-center justify-between gap-3.75 rounded-sm bg-white p-4 max-md:hidden"
+          >
+            <.hours_record_status
+              hours_record={employee.hours_record}
+              member={employee.member}
+              change_request_path={
+                Navigation.employee_path(employee.member.id, %{miesiac: @selected_date})
+              }
+            />
+
+            <.tooltip
+              id={"bank-number-tooltip-#{employee.member.id}"}
+              text={
+                if employee.member.bank_account_number,
+                  do: gettext("Copy bank account number"),
+                  else: gettext("No bank account number")
+              }
+            >
+              <.button
+                type="button"
+                variant="unstyled"
+                id={"copy-bank-number-#{employee.member.id}"}
+                phx-hook="CopyToClipboard"
+                disabled={is_nil(employee.member.bank_account_number)}
+                phx-click="copy-bank-number"
+                phx-value-number={employee.member.bank_account_number}
+                aria-label={gettext("Copy bank account number")}
+                class="inline-flex cursor-pointer items-center justify-center text-grey-700 transition-colors hover:text-black disabled:pointer-events-none disabled:text-grey-400"
+              >
+                <.figma_icon name="card" class="size-6" />
+              </.button>
+            </.tooltip>
+          </div>
+        </div>
       </form>
 
       <section

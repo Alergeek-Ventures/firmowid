@@ -69,6 +69,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
       )
       |> assign_invites()
       |> assign_form()
+      |> assign(:typed_rates, %{})
 
     {:ok, socket}
   end
@@ -101,6 +102,12 @@ defmodule FirmowidWeb.Management.Views.Employees do
     disable_editing =
       selected_date not in socket.assigns.editable_months and socket.assigns.view == :wage_editor
 
+    # Rates typed for one month do not carry over to another.
+    socket =
+      if socket.assigns[:selected_date] == selected_date,
+        do: socket,
+        else: assign(socket, :typed_rates, %{})
+
     socket =
       socket
       |> assign(:params, params)
@@ -131,12 +138,13 @@ defmodule FirmowidWeb.Management.Views.Employees do
       end
 
     members =
-      list_filters
-      |> Core.list_management_members!(
+      Core.list_management_members!(list_filters,
         scope: scope,
         load: [:display_name, :user, avatar_blob: [:url]]
       )
-      |> SearchIndex.narrow(search)
+
+    # The rate editor keeps every row in its form, so the search only hides the others there.
+    matching = MapSet.new(SearchIndex.narrow(members, search), & &1.id)
 
     # 2. Time worked per member: this month for the active, all their time for the archived
     time_by_member =
@@ -180,6 +188,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
       |> Enum.map(fn member ->
         %{
           member: member,
+          matches?: member.id in matching,
           time_worked: Map.get(time_by_member, member.id, 0),
           hourly_rate: Map.get(salary_by_member, member.id),
           monthly_payout: Map.get(payout_by_member, member.id),
@@ -191,7 +200,9 @@ defmodule FirmowidWeb.Management.Views.Employees do
         {employee.time_worked == 0, String.downcase(name)}
       end)
 
-    assign(socket, :employees, employees)
+    socket
+    |> assign(:all_employees, employees)
+    |> assign(:employees, Enum.filter(employees, & &1.matches?))
   end
 
   defp assign_invites(socket) do
@@ -228,7 +239,16 @@ defmodule FirmowidWeb.Management.Views.Employees do
     {:noreply,
      socket
      |> assign(:view, if(editing_wages, do: :wage_editor, else: :wages))
+     |> assign(:typed_rates, %{})
      |> push_event("unsaved-changed", %{value: editing_wages})}
+  end
+
+  # The server holds what is typed: any redraw, such as the list narrowing to a search,
+  # would otherwise put the saved rates back into the fields.
+  def handle_event("type_wages", %{"employee" => employees_params}, socket) do
+    typed = Map.new(employees_params, fn {id, fields} -> {id, fields["wage"]} end)
+
+    {:noreply, assign(socket, :typed_rates, typed)}
   end
 
   def handle_event("save_wages", %{"employee" => employees_params}, %{assigns: %{view: :wage_editor}} = socket) do
@@ -236,7 +256,7 @@ defmodule FirmowidWeb.Management.Views.Employees do
 
     # The rate goes to the action as typed, so a cleared field fails its validation.
     entries =
-      Enum.flat_map(socket.assigns.employees, fn employee ->
+      Enum.flat_map(socket.assigns.all_employees, fn employee ->
         hourly_rate = employees_params[employee.member.id]["wage"]
 
         if same_rate?(employee.hourly_rate, hourly_rate),
