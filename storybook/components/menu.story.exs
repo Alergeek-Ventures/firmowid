@@ -23,6 +23,26 @@ defmodule Storybook.Components.Menu do
         id: :default,
         attributes: %{id: "invoice-menu", label: "Akcje faktury"},
         slots: @slots
+      },
+      %Variation{
+        id: :tertiary_big,
+        attributes: %{
+          id: "toolbar-menu",
+          label: "Więcej",
+          trigger_variant: "tertiary",
+          trigger_size: "big"
+        },
+        slots: @slots
+      },
+      %Variation{
+        id: :with_text,
+        attributes: %{
+          id: "payout-menu",
+          label: "Wypłaty",
+          trigger_text: "Wypłaty",
+          trigger_size: "big"
+        },
+        slots: @slots
       }
     ]
   end

@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
   attr :search, :string, required: true
   attr :search_label, :string, required: true, doc: "the placeholder and label of the search"
   slot :inner_block, doc: "Controls between the month and the search, such as the list scope."
+  slot :actions, doc: "Controls after the search, such as the list's \"more\" menu."
 
   def month_and_search(assigns) do
     ~H"""
@@ -38,7 +39,13 @@ defmodule FirmowidWeb.Management.Components.ListToolbar do
 
       {render_slot(@inner_block)}
 
-      <.expanding_search search={@search} search_label={@search_label} />
+      <%!-- On phones the open field takes the row under the buttons, which stay where they are. --%>
+      <.expanding_search
+        search={@search}
+        search_label={@search_label}
+        class="max-md:data-[expanded=true]:order-1"
+      />
+      {render_slot(@actions)}
     </form>
     """
   end

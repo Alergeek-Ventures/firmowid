@@ -1,7 +1,7 @@
 <div class="flex w-full flex-col px-4 py-6 md:px-10 md:pt-8 md:pb-12">
   <header class="flex items-end justify-between gap-4">
     <h1 class="page-title">{pgettext("sidebar", "Team")}</h1>
-    <.header_actions selected_date={@selected_date} />
+    <.header_actions selected_date={@selected_date} live_action={@live_action} />
   </header>
 
   <%!-- 24px around the toolbar, as between the title, the toolbar and the table. --%>
@@ -26,6 +26,23 @@
           {pgettext("people list tab", "Archived")}
         </:option>
       </.scope_switch>
+      <%!-- Payouts are made for the active; the payroll report stays off phones. --%>
+      <:actions :if={@live_action == :index}>
+        <.menu
+          id="payout-phone-actions"
+          label={gettext("More")}
+          trigger_variant="tertiary"
+          trigger_size="big"
+          class="md:hidden"
+        >
+          <:trigger><.figma_icon name="three_dots_vertical" /></:trigger>
+          <.transfer_batch_item
+            id="payout-transfers-link-phone"
+            selected_date={@selected_date}
+            class="min-h-11"
+          />
+        </.menu>
+      </:actions>
     </.month_and_search>
 
     <.switch

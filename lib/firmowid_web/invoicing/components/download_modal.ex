@@ -1,5 +1,8 @@
 defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
-  @moduledoc false
+  @moduledoc """
+  The window that downloads a month's documents. It has no button of its own: the host
+  opens it with `show_modal("download-modal")`.
+  """
   use FirmowidWeb, :live_component
 
   import FirmowidUI.Components.Link
@@ -9,16 +12,12 @@ defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
 
   attr :month, :any, required: true
 
-  attr :icon_only, :boolean,
-    doc: "a bare icon with the label as its tooltip, as in a toolbar, labelled once the toolbar has room"
-
   attr :costs_visible, :boolean, doc: "whether the member sees cost documents, which are offered only then"
 
   @impl true
   def mount(socket) do
     socket =
       assign(socket,
-        icon_only: false,
         costs_visible: true,
         include_digital: true,
         include_ksef: false,
@@ -47,35 +46,6 @@ defmodule FirmowidWeb.Invoicing.Components.DownloadModal do
 
     ~H"""
     <div class="max-md:hidden">
-      <FirmowidUI.Components.Button.button
-        :if={@icon_only}
-        id="download-button"
-        type="button"
-        variant="tertiary"
-        phx-click={show_modal("download-modal")}
-        data-tippy-content={gettext("Download")}
-        phx-hook="Tippy"
-        class="relative group-data-fold-download/toolbar:px-1.75! [&>svg]:size-5!"
-      >
-        <Lucideicons.cloud_download />
-        <span class="group-data-fold-download/toolbar:sr-only">{gettext("Download")}</span>
-      </FirmowidUI.Components.Button.button>
-      <FirmowidUI.Components.Button.button
-        :if={not @icon_only}
-        id="download-button"
-        type="button"
-        variant="tertiary"
-        phx-click={show_modal("download-modal")}
-        data-tippy-content={gettext("Download all invoices issued or with a sale date in this month")}
-        phx-hook="Tippy"
-        class="relative"
-      >
-        <Lucideicons.file_down />
-        <span class="max-xl:sr-only">
-          {gettext("Download")}
-        </span>
-      </FirmowidUI.Components.Button.button>
-
       <.modal id="download-modal" on_cancel={hide_modal("download-modal")}>
         <:header>
           <h3 class="mb-8 text-lg font-semibold text-balance">{gettext("Download invoices")}</h3>

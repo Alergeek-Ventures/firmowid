@@ -74,6 +74,9 @@ function maskFormField(node) {
 export const SupportForm = {
   mounted() {
     this.modal = document.getElementById("support-modal");
+    // A window that only takes files has no screenshot or recording, so it must not
+    // resume or end the recording the general window keeps.
+    const filesOnly = this.el.hasAttribute("data-files-only");
 
     // The form element hears the submit before LiveView's document listener reads the form.
     this.el.addEventListener("submit", (event) => {
@@ -89,6 +92,8 @@ export const SupportForm = {
       if (action === "discard-recording") this.discardRecording();
     });
 
+    if (filesOnly) return;
+
     // The member may send from a page opened while the tab recorded, without clicking Done.
     this.handleEvent("support:sent", () => {
       const recording = storedRecording();
@@ -102,7 +107,7 @@ export const SupportForm = {
 
   // A reconnected LiveView mounts the form on the server again.
   reconnected() {
-    this.init();
+    if (!this.el.hasAttribute("data-files-only")) this.init();
   },
 
   init() {

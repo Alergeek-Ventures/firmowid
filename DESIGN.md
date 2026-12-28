@@ -867,7 +867,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Action | `FirmowidUI.Components.Button.button` / `Link.link kind="button"` | Variants and sizes below. |
 | Text link | `Link.link kind="text"` | Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. When to use it: see Links. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
-| Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
+| Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. With `trigger_text` the trigger is a button with text and a chevron ("Wypłaty"). Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages; when to use it: see Toast or page message. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Also a section that fails to load (see Loading and failure). Text: see Messages. |

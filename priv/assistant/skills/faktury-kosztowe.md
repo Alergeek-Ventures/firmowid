@@ -27,15 +27,15 @@ sources:
 ## Gdzie to jest
 
 - Lista faktur kosztowych jest na stronie „Fakturowanie” (/fakturowanie?filtr=faktury&podfiltr=zakupowe).
-- Filtr „Zakupowe” pokazuje stronę zakupową faktur, a „Wszystkie” pokazuje obie strony razem.
+- Filtr „Kosztowe” pokazuje faktury kosztowe, a „Wszystkie” pokazuje obie strony razem.
 - Filtr „Niedopasowane” pokazuje oczekujące faktury kosztowe razem z oczekującymi fakturami sprzedażowymi.
-- Przycisk „Faktura spoza KSeF” wczytuje plik kosztowy i jest widoczny tylko dla roli z prawem tworzenia faktur kosztowych.
+- Plik kosztowy wczytuje na komputerze pozycja „Dodaj fakturę spoza KSeF” w menu z trzema kropkami nad listą, a na telefonie przycisk „Faktura spoza KSeF” pod „+”. Widzi je tylko rola z prawem tworzenia faktur kosztowych.
 - Wczytanie przyjmuje naraz najwyżej 50 plików PDF, PNG, JPG, JPEG, WEBP albo GIF.
 - Kliknięcie faktury kosztowej otwiera jej stronę /kosztowe/... po identyfikatorze z wiersza listy.
 - Strona faktury pokazuje kwotę efektywną, termin płatności albo termin zwrotu, kategorię, projekt i status.
 - Panel szczegółów pokazuje sprzedawcę wraz z NIP, gdy NIP jest znany, numer faktury i datę wystawienia.
 - Panel szczegółów pokazuje netto tylko dla kwoty w PLN z obecną wartością VAT-u. Faktura stwierdzająca zwrot netto nie pokazuje. VAT, formę płatności i pozycje pokazuje tylko, gdy są znane, a przycisk „Pokaż fakturę” przełącza na podgląd dokumentu.
-- Rola „wystawianie faktur” nie widzi listy zakupowej ani przycisku wczytania pliku.
+- Rola „wystawianie faktur” nie widzi listy faktur kosztowych ani przycisku wczytania pliku.
 
 ## Statusy i co znaczą
 
@@ -130,7 +130,7 @@ sources:
 
 ## Jak to zrobić
 
-- Dodanie faktury spoza KSeF: na stronie /fakturowanie kliknij „Faktura spoza KSeF” i wybierz plik, a rolę z prawem tworzenia faktur kosztowych ma „księgowość” albo „admin”.
+- Dodanie faktury spoza KSeF: na stronie /fakturowanie kliknij na komputerze trzy kropki nad listą i „Dodaj fakturę spoza KSeF” (na telefonie „+” i „Faktura spoza KSeF”), potem wybierz plik, a rolę z prawem tworzenia faktur kosztowych ma „księgowość” albo „admin”.
 - Dodanie faktury w rozmowie z asystentem: kliknij spinacz przy polu wiadomości albo upuść na nie plik, wyślij wiadomość i zatwierdź kartę.
 - Do jednej wiadomości załączysz najwyżej 10 plików PDF, PNG, JPG, JPEG, WEBP albo GIF, każdy do 8 MB. Spinacz widzi rola „księgowość” i „admin”.
 - Dodanie faktury do przelewu: na stronie transakcji wydatku wgrywasz plik w sekcji faktury, a dopasowanie następuje przy wyniku powyżej 0,9. Szansę tę dostaje też faktura już wcześniej odczytana z pliku.
@@ -144,7 +144,7 @@ sources:
 - Kategoria: w podsumowaniu strony faktury wybierz kategorię jako rola „księgowość” albo „admin”.
 - Projekt: wybierz go w podsumowaniu strony jako „księgowość” albo „admin”. Kilka projektów dzieli kwotę równo; procenty ustalisz z asystentem.
 - Usunięcie faktury z pliku: poproś asystenta albo w menu „Więcej akcji” wybierz „Usuń” jako rola „admin”. Dokument znika wraz z fakturą bez możliwości cofnięcia. Faktury z KSeF pozycji „Usuń” nie mają.
-- Paczka miesięczna: na stronie /fakturowanie kliknij ikonę pobierania i zaznacz rodzaje dokumentów oraz komentarze wewnętrzne.
+- Paczka miesięczna: na komputerze na stronie /fakturowanie kliknij trzy kropki nad listą i „Pobierz faktury za…” z nazwą miesiąca, potem zaznacz rodzaje dokumentów oraz komentarze wewnętrzne.
 - Paczka obejmuje dokumenty miesiąca według daty wystawienia albo sprzedaży i kosztowe tylko z załączonym plikiem źródłowym.
 - Rola „fakturowanie” widzi faktury kosztowe, ale ich nie zmienia.
 - Rola „wystawianie faktur” nie widzi faktur kosztowych ani nie wgrywa ich plików.

@@ -1134,7 +1134,7 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   defp kind_heading(:cost), do: gettext("Costs")
 
   defp kind_label(:sales), do: pgettext("invoice side filter", "Sales")
-  defp kind_label(:cost), do: pgettext("invoice side filter", "Purchase")
+  defp kind_label(:cost), do: pgettext("invoice side filter", "Cost")
 
   defp kind_dot_styles(:sales), do: "size-2 rounded-full bg-teal-700"
   defp kind_dot_styles(:cost), do: "size-2 rounded-full bg-rust-700"

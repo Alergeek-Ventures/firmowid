@@ -7,6 +7,11 @@ defmodule FirmowidWeb.Support.Components.Form do
   the tab while they show the problem, and files of their own. The `SupportForm` hook
   takes the screenshot, runs the recording and adds what the browser can tell about
   itself when the form is submitted; the screen comes from the LiveView the form sits in.
+
+  The layout renders the general window (`support-modal`). With `variant={:transfer}` a page
+  renders its own window (the component's id and `-modal`) that asks how the transfer file went: the bank's
+  name, prefilled from `bank`, goes as the first line of the message, and it offers files
+  but no screenshot or recording of the page.
   """
   use FirmowidWeb, :live_component
 
@@ -22,12 +27,22 @@ defmodule FirmowidWeb.Support.Components.Form do
   require Logger
 
   @max_attachments 3
+  # The limit of `SupportRequest`'s message, shared with the bank's line in front of it.
+  @max_message 4000
+  @max_bank 100
+  @max_transfer_message @max_message - @max_bank - String.length("Bank: \n")
 
   @impl Phoenix.LiveComponent
   def mount(socket) do
     {:ok,
      socket
      |> assign(
+       variant: :general,
+       account_bank: nil,
+       bank: "",
+       bank_edited?: false,
+       max_bank: @max_bank,
+       max_message: @max_transfer_message,
        form: empty_form(),
        loading: false,
        status: nil,
@@ -47,10 +62,80 @@ defmodule FirmowidWeb.Support.Components.Form do
 
   @impl Phoenix.LiveComponent
   def update(assigns, socket) do
-    {:ok, assign(socket, assigns)}
+    # The page's `bank` only prefills the field, whose value is the component's own.
+    {account_bank, assigns} = Map.pop(assigns, :bank, socket.assigns.account_bank)
+
+    {:ok, socket |> assign(assigns) |> assign(:account_bank, account_bank) |> follow_account()}
   end
 
   @impl Phoenix.LiveComponent
+  def render(%{variant: :transfer} = assigns) do
+    assigns = assign(assigns, :modal_id, "#{assigns.id}-modal")
+
+    ~H"""
+    <div id={@id} phx-hook="SupportForm" data-files-only>
+      <.modal id={@modal_id} size="large" on_cancel={hide_modal(@modal_id)}>
+        <:header>
+          <.modal_heading id={@modal_id} title={gettext("How did it go at the bank?")}>
+            {gettext("Let us know even if everything worked.")}
+          </.modal_heading>
+        </:header>
+        <.status_alerts status={@status} email={@current_user.email} />
+        <.form
+          for={@form}
+          id={"#{@id}-form"}
+          phx-change="support_validate"
+          phx-submit="support_submit"
+          phx-target={@myself}
+          class="space-y-4"
+        >
+          <.input
+            type="text"
+            id={"#{@id}-bank"}
+            name="support[bank]"
+            value={@bank}
+            label={gettext("Bank")}
+            maxlength={@max_bank}
+            readonly={@loading}
+          />
+          <.input
+            type="textarea"
+            id={"#{@id}-message"}
+            field={@form[:message]}
+            label={gettext("What did the bank show?")}
+            placeholder={gettext("E.g. the error message or an import confirmation")}
+            rows={4}
+            input_class="block"
+            maxlength={@max_message}
+            readonly={@loading}
+            required
+          />
+          <.attachments
+            uploads={@uploads}
+            myself={@myself}
+            files_only?
+            stored={@stored}
+            full?={full?(assigns)}
+            max_attachments={@max_attachments}
+          />
+          <input type="hidden" name="support[browser]" value="" />
+          <p class="text-sm text-grey-600">
+            {gettext("We will reply to %{email} within 24 hours.", email: @current_user.email)}
+          </p>
+          <.modal_footer>
+            <.button type="button" variant="outline" size="small" phx-click={hide_modal(@modal_id)}>
+              {gettext("Cancel")}
+            </.button>
+            <.button type="submit" variant="special" size="small" disabled={unsendable?(assigns)}>
+              {gettext("Send")}
+            </.button>
+          </.modal_footer>
+        </.form>
+      </.modal>
+    </div>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <div id={@id} phx-hook="SupportForm">
@@ -61,12 +146,7 @@ defmodule FirmowidWeb.Support.Components.Form do
             {gettext("Found a bug or have an idea? Share it with us — we read every message.")}
           </p>
         </:header>
-        <.alert :if={@status == :sent} tone="success" class="mbe-6">
-          {gettext("Message sent. We will reply to %{email}.", email: @current_user.email)}
-        </.alert>
-        <.alert :if={@status == :error} tone="danger" class="mbe-6">
-          {gettext("Could not send your request. Please try again.")}
-        </.alert>
+        <.status_alerts status={@status} email={@current_user.email} />
         <.form
           for={@form}
           id={"#{@id}-form"}
@@ -92,7 +172,7 @@ defmodule FirmowidWeb.Support.Components.Form do
             recording_available={@recording_available}
             screenshot={@screenshot}
             stored={@stored}
-            full?={length(@uploads.attachments.entries) + length(@stored) >= @max_attachments}
+            full?={full?(assigns)}
             max_attachments={@max_attachments}
           />
           <input type="hidden" name="support[browser]" value="" />
@@ -110,7 +190,7 @@ defmodule FirmowidWeb.Support.Components.Form do
             <.button
               type="submit"
               variant="special"
-              disabled={@loading || @screenshot == "taking" || !@form.source.valid?}
+              disabled={unsendable?(assigns)}
             >
               {gettext("Send")}
             </.button>
@@ -149,10 +229,29 @@ defmodule FirmowidWeb.Support.Components.Form do
     """
   end
 
+  defp full?(assigns), do: length(assigns.uploads.attachments.entries) + length(assigns.stored) >= assigns.max_attachments
+
+  defp unsendable?(assigns), do: assigns.loading or assigns.screenshot == "taking" or not assigns.form.source.valid?
+
+  attr :status, :atom, required: true
+  attr :email, :any, required: true
+
+  defp status_alerts(assigns) do
+    ~H"""
+    <.alert :if={@status == :sent} tone="success" class="mbe-6">
+      {gettext("Message sent. We will reply to %{email}.", email: @email)}
+    </.alert>
+    <.alert :if={@status == :error} tone="danger" class="mbe-6">
+      {gettext("Could not send your request. Please try again.")}
+    </.alert>
+    """
+  end
+
   attr :uploads, :map, required: true
   attr :myself, :any, required: true
+  attr :files_only?, :boolean, default: false, doc: "no screenshot or recording of the page"
   attr :recording, :string, default: nil
-  attr :recording_available, :boolean, required: true
+  attr :recording_available, :boolean, default: false
   attr :screenshot, :string, default: nil
   attr :stored, :list, required: true
   attr :full?, :boolean, required: true
@@ -160,10 +259,16 @@ defmodule FirmowidWeb.Support.Components.Form do
 
   defp attachments(assigns) do
     ~H"""
-    <div class="space-y-3">
-      <p class="text-sm font-medium text-grey-900">{gettext("Show us what you see (optional)")}</p>
+    <div class={[if(@files_only?, do: "space-y-2", else: "space-y-3")]}>
+      <p :if={!@files_only?} class="text-sm font-medium text-grey-900">
+        {gettext("Show us what you see (optional)")}
+      </p>
+      <p :if={@files_only?} class="text-sm text-grey-900">
+        {gettext("Screenshot from your bank (optional)")}
+      </p>
       <div class="flex flex-wrap gap-2">
         <.button
+          :if={!@files_only?}
           type="button"
           variant="outline"
           size="small"
@@ -192,7 +297,8 @@ defmodule FirmowidWeb.Support.Components.Form do
           for={@uploads.attachments.ref}
           disabled={@full?}
         >
-          <Lucideicons.paperclip class="size-4" aria-hidden="true" />
+          <Lucideicons.paperclip :if={!@files_only?} class="size-4" aria-hidden="true" />
+          <.figma_icon :if={@files_only?} name="paperclip" class="size-4" />
           {gettext("Add a file")}
         </.button>
         <.live_file_input upload={@uploads.attachments} class="sr-only" disabled={@full?} />
@@ -302,13 +408,20 @@ defmodule FirmowidWeb.Support.Components.Form do
     {:noreply, update(socket, :stored, &List.delete(&1, key))}
   end
 
-  def handle_event("support_validate", %{"support" => params}, socket) do
+  def handle_event("support_validate", %{"support" => params} = event, socket) do
+    socket =
+      case event["_target"] do
+        ["support", "bank"] -> assign(socket, bank: params["bank"], bank_edited?: true)
+        _other -> socket
+      end
+
     {:noreply, assign(socket, form: build_form(params), status: nil)}
   end
 
   def handle_event("support_submit", %{"support" => params}, socket) do
     form = build_form(params)
     %{message: message} = Ecto.Changeset.apply_changes(form.source)
+    message = with_bank(message, params["bank"])
     page = page(socket)
     browser = browser(params["browser"])
     scope = socket.assigns.scope
@@ -340,17 +453,25 @@ defmodule FirmowidWeb.Support.Components.Form do
         &cancel_upload(&2, :attachments, &1.ref)
       )
 
+    socket =
+      socket
+      |> assign(
+        form: empty_form(),
+        loading: false,
+        status: :sent,
+        recording: nil,
+        screenshot: nil,
+        stored: [],
+        bank_edited?: false
+      )
+      |> follow_account()
+
+    # Only the general window may carry the recording of the tab, which this ends.
     {:noreply,
-     socket
-     |> assign(
-       form: empty_form(),
-       loading: false,
-       status: :sent,
-       recording: nil,
-       screenshot: nil,
-       stored: []
-     )
-     |> push_event("support:sent", %{})}
+     if(socket.assigns.variant == :general,
+       do: push_event(socket, "support:sent", %{}),
+       else: socket
+     )}
   end
 
   def handle_async(:send, {:ok, {:error, error}}, socket) do
@@ -362,6 +483,19 @@ defmodule FirmowidWeb.Support.Components.Form do
   def handle_async(:send, {:exit, reason}, socket) do
     Logger.error("Support request not sent: #{Exception.format_exit(reason)}")
     {:noreply, assign(socket, loading: false, status: :error)}
+  end
+
+  # The bank of the account paid from, until the member writes another.
+  defp follow_account(%{assigns: %{bank_edited?: true}} = socket), do: socket
+
+  defp follow_account(socket), do: assign(socket, :bank, socket.assigns.account_bank || "")
+
+  # Only the transfer window has a bank; the slice keeps the request within its limit.
+  defp with_bank(message, bank) do
+    case String.trim(bank || "") do
+      "" -> message
+      bank -> String.slice("Bank: #{bank}\n#{message}", 0, @max_message)
+    end
   end
 
   defp stored_filename(key) do

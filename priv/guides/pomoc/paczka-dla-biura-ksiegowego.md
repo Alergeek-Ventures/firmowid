@@ -3,7 +3,7 @@ title: "Jak przekazać faktury biuru księgowemu: paczka dokumentów za miesiąc
 meta_title: "Jak przekazać faktury biuru księgowemu: paczka za miesiąc"
 description: "Jeden plik ZIP z fakturami sprzedażowymi i kosztowymi za wybrany miesiąc. Co zawiera, jak nazywają się pliki i co ustawić przed pobraniem."
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-28
 category: bank-i-platnosci
 ---
 
@@ -12,13 +12,13 @@ W Firmowidzie pobierasz wszystkie faktury z danego miesiąca jako jeden plik ZIP
 ## Co trzeba mieć
 
 - Rolę z dostępem do faktur: „fakturowanie”, „księgowość” albo administratora.
-- Komputer. Na telefonie przycisk „Pobierz” nie jest dostępny.
+- Komputer. Na telefonie paczki nie pobierzesz.
 
 ## Kroki
 
 1. Otwórz „Faktury” w pasku bocznym.
 2. Przewiń listę do miesiąca, który chcesz przekazać. Paczka dotyczy miesiąca widocznego na ekranie.
-3. Kliknij „Pobierz”. Otworzy się okno z wyborem zawartości.
+3. Kliknij trzy kropki nad listą faktur, potem „Pobierz faktury za listopad” (w menu jest nazwa miesiąca z ekranu). Otworzy się okno z wyborem zawartości.
 
 ![Okno „Pobierz faktury” z wyborem zawartości paczki](/images/guides/pomoc/paczka-okno.webp)
 
