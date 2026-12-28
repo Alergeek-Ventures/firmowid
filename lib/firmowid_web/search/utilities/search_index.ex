@@ -161,8 +161,6 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
     [
       counterparty.display_label,
       counterparty.full_name,
-      counterparty.given_name,
-      counterparty.surname,
       counterparty.tax_id,
       counterparty.email
     ]

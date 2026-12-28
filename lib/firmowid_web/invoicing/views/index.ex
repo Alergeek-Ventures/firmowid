@@ -506,7 +506,10 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
         phrase -> Map.put(socket.assigns.params, :search, phrase)
       end
 
-    {:noreply, push_patch(socket, to: Navigation.invoicing_index_path(params), replace: true)}
+    # Enter or a trailing space repeats the phrase, which would read the whole list again.
+    if params == socket.assigns.params,
+      do: {:noreply, socket},
+      else: {:noreply, push_patch(socket, to: Navigation.invoicing_index_path(params), replace: true)}
   end
 
   # The list downloads the month on screen, which the picker names.
@@ -1030,7 +1033,9 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   def handle_async(:newest_entries, {:ok, {params, entries}}, socket) do
     %{params: current_params, invoicing_entries: all_entries, ash_scope: scope} = socket.assigns
 
-    if params == current_params and is_nil(all_entries) and entries != [] do
+    # A phrase typed meanwhile narrows these entries too.
+    if Map.delete(params, :search) == Map.delete(current_params, :search) and is_nil(all_entries) and
+         entries != [] do
       {:noreply,
        socket
        |> assign(:newest_entries, entries)
