@@ -144,7 +144,12 @@ defmodule FirmowidWeb.Inbox.Components.Header do
 
   @doc """
   The inbox search folded into a 32px magnifier button. Focused or holding a
-  query it unfolds to 240px; emptied and left, it folds back.
+  query it unfolds to 240px; emptied and left, it folds back. From 768px it
+  takes only the free room, never moving anything to another line: up to 12px
+  short of the title beside it, or what the row under the title has left. When
+  that is under 240px the assistant's button folds to its icon to give up its
+  label's room (the header's `data-search-row` and `data-search-fold`, set by
+  the hook).
   """
   attr :id, :string, required: true
   attr :query, :string, required: true
@@ -161,7 +166,7 @@ defmodule FirmowidWeb.Inbox.Components.Header do
         [
           # On phones a 48px magnifier that, open, covers the whole header band in the page's grey,
           # edge to edge, with a way out on the right.
-          "group/search relative w-8 min-w-8 shrink transition-[width] duration-200 ease-out focus-within:w-60 has-[input:not(:placeholder-shown)]:w-60 motion-reduce:transition-none max-md:size-12 max-md:min-w-12 max-md:focus-within:absolute max-md:focus-within:inset-y-0 max-md:focus-within:-right-1 max-md:focus-within:-left-4 max-md:focus-within:z-10 max-md:focus-within:flex max-md:focus-within:size-auto max-md:focus-within:items-end max-md:focus-within:gap-1 max-md:focus-within:bg-grey-100 max-md:focus-within:pr-1 max-md:focus-within:pl-4 max-md:has-[input:not(:placeholder-shown)]:absolute max-md:has-[input:not(:placeholder-shown)]:inset-y-0 max-md:has-[input:not(:placeholder-shown)]:-right-1 max-md:has-[input:not(:placeholder-shown)]:-left-4 max-md:has-[input:not(:placeholder-shown)]:z-10 max-md:has-[input:not(:placeholder-shown)]:flex max-md:has-[input:not(:placeholder-shown)]:size-auto max-md:has-[input:not(:placeholder-shown)]:items-end max-md:has-[input:not(:placeholder-shown)]:gap-1 max-md:has-[input:not(:placeholder-shown)]:bg-grey-100 max-md:has-[input:not(:placeholder-shown)]:pr-1 max-md:has-[input:not(:placeholder-shown)]:pl-4"
+          "group/search relative w-8 min-w-8 shrink transition-[width] duration-200 ease-out focus-within:w-60 has-[input:not(:placeholder-shown)]:w-60 motion-reduce:transition-none max-md:size-12 max-md:min-w-12 max-md:focus-within:absolute max-md:focus-within:inset-y-0 max-md:focus-within:-right-1 max-md:focus-within:-left-4 max-md:focus-within:z-10 max-md:focus-within:flex max-md:focus-within:size-auto max-md:focus-within:items-end max-md:focus-within:gap-1 max-md:focus-within:bg-grey-100 max-md:focus-within:pr-1 max-md:focus-within:pl-4 max-md:has-[input:not(:placeholder-shown)]:absolute max-md:has-[input:not(:placeholder-shown)]:inset-y-0 max-md:has-[input:not(:placeholder-shown)]:-right-1 max-md:has-[input:not(:placeholder-shown)]:-left-4 max-md:has-[input:not(:placeholder-shown)]:z-10 max-md:has-[input:not(:placeholder-shown)]:flex max-md:has-[input:not(:placeholder-shown)]:size-auto max-md:has-[input:not(:placeholder-shown)]:items-end max-md:has-[input:not(:placeholder-shown)]:gap-1 max-md:has-[input:not(:placeholder-shown)]:bg-grey-100 max-md:has-[input:not(:placeholder-shown)]:pr-1 max-md:has-[input:not(:placeholder-shown)]:pl-4 md:focus-within:w-(--search-width,15rem) md:has-[input:not(:placeholder-shown)]:w-(--search-width,15rem)"
         ]
       }
     >
@@ -198,8 +203,19 @@ defmodule FirmowidWeb.Inbox.Components.Header do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".FoldingSearch">
       // The close button clears the query, telling the server, and gives up the focus, which folds the
       // field. Pressing it must not take the focus first: the field would fold before the click lands.
+      // From md it also measures the room the open field may take, which CSS cannot: whether the
+      // buttons sit under the title depends on the title's length.
       export default {
         mounted() {
+          this.header = this.el.closest("header")
+          this.observer = new ResizeObserver(() => this.fit())
+          this.observer.observe(this.header)
+          this.observer.observe(this.el.parentElement.previousElementSibling)
+          // Which buttons there are differs by layer, at times with nothing observed changing size.
+          this.buttons = new MutationObserver(() => this.fit())
+          this.buttons.observe(this.el.parentElement, {childList: true})
+          this.fit()
+          document.fonts.ready.then(() => this.fit())
           const input = this.el.querySelector("input")
           const close = () => {
             if (input.value !== "") {
@@ -222,6 +238,53 @@ defmodule FirmowidWeb.Inbox.Components.Header do
           input.addEventListener("keydown", (e) => {
             if (e.key === "Escape") close()
           })
+          // Folding moves the buttons beside the open field: pressing one keeps the field as it is
+          // until the click has landed.
+          this.listeners = new AbortController()
+          const pressed = (e) =>
+            document.activeElement === input && !this.el.contains(e.target) && e.target.closest("a, button")
+          const on = (type, fun) =>
+            this.el.parentElement.addEventListener(type, fun, {capture: true, signal: this.listeners.signal})
+          on("mousedown", (e) => { if (e.button === 0 && pressed(e)) e.preventDefault() })
+          on("click", (e) => { if (pressed(e)) input.blur() })
+        },
+        destroyed() {
+          this.observer.disconnect()
+          this.buttons.disconnect()
+          this.listeners.abort()
+          // The calendar shares the header and has no search to make room for.
+          this.js().removeAttribute(this.header, "data-search-row")
+          this.js().removeAttribute(this.header, "data-search-fold")
+        },
+        fit() {
+          if (!this.el.isConnected) return
+          const header = this.header
+          const buttons = this.el.parentElement
+          const title = buttons.previousElementSibling
+          const js = this.js()
+          // Measured as at rest: nothing forced onto a line.
+          js.removeAttribute(header, "data-search-row")
+          if (!window.matchMedia("(min-width: 48rem)").matches) return
+
+          const width = (el) => el.getBoundingClientRect().width
+          const gap = (el) => parseFloat(getComputedStyle(el).columnGap)
+          const assistant = buttons.querySelector("[data-assistant-button]")
+          const label = assistant?.querySelector("[data-assistant-label]")
+          // With its label, however far that is folded at this moment.
+          // The text is measured inside the clipping span: the grid around it reports the folded track.
+          const full = (el) => width(el) + (el === assistant ? label.firstElementChild.scrollWidth - width(label) : 0)
+          const others = [...buttons.children]
+            .filter((el) => el !== this.el && width(el) > 0)
+            .reduce((sum, el) => sum + full(el) + gap(buttons), 0)
+          // 32px is the folded field, 240px the open one, 12px its distance from the title.
+          const wrapped = width(title) + gap(header) + 32 + others > width(header) + 0.5
+          let room = width(header) - others - (wrapped ? 0 : width(title) + 12)
+          const fold = assistant && room < 240
+          if (fold) room += full(assistant) - 32
+          if (fold) js.setAttribute(header, "data-search-fold", "")
+          else js.removeAttribute(header, "data-search-fold")
+          js.setAttribute(header, "data-search-row", wrapped ? "wrapped" : "inline")
+          js.setAttribute(this.el, "style", "--search-width: " + Math.min(240, Math.floor(room)) + "px")
         }
       }
     </script>
