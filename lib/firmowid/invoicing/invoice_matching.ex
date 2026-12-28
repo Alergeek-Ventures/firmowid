@@ -595,8 +595,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           unjudged?(group, failed, unconvertible) -> {:uncertain, :failed}
           group in unrivalled -> :certain
           group in groups -> {:uncertain, :rival}
-          # A transfer of it was booked before the rule started, a person refused a pair of it, or a
-          # collective transfer that waits names one of its invoices.
+          # A transfer of it was booked before the rule started, a person refused a pair of it, a
+          # transfer of it may be a salary or the like, or a collective one that waits names an invoice of it.
           true -> {:uncertain, :left_out}
         end
     end
@@ -669,8 +669,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     {certain, failed} = certain_pairs(invoices, convertible, rule, scope)
 
     # A group is all of something, so these are looked for among all the transfers.
-    {found, group_failures} = attempt_joint_payments(invoices, transactions, rule, scope)
-    groups = certain_groups(found, collective, scope)
+    {{found, groups}, group_failures} =
+      attempt_joint_payments(invoices, transactions, collective, rule, scope)
+
     in_groups = groups |> Enum.flat_map(&records/1) |> MapSet.new()
 
     {unrivalled, _contested} = without_rivals(certain, certain, failed)
@@ -680,10 +681,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     # A pair that was not linked still has a claim to its sides.
     linked = for {pair, {:ok, :linked}} <- results, do: pair
 
-    groups =
+    {{_found, groups}, regroup_failures} =
       if linked == [],
-        do: groups,
-        else: certain_groups(%{found | joint: without_linked(found.joint, linked)}, collective, scope)
+        do: {{found, groups}, []},
+        else:
+          attempt_groups(invoices, fn ->
+            with_groups(%{found | joint: without_linked(found.joint, linked)}, collective, scope)
+          end)
 
     group_results =
       groups
@@ -694,22 +698,33 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     link_failures =
       for {:error, failure} <- Enum.map(results, &elem(&1, 1)) ++ group_results, do: failure
 
-    pass_result(link_failures ++ unconvertible ++ failures(failed) ++ group_failures ++ failures)
+    pass_result(
+      link_failures ++
+        unconvertible ++ failures(failed) ++ group_failures ++ regroup_failures ++ failures
+    )
   end
 
-  # Groups compete with the pairs of the rule, so without it none is linked. When they fail themselves,
-  # the pass goes on without them.
-  defp attempt_joint_payments(_invoices, _transactions, nil, _scope), do: {no_joint_payments(), []}
+  # What was found, with its groups. Groups compete with the pairs of the rule, so without it none is
+  # linked. When they fail themselves, the pass goes on without them.
+  defp attempt_joint_payments(_invoices, _transactions, _collective, nil, _scope), do: {{no_joint_payments(), []}, []}
 
-  defp attempt_joint_payments(invoices, transactions, _rule, scope) do
-    case rescued(fn -> {:ok, joint_payments(invoices, transactions, scope)} end) do
+  defp attempt_joint_payments(invoices, transactions, collective, _rule, scope) do
+    attempt_groups(invoices, fn ->
+      with_groups(joint_payments(invoices, transactions, scope), collective, scope)
+    end)
+  end
+
+  defp with_groups(found, collective, scope), do: {found, certain_groups(found, collective, scope)}
+
+  defp attempt_groups(invoices, fun) do
+    case rescued(fn -> {:ok, fun.()} end) do
       {:ok, found} ->
         {found, []}
 
       {:error, error} ->
         Logger.warning("Automatic matching goes without joint_payment: #{ErrorKind.classify(error)}")
 
-        {no_joint_payments(), [{{hd(invoices).__struct__, :joint_payment}, error}]}
+        {{no_joint_payments(), []}, [{{hd(invoices).__struct__, :joint_payment}, error}]}
     end
   end
 
@@ -753,25 +768,43 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   end
 
   # A group is all of something, so it is looked for again among everything that is pending under the
-  # lock, with what its transfers have left there.
+  # lock, with what its transfers have left there. So are the pairs that compete with it: the pass knew
+  # those of the records it had read.
   defp still_group?([%resource{} | _] = invoices, transactions, scope) do
     group =
       MapSet.new(for invoice <- invoices, transaction <- transactions, do: {invoice.id, transaction.id})
 
     fresh = Map.new(transactions, &{&1.id, &1})
     {collective, pending} = pending_transactions_of(resource, scope)
+    pending = Enum.map(pending, &Map.get(fresh, &1.id, &1))
+    payable = resource |> all_invoices_to_match(scope) |> without_settled(scope)
 
-    groups =
-      resource
-      |> all_invoices_to_match(scope)
-      |> without_settled(scope)
-      |> joint_payments(Enum.map(pending, &Map.get(fresh, &1.id, &1)), scope)
-      |> certain_groups(collective, scope)
-      |> unrivalled_groups([])
+    {certain, failed, unconvertible} = rivals_of_group(invoices, fresh, payable, pending, scope)
 
-    Enum.any?(groups, fn pairs ->
+    payable
+    |> joint_payments(pending, scope)
+    |> certain_groups(collective, scope)
+    |> unrivalled_groups(certain)
+    |> Enum.reject(&unjudged?(&1, failed, unconvertible))
+    |> Enum.any?(fn pairs ->
       MapSet.new(pairs, fn {invoice, transaction} -> {invoice.id, transaction.id} end) == group
     end)
+  end
+
+  # The certain pairs with an invoice or a transfer of the group, and what could not be judged, as in
+  # `match_invoices/6`. No other pair matters, so none is scored while the locks are held.
+  defp rivals_of_group([%resource{} | _] = invoices, in_group, payable, pending, scope) do
+    ids = MapSet.new(invoices, & &1.id)
+    rule = load_rule(resource, payable, pending, scope)
+    {convertible, unconvertible} = split_unconvertible(pending, payable)
+    {own, others} = Enum.split_with(payable, &(&1.id in ids))
+
+    {own_pairs, own_failed} = certain_pairs(own, convertible, rule, scope)
+
+    {other_pairs, other_failed} =
+      certain_pairs(others, Enum.filter(convertible, &is_map_key(in_group, &1.id)), rule, scope)
+
+    {own_pairs ++ other_pairs, own_failed ++ other_failed, unconvertible}
   end
 
   # The collective transfers the pass settles or leaves for a person, and those it matches itself.
@@ -1164,6 +1197,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           judge_by_history.(invoice, transaction) == :certain
         end)
       )
+      |> without_never_invoiced(scope)
 
     # When one of them cannot be read, any of the invoices may be among those it names.
     case if(groups == [], do: {MapSet.new(), []}, else: named_by_collective(collective, scope)) do
@@ -1173,6 +1207,18 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       {_named, _failures} ->
         []
     end
+  end
+
+  defp without_never_invoiced([], _scope), do: []
+
+  defp without_never_invoiced(groups, scope) do
+    never = Matching.NeverInvoiced.load(scope)
+
+    Enum.reject(groups, fn group ->
+      Enum.any?(group, fn {_invoice, transaction} ->
+        Matching.NeverInvoiced.may_be?(never, transaction)
+      end)
+    end)
   end
 
   @doc "The invoices, settled ones too, that the given collective transfers name, and the failures."
