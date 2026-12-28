@@ -235,6 +235,37 @@ defmodule Firmowid.Invoicing.Matching.OnlyFittingTest do
       end
     end
 
+    test "is left for a person when people link so under a shorter name of the seller", context do
+      # Neither has a tax ID; the second pair is of a name with a Polish letter.
+      for {seller, shorter, creditor} <- [
+            {"Globex Cloud Inc.", "Globex", "GLOBEX CLOUD"},
+            {"Żółtek Chmura", "ŻÓŁTEK", "ZOLTEK CHMURA"}
+          ] do
+        judged =
+          undone(fn ->
+            invoice =
+              cost!(context, %{seller: seller, seller_display_name: seller, seller_nip: nil})
+
+            payment = charge!(context, %{creditor_name: creditor})
+            assert judge(invoice, payment, context) == :certain
+
+            earlier =
+              cost!(context, %{
+                seller: shorter,
+                seller_display_name: shorter,
+                seller_nip: nil,
+                issue_date: ~D[2026-11-10]
+              })
+
+            paid = charge!(context, %{booking_date: ~D[2026-11-30]})
+            Invoicing.connect_cost_invoice_transactions!(earlier, [paid.id], scope: context.admin)
+            judge(invoice, payment, context)
+          end)
+
+        assert {seller, judged} == {seller, {:uncertain, :other_habit}}
+      end
+    end
+
     test "is left for a person when the seller charged the same about that time again", context do
       invoice = cost!(context, %{})
       payment = charge!(context, %{})
