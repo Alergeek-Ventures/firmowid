@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.LocalDate
@@ -68,6 +69,15 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       # The part the first link paid is not known, so neither is that of the next one.
       connect!(invoice, transfer!("100.00", context), context)
       assert state(invoice, context) == {:matched, pln("0.00")}
+    end
+
+    test "keeps waiting for the rest after its history is settled", context do
+      invoice = invoice!("1000.00", context, %{awaiting_history_reconciliation: true})
+      connect!(invoice, transfer!("1000.00", context), context)
+
+      assert HistoryReconciliation.reconcile(context.scope.tenant, 20) == :done
+      assert state(invoice, context) == {:pending, pln("230.00")}
+      refute HistoryReconciliation.awaiting?(context.scope)
     end
 
     test "is settled whole by a transfer in another currency", context do

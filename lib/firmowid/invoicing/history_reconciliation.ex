@@ -3,7 +3,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   Settles the invoices a KSeF history import brings in, which `Changes.ReconcileHistory` marks as
   awaiting it. They were paid or settled before Firmowid saw them, so each one is either linked to
   the bank transaction that paid it or skipped, never left among the unpaid invoices. An invoice the
-  company linked or skipped meanwhile keeps that.
+  company linked or skipped meanwhile keeps that, and a partly paid one keeps waiting for the rest.
 
   The transactions the matching model scores for an invoice (`InvoiceMatching`) are its candidates,
   except those a person refused and those that paid another seller (`Matching.OtherSellers`). The
@@ -183,13 +183,23 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
 
   defp mark(invoice, :keep, scope), do: settle_history(invoice, false, scope)
 
-  defp mark(invoice, :skip, scope), do: settle_history(invoice, not settled?(reload(invoice, scope)), scope)
+  defp mark(invoice, :skip, scope), do: settle_history(invoice, unpaid?(reload(invoice, scope)), scope)
+
+  # A partly paid invoice waits for the rest. Skipped, it would never ask for it.
+  defp unpaid?(%SalesInvoice{outstanding_amount: left, effective_amount_due: due} = invoice),
+    do: not settled?(invoice) and Money.equal?(left, due)
+
+  defp unpaid?(%CostInvoice{} = invoice), do: not settled?(invoice)
 
   defp reload(%CostInvoice{id: id}, scope),
     do: Invoicing.get_cost_invoice!(id, load: [:reconciliation_status], scope: scope)
 
   defp reload(%SalesInvoice{id: id}, scope),
-    do: Invoicing.get_sales_invoice!(id, load: [:reconciliation_status], scope: scope)
+    do:
+      Invoicing.get_sales_invoice!(id,
+        load: [:reconciliation_status, :outstanding_amount, :effective_amount_due],
+        scope: scope
+      )
 
   defp connect(%CostInvoice{} = invoice, transaction, score, scope),
     do: Invoicing.connect_cost_invoice_transactions_auto_match!(invoice, [transaction.id], score, scope)
