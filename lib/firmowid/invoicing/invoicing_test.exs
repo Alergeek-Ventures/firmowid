@@ -305,6 +305,121 @@ defmodule Firmowid.Invoicing.InvoicingTest do
     assert {proposed.id, transaction.id} == {invoice.id, payment.id}
   end
 
+  test "a cost paid through its correction takes no second payment by itself" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    matcher = InvoiceMatching.matcher_scope(admin.member.organization_id)
+    bank_account = bank_account_fixture!(admin)
+
+    # Linked before the invoice it corrects reached Firmowid: later the link is refused.
+    correction =
+      uploaded_cost_invoice!(admin, %{
+        invoice_type: :kor,
+        original_invoice_ksef_number: "KSEF-CORRECTED",
+        amount: Money.new!("PLN", "-10.00")
+      })
+
+    paid = uploaded_invoice_payment!(admin, bank_account, %{})
+    Invoicing.connect_cost_invoice_transactions!(correction, [paid.id], scope: scope)
+
+    invoice =
+      uploaded_cost_invoice!(admin, %{
+        ksef_number: "KSEF-CORRECTED",
+        amount: Money.new!("PLN", "-90.00")
+      })
+
+    second =
+      uploaded_invoice_payment!(admin, bank_account, %{
+        remittance_information_unstructured: invoice.invoice_identifier
+      })
+
+    assert InvoiceMatching.match_cost_invoices(matcher) == :ok
+    assert linked_transaction_ids(invoice, scope) == []
+
+    assert InvoiceMatching.match_cost_invoice_to_transaction(invoice.id, second.id, matcher) ==
+             :ok
+
+    assert linked_transaction_ids(invoice, scope) == []
+
+    invoice =
+      Invoicing.get_cost_invoice!(invoice.id,
+        load: [:effective_amount, :transactions],
+        scope: scope
+      )
+
+    assert [{proposed, _score}] =
+             InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+
+    assert proposed.id == second.id
+  end
+
+  test "a sales invoice paid through its correction takes no second payment by itself" do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    organization_id = admin.member.organization_id
+    bank_account = bank_account_fixture!(admin)
+
+    sale = fn attrs ->
+      seed_sales_disconnect_invoice!(
+        organization_id,
+        Map.merge(
+          %{
+            issue_date: ~D[2026-01-10],
+            due_date: ~D[2026-01-24],
+            sales_invoice_items: [
+              %{
+                index: 0,
+                name: "Usługa",
+                quantity: Decimal.new(1),
+                unit: "szt.",
+                unit_price: Decimal.new("100.00"),
+                vat_rate: "23",
+                organization_id: organization_id
+              }
+            ]
+          },
+          attrs
+        )
+      )
+    end
+
+    invoice = sale.(%{ksef_number: "KSEF-CORRECTED"})
+
+    correction =
+      sale.(%{
+        ksef_number: "KSEF-CORRECTION",
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id
+      })
+
+    [paid, second] =
+      for _payment <- 1..2 do
+        uploaded_invoice_payment!(admin, bank_account, %{
+          debtor_name: invoice.buyer_full_name,
+          amount: Money.new!("PLN", "123.00"),
+          remittance_information_unstructured: invoice.invoice_number
+        })
+      end
+
+    Invoicing.connect_sales_invoice_transactions!(correction, [paid.id], scope: scope)
+
+    assert InvoiceMatching.match_sales_invoices(InvoiceMatching.matcher_scope(organization_id)) ==
+             :ok
+
+    invoice =
+      Invoicing.get_sales_invoice!(invoice.id,
+        load: [:transactions, :effective_amount_due, :effective_buyer_display_name_label],
+        scope: scope
+      )
+
+    assert invoice.transactions == []
+
+    assert [{proposed, _score}] =
+             InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope)
+
+    assert proposed.id == second.id
+  end
+
   test "suggests transfers from 30 days before the issue date to 60 days after the due date" do
     admin = admin_fixture()
     scope = scope_for(admin)

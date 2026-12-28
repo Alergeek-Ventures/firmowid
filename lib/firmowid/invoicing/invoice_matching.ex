@@ -116,6 +116,32 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     |> Ash.Query.filter(effective_amount_due[:amount] > 0)
   end
 
+  @doc """
+  The ids of the given invoices one of whose corrections has a transaction.
+
+  The lists of unpaid invoices take such an invoice for settled, though it stays pending, so
+  automatic matching leaves it for a person. A collective correction does not count, here as there:
+  it covers many invoices, and a transfer on it settles none of them.
+  """
+  @spec settled_through_correction([CostInvoice.t() | SalesInvoice.t()], Scope.t()) ::
+          MapSet.t(Ash.UUID.t())
+  def settled_through_correction(invoices, scope) do
+    for {module, invoices} <- Enum.group_by(invoices, & &1.__struct__),
+        invoice <- list_settled_through_correction(module, Enum.map(invoices, & &1.id), scope),
+        into: MapSet.new(),
+        do: invoice.id
+  end
+
+  defp list_settled_through_correction(CostInvoice, ids, scope) do
+    query = Ash.Query.filter(CostInvoice, exists(correction_invoices, exists(transactions, true)))
+    Invoicing.list_cost_invoices!(%{ids: ids}, query: query, scope: scope)
+  end
+
+  defp list_settled_through_correction(SalesInvoice, ids, scope) do
+    query = Ash.Query.filter(SalesInvoice, exists(corrections, exists(transactions, true)))
+    Invoicing.list_sales_invoices!(%{ids: ids}, query: query, scope: scope)
+  end
+
   defp pending_invoices_for_transaction(transaction, scope) do
     case Decimal.compare(Money.to_decimal(transaction.amount), Decimal.new(0)) do
       :lt ->
@@ -260,6 +286,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       |> Enum.filter(& &1.invoice_matchable?)
 
     with [invoice] <- invoices,
+         true <- Enum.empty?(settled_through_correction(invoices, scope)),
          [{transaction, prediction_score}]
          when prediction_score > @uploaded_invoice_link_threshold <-
            score_and_sort_transactions(invoice, transactions) do
@@ -280,7 +307,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   Such a transfer pays the invoices its title names, not the one that looks most like it, so the
   model must never get it. It is settled when it pays them all in full, unless a person refused
-  one of those pairs; else it waits for a person.
+  one of those pairs or one of the invoices is paid through its correction; else it waits for a
+  person.
   """
   @spec settle_collective_payments(Scope.t()) :: {[Transaction.t()], [Transaction.t()]}
   def settle_collective_payments(scope) do
@@ -296,6 +324,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     with {:ok, proposal} <- CollectivePayment.propose(transaction, scope),
          true <- CollectivePayment.exact?(proposal),
          invoices = Enum.map(proposal.lines, & &1.invoice),
+         true <- Enum.empty?(settled_through_correction(invoices, scope)),
          refusals = Matching.Refusals.load(invoices, scope),
          false <- Enum.any?(invoices, &Matching.Refusals.refused?(refusals, &1, transaction)) do
       {:ok, _invoices} =
@@ -333,6 +362,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp match_invoices([], _transactions, _connect, _scope), do: :ok
 
   defp match_invoices(invoices, transactions, connect, scope) do
+    settled = settled_through_correction(invoices, scope)
+    invoices = Enum.reject(invoices, &(&1.id in settled))
+
     # Read after the pending records, so an undo that freed one of them is already among these.
     refusals = Matching.Refusals.load(invoices, scope)
     other_sellers = Matching.OtherSellers.load(invoices, scope)
