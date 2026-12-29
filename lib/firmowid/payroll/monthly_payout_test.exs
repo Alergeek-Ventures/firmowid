@@ -295,6 +295,29 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     assert :prior_taxable_income in without_balances.missing
   end
 
+  test "plans a payout day the month does not have for the last day of that month", %{
+    employee: employee,
+    organization_id: organization_id,
+    scope: scope
+  } do
+    contract_fixture!(employee, organization_id, %{})
+    [contract] = Payroll.list_employment_contracts!(%{}, scope: scope)
+
+    # {salary month, offset, planned dates for payout days 29, 30 and 31}
+    for {month, offset, dates} <- [
+          {~D[2027-01-01], 1, [~D[2027-02-28], ~D[2027-02-28], ~D[2027-02-28]]},
+          {~D[2028-01-01], 1, [~D[2028-02-29], ~D[2028-02-29], ~D[2028-02-29]]},
+          {~D[2027-04-01], 0, [~D[2027-04-29], ~D[2027-04-30], ~D[2027-04-30]]},
+          {~D[2026-12-01], 1, [~D[2027-01-29], ~D[2027-01-30], ~D[2027-01-31]]}
+        ],
+        {day, date} <- Enum.zip([29, 30, 31], dates) do
+      Ash.Seed.update!(contract, %{payout_day: day, payout_month_offset: offset})
+      payout = monthly_payout!(employee, scope, month)
+
+      assert {day, payout.payout_date, payout.payout_date_basis} == {day, date, :planned}
+    end
+  end
+
   test "document imports preserve known values and retain explicit zero and false", %{
     employee: employee,
     organization_id: organization_id,

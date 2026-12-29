@@ -151,14 +151,12 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
 
   defp payout_date(%{payout_date: %Date{} = date, payout_date_basis: basis}, _contract, _month), do: {date, basis}
 
+  # A month without the contract's day (31 in April, 30 in February) pays on its last day.
   defp payout_date(_input, %{payout_day: day, payout_month_offset: offset}, month)
        when is_integer(day) and is_integer(offset) do
     payment_month = Date.shift(month, month: offset)
 
-    case Date.new(payment_month.year, payment_month.month, day) do
-      {:ok, date} -> {date, :planned}
-      {:error, :invalid_date} -> {nil, nil}
-    end
+    {%{payment_month | day: min(day, Date.days_in_month(payment_month))}, :planned}
   end
 
   defp payout_date(_input, _contract, _month), do: {nil, nil}
