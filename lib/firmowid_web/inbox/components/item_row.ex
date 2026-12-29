@@ -26,7 +26,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
 
   As the row narrows it drops the deadline, then the amount, and on phones the button goes under
   the text. A text cut by the columns takes their place while the row is hovered (the inbox's
-  `.SmoothHeight` hook marks such a row with `data-truncated`).
+  `.SmoothHeight` hook marks such a row with `data-truncated`); the company's eases there.
   """
   attr :item, :map, required: true
   attr :open?, :boolean, default: false
@@ -72,6 +72,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
         id={@item.id}
         company?={@company?}
         framed?={@company? and @open? and not @nested?}
+        fill_hover?={not @company? or @nested?}
         open?={@open?}
         subtitle={@subtitle}
         due?={@item[:due_on] != nil}
@@ -171,7 +172,6 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
         upload={@upload}
         today={@today}
         layer={@layer}
-        nested?={@nested?}
       />
     </article>
     """
@@ -206,6 +206,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
         id={@id}
         company?={@company?}
         framed?={@company? and @open?}
+        fill_hover?={not @company?}
         open?={@open?}
         subtitle={@names}
         button?={@question != nil}
@@ -238,7 +239,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
             "rounded-b-sm",
             if(@company?, do: "px-2", else: "border-t border-grey-100 bg-grey-50 p-2")
           ]}>
-            <div :if={@note} class={[@company? && "border-t border-grey-200 pt-2"]}>
+            <div :if={@note}>
               <p class="max-w-prose px-4 pt-1 pb-3 text-sm role-secondary">{@note}</p>
             </div>
             {render_slot(@inner_block)}
@@ -253,23 +254,26 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   defp group_tile(_id), do: %{icon: "arrow-left-right"}
 
   # The company's open row or group is framed as a whole, over its contents, so that nothing
-  # in it covers the line or moves for it. Rows of a group only have a line above.
+  # in it covers the line or moves for it; a closed one takes the same frame under the pointer.
+  # Rows of a group only have a line above.
   defp article_styles(false, _nested?, _open?), do: "rounded-sm"
   defp article_styles(true, true, _open?), do: "border-t border-grey-200"
 
-  defp article_styles(true, false, true),
-    do:
-      "relative rounded-sm after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-sm after:border after:border-grey-300"
-
-  defp article_styles(true, false, false), do: "rounded-sm"
+  defp article_styles(true, false, open?),
+    do: [
+      "relative rounded-sm after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-sm after:border after:transition-colors after:duration-100",
+      if(open?, do: "after:border-grey-300", else: "after:border-transparent hover:after:border-grey-300")
+    ]
 
   attr :id, :string, required: true
   attr :open?, :boolean, required: true
   attr :company?, :boolean, required: true
   attr :framed?, :boolean, required: true
+  attr :fill_hover?, :boolean, required: true, doc: "whether the row fills under the pointer"
   attr :subtitle, :string, required: true
 
-  # Without a deadline or an amount the text takes their columns.
+  # Without a deadline or an amount the text takes their columns in "Ty". The company's rows keep
+  # them empty, so that every text ends at one edge.
   attr :due?, :boolean, default: false
   attr :amount?, :boolean, default: false
   attr :button?, :boolean, required: true
@@ -283,32 +287,27 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   # The columns are the same in every row, so the deadlines, amounts and buttons line up down
   # the page. The title's button covers the row; the main button lies above it.
   defp row(assigns) do
+    assigns =
+      assign(assigns,
+        due_lane?: assigns.company? or assigns.due?,
+        amount_lane?: assigns.company? or assigns.due? or assigns.amount?
+      )
+
     ~H"""
     <div
       data-row
+      data-smooth={@company?}
       class={[
-        "group/row relative grid min-h-11 items-center gap-x-3 rounded-sm px-4 transition-colors hover:bg-grey-50 @max-[27.5rem]:gap-y-3",
-        column_styles(@company?)
+        "group/row relative grid min-h-11 items-center gap-x-3 rounded-sm px-4 transition-colors @max-[27.5rem]:gap-y-3",
+        column_styles(@company?),
+        @fill_hover? && "hover:bg-grey-50"
       ]}
     >
       <%!-- On the company's phone cards the tile and the chevron sit by the title's first line. --%>
       <div class={["flex", @company? && "@max-[27.5rem]:self-start"]}>{render_slot(@lead)}</div>
       <div class={[
         "flex min-w-0 items-baseline gap-3 text-sm @max-[40rem]:flex-col @max-[40rem]:items-stretch @max-[40rem]:gap-0 @max-[40rem]:py-2 @max-[27.5rem]:py-0",
-        !@due? && @amount? && "@min-[42.5rem]:col-span-2",
-        case {@due? or @amount?, @button?} do
-          {true, true} ->
-            "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:col-span-2 @min-[42.5rem]:group-data-truncated/row:col-span-3"
-
-          {true, false} ->
-            "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:col-span-3 @min-[42.5rem]:group-data-truncated/row:col-span-4"
-
-          {false, true} ->
-            "@min-[40rem]:@max-[42.5rem]:col-span-2 @min-[42.5rem]:col-span-3"
-
-          {false, false} ->
-            "@min-[27.5rem]:@max-[40rem]:col-span-2 @min-[40rem]:@max-[42.5rem]:col-span-3 @min-[42.5rem]:col-span-4"
-        end
+        text_styles(@company?, @open?, @due?, @amount?, @button?)
       ]}>
         <%!-- However long the title, who the item concerns keeps a place beside it. --%>
         <h3 class="min-w-0 font-medium text-grey-900">
@@ -342,23 +341,29 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
         </p>
       </div>
       <p
-        :if={@due?}
-        class="text-right text-sm whitespace-nowrap group-data-truncated/row:hidden @max-[42.5rem]:hidden"
+        :if={@due_lane?}
+        class={[
+          "text-right text-sm whitespace-nowrap @max-[42.5rem]:hidden",
+          covered_styles(@company?)
+        ]}
       >
         {render_slot(@due)}
       </p>
       <p
-        :if={@due? or @amount?}
-        class="text-right text-sm font-medium whitespace-nowrap tabular-nums group-data-truncated/row:hidden @max-[40rem]:hidden"
+        :if={@amount_lane?}
+        class={[
+          "text-right text-sm font-medium whitespace-nowrap tabular-nums @max-[40rem]:hidden",
+          covered_styles(@company?)
+        ]}
       >
         {render_slot(@amount)}
       </p>
       <div
-        :if={@due? or @amount? or @button?}
+        :if={@amount_lane? or @button?}
         class={[
           "relative z-10 grid @max-[27.5rem]:order-last @max-[27.5rem]:col-span-full",
-          !@button? &&
-            "pointer-events-none @max-[27.5rem]:hidden @min-[40rem]:group-data-truncated/row:hidden"
+          !@button? && "pointer-events-none @max-[27.5rem]:hidden",
+          !@button? && !@company? && "@min-[40rem]:group-data-truncated/row:hidden"
         ]}
       >
         {render_slot(@action)}
@@ -377,6 +382,64 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
     </div>
     """
   end
+
+  # A cut text under the pointer (`data-truncated`) takes the columns after it: "Ty" by spanning
+  # them, the company by a negative right margin, which can ease there.
+  defp text_styles(false, _open?, due?, amount?, button?) do
+    [
+      !due? && amount? && "@min-[42.5rem]:col-span-2",
+      case {due? or amount?, button?} do
+        {true, true} ->
+          "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:col-span-2 @min-[42.5rem]:group-data-truncated/row:col-span-3"
+
+        {true, false} ->
+          "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:col-span-3 @min-[42.5rem]:group-data-truncated/row:col-span-4"
+
+        {false, true} ->
+          "@min-[40rem]:@max-[42.5rem]:col-span-2 @min-[42.5rem]:col-span-3"
+
+        {false, false} ->
+          "@min-[27.5rem]:@max-[40rem]:col-span-2 @min-[40rem]:@max-[42.5rem]:col-span-3 @min-[42.5rem]:col-span-4"
+      end
+    ]
+  end
+
+  defp text_styles(true, open?, due?, amount?, button?) do
+    [
+      # The pause lets the pointer pass over a row without moving its text.
+      "transition-[margin-right] delay-100 duration-200 ease-in-out motion-reduce:transition-none",
+      hovered_margin(button?),
+      open? && !due? && open_margin(amount?, button?)
+    ]
+  end
+
+  # The margins are the widths of the lanes taken, each with the 12px gap before it.
+  defp hovered_margin(true),
+    do:
+      "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:-mr-[calc(var(--inbox-amount-lane,5.5rem)+0.75rem)] @min-[42.5rem]:group-data-truncated/row:-mr-[calc(var(--inbox-amount-lane,5.5rem)+5.5rem)]"
+
+  defp hovered_margin(false),
+    do:
+      "@min-[40rem]:@max-[42.5rem]:group-data-truncated/row:-mr-[calc(var(--inbox-amount-lane,5.5rem)+var(--inbox-button-lane,6rem)+1.5rem)] @min-[42.5rem]:group-data-truncated/row:-mr-[calc(var(--inbox-amount-lane,5.5rem)+var(--inbox-button-lane,6rem)+6.25rem)]"
+
+  # An opened row without a deadline takes the empty columns for good.
+  defp open_margin(true = _amount?, _button?), do: "@min-[42.5rem]:-mr-19"
+
+  defp open_margin(false, true),
+    do:
+      "@min-[40rem]:@max-[42.5rem]:-mr-[calc(var(--inbox-amount-lane,5.5rem)+0.75rem)] @min-[42.5rem]:-mr-[calc(var(--inbox-amount-lane,5.5rem)+5.5rem)]"
+
+  defp open_margin(false, false),
+    do:
+      "@min-[40rem]:@max-[42.5rem]:-mr-[calc(var(--inbox-amount-lane,5.5rem)+var(--inbox-button-lane,6rem)+1.5rem)] @min-[42.5rem]:-mr-[calc(var(--inbox-amount-lane,5.5rem)+var(--inbox-button-lane,6rem)+6.25rem)]"
+
+  # A deadline and an amount the text moves over.
+  defp covered_styles(false), do: "group-data-truncated/row:hidden"
+
+  # Gone before the text reaches it, and back once the text has left.
+  defp covered_styles(true),
+    do:
+      "transition-opacity delay-[150ms] duration-150 ease-out group-data-truncated/row:opacity-0 group-data-truncated/row:delay-100 motion-reduce:delay-0! motion-reduce:duration-0!"
 
   # The company's amounts and buttons have lanes of one width in every row
   # (`--inbox-amount-lane` widens the amounts' for all of them when one does not fit).

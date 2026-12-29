@@ -596,7 +596,8 @@ the inventory lists what the app animates today.
 
 ### Performance
 - Animate `transform` (`translate`, `scale`, `rotate`) and `opacity`; colour
-  and shadow changes are fine. Name the properties (`transition-[opacity,scale]`,
+  and shadow changes are fine (one exception: the right margin of a cut row text in the company
+  Skrzynka, see Lists, as the "…" has to follow the edge). Name the properties (`transition-[opacity,scale]`,
   `transition-colors`); never `transition-all`.
 - Size properties (`width`, `grid-template-rows`, padding) animate only where an
   element really resizes in place and a transform would distort its content:
@@ -891,7 +892,8 @@ Disabled, beyond the table:
 Apart from `primary`, `destructive` and `success`, the components and existing screens don't look like
 this yet and change when they are redesigned.
 Invoice screens are outside this. Read-only fields have no style of their own; that is open. Skrzynka
-rows fill `grey-50` on hover; a shared hover for other clickable rows and tiles is open.
+rows fill `grey-50` on hover (the company inbox frames them instead, see Lists); a shared hover for
+other clickable rows and tiles is open.
 
 ### Loading and failure
 - **A list that loads** today shows blank rows where the real ones will be, with a soft band passing
@@ -907,17 +909,28 @@ no rules between rows (the rows of a group in the company Skrzynka are an except
 one line, cut with "…". Skrzynka's rows are at least 44px high and 8px apart; the transaction rows
 are 56px high and 12px apart. They also differ, and it is open, in the
 amount's fill (transactions tint its cell by side), hover (a `grey-50` row or an
-underlined link), how more rows arrive (a button or loading on scroll) and the phone layout.
+underlined link; the company Skrzynka frames the row), how more rows arrive (a button or loading on scroll) and the phone layout.
 
-In the company Skrzynka an opened row or group stays white and takes a 1px `grey-300` border
-around the whole tile (4px corners, no shift in the layout), with a 1px `grey-200` line under the
-row, inset 8px on both sides. The rows of a group keep an 8px indent, lie with no gap and are
-separated by lines of the same length. Only the outermost tile is framed: an item opened inside a
-group gets no border of its own. "Ty" still opens rows on a `grey-50` panel without a border.
+In the company Skrzynka an opened row or group stays white and takes a 1px `grey-300` border around
+the whole tile (4px corners, no shift in the layout), with no line under its title row: the title
+and what opens under it read as one block. A closed row or group takes the same border under a mouse
+pointer and stays white; rows inside an opened group fill `grey-50` instead, as only the outermost
+tile is framed. The rows of a group keep an 8px indent, lie with no gap and are separated by lines
+of the same length, also from the group's note. Only the outermost tile is framed: an item opened
+inside a group gets no border of its own. "Ty" still opens rows on a `grey-50` panel without a
+border.
 
 Skrzynka's section headings are 14px medium `grey-900` in sentence case (see Caps), with the count in
 `grey-600`; the heading of "Do naprawy" is `brick-700`, its count `grey-600` in the company
 inbox too ("Ty" keeps a red one).
+
+In the company Skrzynka the row texts end at one edge down the page, also where a row has no date or
+amount. Under a mouse pointer a cut text eases into those columns (200ms `ease-in-out`, after 100ms,
+so that passing over the list moves nothing) while a date and amount fade out, and back on leaving;
+the button and chevron stay. In an opened row without a date the text takes the empty columns.
+Without motion (`prefers-reduced-motion`) the text switches without easing, after the same pause.
+Rows of its put-aside list do not open, so a cut title or name shows in full in a tooltip, on hover,
+tap and keyboard focus within the row.
 
 In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue, where costs that reached Firmowid long overdue share one row in the place of the oldest; the other sections go by deadline and category alone.
 

@@ -72,7 +72,9 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
         // Animates a list from its old height to its new one when rows are
         // unfolded, folded, resolved or arrive live; rows that arrive fade in.
         // While the pointer is over a row whose text is cut, the row carries
-        // `data-truncated`, and the text takes the place of its columns.
+        // `data-truncated`, and the text takes the place of its columns. A
+        // `data-smooth` row eases there: only for a mouse, and kept through
+        // updates, so that opening the row does not move its text back.
         //
         // A row put aside or decided here (`inbox:leave`, see
         // `ItemActions.leave/3`) first dissolves in place; only then is its event sent.
@@ -123,10 +125,29 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
           },
           hover(row) {
             if (row === this.hovered) return
-            this.hovered?.removeAttribute("data-truncated")
+            clearTimeout(this.pause)
+            if (this.hovered) this.truncate(this.hovered, false)
             this.hovered = row
-            const cut = row && [...row.querySelectorAll("[data-cut]")].some((el) => el.scrollWidth > el.clientWidth)
-            if (cut) row.setAttribute("data-truncated", "")
+            if (!row) return
+            if ("smooth" in row.dataset && !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return
+            // A closed row's text on its way out or back counts as cut: it does not look it
+            // midway. An opened row can keep its margin for good, so it only counts its text.
+            const open = row.querySelector("h3 button")?.getAttribute("aria-expanded") === "true"
+            const cut =
+              [...row.querySelectorAll("[data-cut]")].some((el) => el.scrollWidth > el.clientWidth) ||
+              (!open && parseFloat(getComputedStyle(row.children[1]).marginRight) < 0)
+            if (!cut) return
+            // With reduced motion there is no transition to wait in, so the pause is here.
+            if ("smooth" in row.dataset && reducedMotion()) this.pause = setTimeout(() => this.truncate(row, true), 100)
+            else this.truncate(row, true)
+          },
+          truncate(row, on) {
+            const target = "smooth" in row.dataset ? this.js() : null
+            if (on) {
+              target ? target.setAttribute(row, "data-truncated", "") : row.setAttribute("data-truncated", "")
+            } else {
+              target ? target.removeAttribute(row, "data-truncated") : row.removeAttribute("data-truncated")
+            }
           },
           leave(row, { event, value }) {
             if (this.leaving) return
@@ -270,7 +291,14 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
       <div
         id={"inbox-#{@row.id}-list"}
         phx-hook=".SmoothHeight"
-        class={["flex flex-col overflow-hidden", @layer != :company && "gap-2"]}
+        class={
+          [
+            "flex flex-col overflow-hidden",
+            @layer != :company && "gap-2",
+            # No line under the group's title; under its note the first row keeps one.
+            @layer == :company && !@row.note && "[&>article:first-child]:border-t-0"
+          ]
+        }
       >
         <.queue_row
           :for={row <- @row.rows}

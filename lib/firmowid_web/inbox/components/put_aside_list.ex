@@ -146,7 +146,16 @@ defmodule FirmowidWeb.Inbox.Components.PutAsideList do
       assign(assigns,
         amount:
           assigns.item[:amount] &&
-            if(assigns.item[:income?], do: "+", else: "") <> assigns.item.amount
+            if(assigns.item[:income?], do: "+", else: "") <> assigns.item.amount,
+        full_text:
+          [
+            [assigns.item.title, assigns.item[:date_range]]
+            |> Enum.filter(& &1)
+            |> Enum.join(" "),
+            assigns.item[:person] || assigns.item[:context]
+          ]
+          |> Enum.filter(& &1)
+          |> Enum.join(" · ")
       )
 
     ~H"""
@@ -161,11 +170,24 @@ defmodule FirmowidWeb.Inbox.Components.PutAsideList do
         >
           <Lucideicons.render! name={@item.icon} class="size-3.5" />
         </span>
-        <div class="flex min-w-0 items-baseline gap-3 text-sm @max-[40rem]:flex-col @max-[40rem]:items-stretch @max-[40rem]:gap-0 @max-[40rem]:py-2 @max-[27.5rem]:py-0">
-          <p class="min-w-0 truncate font-medium wrap-anywhere text-grey-900 @max-[40rem]:whitespace-normal">
+        <%!-- A row here does not open, so a cut title or name is read in the tooltip. --%>
+        <div
+          id={"put-aside-#{@item.id}-text"}
+          class="flex min-w-0 items-baseline gap-3 text-sm @max-[40rem]:flex-col @max-[40rem]:items-stretch @max-[40rem]:gap-0 @max-[40rem]:py-2 @max-[27.5rem]:py-0"
+          phx-hook="TippyWhenTruncated"
+          data-tippy-content={@full_text}
+          data-tippy-placement="top-start"
+          data-tippy-delay="[300, 0]"
+          data-tippy-truncate-selector="[data-cut]"
+          data-tippy-focus-within="li"
+        >
+          <p
+            data-cut
+            class="min-w-0 truncate font-medium wrap-anywhere text-grey-900 @max-[40rem]:whitespace-normal"
+          >
             {@item.title}{if @item[:date_range], do: " " <> @item.date_range}
           </p>
-          <p class="min-w-14 flex-1 truncate role-secondary @max-[40rem]:hidden">
+          <p data-cut class="min-w-14 flex-1 truncate role-secondary @max-[40rem]:hidden">
             {@item.person || @item.context}
           </p>
           <p class="hidden truncate role-secondary @max-[40rem]:block @max-[27.5rem]:whitespace-normal">
