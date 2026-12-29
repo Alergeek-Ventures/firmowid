@@ -1,4 +1,9 @@
 {
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "core-js": false,
+    "esbuild": false
+  },
   "dependencies": {
     "@floating-ui/dom": "1.8.1",
     "@modelcontextprotocol/ext-apps": "2.2.0",
