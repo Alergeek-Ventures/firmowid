@@ -246,6 +246,24 @@ tests.
   internal functions.
 - Tests produce no log output; capture expected logs with `capture_log`.
 
+### Golden files
+
+A test keeps the net pay of made-up employees, or the reason it is refused, in a
+text file, `lib/firmowid/payroll/fixtures/payouts.txt`. The file does not say
+that they are right, only that they have not changed unnoticed.
+
+- When such a test fails and you did not mean to change an amount or a refusal,
+  your change has a side effect: fix the change, not the file.
+- When you meant to, run the test with `UPDATE_GOLDEN=1`, read the whole diff of
+  the file, name in the PR description the rule that changed and, when amounts
+  changed, work out one of them by hand from it. A changed case the rule does not
+  explain is a bug, even when every test is green.
+- A new rule (a rate, a limit, a kind of contract) adds a case just below and one
+  just above its limit. Work out a new case's amounts by hand: no earlier
+  version exists to compare them with.
+- When `main` changed the file too, take `main`'s version and rewrite it again;
+  never merge the two by hand.
+- Cases are invented. Never take one from production.
 
 ## Error reporting
 
