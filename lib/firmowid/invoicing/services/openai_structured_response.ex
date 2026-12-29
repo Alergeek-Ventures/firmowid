@@ -54,6 +54,9 @@ defmodule Firmowid.Invoicing.Services.OpenAIStructuredResponse do
         # Left to choose, the model often skips the search and guesses from the name.
         context_size ->
           Map.merge(request, %{
+            # Without a limit the model now and then searches dozens of times, until the output
+            # limit leaves no room for the answer.
+            max_tool_calls: 3,
             tools: [
               %{
                 type: "web_search",
