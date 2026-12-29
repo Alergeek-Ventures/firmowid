@@ -104,7 +104,7 @@ Fakturownia sprawdzi się lepiej, gdy:
 - właściciel JDG sam prowadzi KPiR lub ryczałt i chce mieć ewidencję przy fakturach;
 - biuro księgowe pracuje w Raks SQL, CDN Optima albo Symfonii i oczekuje eksportu do nich.
 
-![Tabela porównawcza Firmowida i Fakturowni: obie wysyłają faktury do KSeF w każdym planie; bank Fakturownia daje od planu Standard, Firmowid od planu Darmowego; czas pracy, urlopy i rentowność projektów ma Firmowid; KPiR ma Fakturownia; MCP Fakturowni tylko czyta dane, a Firmowid wystawia faktury po potwierdzeniu.](/images/guides/firmowid-a-fakturownia.webp)
+![Tabela porównawcza Firmowida i Fakturowni: za 0 zł Firmowid wysyła do KSeF faktury bez limitu, Fakturownia 3 miesięcznie; bank z dopasowaniem przelewów Firmowid ma od 0 zł, Fakturownia od 28,46 zł netto; czas pracy, urlopy i wynik projektu ma Firmowid, Fakturownia ich nie ma; przez MCP AI Firmowida wystawia faktury do KSeF, a Fakturowni tylko odczytuje dane; pięć osób płaci za rok 276 zł netto w Firmowidzie i 599,88 zł netto w Fakturowni; KPiR i magazyn ma Fakturownia, Firmowid daje konto i paczkę dla biura księgowego.](/images/guides/firmowid-a-fakturownia.webp)
 
 ## Najczęstsze pytania
 

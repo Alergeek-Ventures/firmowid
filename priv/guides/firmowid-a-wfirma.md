@@ -108,7 +108,7 @@ Za wFirmą przemawia sytuacja, w której:
 - listy płac, ZUS i PPK mają powstawać w tym samym systemie co faktury;
 - firma sprzedaje towary i potrzebuje magazynu albo integracji e-commerce.
 
-![Tabela porównawcza Firmowida i wFirmy: faktury z KSeF wFirma daje w pakiecie Fakturowanie i CRM za 25 zł netto, Firmowid za 0 zł; bank wFirma ma w pakiecie Księgowość za 60 zł, Firmowid od planu Darmowego; urlopy wFirma rozlicza w pakiecie Kadry, a Firmowid przyjmuje wnioski urlopowe od 29 zł; KPiR i pełną księgowość ma wFirma; czas pracy w projektach i zysk z projektu ma Firmowid; plugin w ChatGPT i serwer MCP ma Firmowid.](/images/guides/firmowid-a-wfirma.webp)
+![Tabela porównawcza Firmowida i wFirmy: faktury do KSeF Firmowid daje za 0 zł bez limitu, wFirma za 25 zł netto; bank z dopasowaniem przelewów Firmowid ma od 0 zł, wFirma w pakiecie za 60 zł netto; czas pracy w projektach Firmowid ma od 0 zł, wFirma ewidencję kadrową za 60 zł netto; wnioski urlopowe Firmowid przyjmuje od 29 zł netto, wFirma rozlicza urlopy w pakiecie Kadry za 60 zł netto; zysk z projektu oraz plugin w ChatGPT i serwer MCP ma Firmowid, wFirma ich nie ma; KPiR, pełną księgowość i listy płac ma wFirma za 60–139 zł netto, Firmowid daje konto i paczkę dla biura księgowego.](/images/guides/firmowid-a-wfirma.webp)
 
 ## Najczęstsze pytania
 
