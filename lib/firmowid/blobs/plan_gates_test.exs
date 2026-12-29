@@ -9,7 +9,9 @@ defmodule Firmowid.Blobs.PlanGatesTest do
   alias Firmowid.Blobs
   alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.UploadFingerprint
+  alias Firmowid.Core.ServiceAccount
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
 
   @moduletag :capture_log
 
@@ -81,6 +83,26 @@ defmodule Firmowid.Blobs.PlanGatesTest do
       for _ <- 1..10, do: seed_blob!(admin, :cost_invoice)
 
       assert {:ok, %Blob{}} = upload(scope, "eleventh.txt", :cost_invoice)
+    end
+
+    test "only the organization's own members count them" do
+      employee = user_fixture()
+      organization_id = employee.member.organization_id
+      seed_blob!(employee, :cost_invoice)
+
+      service_account =
+        Ash.Seed.seed!(ServiceAccount, %{organization_id: organization_id, role: :employee})
+
+      for actor <- [employee, service_account] do
+        assert Blobs.count_ocr_documents(actor: actor, tenant: organization_id) == 1
+      end
+
+      # The system actors that store files send none to OCR, so none of them counts.
+      processor = %SystemActor{org_id: organization_id, role: :cost_invoice_processor}
+
+      for actor <- [nil, %{}, admin_fixture(), processor] do
+        assert Blobs.count_ocr_documents(actor: actor, tenant: organization_id) == 0
+      end
     end
   end
 

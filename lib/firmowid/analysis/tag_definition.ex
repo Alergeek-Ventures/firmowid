@@ -12,6 +12,7 @@ defmodule Firmowid.Analysis.TagDefinition do
   alias Firmowid.Analysis.EntityTag
   alias Firmowid.Analysis.Validations.NotProjectTag
   alias Firmowid.Checks.ActorRole
+  alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Resource
   alias Firmowid.Scope
@@ -178,12 +179,13 @@ defmodule Firmowid.Analysis.TagDefinition do
     end
 
     policy action_type(:read) do
-      authorize_if always()
+      description "Any member of the organization reads its tag definitions."
+      authorize_if {AtLeastRole, role: :employee}
     end
 
     policy [
       action_type([:create, :update, :destroy]),
-      {Firmowid.Checks.AtLeastRole, role: :accountant}
+      {AtLeastRole, role: :accountant}
     ] do
       authorize_if always()
     end
