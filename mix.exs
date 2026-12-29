@@ -126,7 +126,7 @@ defmodule Firmowid.MixProject do
       {:ex_cldr_territories, "~> 2.11"},
       {:ash_money, "~> 0.2.6"},
       {:ex_money, "~> 6.5.0"},
-      {:ex_money_sql, "~> 2.2.0"},
+      {:ex_money_sql, "~> 2.3.0"},
       {:req, "~> 0.7.3", override: true},
       {:req_s3, "~> 0.2.3"},
       {:sign_core, "~> 0.1.4"},
