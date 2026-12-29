@@ -18,7 +18,7 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
     ~H"""
     <header class="flex flex-none items-center gap-0.5 border-be border-grey-200 ps-2 pe-1.5 min-block-12">
       <.history_toggle history_open?={@history_open?} />
-      <span class="flex-1 truncate px-1.5 font-medium text-grey-900">{@title}</span>
+      <span class="flex-1 truncate pe-1.5 font-medium text-grey-900 pointer-coarse:-ms-1">{@title}</span>
       <.new_conversation />
       <Link.link
         :if={@page_path}
@@ -82,12 +82,12 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
         id="assistant-history-toggle"
         label={gettext("Conversation history")}
         size="big"
-        class="min-block-11 min-inline-11 @min-[40rem]/assistant:min-block-9 @min-[40rem]/assistant:min-inline-9 [&>svg]:size-5!"
+        class="relative m-1 before:absolute before:-inset-1.25 focus-visible:-outline-offset-2 @min-[40rem]/assistant:m-0 @min-[40rem]/assistant:before:-inset-px [&>svg]:size-5!"
         phx-click="history"
         aria-expanded={to_string(@history_open?)}
         aria-controls="assistant-history"
       ><Lucideicons.history aria-hidden="true" /></.icon_button>
-      <h2 class="flex-1 truncate role-card-title-dense">{@title}</h2>
+      <h2 class="-ms-0.75 flex-1 truncate role-card-title-dense">{@title}</h2>
       <Button.button
         id="assistant-new-conversation"
         type="button"
@@ -125,12 +125,14 @@ defmodule FirmowidWeb.Assistant.Components.Controls do
 
   attr :history_open?, :boolean, required: true
 
+  # Before a title the history button keeps its standard size, so its hover square stands 6px from
+  # the title's letters. The margin and the invisible ::before keep the 36px (touch: 44px) target.
   defp history_toggle(assigns) do
     ~H"""
     <.icon_button
       id="assistant-history-toggle"
       label={gettext("Conversation history")}
-      class="min-block-9 min-inline-9 aria-expanded:not-active:bg-grey-200 pointer-coarse:min-block-11 pointer-coarse:min-inline-11"
+      class="relative m-0.75 before:absolute before:-inset-1 focus-visible:-outline-offset-2 aria-expanded:not-active:bg-grey-200 pointer-coarse:m-1.75 pointer-coarse:before:-inset-2"
       phx-click="history"
       aria-expanded={to_string(@history_open?)}
       aria-controls="assistant-history"
