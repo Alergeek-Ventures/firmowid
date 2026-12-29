@@ -294,6 +294,16 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     MemberPayrollInput.update!(input, %{single_payment: nil}, scope: scope)
 
+    # Paid twice this month, which the calculation does not cover.
+    unsupported = employee!(scope, "Olga Sprawdzana", "PL93102000030000777788889999", month)
+
+    [input] =
+      MemberPayrollInput.list!(%{member_id: unsupported.member.id, salary_month: month},
+        scope: scope
+      )
+
+    MemberPayrollInput.update!(input, %{single_payment: false}, scope: scope)
+
     {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-01-01")
 
     assert has_element?(view, "#transfer-#{paid.member.id}", "4420,43")
@@ -320,6 +330,14 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert [_, _] = names = String.split(list, "\n")
     assert Enum.all?(names, &(&1 =~ ~r/^\p{Lu}/u))
     assert two |> LazyHTML.query("[tabindex][aria-describedby]") |> Enum.count() == 1
+
+    # Details are filled in on the profile; what needs checking is listed with the month's payout.
+    profile = "/zarzadzanie/pracownicy/#{second.member.id}/profil?miesiac=2026-01-01"
+    summary = "/zarzadzanie/pracownicy/#{unsupported.member.id}?miesiac=2026-01-01"
+
+    for {name, href} <- [{"Zofia Dwa", profile}, {"Olga Sprawdzana", summary}] do
+      assert [^href, ^href] = name |> row.() |> LazyHTML.query("a") |> LazyHTML.attribute("href")
+    end
 
     # Nothing Zofia misses hides further facts; Ewa has no contract yet.
     assert two |> LazyHTML.query("[data-at-least]") |> Enum.empty?()

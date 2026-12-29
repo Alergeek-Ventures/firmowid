@@ -71,6 +71,8 @@ defmodule FirmowidWeb.Management.Views.Employee do
           |> assign(:active_months, active_months)
           |> assign(:current_contract, current_contract)
           |> assign(:projects_filter_date, selected_date)
+          # A month asked for in the address stays in it from tab to tab.
+          |> assign(:tab_params, Map.take(params, ["miesiac"]))
           |> assign(:projects_view, Navigation.parse_employee_projects_view(params["widok"]))
           |> assign(:page_title, member.display_name || gettext("Employee"))
 

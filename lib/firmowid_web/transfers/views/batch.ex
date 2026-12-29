@@ -520,7 +520,12 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               </p>
             </div>
             <ul class="flex flex-col gap-2">
-              <.outside_row :for={entry <- entries} entry={entry} fixable?={section == :to_complete} />
+              <.outside_row
+                :for={entry <- entries}
+                entry={entry}
+                month={@month}
+                fixable?={section == :to_complete}
+              />
             </ul>
           </section>
         </div>
@@ -628,6 +633,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   attr :entry, :map, required: true
   attr :fixable?, :boolean, required: true
+  attr :month, Date, required: true
 
   # A transfer that stays out of the file. One markup for both layouts: in a narrow list the reason
   # stands over the amount, or goes under the name where there is a button to fix it; in a wide one
@@ -638,7 +644,12 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       assign(assigns,
         amount: assigns.entry.transfer.amount,
         left_out?: section(assigns.entry.transfer.skip_reason) == :left_out,
-        missing: missing_details(assigns.entry)
+        missing: missing_details(assigns.entry),
+        path:
+          if(assigns.fixable?,
+            do: fix_path(assigns.entry, assigns.month),
+            else: source_path(assigns.entry)
+          )
       )
 
     ~H"""
@@ -654,7 +665,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
         !@fixable? && @amount && "row-span-2"
       ]}>
-        <.source_link entry={@entry} class="self-start role-card-title-dense wrap-anywhere">
+        <.source_link entry={@entry} to={@path} class="self-start role-card-title-dense wrap-anywhere">
           {@entry.transfer.recipient || gettext("No name")}
         </.source_link>
         <%!-- A payout's title only repeats the month chosen above. --%>
@@ -699,7 +710,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         kind="button"
         variant="outline"
         size="small"
-        navigate={source_path(@entry)}
+        navigate={@path}
         aria-label={action_label(@entry)}
         class={[
           "col-start-2 min-w-23 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
@@ -727,6 +738,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   end
 
   attr :entry, :map, required: true
+  attr :to, :string, default: nil
   attr :class, :any, default: nil
   attr :rest, :global
   slot :inner_block, required: true
@@ -734,7 +746,12 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # The invoice or the employee behind the transfer, where what is missing can be filled in.
   defp source_link(assigns) do
     ~H"""
-    <.link kind="unstyled" navigate={source_path(@entry)} class={["hover:underline", @class]} {@rest}>
+    <.link
+      kind="unstyled"
+      navigate={@to || source_path(@entry)}
+      class={["hover:underline", @class]}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </.link>
     """
@@ -743,6 +760,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp source_path(%{member_id: member_id}), do: Navigation.employee_path(member_id, %{})
 
   defp source_path(%{transfer: %{id: invoice_id}}), do: InvoicingNavigation.cost_invoice_show_path(invoice_id)
+
+  # Where the missing details are filled in. A payout that needs checking has its reasons in the
+  # month's summary on the first tab; the month also follows to the other tabs.
+  defp fix_path(%{member_id: member_id, transfer: %{skip_reason: reason}}, month) when reason in @to_check,
+    do: Navigation.employee_path(member_id, %{miesiac: month})
+
+  defp fix_path(%{member_id: member_id}, month),
+    do: Navigation.employee_action_path(:profile, member_id, %{miesiac: month})
+
+  defp fix_path(entry, _month), do: source_path(entry)
 
   defp back_path(:payouts, month), do: Navigation.employees_path(:index, %{miesiac: month})
   defp back_path(:cost_invoices, _month), do: InvoicingNavigation.invoices_list_path()
