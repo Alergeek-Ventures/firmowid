@@ -447,15 +447,16 @@ Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6
   differ only when their content does. Czasośledź has 48px today. Invoice
   screens keep what they have and are not an example here.
 - **Page title to content:** 24px (16px under an invoice's header band).
-- **Under a heading above a list**, from 768px: 8px under a small one (Skrzynka's group headings,
+- **Under a heading above a list**, at every width: 8px under a small one (Skrzynka's group headings,
   day headings in Czasośledź), as today, and 16px under a large one (`role-section`) that lies on
   the page above a list or cards. Analiza ("Koszty", "Przychody", "Miesiąc po miesiącu") has 12px
-  today and changes when next worked on. Invoice screens are outside this.
-- **Between sections of a page**, from 768px: 32px above a section with a small heading (14/20 500,
+  today, on phones too, and changes when next worked on. Invoice screens are outside this.
+- **Between sections of a page**, at every width: 32px above a section with a small heading (14/20 500,
   the size of `role-card-title-dense`, such as "Dziś i po terminie" in Skrzynka) and 40px above one
   with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź is an
-  exception and keeps 40px between days. Skrzynka has 28px today and changes when next worked on. Invoice screens are
-  outside this.
+  exception and keeps 40px between days. Today Skrzynka has 28px from 768px and 24px on phones,
+  and Analiza has 32px or 40px above its large headings on phones; they change when next worked on.
+  Invoice screens are outside this.
 - **Cards:** 24px inside; 24px between cards from 768px, and on phones 16px between cards that stand one
   under another, as on a single transaction and in Analiza (invoice screens are outside this). A card
   title sits 12px above its text or field.
@@ -468,9 +469,7 @@ Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6
   form and width, as log-in, password reset and e-mail sign-up have today. The shared field has 8px
   today and changes when the forms are next worked on; invoice screens keep what they have.
 
-These are still open and are decided when the next screen is designed: the space
-between sections on phones and the space under a heading that sits above a list or section on phones.
-So is any other value not listed here.
+A value not listed here is still open and is decided when the next screen is designed.
 
 Pages waiting for a redesign (listed under Components) get these rules when they
 are redesigned.
