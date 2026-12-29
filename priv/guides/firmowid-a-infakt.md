@@ -108,7 +108,7 @@ inFakt jest lepszym wyborem, gdy:
 - właściciel JDG rozlicza się sam i chce, by AI księgowało koszty;
 - firma potrzebuje konta firmowego zintegrowanego z programem albo doradcy podatkowego.
 
-![Tabela porównawcza Firmowida i inFaktu: KSeF inFakt ma od planu Mini za 9,90 zł, Firmowid za 0 zł; księgowość samodzielna i z biurem ma inFakt; czas pracy, urlopy i wynik projektu ma Firmowid; przelewy z 27 banków i fintechów Firmowid łączy z fakturami w planie za 0 zł; AI z zapisem w ChatGPT i Claude inFakt ma od planu Plus, Firmowid w każdym planie.](/images/guides/firmowid-a-infakt.webp)
+![Tabela porównawcza Firmowida i inFaktu: faktury do KSeF Firmowid daje za 0 zł bez limitu, inFakt od 9,90 zł netto; przelewy z 27 banków i fintechów Firmowid łączy z fakturami od 0 zł, inFakt w koncie firmowym; czas pracy, urlopy i wynik projektu z wynagrodzeniami ma Firmowid, inFakt ich nie ma; AI z zapisem w ChatGPT i Claude Firmowid ma od 0 zł, inFakt od planu Plus za 59,90 zł netto; API Firmowid ma w każdym planie, inFakt od planu Plus; księgowość samodzielną albo z biurem ma inFakt, Firmowid daje konto i paczkę dla biura księgowego.](/images/guides/firmowid-a-infakt.webp)
 
 ## Najczęstsze pytania
 

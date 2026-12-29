@@ -14,8 +14,6 @@ Alternatywą dla iFirmy bez limitu faktur jest Firmowid: w planie Darmowym faktu
 | ----------------------------- | --------------- | ---------- |
 | Firmowid Darmowy              | bez limitu      | 23.11.2026 |
 | Aplikacja Podatnika KSeF (MF) | bez limitu      | 23.11.2026 |
-| ProFak, na komputer           | bez limitu      | 11.11.2026 |
-| KsefInvoice, na komputer      | bez limitu      | 11.11.2026 |
 | iFirma                        | 3 miesięcznie   | 23.11.2026 |
 | Fakturownia Micro             | 3 miesięcznie   | 11.11.2026 |
 
@@ -77,12 +75,12 @@ Tak. Do jednego konta w KSeF można podłączyć oba programy. Rozliczenia z biu
 | Księgi prowadzi biuro rachunkowe iFirmy              | iFirma, od 149 zł                 |
 | Sklep internetowy, Allegro, kasa fiskalna            | iFirma, Integrator e-commerce     |
 
-![Ile faktur miesięcznie można wystawić za 0 zł: iFirma i Fakturownia Micro po 3, Aplikacja Podatnika KSeF, Firmowid Darmowy oraz programy na komputer ProFak i KsefInvoice bez limitu. Powyżej 3 faktur iFirma wymaga pakietu Faktura+ za 12,50 zł netto miesięcznie przy płatności za 12 miesięcy.](/images/guides/alternatywa-dla-ifirmy-bez-limitu.webp)
+![Ile faktur miesięcznie można wystawić za 0 zł: Firmowid Darmowy i Aplikacja Podatnika KSeF bez limitu, iFirma i Fakturownia Micro po 3. Powyżej 3 faktur iFirma wymaga pakietu Faktura+ za 12,50 zł netto miesięcznie przy płatności za 12 miesięcy.](/images/guides/alternatywa-dla-ifirmy-bez-limitu.webp)
 
 ## Źródła
 
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 23.11.2026; cennik i [strona główna](https://www.ifirma.pl/) sprawdzone ponownie 29.12.2026.
 - [wFirma: cennik](https://wfirma.pl/cennik), dostęp 17.12.2026.
-- Fakturownia, ProFak, KsefInvoice: stan 11.11.2026, za tekstem [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).
+- Fakturownia: stan 11.11.2026, za tekstem [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 23.11.2026.
 - [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 29.12.2026.
