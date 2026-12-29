@@ -103,7 +103,9 @@ RUN mix release
 
 FROM ${RUNNER_IMAGE}
 
-RUN apk add --no-cache \
+# apk add does not upgrade the packages of the base image, and their fixes come out between its
+# releases. A cached layer is not upgraded again until this command or the base image changes.
+RUN apk upgrade --no-cache && apk add --no-cache \
   openssl \
   ncurses-libs \
   ca-certificates \
