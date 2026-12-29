@@ -184,8 +184,12 @@ defmodule Firmowid.Invoicing.Actions.IssueWizardState do
 
   defp connect_transfer(invoice, nil, _opts), do: {:ok, invoice}
 
-  defp connect_transfer(invoice, transaction_id, opts),
-    do: Invoicing.connect_sales_invoice_transactions(invoice, [transaction_id], opts)
+  # The transfer paid the pro forma, also when the invoice made from it is an advance invoice, whose
+  # payment is expected from the moment it is issued.
+  defp connect_transfer(invoice, transaction_id, opts) do
+    opts = Keyword.put(opts, :private_arguments, %{known_payment?: true})
+    Invoicing.connect_sales_invoice_transactions(invoice, [transaction_id], opts)
+  end
 
   defp issue(state, arguments, opts) do
     attrs = invoice_attributes(state, arguments)

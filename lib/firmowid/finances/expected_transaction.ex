@@ -33,6 +33,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Finances.ExpectedTransaction.Fulfilment
   alias Firmowid.Invoicing.Calculations.TransactionMatch
+  alias Firmowid.Invoicing.Changes.DropRepeatedTransactionIds
   alias Firmowid.Invoicing.Changes.RecordManualMatch
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Resource
@@ -166,6 +167,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
+      change DropRepeatedTransactionIds
       change __MODULE__.Changes.ValidateTransactionAvailability
       change manage_relationship(:transaction_ids, :transactions, type: :append)
     end
@@ -180,6 +182,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
+      change DropRepeatedTransactionIds
       change manage_relationship(:transaction_ids, :transactions, type: :remove)
     end
   end

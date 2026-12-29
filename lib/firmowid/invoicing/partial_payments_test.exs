@@ -7,11 +7,13 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
 
   alias Firmowid.Events
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -486,6 +488,184 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
     end
   end
 
+  describe "linking again a transfer of a document that takes no new payment" do
+    test "changes the part it pays of a correction linked before those were refused", context do
+      correction = "1000.00" |> invoice!(context) |> correct!("1100.00", context)
+      transfer = transfer!("900.00", context)
+
+      Ash.Seed.seed!(SalesInvoiceTransaction, %{
+        sales_invoice_id: correction.id,
+        transaction_id: transfer.id,
+        organization_id: context.scope.tenant,
+        amount: pln("500.00")
+      })
+
+      assert {:error, _refused} =
+               connect_part(correction, transfer!("100.00", context), "100.00", context)
+
+      assert {:ok, _invoice} = connect_part(correction, transfer, "700.00", context)
+      assert parts(correction, context) == %{transfer.id => pln("700.00")}
+    end
+
+    test "keeps the link of an invoice that was cancelled or paid on issue", context do
+      cancelled = invoice!("1000.00", context)
+      payment = transfer!("1230.00", context)
+      connect!(cancelled, payment, context)
+      correct!(cancelled, "0.00", context)
+
+      paid_on_issue = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+      expect_payment!(paid_on_issue, context)
+      advance = transfer!("1230.00", context)
+
+      assert {:ok, _linked} =
+               Invoicing.connect_transaction_to_invoices(
+                 advance.id,
+                 [{:sales, paid_on_issue.id}],
+                 context.scope
+               )
+
+      for {invoice, transfer} <- [{cancelled, payment}, {paid_on_issue, advance}] do
+        before = parts(invoice, context)
+        connect!(invoice, transfer, context)
+        assert parts(invoice, context) == before
+      end
+    end
+  end
+
+  describe "a sale whose payment is not among its transfers" do
+    test "takes its payment and its refund after it was cancelled", context do
+      invoice = invoice!("1000.00", context)
+      correct!(invoice, "0.00", context)
+
+      # Nobody linked the payment before the invoice was cancelled.
+      payment = transfer!("1230.00", context)
+      refund = transfer!("-1230.00", context)
+      connect!(invoice, refund, context)
+      connect!(invoice, payment, context)
+      assert linked?(invoice, payment, context) and linked?(invoice, refund, context)
+    end
+
+    test "takes the refund of a cancelled invoice paid on issue, whether or not its payment came",
+         context do
+      for paid? <- [true, false] do
+        invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+        expected = expect_payment!(invoice, context)
+        if paid?, do: fulfil!(expected, context)
+        correct!(invoice, "0.00", context)
+
+        refund = transfer!("-1230.00", context)
+        connect!(invoice, refund, context)
+        assert linked?(invoice, refund, context)
+      end
+    end
+
+    test "takes what a correction changes once the expected payment came", context do
+      for {net, difference} <- [{"500.00", "-615.00"}, {"1100.00", "123.00"}] do
+        invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+        invoice |> expect_payment!(context) |> fulfil!(context)
+        correct!(invoice, net, context)
+
+        transfer = transfer!(difference, context)
+        connect!(invoice, transfer, context)
+        assert linked?(invoice, transfer, context)
+      end
+    end
+
+    test "refuses exactly the payment it expects, whatever else came", context do
+      invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+      expect_payment!(invoice, context)
+      other = invoice!("500.00", context)
+
+      # What a correction added, a part, a refund, and one transfer for this invoice and another.
+      for amount <- ["123.00", "1229.99", "1230.01", "-1230.00"] do
+        transfer = transfer!(amount, context)
+        refute refused_as_expected?(invoice, transfer, context)
+        assert linked?(invoice, transfer, context)
+
+        Invoicing.disconnect_sales_invoice_transactions!(invoice, [transfer.id], scope: context.scope)
+      end
+
+      connect!(invoice, transfer!("123.00", context), context)
+      assert refused_as_expected?(invoice, transfer!("1230.00", context), context)
+
+      both = transfer!("738.00", context)
+      connect!(other, both, context)
+      connect!(invoice, both, context)
+      assert linked?(invoice, both, context)
+    end
+
+    test "refuses the payment it expects when other transfers add up to it", context do
+      for amounts <- [["5000.00"], ["615.00", "615.00"]] do
+        invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+        expect_payment!(invoice, context)
+        for amount <- amounts, do: connect!(invoice, transfer!(amount, context), context)
+
+        assert refused_as_expected?(invoice, transfer!("1230.00", context), context)
+      end
+    end
+
+    test "takes one transfer for it and another invoice in the other order too", context do
+      invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+      expect_payment!(invoice, context)
+      other = invoice!("500.00", context)
+
+      both = transfer!("738.00", context)
+      connect!(invoice, both, context)
+      connect!(other, both, context)
+      assert linked?(invoice, both, context) and linked?(other, both, context)
+    end
+
+    test "takes a payment in another currency, which nothing can compare", context do
+      invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+      expect_payment!(invoice, context)
+
+      euro = transfer!("300.00", context, %{amount: Money.new!(:EUR, "300.00")})
+      connect!(invoice, euro, context)
+      assert linked?(invoice, euro, context)
+    end
+
+    test "takes a later transfer when a transfer paid it and the expectation stays", context do
+      invoice = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+      expect_payment!(invoice, context)
+
+      # As the wizard links the transfer that paid the pro forma.
+      assert {:ok, _linked} =
+               Invoicing.connect_transaction_to_invoices(
+                 transfer!("1230.00", context).id,
+                 [{:sales, invoice.id}],
+                 context.scope
+               )
+
+      # The expected money is there, so another transfer of the same amount is something else.
+      for amount <- ["123.00", "1230.00"] do
+        later = transfer!(amount, context)
+        connect!(invoice, later, context)
+        assert linked?(invoice, later, context)
+      end
+    end
+  end
+
+  test "unlinks a transfer named twice", context do
+    invoice = invoice!("1000.00", context)
+    transfer = transfer!("1230.00", context)
+    connect!(invoice, transfer, context)
+
+    Invoicing.disconnect_sales_invoice_transactions!(invoice, [transfer.id, transfer.id], scope: context.scope)
+
+    refute linked?(invoice, transfer, context)
+
+    paid = invoice!("1000.00", context, %{paid_on: LocalDate.today()})
+    expected = expect_payment!(paid, context)
+
+    for {action, fulfilled?} <- [
+          {&Finances.connect_expected_transaction_transactions!/3, true},
+          {&Finances.disconnect_expected_transaction_transactions!/3, false}
+        ] do
+      action.(expected, [transfer.id, transfer.id], scope: context.scope)
+      assert Ash.load!(expected, :is_fulfilled, scope: context.scope).is_fulfilled == fulfilled?
+    end
+  end
+
   describe "a link of a transfer that changed meanwhile" do
     test "keeps its part when the bank lowered the transfer below what it pays", context do
       first = invoice!("1000.00", context)
@@ -814,6 +994,43 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
 
   defp pln(amount), do: Money.new!(:PLN, amount)
 
+  defp refused_as_expected?(invoice, transfer, %{scope: scope}) do
+    case Invoicing.connect_sales_invoice_transactions(invoice, [transfer.id], scope: scope) do
+      {:ok, _invoice} ->
+        false
+
+      {:error, error} ->
+        assert Exception.message(error) =~ "Link the transfer to its expected payment instead."
+        true
+    end
+  end
+
+  defp expect_payment!(invoice, %{scope: scope}) do
+    expected =
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        organization_id: scope.tenant,
+        date: LocalDate.today(),
+        amount: pln("1230.00"),
+        description: invoice.invoice_number
+      })
+
+    Ash.Seed.seed!(SalesInvoiceExpectedTransaction, %{
+      organization_id: scope.tenant,
+      sales_invoice_id: invoice.id,
+      expected_transaction_id: expected.id
+    })
+
+    expected
+  end
+
+  defp fulfil!(expected, %{scope: scope} = context) do
+    Finances.connect_expected_transaction_transactions!(
+      expected,
+      [transfer!("1230.00", context).id],
+      scope: scope
+    )
+  end
+
   defp transfer!(amount, %{scope: scope, account: account}, attributes \\ %{}) do
     Ash.Seed.seed!(
       Transaction,
@@ -842,7 +1059,7 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
     correction = %{
       ksef_invoice_kind: :kor,
       corrected_invoice_id: invoice.id,
-      ksef_number: "1234563218-20270107-62EAFD400000-C1"
+      ksef_number: "1234563218-20270107-62EAFD400000-#{System.unique_integer([:positive])}"
     }
 
     invoice!(net, context, Map.merge(correction, attributes))

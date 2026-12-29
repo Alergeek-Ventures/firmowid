@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing do
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.Changes.ReleaseOverpaidAmount
+  alias Firmowid.Invoicing.Changes.ValidateTransactionAvailability
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CounterpartyThirdParty
@@ -1221,8 +1222,10 @@ defmodule Firmowid.Invoicing do
 
       description "Record that bank transactions paid a sales invoice, whole or in part, by connecting them to it. Call it only for an invoice " <>
                     "and a transfer the user named, or for a match the user confirmed after you showed it with the " <>
-                    "other party, the amount and the transfer title. A general request, such as to connect everything " <>
-                    "that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
+                    "other party, the amount and the transfer title. Refused are a correction (connect the invoice it " <>
+                    "corrects) and an incoming transfer of exactly the amount an invoice paid when issued still " <>
+                    "expects (use connect_expected_transaction_transactions instead). A general request, such as to connect " <>
+                    "everything that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
                     "matches first (list_payment_proposals returns them at once), then wait for the user to say which " <>
                     "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
                     "and one transaction may pay several invoices (call once per invoice, the one due the earliest " <>
@@ -1257,7 +1260,8 @@ defmodule Firmowid.Invoicing do
                     "a salary cannot be connected, and neither can any to a vat, upr or zal invoice whose amount and " <>
                     "effective_amount are both positive: the seller owes a refund on it. Say then that a transfer that " <>
                     "paid for the purchase in advance counts as a cost in the analysis once the user skips it on its " <>
-                    "page, and in the income tax forecast once it also has a cost category. Existing connections " <>
+                    "page, and in the income tax forecast once it also has a cost category. A correction is refused when " <>
+                    "Firmowid has the invoice it corrects: connect that invoice instead. Existing connections " <>
                     "are kept. Requires an accountant or administrator."
 
       select [:id, :invoice_identifier]
@@ -2347,6 +2351,10 @@ defmodule Firmowid.Invoicing do
   end
 
   defp connect_invoice({:sales, id, amount}, transaction_id, opts) do
+    # Undoing an unlinking restores a link that existed, a collective transfer names its invoices, also a
+    # cancelled one, and automatic matching takes only invoices that wait for a payment.
+    opts = Keyword.put(opts, :private_arguments, %{known_payment?: true})
+
     with {:ok, invoice} <- get_sales_invoice(id, scope: opts[:scope]) do
       connect_sales_invoice_transactions(invoice, [transaction_id], %{amount: amount}, opts)
     end
@@ -2379,6 +2387,26 @@ defmodule Firmowid.Invoicing do
       end
     end)
   end
+
+  @doc """
+  Why the connect actions refuse the invoice for these transactions, as a Gettext message id, or `nil`
+  when it can take them or has them already. `ValidateTransactionAvailability.invoice_refusal/2` lists
+  what has to be loaded.
+  """
+  @spec payment_link_refusal(CostInvoice.t() | SalesInvoice.t(), [Transaction.t()]) ::
+          String.t() | nil
+  defdelegate payment_link_refusal(invoice, transactions),
+    to: ValidateTransactionAvailability,
+    as: :invoice_refusal
+
+  @doc """
+  Why the connect actions refuse the transactions whatever the invoice, as a Gettext message id, or
+  `nil`. `transactions` are the ones found by `ids`, with `:invoice_matchable?` loaded.
+  """
+  @spec transactions_link_refusal([Ash.UUID.t()], [Transaction.t()]) :: String.t() | nil
+  defdelegate transactions_link_refusal(ids, transactions),
+    to: ValidateTransactionAvailability,
+    as: :transactions_refusal
 
   @doc """
   Returns the most recent KSeF permanent storage date across the organization's cost
