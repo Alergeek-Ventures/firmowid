@@ -33,7 +33,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
       id="inbox-calendar"
       class="@container relative flex flex-col gap-2"
       phx-hook="CompanyCalendar"
-      data-period={period(@calendar, @today)}
+      data-period={period(@calendar)}
     >
       <%!-- The arrows' steps go out from here: LiveView drops a second click on a button that still
            waits for its answer, and holds back patches to the element an event is pushed from. --%>
@@ -98,13 +98,17 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
 
   @doc """
   What the bars of the calendar mean, all kinds whatever is shown. It takes the place of the queue's
-  filter and is as tall.
+  filter and is as tall; without a filter it goes below the calendar.
   """
   attr :calendar, :map, required: true, doc: "from `CompanyCalendar.build/3`"
+  attr :below?, :boolean, default: false, doc: "whether it goes below the calendar, 16px under it"
 
   def calendar_legend(assigns) do
     ~H"""
-    <div class="flex min-h-9 items-center text-sm role-secondary max-md:h-12 max-md:text-xs">
+    <div class={[
+      "flex items-center text-sm role-secondary max-md:text-xs",
+      if(@below?, do: "mt-4", else: "min-h-9 max-md:h-12")
+    ]}>
       <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 max-md:grid max-md:grid-flow-col max-md:grid-rows-2">
         <li
           :for={{kinds, label} <- legend()}
@@ -243,12 +247,12 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
 
   defp kind_icon(assigns), do: ~H""
 
-  # The weekend, when hardly anything starts, leaves more room to the working days.
-  # Compared as text. The weeks ahead come after the current month and before the next one, also on
-  # the 1st, when today is written the same as that month.
-  defp period(%{month: nil}, today), do: Calendar.strftime(today, "%Y-%m-ahead")
-  defp period(%{month: month}, _today), do: Date.to_iso8601(month)
+  # Compared as text. The weeks ahead are placed by their first day: after the month it falls in and
+  # before the next one, also when they start in the month before today's.
+  defp period(%{month: nil, from: from}), do: Date.to_iso8601(from) <> "-ahead"
+  defp period(%{month: month}), do: Date.to_iso8601(month)
 
+  # The weekend, when hardly anything starts, leaves more room to the working days.
   defp columns_styles, do: "grid-cols-[repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.65fr))]"
 
   defp bar_styles(:accepted), do: "bg-grey-300 text-grey-900"

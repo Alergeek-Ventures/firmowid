@@ -1015,7 +1015,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             today={@today}
             legend_above?={@filter_row?}
           />
-          <.calendar_legend :if={!@filter_row? and @calendar} calendar={@calendar} />
+          <.calendar_legend :if={!@filter_row? and @calendar} calendar={@calendar} below? />
           <.put_aside_list
             :if={@showing_put_aside?}
             entries={@put_aside}
