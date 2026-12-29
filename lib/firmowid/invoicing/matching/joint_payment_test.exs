@@ -15,6 +15,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Repo
   alias Firmowid.Scope
 
   # As a card terminal writes it, too unlike the seller's name to prove anything.
@@ -141,6 +142,20 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert_left(context)
     end
 
+    test "is left when a transfer in another currency to the seller is among them", context do
+      transfer!(context, "-5.00", ~D[2027-01-15], %{amount: Money.new!(:EUR, "-5.00")})
+      assert_left(context)
+    end
+
+    test "is left when an earlier invoice may be of the seller under another name", context do
+      invoice!(context, "-99.00", ~D[2027-01-15], %{
+        seller: "ACME-MOBILE Polska",
+        seller_display_name: "Acme PL"
+      })
+
+      assert_left(context)
+    end
+
     test "is left when one transfer pays exactly as much", context do
       transfer!(context, "-60.00", ~D[2027-02-10], %{creditor_name: "Payment service"})
       assert_left(context)
@@ -222,8 +237,35 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert_left(context)
 
       Ash.Seed.update!(imported, %{awaiting_history_reconciliation: false})
+      paid = transfer!(context, "-15.00", ~D[2025-06-05])
+      Invoicing.connect_cost_invoice_transactions!(imported, [paid.id], scope: context.scope)
       match!(context)
       assert linked(context.invoice, context) == ids(context.transfers)
+    end
+
+    test "is left when the search for groups fails, and pairs are still linked", context do
+      {invoice, transfer} = other_pair!(context)
+      never_invoiced!(:expected, hd(context.transfers), context)
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      # Only the search for groups reads it, and no such currency can be read.
+      Repo.query!("UPDATE expected_transactions SET amount = ROW('QQQ', 1)::money_with_currency")
+
+      # The measurement asks these, and they tell what the pass would do.
+      assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, transfer.id, matcher) == :certain
+
+      assert InvoiceMatching.judge_joint_pair(
+               CostInvoice,
+               context.invoice.id,
+               hd(context.transfers).id,
+               matcher
+             ) == %{invoice: {:uncertain, :failed}, transfer: {:uncertain, :failed}}
+
+      assert {:error, %InvoiceMatching.PassError{count: 1}} =
+               InvoiceMatching.match_cost_invoices(matcher)
+
+      assert linked(invoice, context) == [transfer.id]
+      assert linked(context.invoice, context) == []
     end
 
     test "is not looked for by the import of history", context do
@@ -238,18 +280,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   test "an invoice without an issue date keeps no pair from being linked", context do
     undated = invoice!(context, "-70.00", ~D[2027-02-05], %{issue_date: nil})
 
-    invoice =
-      invoice!(context, "-75.00", ~D[2027-02-05], %{
-        seller: "Other Sp. z o.o.",
-        seller_display_name: "Other",
-        invoice_identifier: "FV 9/02/2027"
-      })
-
-    transfer =
-      transfer!(context, "-75.00", ~D[2027-02-05], %{
-        creditor_name: "Other Sp. z o.o.",
-        remittance_information_unstructured: "FV 9/02/2027"
-      })
+    {invoice, transfer} = other_pair!(context)
 
     match!(context)
     assert linked(invoice, context) == [transfer.id]
@@ -303,6 +334,35 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       transfer = transfer!(context, "-230.00", ~D[2027-02-05])
       match!(context)
 
+      assert transfer.id in pending(context)
+    end
+
+    for {kind, amount, attrs} <- [
+          {"without a due date", "-230.00", %{due_date: nil}},
+          {"under another name of the seller", "-99.00", %{seller: "ACME-MOBILE Polska", seller_display_name: "Acme PL"}}
+        ] do
+      test "is left when another invoice is open #{kind}", context do
+        invoice!(context, unquote(amount), ~D[2027-01-10], unquote(Macro.escape(attrs)))
+        transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+        match!(context)
+
+        assert transfer.id in pending(context)
+      end
+    end
+
+    test "is left when its title may name another open invoice", context do
+      invoice!(context, "-500.00", ~D[2027-02-01], %{
+        seller: "Other Sp. z o.o.",
+        seller_display_name: "Other",
+        invoice_identifier: "9/02/2027"
+      })
+
+      transfer =
+        transfer!(context, "-230.00", ~D[2027-02-05], %{
+          remittance_information_unstructured: "Rata, 9/02/2027"
+        })
+
+      match!(context)
       assert transfer.id in pending(context)
     end
 
@@ -455,6 +515,24 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
                |> InvoiceMatching.match_cost_invoices()
 
       assert linked(context.invoice, context) == []
+    end
+
+    for {kind, amount, title} <- [
+          {"by a number that may be a date", Money.new!(:PLN, "-100.00"), "Rata, 7/02/2027"},
+          {"in another currency", Money.new!(:EUR, "-50.00"), "Rata, FV 7/02/2027"}
+        ] do
+      test "are left when one more transfer names it #{kind}", context do
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+        transfer!(context, "-1.00", ~D[2027-02-12], %{
+          creditor_name: "Acme Mobile",
+          amount: unquote(Macro.escape(amount)),
+          remittance_information_unstructured: unquote(title)
+        })
+
+        assert_left(context)
+      end
     end
 
     test "are left when the title of one names another invoice too", context do
@@ -651,6 +729,25 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     end
   end
 
+  test "payments since a sales invoice that is still paid only in part are left for a person",
+       context do
+    previous = sales_invoice!(context, "1000.00", %{issue_date: ~D[2027-01-05]})
+    paid = incoming!(context, "492.00", "Payment", ~D[2027-01-06])
+    Invoicing.connect_sales_invoice_transactions!(previous, [paid.id], scope: context.scope)
+
+    # As much as is left of the previous one.
+    next =
+      sales_invoice!(context, "600.00", %{issue_date: ~D[2027-02-10], due_date: ~D[2027-02-24]})
+
+    transfers =
+      for {amount, day} <- [{"300.00", ~D[2027-01-20]}, {"438.00", ~D[2027-02-01]}],
+          do: incoming!(context, amount, "Payment", day)
+
+    match_sales!(context)
+    assert parts(next, context) == %{}
+    assert ids(transfers) -- pending(context) == []
+  end
+
   test "a partly paid sales invoice is left when no title names it", context do
     # A person linked the client's previous invoice, so who pays for the client is known.
     previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
@@ -716,6 +813,24 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   defp never_invoiced!(:assigned, transfer, _context), do: Ash.Seed.update!(transfer, %{salary_month: ~D[2026-12-01]})
 
   defp never_invoiced!(:skipped, transfer, _context), do: Ash.Seed.update!(transfer, %{skip_invoicing: true})
+
+  # Another seller's invoice and its certain payment.
+  defp other_pair!(context) do
+    invoice =
+      invoice!(context, "-75.00", ~D[2027-02-05], %{
+        seller: "Other Sp. z o.o.",
+        seller_display_name: "Other",
+        invoice_identifier: "FV 9/02/2027"
+      })
+
+    transfer =
+      transfer!(context, "-75.00", ~D[2027-02-05], %{
+        creditor_name: "Other Sp. z o.o.",
+        remittance_information_unstructured: "FV 9/02/2027"
+      })
+
+    {invoice, transfer}
+  end
 
   defp instalment!(context, amount, day, recipient) do
     transfer!(context, amount, day, %{

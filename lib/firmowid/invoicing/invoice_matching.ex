@@ -576,8 +576,12 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     {convertible, unconvertible} = split_unconvertible(transactions, invoices)
     rule = load_rule(resource, all_invoices_to_match(resource, scope), transactions, scope)
     {certain, failed} = certain_pairs(invoices, convertible, rule, scope)
-    found = joint_payments(invoices, transactions, scope)
-    groups = certain_groups(found, collective, scope)
+
+    {{found, groups}, group_failures} =
+      attempt_groups(invoices, fn ->
+        with_groups(joint_payments(invoices, transactions, scope), collective, scope)
+      end)
+
     unrivalled = unrivalled_groups(groups, certain)
 
     invoice = Enum.find(found.joint.invoices, &(&1.id == invoice_id))
@@ -601,14 +605,19 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         end
     end
 
-    if invoice && transaction do
-      %{
-        invoice: judge.(Matching.JointPayment.transactions(found.joint, invoice), &{invoice, &1}),
-        transfer: judge.(Matching.JointPayment.invoices(found.joint, transaction), &{&1, transaction})
-      }
-    else
-      %{invoice: {:uncertain, :not_pending}, transfer: {:uncertain, :not_pending}}
-    end
+    if group_failures == [],
+      do: judge_sides(found.joint, invoice, transaction, judge),
+      else: %{invoice: {:uncertain, :failed}, transfer: {:uncertain, :failed}}
+  end
+
+  defp judge_sides(_joint, invoice, transaction, _judge) when invoice == nil or transaction == nil,
+    do: %{invoice: {:uncertain, :not_pending}, transfer: {:uncertain, :not_pending}}
+
+  defp judge_sides(joint, invoice, transaction, judge) do
+    %{
+      invoice: judge.(Matching.JointPayment.transactions(joint, invoice), &{invoice, &1}),
+      transfer: judge.(Matching.JointPayment.invoices(joint, transaction), &{&1, transaction})
+    }
   end
 
   # One invoice.
@@ -627,16 +636,18 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end
   end
 
+  # The pass goes on without the groups when they fail, so then none is a rival.
   defp judge_groups(resource, records, transactions, collective, scope) do
-    rival? =
-      resource
-      |> all_invoices_to_match(scope)
-      |> without_settled(scope)
-      |> joint_payments(transactions, scope)
-      |> certain_groups(collective, scope)
-      |> Enum.any?(fn group -> Enum.any?(records(group), &(&1 in records)) end)
+    invoices = resource |> all_invoices_to_match(scope) |> without_settled(scope)
 
-    if rival?, do: {:uncertain, :rival}, else: :certain
+    {{_found, groups}, _failures} =
+      attempt_groups(invoices, fn ->
+        with_groups(joint_payments(invoices, transactions, scope), collective, scope)
+      end)
+
+    if Enum.any?(groups, fn group -> Enum.any?(records(group), &(&1 in records)) end),
+      do: {:uncertain, :rival},
+      else: :certain
   end
 
   # At most one invoice and one transaction.
@@ -1131,14 +1142,31 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       no_joint_payments()
     else
       %{
-        joint: Matching.JointPayment.new(invoices, transactions, history),
+        joint:
+          Matching.JointPayment.new(
+            invoices,
+            transactions,
+            history,
+            without_due_date(resource, scope)
+          ),
         judge_by_history: judge_by_history(invoices, scope)
       }
     end
   end
 
   defp no_joint_payments,
-    do: %{joint: Matching.JointPayment.new([], [], []), judge_by_history: fn _invoice, _transaction -> :certain end}
+    do: %{joint: Matching.JointPayment.new([], [], [], []), judge_by_history: fn _invoice, _transaction -> :certain end}
+
+  # The pending invoices that `all_invoices_to_match/2` leaves out: only that of costs asks for a due date.
+  defp without_due_date(CostInvoice, scope) do
+    query = Ash.Query.filter(payable_cost_invoices(), is_nil(due_date))
+
+    %{reconciliation: :pending, merge_corrections: true}
+    |> Invoicing.list_cost_invoices!(query: query, load: [:effective_amount], scope: scope)
+    |> without_settled(scope)
+  end
+
+  defp without_due_date(SalesInvoice, _scope), do: []
 
   # Every invoice of one side with whom it was from or for, its dates and who was paid.
   defp joint_payment_history(resource, scope) do

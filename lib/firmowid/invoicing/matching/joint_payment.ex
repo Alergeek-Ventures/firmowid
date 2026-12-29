@@ -24,8 +24,10 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   A partly paid invoice belongs to a set only when a title names it, as in `Matching.Certainty`: its
   rest is often small, so other payments of the client add up to it by chance.
 
-  Whatever may be missing from a set leaves it to a person: another transfer that names the invoice, a
-  title that names one more invoice, an older invoice still open, one without an issue date. What a
+  What speaks for a set must be sure, and what speaks against it need only be possible: a number that may
+  be a date, a transfer in another currency, a company under another name. So whatever may be missing
+  leaves a set to a person: another transfer that names the invoice, a title that names one more invoice,
+  an older invoice still open or paid only in part, one without an issue date or a due date. What a
   transfer may pay instead of an invoice, such as a salary, `Matching.NeverInvoiced` tells.
   """
 
@@ -35,6 +37,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Matching.InvoiceNumber
   alias Firmowid.Invoicing.Matching.ParametrizedResult
+  alias Firmowid.Invoicing.Matching.Party
   alias Firmowid.Invoicing.Matching.StartDate
   alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.SalesInvoice
@@ -46,8 +49,28 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   # As in `Firmowid.Invoicing.Matching.Certainty`.
   @same_name 0.8
 
-  @enforce_keys [:invoices, :transactions, :parties, :by_party, :by_payee, :payees, :digits]
-  defstruct [:invoices, :transactions, :parties, :by_party, :by_payee, :payees, :digits]
+  @enforce_keys [
+    :invoices,
+    :transactions,
+    :open,
+    :pending,
+    :parties,
+    :by_party,
+    :by_payee,
+    :payees,
+    :digits
+  ]
+  defstruct [
+    :invoices,
+    :transactions,
+    :open,
+    :pending,
+    :parties,
+    :by_party,
+    :by_payee,
+    :payees,
+    :digits
+  ]
 
   @typep invoice :: CostInvoice.t() | SalesInvoice.t()
   # The seller of a cost invoice, the buyer of a sales one.
@@ -56,6 +79,9 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   @type t :: %__MODULE__{
           invoices: [invoice()],
           transactions: [Transaction.t()],
+          # Of these no set is made, they only speak against one.
+          open: [invoice()],
+          pending: [Transaction.t()],
           parties: %{Ash.UUID.t() => party()},
           by_party: %{term() => [invoice()]},
           by_payee: %{term() => [invoice()]},
@@ -80,27 +106,29 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
           | :undated_invoice
           | :previous_not_paid
           | :another_open_invoice
+          | :another_payment
 
   @doc """
   Prepares the pending invoices of one side and the pending transactions to be asked about.
-  `history` are all invoices of that side, settled ones too, with their transactions loaded.
+  `history` are all invoices of that side, settled ones too, with their transactions loaded, and
+  `others` are pending ones that no set may have but that may be what a payment is for.
 
   Every invoice is compared with every transaction, so what a comparison needs of a name and a title
   is worked out here, once.
   """
-  @spec new([invoice()], [Transaction.t()], [invoice()]) :: t()
-  def new(invoices, transactions, history) do
-    transactions =
-      Enum.filter(transactions, &Enum.any?(invoices, fn invoice -> comparable?(invoice, &1) end))
-
-    parties = Map.new(history ++ invoices, &{&1.id, party(&1)})
+  @spec new([invoice()], [Transaction.t()], [invoice()], [invoice()]) :: t()
+  def new(invoices, pending, history, others) do
+    open = Enum.uniq_by(invoices ++ others, & &1.id)
+    parties = Map.new(history ++ open, &{&1.id, party(&1)})
 
     %__MODULE__{
       invoices: invoices,
-      transactions: transactions,
+      transactions: Enum.filter(pending, &Enum.any?(invoices, fn invoice -> comparable?(invoice, &1) end)),
+      open: open,
+      pending: pending,
       parties: parties,
-      payees: Map.new(transactions, &{&1.id, payee_keys(hd(invoices), &1)}),
-      digits: Map.new(transactions, &{&1.id, digits(&1.remittance_information_unstructured || "")}),
+      payees: Map.new(pending, &{&1.id, payee_keys(hd(invoices), &1)}),
+      digits: Map.new(pending, &{&1.id, digits(&1.remittance_information_unstructured || "")}),
       by_party: index(history, &party_keys(parties[&1.id])),
       by_payee:
         index(history, fn invoice ->
@@ -119,10 +147,14 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   @doc "Leaves out an invoice and transactions that were linked meanwhile."
   @spec claim(t(), [Ash.UUID.t()], [Ash.UUID.t()]) :: t()
   def claim(%__MODULE__{} = joint, invoice_ids, transaction_ids) do
+    without = fn records, ids -> Enum.reject(records, &(&1.id in ids)) end
+
     %{
       joint
-      | invoices: Enum.reject(joint.invoices, &(&1.id in invoice_ids)),
-        transactions: Enum.reject(joint.transactions, &(&1.id in transaction_ids))
+      | invoices: without.(joint.invoices, invoice_ids),
+        open: without.(joint.open, invoice_ids),
+        transactions: without.(joint.transactions, transaction_ids),
+        pending: without.(joint.pending, transaction_ids)
     }
   end
 
@@ -153,19 +185,27 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   @spec transactions(t(), invoice()) :: {:ok, [Transaction.t()]} | {:error, reason()}
   def transactions(%__MODULE__{} = joint, invoice) do
     candidates = Enum.filter(joint.transactions, &comparable?(invoice, &1))
-    naming = Enum.filter(candidates, &named?(joint, invoice, &1))
+
+    named =
+      Enum.filter(candidates, &(named?(joint, invoice, &1) and recognized?(joint, invoice, &1)))
 
     found =
-      case Enum.filter(naming, &recognized?(joint, invoice, &1)) do
-        [_first, _second | _] = named -> exact(named, invoice)
-        _one_or_none -> since_previous_invoice(joint, invoice, candidates)
-      end
+      if several?(named),
+        do: exact(named, invoice),
+        else: since_previous_invoice(joint, invoice, candidates)
 
     with {:ok, transactions} <- found do
+      ids = Enum.map(transactions, & &1.id)
+
       cond do
-        Enum.any?(naming, &(&1 not in transactions)) -> {:error, :named_by_another}
-        Enum.any?(naming, &names_beside?([invoice], &1)) -> {:error, :title_names_another}
-        true -> found
+        Enum.any?(joint.pending, &(&1.id not in ids and maybe_named?(joint, invoice, &1))) ->
+          {:error, :named_by_another}
+
+        Enum.any?(transactions, &names_more?(joint, [invoice], &1)) ->
+          {:error, :title_names_another}
+
+        true ->
+          found
       end
     end
   end
@@ -210,15 +250,20 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
     cond do
       # The payments may be its.
-      Enum.any?(all_previous, &(&1.transactions == [])) -> {:error, :previous_not_paid}
-      paid == [] -> {:error, :unknown_payee}
-      true -> between(paid, closing_day(previous), closing_day(invoice), invoice, candidates)
+      Enum.any?(all_previous, &(&1.transactions == [])) ->
+        {:error, :previous_not_paid}
+
+      paid == [] ->
+        {:error, :unknown_payee}
+
+      true ->
+        between(joint, paid, closing_day(previous), closing_day(invoice), invoice, candidates)
     end
   end
 
   # The sums compared are those of all the transfers between the two days, and of all but the ones booked
   # on either day: such a transfer may be on that day's invoice or on the next one.
-  defp between(paid, from, to, invoice, candidates) do
+  defp between(joint, paid, from, to, invoice, candidates) do
     fitting =
       paid
       |> Enum.filter(&day_in?(&1.booking_date, from, to))
@@ -227,7 +272,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
     case fitting do
       [] -> {:error, :sum_differs}
-      [transactions] -> unless_doubtful(transactions, invoice, candidates)
+      [transactions] -> unless_doubtful(joint, transactions, {from, to}, invoice, candidates)
       _several -> {:error, :several_sets_fit}
     end
   end
@@ -239,12 +284,35 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     )
   end
 
-  defp unless_doubtful(transactions, invoice, candidates) do
+  defp unless_doubtful(joint, transactions, days, invoice, candidates) do
     cond do
       Enum.any?(candidates, &pays_alone?(invoice, &1)) -> {:error, :single_partner_fits}
-      Enum.any?(transactions, &names_another?(invoice, &1)) -> {:error, :title_names_another}
+      another_waits?(joint, invoice) -> {:error, :previous_not_paid}
+      another_paid?(joint, transactions, days, invoice) -> {:error, :another_payment}
       true -> {:ok, transactions}
     end
+  end
+
+  # The payments may be of an earlier invoice, also of one paid in part.
+  defp another_waits?(joint, invoice) do
+    Enum.any?(joint.open, fn other ->
+      other.id != invoice.id and
+        (is_nil(other.issue_date) or not Date.after?(other.issue_date, invoice.issue_date)) and
+        maybe_same_party?(joint, other, invoice)
+    end)
+  end
+
+  # The set is not all that the company got between the two days: one more transfer, in another currency
+  # or to a name that is not known for sure, may be its.
+  defp another_paid?(joint, transactions, {from, to}, invoice) do
+    ids = Enum.map(transactions, & &1.id)
+
+    Enum.any?(joint.pending, fn transaction ->
+      transaction.id not in ids and Date.after?(transaction.booking_date, from) and
+        Date.before?(transaction.booking_date, to) and
+        sign(transaction.amount) == sign(amount(invoice)) and
+        maybe_paid_to?(joint, invoice, transaction)
+    end)
   end
 
   defp several?(records), do: match?([_first, _second | _], records)
@@ -268,17 +336,20 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
         &(named?(joint, &1, transaction) and recognized?(joint, &1, transaction))
       )
 
-    if named == [] do
-      open = Enum.filter(candidates, &known_payee?(joint, &1, transaction))
+    found =
+      if named == [] do
+        open = Enum.filter(candidates, &known_payee?(joint, &1, transaction))
 
-      with {:ok, open} <- all_paid(joint, open, transaction),
-           do: unless_doubtful_transfer(joint, open, transaction, candidates)
-    else
-      with {:ok, named} <- all_paid(joint, named, transaction) do
-        if names_beside?(named, transaction),
-          do: {:error, :title_names_another},
-          else: {:ok, named}
+        with {:ok, open} <- all_paid(joint, open, transaction),
+             do: unless_doubtful_transfer(joint, open, transaction)
+      else
+        all_paid(joint, named, transaction)
       end
+
+    with {:ok, invoices} <- found do
+      if names_more?(joint, invoices, transaction),
+        do: {:error, :title_names_another},
+        else: found
     end
   end
 
@@ -292,26 +363,25 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     end
   end
 
-  defp unless_doubtful_transfer(joint, invoices, transaction, candidates) do
+  defp unless_doubtful_transfer(joint, invoices, transaction) do
     cond do
       Enum.any?(invoices, &partly_paid?/1) -> {:error, :not_the_exact_rest}
-      Enum.any?(candidates, &pays_alone?(&1, transaction)) -> {:error, :single_partner_fits}
-      Enum.any?(invoices, &names_another?(&1, transaction)) -> {:error, :title_names_another}
+      Enum.any?(joint.open, &pays_alone?(&1, transaction)) -> {:error, :single_partner_fits}
       another_open?(joint, invoices, transaction) -> {:error, :another_open_invoice}
       true -> {:ok, invoices}
     end
   end
 
-  # Of the same company and issued before the transfer, but too old to be a candidate, or in another
-  # currency. One without a date may be as old.
+  # Maybe of the same company and issued before the transfer or near it, but no candidate: too old, in
+  # another currency, without a date or under another name.
   defp another_open?(joint, [first | _] = invoices, transaction) do
     ids = Enum.map(invoices, & &1.id)
 
-    Enum.any?(joint.invoices, fn invoice ->
+    Enum.any?(joint.open, fn invoice ->
       invoice.id not in ids and
-        (is_nil(invoice.issue_date) or
+        (maybe_in_window?(invoice, transaction) or
            not Date.after?(invoice.issue_date, transaction.booking_date)) and
-        same_party?(joint, invoice, first)
+        maybe_same_party?(joint, invoice, first)
     end)
   end
 
@@ -335,8 +405,14 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     end
   end
 
-  defp pays_alone?(invoice, transaction),
-    do: Money.equal?(amount(invoice), left(transaction)) and in_window?(invoice, transaction)
+  # An invoice without either date may be paid on any day.
+  defp maybe_in_window?(invoice, transaction),
+    do: Windowing.date_window(invoice) == nil or in_window?(invoice, transaction)
+
+  defp pays_alone?(invoice, transaction) do
+    comparable?(invoice, transaction) and Money.equal?(amount(invoice), left(transaction)) and
+      maybe_in_window?(invoice, transaction)
+  end
 
   defp adds_up?(amounts, total), do: amounts |> Enum.reduce(&Money.add!/2) |> Money.equal?(total)
 
@@ -358,17 +434,36 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   # digits of the longest group of its number, or the date and the NIP its KSeF number starts with.
   # Without a pair's other evidence, neither an amount nor a month may pass for the number.
   defp named?(joint, invoice, transaction) do
-    title = transaction.remittance_information_unstructured
     number = ParametrizedResult.invoice_identifier(invoice)
 
     may_name?(joint.digits[transaction.id], number, invoice.ksef_number) and
-      InvoiceNumber.named_for_sure?(title, number, invoice.ksef_number) and
-      InvoiceNumber.named?(
-        title,
+      InvoiceNumber.named_for_sure?(
+        transaction.remittance_information_unstructured,
         number,
         invoice.ksef_number,
         ParametrizedResult.title_amounts(invoice, transaction)
       )
+  end
+
+  # Here they may.
+  defp maybe_named?(joint, invoice, transaction) do
+    number = ParametrizedResult.invoice_identifier(invoice)
+
+    may_name?(joint.digits[transaction.id], number, invoice.ksef_number) and
+      InvoiceNumber.named?(
+        transaction.remittance_information_unstructured,
+        number,
+        invoice.ksef_number
+      )
+  end
+
+  # Whether the title may name an invoice that is not among these, or only some of these.
+  defp names_more?(joint, invoices, transaction) do
+    named = for invoice <- joint.open, maybe_named?(joint, invoice, transaction), do: invoice.id
+
+    (named != [] and Enum.sort(named) != invoices |> Enum.map(& &1.id) |> Enum.sort()) or
+      names_beside?(invoices, transaction) or
+      Enum.any?(invoices, &names_another?(&1, transaction))
   end
 
   defp may_name?(title_digits, number, ksef_number) do
@@ -433,6 +528,20 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     end
   end
 
+  # Whether the transfer may be to the invoice's company, or from it, by any sign of it.
+  defp maybe_paid_to?(joint, invoice, transaction) do
+    paid = Enum.flat_map(joint.payees[transaction.id], &Map.get(joint.by_payee, &1, []))
+
+    name =
+      if match?(%CostInvoice{}, invoice),
+        do: transaction.creditor_name,
+        else: transaction.debtor_name
+
+    similar_name?(invoice, transaction) or
+      maybe_same_name?([name], joint.parties[invoice.id].names) or
+      Enum.any?(paid, &maybe_same_party?(joint, &1, invoice))
+  end
+
   defp payee_keys(%CostInvoice{}, transaction), do: payee_keys(transaction.creditor_name, transaction.creditor_account)
 
   defp payee_keys(%SalesInvoice{}, transaction), do: payee_keys(transaction.debtor_name, transaction.debtor_account)
@@ -460,6 +569,19 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       {%{nip: nip}, %{nip: other_nip}} when nip != nil and other_nip != nil -> nip == other_nip
       {%{names: names}, %{names: other_names}} -> Enum.any?(names, &(&1 in other_names))
     end
+  end
+
+  # One company may be written in two ways. Only two tax IDs tell for sure that it is not one.
+  defp maybe_same_party?(joint, one, other) do
+    case {joint.parties[one.id], joint.parties[other.id]} do
+      {%{nip: nip}, %{nip: other_nip}} when nip != nil and other_nip != nil -> nip == other_nip
+      {%{names: names}, %{names: other_names}} -> maybe_same_name?(names, other_names)
+    end
+  end
+
+  defp maybe_same_name?(names, other_names) do
+    others = Enum.map(other_names, &Party.named/1)
+    Enum.any?(names, fn name -> Enum.any?(others, &Party.maybe_same?(Party.named(name), &1)) end)
   end
 
   defp party_keys(%{nip: nip, names: names}), do: [{:nip, nip} | Enum.map(names, &{:name, &1})]
