@@ -7,7 +7,12 @@ defmodule Storybook.Components.Back do
 
   def function, do: &FirmowidWeb.DesignSystem.Components.CoreComponents.back/1
 
-  def attributes, do: [%Attr{id: :icon_only, type: :boolean}]
+  def attributes do
+    [
+      %Attr{id: :icon_only, type: :boolean},
+      %Attr{id: :variant, type: :string, values: ~w(disc quiet)}
+    ]
+  end
 
   def variations do
     [
@@ -16,6 +21,12 @@ defmodule Storybook.Components.Back do
         id: :gettext,
         description: "Domyślna etykieta",
         attributes: %{navigate: "/faktury"}
+      },
+      %Variation{
+        id: :quiet,
+        description: "Mała, nad tytułem strony",
+        attributes: %{navigate: "/faktury", variant: "quiet"},
+        slots: ["Faktury"]
       },
       %Variation{
         id: :icon_only,

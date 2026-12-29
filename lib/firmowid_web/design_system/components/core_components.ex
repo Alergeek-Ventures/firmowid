@@ -521,13 +521,24 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   end
 
   @doc """
-  Renders a filled back navigation link.
+  Renders a back navigation link: a disc with the label, or the smaller `quiet` one, a bare
+  chevron over a page title.
 
   ## Examples
 
       <.back navigate={~p"/posts"} />
       <.back patch={~p"/faktury/kreator?krok=1"} icon_only />
+      <.back navigate={~p"/faktury"} variant="quiet">Faktury</.back>
   """
+  variant :variant, ~w(disc quiet), default: "disc"
+
+  # The quiet link is 16px high, so its tap area grows past it: to 24px on wide screens and to
+  # 44px on phones, mostly upwards, to stay off what is below.
+  styles :variant,
+    disc: "gap-2 text-sm",
+    quiet:
+      "relative gap-0.5 rounded-xs text-xs font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 after:absolute after:-inset-x-2 after:-top-6 after:-bottom-1 after:content-[''] md:after:-top-1"
+
   attr :navigate, :any, default: nil
   attr :patch, :any, default: nil
   attr :class, :any, default: nil
@@ -542,12 +553,22 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
       navigate={@navigate}
       patch={@patch}
       aria-label={@icon_only && (@aria_label || gettext("Back"))}
-      class={["inline-flex items-center gap-2 text-sm", @class]}
+      data-variant={@variant}
+      class={["fw-back inline-flex items-center", @class]}
       {@rest}
     >
-      <span class="inline-flex size-6 items-center justify-center rounded-full bg-black text-white">
+      <span
+        :if={@variant == "disc"}
+        class="inline-flex size-6 items-center justify-center rounded-full bg-black text-white"
+      >
         <FigmaIcon.figma_icon name="chevron_left" class="size-4" />
       </span>
+      <%!-- Pulled left, so that the chevron's stroke starts where the title does. --%>
+      <FigmaIcon.figma_icon
+        :if={@variant == "quiet"}
+        name="chevron_left"
+        class="-ml-0.5 size-3.5 text-black"
+      />
       <.back_label :if={!@icon_only} blocks={@inner_block} />
     </.link>
     """

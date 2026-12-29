@@ -7,8 +7,8 @@ defmodule Firmowid.Finances.ElixirFile do
       110,date,amount in grosze,payer's bank,0,"payer's account","recipient's account",
       "payer","recipient",0,recipient's bank,"title","","","51"
 
-  Banks differ in details, so the file keeps to what the instructions of all those in
-  `documented_system/1` accept: lines ending with CRLF, sort codes taken from the accounts, texts
+  Banks differ in details, so the file keeps to what the instructions linked below all
+  accept: lines ending with CRLF, sort codes taken from the accounts, texts
   of up to four lines of 35 characters separated by `|` (the payer's of three), and only the
   characters every one of them allows. They want Polish letters in different encodings, so the file
   has none: "ł" is written as "l". It has no address of the recipient either: it is optional, some
@@ -33,25 +33,11 @@ defmodule Firmowid.Finances.ElixirFile do
   @mbank_transfers 50
   @mbank_bytes 10_240
 
-  # The online banking whose own instructions describe the format, by the bank code of an account
-  # (the four digits after its check digits).
-  @documented_systems %{
-    "1020" => "iPKO biznes",
-    @mbank => "mBank",
-    "1160" => "Millenet",
-    @nest => "Nest Bank",
-    "2490" => "Alior Business"
-  }
-
   @type payer :: %{name: String.t(), address: String.t() | nil, account: String.t()}
 
   @doc "Encodes the transfers, none of which may have a `skip_reason`, to be made on `date`."
   @spec encode([BatchTransfer.t()], payer(), Date.t()) :: binary()
   def encode(transfers, payer, date), do: Enum.map_join(transfers, &(line(&1, payer, date) <> "\r\n"))
-
-  @doc "The online banking of the account's bank, when its instructions describe the format."
-  @spec documented_system(String.t()) :: String.t() | nil
-  def documented_system(account), do: @documented_systems[bank_code(account)]
 
   @doc """
   The limit of the paying account's bank that the file exceeds, or `nil`: mBank takes up to 50
