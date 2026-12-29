@@ -1402,7 +1402,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
       for {value, row} <-
             Enum.with_index(["Wyjazd do klienta", "Anna Nowak", dates, "Zaliczka"], 1),
-          do: assert(has_element?(card.view, "#{card.id} dd:nth-of-type(#{row}) ins", value))
+          do: assert(has_element?(card.view, "#{card.id} dl > div:nth-of-type(#{row}) ins", value))
 
       # The dates never break at their hyphen, and the reference says nothing to a reader.
       assert has_element?(card.view, "#{card.id} ins.text-nowrap", dates)
@@ -1437,11 +1437,11 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     [expected, difference] = for amount <- [500, 200], do: to_string(Money.new!(:PLN, amount))
 
     exact = open_trip_plan(conn, owner, seed_transfer(owner, -500), trip.id)
-    assert has_element?(exact.view, "#{exact.id} dd:nth-of-type(5) ins", expected)
+    assert has_element?(exact.view, "#{exact.id} dl > div:nth-of-type(5) ins", expected)
     refute has_element?(exact.view, exact.id, "Różnica względem przelewu")
 
     lower = open_trip_plan(conn, owner, seed_transfer(owner, -300), trip.id)
-    assert has_element?(lower.view, "#{lower.id} dd:nth-of-type(5) ins", expected)
+    assert has_element?(lower.view, "#{lower.id} dl > div:nth-of-type(5) ins", expected)
     assert has_element?(lower.view, lower.id, "Różnica względem przelewu: #{difference}")
     assert has_element?(lower.view, "#{lower.id} button[phx-click='approve']:not([disabled])")
   end
