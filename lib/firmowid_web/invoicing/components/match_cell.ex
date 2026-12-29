@@ -14,7 +14,6 @@ defmodule FirmowidWeb.Invoicing.Components.MatchCell do
   alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
-  # TODO(design-review): now the status itself opens the popover; alternative: a separate icon.
   @impl true
   def mount(socket), do: {:ok, socket |> attach_access_hook(:scope) |> assign(:matches, nil)}
 
