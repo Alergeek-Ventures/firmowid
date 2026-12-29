@@ -404,7 +404,7 @@ One `role-*` utility per role (`assets/css/shared.css`); use it instead of size,
 A caption above a short list on a start page ("Back to a conversation") is a `role-subsection`.
 
 Which heading: one that sits straight on the page background ("Aktualny plan") is `role-section`; one inside a white tile or panel ("Szczegóły", "Faktury") is `role-tile-title`. The tiles beside the Skrzynka queue are an exception: they head themselves
-with `role-caps` (see Caps). Modal titles are not tiles and keep their own style.
+with `role-caps` (see Caps). So are the group headings in Skrzynka's queue: they stay small (14/20 500) although they lie on the page background. Modal titles are not tiles and keep their own style.
 
 Three rules stand behind the exceptions: tight places go one step smaller; 700 is only for the big 40 px figure; toggles and selectors have their own styles and take no role. Button text follows the button variant. The amounts in Skrzynka's "This month" card are 14px from 768px and 20px semibold on phones. Invoices are excluded.
 
