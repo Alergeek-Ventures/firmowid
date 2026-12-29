@@ -641,10 +641,6 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         missing: missing_details(assigns.entry)
       )
 
-    # "At least N" is too long to stand beside the button on the narrowest phones, so there it
-    # runs under it.
-    assigns = assign(assigns, :long_count?, at_least?(assigns.missing))
-
     ~H"""
     <li class={
       [
@@ -656,8 +652,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     }>
       <div class={[
         "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
-        !@fixable? && @amount && "row-span-2",
-        @long_count? && "@max-sm:self-center"
+        !@fixable? && @amount && "row-span-2"
       ]}>
         <.source_link entry={@entry} class="self-start role-card-title-dense wrap-anywhere">
           {@entry.transfer.recipient || gettext("No name")}
@@ -675,9 +670,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       <span
         data-reason={@entry.transfer.skip_reason}
         data-missing={@missing != [] && length(@missing)}
-        data-at-least={@long_count?}
+        data-at-least={at_least?(@missing)}
         class={[
-          @long_count? && "@max-sm:col-span-2",
           if(!@fixable? && @amount,
             do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
             else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
@@ -710,8 +704,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         aria-label={action_label(@entry)}
         class={[
           "col-start-2 min-w-23 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
-          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1"),
-          @long_count? && "@max-sm:row-span-1"
+          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1")
         ]}
       >
         {action(@entry.transfer.skip_reason)}
