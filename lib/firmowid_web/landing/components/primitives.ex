@@ -40,8 +40,9 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
         <.link
           kind="unstyled"
           redirect={~p"/#top"}
-          class="font-logo text-lg leading-[1.2] font-extrabold text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] lg:text-2xl"
+          class="flex items-center gap-1.5 font-logo text-lg leading-[1.2] font-extrabold text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] lg:text-2xl"
         >
+          <img src={~p"/images/logo-head.svg"} alt="" class="h-8 w-5.5 object-cover lg:h-11 lg:w-7.5" />
           Firmowid
         </.link>
 
@@ -49,19 +50,19 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           <div class="flex items-center gap-2">
             <a
               href={~p"/ksef"}
-              class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
+              class="hidden rounded-sm px-3 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block xl:px-5"
             >
               KSeF
             </a>
             <a
               href={~p"/cennik"}
-              class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
+              class="hidden rounded-sm px-3 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block xl:px-5"
             >
               {gettext("Pricing")}
             </a>
             <a
               href={~p"/funkcje"}
-              class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
+              class="hidden rounded-sm px-3 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block xl:px-5"
             >
               {gettext("Features")}
             </a>
@@ -70,7 +71,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               href={@repository}
               target="_blank"
               rel="noopener noreferrer"
-              class="hidden rounded-sm px-5 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block"
+              class="hidden rounded-sm px-3 py-3.75 text-base/5 font-medium text-[#0f0f0f] transition-colors duration-180 group-data-[theme=dark]/navbar:text-[#f5f1ea] hover:text-rust-600 group-data-[theme=dark]/navbar:hover:text-rust-500 lg:block xl:px-5"
             >
               GitHub
             </a>
@@ -80,7 +81,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
             <.landing_button
               navigate={~p"/zaloguj"}
               variant={:navbar_outline}
-              class="max-[360px]:hidden max-sm:w-auto max-sm:px-1 max-sm:text-sm max-sm:whitespace-nowrap max-sm:before:hidden"
+              class="max-[390px]:hidden max-sm:w-auto max-sm:px-1 max-sm:text-sm max-sm:whitespace-nowrap max-sm:before:hidden"
               data-landing-cta="navbar_login"
             >
               {gettext("Log in")}
@@ -102,7 +103,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
   end
 
   # What the bar has no room for: page links on phones and tablets, the language
-  # up to 410px and the login below 360px. The trial always stays in the bar.
+  # up to 440px and the login below 390px. The trial always stays in the bar.
   defp mobile_menu(assigns) do
     assigns =
       assign(assigns,
@@ -133,7 +134,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
           <.link
             kind="unstyled"
             navigate={~p"/zaloguj"}
-            class="min-[360px]:hidden"
+            class="min-[390px]:hidden"
             data-landing-cta="navbar_login"
           >
             {gettext("Log in")}
@@ -146,7 +147,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
             action={~p"/jezyk"}
             id="landing-menu-locale-switcher"
             aria-label={gettext("Language")}
-            class="flex gap-0.5 p-0! hover:bg-transparent! min-[411px]:hidden"
+            class="flex gap-0.5 p-0! hover:bg-transparent! min-[441px]:hidden"
           >
             <button
               :for={{code, name} <- @languages}
@@ -175,7 +176,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
       )
 
     ~H"""
-    <div class="flex max-[411px]:hidden">
+    <div class="flex max-[441px]:hidden">
       <button
         id="landing-locale-trigger"
         type="button"

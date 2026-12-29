@@ -183,6 +183,25 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
     end
   end
 
+  test "every public page shows the logo beside the name in the bar", %{conn: conn} do
+    for path <- [
+          "/",
+          "/ksef",
+          "/o-nas",
+          "/kalkulator-rentownosci-projektu",
+          "/historie/bonobo",
+          "/cennik"
+        ] do
+      assert [_logo] =
+               conn
+               |> get(path)
+               |> html_response(200)
+               |> LazyHTML.from_document()
+               |> LazyHTML.query("header nav a img[src*='logo-head']")
+               |> LazyHTML.attribute("src")
+    end
+  end
+
   test "links the stylesheet and script through the static path helper", %{conn: conn} do
     html = conn |> get(~p"/") |> html_response(200)
 
@@ -301,7 +320,7 @@ defmodule FirmowidWeb.Landing.Controllers.PreviewTest do
       page = conn |> get(~p"/ksef") |> html_response(200) |> LazyHTML.from_document()
 
       expected = %{
-        "navbar_login" => 2,
+        "navbar_login" => 1,
         "navbar_trial" => 1,
         "hero_trial" => 1,
         "pricing_free" => 1,
