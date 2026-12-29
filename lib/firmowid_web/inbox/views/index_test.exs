@@ -731,7 +731,8 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     assert calendar =~ "Jan Kowalski"
     assert calendar =~ "Anna Nowak"
     refute calendar =~ "Ewa Lis"
-    refute has_element?(view, ~s(#inbox-calendar a[title*="1990"]))
+    refute has_element?(view, ~s(#inbox-calendar a[aria-label*="1990"]))
+    refute has_element?(view, ~s(#inbox-calendar [data-tippy-content*="1990"]))
     refute calendar =~ "secret plans"
     # Only the amount of the month that has not ended yet is approximate.
     assert calendar =~ ~r/>\s*1\s?200\szł/u

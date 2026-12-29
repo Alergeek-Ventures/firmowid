@@ -39,6 +39,27 @@ html:has(#inbox-view) {
   scrollbar-gutter: stable;
 }
 
+/* ── The company calendar's bars (inbox) ────────────────────────────── */
+[data-calendar-bar] {
+  transition:
+    background-color 100ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+
+/* A legend item under the mouse fades the bars of the other kinds, when its own kind is shown. */
+@media (hover: hover) and (pointer: fine) {
+  #inbox-queue:has([data-legend="accepted"]:hover):has([data-calendar-bar="accepted"])
+    [data-calendar-bar]:not([data-calendar-bar="accepted"]),
+  #inbox-queue:has([data-legend="pending"]:hover):has([data-calendar-bar="pending"])
+    [data-calendar-bar]:not([data-calendar-bar="pending"]),
+  #inbox-queue:has([data-legend="birthday"]:hover):has([data-calendar-bar="birthday"])
+    [data-calendar-bar]:not([data-calendar-bar="birthday"]),
+  #inbox-queue:has([data-legend="tax"]:hover):has([data-calendar-bar="tax"])
+    [data-calendar-bar]:not([data-calendar-bar="tax"]) {
+    opacity: 0.4;
+  }
+}
+
 /* ── Tooltips ───────────────────────────────────────────────────────── */
 /* Tippy fades with the plain "ease" curve; use the app's ease-out
    (durations live in the Tippy hook). */

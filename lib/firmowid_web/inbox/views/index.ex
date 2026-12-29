@@ -26,6 +26,10 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   row, which then tells what was read (`FirmowidWeb.Inbox.Utilities.Queue.AddedInvoices`).
 
   A file that could not be read is read again or replaced by a better one right from its row.
+
+  Administrators can switch the company's queue for a calendar of its dates (`?widok=kalendarz`),
+  which takes the whole width: the weeks ahead, or the month in `miesiac`
+  (`FirmowidWeb.Inbox.Utilities.CompanyCalendar`).
   """
   use FirmowidWeb, :live_view
 
@@ -132,11 +136,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     # The first load has nothing to fade from, and the layers dissolve on their own.
     switching? = socket.assigns[:layer] == layer and socket.assigns.view != view
 
-    # Neither the other view nor a further month changes the items, whose changes come on their own
+    # Neither the other view nor another month changes the items, whose changes come on their own
     # (`LiveQueue`), so only the calendar is read, and the switch answers at once.
     same_items? =
       switching? or
-        (socket.assigns[:layer] == layer and socket.assigns.calendar_month != params["do"])
+        (socket.assigns[:layer] == layer and socket.assigns.calendar_month != params["miesiac"])
 
     socket =
       if socket.assigns[:layer] == layer,
@@ -158,7 +162,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       |> assign(
         fresh: MapSet.new(),
         view: view,
-        calendar_month: params["do"]
+        calendar_month: params["miesiac"]
       )
       |> then(&if(same_items?, do: assign_calendar(&1), else: load(&1, layer)))
 
@@ -406,7 +410,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           CompanyCalendar.build(
             scope,
             today,
-            Navigation.parse_calendar_month(socket.assigns.calendar_month, today)
+            socket.assigns.calendar_month
+            |> Navigation.parse_calendar_month()
+            |> CompanyCalendar.clamp(today)
           )
 
     assign(socket, calendar?: calendar?, calendar: calendar)
@@ -495,6 +501,20 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   end
 
   def handle_event("search", %{"q" => query}, socket), do: {:noreply, assign(socket, :query, String.trim(query))}
+
+  # The calendar's arrows. They step from the month the server is on, so that quick clicks all
+  # count.
+  def handle_event("calendar_step", %{"step" => step}, %{assigns: %{calendar: %{month: month}, today: today}} = socket) do
+    {previous, next} = CompanyCalendar.neighbours(month, today)
+    target = if step == "next", do: next, else: previous
+
+    if CompanyCalendar.reachable?(target, today),
+      do: {:noreply, push_patch(socket, to: Navigation.calendar_path(target))},
+      else: {:noreply, socket}
+  end
+
+  # A step that comes after the calendar was closed.
+  def handle_event("calendar_step", _params, socket), do: {:noreply, socket}
 
   # The title and the count of items put aside switch between the queue and
   # their list; `swapped` lets the new one fade in, which the first load skips.
@@ -875,7 +895,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
            level with the title's foot and 4px from the edge; the assistant waits in the bar at
            the bottom. --%>
       <div class={["flex flex-col", if(@layer == :company, do: "gap-6", else: "gap-3")]}>
-        <div class={["flex flex-col", @layer == :company && "gap-2"]}>
+        <div class={["flex flex-col", @layer == :company && "gap-1"]}>
           <p class="truncate text-sm role-secondary max-md:hidden">
             {short_company_name(@current_org.name)} · {TimeFormatter.format_date(
               @today,
@@ -888,7 +908,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           ]}>
             <div class={[
               "flex min-w-0 flex-col max-md:flex-1 md:max-w-full md:shrink-0",
-              if(@layer == :company, do: "gap-2", else: "max-md:gap-0.5")
+              if(@layer == :company, do: "gap-1", else: "max-md:gap-0.5")
             ]}>
               <%!-- On phones as wide as the page: the buttons are beside the title below it.
                    The short weekday, without its dot, and no year: "śr, 11 listopada". --%>
@@ -961,18 +981,17 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           categories={@categories}
           chosen={@chosen}
         />
-        <%!-- In the place and height of the filter, save two lines on a tablet; when the queue has
-             none, below the calendar. --%>
-        <.calendar_legend :if={@filter_row? and @calendar} calendar={@calendar} />
       </div>
       <%!-- With nothing waiting, the empty state stretches to end where the side panel ends.
            Beside the office panel it ends where the panel ends folded, so unfolding the people
            does not stretch it; the columns show once the panel has folded them (`.PresenceFit`). --%>
+      <%!-- The calendar has no side column and takes the whole width. --%>
       <div
         id="inbox-columns"
         phx-hook=".SessionPlacement"
         class={[
-          "group/columns grid grid-cols-1 gap-6 @3xl:grid-cols-[minmax(0,1fr)_17.5rem] @3xl:gap-x-8",
+          "group/columns grid grid-cols-1 gap-6 @3xl:gap-x-8",
+          is_nil(@calendar) && "@3xl:grid-cols-[minmax(0,1fr)_17.5rem]",
           if(@items == [] and not office_fold?(assigns), do: "items-stretch", else: "items-start"),
           office_fold?(assigns) &&
             "opacity-0 transition-opacity duration-200 data-presence-fitted:opacity-100 motion-reduce:transition-none"
@@ -988,7 +1007,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             office_fold?(assigns) && "@3xl:min-h-(--presence-folded-height)"
           ]}
         >
-          <.company_calendar :if={@calendar} calendar={@calendar} today={@today} />
+          <%!-- The legend stands in the place of the queue's filter; when the queue has none, below
+               the calendar. --%>
+          <.company_calendar
+            :if={@calendar}
+            calendar={@calendar}
+            today={@today}
+            legend_above?={@filter_row?}
+          />
           <.calendar_legend :if={!@filter_row? and @calendar} calendar={@calendar} />
           <.put_aside_list
             :if={@showing_put_aside?}
@@ -1077,11 +1103,14 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           }
         </script>
         <%!-- Starts level with the first card, below its section header (20px + 8px gap). --%>
-        <aside class={[
-          "flex flex-col max-md:gap-6",
-          if(@layer == :company, do: "gap-6", else: "gap-2.5"),
-          @below_header? && "@3xl:mt-7"
-        ]}>
+        <aside
+          :if={is_nil(@calendar)}
+          class={[
+            "flex flex-col max-md:gap-6",
+            if(@layer == :company, do: "gap-6", else: "gap-2.5"),
+            @below_header? && "@3xl:mt-7"
+          ]}
+        >
           <.session_panel
             :if={@session? and @items != []}
             session={@session}
@@ -1172,7 +1201,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   defp amount_width(_item), do: 0
 
-  # What the queue has above and beside it, the calendar keeps, so that the switch moves nothing.
+  # The calendar keeps the room above the queue, so that the switch moves neither the header nor
+  # what starts under it.
   defp layout(assigns, category_count) do
     # The last item brought back or removed closes the list.
     put_aside_open? = assigns.showing_put_aside and assigns.put_aside != []
@@ -1198,7 +1228,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   # With nothing waiting, the empty state follows the office panel, which folds
   # its people on the client (see `.PresenceFit`).
-  defp office_fold?(assigns), do: assigns.items == [] and assigns.layer == :company and assigns.presence != []
+  # Not in the calendar, which has no office panel to show the columns again.
+  defp office_fold?(assigns),
+    do: is_nil(assigns.calendar) and assigns.items == [] and assigns.layer == :company and assigns.presence != []
 
   # The rows of `queue_section/1`. Items of one group share a row, in the place of the first of them,
   # unless there is only one.

@@ -1,36 +1,58 @@
 defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
-  @moduledoc "The company's dates ahead as weeks of a calendar, in place of the queue."
+  @moduledoc "The company's dates as weeks of a calendar, in place of the queue."
 
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Tooltip
+  import FirmowidWeb.Inbox.Components.CalendarMonthNavigation
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.TimeFormatter
-  alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
 
   @doc """
-  The weeks from the current one on, under the dates they span. An absence is a bar across its
-  days, solid once accepted and dashed while it waits for a decision; a birthday is a grey one with
-  a cake and a tax or ZUS payment a rust one, with a check once paid. Those that share days lie one
-  under another, and a day that takes two or more people away says how many.
+  The weeks ahead or those of one month, under the dates or the month shown and the arrows to
+  other months. An absence is a bar across its days, solid once accepted and dashed while it waits
+  for a decision; a birthday is a grey one with a cake and a tax or ZUS payment a rust one, with a
+  check once paid. Those that share days lie one under another, and a day that takes two or more
+  people away says how many.
   """
   attr :calendar, :map, required: true, doc: "from `CompanyCalendar.build/3`"
   attr :today, Date, required: true
 
+  attr :legend_above?, :boolean,
+    required: true,
+    doc: "false when the legend goes below the calendar"
+
   def company_calendar(assigns) do
     ~H"""
-    <section id="inbox-calendar" class="flex flex-col gap-2">
-      <%!-- As tall as a section's header of the queue, whose first card starts where the weeks do. --%>
-      <h2 class="flex h-5 items-center text-sm font-medium text-grey-900">
-        {TimeFormatter.format_date(@calendar.from, "d MMMM")} – {TimeFormatter.format_date(
-          @calendar.to,
-          "d MMMM"
-        )}
-      </h2>
+    <%!-- `data-period` puts the months and the weeks ahead in order of time, which gives the motion
+         its direction. --%>
+    <section
+      id="inbox-calendar"
+      class="@container relative flex flex-col gap-2"
+      phx-hook="CompanyCalendar"
+      data-period={period(@calendar, @today)}
+    >
+      <%!-- The arrows' steps go out from here: LiveView drops a second click on a button that still
+           waits for its answer, and holds back patches to the element an event is pushed from. --%>
+      <span id="calendar-step" hidden></span>
+      <%!-- The legend and the month's row share one line where 960px hold the whole legend (655px in
+           Polish) and the longest range with its arrows (282px). --%>
+      <div class={[
+        "flex flex-col gap-6",
+        @legend_above? &&
+          "@min-[60rem]:mb-4 @min-[60rem]:flex-row @min-[60rem]:items-center @min-[60rem]:justify-between @min-[60rem]:gap-2"
+      ]}>
+        <.calendar_legend :if={@legend_above?} calendar={@calendar} />
+        <.month_row calendar={@calendar} today={@today} shareable?={@legend_above?} />
+      </div>
       <%!-- On phones edge to edge, as the queue's lists. --%>
-      <div class="overflow-clip rounded-sm bg-white max-md:-mx-4 max-md:rounded-none max-md:border-y max-md:border-grey-200">
+      <div
+        data-calendar-frame
+        class="relative touch-pan-y touch-pinch-zoom overflow-clip rounded-sm bg-white max-md:-mx-4 max-md:rounded-none max-md:border-y max-md:border-grey-200"
+      >
         <div class={["grid border-b border-grey-200", columns_styles()]} aria-hidden="true">
           <span
             :for={day <- hd(@calendar.weeks).days}
@@ -39,7 +61,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
             {weekday(day.date)}
           </span>
         </div>
-        <ol>
+        <ol data-calendar-weeks>
           <li
             :for={{week, week_index} <- Enum.with_index(@calendar.weeks)}
             class="relative border-b border-grey-200 last:border-b-0"
@@ -59,26 +81,14 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
                 day={day}
                 column={column}
                 month?={day.date.day == 1 or (week_index == 0 and column == 1)}
+                grey?={grey?(day.date, @calendar.month, @today)}
                 today={@today}
               />
-              <.bar :for={bar <- week.bars} :key={bar.entry.id} bar={bar} />
+              <.bar :for={bar <- week.bars} :key={bar.entry.id} bar={bar} week={week_index} />
             </div>
           </li>
         </ol>
       </div>
-      <.link
-        :if={Date.before?(@calendar.until, Navigation.last_calendar_month(@today))}
-        kind="button"
-        patch={Navigation.calendar_path(Date.shift(@calendar.until, month: 1))}
-        variant="outline"
-        size="small"
-        class="mt-1 self-center"
-      >
-        {gettext("Show %{month}",
-          month: TimeFormatter.format_date(Date.shift(@calendar.until, month: 1), "LLLL")
-        )}
-        <Lucideicons.chevron_down aria-hidden="true" />
-      </.link>
       <p :if={@calendar.unshared_birthdays?} class="mt-1 text-sm role-secondary">
         {gettext("Birthdays show here for the people who share theirs in their settings.")}
       </p>
@@ -87,7 +97,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
   end
 
   @doc """
-  What the bars of the calendar mean, for the kinds it has. It takes the place of the queue's
+  What the bars of the calendar mean, all kinds whatever is shown. It takes the place of the queue's
   filter and is as tall.
   """
   attr :calendar, :map, required: true, doc: "from `CompanyCalendar.build/3`"
@@ -95,16 +105,10 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
   def calendar_legend(assigns) do
     ~H"""
     <div class="flex min-h-9 items-center text-sm role-secondary max-md:h-12 max-md:text-xs">
-      <p :if={@calendar.kinds == []}>
-        {gettext("No absences, birthdays or taxes in these weeks.")}
-      </p>
-      <ul
-        :if={@calendar.kinds != []}
-        class="flex flex-wrap items-center gap-x-4 gap-y-1 max-md:grid max-md:grid-flow-col max-md:grid-rows-2"
-      >
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 max-md:grid max-md:grid-flow-col max-md:grid-rows-2">
         <li
           :for={{kinds, label} <- legend()}
-          :if={Enum.any?(kinds, &(&1 in @calendar.kinds))}
+          data-legend={hd(kinds)}
           class="flex items-center gap-1.5 whitespace-nowrap"
         >
           <span class={[
@@ -123,6 +127,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
   attr :day, :map, required: true
   attr :column, :integer, required: true
   attr :month?, :boolean, required: true, doc: "whether the day names its month too"
+  attr :grey?, :boolean, required: true, doc: "see `grey?/3`"
   attr :today, Date, required: true
 
   defp day_header(assigns) do
@@ -140,7 +145,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
             @day.date == @today ->
               "-ml-1 flex size-6 items-center justify-center rounded-full bg-black text-white max-md:ml-0"
 
-            Date.before?(@day.date, @today) ->
+            @grey? ->
               "text-grey-500"
 
             @month? ->
@@ -170,41 +175,61 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
     """
   end
 
+  # The weeks ahead grey the past days, a month the days of its neighbours.
+  defp grey?(date, nil, today), do: Date.before?(date, today)
+  defp grey?(date, month, _today), do: date.month != month.month
+
   attr :bar, :map, required: true
+  attr :week, :integer, required: true
 
   defp bar(assigns) do
     ~H"""
-    <.link
-      kind="unstyled"
-      navigate={@bar.entry.href}
-      title={details(@bar.entry)}
-      aria-label={details(@bar.entry)}
+    <div
+      class="flex min-w-0"
       style={"grid-area: #{@bar.lane + 1} / #{@bar.first} / auto / #{@bar.last + 1}"}
-      class={[
-        "relative flex h-6 min-w-0 items-center gap-1 px-2 text-xs transition-colors max-md:px-1",
-        bar_styles(@bar.entry.kind),
-        hover_styles(@bar.entry.kind),
-        if(@bar.starts?, do: "ml-1 rounded-l-sm max-md:ml-0.5", else: "border-l-0!"),
-        if(@bar.ends?, do: "mr-1 rounded-r-sm max-md:mr-0.5", else: "border-r-0!")
-      ]}
     >
-      <.kind_icon kind={@bar.entry.kind} />
-      <%= if @bar.entry.amount do %>
-        <%!-- An amount without room wraps to a second line, which is cut off: half of it would mislead. --%>
-        <span class="flex h-4 min-w-0 flex-wrap gap-x-1 overflow-clip whitespace-nowrap">
-          <span>{@bar.entry.title}</span>
-          <span>{@bar.entry.amount}</span>
-        </span>
-      <% else %>
-        <%!-- One day on a phone has room for the first name only. --%>
-        <span class={["truncate", @bar.first == @bar.last && "max-md:hidden"]}>
-          {@bar.entry.title}
-        </span>
-        <span :if={@bar.first == @bar.last} class="min-w-0 overflow-clip whitespace-nowrap md:hidden">
-          {@bar.entry.short_title}
-        </span>
-      <% end %>
-    </.link>
+      <.tooltip
+        id={"calendar-bar-#{@week}-#{@bar.entry.id}"}
+        title={@bar.entry.title}
+        text={summary(@bar.entry)}
+        class="w-full min-w-0"
+      >
+        <.link
+          kind="unstyled"
+          navigate={@bar.entry.href}
+          aria-label={details(@bar.entry)}
+          data-calendar-bar={legend_group(@bar.entry.kind)}
+          data-entry={@bar.entry.id}
+          class={[
+            "relative flex h-6 w-full min-w-0 items-center gap-1 px-2 text-xs max-md:px-1",
+            bar_styles(@bar.entry.kind),
+            hover_styles(@bar.entry.kind),
+            if(@bar.starts?, do: "ml-1 rounded-l-sm max-md:ml-0.5", else: "border-l-0!"),
+            if(@bar.ends?, do: "mr-1 rounded-r-sm max-md:mr-0.5", else: "border-r-0!")
+          ]}
+        >
+          <.kind_icon kind={@bar.entry.kind} />
+          <%= if @bar.entry.amount do %>
+            <%!-- An amount without room wraps to a second line, which is cut off: half of it would mislead. --%>
+            <span class="flex h-4 min-w-0 flex-wrap gap-x-1 overflow-clip whitespace-nowrap">
+              <span>{@bar.entry.title}</span>
+              <span>{@bar.entry.amount}</span>
+            </span>
+          <% else %>
+            <%!-- One day on a phone has room for the first name only. --%>
+            <span class={["truncate", @bar.first == @bar.last && "max-md:hidden"]}>
+              {@bar.entry.title}
+            </span>
+            <span
+              :if={@bar.first == @bar.last}
+              class="min-w-0 overflow-clip whitespace-nowrap md:hidden"
+            >
+              {@bar.entry.short_title}
+            </span>
+          <% end %>
+        </.link>
+      </.tooltip>
+    </div>
     """
   end
 
@@ -219,17 +244,34 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
   defp kind_icon(assigns), do: ~H""
 
   # The weekend, when hardly anything starts, leaves more room to the working days.
+  # Compared as text. The weeks ahead come after the current month and before the next one, also on
+  # the 1st, when today is written the same as that month.
+  defp period(%{month: nil}, today), do: Calendar.strftime(today, "%Y-%m-ahead")
+  defp period(%{month: month}, _today), do: Date.to_iso8601(month)
+
   defp columns_styles, do: "grid-cols-[repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.65fr))]"
 
-  defp bar_styles(:accepted), do: "bg-moss-200 text-moss-900"
+  defp bar_styles(:accepted), do: "bg-grey-300 text-grey-900"
   defp bar_styles(:pending), do: "border border-dashed border-grey-500 bg-white text-grey-900"
   defp bar_styles(:birthday), do: "bg-grey-200 text-grey-900"
   defp bar_styles(tax) when tax in [:tax, :paid_tax], do: "bg-rust-200 text-rust-900"
 
-  defp hover_styles(:accepted), do: "hover:bg-moss-300"
-  defp hover_styles(:pending), do: "hover:bg-grey-100"
-  defp hover_styles(:birthday), do: "hover:bg-grey-300"
-  defp hover_styles(tax) when tax in [:tax, :paid_tax], do: "hover:bg-rust-300"
+  # The hover colour, which every week of a lit entry takes too (`data-lit`, see the hook), and
+  # one step darker while pressed.
+  defp hover_styles(:accepted),
+    do: "hover:bg-grey-400 data-lit:bg-grey-400 active:bg-grey-500 data-lit:active:bg-grey-500"
+
+  defp hover_styles(:pending), do: "hover:bg-grey-200 data-lit:bg-grey-200 active:bg-grey-300 data-lit:active:bg-grey-300"
+
+  defp hover_styles(:birthday),
+    do: "hover:bg-grey-300 data-lit:bg-grey-300 active:bg-grey-400 data-lit:active:bg-grey-400"
+
+  defp hover_styles(tax) when tax in [:tax, :paid_tax],
+    do: "hover:bg-rust-300 data-lit:bg-rust-300 active:bg-rust-400 data-lit:active:bg-rust-400"
+
+  # What a legend item answers for.
+  defp legend_group(kind) when kind in [:tax, :paid_tax], do: :tax
+  defp legend_group(kind), do: kind
 
   defp legend do
     [
@@ -255,6 +297,13 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
   defp details(entry),
     do:
       "#{entry.title}, #{LeavePresentation.format_range(entry.from, entry.to)}, #{LeavePresentation.status_label(entry.kind)}"
+
+  # The tooltip's second line, under the name.
+  defp summary(%{kind: :birthday} = entry), do: TimeFormatter.format_date(entry.from, "d MMMM")
+  defp summary(%{kind: kind} = entry) when kind in [:tax, :paid_tax], do: details(entry)
+
+  defp summary(entry),
+    do: "#{LeavePresentation.format_range(entry.from, entry.to)}, #{LeavePresentation.status_label(entry.kind)}"
 
   defp weekday(date), do: date |> TimeFormatter.format_date("EEE") |> String.trim_trailing(".")
 end

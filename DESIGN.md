@@ -536,7 +536,10 @@ the inventory lists what the app animates today.
   "just added" ping.
 - **Frequency decides motion.** What a user does dozens of times a day (moving
   through the inbox queue, selecting rows, switching tabs, filters and periods,
-  typing) changes at once, or with a colour change only.
+  typing) changes at once, or with a colour change only. Exception: the company
+  calendar's periods move sideways when changed by pointer or touch, because the
+  motion says which way in time the view went; its weeks look alike from one month
+  to the next.
 - **Keyboard actions get no motion.** Arrow-key navigation and shortcuts
   change state at once; motion would make them feel delayed.
 
@@ -648,10 +651,18 @@ curve and origin, and look at it again the next day before calling it done.
 - **View switch** (the "cross-fade" event in `assets/js/live_socket.js`, pushed by
   the inbox): 250ms ease-out, the whole page before the switch dissolving into the
   page after it as a browser view transition, while the switch's own highlight
-  slides. What both views share must keep its place, so what is only in one view
-  gives its room to its counterpart in the other: the calendar's legend is as tall
-  as the queue's filter (save on a tablet, where the company calendar's legend may take two
-  lines). A press during it ends it and still counts.
+  slides. The header and the top of what follows it keep their places. Below, the
+  calendar takes the full width, its legend starting where the queue's filter does;
+  the two need not be equally tall. A press during it ends it and still counts.
+- **Calendar period** (the `CompanyCalendar` hook, ease-out): the old weeks fade
+  out in 150ms moving 24px against the direction of time while the new ones fade in
+  over 250ms from 24px ahead, clipped by the grid's frame, whose height glides in the
+  same 250ms. The dates crossfade in 150ms with a 2px blur. "Dzisiaj" enters in 150ms
+  from 95% scale and opacity 0 and fades out in 100ms; an old button or range that
+  would cross the new one goes at once. Keyboard and browser history change at once,
+  reduced motion keeps only the fades, and a press ends the motion and still counts.
+- **Calendar bars:** colour in 100ms; the fade of the other kinds under the legend in
+  150ms.
 - **Revealed fields** (`list_enter/0` in `FirmowidWeb.Timetracker.Views.Index`):
   200ms ease-out, rising 8px from opacity 0, for content that opens in place,
   such as the manual time fields. It leaves no classes behind, as a lingering
@@ -846,7 +857,7 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Tertiary:** a pastel tint with deepest-shade text (rust or teal), or a grey (`grey-200`) fill for neutral.
 - **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover `grey-800`), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side; `special` is also the main button where the subject is a cost or a sale (see Rank on a screen).
 - **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows of the company inbox are 96px wide, so they line up down the page ("Ty" still has at least 92px); only on the stacked phone card (up to 27.5rem) do they take the card's width. An unpaid sales invoice has no button in its row: "Skopiuj przypomnienie dla klienta" lies in the opened row, as "Przypomnij" elsewhere sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens. In "Ty" the buttons of these rows are 48px tall with 16px text on phones. In the company inbox they are so only on the stacked phone card below 768px; a wider row below 768px keeps the desktop button, with a tap area 44px high.
-- **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
+- **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header and the company calendar's arrows.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: today `rust-700` on every screen for a link with no accent, also where nothing is a cost, and `teal-600` with the teal accent on sales (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Plain:** `plain` has no fill, no border and no hover or pressed style of its own; the caller's classes colour it (one link in Settings today).
 - **Destructive / Success:** a brick-tint or moss-tint fill with deep (800) text, not solid red or green.
@@ -999,11 +1010,25 @@ A `dialog` over a black/60 scrim: up to 768px wide, at most 608px or 76% of the 
 the top, 4px corners, no shadow. Below 768px it fills the screen. It does not animate.
 
 ### Company calendar
-Today's bars are 24px high with 4px ends: an accepted absence `moss-200` with `moss-900` text, a
-pending one white with a dashed `grey-500` border, a birthday `grey-200`, taxes and ZUS `rust-200`
-with `rust-900` (money going out: the ledger side, not a status), a paid one marked with a check. The current day is a black disc.
+The calendar takes the full width, without the queue's side column. It opens on five weeks from the
+current one. The arrows replace that with a full month, in the weeks it touches, and never make the
+view longer; months go from a year back to thirteen ahead. The dates shown, "Dzisiaj" and the arrows
+share the legend's row where it holds both (from 960px of content), else they take a row of their own
+under the legend; when the queue has no filter row, the legend goes below the calendar. "Dzisiaj" is a small grey `tertiary` button, there only away from the start view;
+the arrows are small ghost icon buttons.
+
+Bars are 24px high with 4px ends: an accepted absence `grey-300` with `grey-900` text (not moss: moss
+means a positive outcome and an absence is not one), a pending one white with a dashed `grey-500`
+border, a birthday `grey-200`, taxes and ZUS `rust-200` with `rust-900` (money going out: the ledger
+side, not a status), a paid one marked with a check. The current day is a black disc.
 The icons in the entries are 14px from the Figma set ("tort" for a birthday, "konta_bankowe" for a tax, "check" once paid).
-The legend's marks are 24×20px with 2px corners.
+
+Hover or keyboard focus lights every week of an entry, and a press goes one shade further, without
+scaling: accepted `grey-400` and `grey-500`, pending `grey-200` and `grey-300`, birthday `grey-300` and
+`grey-400`, taxes and ZUS `rust-300` and `rust-400`. A `tooltip` gives the name and the details.
+
+The legend's marks are 24×20px with 2px corners. It always shows all four kinds, whatever is in
+view; hovering one with a mouse fades the bars of the other kinds to 40%, if its own kind is in view.
 
 ### Chart colours
 Projects in the analysis charts take one of twelve fixed colours that are not from the ramps
