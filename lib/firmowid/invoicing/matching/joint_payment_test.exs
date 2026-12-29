@@ -8,12 +8,14 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction.Fulfilment
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.RegressionPredictor
+  alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Repo
   alias Firmowid.Scope
@@ -350,6 +352,61 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       end
     end
 
+    test "is left when another transfer names one of them, in any currency", context do
+      [first | _] = context.invoices
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+
+      transfer!(context, "-47.00", ~D[2027-02-06], %{
+        amount: Money.new!(:EUR, "-47.00"),
+        remittance_information_unstructured: first.invoice_identifier
+      })
+
+      match!(context)
+      assert transfer.id in pending(context)
+
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      assert %{transfer: {:uncertain, :named_by_another}} =
+               InvoiceMatching.judge_joint_pair(CostInvoice, first.id, transfer.id, matcher)
+    end
+
+    test "is left when they have two tax IDs, though one of them has none", context do
+      # The latest is read first, and it has the name of both.
+      for {amount, nip} <- [{"-20.00", "1234563218"}, {"-10.00", "1111111111"}],
+          do: invoice!(context, amount, ~D[2027-01-30], %{seller_nip: nip})
+
+      transfer = transfer!(context, "-260.00", ~D[2027-02-05])
+      match!(context)
+      assert transfer.id in pending(context)
+    end
+
+    test "is left when another open invoice has the tax ID of any of them", context do
+      [_first, second] = context.invoices
+      Ash.Seed.update!(second, %{seller_nip: "1234563218", issue_date: ~D[2027-01-30]})
+
+      invoice!(context, "-99.00", ~D[2027-01-10], %{
+        seller: "Globex",
+        seller_display_name: "Globex",
+        seller_nip: "1234563218"
+      })
+
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+      match!(context)
+      assert transfer.id in pending(context)
+    end
+
+    test "is left when the recipient was paid for two companies of that name", context do
+      for {amount, nip} <- [{"-20.00", "1234563218"}, {"-10.00", "1111111111"}] do
+        invoice = invoice!(context, amount, ~D[2027-01-06], %{seller_nip: nip})
+        paid = transfer!(context, amount, ~D[2027-01-06])
+        Invoicing.connect_cost_invoice_transactions!(invoice, [paid.id], scope: context.scope)
+      end
+
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+      match!(context)
+      assert transfer.id in pending(context)
+    end
+
     test "is left when its title may name another open invoice", context do
       invoice!(context, "-500.00", ~D[2027-02-01], %{
         seller: "Other Sp. z o.o.",
@@ -533,6 +590,18 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
         assert_left(context)
       end
+    end
+
+    test "are left, as the other one is, when one transfer of as much may name it too", context do
+      for amount <- ["-600.00", "-300.00"],
+          do: instalment!(context, amount, ~D[2027-02-05], "Acme Mobile")
+
+      transfer!(context, "-900.00", ~D[2027-02-05], %{
+        creditor_name: "Acme Mobile Sp. z o.o.",
+        remittance_information_unstructured: "Rata, 7/02/2027"
+      })
+
+      assert_left(context)
     end
 
     test "are left when the title of one names another invoice too", context do
@@ -748,6 +817,26 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     assert ids(transfers) -- pending(context) == []
   end
 
+  for {kind, reason} <- [
+        {:pro_forma, "a pro forma asks for as much"},
+        {:advance, "an advance invoice asks for as much"},
+        {:expected, "as much is left of an expected payment"}
+      ] do
+    test "a transfer that names no sales invoice is left when #{reason}", context do
+      previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
+      paid = incoming!(context, "61.50", "Payment", ~D[2027-01-06])
+      Invoicing.connect_sales_invoice_transactions!(previous, [paid.id], scope: context.scope)
+
+      invoices = for net <- ["100.00", "200.00"], do: sales_invoice!(context, net)
+      asked!(unquote(kind), context)
+      transfer = incoming!(context, "369.00", "Payment")
+      match_sales!(context)
+
+      assert Enum.map(invoices, &parts(&1, context)) == [%{}, %{}]
+      assert transfer.id in pending(context)
+    end
+  end
+
   test "a partly paid sales invoice is left when no title names it", context do
     # A person linked the client's previous invoice, so who pays for the client is known.
     previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
@@ -830,6 +919,44 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       })
 
     {invoice, transfer}
+  end
+
+  defp asked!(:pro_forma, context) do
+    Ash.Seed.seed!(ProFormaInvoice, %{
+      number: "PRO/1",
+      invoice_type: :poland,
+      issue_date: ~D[2027-02-01],
+      due_date: ~D[2027-02-15],
+      currency: "PLN",
+      amount: pln("369.00"),
+      buyer_type: :company,
+      buyer_full_name: "Client Sp. z o.o.",
+      items: [],
+      organization_id: context.organization_id
+    })
+  end
+
+  defp asked!(:advance, context), do: sales_invoice!(context, "300.00", %{ksef_invoice_kind: :advance})
+
+  defp asked!(:expected, context) do
+    expected =
+      Finances.create_expected_transaction!(
+        %{
+          date: ~D[2027-01-10],
+          amount: pln("500.00"),
+          description: "Payment",
+          counterparty_name: "Client Sp. z o.o."
+        },
+        scope: context.scope
+      )
+
+    part = incoming!(context, "131.00", "Payment", ~D[2027-01-10])
+
+    Ash.Seed.seed!(Fulfilment, %{
+      expected_transaction_id: expected.id,
+      transaction_id: part.id,
+      organization_id: context.organization_id
+    })
   end
 
   defp instalment!(context, amount, day, recipient) do

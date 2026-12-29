@@ -613,17 +613,24 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         cond do
           {invoice, transaction} not in group -> {:uncertain, :another_set}
           unjudged?(group, failed, unconvertible) -> {:uncertain, :failed}
-          group in unrivalled -> :certain
-          group in groups -> {:uncertain, :rival}
-          # A transfer of it was booked before the rule started, a person refused a pair of it, a
-          # transfer of it may be a salary or the like, or a collective one that waits names an invoice of it.
-          true -> {:uncertain, :left_out}
+          true -> judge_group(group, groups, unrivalled, found.joint)
         end
     end
 
     if group_failures == [],
       do: judge_sides(found.joint, invoice, transaction, judge),
       else: %{invoice: {:uncertain, :failed}, transfer: {:uncertain, :failed}}
+  end
+
+  defp judge_group(group, groups, unrivalled, joint) do
+    cond do
+      # A transfer of it was booked before the rule started, a person refused a pair of it, a transfer of
+      # it may be a salary or an expected payment, or a collective one that waits names an invoice of it.
+      group not in groups -> {:uncertain, :left_out}
+      group not in unrivalled -> {:uncertain, :rival}
+      Matching.JointPayment.named_by_another?(joint, group) -> {:uncertain, :named_by_another}
+      true -> :certain
+    end
   end
 
   defp judge_sides(_joint, invoice, transaction, _judge) when invoice == nil or transaction == nil,
@@ -708,7 +715,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     # A pair that was not linked still has a claim to its sides.
     linked = for {pair, {:ok, :linked}} <- results, do: pair
 
-    {{_found, groups}, regroup_failures} =
+    {{found, groups}, regroup_failures} =
       if linked == [],
         do: {{found, groups}, []},
         else:
@@ -719,7 +726,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     group_results =
       groups
       |> unrivalled_groups(certain -- linked)
-      |> Enum.reject(&unjudged?(&1, failed, unconvertible))
+      |> Enum.reject(
+        &(unjudged?(&1, failed, unconvertible) or
+            Matching.JointPayment.named_by_another?(found.joint, &1))
+      )
       |> Enum.map(&link_group(&1, scope))
 
     link_failures =
@@ -808,11 +818,15 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     {certain, failed, unconvertible} = rivals_of_group(invoices, fresh, payable, pending, scope)
 
-    payable
-    |> joint_payments(pending, scope)
+    found = joint_payments(payable, pending, scope)
+
+    found
     |> certain_groups(collective, scope)
     |> unrivalled_groups(certain)
-    |> Enum.reject(&unjudged?(&1, failed, unconvertible))
+    |> Enum.reject(
+      &(unjudged?(&1, failed, unconvertible) or
+          Matching.JointPayment.named_by_another?(found.joint, &1))
+    )
     |> Enum.any?(fn pairs ->
       MapSet.new(pairs, fn {invoice, transaction} -> {invoice.id, transaction.id} end) == group
     end)
@@ -1163,7 +1177,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
             invoices,
             transactions,
             history,
-            without_due_date(resource, scope)
+            other_open_documents(resource, scope)
           ),
         judge_by_history: judge_by_history(invoices, scope)
       }
@@ -1173,8 +1187,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp no_joint_payments,
     do: %{joint: Matching.JointPayment.new([], [], [], []), judge_by_history: fn _invoice, _transaction -> :certain end}
 
-  # The pending invoices that `all_invoices_to_match/2` leaves out: only that of costs asks for a due date.
-  defp without_due_date(CostInvoice, scope) do
+  # What a payment may be for, though the pass links nothing to it: a cost without a due date, which
+  # `all_invoices_to_match/2` asks for, and of sales the pro formas and every other document that still asks
+  # for money, such as an advance invoice or a draft.
+  defp other_open_documents(CostInvoice, scope) do
     query = Ash.Query.filter(payable_cost_invoices(), is_nil(due_date))
 
     %{reconciliation: :pending, merge_corrections: true}
@@ -1182,7 +1198,23 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     |> without_settled(scope)
   end
 
-  defp without_due_date(SalesInvoice, _scope), do: []
+  defp other_open_documents(SalesInvoice, scope) do
+    documents =
+      SalesInvoice
+      |> Ash.Query.filter(effective_amount_due[:amount] > 0)
+      |> sales_documents(scope)
+      |> without_settled(scope)
+
+    documents ++ Matching.OnlyOwed.pro_formas(scope)
+  end
+
+  defp sales_documents(query, scope) do
+    Invoicing.list_sales_invoices!(%{reconciliation: :pending},
+      query: query,
+      load: [:effective_buyer_display_name_label, :effective_amount_due, :outstanding_amount],
+      scope: scope
+    )
+  end
 
   # Every invoice of one side with whom it was from or for, its dates and who was paid.
   defp joint_payment_history(resource, scope) do
@@ -1242,6 +1274,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         end)
       )
       |> without_never_invoiced(scope)
+      |> without_expected(scope)
 
     # When one of them cannot be read, any of the invoices may be among those it names.
     case if(groups == [], do: {MapSet.new(), []}, else: named_by_collective(collective, scope)) do
@@ -1262,6 +1295,17 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       Enum.any?(group, fn {_invoice, transaction} ->
         Matching.NeverInvoiced.may_be?(never, transaction)
       end)
+    end)
+  end
+
+  # Only of incoming payments: `Matching.NeverInvoiced` compares the outgoing ones with whole amounts.
+  defp without_expected(groups, scope) do
+    Enum.reject(groups, fn
+      [{%SalesInvoice{}, _transaction} | _] = group ->
+        Matching.OnlyOwed.expected_payment?(group, scope)
+
+      _costs ->
+        false
     end)
   end
 

@@ -102,7 +102,6 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
           | :several_sets_fit
           | :not_the_exact_rest
           | :title_names_another
-          | :named_by_another
           | :undated_invoice
           | :previous_not_paid
           | :another_open_invoice
@@ -181,6 +180,20 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     end)
   end
 
+  @doc """
+  Whether another pending transfer may name an invoice of the group, in any currency and direction. Such
+  a group is not to be linked, but it keeps its claim to what is in it, so `groups/1` has it.
+  """
+  @spec named_by_another?(t(), group()) :: boolean()
+  def named_by_another?(%__MODULE__{} = joint, group) do
+    ids = Enum.map(group, fn {_invoice, transaction} -> transaction.id end)
+    invoices = group |> Enum.map(&elem(&1, 0)) |> Enum.uniq_by(& &1.id)
+
+    Enum.any?(joint.pending, fn transaction ->
+      transaction.id not in ids and Enum.any?(invoices, &maybe_named?(joint, &1, transaction))
+    end)
+  end
+
   @doc "The pending transactions, two or more, that certainly pay the invoice together."
   @spec transactions(t(), invoice()) :: {:ok, [Transaction.t()]} | {:error, reason()}
   def transactions(%__MODULE__{} = joint, invoice) do
@@ -195,18 +208,9 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
         else: since_previous_invoice(joint, invoice, candidates)
 
     with {:ok, transactions} <- found do
-      ids = Enum.map(transactions, & &1.id)
-
-      cond do
-        Enum.any?(joint.pending, &(&1.id not in ids and maybe_named?(joint, invoice, &1))) ->
-          {:error, :named_by_another}
-
-        Enum.any?(transactions, &names_more?(joint, [invoice], &1)) ->
-          {:error, :title_names_another}
-
-        true ->
-          found
-      end
+      if Enum.any?(transactions, &names_more?(joint, [invoice], &1)),
+        do: {:error, :title_names_another},
+        else: found
     end
   end
 
@@ -222,6 +226,9 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     cond do
       partly_paid?(invoice) ->
         {:error, :not_the_exact_rest}
+
+      not one_nip?(joint, [invoice | others]) ->
+        {:error, :unknown_payee}
 
       # One without a date may be the previous one.
       Enum.any?([invoice | others], &is_nil(&1.issue_date)) ->
@@ -374,20 +381,27 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
   # Maybe of the same company and issued before the transfer or near it, but no candidate: too old, in
   # another currency, without a date or under another name.
-  defp another_open?(joint, [first | _] = invoices, transaction) do
+  defp another_open?(joint, invoices, transaction) do
     ids = Enum.map(invoices, & &1.id)
 
     Enum.any?(joint.open, fn invoice ->
       invoice.id not in ids and
         (maybe_in_window?(invoice, transaction) or
            not Date.after?(invoice.issue_date, transaction.booking_date)) and
-        maybe_same_party?(joint, invoice, first)
+        Enum.any?(invoices, &maybe_same_party?(joint, invoice, &1))
     end)
   end
 
   defp pay?(invoices, transaction), do: adds_up?(Enum.map(invoices, &amount/1), left(transaction))
 
-  defp one_party?(joint, [first | _] = invoices), do: Enum.all?(invoices, &same_party?(joint, &1, first))
+  defp one_party?(joint, [first | _] = invoices),
+    do: one_nip?(joint, invoices) and Enum.all?(invoices, &same_party?(joint, &1, first))
+
+  # An invoice without a NIP is of either of two companies with its name.
+  defp one_nip?(joint, invoices) do
+    nips = for invoice <- invoices, nip = joint.parties[invoice.id].nip, uniq: true, do: nip
+    length(nips) <= 1
+  end
 
   # A foreign amount never adds up to the last cent, and neither does one lessened by a fee.
   defp comparable?(invoice, transaction) do
@@ -523,8 +537,11 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   # A payment service or a factor takes money for many companies, so it tells nothing about one.
   defp known_payee?(joint, invoice, transaction) do
     case Enum.flat_map(joint.payees[transaction.id], &Map.get(joint.by_payee, &1, [])) do
-      [] -> false
-      paid -> Enum.all?(paid, &same_party?(joint, &1, invoice))
+      [] ->
+        false
+
+      paid ->
+        one_nip?(joint, [invoice | paid]) and Enum.all?(paid, &same_party?(joint, &1, invoice))
     end
   end
 
