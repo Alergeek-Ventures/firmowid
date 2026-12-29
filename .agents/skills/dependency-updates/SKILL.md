@@ -15,9 +15,9 @@ fix that is not urgent reaches `main` as an update from here.
 
 - A release must be **7 days** old before we take it. This holds for every
   package in a lockfile, also transitive ones, for images, actions and nixpkgs.
-- A release that fixes an advisory in a version we use needs only **6 hours**.
-  Packages it brings along wait the 7 days unless it cannot be installed
-  without them. List each exception with its advisory in the pull request.
+- A release that fixes an advisory waits the 7 days too: whoever takes over a
+  package can call a release an urgent fix. Only the vulnerability-response
+  skill takes one earlier, after a review of its code.
 - Going back from a git dependency to Hex needs 1 day.
 - No new git dependencies, no `--force`, no `--legacy-peer-deps`, and always
   `--ignore-scripts` with npm.
@@ -56,7 +56,7 @@ One pin is moved by hand: our own `av-secret-service` action in the deploy.
      younger than the cooldown, a changed git dependency): hand over, do not merge.
    - `waiting` names what was left as it was (Hex or an npm directory), because an
      update there would bring a release that is too young, and advisories whose fix is
-     not 6 hours old yet. It comes back by itself.
+     not 7 days old yet. It comes back by itself.
    - The script failed, or 0 changes: `git restore .`, then step 8.
    - npm sometimes moves packages inside a `package-lock.json` without changing a
      version. Commit that with the rest, or it comes back in every run.
@@ -77,8 +77,8 @@ One pin is moved by hand: our own `av-secret-service` action in the deploy.
      and fails on their errors. Look at its screenshots too, with the `read` tool.
 5. **Commit and open the pull request.** `fix(deps): …` when `fixes` is not empty,
    otherwise `chore(deps): …`. No line of the message is longer than 100
-   characters. The description lists the direct changes, majors, exceptions from
-   the cooldown with their advisories, and the checks you ran. A pull request
+   characters. The description lists the direct changes, majors, the advisories
+   fixed, and the checks you ran. A pull request
    that changes only versions needs no model review; with code changes it does.
 6. **Merge** once CI is green (`pr_watch` wakes you):
    - `gh pr merge <number> --rebase --match-head-commit <sha>`;

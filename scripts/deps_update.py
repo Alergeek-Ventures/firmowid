@@ -9,7 +9,8 @@ Edits the manifests, lockfiles and pins under ROOT and prints what changed as JS
 nothing and runs no package scripts, so ROOT can be a plain export of main. The resolvers
 decide what fits together: an update another package blocks does not appear in the report.
 
-A release must be 7 days old, or 6 hours when it fixes an advisory in a version we use.
+A release must be 7 days old, also when it fixes an advisory in a version we use: a hijacked package
+can call itself an urgent fix. A younger fix comes in only with --urgent, after a review of its code.
 .agents/skills/dependency-updates/SKILL.md says what to do with the result. --urgent puts exactly
 the given releases into the lockfiles and updates nothing else; it belongs to the
 vulnerability-response skill.
@@ -32,7 +33,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 COOLDOWN_HOURS = 7 * 24
-SECURITY_HOURS = 6
 PARADEDB_APART_HOURS = 5 * 24
 NPM_DIRS = ("assets", "e2e", "raycast")
 LOCKFILES = ("mix.lock", "native/script/Cargo.lock", *(f"{d}/package-lock.json" for d in NPM_DIRS))
@@ -89,7 +89,7 @@ def age_hours(timestamp):
 def minimum_age(name, version=None):
     if URGENT:
         return 0 if (name, version) in {(n, v) for _, n, v in URGENT} else COOLDOWN_HOURS
-    return SECURITY_HOURS if name in fixing or (name, version) in fixing else COOLDOWN_HOURS
+    return COOLDOWN_HOURS
 
 
 def number(version):
@@ -122,7 +122,7 @@ def known_advisories(ecosystem, name, version):
 def fix_for(ecosystem, name, current, releases):
     """The lowest release above the current one with the fewest known advisories, if that is fewer."""
     best, fewest = None, known_advisories(ecosystem, name, current)
-    for version in newer(releases, current, SECURITY_HOURS):
+    for version in newer(releases, current, COOLDOWN_HOURS):
         if fewest and known_advisories(ecosystem, name, version) < fewest:
             best, fewest = version, known_advisories(ecosystem, name, version)
     return best
@@ -131,7 +131,7 @@ def fix_for(ecosystem, name, current, releases):
 def ripening_fixes(ecosystem, name, current, releases):
     """The advisories that a release fixes which is only too young: the next runs take it."""
     known = advisory_ids(ecosystem, name, current)
-    young = set(newer(releases, current, 0)) - set(newer(releases, current, SECURITY_HOURS))
+    young = set(newer(releases, current, 0)) - set(newer(releases, current, COOLDOWN_HOURS))
     fixed = [known - left for left in (advisory_ids(ecosystem, name, v) for v in young) if len(left) < len(known)]
     return set().union(*fixed)
 
@@ -797,7 +797,7 @@ def main():
         for ecosystem, releases in [sources.get(entry[0], ("npm", npm_releases))]
         if entry[3] in ripening_fixes(ecosystem, *entry[1:3], releases(entry[1]))
     }
-    waiting += [f"{entry} waits for a fix to be {SECURITY_HOURS} hours old" for entry in sorted(listed(ripening))]
+    waiting += [f"{entry} waits for a fix to be {COOLDOWN_HOURS} hours old" for entry in sorted(listed(ripening))]
     changes, problems = lockfile_changes(root, before, {file: (root / file).read_text() for file in LOCKFILES})
     report = {
         "changes": sorted(changes, key=lambda c: (not c["direct"], c["kind"], c["name"])) + pins,
