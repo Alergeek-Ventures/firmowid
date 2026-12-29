@@ -107,8 +107,30 @@ defmodule Firmowid.Invoicing.Matching.InvoiceNumber do
 
   def named?(nil, _number, _ksef_number, _amounts), do: false
 
-  def named?(title, number, ksef_number, amounts),
-    do: ksef_named?(title, ksef_number) or number_named?(title, number, amounts)
+  def named?(title, number, ksef_number, amounts) do
+    digits_of?(title, number, ksef_number) and
+      (ksef_named?(title, ksef_number) or number_named?(title, number, amounts))
+  end
+
+  # Reading a title is slow, a pass asks about each open invoice and each transfer of many months, and
+  # nearly no title names the invoice. One that does has the digits of the number's longest group, also
+  # when a bank broke it with a space, or those of the KSeF number. Any KSeF number is left out before the
+  # title is read (`title_tokens/1`), so it may stand between the parts of a broken group.
+  defp digits_of?(title, number, ksef_number) do
+    digits = digits(title)
+
+    longest =
+      ~r/[0-9]+/
+      |> Regex.scan(number || "")
+      |> Enum.map(fn [group] -> digits_key(group) end)
+      |> Enum.max_by(&String.length/1, fn -> nil end)
+
+    (longest != nil and String.contains?(digits, longest)) or
+      (ksef_number not in [nil, ""] and String.contains?(digits, digits(ksef_number))) or
+      title =~ @ksef_number
+  end
+
+  defp digits(text), do: for(<<byte <- text>>, byte in ?0..?9, into: "", do: <<byte>>)
 
   @doc """
   The same as `named?/4`, for a title that alone tells what the payment is for. A number that reads as

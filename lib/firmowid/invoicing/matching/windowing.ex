@@ -162,11 +162,19 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
       within_amount_window?(invoice, transaction)
   end
 
+  # Reading a title is slow, and a pass compares every open invoice with the transfers of half a year. In one
+  # currency the amounts need no rate, so there they rule out nearly every late transfer first.
   defp in_window_or_named_later?(invoice, transaction) do
     case booked(invoice, transaction) do
-      :in_window -> true
-      :later -> names_invoice?(invoice, transaction)
-      :earlier -> false
+      :in_window ->
+        true
+
+      :later ->
+        (not same_currency?(invoice, transaction) or within_amount_window?(invoice, transaction)) and
+          names_invoice?(invoice, transaction)
+
+      :earlier ->
+        false
     end
   end
 
