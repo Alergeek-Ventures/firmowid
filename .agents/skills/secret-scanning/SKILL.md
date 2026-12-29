@@ -17,7 +17,9 @@ description: Use when adding or moving credential-like literals (passwords, toke
   ```
 
   A list still empty a minute after the push does not mean "no failure": this scan
-  did not run, because the branch does not have the workflow yet. Rebase it onto main.
+  did not run. Either the commit message has `[skip ci]` or a variant of it, and only the
+  hourly scan will read it, or the branch does not have the workflow yet: rebase it onto
+  main.
 
 - Run the two scans of CI locally before pushing a change that adds or moves
   credential-like literals. `betterleaks` and `jq` come from the devenv shell. This
@@ -36,6 +38,9 @@ description: Use when adding or moving credential-like literals (passwords, toke
 - Every commit of the branch counts: a later commit that removes the literal does
   not clear the finding. Rewrite the branch, and revoke a real secret first,
   because the repository is public.
+- Deleting the branch or overwriting it with a force push does not take the commit
+  off GitHub either. When no other branch or tag holds it, the hourly scan names it
+  "on no branch or tag now" and stays red until the push that removed it is a day old.
 - A real secret must not be committed. Move it to Infisical (see the
   `infisical-secrets` skill) instead of suppressing the finding.
 - For a reviewed false positive (test fixtures, seed passwords, local
@@ -45,5 +50,6 @@ description: Use when adding or moving credential-like literals (passwords, toke
   comment saying why the value is not a credential, and merge it in a pull request
   of its own first: CI takes the policy from main, so a change cannot silence its
   own finding. A `commit:path:rule:line` line in `.betterleaksignore` works only
-  for commits already on main, because merging gives a commit a new SHA.
+  for a commit that keeps its SHA: one already on main, because merging gives a
+  commit a new SHA, or one that no branch holds any more.
 - Never disable a rule or ignore a whole path.
