@@ -25,6 +25,12 @@ defmodule Storybook.Components.Tooltip do
         slots: @trigger
       },
       %Variation{
+        id: :list,
+        description: "Lista, po jednej pozycji w wierszu",
+        attributes: %{text: "Numer konta\nNazwa odbiorcy\nData wypłaty"},
+        slots: @trigger
+      },
+      %Variation{
         id: :title,
         description: "Z tytułem",
         attributes: %{

@@ -13959,6 +13959,11 @@ msgstr ""
 msgid "Missing salary data"
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "Missing: %{details}"
+msgstr ""
+
 #: lib/firmowid_web/management/components/work_distribution.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday abbreviation"
