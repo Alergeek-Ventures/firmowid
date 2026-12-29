@@ -142,9 +142,6 @@ config :firmowid,
   oauth2_signing_secret: System.fetch_env!("OAUTH2_SIGNING_SECRET"),
   oauth2_resource_url: System.fetch_env!("MCP_RESOURCE_URL")
 
-config :req_llm,
-  openai_api_key: System.get_env("OPENAI_API_KEY") || Application.get_env(:firmowid, :openai_api_key)
-
 if System.get_env("DATABASE_URL") do
   database_url = System.get_env("DATABASE_URL")
 

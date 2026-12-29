@@ -67,25 +67,16 @@ defmodule Firmowid.LLM do
   end
 
   @doc """
-  The assistant's model and request options in `scope`, through OpenRouter once the company
-  has accepted the current legal texts, which name OpenRouter and Anthropic: the most capable
-  model on the plans with `:advanced_assistant`, and on the other plans a stronger model in the
-  welcome period than after it. Until the acceptance it is the previous direct OpenAI model.
-  Once the version is in effect a company without acceptance is suspended, so the OpenAI
-  branch can go.
+  The assistant's model and request options in `scope`: the most capable model on the plans
+  with `:advanced_assistant`, and on the other plans a stronger model in the welcome period
+  than after it. Raises for a company that has not accepted the current legal texts, which
+  name OpenRouter and Anthropic: only a superuser can still start a turn there.
   """
   @spec assistant_choice(Firmowid.Scope.t()) :: {String.t(), keyword()}
-  def assistant_choice(%{
-        actor: %{member: %{organization: %{terms_accepted?: accepted?} = organization}},
-        tenant: _tenant
-      })
-      when is_boolean(accepted?) do
-    if accepted? do
-      feature = assistant_feature(organization)
-      {model(feature), request_options(feature)}
-    else
-      {"openai:gpt-6-luna", [provider_options: [store: false]]}
-    end
+  def assistant_choice(%{actor: %{member: %{organization: organization}}, tenant: _tenant}) do
+    true = organization.terms_accepted?
+    feature = assistant_feature(organization)
+    {model(feature), request_options(feature)}
   end
 
   defp assistant_feature(%{billing_plan: plan, in_welcome_period?: welcome?}) when is_boolean(welcome?) do

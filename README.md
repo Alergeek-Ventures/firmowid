@@ -515,8 +515,8 @@ Analityka i flagi funkcjonalności są obsługiwane przez PostHog.
 
 #### Usługi AI
 
-- `OPENAI_API_KEY` - klucz API OpenAI do odczytu dokumentów i wzbogacania faktur
-- `OPENROUTER_API_KEY` - klucz API OpenRouter dla asystenta w aplikacji
+- `OPENAI_API_KEY` - klucz API OpenAI do odczytu dokumentów i dobierania kategorii w analizie
+- `OPENROUTER_API_KEY` - klucz API OpenRouter dla asystenta w aplikacji i wzbogacania faktur
 
 #### Email
 
