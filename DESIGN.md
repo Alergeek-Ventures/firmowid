@@ -749,13 +749,14 @@ coloured by side.
   icon is 24px today.
 - Heights are fixed, not grown from padding. On phones a control keeps its size unless a taller one is written down: Skrzynka's row buttons (`phone_size_styles/0`; in the company inbox only on the stacked phone card) and `toggle_bar` are 48px. Which other phone screens draw taller controls is open; how large a control is to the touch is the next rule.
 - **Touch targets on phones:** every control reacts to touch on at least 44×44px. Its look does not
-  change, only the invisible area grows. Two areas never overlap: where they would, the space between
-  the controls or their layout changes. A link inside a sentence is exempt, since a taller area would
-  cover the lines around it. Known departures today: 30px and 36px buttons, 34px view switches and
-  text fields, and the 16×16px arrows and 24px names in the lists of Zespół and Projekty. The session
-  row in Czasośledź, where the areas of the title, project and work mode would overlap, is settled
-  when that screen is next worked on. Existing screens change when next worked on; invoice screens
-  are outside this.
+  change, only the invisible area grows. Two areas never overlap: where they would, the space
+  between the controls or their layout changes. A link inside a sentence is exempt, since a taller
+  area would cover the lines around it. The `link` button already has it. Known departures today,
+  among others: 30px and 36px buttons, the 34px segments of a view switch (`segment_bar`, 36px with
+  its border), 34px text fields, and the 16×16px arrows and 24px names in the lists of Zespół and
+  Projekty. The session row in Czasośledź, where the areas of the title, project and work mode would
+  overlap, is settled when that screen is next worked on. Existing screens change when next worked
+  on; invoice screens are outside this.
 - **Chip** (24px, `h-6`): badges and compact toggles.
 - Text fields are 34px tall; when a field sits in a row with buttons, match the button size explicitly.
 
