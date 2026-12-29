@@ -3,7 +3,7 @@ title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 meta_title: "Faktura w ChatGPT: które programy wysyłają ją do KSeF"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-25
+updated: 2026-12-29
 category: ai-api-i-open-source
 ---
 
@@ -33,21 +33,21 @@ Firmowid i inFakt mają pluginy w katalogu ChatGPT. Fakturnia ma własny konekto
 
 ## Czym różni się plugin od konektora MCP?
 
-Konektor dodajesz ręcznie: wklejasz adres serwera, a ChatGPT musi być w trybie dewelopera. Plugin znajdziesz w katalogu i klikasz „Zainstaluj wtyczkę”. Każdy plugin najpierw przegląda OpenAI. Nasz jest tam od 27 listopada 2026 r. Jedno i drugie korzysta z MCP (Model Context Protocol).
+Konektor dodajesz ręcznie: wklejasz adres serwera, a ChatGPT musi być w trybie dewelopera. Plugin znajdziesz w katalogu i klikasz „Zainstaluj wtyczkę”. OpenAI najpierw sprawdza każdy plugin. Nasz jest tam od 27 listopada 2026 r. Jedno i drugie korzysta z MCP (Model Context Protocol).
 
 ## Które programy do faktur mają serwer MCP?
 
 Serwer MCP to adres, pod którym program do faktur udostępnia swoje dane asystentowi AI. Jeden serwer obsługuje Claude, ChatGPT, Cursor i inne programy zgodne z MCP. Stan na 14 grudnia 2026 r., według stron producentów:
 
-| Program         | Własny serwer MCP | Adres serwera                              | Co AI może zapisać                                                                  | Opłata za MCP           |
-| --------------- | ----------------- | ------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------- |
-| Firmowid        | tak               | `https://firmowid.pl/mcp`                  | fakturę i korektę po kliknięciu w oknie podglądu, czas pracy, dopasowanie przelewów | 0 zł, każdy plan        |
-| inFakt          | tak               | `https://mcp.infakt.pl/mcp`                | dane po potwierdzeniu, sposobu potwierdzania strona nie opisuje                     | bez opłaty dla klientów |
-| Fakturnia       | tak               | podany w Integracjach w Fakturni           | fakturę po „tak” w rozmowie, wysyłkę do KSeF po drugim „tak”                        | brak danych             |
-| Mobilna Faktura | tak               | `https://mobilna-faktura.pl/panel/api/mcp` | wersje robocze, które zatwierdzasz w panelu                                         | 0 zł w każdym pakiecie  |
-| Fakturownia     | tak               | osobny dla każdego konta                   | nic, tylko odczyt                                                                   | w cenie planu           |
-| wFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                | zależy od pośrednika    |
-| iFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                | zależy od pośrednika    |
+| Program         | Własny serwer MCP | Adres serwera                              | Co AI może zapisać                                                                    | Opłata za MCP           |
+| --------------- | ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------- |
+| Firmowid        | tak               | `https://firmowid.pl/mcp`                  | fakturę, korektę i pro formę po kliknięciu w oknie, czas pracy, dopasowanie przelewów | 0 zł, każdy plan        |
+| inFakt          | tak               | `https://mcp.infakt.pl/mcp`                | dane po potwierdzeniu, sposobu potwierdzania strona nie opisuje                       | bez opłaty dla klientów |
+| Fakturnia       | tak               | podany w Integracjach w Fakturni           | fakturę po „tak” w rozmowie, wysyłkę do KSeF po drugim „tak”                          | brak danych             |
+| Mobilna Faktura | tak               | `https://mobilna-faktura.pl/panel/api/mcp` | wersje robocze, które zatwierdzasz w panelu                                           | 0 zł w każdym pakiecie  |
+| Fakturownia     | tak               | osobny dla każdego konta                   | nic, tylko odczyt                                                                     | w cenie planu           |
+| wFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                  | zależy od pośrednika    |
+| iFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                  | zależy od pośrednika    |
 
 Każdy z pięciu własnych serwerów podłączysz w Claude jako konektor. W ChatGPT plugin z katalogu mają Firmowid i inFakt, a pozostałe programy dodaje się ręcznie jako konektor.
 
@@ -57,7 +57,7 @@ Tak, ale działa tylko w trybie odczytu. Fakturownia pisze, że asystent AI „m
 
 ## Czy wFirma i iFirma mają serwer MCP?
 
-Na swoich stronach żadna z nich nie podaje własnego serwera MCP. wFirma opisuje w pomocy funkcje AI wbudowane w program: odczyt faktur zakupu przez OCR i rozpoznawanie kolumn przy imporcie wyciągu z banku. iFirma o MCP nie pisze.
+Na swoich stronach żadna z nich nie podaje własnego serwera MCP. wFirma opisuje w pomocy funkcje AI wbudowane w program: odczyt faktur kosztowych przez OCR i rozpoznawanie kolumn przy imporcie wyciągu z banku. iFirma o MCP nie pisze.
 
 Do obu programów są serwery innych firm. Fakto.app łączy z AI wFirmę i Fakturownię, a odczyt i wystawianie faktur kosztuje tam 9,90 zł za 30 dni. Do iFirmy jest serwer UsefulAPI i otwarty projekt na GitHubie, który uruchamia się na własnym komputerze. Taki pośrednik łączy się z kontem kluczem API, więc dane firmy przechodzą przez kogoś innego niż producent programu.
 
@@ -66,17 +66,17 @@ Do obu programów są serwery innych firm. Fakto.app łączy z AI wFirmę i Fakt
 Na przykładzie pluginu Firmowida:
 
 1. Otwórz [kartę pluginu Firmowid w ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) i zainstaluj go. Tę samą kartę otwiera przycisk „Dodaj do ChatGPT” w Firmowidzie, w Ustawieniach, w zakładce Integracje.
-2. Zaloguj się do Firmowida i wybierz firmę.
+2. Zaloguj się do Firmowida, wybierz firmę i kliknij „Zezwól”. Jeśli nie masz konta, załóż je wcześniej na stronie [rejestracji](/rejestracja).
 3. Napisz, co ma być na fakturze. Np. „Faktura dla Pracowni Lipa sp. z o.o., 12 godzin wdrożenia po 200 zł netto, termin 14 dni”.
 4. Jeśli czegoś brakuje, np. NIP-u nabywcy, ChatGPT o to dopyta.
-5. Sprawdzasz podgląd i numer w oknie „Potwierdź fakturę”.
-6. Klikasz „Potwierdź i wyślij do KSeF”. Po chwili w rozmowie pojawia się numer KSeF.
+5. Sprawdź podgląd i numer w oknie „Potwierdź fakturę”.
+6. Kliknij „Potwierdź i wyślij do KSeF”. Po chwili w rozmowie pojawia się numer KSeF.
 
 Dopóki nie klikniesz tego przycisku, faktura nie powstaje. Samo napisanie „zgadzam się” jej nie wystawi.
 
 ## Jak wystawić fakturę z maila od klienta?
 
-Wklej do rozmowy treść maila z zamówieniem albo akceptacją oferty i dopisz „wystaw z tego fakturę”. ChatGPT wyciągnie z maila nazwę klienta, usługi, ilości i ceny, a o brakujący NIP dopyta. Dalej wszystko idzie jak przy zwykłej fakturze: okno „Potwierdź fakturę” i kliknięcie przycisku. Ta droga działa dla nabywców z NIP-em. Fakturę dla osoby prywatnej wystawia się w aplikacji Firmowida.
+Wklej do rozmowy treść maila z zamówieniem albo akceptacją oferty i dopisz „wystaw z tego fakturę”. ChatGPT wyciągnie z maila nazwę klienta, usługi, ilości i ceny, a o brakujący NIP dopyta. Dalej jest tak samo jak przy każdej fakturze: okno „Potwierdź fakturę” i kliknięcie przycisku. Ta droga działa dla nabywców z NIP-em. Fakturę dla osoby prywatnej wystawia się w aplikacji Firmowida.
 
 Fakturę kosztową, która przyszła mailem jako PDF, dodaje się w ChatGPT podobnie: wystarczy załączyć plik do rozmowy i poprosić o dodanie go do kosztów. Firmowid odczyta z pliku sprzedawcę, numer, daty i kwotę.
 
@@ -84,17 +84,18 @@ Fakturę kosztową, która przyszła mailem jako PDF, dodaje się w ChatGPT podo
 
 Nie. Plugin Firmowida nie wystawi faktury ani korekty, dopóki nie klikniesz przycisku w oknie. Jeśli klikniesz dwa razy, powstanie jedna faktura. Gdy dane zmienią się po podglądzie, okno pokaże komunikat: „Dane faktury się zmieniły. Sprawdź zaktualizowany podgląd i potwierdź ponownie.”
 
-Inne zmiany, np. zapisanie godzin pracy albo połączenie przelewu z fakturą, ChatGPT wykonuje od razu, bez okna potwierdzenia.
+Inne zmiany, np. zapisanie godzin pracy albo połączenie przelewu z fakturą, ChatGPT wykonuje od razu, bez okna potwierdzenia. Żeby ChatGPT tylko czytał dane, włącz przy jego połączeniu przełącznik „Tylko odczyt” w ustawieniach Firmowida. Więcej w poradniku [Czy podłączenie ChatGPT do faktur i banku jest bezpieczne?](/poradnik/chatgpt-faktury-bank-bezpieczenstwo).
 
 ## Co ChatGPT może zrobić w Firmowidzie poza fakturą?
 
-W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o nasze finanse, faktury i prognozy, dzięki czemu dowiadujemy się rzeczy, których wcześniej nie widzieliśmy. Możemy też robić znacznie bardziej zaawansowane analizy.
+W Alergeek Ventures używamy ChatGPT głównie do analiz. Pytamy o finanse, faktury i prognozy i dostajemy zestawienia, których wcześniej nie mieliśmy.
 
-Plugin Firmowida ma 76 narzędzi, a faktury to tylko jedna z grup. Przykładowe polecenia:
+Plugin Firmowida ma 77 narzędzi, a faktury to jedna z grup. Przykładowe polecenia:
 
 | Obszar          | Przykładowe polecenie                                                |
 | --------------- | -------------------------------------------------------------------- |
 | Korekta faktury | „daj 10% rabatu na fakturę 12/11/2026”                               |
+| Pro forma       | „wystaw pro formę dla Pracowni Lipa na 2 000 zł netto”               |
 | Przelewy        | „które faktury sprzedaży nie mają przelewu?”                         |
 | Dopasowanie     | „znajdź przelew do tej faktury i połącz je”                          |
 | Koszty          | „pokaż faktury kosztowe z listopada bez kategorii”                   |
@@ -107,23 +108,23 @@ Ostatnie dwa wiersze to dane z Analizy i prognozy podatków. Pokazują, ile zost
 
 ## Jakie narzędzia ma plugin Firmowida w ChatGPT?
 
-Pełna lista według obszarów, stan na 26 grudnia 2026 r.:
+Pełna lista według obszarów, stan na 29 grudnia 2026 r.:
 
-| Obszar                          | Narzędzia | Co możesz zlecić ChatGPT                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Faktury sprzedaży i kontrahenci | 11        | wyszukać faktury, otworzyć fakturę z korektami i statusem KSeF, policzyć odsetki za spóźnioną zapłatę, podać następny wolny numer, zapisać i zmienić szkic, wystawić fakturę albo korektę po kliknięciu w oknie, dopisać notatkę wewnętrzną, wyszukać kontrahenta i przypiąć do niego fakturę                                                                                                               |
-| Pro formy                       | 4         | wyszukać i otworzyć pro formę, wystawić ją po kliknięciu w oknie, zapisać z niej szkic faktury                                                                                                                                                                                                                                                                                                              |
-| Faktury kosztowe                | 11        | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, otworzyć jedną z pozycjami, VAT i kontem do zapłaty, dodać fakturę z pliku, sprawdzić, których plików nie udało się odczytać, i odczytać je ponownie, pominąć koszty zapłacone poza bankiem i je przywrócić, dopisać notatkę                                                                                                                             |
-| Przelewy i płatności            | 18        | poprosić podłączone banki o najnowsze przelewy (tylko administrator), przygotować tytuły przelewów za faktury, wyszukać przelewy, wskazać faktury, które może opłacać przelew, połączyć przelew z fakturą sprzedaży albo kosztową i cofnąć błędne połączenie, przywrócić pominięty przelew, rozliczyć spodziewane wpływy, np. zbiorczą wypłatę ze Stripe, poprawić kwotę albo termin spodziewanej płatności |
-| Wynagrodzenia                   | 4         | pokazać wynagrodzenia zespołu za miesiąc, wskazać, czyje wynagrodzenie opłaca przelew, i to rozliczyć (tylko administrator)                                                                                                                                                                                                                                                                                 |
-| Czas pracy                      | 8         | włączyć i zatrzymać licznik, dopisać przepracowane godziny wstecz, poprawić wpis, pokazać własne godziny, zaznaczyć miejsce pracy i sprawdzić, kto dziś gdzie pracuje                                                                                                                                                                                                                                       |
-| Urlopy                          | 2         | złożyć wniosek o nieobecność i pokazać własne wnioski (od planu Przedsiębiorca)                                                                                                                                                                                                                                                                                                                             |
-| Projekty i Analiza              | 5         | pokazać projekty, wpisy Analizy i kategorie, przypisać koszt albo przychód do projektu lub kategorii                                                                                                                                                                                                                                                                                                        |
-| Podatki i ZUS                   | 4         | pokazać ustawienia podatkowe, zaproponować je na podstawie przelewów na mikrorachunek podatkowy, prognozować VAT, PIT, CIT i ZUS, sprawdzić, które podatki i ZUS zostały do zapłaty w miesiącu                                                                                                                                                                                                              |
-| KSeF                            | 2         | sprawdzić, czy firma jest połączona z KSeF i czy ogłoszono awarię KSeF                                                                                                                                                                                                                                                                                                                                      |
-| Skrzynka                        | 1         | podać, co czeka w Skrzynce, co przyszło z banku i KSeF od wybranego dnia i kiedy ostatnio pobrano dane                                                                                                                                                                                                                                                                                                      |
-| Profil                          | 2         | zmienić własne dane i numer konta do wypłaty, pokazać udostępnioną datę urodzin                                                                                                                                                                                                                                                                                                                             |
-| Zgłoszenia                      | 1         | wysłać zespołowi Firmowida opis problemu z narzędziami                                                                                                                                                                                                                                                                                                                                                      |
+| Obszar                          | Narzędzia | Co możesz zlecić ChatGPT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faktury sprzedaży i kontrahenci | 12        | wyszukać faktury, pokazać prognozy faktur do wystawienia, otworzyć fakturę z korektami i statusem KSeF, policzyć odsetki za spóźnioną zapłatę, podać następny wolny numer, zapisać i zmienić szkic, wystawić fakturę albo korektę po kliknięciu w oknie, dopisać notatkę wewnętrzną, wyszukać kontrahenta i przypiąć do niego fakturę                                                                                                                                                                                                             |
+| Pro formy                       | 4         | wyszukać i otworzyć pro formę, wystawić ją po kliknięciu w oknie, zapisać z niej szkic faktury                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Faktury kosztowe                | 11        | wyszukać faktury kosztowe z KSeF i wgrane ręcznie, otworzyć jedną z pozycjami, VAT i kontem do zapłaty, dodać fakturę z pliku, sprawdzić, których plików nie udało się odczytać, i odczytać je ponownie, pominąć koszty zapłacone poza bankiem i je przywrócić, dopisać notatkę                                                                                                                                                                                                                                                                   |
+| Przelewy i płatności            | 21        | poprosić podłączone banki o najnowsze przelewy i sprawdzić stan pobierania (tylko administrator), pokazać, co zapłacić dostawcom, przygotować tytuły przelewów za faktury, pokazać pary faktura i przelew do potwierdzenia oraz wydatki bez faktury, wyszukać przelewy, wskazać faktury, które może opłacać przelew, połączyć przelew z fakturą sprzedaży albo kosztową i cofnąć błędne połączenie, przywrócić pominięty przelew, rozliczyć spodziewane wpływy, np. zbiorczą wypłatę ze Stripe, poprawić kwotę albo termin spodziewanej płatności |
+| Wynagrodzenia                   | 4         | pokazać wynagrodzenia zespołu za miesiąc, wskazać, czyje wynagrodzenie opłaca przelew, i to rozliczyć (tylko administrator)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Czas pracy                      | 8         | włączyć i zatrzymać licznik, dopisać przepracowane godziny wstecz, poprawić wpis, pokazać własne godziny, zaznaczyć miejsce pracy i sprawdzić, kto dziś gdzie pracuje                                                                                                                                                                                                                                                                                                                                                                             |
+| Urlopy                          | 2         | złożyć wniosek o nieobecność i pokazać własne wnioski (od planu Przedsiębiorca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Projekty i Analiza              | 5         | pokazać projekty, wpisy Analizy i kategorie, przypisać koszt albo przychód do projektu lub kategorii                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Podatki i ZUS                   | 4         | pokazać ustawienia podatkowe, zaproponować je na podstawie przelewów na mikrorachunek podatkowy, prognozować VAT, PIT, CIT i ZUS, sprawdzić, które podatki i ZUS zostały do zapłaty w miesiącu                                                                                                                                                                                                                                                                                                                                                    |
+| KSeF                            | 2         | sprawdzić, czy firma jest połączona z KSeF i czy ogłoszono awarię KSeF                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Skrzynka                        | 1         | podać, co czeka w Skrzynce, co przyszło z banku i KSeF od wybranego dnia i kiedy ostatnio pobrano dane                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Profil                          | 2         | zmienić własne dane i numer konta do wypłaty, pokazać udostępnioną datę urodzin                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Zgłoszenia                      | 1         | wysłać zespołowi Firmowida opis problemu z narzędziami                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Przez plugin nie założysz nowego kontrahenta ani projektu, nie zaakceptujesz wniosku urlopowego, nie rozliczysz delegacji i nie podłączysz banku. To robi się w aplikacji. Szczegóły każdego narzędzia są na stronie [narzędzia MCP](/pomoc/narzedzia-mcp).
 
@@ -135,19 +136,19 @@ ChatGPT nie dostaje haseł do KSeF ani do banku. Połączenie z KSeF ustawia adm
 
 ## Czego ChatGPT nie zrobi z fakturą?
 
-Nie wystawi faktury dla osoby prywatnej. Przez plugin Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Taką fakturę trzeba wystawić w aplikacji Firmowida. Sklep internetowy zrobi to bez udziału człowieka, bo [API Firmowida](/funkcje/api) przyjmuje też nabywcę bez NIP-u.
+Nie wystawi faktury dla osoby prywatnej. Przez plugin Firmowid przyjmuje tylko nabywców z NIP albo zagranicznym numerem podatkowym. Fakturę dla osoby prywatnej trzeba wystawić w aplikacji Firmowida. Sklep internetowy zrobi to bez udziału człowieka, bo [API Firmowida](/funkcje/api) przyjmuje też nabywcę bez NIP-u.
 
 Nie połączy też firmy z KSeF. Jeśli firma nie ma tego połączenia, ChatGPT pokaże podgląd i zapisze szkic, ale nic nie wyśle do KSeF.
 
 ## Czy plugin Firmowida w ChatGPT jest darmowy?
 
-Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP dajemy w planie Darmowym, bo uważamy, że na rynku nie ma drugiej takiej możliwości: każdy przedsiębiorca, także bez płatnego planu, może wystawiać faktury przez ChatGPT. Wyższe plany dają w ChatGPT więcej: wnioski urlopowe działają od planu Przedsiębiorca, a każdy kolejny plan ma więcej osób, banków i projektów. W Darmowym są 2 osoby, 1 bank i 3 aktywne projekty.
+Tak. Połączenie z ChatGPT, Claude i innymi programami przez MCP jest w każdym planie Firmowida, także w Darmowym za 0 zł. MCP jest w planie Darmowym po to, żeby każdy przedsiębiorca, także bez płatnego planu, mógł wystawiać faktury przez ChatGPT. Wyższe plany dają w ChatGPT więcej: wnioski urlopowe działają od planu Przedsiębiorca, a każdy kolejny plan ma więcej osób, banków i projektów. W Darmowym są 2 osoby, 1 bank i 3 aktywne projekty.
 
 Asystent AI wbudowany w samą aplikację też jest w każdym planie, w Darmowym na 5 pytań miesięcznie, a od planu Przedsiębiorca (29 zł netto miesięcznie) bez limitu. To, w których planach ChatGPT działają pluginy, ustala OpenAI.
 
 ## Firmowid w ChatGPT i Claude
 
-Od inFaktu różnimy się dostępnością i zakresem. U nas przez ChatGPT można też analizować rentowność firmy i poszczególnych projektów.
+Od inFaktu Firmowid różni się ceną i zakresem. Plugin działa w planie Darmowym, a przez ChatGPT można też analizować rentowność firmy i poszczególnych projektów.
 
 Firmowid to nasz program dla małych firm usługowych. Pokazuje, ile zostaje z każdego projektu, a faktury z KSeF są w nim jednym z modułów.
 
@@ -166,6 +167,6 @@ Ekrany instalacji i gotowe polecenia pokazuje strona [plugin Firmowida w ChatGPT
 - [wFirma: AI w systemie](https://pomoc.wfirma.pl/-ai-w-systemie-wfirma-pl-poznaj-moc-sztucznej-inteligencji), [Fakto.app: MCP dla wFirmy i Fakturowni](https://fakto.app/mcp), dostęp 14.12.2026.
 - [iFirma MCP od UsefulAPI](https://mcpservers.org/servers/usefulapi-io-ifirma), [ifirma-mcp-server na GitHubie](https://github.com/adriandmitroca/ifirma-mcp-server), dostęp 14.12.2026.
 - [KSeFGPT](https://ksefgpt.pl/), dostęp 1.12.2026.
-- [Firmowid: narzędzia MCP](/pomoc/narzedzia-mcp) i [cennik](/cennik), dostęp 1.12.2026.
+- [Firmowid: narzędzia MCP](/pomoc/narzedzia-mcp) i [cennik](/cennik), dostęp 29.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._

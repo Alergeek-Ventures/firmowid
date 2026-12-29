@@ -2,7 +2,7 @@
 title: "Rozliczenie delegacji online: polecenie, zaliczka, diety"
 description: "Delegacje w Firmowidzie: wniosek, polecenie wyjazdu, zaliczka, paragony, diety krajowe i zagraniczne, podpis Profilem Zaufanym. Pięć kroków w jednym programie."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · Delegacje"
   note: "diety liczone automatycznie"
@@ -15,13 +15,13 @@ landing:
       value: "Profil Zaufany"
 ---
 
-Delegacje rozliczaliśmy wcześniej w Excelach, ale to było bardzo ciężkie, trudne i zajmowało dużo czasu. Teraz robimy to w stu procentach w Firmowidzie.
+Delegacje rozliczaliśmy wcześniej w Excelu, ale było to trudne i zajmowało dużo czasu. Teraz robimy to w całości w Firmowidzie.
 
-Excel był bardzo dużym szablonem, który ciężko było zrozumieć i opanować. Dla pracowników też był dużym wyzwaniem. Łatwy interfejs sprawia, że wszystko można szybko wypełnić.
+Szablon w Excelu był rozbudowany i trudny do opanowania, także dla pracowników. W Firmowidzie formularz jest prosty i szybko się go wypełnia.
 
-Najwięcej czasu oszczędza cały proces, czyli krok po kroku. Wszyscy mają jeden program i przechodzą przez kolejne kroki. Dokument na nich czeka i widać, że trzeba go podpisać, co usprawnia pracę.
+Najwięcej czasu oszczędza to, że cały proces przechodzi się krok po kroku w jednym programie. Dokument czeka na właściwą osobę i widać, że trzeba go podpisać.
 
-Często wyjeżdżamy, mamy dużo delegacji zagranicznych, więc nam to bardzo pomaga. Zaliczki dajemy w zależności od tego, czy delegacja jest krótka, czy zagraniczna i długa. W obu przypadkach jest to bardzo wygodne dla firmy.
+Często wyjeżdżamy, także za granicę, więc bardzo nam to pomaga. O zaliczce decydujemy w zależności od tego, czy delegacja jest krótka, czy długa i zagraniczna. W obu przypadkach jest to dla firmy wygodne.
 
 ![Rozliczenie delegacji: przejazdy z biletem, podsumowanie, dieta, ryczałty i zaliczka](/images/guides/funkcje/delegacja.webp)
 
@@ -32,8 +32,8 @@ Delegacja przechodzi przez pięć kroków, na zmianę u pracownika i pracodawcy.
 | Krok              | Kto       | Co                                                                           | Ekran                                                                                                                                   |
 | ----------------- | --------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Wniosek           | pracownik | cel, termin, kraj, środek lokomocji i przewidywana kwota                     | ![Formularz „Planowanie delegacji” z celem, terminem i krajem](/images/guides/funkcje/delegacja-1-wniosek.webp)                         |
-| Polecenie wyjazdu | admin     | data, cel, zaliczka albo jej brak, polecenie w PDF                           | ![Polecenie wyjazdu służbowego z polem zaliczki i przyciskiem „Wygeneruj polecenie”](/images/guides/funkcje/delegacja-2-polecenie.webp) |
-| Rozliczenie       | pracownik | bilety i rachunki; kwoty i numery z załączników, dieta liczona automatycznie | ![Rozliczenie delegacji z biletem kolejowym i podsumowaniem kosztów](/images/guides/funkcje/delegacja-3-rozliczenie.webp)               |
+| Polecenie wyjazdu | admin     | sprawdzenie danych wyjazdu, zaliczka albo jej brak, polecenie w PDF          | ![Polecenie wyjazdu służbowego z polem zaliczki i przyciskiem „Wygeneruj polecenie”](/images/guides/funkcje/delegacja-2-polecenie.webp) |
+| Rozliczenie       | pracownik | bilety i rachunki, kwoty i numery z załączników, dieta liczona automatycznie | ![Rozliczenie delegacji z biletem kolejowym i podsumowaniem kosztów](/images/guides/funkcje/delegacja-3-rozliczenie.webp)               |
 | Podpis            | pracownik | Profil Zaufany na podpis.gov.pl, potem wgranie pliku                         | ![Rozliczenie do podpisu Profilem Zaufanym z podglądem PDF](/images/guides/funkcje/delegacja-4-podpis.webp)                             |
 | Akceptacja        | admin     | koszty i dokumenty w jednym pliku, zatwierdzenie albo zwrot do poprawy       | ![Podpisane rozliczenie z przyciskiem „Zatwierdź rozliczenie”](/images/guides/funkcje/delegacja-5-akceptacja.webp)                      |
 
@@ -52,7 +52,7 @@ Pracownik wgrywa bilety, rachunki i paragony. Firmowid odczytuje z nich kwoty i 
 
 ## Pracownik i pracodawca
 
-Każda strona widzi tylko swój krok. Sprawa, która czeka na decyzję, pojawia się w [Skrzynce](/funkcje/skrzynka): u pracodawcy polecenie do zatwierdzenia i rozliczenie do sprawdzenia, u pracownika delegacja do rozliczenia z terminem.
+Każda strona widzi tylko swój krok. Sprawa, która czeka na decyzję, pojawia się w [Skrzynce](/funkcje/skrzynka): u pracodawcy polecenie do zatwierdzenia i rozliczenie do sprawdzenia, u pracownika delegacja do rozliczenia z terminem 14 dni.
 
 | Kto        | Co robi                                                                                |
 | ---------- | -------------------------------------------------------------------------------------- |

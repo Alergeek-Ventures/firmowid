@@ -2,7 +2,7 @@
 title: "Termin płatności w KSeF: od kiedy liczyć i jak go zmienić"
 description: "Termin płatności faktury z KSeF: od kiedy go liczyć, pola Termin i TerminOpis w FA(3), brak terminu, zmiana terminu korektą i to, co dzieje się po wpłacie."
 published: 2026-12-19
-updated: 2026-12-23
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -10,14 +10,14 @@ category: ksef-w-praktyce
 >
 > - Faktura z KSeF jest otrzymana w dniu nadania numeru KSeF, więc termin opisany jako „14 dni od otrzymania” biegnie od tej daty.
 > - Termin płatności nie musi być na fakturze. Jeśli jest, w FA(3) trafia jako data (pole Termin) albo opis (TerminOpis).
-> - Nowy termin po wysłaniu do KSeF? Tylko korekta od sprzedawcy. Nota nabywcy odpada.
-> - W Firmowidzie termin to jeden przycisk, np. „7 dni”. Po terminie program szuka wpłaty w banku i przypomina o zaległości.
+> - Termin faktury wysłanej do KSeF zmienia tylko faktura korygująca od sprzedawcy. Noty korygującej nabywca już nie wystawi.
+> - W Firmowidzie termin ustawiasz jednym przyciskiem, np. „7 dni”. Program szuka wpłaty w banku, a po terminie przypomina o zaległości.
 
-Na fakturze stoi „14 dni od otrzymania”. Tylko kiedy klient ją właściwie otrzymał, skoro nikt mu jej nie wysłał mailem? Ustawa o VAT odpowiada w art. 106na ust. 3: „Faktura ustrukturyzowana jest uznana za otrzymaną przy użyciu Krajowego Systemu e-Faktur w dniu przydzielenia w tym systemie numeru identyfikującego tę fakturę”. Czyli od numeru KSeF. Z datą wprost, np. „płatne do 15 stycznia”, takiej zagadki nie ma.
+Na fakturze jest termin „14 dni od otrzymania”, a nikt nie wysłał jej klientowi e-mailem. Kiedy ją otrzymał, rozstrzyga art. 106na ust. 3 ustawy o VAT: „Faktura ustrukturyzowana jest uznana za otrzymaną przy użyciu Krajowego Systemu e-Faktur w dniu przydzielenia w tym systemie numeru identyfikującego tę fakturę”. Termin biegnie więc od dnia nadania numeru KSeF. Przy terminie podanym datą, np. „płatne do 15 stycznia”, tej wątpliwości nie ma.
 
 ## Od kiedy liczy się termin płatności faktury z KSeF?
 
-Przykład z Podręcznika KSeF 2.0: faktura z datą 1 lutego trafia do systemu o 23:56, a numer dostaje 2 lutego o 00:01. Pięć minut po północy, a termin „14 dni od otrzymania” kończy się już 16 lutego zamiast 15.
+Przykład z Podręcznika KSeF 2.0: faktura z datą 1 lutego trafia do systemu o 23:56, a numer dostaje 2 lutego o 00:01. Termin „14 dni od otrzymania” kończy się wtedy 16 lutego zamiast 15.
 
 Inaczej jest z konsumentem i firmą z zagranicy, którzy faktury w KSeF nie widzą i dostają ją np. jako PDF. Dla nich art. 106na ust. 4 każe przyjąć „datę jej faktycznego otrzymania przez tego nabywcę”.
 
@@ -32,48 +32,50 @@ W elemencie Platnosc/TerminPlatnosci. Broszura MF o strukturze FA(3) przewiduje 
 
 TerminPlatnosci może wystąpić do 100 razy, co pozwala rozpisać płatność na raty. Gdy klient zapłacił przed wystawieniem, zamiast terminu podaje się pole Zaplacono z wartością 1 i datę zapłaty.
 
-Czy termin jest obowiązkowy? Nie, dane o płatności podaje się dobrowolnie. MF dodaje jednak, że termin na fakturze ułatwia ulgę na złe długi, bo JPK_VAT wymaga wtedy daty jego upływu.
+Termin nie jest obowiązkowy, bo dane o płatności podaje się dobrowolnie. MF dodaje jednak, że termin na fakturze ułatwia ulgę na złe długi, bo JPK_VAT wymaga wtedy daty jego upływu.
 
 ![Termin płatności w FA(3): pole Termin z datą albo TerminOpis z liczbą, jednostką i zdarzeniem początkowym. Termin opisowy liczony od otrzymania biegnie od dnia nadania numeru KSeF.](/images/guides/termin-platnosci-ksef.webp)
 
 ## Co, jeśli na fakturze nie ma terminu płatności?
 
-Wtedy liczy się umowa. A jeśli i w umowie nic nie ma? Ustawa o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych mówi w art. 6 ust. 1, że wierzycielowi „bez wezwania, przysługują odsetki ustawowe za opóźnienie w transakcjach handlowych, po upływie 30 dni liczonych od dnia spełnienia przez niego świadczenia”. Doręczenie faktury nie ma tu znaczenia, liczy się dzień wykonania usługi.
+Wtedy obowiązuje termin z umowy. Gdy umowa też go nie określa, ustawa o przeciwdziałaniu nadmiernym opóźnieniom w transakcjach handlowych stanowi w art. 6 ust. 1, że wierzycielowi „bez wezwania, przysługują odsetki ustawowe za opóźnienie w transakcjach handlowych, po upływie 30 dni liczonych od dnia spełnienia przez niego świadczenia”. Doręczenie faktury nie ma tu znaczenia. Liczy się dzień spełnienia świadczenia, np. wykonania usługi.
 
 Termin w umowie też nie może być dowolny. Art. 7 ust. 2: „Termin zapłaty określony w umowie nie może przekraczać 60 dni, liczonych od dnia doręczenia dłużnikowi faktury”, chyba że strony wyraźnie umówią się inaczej i nie jest to rażąco nieuczciwe wobec wierzyciela. Przy fakturze z KSeF dniem otrzymania jest dla ustawy o VAT, jak wyżej, dzień nadania numeru.
 
 ## Jak zmienić termin płatności po wysłaniu faktury do KSeF?
 
-Faktury z numerem KSeF nie da się poprawić w miejscu, więc nowy termin trzeba udokumentować fakturą korygującą. Tak odczytuje przepisy interpretacja Dyrektora KIS z 10 lipca 2026 r. (0114-KDIP1-1.4012.365.2026.1.MM), opisywana w prasie podatkowej. Spółka chciała przesunąć termin bez korekty, bo przecież termin nie jest obowiązkowym elementem faktury. Organ odpisał, że się nie da, i to nawet wtedy, gdy kwota i VAT się nie zmieniają.
+Faktury z numerem KSeF nie da się edytować, więc nowy termin trzeba udokumentować fakturą korygującą. Tak odczytuje przepisy interpretacja Dyrektora KIS z 10 lipca 2026 r. (0114-KDIP1-1.4012.365.2026.1.MM), opisywana w prasie podatkowej. Spółka chciała przesunąć termin bez korekty, bo termin nie jest obowiązkowym elementem faktury. Organ uznał, że korekta jest potrzebna także wtedy, gdy kwota i VAT się nie zmieniają.
 
-A nota korygująca od nabywcy? Na fakturach z KSeF jej już nie ma. Interpretacja wiąże zresztą tylko tę jedną spółkę, więc rozłożenie zapłaty na raty i podobne zmiany warto najpierw omówić z biurem księgowym. Jak przygotować samą korektę, opisuje poradnik o [korekcie faktury w KSeF](/poradnik/korekta-faktury-ksef).
+Noty korygującej nabywca do faktury z KSeF nie wystawi. Interpretacja chroni tylko spółkę, która o nią wystąpiła, więc rozłożenie zapłaty na raty i podobne zmiany warto najpierw omówić z biurem rachunkowym. Jak przygotować samą korektę, opisuje poradnik o [korekcie faktury w KSeF](/poradnik/korekta-faktury-ksef).
 
 ## Jak ustawić termin płatności w Firmowidzie?
 
-W kreatorze faktury jest krok „Termin i forma płatności”. Pole „Termin płatności” na nowej fakturze VAT startuje puste i trzeba je wypełnić, więc żadna faktura nie wyjdzie z przypadkowym terminem. Obok pola stoją przyciski:
+W kreatorze faktury jest krok „Termin i forma płatności”. Pole „Termin płatności” na nowej fakturze VAT jest puste i trzeba je wypełnić, więc faktura nie dostanie przypadkowego terminu. Obok pola są przyciski:
 
 - „3 dni”, „7 dni”, „14 dni”, „21 dni” i „30 dni”, liczone od daty wystawienia,
 - „koniec obecnego miesiąca”, czyli ostatni dzień bieżącego miesiąca,
 - na początku, gdy ten kontrahent miał już fakturę z odroczoną płatnością, „jak ostatnio” z jej terminem, na przykład „jak ostatnio: 14 dni”.
 
-Do pliku FA(3) Firmowid wpisuje wynik jako konkretną datę w polu Termin. Nabywca nie musi więc niczego liczyć, a późne nadanie numeru KSeF nie przesuwa dnia zapłaty. Faktura zaliczkowa terminu nie ma, bo dokumentuje pieniądze, które już wpłynęły.
+Do pliku FA(3) Firmowid wpisuje termin jako datę w polu Termin. Nabywca nie musi więc niczego liczyć, a późniejsze nadanie numeru KSeF nie przesuwa dnia zapłaty. Faktura zaliczkowa terminu nie ma, bo dokumentuje wpłatę, którą już otrzymałeś.
 
 ## Co dzieje się po terminie i po wpłacie?
 
-Faktura z terminem na 31 grudnia nie wisi w próżni. Firmowid przegląda przelewy z banku od 30 dni przed jej wystawieniem aż do 60 dni po terminie, czyli do końca lutego. Kiedy znajdzie wpłatę, co do której nie ma wątpliwości, przypina ją sam, a faktura dostaje plakietkę „Komplet”. Szczegóły i progi pewności opisuje strona [jak działa dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
+Firmowid szuka wpłaty wśród przelewów z banku od 30 dni przed wystawieniem faktury do 60 dni po terminie. Dla faktury z terminem 31 grudnia okno kończy się więc 1 marca. Gdy znajdzie wpłatę, co do której nie ma wątpliwości, łączy ją z fakturą sam, a faktura dostaje status „Zapłacono”. Po wpłacie na część kwoty faktura jest oznaczona jako częściowo zapłacona, a na liście i na jej stronie widać, ile zostało do zapłaty. Progi pewności opisuje strona [jak działa dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
 
-Kiedy dzień zapłaty minie, a przelewu brak:
+Gdy termin minie, a wpłaty nie ma:
 
-- w [Skrzynce](/funkcje/skrzynka) pojawia się pozycja „Zaległa faktura sprzedażowa” z numerem, kwotą do zapłaty, kontrahentem, dopiskiem „termin” z datą i przyciskiem „Sprawdź”,
-- jeśli przy wystawianiu zaznaczono „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF” (przy fakturze poza KSeF: „po wystawieniu”), klient dostaje wiadomość „Przypomnienie o płatności” z numerem faktury, ponawianą nie częściej niż co 7 dni.
+- faktura czeka w [Skrzynce](/funkcje/skrzynka), dopóki Firmowid nie dopasuje do niej wpłaty albo ktoś jej nie pominie. Z rozwiniętego wiersza skopiujesz gotowe przypomnienie dla klienta, otworzysz fakturę albo ją pominiesz,
+- jeśli przy wystawianiu zaznaczono „Wyślij fakturę e-mailem do kontrahenta po otrzymaniu numeru KSeF” (przy fakturze poza KSeF: „po wystawieniu”), klient dostaje e-mail „Przypomnienie o płatności” z numerem faktury, nie częściej niż co 7 dni. Automatyczne przypomnienia są dostępne od planu Mini i można je wyłączyć w ustawieniach.
 
-Klient zapłacił gotówką do ręki? Wtedy „Pomiń” i przypomnienia milkną, tak samo jak po przypięciu przelewu. Po korekcie z nowym terminem Skrzynka czeka do nowej daty. Jeden przelew za trzy faktury rozpisuje na nie asystent AI, więcej w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur), a od 2027 r. parowanie ułatwi [numer KSeF w tytule przelewu](/poradnik/numer-ksef-w-przelewie-2027).
+Fakturę zapłaconą gotówką oznaczasz przyciskiem „Pomiń”, a bez podłączonego konta bankowego „Oznacz jako opłaconą”. Przypomnienia ustają wtedy tak samo jak po połączeniu z przelewem. O resztę kwoty po częściowej wpłacie Firmowid sam nie przypomina, ale przypomnienie wyśle na prośbę asystent. Po korekcie z nowym terminem liczy się nowa data.
+
+Przelew, który wymienia w tytule kilka faktur jednego kontrahenta i pokrywa je co do grosza, Firmowid rozlicza sam. W pozostałych przypadkach podział zaproponuje asystent, co opisuje poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur). Od 2027 r. dopasowanie ułatwi [numer KSeF w tytule przelewu](/poradnik/numer-ksef-w-przelewie-2027).
 
 ## Najczęstsze pytania
 
 ### Co wpisać w polu ZdarzeniePoczatkowe?
 
-To, od czego liczy się termin opisowy. Wpisuje się tam np. „wystawienie faktury” albo „otrzymanie faktury”. Przy tym drugim trzeba pamiętać, że fakturę z KSeF nabywca otrzymuje w dniu nadania numeru, nawet jeśli zajrzy do systemu tydzień później.
+Zdarzenie, od którego liczy się termin opisowy, np. „wystawienie faktury” albo „otrzymanie faktury”. Przy tym drugim trzeba pamiętać, że fakturę z KSeF nabywca otrzymuje w dniu nadania numeru, nawet jeśli zaloguje się do systemu tydzień później.
 
 ## Źródła
 

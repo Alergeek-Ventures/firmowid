@@ -2,7 +2,7 @@
 title: "Osobne programy w firmie usługowej: ile kosztują rocznie"
 description: "Firma na 40 osób płaci za osobne programy do czasu pracy, urlopów i faktur kosztowych od 5 172 zł do 25 026 zł netto rocznie. Porównanie 16 cenników."
 published: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-29
 category: firma-uslugowa
 ---
 
@@ -56,17 +56,17 @@ Kwoty netto za miesiąc, przy płatności rocznej. HRnest ma w cenniku „Projek
 
 Porównujemy plany, które pobierają faktury kosztowe z KSeF, czytają dokumenty przez OCR i łączą przelewy z bankiem.
 
-| Program i plan                 | Netto miesięcznie | OCR                                | Bank                                           | Użytkownicy        |
-| ------------------------------ | ----------------- | ---------------------------------- | ---------------------------------------------- | ------------------ |
-| inFakt Mini                    | 9,90 zł           | nie podano                         | konto firmowe inFakt w aplikacji               | nie podano         |
-| Fakturownia Standard           | 28,46 zł          | 5 dokumentów                       | import płatności raz dziennie                  | 3                  |
-| Fakturoza Firma                | 31,99 zł          | bez limitu                         | dopasowanie wpłat z wyciągów MT940             | bez limitu         |
-| Fakturownia Pro                | 49,99 zł          | 10 dokumentów                      | import płatności 3 razy dziennie               | 5                  |
-| inFakt Plus                    | 59,90 zł          | „Automatyczne księgowanie kosztów” | konto firmowe inFakt w aplikacji               | nie podano         |
-| Fakturownia Pro Plus           | 83,46 zł          | 10 dokumentów                      | import płatności 3 razy dziennie               | 10                 |
-| wFirma Pełna księgowość        | 139 zł            | „Nielimitowany OCR”                | parowanie wpłat i wypłat                       | nie podano         |
-| Saldeo SMART Specjalista firmy | 379 zł            | 500 kredytów                       | „Automaty do rozliczania transakcji bankowych” | bez limitu         |
-| Saldeo SMART Ekspert firmy     | 679 zł            | od 1000 kredytów                   | jak wyżej, plus obieg faktur                   | 48 zł za kolejnego |
+| Program i plan                | Netto miesięcznie | OCR                                | Bank                                           | Użytkownicy        |
+| ----------------------------- | ----------------- | ---------------------------------- | ---------------------------------------------- | ------------------ |
+| inFakt Mini                   | 9,90 zł           | nie podano                         | konto firmowe inFakt w aplikacji               | nie podano         |
+| Fakturownia Standard          | 28,46 zł          | 5 dokumentów                       | import płatności raz dziennie                  | 3                  |
+| Fakturoza Firma               | 31,99 zł          | bez limitu                         | dopasowanie wpłat z wyciągów MT940             | bez limitu         |
+| Fakturownia Pro               | 49,99 zł          | 10 dokumentów                      | import płatności 3 razy dziennie               | 5                  |
+| inFakt Plus                   | 59,90 zł          | „Automatyczne księgowanie kosztów” | konto firmowe inFakt w aplikacji               | nie podano         |
+| Fakturownia Pro Plus          | 83,46 zł          | 10 dokumentów                      | import płatności 3 razy dziennie               | 10                 |
+| wFirma Pełna księgowość       | 139 zł            | „Nielimitowany OCR”                | parowanie wpłat i wypłat                       | nie podano         |
+| SaldeoSMART Specjalista firmy | 379 zł            | 500 kredytów                       | „Automaty do rozliczania transakcji bankowych” | bez limitu         |
+| SaldeoSMART Ekspert firmy     | 679 zł            | od 1000 kredytów                   | jak wyżej, plus obieg faktur                   | 48 zł za kolejnego |
 
 inFakt podaje ceny „w rozliczeniu rocznym”, w zakładce „Mam firmę”. Plan Mini ma „Pobieranie faktur kosztowych z KSeF”, ale cennik nie wymienia OCR, a płatności idą przez konto firmowe inFaktu, nie przez bank, który firma już ma. Plan Plus to już księgowość z „Automatycznym księgowaniem kosztów”. Fakturownia podaje ceny dla planu na 12 miesięcy, w tabeli są ceny bez kodu rabatowego. Fakturoza podaje 31,99 zł przy płatności za rok z góry i 39,99 zł przy płatności co miesiąc. W wFirmie samo fakturowanie nie pobiera faktur kosztowych z KSeF, ta funkcja jest w pakietach z księgowością. Plan Pełna księgowość to księgi handlowe dla spółek. Faktury z KSeF nie wymagają OCR, więc limit OCR dotyczy paragonów i faktur z zagranicy.
 
@@ -81,22 +81,23 @@ Darmowe plany wystarczą na kilka dokumentów: Saldeo Asystent e-faktur ma 5 kre
 | Cena za osobę     | Clockify Pro, Calamari Nieobecności, Saldeo Specjalista firmy | 2 085,47 zł | 25 026 zł    |
 | **Jeden program** | **Firmowid, plan Firma**                                      | **149 zł**  | **1 428 zł** |
 
-Każdy zestaw obejmuje czas na projektach, urlopy i faktury kosztowe z KSeF. Kwota roczna to 12 cen miesięcznych, zaokrąglona do złotego. HRnest, Clockify i Fakturoza podają ceny przy płatności rocznej, dlatego przy Firmowidzie też jest cena roczna: 1 428 zł zamiast 1 788 zł, czyli 12 razy po 149 zł przy płatności co miesiąc. Najtańszy zestaw osobnych programów jest od niego 3,6 raza droższy, zestaw z ceną za osobę 17,5 raza.
+Każdy zestaw obejmuje czas pracy w projektach, urlopy i faktury kosztowe z KSeF. Kwota roczna to 12 cen miesięcznych, zaokrąglona do złotego. HRnest, Clockify i Fakturoza podają ceny przy płatności rocznej, dlatego przy Firmowidzie też jest cena roczna: 1 428 zł zamiast 1 788 zł, czyli 12 razy po 149 zł przy płatności co miesiąc. Najtańszy zestaw osobnych programów jest od niego 3,6 raza droższy, zestaw z ceną za osobę 17,5 raza.
 
 ## Jaki jeden program ma czas pracy, urlopy i faktury kosztowe z KSeF?
 
-Takim programem jest [Firmowid](/funkcje/czas-pracy) w planie Firma: ewidencja czasu na projektach, wnioski urlopowe, delegacje, faktury kosztowe z KSeF z OCR i banki, bez limitu użytkowników, za 149 zł netto miesięcznie albo 1 428 zł przy płatności rocznej. O godziny, urlopy i faktury można też zapytać ChatGPT albo Claude podłączone do Firmowida, co opisujemy w tekście [rentowność firmy w ChatGPT i Claude](/poradnik/rentownosc-firmy-chatgpt-claude).
+Takim programem jest [Firmowid](/funkcje/czas-pracy) w planie Firma: ewidencja czasu pracy w projektach, wnioski urlopowe, delegacje, faktury kosztowe z KSeF, odczyt dokumentów ze zdjęcia i z PDF (OCR) oraz banki, bez limitu użytkowników, za 149 zł netto miesięcznie albo 1 428 zł przy płatności rocznej. Zespół do 5 osób ma czas pracy, wnioski urlopowe i umowy pracowników już w planie Przedsiębiorca za 29 zł netto miesięcznie. O godziny, urlopy i faktury można też zapytać ChatGPT albo Claude podłączone do Firmowida, co opisujemy w tekście [rentowność firmy w ChatGPT i Claude](/poradnik/rentownosc-firmy-chatgpt-claude).
 
 | Wiersz cennika                    | Plan Firma |
 | --------------------------------- | ---------- |
 | „Użytkownicy”                     | bez limitu |
 | „Ewidencja czasu”                 | bez limitu |
-| „Wnioski urlopowe z akceptacją”   | w pakiecie |
-| „Delegacje”                       | w pakiecie |
-| „OCR dokumentów”                  | bez limitu |
+| „Wnioski urlopowe z akceptacją”   | w planie   |
+| „Umowy i dokumenty pracowników”   | w planie   |
+| „Delegacje”                       | w planie   |
+| „OCR: dokumenty miesięcznie”      | bez limitu |
 | „Banki”                           | bez limitu |
-| „Koszt projektu”                  | w pakiecie |
-| „Paczka ZIP dla biura księgowego” | w pakiecie |
+| „Koszt projektu”                  | w planie   |
+| „Paczka ZIP dla biura księgowego” | w planie   |
 
 | Zestaw dla 40 osób | Rocznie   | Firmowid, plan Firma |
 | ------------------ | --------- | -------------------- |
@@ -104,7 +105,7 @@ Takim programem jest [Firmowid](/funkcje/czas-pracy) w planie Firma: ewidencja c
 | Cena za firmę      | 9 336 zł  | 1 428 zł             |
 | Cena za osobę      | 25 026 zł | 1 428 zł             |
 
-Różnica to od 3 744 zł do 23 598 zł rocznie. Jest to wyliczenie z cenników, nie oszczędność zmierzona u klienta.
+Różnica to od 3 744 zł do 23 598 zł rocznie. To wyliczenie z cenników. Oszczędności u klienta nie mierzyliśmy.
 
 Wzory na wynik i koszt godziny są w tekście [rentowność projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
 
@@ -128,7 +129,7 @@ Wzory na wynik i koszt godziny są w tekście [rentowność projektu w firmie us
 
 Do porównania wystarczą dwie liczby: abonamenty z 12 miesięcy i godziny, które ktoś spędza na przenoszeniu danych między programami.
 
-![Osobne programy w firmie usługowej na 40 osób, ceny netto za rok. Najtańszy zestaw, czyli HRnest Rozszerzony i Fakturoza Firma: 5 172 zł. Zestaw z ceną za firmę, czyli HRnest Rozszerzony i Saldeo SMART Specjalista firmy: 9 336 zł. Zestaw z ceną za osobę, czyli Clockify Pro, Calamari Nieobecności i Saldeo SMART Specjalista firmy: 25 026 zł. Firmowid w planie Firma: 1 428 zł.](/images/guides/koszt-osobnych-programow-firma-uslugowa-koszty.webp)
+![Osobne programy do czasu pracy, urlopów i faktur kosztowych w firmie usługowej na 40 osób, ceny netto za rok. Najtańszy zestaw, czyli HRnest Rozszerzony i Fakturoza Firma: 5 172 zł. Zestaw z ceną za firmę, czyli HRnest Rozszerzony i SaldeoSMART Specjalista firmy: 9 336 zł. Zestaw z ceną za osobę, czyli Clockify Pro, Calamari Nieobecności i SaldeoSMART Specjalista firmy: 25 026 zł. Firmowid w planie Firma, jeden program: 1 428 zł.](/images/guides/koszt-osobnych-programow-firma-uslugowa-koszty.webp)
 
 ## Źródła
 
@@ -140,6 +141,6 @@ Cenniki, dostęp 25.11.2026:
 
 Cenniki, dostęp 14.12.2026:
 
-- [Saldeo SMART dla firm](https://www.saldeosmart.pl/cennik/firma), [Fakturownia](https://fakturownia.pl/cennik), [Fakturoza](https://fakturoza.pl/#cennik), [wFirma](https://wfirma.pl/cennik), [inFakt](https://www.infakt.pl/cennik/).
+- [SaldeoSMART dla firm](https://www.saldeosmart.pl/cennik/firma), [Fakturownia](https://fakturownia.pl/cennik), [Fakturoza](https://fakturoza.pl/#cennik), [wFirma](https://wfirma.pl/cennik), [inFakt](https://www.infakt.pl/cennik/).
 - [Firmowid](https://firmowid.pl/cennik).
 - NBP, tabela nr 228/A/NBP/2026 z 24.11.2026: euro 4,4633 zł, dolar amerykański 4,0819 zł.

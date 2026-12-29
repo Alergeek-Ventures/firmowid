@@ -25,7 +25,7 @@ Firmowid łączy faktury z bankiem, czasem pracy zespołu i rentownością proje
 | Przelewy                | 27 banków i fintechów, dopasowanie od 0 zł             | konto UniCredit w inFakcie, połączenie AIS  |
 | Ewidencja czasu, urlopy | licznik w projektach, wnioski z akceptacją             | nie ma                                      |
 | Wynik projektu          | przychody, koszty i wynagrodzenia projektu             | nie ma; projekty tylko w Centrium i Mantreo |
-| AI w ChatGPT i Claude   | plugin i MCP z 76 narzędziami w każdym planie          | MCP z zapisem dopiero od planu Plus, plugin |
+| AI w ChatGPT i Claude   | plugin i MCP z 77 narzędziami w każdym planie          | MCP z zapisem dopiero od planu Plus, plugin |
 | API                     | 69 operacji w każdym planie                            | dopiero w planie Plus, 59,90 zł netto       |
 | Kod                     | otwarty (AGPL-3.0), także na własnym serwerze          | zamknięty                                   |
 | Księgowość              | Twoje biuro dostaje konto i paczkę ZIP; bez KPiR i JPK | samodzielna albo z biurem księgowym         |

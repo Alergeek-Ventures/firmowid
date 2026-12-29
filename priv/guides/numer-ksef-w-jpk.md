@@ -2,18 +2,18 @@
 title: "Numer KSeF w JPK: od kiedy i co wpisać, gdy go nie ma"
 description: "Faktura offline24 bez numeru KSeF? W JPK_VAT wpisz DI, a po nadaniu numeru popraw wpis. Tabela: kiedy numer KSeF, OFF, BFK i DI, z cytatami z broszury MF."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Numer KSeF wpisuje się w JPK_VAT od rozliczenia za luty 2026 r. Dotyczy to faktur sprzedaży i faktur zakupu. Podręcznik Ministerstwa Finansów ujmuje to tak: podatnik „ma obowiązek podawać numery KSeF wystawionych faktur sprzedażowych i otrzymywanych faktur zakupowych, a w przypadku braku nr KSeF ma obowiązek stosowania odpowiednich oznaczeń”.
+Numer KSeF wpisuje się w JPK_VAT od rozliczenia za luty 2026 r. Dotyczy to faktur sprzedażowych i kosztowych. Podręcznik Ministerstwa Finansów ujmuje to tak: podatnik „ma obowiązek podawać numery KSeF wystawionych faktur sprzedażowych i otrzymywanych faktur zakupowych, a w przypadku braku nr KSeF ma obowiązek stosowania odpowiednich oznaczeń”.
 
 | Co wpisać | Kiedy                                                |
 | --------- | ---------------------------------------------------- |
 | NrKSeF    | faktura ma numer KSeF w dniu złożenia JPK            |
 | OFF       | faktura z awarii KSeF, jeszcze bez numeru            |
 | BFK       | faktura wystawiona poza KSeF                         |
-| DI        | dowód inny niż faktura; faktura offline24 bez numeru |
+| DI        | dowód inny niż faktura, faktura offline24 bez numeru |
 
 ## Od kiedy numer KSeF w JPK VAT?
 
@@ -23,7 +23,7 @@ Ministerstwo podało to w komunikacie z 23 grudnia 2025 r.: „19 grudnia 2025 r
 
 Obowiązkowe jest wypełnienie pola. Broszura MF o JPK_VAT mówi: „Należy wprowadzić numer KSeF albo wybrać oznaczenie”. Sam numer podaje się wtedy, gdy faktura już go ma. W broszurze brzmi to tak: „pole uzupełnia się, gdy na dzień złożenia JPK_VAT faktura ma nadany nr KSeF”.
 
-Liczy się więc dzień wysłania pliku JPK, nie dzień wystawienia faktury. Faktura offline, która zdążyła dostać numer przed złożeniem JPK, trafia do ewidencji z numerem.
+Decyduje więc dzień wysłania pliku JPK, a dzień wystawienia faktury nie ma znaczenia. Faktura offline, która zdążyła dostać numer przed złożeniem JPK, trafia do ewidencji z numerem.
 
 ## Co wpisać, gdy faktura nie ma numeru KSeF?
 
@@ -31,9 +31,9 @@ Liczy się więc dzień wysłania pliku JPK, nie dzień wystawienia faktury. Fak
 | ---------- | ---------------------------------------------------------------------------------------------- | ------------------------------------ |
 | OFF        | faktura wystawiona w trybie awarii KSeF                                                        | nie                                  |
 | BFK        | faktura elektroniczna albo papierowa wystawiona poza KSeF                                      | nie dotyczy                          |
-| DI         | dowód inny niż faktura; także faktura offline24 i z niedostępności systemu, jeszcze bez numeru | tak, przy offline24 i niedostępności |
+| DI         | dowód inny niż faktura, także faktura offline24 i z niedostępności systemu, jeszcze bez numeru | tak, przy offline24 i niedostępności |
 
-Różnica między OFF a DI jest w ostatniej kolumnie. O fakturze z awarii broszura pisze: „Podatnik nie ma obowiązku dokonania korekty ewidencji JPK_VAT po uzyskaniu numeru KSeF”. O fakturze offline24 oznaczonej DI: „po uzyskaniu numeru KSeF podatnik powinien skorygować zastosowane oznaczenie poprzez wprowadzenie nadanego numeru KSeF”.
+OFF i DI różnią się obowiązkiem korekty, który pokazuje ostatnia kolumna. O fakturze z awarii broszura pisze: „Podatnik nie ma obowiązku dokonania korekty ewidencji JPK_VAT po uzyskaniu numeru KSeF”. O fakturze offline24 oznaczonej DI: „po uzyskaniu numeru KSeF podatnik powinien skorygować zastosowane oznaczenie poprzez wprowadzenie nadanego numeru KSeF”.
 
 Więcej o samych trybach: [tryb offline w KSeF](/poradnik/tryb-offline-ksef).
 
@@ -45,7 +45,7 @@ Faktura do paragonu ma osobne oznaczenie FP w polu typu dokumentu. Zasady dla ko
 
 ## Jak wykazać w JPK korektę błędnego numeru faktury?
 
-To pytanie z forum gofin.pl, z września 2026 r.: „No i przyszła kryska na matyska, też się pomyliłam w numerze faktury”. Broszura opisuje taki przypadek w zasadach ogólnych. Błędny wpis, który nie zmienia kwot podatku, poprawia się „poprzez jego wystornowanie, tj. wpisanie ze znakiem przeciwnym całego wpisu oraz ponowne dodanie prawidłowego wpisu”. Jeśli plik za dany okres nie został jeszcze wysłany, wystarcza jeden zapis z poprawnymi danymi.
+Pomyłka w numerze faktury wpisanym do ewidencji zdarza się często. Broszura opisuje taki przypadek w zasadach ogólnych. Błędny wpis, który nie zmienia kwot podatku, poprawia się „poprzez jego wystornowanie, tj. wpisanie ze znakiem przeciwnym całego wpisu oraz ponowne dodanie prawidłowego wpisu”. Jeśli plik za dany okres nie został jeszcze wysłany, wystarcza jeden zapis z poprawnymi danymi.
 
 Korektę całej ewidencji składa się jako nowy, kompletny plik. Broszura zastrzega: „Niedopuszczalne jest złożenie pliku zawierającego jedynie dane korygowane”.
 
@@ -59,7 +59,7 @@ JPK_FA to inny plik, wysyłany na żądanie urzędu. MF pisze: „Obowiązek prz
 
 ## Numer KSeF w JPK a Firmowid
 
-Firmowid plików JPK nie tworzy. Numer KSeF jest przy każdej fakturze w polu „Identyfikator KSeF” i pod kodem QR na PDF. Dokumenty z miesiąca wysyła się biuru księgowemu w jednej paczce: [paczka dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
+Firmowid plików JPK nie tworzy. Numer KSeF jest na stronie każdej faktury przyjętej przez KSeF i pod kodem QR na jej PDF. Przy fakturze wystawionej w trybie offline24 widać do czasu przyjęcia, że jest wystawiona offline, i termin dosłania do KSeF. Dokumenty z miesiąca przekazuje się biuru księgowemu w jednej paczce: [paczka dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
 ![W JPK_VAT od rozliczenia za luty 2026 r. wpisuje się numer KSeF, gdy faktura ma go w dniu złożenia pliku. OFF oznacza fakturę z awarii KSeF jeszcze bez numeru, BFK fakturę wystawioną poza KSeF, a DI dowód inny niż faktura oraz fakturę offline24 bez numeru. Po nadaniu numeru fakturze offline24 oznaczenie DI poprawia się na numer KSeF.](/images/guides/numer-ksef-w-jpk-oznaczenia.webp)
 

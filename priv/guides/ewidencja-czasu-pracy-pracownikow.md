@@ -2,7 +2,7 @@
 title: "Ewidencja czasu pracy: co musi zawierać i kogo dotyczy"
 description: "Pracodawca prowadzi ewidencję czasu pracy każdego pracownika. Co musi zawierać, kogo nie obejmuje, czy może być elektroniczna i ile lat się ją trzyma."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-29
 category: firma-uslugowa
 ---
 
@@ -37,7 +37,7 @@ Art. 149 § 2 wymienia trzy grupy, wobec których „nie ewidencjonuje się godz
 
 ## Czy ewidencja czasu pracy może być elektroniczna?
 
-Może. Art. 94 pkt 9a pozwala „prowadzić i przechowywać w postaci papierowej lub elektronicznej dokumentację w sprawach związanych ze stosunkiem pracy”, a ewidencja jest jej częścią.
+Tak. Art. 94 pkt 9a pozwala „prowadzić i przechowywać w postaci papierowej lub elektronicznej dokumentację w sprawach związanych ze stosunkiem pracy”, a ewidencja jest jej częścią.
 
 ## Czy pracownik może zobaczyć swoją ewidencję?
 
@@ -45,11 +45,11 @@ Tak. Art. 149 § 1, zdanie drugie: „Pracodawca udostępnia tę ewidencję prac
 
 ## Ile lat przechowuje się ewidencję czasu pracy?
 
-Art. 94 pkt 9b: dokumentację pracowniczą przechowuje się „przez okres zatrudnienia, a także przez okres 10 lat, licząc od końca roku kalendarzowego, w którym stosunek pracy uległ rozwiązaniu lub wygasł”.
+Art. 94 pkt 9b: dokumentację pracowniczą przechowuje się „przez okres zatrudnienia, a także przez okres 10 lat, licząc od końca roku kalendarzowego, w którym stosunek pracy uległ rozwiązaniu lub wygasł”. Okres 10 lat dotyczy pracowników zatrudnionych od 1 stycznia 2019 r. Dla zatrudnionych wcześniej może on wynosić 50 lat, co wyjaśnia ZUS.
 
-## Jakie wnioski pracownika trafiają do tej samej teczki?
+## Jakie wnioski pracownika przechowuje się razem z ewidencją?
 
-Rozporządzenie dołącza do dokumentów o czasie pracy wnioski pracownika, między innymi dotyczące:
+Do dokumentacji dotyczącej ewidencjonowania czasu pracy rozporządzenie zalicza także wnioski pracownika, między innymi dotyczące:
 
 | Wniosek                                              | Przepis Kodeksu pracy |
 | ---------------------------------------------------- | --------------------- |
@@ -63,7 +63,7 @@ Ewidencja jest częścią dokumentacji pracowniczej. Art. 281 § 1 pkt 6 Kodeksu
 
 ## Czy ewidencja dotyczy zleceniobiorców?
 
-Art. 149 mówi o pracowniku, czyli o umowie o pracę. Przy umowie zlecenia godziny potwierdza się na innej podstawie: art. 8b ustawy o minimalnym wynagrodzeniu za pracę.
+Art. 149 mówi o pracowniku, czyli o umowie o pracę. Przy umowie zlecenia godziny potwierdza się na innej podstawie: art. 8b ustawy o minimalnym wynagrodzeniu za pracę. Zasady opisuje poradnik [Ewidencja godzin do umowy zlecenia](/poradnik/ewidencja-godzin-umowa-zlecenie).
 
 | Umowa          | Dokument                    | Podstawa                                  |
 | -------------- | --------------------------- | ----------------------------------------- |
@@ -73,7 +73,7 @@ Art. 149 mówi o pracowniku, czyli o umowie o pracę. Przy umowie zlecenia godzi
 
 ## Czym ewidencja różni się od czasu pracy w projektach?
 
-|            | Ewidencja z Kodeksu pracy               | Czas na projektach               |
+|            | Ewidencja z Kodeksu pracy               | Czas pracy w projektach          |
 | ---------- | --------------------------------------- | -------------------------------- |
 | Po co      | wynagrodzenie i świadczenia             | koszt i rozliczenie projektu     |
 | Kto musi   | każdy pracodawca                        | nikt, to decyzja firmy           |
@@ -81,22 +81,26 @@ Art. 149 mówi o pracowniku, czyli o umowie o pracę. Przy umowie zlecenia godzi
 
 ## Czas pracy w Firmowidzie
 
-[Firmowid](/funkcje/czas-pracy), nasz program, mierzy czas pracy w projektach. Do tego służy licznik z przyciskami „Start” i „Stop”. Zapomniany licznik zatrzymuje się sam po 12 godzinach.
+[Firmowid](/funkcje/czas-pracy), nasz program, mierzy czas pracy w projektach. Służy do tego licznik z przyciskami „Start” i „Stop”, a pominięte godziny dopisuje się wpisem ręcznym. Każdy wpis ma datę, godzinę rozpoczęcia i zakończenia, tytuł i projekt. Zapomniany licznik zatrzymuje się sam po 12 godzinach.
 
 | Co powstaje z wpisów                             | Do czego służy                   |
 | ------------------------------------------------ | -------------------------------- |
-| godziny według projektów i osób                  | koszt projektu                   |
+| godziny według projektów i osób                  | koszt pracy w projekcie          |
 | „Informacja o liczbie godzin wykonania zlecenia” | miesięczny PDF do umowy zlecenia |
 | raport wypłat                                    | wynagrodzenie z godzin           |
+| zestawienie godzin projektu w PDF albo CSV       | rozliczenie z klientem           |
+
+Miesięczną ewidencję godzin pracownik pobiera, podpisuje i wysyła, a od tej chwili wpisy z tego miesiąca są zablokowane. Nieobecności zgłasza wnioskiem, który akceptuje administrator. Wnioski są dostępne od planu Przedsiębiorca, a mierzenie czasu pracy w każdym planie.
 
 Ewidencji czasu pracy z art. 149 Kodeksu pracy Firmowid nie prowadzi. Nie oznacza godzin nocnych, nadliczbowych ani dyżurów.
 
-![Co zawiera ewidencja czasu pracy, prowadzona osobno dla każdego pracownika na podstawie art. 149 Kodeksu pracy: przepracowane godziny z godziną rozpoczęcia i zakończenia pracy, godziny w porze nocnej, godziny nadliczbowe, dni wolne z tytułem udzielenia, dyżury z godzinami i miejscem, zwolnienia i nieobecności z rodzajem i wymiarem. Przechowuje się ją przez okres zatrudnienia i 10 lat.](/images/guides/ewidencja-czasu-pracy-pracownikow-zakres.webp)
+![Co zawiera ewidencja czasu pracy, prowadzona osobno dla każdego pracownika na podstawie art. 149 Kodeksu pracy: przepracowane godziny z godziną rozpoczęcia i zakończenia pracy, godziny w porze nocnej, godziny nadliczbowe, dni wolne z tytułem udzielenia, dyżury z godzinami i miejscem, zwolnienia i nieobecności z rodzajem i wymiarem. Przechowuje się ją przez okres zatrudnienia i 10 lat po jego zakończeniu.](/images/guides/ewidencja-czasu-pracy-pracownikow-zakres.webp)
 
 ## Źródła
 
 - [Kodeks pracy, tekst jednolity: Dz.U. z 2025 r. poz. 277](https://api.sejm.gov.pl/eli/acts/DU/2025/277/text.pdf), art. 94 pkt 9a i 9b, art. 149 i art. 281 § 1, dostęp 27.11.2026.
 - [Rozporządzenie w sprawie dokumentacji pracowniczej, tekst jednolity: Dz.U. z 2026 r. poz. 474](https://api.sejm.gov.pl/eli/acts/DU/2026/474/text.pdf), § 6 pkt 1, dostęp 27.11.2026.
-- Ustawa z 10 października 2002 r. o minimalnym wynagrodzeniu za pracę, art. 8b.
+- [Ustawa z 10 października 2002 r. o minimalnym wynagrodzeniu za pracę, tekst jednolity: Dz.U. z 2024 r. poz. 1773](https://api.sejm.gov.pl/eli/acts/DU/2024/1773/text.html), art. 8b, dostęp 29.12.2026.
+- [ZUS: e-akta, okres przechowywania akt pracowniczych](https://www.zus.pl/firmy/przedsiebiorco-przeczytaj-wazne/e-akta), dostęp 29.12.2026.
 
 _To informacja ogólna, nie porada prawna._

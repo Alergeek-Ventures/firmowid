@@ -6,15 +6,17 @@ updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
-Z płatnościami za faktury od 1 stycznia 2027 r. wiąże się nowy art. 108g ustawy o VAT, zgodnie z którym w tytule przelewu podaje się numer KSeF opłacanej faktury albo, gdy przelew obejmuje kilka faktur jednego sprzedawcy, identyfikator zbiorczy. Przy poleceniu zapłaty ten obowiązek ma wystawca faktury. Ministerstwo Finansów wyjaśnia, że obowiązek dotyczy płatności między czynnymi podatnikami VAT, a jako główny cel zmiany podaje przeciwdziałanie zatorom płatniczym. Podatnik zwolniony z VAT podmiotowo nie musi więc podawać numeru, kiedy płaci za otrzymane e-faktury zwykłym przelewem, a jego kontrahent, czynny podatnik, nie musi tego robić, kiedy płaci jemu. Od tego samego dnia zmienia się też art. 108a ustawy, przez co numer KSeF trafia również do przelewów w mechanizmie podzielonej płatności.
+Od 1 stycznia 2027 r. obowiązuje nowy art. 108g ustawy o VAT. W tytule przelewu za fakturę podaje się numer KSeF tej faktury albo, gdy przelew obejmuje kilka faktur jednego sprzedawcy, identyfikator zbiorczy. Przy poleceniu zapłaty ten obowiązek ma wystawca faktury.
+
+Ministerstwo Finansów wyjaśnia, że obowiązek dotyczy płatności między czynnymi podatnikami VAT. Podatnik zwolniony z VAT podmiotowo nie musi więc podawać numeru, kiedy płaci za otrzymane e-faktury zwykłym przelewem. Czynny podatnik VAT nie musi go podawać, kiedy płaci podatnikowi zwolnionemu. Od tego samego dnia zmienia się też art. 108a ustawy i numer KSeF trafia również do przelewów w mechanizmie podzielonej płatności.
 
 ## Kilka faktur w jednym przelewie
 
-Identyfikator zbiorczy obejmuje co najmniej dwa numery KSeF, a według odpowiedzi MF jeden identyfikator może objąć do 500 faktur wystawionych przez tego samego sprzedawcę, także na rzecz różnych nabywców. Wygenerowanego identyfikatora nie można edytować ani usunąć. Sprzedawca, który otrzyma przelew z takim identyfikatorem, odczytuje z niego numery faktur w KSeF, więc nabywca nie musi przesyłać mu ich osobno.
+Identyfikator zbiorczy obejmuje co najmniej dwa numery KSeF. Według odpowiedzi MF jeden identyfikator może objąć do 500 faktur wystawionych przez tego samego sprzedawcę, także na rzecz różnych nabywców. Wygenerowanego identyfikatora nie można edytować ani usunąć. Sprzedawca, który otrzyma przelew z takim identyfikatorem, odczytuje z niego numery faktur w KSeF, więc nabywca nie musi przesyłać mu ich osobno.
 
 ## Przypadki opisane przez MF
 
-Ministerstwo wyjaśnia też, że numer podaje faktor lub inny podmiot płacący w imieniu nabywcy, o ile jest czynnym podatnikiem VAT, a nie podaje go nabywca przekazujący zapłatę komornikowi w ramach zajęcia wierzytelności dostawcy. Obowiązek nie obejmuje faktur wystawionych w trybie awaryjnym, a o jego zastosowaniu przesądza data płatności, dlatego faktura otrzymana w KSeF 23 grudnia 2026 r. i opłacona 2 stycznia 2027 r. wymaga już podania numeru. W Firmowidzie, naszym programie do faktur, wysyłka faktury mailem do klienta następuje domyślnie dopiero po nadaniu jej numeru KSeF. Przelewy, które potem przychodzą od klientów, program pobiera z banku i [sam łączy z fakturami](/funkcje/bank).
+Ministerstwo wyjaśnia też, że numer podaje faktor lub inny podmiot płacący w imieniu nabywcy, o ile jest czynnym podatnikiem VAT. Nie podaje go nabywca, który przekazuje zapłatę komornikowi w ramach zajęcia wierzytelności dostawcy. Obowiązek nie obejmuje faktur wystawionych w trybie awaryjnym. O jego zastosowaniu decyduje data płatności, dlatego faktura otrzymana w KSeF 23 grudnia 2026 r. i opłacona 2 stycznia 2027 r. wymaga już podania numeru.
 
 ## Czy numer KSeF musi być w tytule przelewu?
 
@@ -63,7 +65,7 @@ Gdy w dniu płatności KSeF ma awarię i identyfikatora nie da się wygenerować
 
 Sam identyfikator. Ministerstwo wyjaśnia: „Sprzedawca może zdekodować ten identyfikator w KSeF i otrzyma dzięki temu informacje, jakie numery KSeF wchodzą w jego skład”. Nabywców po nim rozpoznać się nie da, „ponieważ w identyfikatorze zbiorczym znajduje się NIP sprzedawcy, a nie NIP nabywcy (podobnie jak w strukturze numeru KSeF)”. Dwóch identyfikatorów nie łączy się w trzeci. MF pisze, że identyfikator zbiorczy „jest generowany wyłącznie dla numerów KSeF, a nie dla identyfikatorów zbiorczych”.
 
-Po co to wszystko, resort tłumaczy jednym zdaniem: „Głównym celem jest przeciwdziałanie zatorom płatniczym”.
+Cel zmiany ministerstwo podaje w jednym zdaniu: „Głównym celem jest przeciwdziałanie zatorom płatniczym”.
 
 ## Czy za brak numeru KSeF w przelewie grozi kara?
 
@@ -117,9 +119,11 @@ Numer nadaje KSeF po przyjęciu faktury, dlatego w pliku FA(3) nie ma na niego p
 
 ## Numer KSeF w przelewie a Firmowid
 
-Firmowid przelewów nie wysyła. Przy fakturze kosztowej jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem przy fakturze z KSeF jest tam numer KSeF i numer nadany przez sprzedawcę, a przy pozostałych sam numer sprzedawcy. Numer KSeF można też skopiować osobno. Identyfikatorów zbiorczych program nie generuje.
+Firmowid, nasz program do faktur, przelewów nie wysyła. Przy fakturze kosztowej, która czeka na zapłatę, jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem przy fakturze z KSeF jest tam numer KSeF i numer nadany przez sprzedawcę, a przy pozostałych sam numer sprzedawcy. Numer KSeF można też skopiować osobno. Listę faktur do zapłaty z gotowymi tytułami przelewów poda też asystent. Identyfikatorów zbiorczych program nie generuje.
 
-Przy fakturze płatnej przelewem klient z polskim NIP-em dostaje od Ciebie taki sam tytuł, czyli numer KSeF i numer faktury: w e-mailu z fakturą i w przypomnieniu o płatności. Ten sam tytuł pokazuje okno „Dane do wpłaty” na stronie faktury sprzedażowej. Osoby prywatne i firmy bez polskiego NIP-u widzą sam numer faktury. Tak samo jest przy fakturze, która nie ma jeszcze numeru KSeF, i przy skorygowanej: w odpowiedziach MF nie ma informacji, który numer podać po korekcie.
+Przy fakturze płatnej przelewem klient z polskim NIP-em dostaje od Ciebie taki sam tytuł, czyli numer KSeF i numer faktury: w e-mailu z fakturą i w przypomnieniu o płatności. Ten sam tytuł pokazuje okno „Dane do wpłaty” na stronie faktury sprzedażowej. Osoby prywatne i firmy bez polskiego NIP-u widzą sam numer faktury. Tak samo jest przy fakturze, która nie ma jeszcze numeru KSeF, i przy skorygowanej, bo w odpowiedziach MF nie ma informacji, który numer podać po korekcie. E-mail z fakturą wychodzi do klienta dopiero po nadaniu numeru KSeF.
+
+Wpłaty od klientów Firmowid pobiera z banku i [sam łączy z fakturami](/funkcje/bank). Numer KSeF w tytule przelewu rozpoznaje tak samo jak numer faktury. Przelew z kilkoma numerami KSeF albo z identyfikatorem zbiorczym traktuje jako zapłatę za kilka faktur, a listę faktur pod identyfikatorem pobiera z KSeF. Gdy kwota przelewu pokrywa te faktury w całości albo płacący podał w identyfikatorze podział kwot, Firmowid rozlicza je sam. W pozostałych przypadkach pokazuje proponowany podział na stronie przelewu i zostawia decyzję Tobie.
 
 ![Od 2027 r. numer KSeF w tytule przelewu podaje czynny podatnik VAT płacący innemu czynnemu podatnikowi, a zwolnionych z VAT to nie dotyczy, chyba że płacą w MPP. Przelew za kilka faktur jednego sprzedawcy ma identyfikator zbiorczy do 500 faktur. O obowiązku decyduje data płatności.](/images/guides/numer-ksef-w-przelewie-kto-podaje.webp)
 

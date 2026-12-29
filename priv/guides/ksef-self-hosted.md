@@ -2,11 +2,11 @@
 title: "KSeF self-hosted: czy własny serwer jest bezpieczniejszy?"
 description: "Porównaj KSeF self-hosted z chmurą i programem desktopowym. Sprawdź kopie, aktualizacje, dostęp użytkowników i koszty utrzymania."
 published: 2026-11-07
-updated: 2026-11-27
+updated: 2026-12-29
 category: ai-api-i-open-source
 ---
 
-Własny serwer nie jest sam z siebie bezpieczniejszy od chmury dostawcy. Daje kontrolę nad tym, gdzie leżą dane, ale aktualizacje aplikacji, certyfikat TLS, konta użytkowników i kopie zapasowe obsługuje wtedy administrator firmy. CISA zaleca przechowywanie kopii oddzielnie od systemu, którego dotyczą. Dotyczy to również naszego Firmowida, którego [kod na licencji AGPL-3.0](/open-source) można uruchomić na własnym serwerze. Przed przeniesieniem prawdziwych faktur zrób próbę opisaną w poradniku [Jak bezpiecznie przetestować KSeF](/poradnik/jak-bezpiecznie-przetestowac-ksef) i dołóż do niej odtworzenie bazy z kopii na innym serwerze.
+Własny serwer nie jest z założenia bezpieczniejszy od chmury dostawcy. Daje kontrolę nad tym, gdzie leżą dane, ale aktualizacje aplikacji, certyfikat TLS, konta użytkowników i kopie zapasowe obsługuje wtedy administrator firmy. CISA zaleca przechowywanie kopii oddzielnie od systemu, którego dotyczą. Dotyczy to również naszego Firmowida, którego [kod na licencji AGPL-3.0](/open-source) można uruchomić na własnym serwerze. Przed przeniesieniem prawdziwych faktur zrób próbę opisaną w poradniku [Jak bezpiecznie przetestować KSeF](/poradnik/jak-bezpiecznie-przetestowac-ksef) i dodaj do niej odtworzenie bazy z kopii na innym serwerze.
 
 ## Trzy sposoby przechowywania danych
 
@@ -42,33 +42,36 @@ _Na własnym serwerze aktualizacje i kopie robi firma albo jej administrator._
 
 ## Koszt, którego nie ma w cenniku licencji
 
-- serwer lub VPS;
-- domenę i certyfikat;
-- kopie zapasowe poza głównym serwerem;
-- monitoring;
-- czas aktualizacji programu i systemu;
-- próbne odtworzenie bazy;
-- obsługę awarii poza godzinami pracy.
+- serwer lub VPS,
+- domena i certyfikat,
+- kopie zapasowe poza głównym serwerem,
+- monitoring,
+- czas na aktualizacje programu i systemu,
+- próbne odtworzenie bazy,
+- obsługa awarii poza godzinami pracy.
 
 ## Firmowid na własnym serwerze
 
-| Element                                    | Stan                                                                                            |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| kod                                        | AGPL-3.0, publiczne repozytorium                                                                |
-| sposób działania                           | aplikacja webowa w Phoenix LiveView                                                             |
-| KSeF                                       | wystawianie, wysyłanie, ponowienie wysyłki, PDF, numer KSeF, korekty i import faktur kosztowych |
-| bank                                       | Open Banking przez GoCardless i automatyczne dopasowanie transakcji do faktur                   |
-| czas pracy                                 | ewidencja według projektu i pracownika                                                          |
-| delegacje oraz analiza marży i rentowności | w publicznym kodzie                                                                             |
-| utrzymanie self-hostingu                   | po stronie użytkownika                                                                          |
+| Element                     | Stan                                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| kod                         | AGPL-3.0-or-later, publiczne repozytorium, ten sam kod co na firmowid.pl                                                                      |
+| sposób działania            | aplikacja webowa w Phoenix LiveView, obok PostgreSQL, magazyn plików zgodny z S3 i Gotenberg do PDF-ów                                        |
+| aktualizacje                | bez wydań z numerem wersji, instalację budujesz z gałęzi `main`                                                                               |
+| KSeF                        | połączenie Profilem Zaufanym, certyfikatem albo tokenem, wystawianie i wysyłka faktur, korekty, tryb offline24 i pobieranie faktur kosztowych |
+| bank                        | Open Banking przez własne konto w GoCardless i automatyczne dopasowanie przelewów do faktur                                                   |
+| asystent AI i odczyt plików | własne klucze OpenRouter i OpenAI                                                                                                             |
+| czas pracy i zespół         | ewidencja według projektu i pracownika, urlopy, delegacje, analiza rentowności                                                                |
+| utrzymanie                  | po stronie firmy                                                                                                                              |
+
+Bez kluczy do zewnętrznych usług program działa, tylko bez funkcji, które z nich korzystają. Instrukcja uruchomienia jest w pliku README, a opis wersji z otwartym kodem na stronie [open source](/open-source).
 
 ## Test przed przeniesieniem prawdziwych faktur
 
 1. Uruchom osobne środowisko testowe.
 2. Dodaj użytkownika z ograniczonymi uprawnieniami.
-3. Wystaw i wyślij fakturę z fikcyjnymi danymi do środowiska testowego KSeF (w Firmowidzie: `KSEF_ENV=test`).
+3. Wystaw i wyślij fakturę z fikcyjnymi danymi do środowiska testowego KSeF (w Firmowidzie ustawienie `KSEF_ENV=test`).
 4. Pobierz dokument oraz numer KSeF.
-5. Wykonaj korektę.
+5. Wystaw fakturę korygującą.
 6. Zrób kopię bazy.
 7. Zainstaluj aktualizację.
 8. Odtwórz bazę z kopii.
@@ -76,14 +79,14 @@ _Na własnym serwerze aktualizacje i kopie robi firma albo jej administrator._
 
 ## Dalsze czytanie
 
-- [Polskie programy open source do faktur](https://firmowid.pl/poradnik/polskie-programy-open-source-do-faktur)
-- [Jak bezpiecznie przetestować KSeF](https://firmowid.pl/poradnik/jak-bezpiecznie-przetestowac-ksef)
-- [Jak wybrać program do faktur](https://firmowid.pl/poradnik/jak-wybrac-program-do-faktur)
-- [Cennik Firmowida](https://firmowid.pl/cennik)
+- [Polskie programy open source do faktur](/poradnik/polskie-programy-open-source-do-faktur)
+- [Jak bezpiecznie przetestować KSeF](/poradnik/jak-bezpiecznie-przetestowac-ksef)
+- [Jak wybrać program do faktur](/poradnik/jak-wybrac-program-do-faktur)
+- [Cennik Firmowida](/cennik)
 
 ## Źródła
 
-- [Firmowid: kod źródłowy i licencja AGPL-3.0](https://github.com/Alergeek-Ventures/firmowid), dostęp 22.10.2026.
+- [Firmowid: kod źródłowy, README i licencja AGPL-3.0](https://github.com/Alergeek-Ventures/firmowid), dostęp 29.12.2026.
 - [Ministerstwo Finansów: Aplikacja Podatnika KSeF 2.0](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-20/), dostęp 27.10.2026.
 - [CISA: Back Up Business Data](https://www.cisa.gov/secure-our-world/back-business-data), dostęp 6.11.2026.
 - [CISA: Require Multifactor Authentication](https://www.cisa.gov/secure-our-world/require-multifactor-authentication), dostęp 6.11.2026.

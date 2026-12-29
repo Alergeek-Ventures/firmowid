@@ -2,11 +2,11 @@
 title: "Uprawnienia w KSeF: dostęp dla biura księgowego i pracownika"
 description: "Właściciel JDG ma uprawnienia w KSeF automatycznie i sam nadaje je biuru księgowemu lub pracownikowi. Spółka bez pieczęci zaczyna od zawiadomienia ZAW-FA."
 published: 2026-11-12
-updated: 2026-12-14
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Z dostępem do KSeF w jednoosobowej działalności wiąże się mniej formalności, niż zakłada wielu przedsiębiorców, bo osoba fizyczna z NIP otrzymuje w systemie uprawnienia właścicielskie automatycznie i nie składa w tej sprawie żadnego zgłoszenia. Według Ministerstwa Finansów loguje się ona Podpisem Zaufanym albo kwalifikowanym podpisem elektronicznym, przy czym podpis, który nie zawiera ani NIP, ani PESEL, trzeba najpierw powiązać z podatnikiem na formularzu ZAW-FA. Spółka bez pieczęci kwalifikowanej z NIP również składa ZAW-FA i wskazuje w nim osobę, która będzie obsługiwać KSeF.
+Osoba fizyczna z NIP, która prowadzi jednoosobową działalność, otrzymuje w KSeF uprawnienia właścicielskie automatycznie i nie składa w tej sprawie żadnego zgłoszenia. Według Ministerstwa Finansów loguje się Profilem Zaufanym albo kwalifikowanym podpisem elektronicznym. Podpis, który nie zawiera ani NIP, ani PESEL, trzeba najpierw powiązać z podatnikiem na formularzu ZAW-FA. Spółka bez pieczęci kwalifikowanej z NIP również składa ZAW-FA i wskazuje w nim osobę, która będzie obsługiwać KSeF.
 
 | Kto                                    | Skąd ma uprawnienia          | Jak nadaje je innym                                           |
 | -------------------------------------- | ---------------------------- | ------------------------------------------------------------- |
@@ -16,7 +16,7 @@ Z dostępem do KSeF w jednoosobowej działalności wiąże się mniej formalnoś
 
 ## Kto może nadawać uprawnienia w KSeF?
 
-Podatnik i każdy, komu przekazał on uprawnienie do zarządzania uprawnieniami. O jednoosobowych firmach MF pisze: „W przypadku osób fizycznych prowadzących działalność gospodarczą, które są podatnikami VAT, system KSeF automatycznie przypisuje im tzw. uprawnienia właścicielskie”. Podręcznik KSeF 2.0 dodaje jedno zdanie, które porządkuje resztę: „Uprawnień właściciela nie można odebrać”.
+Podatnik i każdy, komu przekazał on uprawnienie do zarządzania uprawnieniami. O jednoosobowych firmach MF pisze: „W przypadku osób fizycznych prowadzących działalność gospodarczą, które są podatnikami VAT, system KSeF automatycznie przypisuje im tzw. uprawnienia właścicielskie”. Podręcznik KSeF 2.0 dodaje: „Uprawnień właściciela nie można odebrać”.
 
 Zgłoszenie podpisu bez NIP i PESEL to jedyny przypadek, w którym osoba fizyczna składa ZAW-FA. Biuru księgowemu i pracownikom właściciel nadaje uprawnienia elektronicznie.
 
@@ -27,21 +27,21 @@ Zgłoszenie podpisu bez NIP i PESEL to jedyny przypadek, w którym osoba fizyczn
 | Zarządzanie uprawnieniami   | nadawanie i odbieranie uprawnień innym, razem z ich przeglądaniem |
 | Wystawianie faktur          | faktury online i w trybach offline                                |
 | Dostęp do faktur            | lista faktur podatnika i ich pobieranie                           |
-| Przeglądanie uprawnień      | podgląd, kto co może w firmie                                     |
+| Przeglądanie uprawnień      | podgląd uprawnień nadanych w firmie                               |
 | Przeglądanie historii sesji | m.in. pobieranie UPO                                              |
 
-Dwa zastrzeżenia z podręcznika. Pierwsze: „Uprawnienie do wystawiania faktur oraz uprawnienie do dostępu do faktur w KSeF to dwa odrębne uprawnienia od strony systemowej”, więc można nadać jedno bez drugiego. Drugie dotyczy zakresu: „Uprawnienie do dostępu do faktur w KSeF obejmuje dostęp do wszystkich faktur danego podatnika, w tym jego faktur sprzedażowych jak i faktur zakupowych”. Nie da się pokazać komuś samej sprzedaży.
+Podręcznik robi dwa zastrzeżenia. Pierwsze: „Uprawnienie do wystawiania faktur oraz uprawnienie do dostępu do faktur w KSeF to dwa odrębne uprawnienia od strony systemowej”, więc można nadać jedno bez drugiego. Drugie dotyczy zakresu: „Uprawnienie do dostępu do faktur w KSeF obejmuje dostęp do wszystkich faktur danego podatnika, w tym jego faktur sprzedażowych jak i faktur zakupowych”. Nie da się pokazać komuś samej sprzedaży.
 
-Uprawnienia do akceptowania faktur w KSeF nie ma. MF odpowiada krótko: „W KSeF nie jest wymagana akceptacja faktur przez odbiorcę”.
+Uprawnienia do akceptowania faktur w KSeF nie ma. MF odpowiada: „W KSeF nie jest wymagana akceptacja faktur przez odbiorcę”.
 
-## Jaki rodzaj uprawnień wybrać w KSeF dla biura rachunkowego?
+## Jaki rodzaj uprawnień wybrać w KSeF dla biura księgowego?
 
 Do wystawiania faktur i dostępu do nich, nadane biuru jako podmiotowi, z prawem dalszego przekazywania. Na pytanie, czy każdemu pracownikowi biura trzeba nadawać uprawnienia osobno, ministerstwo odpowiada: „Nie musisz. Możesz nadać uprawnienie całemu podmiotowi (biuru)”, i dalej: „Wtedy to biuro wskaże osoby, które w praktyce będą wystawiać Twoje faktury”.
 
-| Sposób                                                | Kto wskazuje osoby | Co się dzieje, gdy w biurze zmieni się pracownik       |
-| ----------------------------------------------------- | ------------------ | ------------------------------------------------------ |
-| Uprawnienie dla konkretnej osoby z biura              | przedsiębiorca     | przedsiębiorca odbiera uprawnienie i nadaje nowe       |
-| Uprawnienie dla biura z prawem dalszego przekazywania | biuro              | biuro zmienia to u siebie, przedsiębiorca nic nie robi |
+| Sposób                                                | Kto wskazuje osoby | Co się dzieje, gdy w biurze zmieni się pracownik |
+| ----------------------------------------------------- | ------------------ | ------------------------------------------------ |
+| Uprawnienie dla konkretnej osoby z biura              | przedsiębiorca     | przedsiębiorca odbiera uprawnienie i nadaje nowe |
+| Uprawnienie dla biura z prawem dalszego przekazywania | biuro              | biuro samo wskazuje nową osobę                   |
 
 W podręczniku ten drugi sposób nazywa się uprawnieniami nadawanymi w sposób pośredni. MF opisuje go tak: „Pośrednik (np. biuro rachunkowe), który będzie nadawał uprawnienia, nie będzie uwierzytelniał się w tym celu w imieniu podatnika, lecz w swoim imieniu (w swoim kontekście)”. Osoba wskazana przez biuro może wyłącznie wystawiać faktury i mieć do nich dostęp, a dalej uprawnień nie przekaże.
 
@@ -77,27 +77,27 @@ Gdy firma rozstaje się z osobą z ZAW-FA i nikt inny nie ma pełnych uprawnień
 
 ## Dlaczego nie widzę uprawnień w KSeF?
 
-| Sytuacja z forów                                                              | Co wynika z materiałów MF                                                                                   |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Prezes spółki loguje się swoim podpisem i dostaje komunikat o braku uprawnień | wpis w KRS nie daje uprawnień w KSeF; spółka bez pieczęci musi wskazać osobę w ZAW-FA                       |
-| Wspólnik spółki jawnej nie może się zalogować                                 | spółka jawna bez pieczęci składa ZAW-FA, działa wspólnik w nim wskazany                                     |
-| Po nowym ZAW-FA program przestał wysyłać faktury                              | możliwa przyczyna: cel „odebranie wszelkich nadanych uprawnień”, który czyści wszystko poza właścicielskimi |
-| Uprawnienia z KSeF 1.0 nie działają                                           | nadane pracownikom w KSeF 1.0 nie obowiązują w KSeF 2.0                                                     |
-| ZAW-FA wysłane przez ePUAP                                                    | od 1 stycznia 2026 r. nieskuteczne                                                                          |
+| Sytuacja z forów                                                              | Co wynika z materiałów MF                                                                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Prezes spółki loguje się swoim podpisem i dostaje komunikat o braku uprawnień | wpis w KRS nie daje uprawnień w KSeF, spółka bez pieczęci musi wskazać osobę w ZAW-FA                         |
+| Wspólnik spółki jawnej nie może się zalogować                                 | spółka jawna bez pieczęci składa ZAW-FA, działa wspólnik w nim wskazany                                       |
+| Po nowym ZAW-FA program przestał wysyłać faktury                              | możliwa przyczyna: cel „odebranie wszelkich nadanych uprawnień”, który odbiera wszystkie poza właścicielskimi |
+| Uprawnienia z KSeF 1.0 nie działają                                           | nadane pracownikom w KSeF 1.0 nie obowiązują w KSeF 2.0                                                       |
+| ZAW-FA wysłane przez ePUAP                                                    | od 1 stycznia 2026 r. nieskuteczne                                                                            |
 
 O opcji odebrania wszelkich uprawnień podręcznik pisze: „Po tej operacji konieczne więc będzie zbudowanie uprawnień w KSeF w danej firmie od początku”.
 
 ## Ile trwa nadanie uprawnień do KSeF?
 
-Elektronicznie zwykle od razu po przetworzeniu. Przy ZAW-FA uprawnienia działają dopiero wtedy, gdy pracownik urzędu skarbowego wprowadzi zawiadomienie do systemu, a firma i osoba uprawniona dostają o tym e-mail. Wysyłka pocztą wydłuża to o czas doręczenia.
+Uprawnienie nadane elektronicznie działa zwykle od razu po przetworzeniu. Przy ZAW-FA uprawnienia działają dopiero wtedy, gdy pracownik urzędu skarbowego wprowadzi zawiadomienie do systemu, a firma i osoba uprawniona dostają o tym e-mail. Wysyłka pocztą wydłuża to o czas doręczenia.
 
 ## Uprawnienia w KSeF a role w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), łączy się z KSeF raz, w ustawieniach firmy, i robi to administrator ([jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef)). Uprawnień w KSeF w Firmowidzie się nie nadaje, do tego służy Aplikacja Podatnika. Gdy [zarejestrujesz](/zarejestruj) firmę i pierwszy raz kupisz płatny plan, przez 60 dni nic za niego nie zapłacisz.
+Firmowid, nasz [program do KSeF](/ksef), łączy się z KSeF raz, przy zakładaniu firmy albo później w ustawieniach KSeF, i robi to administrator firmy ([jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef)). Do wyboru jest Profil Zaufany, certyfikat KSeF albo token (token tylko w ustawieniach). Token musi mieć uprawnienia do wystawiania faktur i dostępu do faktur, inaczej KSeF odrzuci wysyłkę. Uprawnień w KSeF w Firmowidzie się nie nadaje, do tego służy Aplikacja Podatnika. Gdy [zarejestrujesz](/rejestracja) firmę i pierwszy raz kupisz płatny plan, przez 60 dni nic za niego nie zapłacisz.
 
-Kto co widzi w samym programie, ustawia się osobno, rolami. Biuro księgowe może dostać własne konto z [rolą Księgowość](/funkcje/zespol), której opis w aplikacji brzmi: „Pełny dostęp do fakturowania (przeglądanie, dodawanie i edycja), z wyjątkiem dodawania faktur spoza KSeF”. Rola Fakturowanie daje sam podgląd.
+Kto co widzi w samym programie, ustawia się osobno, rolami. Biuro księgowe może dostać własne konto z [rolą „księgowość”](/funkcje/zespol), której opis w aplikacji brzmi: „Pełny dostęp do fakturowania (przeglądanie, dodawanie i edycja), z wyjątkiem dodawania faktur spoza KSeF”. Do 2 osób z tą rolą nie zajmuje miejsca w planie. Rola „fakturowanie” daje sam podgląd faktur. Pracownik, który ma tylko wystawiać faktury sprzedażowe, dostaje rolę „wystawianie faktur” i nie widzi faktur kosztowych, przelewów ani statusu płatności.
 
-![Właściciel JDG ma uprawnienia w KSeF automatycznie i loguje się Podpisem Zaufanym albo kwalifikowanym. Program do faktur łączy się tokenem albo certyfikatem z Aplikacji Podatnika KSeF. Biuru księgowemu właściciel nadaje uprawnienia, nie przekazuje certyfikatu.](/images/guides/dostep-do-ksef-wlasciciel-program-ksiegowa.webp)
+![Właściciel JDG ma uprawnienia w KSeF automatycznie i loguje się Profilem Zaufanym albo podpisem kwalifikowanym. Program do faktur łączy się tokenem albo certyfikatem z Aplikacji Podatnika KSeF. Biuru księgowemu właściciel nadaje uprawnienia i nie przekazuje mu certyfikatu.](/images/guides/dostep-do-ksef-wlasciciel-program-ksiegowa.webp)
 
 ## Źródła
 

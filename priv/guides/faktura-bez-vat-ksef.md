@@ -2,13 +2,13 @@
 title: "Faktura bez VAT w KSeF: zwolnienie, ryczałt i pole P_19"
 description: "Jak wystawić fakturę bez VAT w KSeF: stawka zw, podstawa zwolnienia w polach P_19A–P_19C, limit 240 000 zł. Ryczałt nie zmienia wyglądu faktury."
 published: 2026-12-12
-updated: 2026-12-14
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Faktura bez VAT ma w KSeF stawkę „zw” i podstawę prawną zwolnienia w polu P_19A, na przykład „art. 113 ust. 1 ustawy o VAT”. Wystawia ją firma zwolniona z VAT, a limit zwolnienia podmiotowego wynosi 240 000 zł sprzedaży netto w roku.
+Faktura bez VAT ma w KSeF stawkę „zw” i podstawę prawną zwolnienia w polu P_19A, na przykład „art. 113 ust. 1 ustawy o VAT”. Wystawia ją podatnik zwolniony z VAT, a limit zwolnienia podmiotowego wynosi 240 000 zł sprzedaży netto w roku.
 
-A ryczałt? Na fakturze go nie widać. Struktura FA(3) nie ma pola na stawkę ryczałtu, więc ani 8,5%, ani 12% się nie wpisuje.
+Ryczałtu na fakturze nie widać. Struktura FA(3) nie ma pola na stawkę ryczałtu, więc nie wpisuje się ani 8,5%, ani 12%.
 
 ## Kto wystawia fakturę bez VAT
 
@@ -21,7 +21,7 @@ A ryczałt? Na fakturze go nie widać. Struktura FA(3) nie ma pola na stawkę ry
 
 Limit z art. 113 ust. 1 dotyczy sprzedaży bez podatku „w poprzednim ani bieżącym roku podatkowym”. Kto zaczyna działalność w trakcie roku, liczy go w proporcji do okresu działalności w tym roku.
 
-Ryczałtowiec może być czynnym podatnikiem VAT. Wtedy wystawia zwykłą fakturę z VAT, tak jak firma na skali albo liniowym.
+Przedsiębiorca na ryczałcie może być czynnym podatnikiem VAT. Wtedy wystawia zwykłą fakturę z VAT, tak jak firma na skali podatkowej albo na podatku liniowym.
 
 ## Co musi być na fakturze bez VAT
 
@@ -36,44 +36,46 @@ W pliku FA(3) wygląda to tak:
 - P_12: przy pozycji stawka „zw”, pole opcjonalne.
 - P_13_7: suma sprzedaży zwolnionej, pole opcjonalne.
 
-Broszura MF o strukturze FA(3) podaje przykład wpisu w P_19A: „Art. 43 ust. 1 pkt 37 ustawy o podatku od towarów i usług”. Faktura bez zwolnienia ma za to P_19N równe 1, a pola P_19, P_19A, P_19B i P_19C się pomija.
+Broszura MF o strukturze FA(3) podaje przykład wpisu w P_19A: „Art. 43 ust. 1 pkt 37 ustawy o podatku od towarów i usług”. Faktura bez zwolnienia ma P_19N równe 1, a pola P_19, P_19A, P_19B i P_19C się pomija.
 
 Kwoty VAT na takiej fakturze nie ma. Według art. 106e ust. 4 pkt 3 faktura na żądanie przy sprzedaży zwolnionej nie zawiera stawki podatku, sum netto według stawek ani kwoty podatku.
 
-![Faktura bez VAT w pliku FA(3): pole P_12 przy pozycji ma stawkę zw, P_13_7 sumę sprzedaży zwolnionej, P_19 wartość 1, a P_19A podstawę zwolnienia, na przykład art. 113 ust. 1 ustawy o VAT. Na stawkę ryczałtu struktura nie ma pola.](/images/guides/faktura-bez-vat-ksef.webp)
+![Faktura bez VAT w pliku FA(3): pole P_12 przy pozycji ma stawkę „zw”, P_13_7 sumę sprzedaży zwolnionej, P_19 wartość 1, a P_19A podstawę zwolnienia, na przykład art. 113 ust. 1 ustawy o VAT. Na stawkę ryczałtu struktura nie ma pola.](/images/guides/faktura-bez-vat-ksef.webp)
 
 ## Faktura tylko na żądanie
 
-Zwolniony nie musi dokumentować sprzedaży fakturą. Art. 106b ust. 2 zdejmuje ten obowiązek przy zwolnieniu z art. 43 ust. 1 i art. 113 ust. 1 i 9.
+Podatnik zwolniony z VAT nie musi dokumentować sprzedaży fakturą. Art. 106b ust. 2 znosi ten obowiązek przy zwolnieniu z art. 43 ust. 1 i art. 113 ust. 1 i 9.
 
-Inaczej jest, gdy nabywca poprosi o fakturę w ciągu 3 miesięcy od końca miesiąca, w którym dostał towar albo usługę. Wtedy faktura jest obowiązkowa. Podręcznik KSeF 2.0 dodaje, że jeśli zwolniony coś wystawia, to ma to być faktura, bo „rachunek nie stanowi ekwiwalentu faktury”.
+Inaczej jest, gdy nabywca poprosi o fakturę w ciągu 3 miesięcy od końca miesiąca, w którym dostał towar albo usługę. Wtedy faktura jest obowiązkowa. Podręcznik KSeF 2.0 dodaje, że dokumentem wystawianym przez podatnika zwolnionego ma być faktura, bo „rachunek nie stanowi ekwiwalentu faktury”.
 
 Od kiedy zwolnieni wystawiają faktury dla firm w KSeF i kiedy faktura dla konsumenta może zostać poza systemem, opisaliśmy w tekście [zwolnienie z VAT a KSeF od 2027 r.](/poradnik/zwolnienie-z-vat-a-ksef-2027)
 
 ## Po przekroczeniu 240 000 zł
 
-Art. 113 ust. 5: zwolnienie „traci moc począwszy od czynności, którą przekroczono tę kwotę”. Faktura za tę sprzedaż ma już stawkę VAT, a nie „zw”, i P_19N równe 1.
+Art. 113 ust. 5: zwolnienie „traci moc począwszy od czynności, którą przekroczono tę kwotę”. Faktura za tę sprzedaż ma już stawkę VAT zamiast „zw” i P_19N równe 1.
 
-Przykład: grafik na ryczałcie ma od stycznia 228 000 zł sprzedaży. W listopadzie wystawia fakturę na 15 000 zł. To ta faktura przekracza limit, więc już ona ma VAT 23%, a grafik rejestruje się jako czynny podatnik.
+Przykład: grafik na ryczałcie ma od stycznia 228 000 zł sprzedaży. W listopadzie wystawia fakturę na 15 000 zł. Ta faktura przekracza limit, więc ma już VAT 23%, a grafik rejestruje się jako czynny podatnik VAT.
 
 ## Jaki program do faktur bez VAT wybrać?
 
 Program dla firmy zwolnionej z VAT sprawdzisz w czterech miejscach:
 
-| Co sprawdzić                    | Na co patrzeć                                                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Zwolnienie w ustawieniach firmy | zaznaczasz je raz, z podstawą prawną, i nie wybierasz stawki przy każdej pozycji                                      |
-| Wydruk                          | tytuł „Faktura”, stawka „zw” i PDF bez kolumn VAT                                                                     |
-| KSeF                            | wysyłka z programu, bo fakturę dla firmy zwolniony też wystawia w KSeF, a od 1 stycznia 2027 r. znika limit 10 000 zł |
-| Limit i cena                    | liczba faktur w darmowym planie i cena po jego przekroczeniu                                                          |
+| Co sprawdzić                    | Na co patrzeć                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Zwolnienie w ustawieniach firmy | zaznaczasz je raz, z podstawą prawną, i nie wybierasz stawki przy każdej pozycji                                               |
+| Wydruk                          | tytuł „Faktura”, stawka „zw” i PDF bez kolumn VAT                                                                              |
+| KSeF                            | wysyłka z programu, bo fakturę dla firmy podatnik zwolniony też wystawia w KSeF, a od 1 stycznia 2027 r. znika limit 10 000 zł |
+| Limit i cena                    | liczba faktur w darmowym planie i cena po jego przekroczeniu                                                                   |
 
-Bezpłatna Aplikacja Podatnika KSeF też wystawi fakturę ze stawką „zw”. Program przydaje się, gdy faktur jest kilka w miesiącu i mają być w jednym miejscu z wpłatami od klientów.
+W bezpłatnej Aplikacji Podatnika KSeF też wystawisz fakturę ze stawką „zw”. Program przydaje się, gdy faktur jest kilka w miesiącu i mają być w jednym miejscu z wpłatami od klientów.
 
 ## Jak to wygląda w Firmowidzie
 
-W [Firmowidzie](/ksef) zaznaczasz w ustawieniach firmy, że jest zwolniona z VAT, i wybierasz podstawę zwolnienia. Do wyboru są art. 113, art. 43 ust. 1, art. 82 ust. 3, dyrektywa 2006/112/WE i inna podstawa wpisana ręcznie.
+W [Firmowidzie](/ksef) zaznaczasz w danych firmy, że nie jest ona podatnikiem VAT, i wybierasz podstawę zwolnienia. Do wyboru są art. 113 ust. 1 i 9, art. 43 ust. 1, przepisy wydane na podstawie art. 82 ust. 3, dyrektywa 2006/112/WE i inna podstawa wpisana ręcznie.
 
-Faktura firmy zwolnionej ma wtedy tytuł „Faktura”, wszystkie pozycje ze stawką „zw” i PDF bez kolumn VAT. Czynny podatnik VAT może ustawić „zw” przy pojedynczej pozycji i wtedy wybiera podstawę dla tej faktury. Ryczałtu ani KPiR Firmowid nie prowadzi.
+Faktura firmy zwolnionej ma wtedy tytuł „Faktura”, wszystkie pozycje ze stawką „zw” i PDF bez kolumn VAT. Czynny podatnik VAT może ustawić „zw” przy pojedynczej pozycji i wtedy wybiera podstawę dla tej faktury.
+
+Firmie zwolnionej na podstawie art. 113 podgląd faktury pokazuje przed wystawieniem, ile wyniesie sprzedaż krajowa w roku po tej fakturze i ile zostaje do limitu 240 000 zł. Firmowid liczy ją z faktur, które ma zapisane, więc sprzedaż bez faktury trzeba doliczyć samodzielnie. Ewidencji przychodów ani KPiR Firmowid nie prowadzi.
 
 ## Źródła
 

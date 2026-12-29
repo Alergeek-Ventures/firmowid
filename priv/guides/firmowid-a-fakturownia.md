@@ -82,7 +82,7 @@ KPiR ani JPK Firmowid nie prowadzi. Jeśli rozliczasz JDG sam, lepsza jest Faktu
 
 ## Co potrafi AI: ChatGPT, Claude i MCP?
 
-W Firmowidzie AI nie tylko odpowiada, ale wykonuje pracę. Firmowid jest w katalogu ChatGPT jako oficjalny [plugin](/funkcje/chatgpt) od 27.11.2026. W Claude i Cursorze dodaje się konektor z adresem `https://firmowid.pl/mcp`. AI dostaje 76 narzędzi: faktury, przelewy, czas pracy, urlopy, Analizę i prognozę podatków. Fakturę ChatGPT pokazuje w oknie podglądu, a do KSeF trafia ona dopiero po kliknięciu „Potwierdź i wyślij do KSeF”.
+W Firmowidzie AI nie tylko odpowiada, ale wykonuje pracę. Firmowid jest w katalogu ChatGPT jako oficjalny [plugin](/funkcje/chatgpt) od 27.11.2026. W Claude i Cursorze dodaje się konektor z adresem `https://firmowid.pl/mcp`. AI dostaje 77 narzędzi: faktury, przelewy, czas pracy, urlopy, Analizę i prognozę podatków. Fakturę ChatGPT pokazuje w oknie podglądu, a do KSeF trafia ona dopiero po kliknięciu „Potwierdź i wyślij do KSeF”.
 
 MCP działa w każdym planie, także Darmowym. Asystent AI w aplikacji też jest w każdym planie, w Darmowym na 5 pytań miesięcznie, a bez limitu od planu Przedsiębiorca. Dla własnych skryptów i sklepu jest [publiczne API](/funkcje/api) z 69 operacjami, również w każdym planie.
 

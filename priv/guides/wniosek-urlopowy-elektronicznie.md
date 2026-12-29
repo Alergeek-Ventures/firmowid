@@ -2,11 +2,11 @@
 title: "Wniosek urlopowy elektronicznie: czy wystarczy i co zawiera"
 description: "Wniosek urlopowy może być elektroniczny: Kodeks pracy pozwala prowadzić dokumentację pracowniczą na papierze albo elektronicznie. Wymiar i terminy urlopu."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-29
 category: firma-uslugowa
 ---
 
-Wniosek urlopowy może być elektroniczny. Art. 94 pkt 9a Kodeksu pracy każe pracodawcy „prowadzić i przechowywać w postaci papierowej lub elektronicznej dokumentację w sprawach związanych ze stosunkiem pracy”. Rozporządzenie o dokumentacji pracowniczej zalicza do niej „dokumenty związane z ubieganiem się i korzystaniem z urlopu wypoczynkowego”.
+Wniosek urlopowy może być elektroniczny. Art. 94 pkt 9a Kodeksu pracy zobowiązuje pracodawcę, by „prowadzić i przechowywać w postaci papierowej lub elektronicznej dokumentację w sprawach związanych ze stosunkiem pracy”. Rozporządzenie o dokumentacji pracowniczej zalicza do niej „dokumenty związane z ubieganiem się i korzystaniem z urlopu wypoczynkowego”.
 
 ## Czy wniosek urlopowy jest obowiązkowy?
 
@@ -23,7 +23,7 @@ Przy niepełnym etacie wymiar jest proporcjonalny, a „niepełny dzień urlopu 
 
 ## Jak zgłosić urlop na żądanie?
 
-Art. 167² daje pracownikowi „nie więcej niż 4 dni urlopu w każdym roku kalendarzowym” w terminie, który sam wskaże. Jest jeden warunek: „Pracownik zgłasza żądanie udzielenia urlopu najpóźniej w dniu rozpoczęcia urlopu”.
+Art. 167² przyznaje pracownikowi „nie więcej niż 4 dni urlopu w każdym roku kalendarzowym” w terminie, który sam wskaże. Warunek jest jeden: „Pracownik zgłasza żądanie udzielenia urlopu najpóźniej w dniu rozpoczęcia urlopu”.
 
 ## Do kiedy trzeba wykorzystać zaległy urlop?
 
@@ -43,7 +43,7 @@ Art. 171 § 1: gdy urlop nie został wykorzystany „z powodu rozwiązania lub w
 
 ## Jak długo przechowywać wnioski urlopowe?
 
-Tak jak resztę dokumentacji pracowniczej. Art. 94 pkt 9b mówi o przechowywaniu „przez okres zatrudnienia, a także przez okres 10 lat, licząc od końca roku kalendarzowego, w którym stosunek pracy uległ rozwiązaniu lub wygasł”.
+Tak jak resztę dokumentacji pracowniczej. Art. 94 pkt 9b mówi o przechowywaniu „przez okres zatrudnienia, a także przez okres 10 lat, licząc od końca roku kalendarzowego, w którym stosunek pracy uległ rozwiązaniu lub wygasł”. Okres 10 lat dotyczy pracowników zatrudnionych od 1 stycznia 2019 r. Dla zatrudnionych wcześniej może on wynosić 50 lat, co wyjaśnia ZUS.
 
 ## Jakie wymagania ma dokumentacja elektroniczna?
 
@@ -57,14 +57,18 @@ Tak jak resztę dokumentacji pracowniczej. Art. 94 pkt 9b mówi o przechowywaniu
 
 ## Wnioski urlopowe w Firmowidzie
 
-W [Firmowidzie](/funkcje/zespol), naszym programie, pracownik składa wniosek w swoim profilu, a administrator akceptuje go w Skrzynce.
+W [Firmowidzie](/funkcje/zespol), naszym programie, pracownik składa wniosek w ustawieniach swojego konta, a administrator akceptuje go w Skrzynce.
 
 | Miejsce                 | Napis w programie                                      |
 | ----------------------- | ------------------------------------------------------ |
-| Profil pracownika       | zakładka „Nieobecności” i przycisk „Złóż wniosek”      |
+| Ustawienia pracownika   | zakładka „Nieobecności” i przycisk „Złóż wniosek”      |
 | Formularz               | „Zgłoszenie nieobecności”, pole „Rodzaj nieobecności:” |
 | Skrzynka administratora | „Wniosek urlopowy” i przycisk „Akceptuj”               |
 | Lista wniosków          | „Wykorzystane w tym roku: 12 dni”                      |
+
+Wniosek ma daty, rodzaj nieobecności (wypoczynek, niedyspozycja albo inne), notatkę i opcjonalny załącznik. Program liczy w nim dni od poniedziałku do piątku i nie przyjmie wniosku, który nakłada się na inny wniosek tej samej osoby. O nowym wniosku administrator dostaje e-mail. Decyzję może podjąć w Skrzynce, na karcie pracownika w zakładce „Urlopy” albo w rozmowie z asystentem AI w aplikacji. Pracownik widzi decyzję przy swoim wniosku, a zaakceptowana nieobecność pojawia się na liście „Dziś w firmie”.
+
+Wniosek można też złożyć z ChatGPT albo Claude podłączonego do Firmowida. Akceptacja zostaje w aplikacji.
 
 W cenniku wiersz „Wnioski urlopowe z akceptacją” jest od planu Przedsiębiorca. Puli dni urlopowych program nie liczy i nie rozróżnia rodzajów urlopu z Kodeksu pracy. Nie da się też zgłosić nieobecności wstecz.
 
@@ -74,6 +78,7 @@ W cenniku wiersz „Wnioski urlopowe z akceptacją” jest od planu Przedsiębio
 
 - [Kodeks pracy, tekst jednolity: Dz.U. z 2025 r. poz. 277](https://api.sejm.gov.pl/eli/acts/DU/2025/277/text.pdf), art. 94 pkt 9a i 9b, art. 153, 154, 162, 163, 167, 167², 168 i 171, dostęp 27.11.2026.
 - [Rozporządzenie w sprawie dokumentacji pracowniczej, tekst jednolity: Dz.U. z 2026 r. poz. 474](https://api.sejm.gov.pl/eli/acts/DU/2026/474/text.pdf), § 6 pkt 2 i § 9, dostęp 27.11.2026.
-- [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 25.11.2026.
+- [ZUS: e-akta, okres przechowywania akt pracowniczych](https://www.zus.pl/firmy/przedsiebiorco-przeczytaj-wazne/e-akta), dostęp 29.12.2026.
+- [Firmowid: cennik](/cennik), dostęp 29.12.2026.
 
 _To informacja ogólna, nie porada prawna._

@@ -2,7 +2,7 @@
 title: "Jak przetestować KSeF przed pierwszą prawdziwą fakturą"
 description: "KSeF ma środowisko testowe, Demo i produkcyjne. W testowym wszystko jest fikcyjne, w Demo logujesz się prawdziwymi danymi. Jak przejść próbę bez skutków."
 published: 2026-10-28
-updated: 2026-12-14
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -13,7 +13,7 @@ W środowisku testowym wszystko może być fikcyjne, łącznie z danymi logowani
 ## Które środowisko do czego
 
 - **Testowe:** żeby poznać formularz i przejść cały proces bez logowania się jako firma.
-- **Demo:** żeby przed pierwszą fakturą sprawdzić, czy działa twoje logowanie i nadane uprawnienia.
+- **Demo:** żeby przed pierwszą fakturą sprawdzić, czy działa Twoje logowanie i nadane uprawnienia.
 - **Produkcyjne:** tylko do prawdziwych faktur. Nie wysyłaj tam niczego na próbę.
 
 ![Trzy środowiska KSeF. Testowe: wszystko fikcyjne, także dane logowania, bez skutków prawnych. Demo: prawdziwe logowanie i uprawnienia, ale fikcyjne dane na fakturze, bez skutków podatkowych. Produkcyjne: tylko prawdziwe faktury, ze skutkami prawnymi i podatkowymi. Dane z testowego i Demo są co jakiś czas usuwane.](/images/guides/srodowiska-ksef-testowe-demo-produkcyjne.webp)
@@ -40,9 +40,9 @@ O środowisku testowym ministerstwo pisze: „W środowisku testowym użytkownik
 
 Obie wersje próbne działają dalej obok produkcyjnej. Strona Aplikacji Podatnika KSeF 2.0 ma do nich osobne wejścia, opisane jako wersja testowa i wersja przedprodukcyjna (Demo).
 
-## Jak zalogować się do KSeF demo?
+## Jak zalogować się do KSeF Demo?
 
-Prawdziwymi danymi. Ministerstwo wyjaśnia: „Do środowiska przedprodukcyjnego, (w odróżnieniu do środowiska testowego) zalogujesz się za pomocą prawdziwych danych uwierzytelniających (np. NIP) zgodnych z rejestrem informacji o właścicielach firm”. Na stronie wersji testowej MF udostępnia osobny plik „Instrukcja uwierzytelnienia w Aplikacji Podatnika KSeF 2.0 wersja testowa”.
+Prawdziwymi danymi. Ministerstwo: „Do środowiska przedprodukcyjnego, (w odróżnieniu do środowiska testowego) zalogujesz się za pomocą prawdziwych danych uwierzytelniających (np. NIP) zgodnych z rejestrem informacji o właścicielach firm”. Na stronie wersji testowej MF udostępnia osobny plik „Instrukcja uwierzytelnienia w Aplikacji Podatnika KSeF 2.0 wersja testowa”.
 
 ## Co da się sprawdzić w wersji testowej?
 
@@ -62,7 +62,7 @@ Prawdziwymi danymi. Ministerstwo wyjaśnia: „Do środowiska przedprodukcyjnego
 3. Wystaw i wyślij fakturę, sprawdź status, pobierz dokument i UPO (Urzędowe Poświadczenie Odbioru).
 4. W Demo sprawdź osobno logowanie i uprawnienia, nadal bez danych prawdziwego kontrahenta.
 
-Po udanej próbie prawdziwe faktury wyślesz z Aplikacji Podatnika KSeF albo z [programu do KSeF](/ksef), na przykład z naszego Firmowida. Gdy się [zarejestrujesz](/zarejestruj) i wybierzesz płatny plan Firmowida, pierwsze 60 dni jest bez opłat, więc płatne funkcje sprawdzisz, zanim pierwsza opłata zejdzie z karty.
+Po udanej próbie prawdziwe faktury wyślesz z Aplikacji Podatnika KSeF albo z [programu do KSeF](/ksef), na przykład z naszego Firmowida. Gdy się [zarejestrujesz](/rejestracja) i pierwszy raz wybierzesz płatny plan Firmowida, pierwsze 60 dni jest bez opłat, więc płatne funkcje sprawdzisz przed pierwszą płatnością.
 
 ## Czy testy zmieniają coś w prawdziwym KSeF?
 
@@ -70,17 +70,17 @@ Na stronie wersji Demo ministerstwo pisze, że zarządzanie uprawnieniami i wnio
 
 ## Gdy testowa aplikacja nie działa
 
-Na forum gofin.pl ktoś pytał: „czy próbował, ktoś z Państwa otworzyć aplikację testową KSeF z MF? Próbowałam otworzyć u siebie i niestety, się nie da”. Inna osoba pisała o Demo: „Nie mogę się zalogować do KSEF 2.0 wersja przedprodukcyjna (demo), co najdziwniejsze w tamtym tygodniu mogłam”.
+Wersja testowa i Demo bywają niedostępne. Użytkownicy forum gofin.pl zgłaszali, że aplikacji testowej nie dało się otworzyć, a do Demo nie można było się zalogować, choć tydzień wcześniej logowanie działało.
 
-MF zbiera takie zgłoszenia przez formularz zgłoszeniowy KSeF i infolinię: 22 330 03 30 z komórki i 801 055 055 z telefonu stacjonarnego, w dni robocze od 8:00 do 18:00.
+MF przyjmuje takie zgłoszenia przez formularz zgłoszeniowy KSeF i infolinię: 22 330 03 30 z komórki i 801 055 055 z telefonu stacjonarnego, w dni robocze od 8:00 do 18:00.
 
 ## Testy a Firmowid
 
-Firmowid, nasz program, wysyła faktury do produkcyjnego KSeF. Środowiska testowego na firmowid.pl nie ma. Bez wysyłki działa przycisk „Zapisz wersję roboczą”.
+Firmowid, nasz program, wysyła faktury do produkcyjnego KSeF. Środowiska testowego na firmowid.pl nie ma. Bez wysyłki do KSeF fakturę zapiszesz przyciskiem „Zapisz wersję roboczą” w kroku „Podgląd faktury”. Własna instalacja Firmowida z otwartego kodu łączy się ze środowiskiem testowym KSeF po ustawieniu `KSEF_ENV=test` ([KSeF self-hosted](/poradnik/ksef-self-hosted)).
 
 ## XML i PDF
 
-Podręcznik MF ujmuje to jednym zdaniem: „Fakturą ustrukturyzowaną z założenia jest plik XML”. Faktura w KSeF to plik XML według schematu FA(3). PDF jest tylko jej czytelną wersją i nie zastępuje XML-a. Więcej w poradniku [co to jest KSeF i e-faktura](/poradnik/co-to-jest-ksef-i-e-faktura), a całą drogę na produkcji opisuje [pierwsza faktura w KSeF](/poradnik/pierwsza-faktura-ksef).
+Podręcznik MF: „Fakturą ustrukturyzowaną z założenia jest plik XML”. Faktura w KSeF to plik XML według schematu FA(3). PDF jest tylko jej czytelną wersją i nie zastępuje XML-a. Więcej w poradniku [co to jest KSeF i e-faktura](/poradnik/co-to-jest-ksef-i-e-faktura). Wystawienie faktury w środowisku produkcyjnym opisuje [pierwsza faktura w KSeF](/poradnik/pierwsza-faktura-ksef).
 
 ## Źródła
 

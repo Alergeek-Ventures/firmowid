@@ -2,11 +2,11 @@
 title: "Zaliczka wyższa niż cena końcowa: korekta w KSeF"
 description: "Zaliczka przewyższa cenę końcową? Sprawdź, którą fakturę skorygować w KSeF, jak zwrócić różnicę i jakie dane przygotować."
 published: 2026-11-06
-updated: 2026-11-27
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Jeżeli zafakturowana zaliczka jest wyższa niż ostateczna cena, różnicę zwracasz klientowi, a fakturę zaliczkową zmniejszasz fakturą korygującą. Art. 106f ust. 3 ustawy o VAT przewiduje fakturę końcową wtedy, gdy wcześniejsze faktury nie objęły całej zapłaty. Tutaj jest odwrotnie: wpłata przewyższa cenę towaru albo usługi. Korekta wystawiona w KSeF musi wskazywać fakturę pierwotną, w tym jej numer KSeF.
+Jeżeli zafakturowana zaliczka jest wyższa niż ostateczna cena, różnicę zwracasz klientowi, a fakturę zaliczkową zmniejszasz fakturą korygującą. Art. 106f ust. 3 ustawy o VAT przewiduje fakturę końcową wtedy, gdy wcześniejsze faktury nie objęły całej zapłaty. W tym przypadku wpłata przewyższa cenę towaru albo usługi. Korekta wystawiona w KSeF musi wskazywać fakturę pierwotną, w tym jej numer KSeF.
 
 ## Przykład
 
@@ -37,7 +37,7 @@ _Różnicę zwracasz, a fakturę zaliczkową zmniejszasz korektą._
 | Zaliczka nie pokrywa całej ceny                           | Faktura końcowa pomniejszona o wcześniejsze zaliczki                                                  |
 | Zaliczka jest równa cenie                                 | Co do zasady nie ma kwoty pozostałej do rozliczenia                                                   |
 | Zafakturowana zaliczka przewyższa cenę i zwracasz różnicę | Faktura korygująca do faktury zaliczkowej                                                             |
-| Nadwyżka ma zostać na poczet innej dostawy lub usługi     | Najpierw uzgodnij rozliczenie z klientem i biurem księgowym; nie opisuj jej automatycznie jako zwrotu |
+| Nadwyżka ma zostać na poczet innej dostawy lub usługi     | Najpierw uzgodnij rozliczenie z klientem i biurem księgowym. Nie opisuj jej automatycznie jako zwrotu |
 
 ## Jak oznaczyć korektę faktury zaliczkowej w KSeF?
 
@@ -55,7 +55,7 @@ O kwocie podręcznik pisze: „W polu P_15 należy wówczas wskazać kwotę ró�
 
 ## Co wpisać w części Zamowienie?
 
-Faktura zaliczkowa ma pozycje w części Zamowienie, a nie FaWiersz. Gdy samo zamówienie się nie zmienia, MF radzi pokazać je dwa razy: „zaleca się wprowadzenie zapisu wg stanu przed korektą i zapisu w stanie po korekcie”. Powód podaje wprost: „w celu potwierdzenia braku zmiany wartości danej pozycji faktury”.
+Faktura zaliczkowa ma pozycje w części Zamowienie zamiast FaWiersz. Gdy samo zamówienie się nie zmienia, MF radzi pokazać je dwa razy: „zaleca się wprowadzenie zapisu wg stanu przed korektą i zapisu w stanie po korekcie”. Powód: „w celu potwierdzenia braku zmiany wartości danej pozycji faktury”.
 
 Gdy zmienia się cena z umowy, zmienia się też pole WartoscZamowienia. Podręcznik: „pole to powinno zawierać prawidłową wartość zamówienia w stanie po korekcie”.
 
@@ -63,16 +63,16 @@ Gotowe pliki są w dokumencie MF „Przykładowe pliki dla struktury logicznej e
 
 ## Zaliczka w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), wystawia fakturę VAT i fakturę zaliczkową. Korektę wystawia tylko do faktury VAT.
+Firmowid, nasz [program do KSeF](/ksef), wystawia fakturę VAT i fakturę zaliczkową na zapłatę otrzymaną z góry. Korektę wystawia tylko do faktury VAT.
 
-Czego nie ma. Korekty faktury zaliczkowej, czyli KOR_ZAL, Firmowid nie wystawia. Faktury końcowej też nie. Taką korektę trzeba wystawić w innym narzędziu.
+Korekty faktury zaliczkowej, czyli KOR_ZAL, ani faktury końcowej Firmowid nie wystawia. Taką korektę trzeba wystawić w innym narzędziu. Firmowid pobiera ją potem z KSeF i pokazuje na liście faktur sprzedażowych.
 
 ## Dalsze czytanie
 
-- [Jak wystawić pierwszą fakturę w KSeF](https://firmowid.pl/poradnik/pierwsza-faktura-ksef)
-- [Co to jest KSeF i e-faktura](https://firmowid.pl/poradnik/co-to-jest-ksef-i-e-faktura)
-- [Jak bezpiecznie przetestować KSeF](https://firmowid.pl/poradnik/jak-bezpiecznie-przetestowac-ksef)
-- [Cennik Firmowida](https://firmowid.pl/cennik)
+- [Faktura zaliczkowa i końcowa w KSeF](/poradnik/faktura-zaliczkowa-ksef)
+- [Korekta faktury w KSeF](/poradnik/korekta-faktury-ksef)
+- [Jak bezpiecznie przetestować KSeF](/poradnik/jak-bezpiecznie-przetestowac-ksef)
+- [Cennik Firmowida](/cennik)
 
 ## Źródła
 

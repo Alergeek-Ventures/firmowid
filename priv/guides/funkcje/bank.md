@@ -3,7 +3,7 @@ title: "Program do faktur z integracją bankową i dopasowaniem przelewów"
 meta_title: "Program do faktur z integracją bankową"
 description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Jak to wygląda u nas na co dzień, co obsługuje i czego nie robi."
 published: 2026-11-18
-updated: 2026-12-17
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · Bank"
   note: "przelew sam trafia do faktury"
@@ -48,7 +48,7 @@ Bank podłączasz raz i trwa to kilkanaście sekund. Wybierasz go z listy, loguj
 | Krok                     | Gdzie          | Co                                                            | Ekran                                                                                                               |
 | ------------------------ | -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Wybierz bank             | Konta bankowe  | kafel banku, logowanie i zgoda na stronie banku               | ![Strona „Dodaj konto bankowe” z kaflami banków](/images/guides/pomoc/bank-2-wybor-banku.webp)                      |
-| Przelewy przychodzą same | w tle          | historia do 90 dni wstecz, potem nowe przelewy co drugi dzień | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp)           |
+| Przelewy przychodzą same | w tle          | historia do 90 dni wstecz, potem nowe przelewy co drugi dzień | ![Przelew z proponowaną fakturą i przyciskiem „Dopasuj”](/images/guides/pomoc/transakcja-sugestie.webp)             |
 | Dopasuj albo pomiń       | strona faktury | pewne pary łączą się same, przy pozostałych klikasz „Dopasuj” | ![Faktura kosztowa z proponowanym przelewem i przyciskiem „Dopasuj”](/images/guides/funkcje/kosztowa-sugestie.webp) |
 
 Krok po kroku: [Jak podłączyć konto bankowe](/pomoc/podlaczenie-konta-bankowego).
@@ -85,13 +85,13 @@ Krok po kroku: [Jak podłączyć konto bankowe](/pomoc/podlaczenie-konta-bankowe
 - Ebury
 - HSBCnet
 
-Możesz podłączyć kilka banków, także rachunki walutowe. Przelewy między własnymi rachunkami nie trafiają do analizy.
+Możesz podłączyć kilka banków, także rachunki walutowe. Przelewy między własnymi rachunkami nie trafiają do Analizy.
 
 Konto w banku spoza listy dodasz ręcznie po numerze IBAN. Wybierzesz je na fakturze, ale przelewów z niego program nie pobierze.
 
 ## Na co dzień
 
-Na liście faktur widać, co masz zapłacić i kto ma zapłacić Tobie. O nowej fakturze w KSeF Firmowid powiadamia mailem. Przy każdej fakturze jest informacja, czy przelew już do niej trafił, czy czeka propozycja, czy pary jeszcze brakuje.
+Na liście faktur widać, co masz zapłacić i kto ma zapłacić Tobie. Fakturę kosztową Skrzynka pokazuje tydzień przed terminem płatności, razem z danymi do przelewu. O nowych fakturach w KSeF Firmowid powiadamia też e-mailem, od planu Mini. Przy każdej fakturze jest informacja, czy przelew już do niej trafił, czy czeka propozycja, czy pary jeszcze brakuje.
 
 **Kiedy coś nie pasuje.** Przelew bez pary dostaje listę możliwych faktur. Zatwierdzasz jedną z nich, pomijasz przelew albo prosisz asystenta o pomoc, na przykład przy wpłacie za kilka faktur. Więcej: [Jak działa dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
 
@@ -132,7 +132,7 @@ Stan na 19.11.2026, według stron producentów, ceny za miesiąc przy płatnośc
 | Tylko odczyt           | Firmowid widzi salda i historię rachunku. Przelewu nie zleci.                                                                             |
 | Hasło zostaje w banku  | Logujesz się na stronie banku i tam dajesz zgodę.                                                                                         |
 | Dostawca z zezwoleniem | GoCardless SAS, zezwolenie francuskiego nadzoru ACPR, usługa dostępu do rachunku (AISP) z dyrektywy PSD2, certyfikat ISO 27001 od 2016 r. |
-| Zgoda na 90 dni        | Potem klikasz „Odnów zgodę”. Historia i dopasowania zostają.                                                                              |
+| Zgoda na 90 dni        | Potem klikasz „Połącz ponownie”. Historia i dopasowania zostają.                                                                          |
 
 ## Najważniejsze dane
 
@@ -140,7 +140,7 @@ Stan na 19.11.2026, według stron producentów, ceny za miesiąc przy płatnośc
 | ---------------------------------- | ------------------- |
 | Historia przy pierwszym połączeniu | do 90 dni           |
 | Nowe przelewy                      | co drugi dzień      |
-| Przelewy między własnymi kontami   | pomijane w analizie |
+| Przelewy między własnymi kontami   | pomijane w Analizie |
 | Import wyciągu MT940 lub CSV       | nie                 |
 | Zlecanie przelewów z Firmowida     | nie                 |
 
@@ -154,7 +154,7 @@ Nie. Logujesz się na stronie banku.
 
 ### Co się dzieje po 90 dniach?
 
-W Skrzynce pojawia się „synchronizacja wstrzymana” z przyciskiem „Odnów zgodę”. Historia i dopasowania zostają.
+Skrzynka przypomina o końcu zgody w ostatnim dniu roboczym przed jej wygaśnięciem. Potem w sekcji „Do naprawy” pojawia się sprawa z przyciskiem „Odnów”, a na karcie konta przycisk „Połącz ponownie”. Historia i dopasowania zostają.
 
 ### Ile kosztuje połączenie z bankiem?
 
@@ -170,4 +170,4 @@ Tak, na stronie faktury albo przelewu.
 
 ### Co z jedną wpłatą za kilka faktur?
 
-Gdy w tytule są numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Inne wpłaty zbiorcze i raty rozpisuje asystent. Przy fakturze opłaconej w części widać, ile zostało.
+Gdy w tytule są numery faktur, numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Inne wpłaty zbiorcze i raty rozpisuje asystent. Przy fakturze opłaconej w części widać, ile zostało.

@@ -2,7 +2,7 @@
 title: "Kod QR KSeF na fakturze: kiedy jest wymagany i co zawiera"
 description: "Kod QR jest wymagany, gdy fakturę z KSeF przekazujesz albo pokazujesz poza systemem. Faktura online ma jeden kod z numerem KSeF, faktura offline dwa."
 published: 2026-11-25
-updated: 2026-11-25
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -23,9 +23,9 @@ Krajowego nabywcy z NIP zwykle to nie dotyczy. W podręczniku czytamy: „Zasad�
 
 ## Dlaczego na fakturze KSeF nie ma kodu QR?
 
-Bo kodu nie nadaje KSeF, tylko program, w którym powstaje wydruk. Podręcznik wyjaśnia: „Generowanie kodów odbywa się lokalnie na poziomie danego narzędzia do wystawiania faktur, w oparciu o dane zawarte w wystawionej fakturze”.
+Kod dodaje program, w którym powstaje wydruk albo PDF. KSeF go nie nadaje. Podręcznik wyjaśnia: „Generowanie kodów odbywa się lokalnie na poziomie danego narzędzia do wystawiania faktur, w oparciu o dane zawarte w wystawionej fakturze”.
 
-Z forum jednego z programów do faktur, luty 2026 r.: „Generuje się numer KSeF i ten numer od razu drukuje się na Fakturze. Brakuje tylko kodu QR na fakturze”. Z innego wątku: „Nie wiem czy trzeba to gdzieś włączyć czy powinno się pojawić samo”. I pytanie o własny szablon: „Ale ja chciałbym, żeby na moim wzorcu własnym wyświetlały się kody qr i ksef”.
+Użytkownicy programów do faktur zgłaszali to na forach od lutego 2026 r.: numer KSeF drukuje się na fakturze, a kodu QR brakuje. Pytali też, czy kod trzeba włączyć w ustawieniach i jak dodać go do własnego szablonu wydruku.
 
 Bezpłatne narzędzia ministerstwa też dodają kod. Według podręcznika jest to możliwe „przy użyciu komercyjnych programów do e-fakturowania lub za pomocą bezpłatnych aplikacji udostępnianych przez MF”.
 
@@ -52,7 +52,7 @@ Podręcznik opisuje to krok po kroku: „Po zeskanowaniu kodu QR/kliknięciu w l
 | NIP albo inny identyfikator nabywcy, albo informacja o jego braku | Podmiot2     |
 | Kwota należności ogółem                                           | P_15         |
 
-Ministerstwo nazywa to dostępem dwuetapowym. Jest on czymś innym niż dostęp anonimowy bez kodu, opisany w tekście [kontrahent nie widzi faktury w KSeF](/poradnik/kontrahent-nie-widzi-faktury-ksef).
+Ministerstwo nazywa to dostępem dwuetapowym. Co zrobić, gdy klient mimo to nie może znaleźć faktury, opisuje poradnik [kontrahent nie widzi faktury w KSeF](/poradnik/kontrahent-nie-widzi-faktury-ksef).
 
 ## Kod QR na fakturze dla klienta zagranicznego
 
@@ -66,9 +66,9 @@ Firmy, które wymieniają faktury jako pliki danych, mogą przesłać kod albo l
 
 ## Kod QR w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), drukuje kod na każdej fakturze z numerem KSeF. Niczego się nie włącza.
+Firmowid, nasz [program do KSeF](/ksef), umieszcza kod na PDF każdej faktury z numerem KSeF. Niczego się nie włącza. Nad kodem jest napis „Sprawdź w KSeF”, na fakturach dla zagranicznych nabywców także „View in KSeF”, a pod kodem numer KSeF.
 
-Pod kodem jest podpis „Sprawdź w KSeF”, na fakturach zagranicznych także „View in KSeF”. Klient, który dostał link do faktury, ma na jej stronie przycisk „Zobacz w KSeF”.
+Faktura wystawiona w trybie offline24 ma do czasu nadania numeru dwa kody, podpisane „OFFLINE” i „CERTYFIKAT”. Certyfikat potrzebny do drugiego kodu Firmowid pobiera z KSeF sam. Kod z numerem KSeF jest też na PDF faktury kosztowej, który Firmowid tworzy z danych KSeF. Klient, który dostał link do faktury, ma na jej stronie przycisk „Zobacz w KSeF”.
 
 ![Faktura online z numerem KSeF ma jeden kod QR z numerem KSeF pod kodem. Faktura offline, jeszcze nieprzesłana do KSeF, ma dwa kody z napisami OFFLINE i CERTYFIKAT, a po nadaniu numeru KSeF jeden. Plik XML pobrany z KSeF przez nabywcę kodu nie ma. Kod dodaje program do faktur, a do drugiego kodu potrzebny jest certyfikat KSeF typu 2.](/images/guides/kod-qr-faktura-ksef-ile-kodow.webp)
 

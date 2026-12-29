@@ -2,29 +2,29 @@
 title: "Rentowność projektu: jak ją liczyć w firmie usługowej"
 description: "Rentowność projektu to wynik podzielony przez przychód. Jak przypisać koszty i godziny do projektu i co te liczby dały nam w rozmowie z klientem o cenie."
 published: 2026-11-12
-updated: 2026-12-14
+updated: 2026-12-29
 category: firma-uslugowa
 ---
 
-Wcześniej nie do końca wiedzieliśmy, czy projekt się opłaca, mogliśmy szacować czas i niektóre koszty, jak wyjazdy. Teraz każdy koszt możemy oznaczyć i przypisać do konkretnego projektu. To bardzo wygodne, może to za nas zrobić Claude przez MCP, ChatGPT albo asystent. Bazuje na analogii, na wcześniejszych opisach faktur z poprzednich miesięcy.
+Wcześniej nie wiedzieliśmy dokładnie, czy projekt się opłaca. Szacowaliśmy czas pracy i niektóre koszty, na przykład wyjazdy. Teraz każdy koszt przypisujemy do konkretnego projektu. Może to za nas zrobić asystent w aplikacji, Claude albo ChatGPT, który kieruje się opisami podobnych faktur z poprzednich miesięcy.
 
-Do tego mamy pełny dashboard za zeszły rok: rentowność każdego projektu, czyli koszty kontra faktury, oraz to, co już jest opłacone, a co nie. Możemy poprosić czat o wykres, na którym nam zależy, na przykład symulację, jak nowy etat wpłynie na kolejne miesiące. Pytamy też o prognozy na podstawie trendów i o to, gdzie warto obciąć wydatki.
+Mamy też zestawienie za cały zeszły rok: wynik każdego projektu, czyli przychody z faktur minus koszty, oraz to, co jest już opłacone, a co jeszcze nie. Asystenta AI prosimy o wykres, którego akurat potrzebujemy, na przykład symulację wpływu nowego etatu na kolejne miesiące. Pytamy też o prognozy na podstawie trendów i o to, które wydatki można ograniczyć.
 
-Małe firmy żyją z miesiąca na miesiąc. Takie dane pozwalają mądrzej planować budżet, strategicznie zrozumieć, gdzie jest problem, i rozwiązać go w ciągu kolejnych miesięcy.
+Małe firmy często planują z miesiąca na miesiąc. Takie dane pozwalają lepiej zaplanować budżet, znaleźć źródło problemu i usunąć je w kolejnych miesiącach.
 
 ## Jak liczyliśmy rentowność projektu wcześniej?
 
-Zazwyczaj braliśmy wyciągi i patrzyliśmy na to w Excelu. Kosztowało nas to sporo czasu i nie robiliśmy tego regularnie. W czasach jeszcze przed AI naprawdę trudno było wszystko sobie policzyć, bo trzeba było zaznaczyć, co jest powtarzalne, a co jednorazowe, i zobaczyć, jak to będzie w przyszłych miesiącach.
+Pobieraliśmy wyciągi z banku i analizowaliśmy je w Excelu. Zajmowało to dużo czasu, więc nie robiliśmy tego regularnie. Trzeba było ręcznie oznaczyć koszty powtarzalne i jednorazowe, a potem oszacować kolejne miesiące.
 
-Teraz w teorii można korzystać z czatów, ale one też nie są doskonałe, bo i tak trzeba im wprowadzić cały kontekst finansowy firmy, co jest dosyć skomplikowane.
+Sam ChatGPT albo Claude bez dostępu do danych tego nie rozwiązuje, bo najpierw trzeba mu przekazać cały kontekst finansowy firmy, a to jest pracochłonne.
 
 ## Co nas zaskoczyło w pierwszych liczbach?
 
-Zaskoczyło nas, jak wiele rzeczy jest powtarzalnych i jak wielki ma to wpływ na rentowność firmy. Zaskoczyło nas też, jak duża część kosztów jest powiązana z projektami, czego wcześniej nie do końca widzieliśmy.
+Zaskoczyło nas, jak wiele kosztów się powtarza i jak duży mają wpływ na rentowność firmy. Zaskoczyło nas też, jak duża część kosztów jest związana z projektami, czego wcześniej nie widzieliśmy.
 
 ## Jak rentowność projektu pomogła podnieść cenę?
 
-Na podstawie rentowności projektów byliśmy w stanie przedstawić klientowi solidne argumenty za tym, żeby podwyższyć mu cenę za projekt. Pokazaliśmy po prostu, dlaczego kosztuje nas to więcej, i dzięki temu zwiększyliśmy trochę rentowność na tym projekcie.
+Dane o rentowności projektów dały nam argumenty w rozmowie z klientem o podwyżce ceny. Pokazaliśmy, dlaczego projekt kosztuje nas więcej, i dzięki temu poprawiliśmy jego rentowność.
 
 ## Jak obliczyć rentowność projektu?
 
@@ -46,20 +46,20 @@ Własne liczby podstawisz w [kalkulatorze rentowności projektu](/kalkulator-ren
 
 ## Jak liczymy rentowność projektu
 
-| Pozycja                | Skąd się bierze                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| Przychód projektu      | opłacone faktury sprzedaży przypisane do projektu                                     |
-| Koszty bezpośrednie    | faktury kosztowe i wydatki oznaczone projektem, także dzielone między kilka projektów |
-| Wynagrodzenia          | dzielone między projekty według [godzin danej osoby](/funkcje/czas-pracy) w miesiącu  |
-| Koszty firmy i podatki | w wyniku całej firmy, poza wynikiem projektu                                          |
-| Projekty wewnętrzne    | widoczne osobno                                                                       |
-| Nieopłacone faktury    | pokazane osobno, poza wynikiem                                                        |
+| Pozycja                | Skąd się bierze                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Przychód projektu      | opłacone faktury sprzedaży przypisane do projektu, przy częściowej zapłacie wpłacona część |
+| Koszty bezpośrednie    | faktury kosztowe i wydatki oznaczone projektem, także dzielone między kilka projektów      |
+| Wynagrodzenia          | dzielone między projekty według [godzin danej osoby](/funkcje/czas-pracy) w miesiącu       |
+| Koszty firmy i podatki | w wyniku całej firmy, poza wynikiem projektu                                               |
+| Funkcje firmy          | koszty działów wspólnych, na przykład marketingu, liczone razem z kosztami firmy           |
+| Nieopłacone faktury    | pokazane osobno, poza wynikiem                                                             |
 
-W Firmowidzie te liczby zbiera [Analiza przychodów i kosztów](/funkcje/analiza), w której widok Trendy można zawęzić do jednego projektu.
+W Firmowidzie te liczby zbiera [Analiza przychodów i kosztów](/funkcje/analiza). Przycisk „Cała firma” obok zakładek „Podsumowanie” i „Trendy” zawęża oba widoki do jednego projektu.
 
 W iFirmie projekt też zbiera przychody i koszty, ale wynagrodzenia pracowników dodaje się do niego ręcznie.
 
-![Rentowność projektu w Firmowidzie: przychód to opłacone faktury przypisane do projektu, koszty bezpośrednie to faktury oznaczone projektem, wynagrodzenia dzieli się według godzin, a nieopłacone faktury są poza wynikiem.](/images/guides/rentownosc-projektu-jak-liczymy.webp)
+![Rentowność projektu w Firmowidzie: przychód to opłacone faktury sprzedaży przypisane do projektu, koszty bezpośrednie to faktury kosztowe i wydatki oznaczone projektem, wynagrodzenia dzieli się według godzin, koszty firmy, funkcje firmy i podatki zostają w wyniku całej firmy, a nieopłacone faktury są poza wynikiem.](/images/guides/rentownosc-projektu-jak-liczymy.webp)
 
 ## Jak policzyć koszt godziny zespołu?
 
@@ -73,11 +73,11 @@ Stawka dla klienta zaczyna się od kosztu godziny, a ten liczy się w trzech kro
 
 Godzin dostępnych jest mniej, niż wynika z kalendarza. Izba Architektów RP w kalkulatorze z 18 lutego 2026 r. przyjmuje 1920 godzin w roku minus 240 godzin płatnej nieobecności, czyli 1680. Przy przeciętnym wynagrodzeniu z IV kwartału 2025 r. godzina kosztuje tam 65,70 zł, zanim doliczy się składki i koszty ogólne. Fakturowana jest tylko część tych godzin: według SPI Research zespoły usługowe fakturowały w 2025 r. średnio 66,4% czasu.
 
-Firmowid zapisuje stawkę godzinową każdej osoby razem z historią zmian i wylicza z niej wynagrodzenie za przepracowane godziny. Pensja trafia potem do projektów w proporcji do godzin, które ta osoba w nich spędziła. Koszt godziny w projekcie bierze się więc z prawdziwych wypłat, a nie z założeń przyjętych przy wycenie, i po zamknięciu miesiąca widać, czy stawka z oferty go pokrywa.
+Firmowid zapisuje stawkę godzinową każdej osoby razem z historią zmian i wylicza z niej wynagrodzenie za przepracowane godziny. Pensja trafia potem do projektów w proporcji do godzin, które ta osoba w nich spędziła. Koszt godziny w projekcie wynika więc z faktycznych wypłat, a nie z założeń przyjętych przy wycenie. Po zamknięciu miesiąca widać, czy stawka z oferty go pokrywa.
 
 ## Źródła
 
-- Firmowid: kod źródłowy (AGPL-3.0), moduł analizy i rentowności projektów, stan 11.11.2026.
+- Firmowid: kod źródłowy (AGPL-3.0), moduł analizy i rentowności projektów, stan 29.12.2026.
 - [iFirma: projekty w ifirma.pl](https://www.ifirma.pl/blog/projekty-w-ifi-do-czego-sluza/), dostęp 11.11.2026.
 - [Izba Architektów RP: kalkulator stawki roboczogodziny architekta (18.02.2026)](https://www.izbaarchitektow.pl/pliki/r-g_ared.18.02.2026r_dc834ecb69196a8cc7788e66c34e787f.pdf), dostęp 9.12.2026.
 - [Deltek: billable utilization według SPI Research 2026](https://www.deltek.com/resources/articles/professional-services-billable-utilization-historic-low/), dostęp 9.12.2026.

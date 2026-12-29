@@ -3,14 +3,14 @@ title: "Asystent AI i serwer MCP: Firmowid w aplikacji, w Claude i w Cursorze"
 meta_title: "Asystent AI i serwer MCP Firmowida dla Claude i Cursora"
 description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT."
 published: 2026-11-18
-updated: 2026-12-25
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · AI"
   note: "zmiany zatwierdzasz Ty"
   author: franek
   facts:
     - label: "Asystent AI w aplikacji"
-      value: "w każdym planie, z miesięcznym limitem pytań"
+      value: "w każdym planie, w Darmowym i Mini z limitem pytań"
     - label: "Claude i ChatGPT"
       value: "przez MCP, w każdym planie"
     - label: "Faktura do KSeF"
@@ -43,7 +43,7 @@ Asystent AI jest w panelu dostępnym z każdego widoku i na osobnej stronie „A
 
 **Kategorie.** Podpowiada kategorię kosztu, gdy nie masz pewności.
 
-Rozmowę widzi tylko jej autor. Dostęp mają role, które widzą finanse firmy, czyli fakturowanie, księgowość i admin.
+Rozmowę widzi tylko jej autor. Dostęp ma każda rola oprócz pracownika: wystawianie faktur, fakturowanie, księgowość i admin.
 
 ## Firmowid w Claude i ChatGPT
 
@@ -51,7 +51,7 @@ W ChatGPT Firmowid jest oficjalnym pluginem. Instalujesz go z [karty pluginu Fir
 
 W Claude, Cursorze i innych programach obsługujących MCP dodajesz konektor z adresem serwera `https://firmowid.pl/mcp`. W obu przypadkach logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę. Kroki opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
-AI dostaje 76 narzędzi: faktury, pro formy, kontrahentów, przelewy, czas pracy, urlopy, Analizę z zyskiem z projektu i prognozę podatków. Widzi tyle, na ile pozwala Twoja rola w firmie, więc pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
+AI dostaje 77 narzędzi: faktury, pro formy, prognozy faktur, kontrahentów, przelewy, czas pracy, urlopy, Analizę z zyskiem z projektu i prognozę podatków. Widzi tyle, na ile pozwala Twoja rola w firmie, więc pracownik zobaczy swój czas, urlopy i projekty oraz to, kto z zespołu dziś pracuje i gdzie, a faktur firmy nie.
 
 W ChatGPT faktura otwiera się w oknie aplikacji Firmowida wewnątrz czatu. Sprawdzasz ją na podglądzie i dopiero wtedy wysyłasz do KSeF.
 
@@ -106,7 +106,7 @@ Kolumny o przelewach, czasie pracy i zysku z projektu mówią, na jakich danych 
 | Adres serwera MCP              | `https://firmowid.pl/mcp`                                                                                                        |
 | Logowanie                      | konto Firmowida, ekran zgody z wyborem firmy                                                                                     |
 | Plugin w ChatGPT               | [karta pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a), w katalogu od 27.11.2026 |
-| Narzędzia MCP                  | 52: faktury, kontrahenci, przelewy, czas pracy, urlopy, Analiza, podatki                                                         |
+| Narzędzia MCP                  | 77: faktury, kontrahenci, przelewy, czas pracy, urlopy, Analiza, podatki                                                         |
 | Uprawnienia przez MCP          | jak Twoja rola w firmie                                                                                                          |
 | Faktury przez Claude i ChatGPT | tylko dla firm                                                                                                                   |
 
@@ -128,7 +128,7 @@ Asystent AI w aplikacji jest w każdym planie: w Darmowym odpowiada na 5 pytań 
 
 ### Czy pracownik zobaczy przez AI faktury firmy?
 
-Nie. Przez Claude i ChatGPT widzi swój czas, urlopy i projekty, a asystent AI w aplikacji jest tylko dla ról, które widzą finanse.
+Nie. Przez Claude i ChatGPT widzi swój czas, urlopy i projekty, a asystent AI w aplikacji jest dla pozostałych ról.
 
 ### Czy ktoś inny widzi moje rozmowy z asystentem AI?
 
@@ -156,7 +156,7 @@ Połącz firmę z KSeF raz, w ustawieniach Firmowida: Profilem Zaufanym, certyfi
 
 ### Czy faktury mogą się wystawiać automatycznie, bez programisty?
 
-W rozmowie z Claude albo ChatGPT fakturę przygotowuje AI, a Ty ją tylko zatwierdzasz, więc nie potrzeba programisty ani integracji. Gdy faktury mają powstawać bez udziału człowieka, np. po płatności w sklepie albo w aplikacji SaaS, służy do tego [publiczne API Firmowida](/funkcje/api).
+Tak. Fakturę powtarzaną co miesiąc, kwartał albo rok ustawiasz jako cykliczną, od planu Mini. Firmowid wystawia ją wtedy automatycznie albo najpierw pokazuje do sprawdzenia. W rozmowie z Claude albo ChatGPT fakturę przygotowuje AI, a Ty ją tylko zatwierdzasz. Gdy faktury mają powstawać po płatności w sklepie albo w aplikacji SaaS, służy do tego [publiczne API Firmowida](/funkcje/api).
 
 ### Jak podłączyć Firmowid do Claude albo ChatGPT?
 

@@ -2,85 +2,87 @@
 title: "Biuro księgowe po KSeF: co jeszcze przekazywać"
 description: "Biuro księgowe z uprawnieniem samo pobiera faktury z KSeF. Co nadal trzeba mu wysłać, jak opisać koszt i jak dać biuru dostęp do Firmowida z rolą księgowość."
 published: 2026-12-17
-updated: 2026-12-27
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
 > **Najważniejsze wnioski**
 >
-> - Biuro księgowe z uprawnieniem do dostępu do faktur samo pobiera z KSeF sprzedaż i zakupy klienta.
+> - Biuro księgowe z uprawnieniem do dostępu do faktur samo pobiera z KSeF faktury sprzedażowe i kosztowe klienta.
 > - Poza KSeF zostają faktury zagraniczne, wyciągi, umowy, dokumenty płacowe i część paragonów.
-> - Najsłabszym ogniwem jest opis kosztu: z faktury w KSeF biuro nie wie, czego wydatek dotyczy.
+> - Najczęściej brakuje opisu kosztu: z faktury w KSeF biuro nie wie, czego wydatek dotyczy.
 > - W Firmowidzie biuro dostaje własne konto z rolą „księgowość” i widzi faktury, przelewy oraz komentarze do kosztów.
 
-Czy po KSeF trzeba jeszcze wysyłać faktury do biura księgowego? Te w KSeF już nie, jeśli biuro ma uprawnienie do dostępu do faktur. Przedsiębiorca przekazuje dalej dokumenty, których KSeF nie obejmuje, i informację, której nie zawiera żadna faktura: na co poszedł dany wydatek.
+Faktur, które są w KSeF, nie trzeba już wysyłać do biura księgowego, jeśli ma ono uprawnienie do dostępu do faktur. Przedsiębiorca nadal przekazuje dokumenty, których KSeF nie obejmuje, i informację, której nie zawiera żadna faktura: czego dotyczy dany wydatek.
 
 ## Czy biuro księgowe samo pobiera faktury z KSeF?
 
 Tak, gdy przedsiębiorca nada mu uprawnienie. MF potwierdza, że dostęp do faktur można nadać jako osobny rodzaj uprawnienia, bez prawa do wystawiania. Biuro loguje się przy tym osobno dla każdego klienta, bo według ministerstwa potrzebna jest „autoryzacja w kontekście NIP poszczególnych klientów z osobna”.
 
-Samo uprawnienie nie mówi jednak, kto co robi. MF zaznacza: „Samo posiadanie uprawnienia nie ma charakteru zobowiązującego”. To, czy biuro pobiera faktury co tydzień, czy raz w miesiącu, i kto sprawdza, czy zakup w ogóle miał miejsce, ustala się w umowie z biurem.
+Uprawnienie nie rozstrzyga jednak podziału obowiązków. MF zaznacza: „Samo posiadanie uprawnienia nie ma charakteru zobowiązującego”. To, czy biuro pobiera faktury co tydzień, czy raz w miesiącu, i kto sprawdza, czy zakup rzeczywiście miał miejsce, ustala się w umowie z biurem.
 
 Jak nadać uprawnienie i czy wybrać osobę, czy całe biuro, opisuje poradnik o [uprawnieniach w KSeF dla biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa).
 
 ## Co nadal trzeba przekazać biuru?
 
-KSeF to rejestr faktur. Wszystko inne idzie do biura tak jak przed 2026 r., a część faktur też.
+KSeF obejmuje wyłącznie faktury, i to nie wszystkie. Pozostałe dokumenty przekazuje się biuru tak jak przed 2026 r.
 
-| Dokument                                                          | Dlaczego nie ma go w KSeF                               |
-| ----------------------------------------------------------------- | ------------------------------------------------------- |
-| faktura zagranicznego dostawcy, np. za serwer albo reklamy        | sprzedawca bez siedziby w Polsce nie ma obowiązku KSeF  |
-| faktura poza KSeF od małego dostawcy w 2026 r.                    | do końca roku działa limit 10 000 zł brutto miesięcznie |
-| paragon z NIP do 450 zł                                           | w 2026 r. może być fakturą uproszczoną spoza KSeF       |
-| bilet jednorazowy, przejazd autostradą                            | wyłączone z KSeF rozporządzeniem                        |
-| wyciąg bankowy                                                    | KSeF obejmuje wyłącznie faktury                         |
-| umowy z klientami, najmu, leasingu                                | to nie faktury                                          |
-| listy płac, rachunki do umów zleceń, dokumenty kadrowe            | to nie faktury                                          |
-| noty księgowe i dowody wewnętrzne                                 | to nie faktury                                          |
-| opis kosztu: czego dotyczy, czy jest firmowy, do którego projektu | struktura faktury tego nie przewiduje                   |
+| Dokument                                                          | Dlaczego nie ma go w KSeF                                  |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| faktura zagranicznego dostawcy, np. za serwer albo reklamy        | sprzedawca bez siedziby w Polsce nie ma obowiązku KSeF     |
+| faktura poza KSeF od małego dostawcy w 2026 r.                    | do końca 2026 r. działa limit 10 000 zł brutto miesięcznie |
+| paragon z NIP do 450 zł                                           | w 2026 r. może być fakturą uproszczoną spoza KSeF          |
+| bilet jednorazowy, przejazd autostradą                            | wyłączone z KSeF rozporządzeniem                           |
+| wyciąg bankowy                                                    | KSeF obejmuje wyłącznie faktury                            |
+| umowy z klientami, najmu, leasingu                                | to nie faktury                                             |
+| listy płac, rachunki do umów zleceń, dokumenty kadrowe            | to nie faktury                                             |
+| noty księgowe i dowody wewnętrzne                                 | to nie faktury                                             |
+| opis kosztu: czego dotyczy, czy jest firmowy, do którego projektu | struktura faktury tego nie przewiduje                      |
 
-Ostatni wiersz sprawia najwięcej kłopotu. W badaniu Symfonii i Stowarzyszenia Księgowych w Polsce, przeprowadzonym wśród 452 praktyków, identyfikacja faktur z KSeF, czyli pytanie „czyj to koszt?”, wypadła najsłabiej z 14 obszarów. Bardzo słabo oceniło ją 36% badanych, bardzo dobrze tylko 9%. Autorzy raportu ostrzegają też przed podwójnym obiegiem: ta sama faktura przychodzi z KSeF, mailem jako PDF i na papierze, a za nią idzie ryzyko podwójnej płatności.
+Najwięcej kłopotu sprawia ostatni wiersz. W badaniu Symfonii i Stowarzyszenia Księgowych w Polsce, przeprowadzonym wśród 452 praktyków, identyfikacja faktur z KSeF, czyli pytanie „czyj to koszt?”, wypadła najsłabiej z 14 obszarów. Bardzo słabo oceniło ją 36% badanych, bardzo dobrze tylko 9%. Autorzy raportu ostrzegają też przed podwójnym obiegiem: ta sama faktura przychodzi z KSeF, mailem jako PDF i na papierze, co grozi podwójną płatnością.
 
-![Co biuro księgowe widzi w KSeF, a co przekazuje mu przedsiębiorca: faktury sprzedaży i zakupu z Polski biuro pobiera samo z uprawnieniem, a faktury zagraniczne, paragony, wyciągi, umowy, listy płac i opis kosztu dostarcza firma.](/images/guides/biuro-ksiegowe-po-ksef.webp)
+![Co biuro księgowe widzi w KSeF, a co przekazuje mu przedsiębiorca: faktury sprzedażowe i kosztowe z KSeF biuro pobiera samo, gdy ma uprawnienie, a faktury zagraniczne, paragony, wyciągi, umowy, listy płac i opis kosztu dostarcza firma.](/images/guides/biuro-ksiegowe-po-ksef.webp)
 
 ## Jak dać biuru dostęp do Firmowida?
 
-Własnym kontem, z rolą „księgowość”. Osobnego typu konta dla biura nie potrzeba: zaprasza się je tak jak członka zespołu.
+Biuro dostaje własne konto z rolą „księgowość”. Zaprasza się je tak jak członka zespołu.
 
-1. W „Zarządzaniu”, na liście pracowników, kliknij „Dodaj pracownika”.
+1. Na stronie „Zespół” kliknij „Dodaj pracownika”.
 2. W oknie „Zaproś nowego pracownika” wybierz rolę „księgowość” i kliknij „Wygeneruj kod”.
 3. Kod trafia do schowka. Wyślij go osobie z biura.
-4. Osoba z biura podaje kod przy zakładaniu konta i od razu dołącza do firmy.
+4. Osoba z biura zakłada konto na stronie [rejestracji](/rejestracja) albo loguje się na istniejące. Na ekranie powitalnym wybiera dołączenie do zespołu, wpisuje kod zaproszenia i dołącza do firmy.
 
-Kod działa 7 dni, a do tego czasu widać go na liście „Aktywne zaproszenia”. Zaproszenia tworzy i usuwa administrator.
+Kod działa 7 dni i tylko raz. Do tego czasu widać go na liście „Aktywne zaproszenia”. Zaproszenia tworzy i usuwa administrator.
 
 Rola „księgowość” ma w aplikacji opis: „Pełny dostęp do fakturowania (przeglądanie, dodawanie i edycja), z wyjątkiem dodawania faktur spoza KSeF”. W praktyce biuro:
 
-- przegląda faktury sprzedażowe i kosztowe, korekty i kontrahentów;
-- widzi konta bankowe i transakcje oraz łączy przelewy z fakturami;
-- wystawia faktury i korekty w imieniu firmy;
-- ustawia kategorie w „Analizie” i dane podatkowe;
-- dostaje e-mailem zestawienie nowych faktur kosztowych z KSeF, od planu Mini.
+- przegląda faktury sprzedażowe i kosztowe, korekty i kontrahentów,
+- widzi konta bankowe i transakcje oraz łączy przelewy z fakturami,
+- wystawia faktury i korekty w imieniu firmy,
+- przypisuje faktury i przelewy do kategorii i projektów w „Analizie”,
+- widzi w Skrzynce koszty i przelewy firmy, w tym wydatki bez faktury.
 
-Wgrywanie dokumentów spoza KSeF, łączenie banku i zapraszanie ludzi zostają przy administratorze. Do 2 osób z rolą „księgowość” nie zajmuje miejsca w planie, więc zaproszenie biura nie zabiera go nikomu z zespołu. Każda kolejna zajmuje zwykłe miejsce: Darmowy ma ich 2 razem z właścicielem, Mini 3, Przedsiębiorca 5, a Firma bez limitu. Jedno konto może należeć do wielu firm, a przełącznik w pasku bocznym przenosi między nimi, co biuru z kilkudziesięcioma klientami oszczędza logowania. Więcej o rolach opisuje strona [zespół](/funkcje/zespol).
+Wgrywanie dokumentów spoza KSeF, łączenie banku, ustawienia podatkowe i zapraszanie ludzi zostają przy administratorze. E-mail o nowych fakturach kosztowych w KSeF, dostępny od planu Mini, też trafia do administratorów. Do 2 osób z rolą „księgowość” nie zajmuje miejsca w planie, więc zaproszenie biura nie zabiera go nikomu z zespołu. Każda kolejna zajmuje zwykłe miejsce: Darmowy ma ich 2 razem z właścicielem, Mini 3, Przedsiębiorca 5, a Firma bez limitu. Jedno konto może należeć do wielu firm, a przełącznik w pasku bocznym przenosi między nimi, więc biuro z wieloma klientami loguje się raz. Role opisuje strona [zespół](/funkcje/zespol).
 
 ## Jak opisać koszt, zanim trafi do biura?
 
-Przy fakturze kosztowej, w polu „Opis wewnętrzny”. Pole zapisuje się samo w trakcie pisania i mieści do 10 000 znaków, więc wystarczy na „laptop dla nowej osoby w zespole” i na dłuższe wyjaśnienie zakupu mieszanego. Opis nie trafia do KSeF ani do kontrahenta. Widzi go każdy, kto ma dostęp do faktur w Firmowidzie, w tym biuro.
+Przy fakturze kosztowej, w polu „Opis wewnętrzny”. Firmowid sam wpisuje tam krótki opis, a własny tekst go zastępuje. Pole zapisuje się samo w trakcie pisania i mieści do 10 000 znaków, więc wystarczy na „laptop dla nowej osoby w zespole” i na dłuższe wyjaśnienie zakupu mieszanego. Opis nie trafia do KSeF ani do kontrahenta. Widzi go każdy, kto ma dostęp do faktur w Firmowidzie, w tym biuro.
 
-Drugi element opisu to kategoria. W „Analizie”, w tabeli dokumentów, każdą fakturę przypisuje się do projektu albo do jednej z kategorii: „Firma”, „Podatki”, „Pominięte” lub własnej, dodanej przyciskiem „Nowa kategoria”. Dla firmy usługowej to od razu odpowiedź na pytanie, który klient albo projekt wygenerował koszt, a przy okazji wynik w [analizie rentowności](/funkcje/analiza).
+Drugi element opisu to kategoria. Selektorem kategorii przy fakturze albo przelewie przypisuje się wpis do projektu albo do jednej z kategorii: „Firma”, „Podatki”, „Pominięte” lub własnej, dodanej opcją „Nowa kategoria”. Firma usługowa widzi dzięki temu, którego klienta albo projektu dotyczy koszt, a wynik trafia do [analizy rentowności](/funkcje/analiza).
 
-Trzeci element to przelew. Firmowid sam łączy przelewy z banku z fakturami, więc biuro widzi przy fakturze, czy i kiedy została zapłacona, i nie musi o to dopytywać. Jak działa dopasowanie, wyjaśnia strona [dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
+Trzeci element to przelew. Firmowid sam łączy przelewy z banku z fakturami, więc biuro widzi przy fakturze, czy i kiedy została zapłacona. Jak działa dopasowanie, wyjaśnia strona [dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
+
+Czwarty element to brakujące dokumenty. Skrzynka pokazuje wydatki z banku, do których nie ma faktury. Administrator wgrywa brakujący dokument przyciskiem „Dodaj fakturę”, zanim biuro o niego zapyta.
 
 ## Paczka za miesiąc: co w niej jest?
 
-Biuru, które pracuje we własnym programie i woli pliki, wysyła się paczkę ZIP. W oknie „Pobierz faktury” są cztery opcje:
+Biuru, które pracuje we własnym programie i woli pliki, wysyła się paczkę ZIP. Na liście faktur kliknij trzy kropki, potem „Pobierz faktury za…” z nazwą miesiąca. W oknie „Pobierz faktury” są cztery opcje:
 
-- „Wgrane dokumenty cyfrowe (PDF)” i „Faktury sprzedażowe”, zaznaczone od początku;
-- „Kosztowe z KSeF (PDF generowane z danych KSeF)”, odznaczone, bo biuro z uprawnieniem ma je w KSeF;
+- „Wgrane dokumenty cyfrowe (PDF)” i „Faktury sprzedażowe”, zaznaczone od początku,
+- „Kosztowe z KSeF (PDF generowane z danych KSeF)”, odznaczone, bo biuro z uprawnieniem ma je w KSeF,
 - „Zdjęcia i skany dokumentów”, odznaczone, a potrzebne, gdy paragony i faktury papierowe trafiają do Firmowida z telefonu.
 
-Sprzedaż ląduje w katalogu `sprzedazowe/`, zakupy w `kosztowe/`. Przełącznik „Dołącz komentarze wewnętrzne do generowanych PDF-ów” dodaje opisy kosztów do plików, które Firmowid generuje, więc biuro dostaje fakturę razem z wyjaśnieniem. Do paczki trafia każda faktura z datą wystawienia albo sprzedaży w danym miesiącu, dlatego dokument z datami w dwóch miesiącach pojawi się w obu paczkach. Pełną instrukcję zawiera strona [paczka dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
+Faktury sprzedażowe trafiają do katalogu `sprzedazowe/`, a kosztowe do `kosztowe/`. Przełącznik „Dołącz komentarze wewnętrzne do generowanych PDF-ów” dodaje opisy kosztów do plików, które Firmowid generuje, więc biuro dostaje fakturę razem z wyjaśnieniem. Do paczki trafia każda faktura z datą wystawienia albo sprzedaży w danym miesiącu, dlatego dokument z datami w dwóch miesiącach pojawi się w obu paczkach. Pełna instrukcja jest na stronie [paczka dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
 ## Najczęstsze pytania
 

@@ -2,7 +2,7 @@
 title: "Program do analizy przychodów i kosztów małej firmy"
 description: "Analiza Firmowida pokazuje, ile zostaje z każdych 100 zł przychodu, dzieli koszty na 12 kategorii i liczy wynik miesiąca. Cena, porównanie i ograniczenia."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · Analiza"
   note: "ile zostaje ze 100 zł"
@@ -27,11 +27,11 @@ landing:
         share: 9
 ---
 
-Analiza daje nam szybki przegląd sytuacji. Zerkamy i od razu wiemy, co mówią ostatnie miesiące. Poza tym daje nam przede wszystkim możliwość korzystania z Claude i robienia analiz bardziej dostosowanych do bieżącego problemu. Firmowid opisuje dane i synchronizuje je z kilku źródeł, więc Claude ma wszystko jak na tacy i może przygotować taką analizę, jaką chcemy.
+Analiza daje nam szybki przegląd sytuacji. Zerkamy i od razu wiemy, co mówią ostatnie miesiące. Przede wszystkim pozwala nam jednak korzystać z Claude i robić analizy dopasowane do bieżącego problemu. Firmowid opisuje dane i zbiera je z kilku źródeł, więc Claude ma wszystko pod ręką i przygotowuje taką analizę, jakiej potrzebujemy.
 
-Ten ekran jest dosyć mocny. Faktycznie można zobaczyć na własne oczy, ile koniec końców zostaje z każdych 100 zł przychodu. Spodziewałem się, że ta kwota będzie trochę wyższa.
+Ten ekran robi wrażenie. Widać na nim, ile ostatecznie zostaje z każdych 100 zł przychodu. Spodziewałem się, że ta kwota będzie trochę wyższa.
 
-Większość kategorii zaznacza nam już AI. Z każdym miesiącem się uczy, więc po paru miesiącach trzeba naprawdę niewiele. Ma się wtedy w Firmowidzie prawie że dyrektora finansowego albo szefa analityki finansowej, bo od razu potrafi wyciągnąć bardzo dużo rzeczy i przygotować pytania oraz analizy indywidualnie pod firmę.
+Większość kategorii przypisuje już AI. Uczy się z każdym miesiącem, więc po kilku miesiącach zostaje niewiele do poprawienia. Ma się wtedy w Firmowidzie kogoś w rodzaju analityka finansowego, który od razu wyciąga wnioski z danych i przygotowuje pytania oraz analizy dopasowane do firmy.
 
 ## Jak to działa
 
@@ -39,7 +39,7 @@ Do Analizy niczego nie wpisujesz. Liczy się ona z tego, co już jest w Firmowid
 
 | Krok                      | Gdzie        | Co                                                       | Ekran                                                                                                                                  |
 | ------------------------- | ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Faktury i przelewy        | KSeF i bank  | do wyniku wchodzą faktury opłacone przelewem             | ![Przelew z proponowaną fakturą i przyciskiem „Zatwierdź”](/images/guides/pomoc/transakcja-sugestie.webp)                              |
+| Faktury i przelewy        | KSeF i bank  | do wyniku wchodzą faktury opłacone przelewem             | ![Przelew z proponowaną fakturą i przyciskiem „Dopasuj”](/images/guides/pomoc/transakcja-sugestie.webp)                                |
 | Kategorie                 | Podsumowanie | AI proponuje kategorię kontrahenta, a Ty ją zatwierdzasz | ![Analiza, „Podsumowanie”: zdanie o 100 zł, pasek kosztów i pytania do asystenta AI](/images/guides/funkcje/analiza-podsumowanie.webp) |
 | Wynik miesiąc po miesiącu | Trendy       | jeden słupek na każdy domknięty miesiąc                  | ![Analiza, „Trendy”: wynik miesiąc po miesiącu](/images/guides/funkcje/analiza-trendy.webp)                                            |
 
@@ -49,11 +49,11 @@ Krok po kroku: [Analiza: jak czytać Podsumowanie i Trendy](/pomoc/analiza-podsu
 
 Widok „Podsumowanie” zaczyna się od jednego zdania: „Z każdych 100 zł przychodu zostało…”. Pod nim jest pasek, na którym kolorowe odcinki to największe kategorie kosztów, a zielony to część, która zostaje w firmie.
 
-**Porównania.** Pod głównym paskiem są węższe: poprzedni miesiąc, ten sam okres rok wcześniej albo ostatnie 3 miesiące. Przy jednym miesiącu każda kategoria ma dopisek, ile wynosi zwykle.
+**Porównania.** Pod głównym paskiem jest węższy pasek porównania. Jeden miesiąc porównuje się z poprzednim, a dłuższy okres z tymi samymi miesiącami rok wcześniej. Przy jednym miesiącu każda kategoria ma dopisek, ile wynosi zwykle, czyli średnio w pozostałych domkniętych miesiącach.
 
 **Szczegóły.** Kliknięcie nazwy kategorii pokazuje kontrahentów, którzy się na nią składają, z kwotami.
 
-**Nieopłacone faktury.** Są pokazane osobno, poza sumą, więc nie zawyżają wyniku.
+**Nieopłacone faktury.** Są pokazane osobno, poza sumą, więc nie zawyżają wyniku. Z faktury sprzedażowej opłaconej częściowo liczy się zapłacona część.
 
 ## Kategorie kosztów
 
@@ -72,7 +72,7 @@ Koszty dzielą się na 12 kategorii:
 - Podatki
 - Pozostałe koszty
 
-Kategorię proponuje AI na podstawie kontrahenta, pozycji faktury i jego kodu PKD z rejestru. Przelewy wynagrodzeń, składek ZUS i podatków Firmowid rozpoznaje bez pytania.
+Kategorię proponuje AI na podstawie kontrahenta, jego kodu PKD z rejestru i pozycji faktury. Przelewy wynagrodzeń, składek ZUS i podatków Firmowid rozpoznaje bez pytania.
 
 Propozycję zatwierdzasz albo zmieniasz jednym kliknięciem. Wybór obejmuje wszystkie wpisy tego kontrahenta, także przyszłe, więc z każdym miesiącem zostaje mniej do przejrzenia.
 
@@ -80,7 +80,7 @@ Propozycję zatwierdzasz albo zmieniasz jednym kliknięciem. Wybór obejmuje wsz
 
 Widok „Trendy” pokazuje wynik każdego miesiąca jako słupek: zysk rośnie w górę, strata w dół. Kliknięcie słupka otwiera podsumowanie tego jednego miesiąca. Najdłuższy okres to 36 miesięcy.
 
-**Jeden projekt.** Przełącznik „Pokaż” zawęża trendy do wybranego projektu. Wynik projektu to jego przychody minus koszty do niego przypisane. Wynagrodzenia Firmowid dzieli na projekty według godzin z czasu pracy, a koszty firmy i podatki zostają w wyniku całej firmy.
+**Jeden projekt.** Przełącznik „Cała firma” zawęża oba widoki do wybranego projektu, a także do kosztów ogólnych firmy albo podatków. Wynik projektu to jego przychody minus koszty do niego przypisane. Wynagrodzenia Firmowid dzieli na projekty według godzin z czasu pracy, a koszty firmy i podatki zostają w wyniku całej firmy.
 
 Skąd wziąć godziny i koszty projektu: [Czas pracy w projektach](/funkcje/czas-pracy) · [Rentowność projektu w małej firmie](/poradnik/rentownosc-projektu-firma-uslugowa) · [Kalkulator rentowności projektu](/kalkulator-rentownosci-projektu).
 
@@ -129,18 +129,18 @@ Stan na 20.11.2026, według stron producentów, ceny za miesiąc przy płatnośc
 
 ## Jak liczy Analiza
 
-|                                  |                                                      |
-| -------------------------------- | ---------------------------------------------------- |
-| Przychody                        | faktury sprzedażowe opłacone przelewem               |
-| Koszty                           | faktury kosztowe i przelewy bez faktury, opłacone    |
-| Kwoty                            | brutto, w złotych po kursie z dnia                   |
-| Miesiące                         | tylko domknięte                                      |
-| Faktura trafia do miesiąca       | według daty sprzedaży                                |
-| Przelewy między własnymi kontami | pomijane                                             |
-| Kategorie                        | 12 kategorii kosztów, podpowiada AI, zatwierdzasz Ty |
-| Widoki                           | Podsumowanie, Trendy, filtr projektu                 |
-| Podatki do zapłaty               | nie są liczone                                       |
-| Eksport                          | nie                                                  |
+|                                  |                                                              |
+| -------------------------------- | ------------------------------------------------------------ |
+| Przychody                        | faktury sprzedażowe opłacone w całości albo w części         |
+| Koszty                           | faktury kosztowe i przelewy bez faktury, opłacone            |
+| Kwoty                            | brutto, w złotych po kursie z dnia                           |
+| Miesiące                         | tylko domknięte: zakończone, najwyżej 2 faktury bez zapłaty  |
+| Faktura trafia do miesiąca       | według daty sprzedaży                                        |
+| Przelewy między własnymi kontami | pomijane                                                     |
+| Kategorie                        | 12 kategorii kosztów, podpowiada AI, zatwierdzasz Ty         |
+| Widoki                           | Podsumowanie, Trendy, filtr projektu                         |
+| Podatki do zapłaty               | poza Analizą: prognozę VAT, CIT, PIT i ZUS pokazuje Skrzynka |
+| Eksport                          | nie                                                          |
 
 Zobacz też: [Bank i dopasowanie przelewów](/funkcje/bank) · [Faktury kosztowe](/funkcje/faktury-kosztowe) · [cennik](/cennik)
 
@@ -168,7 +168,7 @@ Nie. Kwoty są brutto i bez podatków do zapłaty. To obraz do zarządzania firm
 
 ### Kto w firmie widzi Analizę?
 
-Osoby z rolą fakturowanie, księgowość albo admin. Pracownik nie ma do niej dostępu.
+Osoby z rolą fakturowanie, księgowość albo admin. Kategorie zmieniają księgowość i admin. Pracownik nie ma do niej dostępu.
 
 ### Czy dane można wyeksportować?
 

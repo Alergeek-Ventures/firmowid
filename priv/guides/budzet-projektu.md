@@ -17,7 +17,7 @@ Jak przygotować budżet projektu? Rozpisać zakres na zadania, oszacować godzi
 
 ## Z czego składa się budżet projektu?
 
-W firmie usługowej większość kosztu projektu to czas ludzi. Dlatego budżet zaczyna się od godzin, a nie od listy zakupów.
+W firmie usługowej większość kosztu projektu to czas pracy zespołu. Dlatego budżet zaczyna się od godzin, a dopiero potem dochodzą faktury od dostawców.
 
 **Budżet kosztów projektu = Σ (godziny osoby × koszt godziny osoby) + koszty bezpośrednie + rezerwa**
 
@@ -32,7 +32,7 @@ W firmie usługowej większość kosztu projektu to czas ludzi. Dlatego budżet 
 | Narzut na koszty firmy | udział projektu w lokalu, programach, biurze księgowym i zarządzie       | koszty firmy z zeszłego roku podzielone przez koszt zespołu |
 | Marża                  | zysk, który zostaje w firmie                                             | decyzja właściciela                                         |
 
-PMI, organizacja wydająca standard PMBOK, rozróżnia dwa rodzaje zapasu. Rezerwa na ryzyko (contingency reserve) wchodzi do zatwierdzonego budżetu i jest przypisana do zidentyfikowanych ryzyk. Rezerwa zarządcza (management reserve) leży poza nim i pokrywa prace, których nikt nie przewidział. Arkusz małej firmy może mieć tylko jedną linię rezerwy, na znane ryzyka. Nieprzewidziane prace pokrywa wtedy marża.
+PMI, organizacja wydająca standard PMBOK, rozróżnia dwa rodzaje zapasu. Rezerwa na ryzyko (contingency reserve) wchodzi do bazowego planu kosztów i jest przypisana do zidentyfikowanych ryzyk. Rezerwa zarządcza (management reserve) leży poza tym planem i pokrywa prace, których nikt nie przewidział. Arkusz małej firmy może mieć tylko jedną linię rezerwy, na znane ryzyka. Nieprzewidziane prace pokrywa wtedy marża.
 
 ## Ile kosztuje firmę godzina pracy osoby w projekcie?
 
@@ -76,7 +76,7 @@ Software house wdraża klientowi, firmie SaaS, płatności przez Stripe w jej ap
 
 Narzut 20% pochodzi z danych firmy za poprzedni rok. Koszty, których nie da się przypisać do żadnego projektu, wyniosły 96 000 zł, a pensje i faktury zespołu 480 000 zł, więc każda złotówka robocizny pociągała za sobą 20 groszy kosztów firmy.
 
-Marża i narzut na zysk to dwie różne liczby, a pomylenie ich obniża cenę. Narzut liczy się od kosztu, marżę od ceny.
+Marża i narzut na zysk to dwie różne liczby. Narzut liczy się od kosztu, marżę od ceny, a kto je pomyli, poda klientowi za niską cenę.
 
 | Sposób              | Wzór         | Cena przy koszcie 33 600,29 zł | Zysk        |
 | ------------------- | ------------ | ------------------------------ | ----------- |
@@ -146,18 +146,18 @@ Przegląd raz w tygodniu wystarcza w projektach trwających kilka miesięcy. Prz
 
 Budżet powstaje w arkuszu, a liczby do kolumn z wykonaniem daje Firmowid. Godziny zespół mierzy w [czasie pracy](/funkcje/czas-pracy), wybierając projekt przy każdej sesji. Dwa ekrany odpowiadają na dwa różne pytania.
 
-| Ekran                                | Co pokazuje                                                                           | Kiedy go używać                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------- |
-| Projekty, widok projektu             | godziny i koszt każdej osoby w wybranym miesiącu: godziny razy jej stawka godzinowa   | w trakcie miesiąca, przy przeglądzie   |
-| Analiza, Trendy z wybranym projektem | przychody i koszty przypisane do projektu oraz wynagrodzenia podzielone według godzin | po zamknięciu miesiąca, do rozliczenia |
+| Ekran                        | Co pokazuje                                                                           | Kiedy go używać                        |
+| ---------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------- |
+| Projekty, widok projektu     | godziny i koszt każdej osoby w wybranym miesiącu: godziny razy jej stawka godzinowa   | w trakcie miesiąca, przy przeglądzie   |
+| Analiza zawężona do projektu | przychody i koszty przypisane do projektu oraz wynagrodzenia podzielone według godzin | po zamknięciu miesiąca, do rozliczenia |
 
-**Widok projektu.** Karty „Przepracowane godziny” i „Koszty pracowników” mają pod spodem porównanie z poprzednim miesiącem, na przykład „+12% względem poprzedniego miesiąca”. Tabela pod kartami rozbija oba wyniki na osoby: stawka, godziny, koszt, a po kliknięciu „Pokaż sesje” także pojedyncze wpisy z tytułami. Przycisk „Pobierz CSV” zapisuje sesje miesiąca do pliku CSV z kolumnami „Użytkownik”, „Data”, „Czas trwania” i „Tytuł”, który otwiera się w Excelu obok budżetu. Ekran widzi administrator. Projekt przeniesiony do archiwum pokazuje sumy z całego czasu trwania z dopiskiem „Stan końcowy”.
+**Widok projektu.** Karty „Przepracowane godziny” i „Koszty pracowników” pokazują też zmianę względem poprzedniego miesiąca w procentach, na przykład +12%. Tabela pod kartami rozbija oba wyniki na osoby: stawka, godziny, koszt, a po kliknięciu „Pokaż sesje” także pojedyncze wpisy z tytułami. Przycisk „Pobierz CSV” zapisuje sesje miesiąca do pliku CSV z kolumnami „Użytkownik”, „Data”, „Czas trwania” i „Tytuł”, który otwiera się w Excelu obok budżetu. Z tego samego ekranu administrator otwiera raport dla klienta: jedną stronę z zadaniami i godzinami miesiąca, bez osób, stawek i kosztów, do wydruku albo zapisania jako PDF. Ekran widzi tylko administrator. Projekt przeniesiony do archiwum pokazuje sumy z całego czasu trwania z dopiskiem „Stan końcowy”.
 
-**Analiza projektu.** Wynik projektu to jego przychody minus dwa rodzaje kosztów: wpisy przypisane do projektu i jego część wynagrodzeń. Wynagrodzenie każdej osoby dzieli się między projekty w proporcji do zapisanych godzin. Pensja z miesiąca bez godzin zostaje w wyniku firmy. Faktura kosztowa przypisana do kilku projektów dzieli się na równe części albo według procentów ustalonych z asystentem AI. Koszty firmy i podatki, w tym składki ZUS, nie są rozkładane na projekty i zostają w wyniku całej firmy. Analiza liczy tylko faktury opłacone i miesiące domknięte, co opisuje [instrukcja Podsumowania i Trendów](/pomoc/analiza-podsumowanie-i-trendy).
+**Analiza projektu.** Przycisk „Cała firma” obok zakładek „Podsumowanie” i „Trendy” zawęża oba widoki do wybranego projektu. Wynik projektu to jego przychody minus dwa rodzaje kosztów: wpisy przypisane do projektu i jego część wynagrodzeń. Wynagrodzenie każdej osoby dzieli się między projekty w proporcji do zapisanych godzin. Pensja z miesiąca bez godzin zostaje w wyniku firmy. Faktura kosztowa przypisana do kilku projektów dzieli się na równe części albo według procentów ustalonych z asystentem AI. Koszty firmy i podatki, w tym składki ZUS, nie są rozkładane na projekty i zostają w wyniku całej firmy. Analiza liczy tylko miesiące domknięte i faktury opłacone, a z faktury sprzedaży opłaconej częściowo wpłaconą część, co opisuje [instrukcja Podsumowania i Trendów](/pomoc/analiza-podsumowanie-i-trendy).
 
 Z tego wynika jedna zasada porównywania. Koszty projektu w Analizie nie zawierają narzutu na koszty firmy ani składek pracodawcy, więc zestawia się je z budżetem kosztów projektu, a nie z kosztem pełnym. Nawet wtedy wyjdą niższe niż w arkuszu, w którym koszt godziny pracownika obejmuje składki. Projekt, który w Analizie ledwo mieści się w budżecie, po doliczeniu składek już go przekracza.
 
-**Asystent AI w ChatGPT i Claude.** Przez [połączenie MCP](/funkcje/claude-chatgpt-mcp) asystent AI czyta te same wpisy z podziałem na projekty. Można mu wkleić tabelę budżetu i zapytać, które pozycje rosną szybciej niż plan albo ile zostało z rezerwy po ostatnim miesiącu. Inne proporcje niż godziny i równy podział, na przykład rozłożenie licencji według przychodu, asystent AI policzy w rozmowie, ale nie zapisze ich w programie. Przypisywanie kosztów do projektów poleceniem w rozmowie opisuje poradnik o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai).
+**Asystent AI w ChatGPT i Claude.** Przez [połączenie MCP](/funkcje/claude-chatgpt-mcp) asystent AI czyta te same wpisy z podziałem na projekty. Można mu wkleić tabelę budżetu i zapytać, które pozycje rosną szybciej niż plan albo ile zostało z rezerwy po ostatnim miesiącu. Inne proporcje niż godziny i równy podział, na przykład rozłożenie licencji według przychodu, asystent AI policzy w rozmowie, ale nie zapisze ich w programie. Godziny całego zespołu w projekcie administrator sprawdzi w rozmowie z asystentem w aplikacji, bo przez MCP każdy widzi tylko własne sesje. Przypisywanie kosztów do projektów poleceniem w rozmowie opisuje poradnik o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai).
 
 Analiza i połączenie z ChatGPT i Claude są w każdym planie, także w Darmowym za 0 zł. Limit aktywnych projektów z mierzeniem czasu zależy od planu: 3 w Darmowym, 10 w Mini za 9 zł netto miesięcznie i bez limitu w planach Przedsiębiorca (29 zł) i Firma (149 zł).
 
@@ -165,7 +165,7 @@ Analiza i połączenie z ChatGPT i Claude są w każdym planie, także w Darmowy
 
 ### Ile procent rezerwy przyjąć w budżecie projektu?
 
-Tyle, ile kosztują ryzyka wypisane dla tego projektu. Rezerwę liczy się od dołu: przy każdym ryzyku szacuje się dodatkowe godziny i szansę, że się zdarzy. W powtarzalnych projektach, gdzie zespół zna pracę, suma wychodzi niska. Pierwszy projekt w nowej technologii albo dla nowego klienta potrzebuje wyraźnie więcej. Procent z przykładu, 10%, jest punktem wyjścia, a nie normą.
+Tyle, ile kosztują ryzyka wypisane dla tego projektu. Rezerwę liczy się od dołu: przy każdym ryzyku szacuje się dodatkowe godziny i szansę, że się zdarzy. W powtarzalnych projektach, gdzie zespół zna pracę, suma wychodzi niska. Pierwszy projekt w nowej technologii albo dla nowego klienta potrzebuje wyraźnie więcej. Procent z przykładu, 10%, jest tylko punktem wyjścia.
 
 ### Czym budżet projektu różni się od wyceny dla klienta?
 
@@ -192,6 +192,6 @@ Najpierw ustalić przyczynę: zmiana zakresu, trudniejsza praca albo źle przypi
 - [ZUS: ustalanie stopy procentowej składki na ubezpieczenie wypadkowe](https://www.zus.pl/documents/10182/167567/poradnik_wypadkowe.pdf), dostęp 14.12.2026.
 - [mojePPK: wpłata podstawowa pracodawcy i pracownika](https://mojeppk.pl/strefa-wiedzy/ile-wynosi-wplata-podstawowa-pracodawcy-a-ile-pracownika), dostęp 14.12.2026.
 - [PMI Lexicon of Project Management Terms, wersja 5.0 ze stycznia 2026 r.](https://www.pmi.org/-/media/pmi/documents/registered/pdf/pmbok-standards/pmi-lexicon-pm-terms.pdf): definicje rezerwy na ryzyko, rezerwy zarządczej, bazowego planu kosztów i prognozy na zakończenie, dostęp 14.12.2026.
-- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid): ekran projektu, eksport sesji do CSV, Analiza i cennik planów, stan z 14.12.2026.
+- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid): ekran projektu, raport dla klienta, eksport sesji do CSV, Analiza i cennik planów, stan z 29.12.2026.
 
 _To informacja ogólna, nie porada podatkowa ani kadrowa._

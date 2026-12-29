@@ -10,10 +10,10 @@ category: ai-api-i-open-source
 >
 > - Asystent AI podłączony do Firmowida zwraca listę faktur po terminie z nabywcą, numerem, terminem i kwotą do zapłaty po korektach.
 > - O tym, czy faktura jest opłacona, decyduje przelew z banku przypięty do faktury. Numer KSeF potwierdza wystawienie, a nie zapłatę.
-> - Przypomnienie o płatności wychodzi do nabywcy e-mailem samo, co 7 dni, dopóki do faktury nie trafi przelew.
+> - Przypomnienie o płatności wychodzi do nabywcy e-mailem automatycznie, co 7 dni, dopóki do faktury nie trafi przelew.
 > - Lista zaległości działa w każdym planie, także Darmowym. Przypomnienia e-mail są od planu Mini.
 
-Czy asystent AI może sprawdzić, którzy klienci nie zapłacili faktur po terminie? Tak, pod warunkiem że ma dostęp do dwóch rzeczy naraz: do faktur z terminami płatności i do wpłat z konta bankowego. Sam ChatGPT albo Claude nie zna rozliczeń firmy. Zna je dopiero wtedy, gdy jest połączony z programem, w którym faktury i przelewy leżą obok siebie. Bez danych z banku model widzi tylko termin, więc każdą fakturę po terminie uzna za zaległą, także tę zapłaconą tydzień temu.
+Asystent AI może sprawdzić, którzy klienci nie zapłacili faktur po terminie, jeśli ma dostęp do faktur z terminami płatności i do wpłat z konta bankowego. Sam ChatGPT albo Claude nie zna rozliczeń firmy. Poznaje je dopiero po połączeniu z programem, który ma i faktury, i przelewy. Bez danych z banku model widzi tylko termin, więc każdą fakturę po terminie uzna za zaległą, także tę zapłaconą tydzień temu.
 
 ## Skąd asystent AI wie, że faktura jest nieopłacona?
 
@@ -28,11 +28,11 @@ Firmowid uznaje fakturę sprzedaży za zaległą, gdy spełnia wszystkie warunki
 | termin minął            | termin płatności, po korekcie ten z korekty, jest przed dniem pytania |
 | zostało coś do zapłaty  | przypięte przelewy nie pokrywają kwoty do zapłaty po korektach        |
 | płatność przelewem      | faktury gotówkowe i opłacone przy wystawieniu nie trafiają na listę   |
-| brak przelewu           | do faktury ani do żadnej z jej korekt nie jest przypięty przelew      |
+| brak wpłaty do korekty  | do żadnej z korekt tej faktury nie jest przypięty przelew             |
 | brak oczekiwanej wpłaty | faktura nie czeka na zbiorczą wypłatę, na przykład ze Stripe          |
 | nie jest pominięta      | faktury oznaczonej „Pomiń” program nie pilnuje                        |
 
-Dzięki tym warunkom na listę nie trafiają faktury rozliczone poza bankiem ani te, które czekają na wypłatę od operatora płatności.
+Dzięki tym warunkom na listę nie trafiają faktury rozliczone poza bankiem ani te, które czekają na wypłatę od operatora płatności. Nie trafia na nią też starsza faktura pobrana z KSeF ponad dwa miesiące po wystawieniu, dopóki Firmowid nie sprawdzi jej płatności w historii rachunku.
 
 ## Jak zapytać ChatGPT albo Claude o zaległe faktury?
 
@@ -58,7 +58,7 @@ Każda faktura z listy przychodzi do modelu z tymi polami:
 | numer KSeF         | potwierdzenie, że nabywca ma fakturę w systemie                     |
 | notatka wewnętrzna | ustalenia z klientem, na przykład „obiecał zapłatę do piątku”       |
 
-Liczbę dni po terminie i sumy na klienta liczy już model. Przy fakturach w kilku walutach trzeba poprosić o osobne sumy dla każdej waluty, bo dodawanie złotych do euro daje liczbę bez znaczenia.
+Liczbę dni po terminie i sumy na klienta liczy już model. Przy fakturach w kilku walutach trzeba poprosić o osobne sumy dla każdej waluty, bo kwot w złotych i w euro nie można dodawać.
 
 Odpowiedź na pierwsze polecenie, zadane 28 grudnia 2026 r., wygląda mniej więcej tak (dane przykładowe):
 
@@ -91,7 +91,7 @@ Korekta nie zaburza wyliczenia. Gdy faktura na 12 300 zł dostała korektę zmni
 
 ## Jak działa automatyczne przypomnienie o płatności?
 
-Firmowid upomina się o pieniądze sam, bez udziału asystenta AI. Raz dziennie, rano, przegląda faktury sprzedaży każdej firmy z planem Mini lub wyższym i wysyła e-mail z tematem „Przypomnienie o płatności: numer faktury”. Wiadomość zawiera kwotę do zapłaty, termin, dane do przelewu, link do faktury i PDF w załączniku. Faktura w języku angielskim dostaje przypomnienie po angielsku.
+Firmowid wysyła przypomnienia automatycznie, bez udziału asystenta AI. Raz dziennie, rano, przegląda faktury sprzedaży każdej firmy z planem Mini lub wyższym i wysyła e-mail z tematem „Przypomnienie o płatności: numer faktury”. Wiadomość zawiera kwotę do zapłaty, termin, dane do przelewu, link do faktury i PDF w załączniku. Nabywca z Polski dostaje przypomnienie po polsku, a nabywca z zagranicy po angielsku.
 
 Przypomnienie wychodzi, gdy faktura spełnia wszystkie warunki:
 
@@ -115,16 +115,16 @@ Przy korektach program patrzy na cały łańcuch. Przypomnienie dotyczy zawsze n
 
 Każdy z tych sposobów służy do czego innego.
 
-| Sposób                        | Co daje                                                                 | Kiedy się sprawdza                                    |
-| ----------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------- |
-| Skrzynka w aplikacji          | pozycja „Zaległa faktura sprzedażowa” z kwotą, terminem i dniami zwłoki | codzienny przegląd bez zadawania pytań                |
-| Karta kontrahenta             | filtry „Nieopłacone” i „Opłacone” dla jednego klienta                   | rozmowa z klientem o jego rozliczeniach               |
-| Pytanie w ChatGPT albo Claude | dowolne zestawienie: sumy na klienta, grupy według dni, porównanie dat  | raport dla wspólnika, przygotowanie do windykacji     |
-| Przypomnienie e-mail          | wiadomość do nabywcy co 7 dni, bez udziału człowieka                    | stałe pilnowanie terminów przy wielu małych fakturach |
+| Sposób                        | Co daje                                                                       | Kiedy się sprawdza                                    |
+| ----------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Skrzynka w aplikacji          | faktura po terminie z kwotą i przyciskiem „Skopiuj przypomnienie dla klienta” | codzienny przegląd bez zadawania pytań                |
+| Karta kontrahenta             | filtry „Nieopłacone” i „Opłacone” dla jednego klienta                         | rozmowa z klientem o jego rozliczeniach               |
+| Pytanie w ChatGPT albo Claude | dowolne zestawienie: sumy na klienta, grupy według dni, porównanie dat        | raport dla wspólnika, przygotowanie do windykacji     |
+| Przypomnienie e-mail          | wiadomość do nabywcy co 7 dni, bez udziału człowieka                          | stałe pilnowanie terminów przy wielu małych fakturach |
 
-Asystent AI przydaje się przy pytaniach, na które aplikacja nie ma gotowego ekranu. Polecenie „napisz uprzejmą wiadomość do Studia Trzy Okna w sprawie faktury 03/12/2026, z kwotą i terminem” daje gotowy szkic do wklejenia w pocztę. Polecenie „którzy klienci płacili po terminie także w październiku i listopadzie?” pokazuje, czy spóźnienie jest wypadkiem, czy zwyczajem.
+Asystent AI przydaje się przy pytaniach, na które aplikacja nie ma gotowego ekranu. Polecenie „napisz uprzejmą wiadomość do Studia Trzy Okna w sprawie faktury 03/12/2026, z kwotą i terminem” daje gotowy szkic do wklejenia w pocztę. Polecenie „którzy klienci płacili po terminie także w październiku i listopadzie?” pokazuje, czy opóźnienie było jednorazowe, czy się powtarza.
 
-W firmie usługowej wystawiona faktura to jeszcze nie pieniądze: rentowność projektu widać dopiero po wpłacie. Połączenie z ChatGPT i Claude jest w każdym planie, także Darmowym, a przypomnienia od planu Mini. Kroki instalacji opisuje [instrukcja podłączenia](/pomoc/podlaczenie-claude-chatgpt).
+W firmie usługowej wystawiona faktura nie oznacza jeszcze wpływu: rentowność projektu widać dopiero po wpłacie. Połączenie z ChatGPT i Claude jest w każdym planie, także Darmowym, a przypomnienia od planu Mini. Kroki instalacji opisuje [instrukcja podłączenia](/pomoc/podlaczenie-claude-chatgpt).
 
 ## Najczęstsze pytania
 
@@ -134,7 +134,7 @@ Sam nie. ChatGPT i Claude mogą przygotować treść wiadomości albo wezwania z
 
 ### Czy przypomnienie idzie przy fakturze dla osoby prywatnej?
 
-Tak, na tych samych warunkach: faktura ma numer KSeF, termin minął, brakuje przelewu i przy wystawianiu włączono wysyłkę e-mail. Przez ChatGPT i Claude taką fakturę widać na liście zaległości z nazwiskiem nabywcy, ale bez numeru PESEL wpisanego w jego danych.
+Tak, na tych samych warunkach: faktura ma numer KSeF albo została wystawiona poza KSeF, termin minął, brakuje przelewu i przy wystawianiu włączono wysyłkę e-mail. Przez ChatGPT i Claude taką fakturę widać na liście zaległości z nazwiskiem nabywcy, ale bez numeru PESEL wpisanego w jego danych.
 
 ### Co z fakturą zapłaconą gotówką?
 
@@ -146,7 +146,7 @@ Widzi przelewy, które Firmowid pobrał z banku: datę, kwotę, kontrahenta i ty
 
 ### Czy asystent AI policzy odsetki za opóźnienie?
 
-Policzy, jeśli dostanie stawkę i zasady, bo zna kwotę i liczbę dni po terminie. Wynik jest rachunkiem pomocniczym. Stawkę odsetek i podstawę żądania trzeba potwierdzić samodzielnie albo z biurem księgowym.
+Tak. Narzędzie `calculate_late_payment_interest` liczy odsetki ustawowe za opóźnienie w transakcjach handlowych i rekompensatę za koszty odzyskiwania należności od firmy, która nie zapłaciła faktury w terminie. Działa tylko dla faktury, do której nie wpłynęła żadna wpłata. Wynik jest wyliczeniem pomocniczym, a podstawę żądania warto potwierdzić z biurem rachunkowym.
 
 ### Jak sprawdzić, czy lista od AI jest pełna?
 
@@ -154,9 +154,9 @@ Poprosić o liczbę faktur na liście i porównać ją ze Skrzynką w aplikacji.
 
 ## Źródła
 
-- [Firmowid: narzędzia MCP](/pomoc/narzedzia-mcp), opis `list_sales_invoices`, `suggest_sales_invoice_transactions` i `connect_sales_invoice_transactions`, dostęp 11.12.2026.
+- [Firmowid: narzędzia MCP](/pomoc/narzedzia-mcp), opis `list_sales_invoices`, `suggest_sales_invoice_transactions`, `connect_sales_invoice_transactions` i `calculate_late_payment_interest`, dostęp 29.12.2026.
 - [Firmowid: dopasowanie przelewów](/pomoc/dopasowanie-przelewow), dostęp 11.12.2026.
-- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), moduły faktur sprzedaży: filtr zaległości i przypomnienia e-mail, stan z 11.12.2026.
+- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), moduły faktur sprzedaży: filtr zaległości i przypomnienia e-mail, stan z 29.12.2026.
 - [OpenAI: Aplikacje w ChatGPT](https://help.openai.com/pl-pl/articles/12584461), dostęp 11.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._

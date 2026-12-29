@@ -2,7 +2,7 @@
 title: "Program do faktur z KSeF z publicznym API"
 description: "Firmowid ma publiczne API z kluczami: sklep albo skrypt wystawia fakturę do KSeF, czyta przelewy i czas pracy. 69 operacji, OpenAPI, każdy plan."
 published: 2026-12-01
-updated: 2026-12-28
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · API"
   note: "klucz zamiast logowania"
@@ -15,17 +15,17 @@ landing:
       value: "jedna, także gdy sklep ponowi żądanie"
 ---
 
-![Ustawienia Firmowida: REST API z przykładowym wywołaniem, kluczem firmy „Sklep internetowy” i Twoim kluczem](/images/guides/funkcje/api-klucze.webp)
+![Strona „REST API” w Firmowidzie z przykładowym wywołaniem, kluczem firmy „Sklep internetowy” i Twoim kluczem](/images/guides/funkcje/api-klucze.webp)
 
 ## Jak to działa
 
 Firmowid ma publiczne API. Twój sklep internetowy, skrypt albo inny program wysyła żądanie z kluczem i dostaje odpowiedź w JSON, bez logowania i bez klikania w aplikacji.
 
-| Krok           | Gdzie                              | Co                                                                |
-| -------------- | ---------------------------------- | ----------------------------------------------------------------- |
-| Utwórz klucz   | Ustawienia → Integracje → REST API | nazwa, rola i ważność; klucz widzisz raz                          |
-| Wyślij żądanie | adres operacji w API               | metoda `POST`, klucz w nagłówku `Authorization`, argumenty w JSON |
-| Odbierz wynik  | odpowiedź JSON                     | faktura z numerem i stanem w KSeF albo lista, o którą pytasz      |
+| Krok           | Gdzie                 | Co                                                                |
+| -------------- | --------------------- | ----------------------------------------------------------------- |
+| Utwórz klucz   | Integracje → REST API | nazwa, rola i ważność, klucz widzisz raz                          |
+| Wyślij żądanie | adres operacji w API  | metoda `POST`, klucz w nagłówku `Authorization`, argumenty w JSON |
+| Odbierz wynik  | odpowiedź JSON        | faktura z numerem i stanem w KSeF albo lista, o którą pytasz      |
 
 Klucz utworzysz według instrukcji [Klucze API w Firmowidzie](/pomoc/klucze-api), która wyjaśnia też kody błędów.
 
@@ -95,17 +95,17 @@ Ważność ustawiasz przy tworzeniu: 30 dni, 90 dni, rok, własna data albo bezt
 
 ## Co zrobisz przez API
 
-API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida, poza listą kosztów po terminie, ich pomijaniem i przywracaniem, poprawianiem spodziewanych płatności, synchronizacją banków, dodawaniem pliku z rozmowy i zgłaszaniem problemu, oraz wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
+API ma te same operacje, z których korzystają Claude i ChatGPT podłączone do Firmowida. Wyjątkiem są: lista kosztów po terminie, ich pomijanie i przywracanie, poprawianie spodziewanych płatności, synchronizacja banków, dodawanie pliku z rozmowy i zgłaszanie problemu. Tylko w API są trzy operacje: wystawienie faktury z zamówienia, wystawienie pro formy i odczyt płatności ze Stripe.
 
-| Obszar                     | Przykładowe operacje                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, stan połączenia z KSeF, ogłoszenia o awariach KSeF |
-| Pro formy                  | lista, szczegóły, wystawienie od razu bez potwierdzania, szkic faktury z pro formy                               |
-| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego, tytuły przelewów                                                 |
-| Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie                                        |
-| Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                                                   |
-| Zespół                     | wnioski urlopowe (składanie od planu Przedsiębiorca), wynagrodzenia połączone z przelewami                       |
-| Analiza                    | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków                                               |
+| Obszar                     | Przykładowe operacje                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Faktury sprzedażowe i KSeF | lista faktur, szczegóły faktury, szkic, następny wolny numer, prognozy faktur, stan połączenia z KSeF |
+| Pro formy                  | lista, szczegóły, wystawienie od razu bez potwierdzania, szkic faktury z pro formy                    |
+| Faktury kosztowe           | lista, notatka wewnętrzna dla biura księgowego, tytuły przelewów                                      |
+| Bank                       | lista przelewów, propozycje dopasowania do faktur, łączenie i rozłączanie                             |
+| Czas pracy                 | start i stop licznika, dopisanie godzin, lista sesji, projekty                                        |
+| Zespół                     | wnioski urlopowe (składanie od planu Przedsiębiorca), wynagrodzenia połączone z przelewami            |
+| Analiza                    | wpisy przychodów i kosztów, kategorie, projekty, prognoza podatków                                    |
 
 Dzięki temu jednym kluczem pobierzesz na przykład godziny z projektu i faktury tego samego klienta, żeby policzyć, ile z projektu zostaje.
 
@@ -122,7 +122,7 @@ Dokumentacja jest publiczna i powstaje z tego samego kodu co API, więc zawsze o
 | 401       | brak klucza albo klucz nieważny                                                                                    |
 | 403       | rola klucza lub plan firmy nie pozwala na tę operację albo działa ona tylko z Twoim kluczem, a nie z kluczem firmy |
 | 404       | nie ma takiej operacji                                                                                             |
-| 422       | operacja się nie udała; pole `message` podaje powód                                                                |
+| 422       | operacja się nie udała, pole `message` podaje powód                                                                |
 
 ## Ile to kosztuje
 
@@ -164,7 +164,7 @@ Stan na 1.12.2026, według stron producentów: [Fakturownia](https://github.com/
 | Faktura z zamówienia | `issue_sales_invoice_from_api`, jedna na `external_id` |
 | Nabywca              | firma albo osoba prywatna                              |
 | Dokumentacja         | `/api/v1/docs` i `/api/v1/openapi.json`                |
-| Gdzie w aplikacji    | Ustawienia → Integracje → REST API                     |
+| Gdzie w aplikacji    | Integracje → REST API                                  |
 | Plan                 | każdy, także Darmowy                                   |
 
 Zobacz też: [Firmowid w Claude i ChatGPT](/funkcje/claude-chatgpt-mcp) · [plugin w ChatGPT](/funkcje/chatgpt) · [lista operacji z opisami](/pomoc/narzedzia-mcp) · [faktura dla osoby prywatnej w KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef) · [kod źródłowy](/open-source)
@@ -197,7 +197,7 @@ Klucz firmy ma własną rolę i działa dalej, gdy osoba, która go utworzyła, 
 
 ### Co zrobić, gdy klucz wycieknie?
 
-Unieważnij go w ustawieniach. Przestaje działać od razu, a w jego miejsce tworzysz nowy.
+Unieważnij go na stronie „REST API”. Przestaje działać od razu, a w jego miejsce tworzysz nowy.
 
 ### Czy API to to samo co MCP?
 

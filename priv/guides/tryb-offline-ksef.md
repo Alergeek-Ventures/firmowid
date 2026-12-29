@@ -3,19 +3,19 @@ title: "Tryb offline w KSeF: co zrobić, gdy nie możesz wysłać faktury"
 meta_title: "Tryb offline w KSeF: co robić, gdy nie wyślesz faktury"
 description: "Tryb offline24, niedostępność i awaria KSeF: kiedy wolno wystawić fakturę poza systemem, do kiedy ją dosłać i jak robi to Firmowid. Stan na grudzień 2026."
 published: 2026-11-06
-updated: 2026-12-08
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-O tym, od kiedy KSeF obowiązuje poszczególne firmy, pisaliśmy już [w poradniku o terminach](/poradnik/co-to-jest-ksef-i-e-faktura), dlatego tu tylko krótko przypomnimy najważniejsze. Faktury kosztowe odbiera się przez system od 1 lutego 2026 r., a większość przedsiębiorców wystawia w nim faktury od 1 kwietnia. Najmniejsze firmy, ze sprzedażą do [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), mają czas do końca roku. System działa, jak można się domyślić, wyłącznie online, więc ustawodawca musiał przewidzieć, co robić, gdy w biurze nie ma internetu albo przestaje działać program do faktur.
+KSeF działa wyłącznie online, więc ustawa o VAT przewiduje, co zrobić, gdy w biurze nie ma internetu, zawiedzie program do faktur albo nie działa sam system. Faktury odbiera się przez KSeF od 1 lutego 2026 r., a większość przedsiębiorców wystawia je w nim od 1 kwietnia 2026 r. Najmniejsze firmy, z fakturami do [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), mają czas do końca 2026 r. Wszystkie terminy podaje poradnik [co to jest KSeF i e-faktura](/poradnik/co-to-jest-ksef-i-e-faktura).
 
 ## Tryb offline24
 
-Na taką okoliczność jest tryb offline24, opisany w art. 106nda ustawy o VAT. Fakturę wystawia się wtedy poza KSeF i wysyła do systemu najpóźniej w następnym dniu roboczym po dniu wystawienia. Z trybu offline24 możesz skorzystać z dowolnego powodu po swojej stronie i nie musisz go nigdzie zgłaszać.
+Tryb offline24 opisuje art. 106nda ustawy o VAT. Fakturę wystawia się poza KSeF i wysyła do systemu najpóźniej w następnym dniu roboczym po dniu wystawienia. Z trybu offline24 możesz skorzystać z dowolnego powodu po swojej stronie i nie musisz go nigdzie zgłaszać.
 
 ## Gdy nie działa sam KSeF
 
-Inaczej jest wtedy, gdy nie działa sam KSeF, a Ministerstwo Finansów ogłosi niedostępność systemu w Biuletynie Informacji Publicznej. Wtedy faktury wystawione w czasie przerwy trzeba dosłać do KSeF w następnym dniu roboczym po jej zakończeniu. Jeśli w tym czasie MF ogłosi jeszcze awarię KSeF, termin wydłuża się do 7 dni roboczych od jej zakończenia. Przy awarii całkowitej, o której ministerstwo informuje w radiu, telewizji i prasie, faktur do KSeF się nie dosyła.
+Inne terminy obowiązują, gdy nie działa sam KSeF, a Ministerstwo Finansów ogłosi niedostępność systemu w Biuletynie Informacji Publicznej. Faktury wystawione w czasie przerwy trzeba dosłać do KSeF w następnym dniu roboczym po jej zakończeniu. Jeśli w tym czasie MF ogłosi jeszcze awarię KSeF, termin wydłuża się do 7 dni roboczych od jej zakończenia. Przy awarii całkowitej, o której ministerstwo informuje w radiu, telewizji i prasie, faktur do KSeF się nie dosyła.
 
 ![Cztery sytuacje i terminy dosłania faktury do KSeF. Tryb offline24: następny dzień roboczy po dniu wystawienia. Niedostępność ogłoszona w BIP: następny dzień roboczy po zakończeniu przerwy. Awaria KSeF: 7 dni roboczych od zakończenia. Awaria całkowita: faktur się nie dosyła.](/images/guides/tryb-offline-ksef-terminy-dosylania-faktur.webp)
 _Terminy według Ministerstwa Finansów, stan na listopad 2026._
@@ -34,9 +34,9 @@ Podręcznik KSeF 2.0 pokazuje to na przykładzie: w polu P_1 jest 2 lutego 2026 
 
 ## Która data jest datą wystawienia faktury offline?
 
-Data z pola P_1. To pytanie wraca na forach biur rachunkowych, na przykład w takiej postaci: „w polu P_1 (wypełnionym przez wystawcę) widnieje data 02.03.2026, a numer KSeF został nadany dopiero 03.03.2026”. Podręcznik odpowiada, że w takim przypadku „datą jej wystawienia będzie data z pola P_1”.
+Data z pola P_1. Typowy przypadek z forów biur rachunkowych: w polu P_1 jest 2 marca 2026 r., a numer KSeF został nadany 3 marca. Podręcznik odpowiada, że w takim przypadku „datą jej wystawienia będzie data z pola P_1”.
 
-Dla nabywcy liczy się druga data. W odpowiedziach MF czytamy: „Zgodnie z ogólną zasadą fakturę ustrukturyzowaną uznaje się za otrzymaną w dniu przydzielenia numeru KSeF”. Stąd wątpliwość z tego samego forum: „Czy kierując się datą na wizualizacji, nie odliczę za wcześnie VAT, skoro do KSeF wysłano w następnym m-cu?”.
+Dla nabywcy liczy się druga data. W odpowiedziach MF czytamy: „Zgodnie z ogólną zasadą fakturę ustrukturyzowaną uznaje się za otrzymaną w dniu przydzielenia numeru KSeF”. Nabywca, który kieruje się datą wystawienia z wizualizacji, może więc odliczyć VAT za wcześnie, gdy faktura trafiła do KSeF dopiero w następnym miesiącu.
 
 | Data        | Skąd                      | Dla kogo ważna |
 | ----------- | ------------------------- | -------------- |
@@ -45,7 +45,7 @@ Dla nabywcy liczy się druga data. W odpowiedziach MF czytamy: „Zgodnie z ogó
 
 ## Faktura wysłana po terminie
 
-System jej nie odrzuca. Podręcznik stwierdza: „Przesłanką odrzucenia pliku XML przez system nie jest jednak wskazanie w polu P_1 daty wcześniejszej niż data przesłania pliku XML do KSeF”. Na forum ktoś opisał taki przypadek: „Ja już mam fakturę wystawiona 9.02 i przesłana do ksef 27.02”.
+System jej nie odrzuca. Podręcznik stwierdza: „Przesłanką odrzucenia pliku XML przez system nie jest jednak wskazanie w polu P_1 daty wcześniejszej niż data przesłania pliku XML do KSeF”. KSeF przyjmie więc także fakturę z datą wystawienia 9 lutego przesłaną 27 lutego.
 
 Przyjęcie pliku nie znaczy, że termin został dotrzymany. W trybie offline24 jest nim następny dzień roboczy po dniu wystawienia, a sankcje za jego przekroczenie opisuje tekst [kary za KSeF](/poradnik/kary-ksef-2027).
 
@@ -55,11 +55,13 @@ Dopiero po przesłaniu do systemu. Do tego czasu faktura wydana nabywcy ma dwa k
 
 ## Tryb offline24 w Firmowidzie
 
-W praktyce większość programów pozwala ponowić wysyłkę faktury, której nie udało się przesłać, więc po powrocie internetu wystarczy to zrobić przed upływem terminu. Trzeba tylko o tym pamiętać.
+Większość programów pozwala ponowić wysyłkę faktury, której nie udało się przesłać. Po powrocie internetu trzeba to zrobić przed upływem terminu.
 
-[Firmowid](/ksef) pilnuje tego za ciebie. Tryb offline24 włącza administrator w ustawieniach KSeF, o ile firma łączy się z systemem certyfikatem, a nie tokenem. [Certyfikatu typu 2](/poradnik/certyfikat-ksef-typ-1-i-2) nie zamawiasz w Aplikacji Podatnika, bo Firmowid pobiera go z KSeF sam i odnawia na 30 dni przed końcem ważności. Faktura wystawiona w tym trybie od razu ma oba kody QR i idzie e-mailem do klienta, a przy niej widać, do kiedy musi trafić do KSeF. Wysyłkę program ponawia co godzinę przez kilka dni i do czasu przyjęcia nie da się takiej faktury zmienić ani usunąć. Gdy KSeF ją odrzuci, ponowna wysyłka idzie jako korekta techniczna, dzięki czemu kody na egzemplarzu, który klient już ma, prowadzą do poprawionego dokumentu. W tym trybie wystawisz też korektę.
+[Firmowid](/ksef) dosyła takie faktury sam. Tryb offline24 włącza administrator w ustawieniach KSeF, o ile firma jest połączona z systemem Profilem Zaufanym albo certyfikatem. Przy połączeniu tokenem tryb nie jest dostępny. [Certyfikatu typu 2](/poradnik/certyfikat-ksef-typ-1-i-2) nie zamawiasz w Aplikacji Podatnika KSeF, bo Firmowid pobiera go z KSeF sam i odnawia, gdy do końca ważności zostaje najwyżej 30 dni.
 
-Osobnego trybu na ogłoszoną niedostępność albo awarię KSeF Firmowid nie ma.
+Przy włączonym trybie faktura jest wystawiona od razu, ma oba kody QR i trafia e-mailem do klienta. Na jej stronie widać, do kiedy musi trafić do KSeF, czyli następny dzień roboczy po dniu wystawienia. Wysyłkę Firmowid ponawia sam, z przerwami rosnącymi do godziny, do 200 razy. Do czasu przyjęcia przez KSeF takiej faktury nie da się zmienić, usunąć, skorygować ani anulować. Gdy KSeF ją odrzuci, wysyłasz ją ponownie przyciskiem na stronie faktury. Idzie wtedy jako korekta techniczna, więc kody na egzemplarzu, który klient już ma, prowadzą do poprawionego dokumentu. W trybie offline24 wystawisz też fakturę korygującą, o ile faktura pierwotna ma już numer KSeF.
+
+Osobnego trybu na ogłoszoną niedostępność albo awarię KSeF Firmowid nie ma. Termin widoczny przy fakturze jest zawsze terminem trybu offline24. Asystent Firmowida sprawdzi, czy Ministerstwo Finansów ogłosiło awarię albo przerwę, i poda ostatni dzień na dosłanie faktury z daną datą wystawienia.
 
 ## Najczęstsze pytania
 
@@ -80,7 +82,7 @@ Nabywca będący podatnikiem VAT odbiera ją przez KSeF, a datą otrzymania jest
 
 ### Czy można skorygować fakturę z trybu offline?
 
-Tak, ale korektę wystawia się dopiero po nadaniu fakturze pierwotnej numeru KSeF.
+Tak, ale fakturę korygującą wystawia się dopiero po nadaniu fakturze pierwotnej numeru KSeF.
 
 ### Czy Firmowid wystawia faktury w trybie offline24?
 
@@ -88,7 +90,7 @@ Tak, gdy administrator włączy ten tryb w ustawieniach KSeF. Fakturę z kodami 
 
 ## Źródła
 
-- [Ministerstwo Finansów, Podręcznik KSeF 2.0, cz. II, rozdziały 1.4 i 1.6](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.); dostęp 23.11.2026.
-- [Ministerstwo Finansów, Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/); dostęp 23.11.2026.
-- [Ministerstwo Finansów, „Tryb offline24”](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/tryb-offline24/); dostęp 4.11.2026.
-- [Ministerstwo Finansów, „Tryb offline – niedostępność KSeF”](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/tryb-offline-niedostepnosc-ksef/); dostęp 4.11.2026.
+- [Ministerstwo Finansów, Podręcznik KSeF 2.0, cz. II, rozdziały 1.4 i 1.6](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.
+- [Ministerstwo Finansów, Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 23.11.2026.
+- [Ministerstwo Finansów, „Tryb offline24”](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/tryb-offline24/), dostęp 4.11.2026.
+- [Ministerstwo Finansów, „Tryb offline – niedostępność KSeF”](https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/tryb-offline-niedostepnosc-ksef/), dostęp 4.11.2026.

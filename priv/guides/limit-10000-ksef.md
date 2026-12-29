@@ -3,11 +3,11 @@ title: "Limit 10 000 zł brutto w KSeF: które faktury liczyć w 2026 r."
 meta_title: "Limit 10 000 zł brutto w KSeF: które faktury liczyć"
 description: "Liczysz tylko faktury, które bez wyjątku musiałyby iść do KSeF, a nie cały obrót. Faktura, która przekracza 10 000 zł brutto w miesiącu, trafia już do KSeF."
 published: 2026-10-30
-updated: 2026-11-24
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Do końca 2026 r. najmniejsze firmy mogą wystawiać faktury poza KSeF, dopóki suma faktur objętych limitem nie przekroczy w danym miesiącu 10 000 zł brutto. Faktura, która przekracza próg, musi już trafić do KSeF. Limit nie dotyczy całej sprzedaży firmy.
+Do końca 2026 r. najmniejsze firmy mogą wystawiać faktury poza KSeF, dopóki suma faktur objętych limitem nie przekroczy w danym miesiącu 10 000 zł brutto. Faktura, która przekracza limit, musi już trafić do KSeF. Limit nie dotyczy całej sprzedaży firmy.
 
 ## Jak liczyć limit 10 000 zł do KSeF?
 
@@ -24,9 +24,9 @@ O kasach MF pisze: „do wartości sprzedaży 10 tys. zł nie będzie wliczana a
 
 ## Czy limit 10 000 zł liczy się co miesiąc od nowa?
 
-Nie. Ministerstwo odpowiedziało na takie pytanie przedsiębiorcy: „Jeśli w drugim miesiącu przekroczy limit, to wystawia już w KSeF tę fakturę, którą przekroczył limit oraz wszystkie kolejne faktury. Fakt nieprzekroczenia limitu w trzecim miesiącu pozostaje już bez znaczenia”.
+Liczy się w każdym miesiącu osobno, ale tylko do pierwszego przekroczenia. Ministerstwo odpowiedziało na takie pytanie przedsiębiorcy: „Jeśli w drugim miesiącu przekroczy limit, to wystawia już w KSeF tę fakturę, którą przekroczył limit oraz wszystkie kolejne faktury. Fakt nieprzekroczenia limitu w trzecim miesiącu pozostaje już bez znaczenia”.
 
-![Limit 10 000 zł w KSeF do końca 2026 r. to suma brutto faktur objętych limitem w miesiącu według daty wystawienia. Przykład: faktury na 9 000 zł poza KSeF, kolejna na 2 000 zł przekracza próg i idzie już do KSeF, tak samo wszystkie następne, a słabszy miesiąc potem nic nie zmienia. Nie wliczasz faktur dla osób prywatnych, sprzedaży na kasie bez faktury, faktur z kasy ujętych w raporcie dobowym, paragonów z NIP do 450 zł brutto i faktur wyłączonych z obowiązkowego KSeF.](/images/guides/limit-10000-ksef-przekroczenie-progu.webp)
+![Limit 10 000 zł w KSeF do końca 2026 r. to suma brutto faktur objętych limitem w miesiącu według daty wystawienia. Przykład: faktury na 9 000 zł poza KSeF, kolejna na 2 000 zł przekracza limit i trafia już do KSeF, tak samo wszystkie następne, także w miesiącu z niższą sprzedażą. Do limitu nie wlicza się faktur dla osób prywatnych, faktur z kasy rejestrującej, paragonów z NIP do 450 zł brutto i faktur wyłączonych z obowiązkowego KSeF.](/images/guides/limit-10000-ksef-przekroczenie-progu.webp)
 
 ## Do którego miesiąca liczyć fakturę?
 
@@ -34,11 +34,11 @@ MF rozważa sprzedaż z 5 kwietnia 2026 r. i fakturę wystawioną 7 maja: „Fak
 
 ## Czy limit dotyczy wynajmu i zwolnionych z VAT?
 
-Dotyczy. O osobie, która wynajmuje lokal firmie i nie jest zarejestrowana do VAT, MF pisze: „Nie będzie jednak musiała wystawiać faktur w KSeF do końca 2026 r., jeśli wartość sprzedaży (wraz z kwotą podatku) udokumentowana fakturami nie przekroczy 10 tys. zł w skali miesiąca”. W samorządach próg liczy się dla całej jednostki: „limit 10 tys. zł nie dotyczy danej jednostki podrzędnej JST, lecz podatnika (JST)”.
+Dotyczy. O osobie, która wynajmuje lokal firmie i nie jest zarejestrowana do VAT, MF pisze: „Nie będzie jednak musiała wystawiać faktur w KSeF do końca 2026 r., jeśli wartość sprzedaży (wraz z kwotą podatku) udokumentowana fakturami nie przekroczy 10 tys. zł w skali miesiąca”. W samorządach limit liczy się dla całej jednostki: „limit 10 tys. zł nie dotyczy danej jednostki podrzędnej JST, lecz podatnika (JST)”.
 
 ## Czy poniżej limitu można wystawiać faktury papierowe?
 
-Można. MF: „Tak, do końca 2026 r. podatnik może wystawiać faktury poza KSeF (np. papierowo lub elektronicznie), jeśli w danym miesiącu łączna wartość sprzedaży z podatkiem z tych faktur nie przekracza 10 000 zł”. Dla takich faktur zostaje stary obowiązek: „urząd nadal może zażądać JPK_FA dla tych faktur”.
+Można. MF: „Tak, do końca 2026 r. podatnik może wystawiać faktury poza KSeF (np. papierowo lub elektronicznie), jeśli w danym miesiącu łączna wartość sprzedaży z podatkiem z tych faktur nie przekracza 10 000 zł”. Dla takich faktur zostaje dotychczasowy obowiązek: „urząd nadal może zażądać JPK_FA dla tych faktur”.
 
 ## Czy przy limicie trzeba odbierać faktury w KSeF?
 

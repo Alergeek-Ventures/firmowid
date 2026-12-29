@@ -2,13 +2,13 @@
 title: "Faktura odrzucona przez KSeF: numer, poprawka i UPO"
 description: "Odrzucona faktura nie jest wystawiona, nie ma numeru KSeF ani UPO. Poprawiasz plik i wysyłasz go ponownie, z tym samym numerem faktury i bez korekty."
 published: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Odrzucona faktura nie ma numeru KSeF ani UPO. Według MF nie została wystawiona, więc nie robisz korekty: poprawiasz plik i wysyłasz go jeszcze raz, może być pod tym samym numerem.
+Odrzucona faktura nie ma numeru KSeF ani UPO. Według MF nie została wystawiona, więc nie wystawiasz do niej faktury korygującej. Poprawiasz plik i wysyłasz go jeszcze raz, także pod tym samym numerem.
 
-Podręcznik KSeF 2.0, część II z 6 sierpnia 2026 r.: „W przypadku negatywnej weryfikacji system nie przydziela numeru KSeF faktury. Oznacza to, że faktura nie została wystawiona.” Klient takiej faktury w KSeF nie zobaczy.
+Podręcznik KSeF 2.0, część II z 6 sierpnia 2026 r.: „W przypadku negatywnej weryfikacji system nie przydziela numeru KSeF faktury. Oznacza to, że faktura nie została wystawiona.” Nabywca takiej faktury w KSeF nie zobaczy.
 
 ## Za co KSeF odrzuca plik
 
@@ -22,9 +22,9 @@ Przyczyny odrzucenia według podręcznika:
 | załącznik       | brak zgłoszenia w e-Urzędzie |
 | duplikat        | kod 440, opisany niżej       |
 
-A data wcześniejsza niż dzień wysyłki? Ta przejdzie. Faktura będzie traktowana jak wystawiona w trybie [offline24](/poradnik/tryb-offline-ksef), z datą z pola P_1.
+Data wcześniejsza niż dzień wysyłki nie jest powodem odrzucenia. Taka faktura jest traktowana jak wystawiona w trybie [offline24](/poradnik/tryb-offline-ksef), z datą z pola P_1.
 
-Błędu rachunkowego KSeF też nie wyłapie. W podręczniku stoi: „KSeF nie dokonuje weryfikacji obliczeń matematycznych”. Źle policzony VAT dostanie numer, a poprawisz go [fakturą korygującą](/poradnik/korekta-faktury-ksef).
+Błędu rachunkowego KSeF też nie wykryje. Podręcznik: „KSeF nie dokonuje weryfikacji obliczeń matematycznych”. Faktura ze źle policzonym VAT dostanie numer, a błąd poprawisz [fakturą korygującą](/poradnik/korekta-faktury-ksef).
 
 ![Faktura odrzucona przez KSeF nie jest wystawiona i można ją wysłać ponownie z tym samym numerem, bez korekty. Plik niezgodny z FA(3): poprawić i wysłać ponownie. Brak uprawnienia w KSeF: nadać uprawnienie i wysłać ponownie. Data z przyszłości w polu P_1: poprawić datę. Kod 440, duplikat: sprawdzić, czy faktura ma już numer KSeF. Faktura offline wydana klientowi: korekta techniczna.](/images/guides/odrzucona-faktura-ksef.webp)
 
@@ -32,15 +32,15 @@ Błędu rachunkowego KSeF też nie wyłapie. W podręczniku stoi: „KSeF nie do
 
 Kod 440 „Duplikat faktury” KSeF zwraca, gdy plik ma te same trzy dane co faktura, która już jest w systemie. Te dane to NIP sprzedawcy, numer faktury z pola P_2 i rodzaj faktury. Według podręcznika unikalność sprawdzana jest 10 lat wstecz.
 
-Typowa sytuacja: połączenie zerwało się w trakcie wysyłki, program wysłał fakturę drugi raz, a pierwsza wysyłka już przeszła. Sprawdź w programie albo w Aplikacji Podatnika KSeF, czy faktura ma numer KSeF. Ma? Nic więcej nie wysyłasz.
+Typowa sytuacja: połączenie zerwało się w trakcie wysyłki, program wysłał fakturę drugi raz, a pierwsza wysyłka została już przyjęta. Sprawdź w programie albo w Aplikacji Podatnika KSeF, czy faktura ma numer KSeF. Jeśli ma, niczego więcej nie wysyłasz.
 
 ## Czy w KSeF wystawia się duplikat faktury?
 
-Nie. Faktura z numerem KSeF leży w systemie 10 lat i nabywca pobiera ją stamtąd tyle razy, ile potrzebuje. Gdy klient zgubi wydruk albo PDF z kodem QR, art. 106l ust. 1 ustawy o VAT każe udostępnić mu tę samą fakturę ponownie, z kodem QR, a nie wystawiać nowy dokument.
+Nie. Faktura z numerem KSeF jest przechowywana w systemie przez 10 lat i nabywca pobiera ją stamtąd tyle razy, ile potrzebuje. Gdy klient zgubi wydruk albo PDF z kodem QR, art. 106l ust. 1 ustawy o VAT każe udostępnić mu tę samą fakturę ponownie, z kodem QR, a nie wystawiać nowy dokument.
 
-Duplikat w starym rozumieniu zostaje dla faktur spoza KSeF. Fakturę papierową wystawia się ponownie na podstawie egzemplarza sprzedawcy albo nabywcy, a elektroniczną spoza systemu można przesłać jeszcze raz. Tak samo traktuje się faktury z 2025 r. i inne wystawione przed obowiązkiem KSeF. Ponownie wystawiona faktura może mieć napis „DUPLIKAT” i datę ponownego wystawienia (art. 106l ust. 5).
+Duplikat w dotychczasowym rozumieniu zostaje dla faktur spoza KSeF. Fakturę papierową wystawia się ponownie na podstawie egzemplarza sprzedawcy albo nabywcy, a elektroniczną spoza systemu można przesłać jeszcze raz. Tak samo traktuje się faktury z 2025 r. i inne wystawione przed obowiązkiem KSeF. Ponownie wystawiona faktura może mieć napis „DUPLIKAT” i datę ponownego wystawienia (art. 106l ust. 5).
 
-W Firmowidzie PDF każdej faktury sprzedaży z numerem KSeF i kodem QR generuje się na nowo przyciskiem pobierania, więc ponowne udostępnienie klientowi zajmuje kilka sekund.
+W Firmowidzie PDF faktury sprzedażowej z numerem KSeF i kodem QR pobierzesz ponownie przyciskiem „Pobierz” na stronie faktury. Możesz też przekazać klientowi link do faktury: „Więcej akcji”, a potem „Link dla klienta…”.
 
 ## Czy można użyć tego samego numeru faktury?
 
@@ -55,25 +55,27 @@ Wniosek MF: faktura z niższym numerem trafiła do KSeF później niż dwie nast
 
 ## Faktura offline, którą klient już ma
 
-Z fakturą offline jest inaczej, bo klient już ją ma, na papierze albo w PDF z dwoma kodami QR. Po odrzuceniu idzie do KSeF korekta techniczna. To ten sam dokument w poprawionym pliku, z odwołaniem do skrótu odrzuconej wersji.
+Z fakturą offline jest inaczej, bo klient już ją ma, na papierze albo w PDF z dwoma kodami QR. Po odrzuceniu do KSeF wysyła się korektę techniczną. To ten sam dokument w poprawionym pliku, z odwołaniem do skrótu odrzuconej wersji.
 
-Treści faktury zmieniać przy tym nie wolno. Przy braku uprawnień korekta techniczna nie pomoże.
+Treści faktury nie wolno przy tym zmieniać. Przy braku uprawnień korekta techniczna nie pomoże.
 
 ## UPO: czym jest i czy je pobierać
 
-UPO to Urzędowe Poświadczenie Odbioru. Osobny plik XML, w którym KSeF potwierdza, że przyjął fakturę. Powstaje dopiero po nadaniu numeru KSeF, więc odrzucona faktura UPO nie ma.
+UPO to Urzędowe Poświadczenie Odbioru, osobny plik XML, w którym KSeF potwierdza przyjęcie faktury. Powstaje dopiero po nadaniu numeru KSeF, więc odrzucona faktura UPO nie ma.
 
 W UPO jest m.in. numer KSeF, numer faktury nadany przez Ciebie, NIP sprzedawcy, data wystawienia, data przesłania i data nadania numeru. Ta ostatnia to dzień, w którym nabywca otrzymał fakturę.
 
-Musisz je pobierać? Nie. W odpowiedziach na pytania o KSeF 2.0 MF pisze: „Pobieranie i archiwizowanie UPO nie jest jednak konieczne. Fakt nadania fakturze numeru KSeF jest równoznaczny z jej prawidłowym przetworzeniem.” Gdy kiedyś będzie potrzebne, np. przy sporze o datę otrzymania faktury, pobierzesz je w Aplikacji Podatnika KSeF.
+UPO nie trzeba pobierać. W odpowiedziach na pytania o KSeF 2.0 MF pisze: „Pobieranie i archiwizowanie UPO nie jest jednak konieczne. Fakt nadania fakturze numeru KSeF jest równoznaczny z jej prawidłowym przetworzeniem.” Gdy będzie potrzebne, np. przy sporze o datę otrzymania faktury, pobierzesz je w Aplikacji Podatnika KSeF.
 
-Klient może nie widzieć faktury także z innych powodów niż odrzucony plik. Opisaliśmy je w tekście [kontrahent nie widzi faktury w KSeF](/poradnik/kontrahent-nie-widzi-faktury-ksef).
+Klient może nie widzieć faktury także z innych powodów niż odrzucony plik. Opisuje je poradnik [kontrahent nie widzi faktury w KSeF](/poradnik/kontrahent-nie-widzi-faktury-ksef).
 
 ## Jak to wygląda w Firmowidzie
 
-W [Firmowidzie](/ksef) odrzucona faktura wraca do wersji roboczej bez numeru. Widzisz treść błędu, którą przysłał KSeF. Przy duplikacie dostajesz osobny komunikat, że trzeba zmienić dane faktury. Poprawiasz i wystawiasz jeszcze raz.
+W [Firmowidzie](/ksef) odrzucona faktura wystawiona online wraca do wersji roboczej bez numeru. Strona podsumowania pokazuje wtedy „Wysyłka do KSeF nie powiodła się”, a powód odrzucenia, który przysłał KSeF, jest w „Szczegółach technicznych”. Dane poprawiasz przyciskiem „Popraw i wystaw ponownie”. Przy kodzie 440 program informuje, że KSeF uznał wysyłkę za duplikat i trzeba zmienić dane faktury.
 
-Jeśli to KSeF anuluje przetwarzanie po swojej stronie, Firmowid ponawia wysyłkę sam, najwyżej trzy razy. UPO program nie pobiera. Numer KSeF widzisz przy każdej fakturze, a UPO weźmiesz z Aplikacji Podatnika KSeF.
+Odrzuconą fakturę korygującą Firmowid usuwa. Faktura korygowana zostaje bez zmian, a korektę wystawiasz od nowa. Faktura wystawiona w trybie offline24 zachowuje numer i treść. Wysyłasz ją ponownie przyciskiem na stronie faktury, a kody QR, które klient już dostał, nadal działają.
+
+Gdy to KSeF anuluje przetwarzanie po swojej stronie, Firmowid ponawia wysyłkę sam, najwyżej trzy razy. UPO program nie pobiera. Numer KSeF widzisz przy każdej przyjętej fakturze, a UPO pobierzesz w Aplikacji Podatnika KSeF.
 
 ## Źródła
 

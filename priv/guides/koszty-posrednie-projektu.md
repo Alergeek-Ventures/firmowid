@@ -17,7 +17,7 @@ Jak obliczyć koszty pośrednie projektu? Zsumować koszty, których nie da się
 
 ## Co to są koszty pośrednie projektu?
 
-Koszt bezpośredni widać na fakturze jednego projektu: podwykonawca, licencja kupiona dla klienta, wyjazd na spotkanie z nim. Koszt pośredni pracuje na wszystkie projekty jednocześnie, więc żaden nie może go wziąć w całości. Rozstrzyga proste pytanie: czy ten wydatek zniknąłby, gdyby projektu nie było? Jeśli nie, mamy do czynienia z kosztem pośrednim.
+Koszt bezpośredni widać na fakturze jednego projektu: podwykonawca, licencja kupiona dla klienta, wyjazd na spotkanie z nim. Koszt pośredni pracuje na wszystkie projekty jednocześnie, więc żaden nie może go wziąć w całości. Rozstrzyga jedno pytanie: czy ten wydatek zniknąłby, gdyby projektu nie było? Jeśli nie, jest kosztem pośrednim.
 
 | Rodzaj kosztu                  | Przykłady w firmie usługowej                                                  | Jak trafia do projektu       |
 | ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------- |
@@ -26,9 +26,9 @@ Koszt bezpośredni widać na fakturze jednego projektu: podwykonawca, licencja k
 | pośredni                       | czynsz i media, programy całej firmy, biuro księgowe, administracja, sprzedaż | kluczem podziału             |
 | koszt niewykorzystanych godzin | miesiąc z mniejszą liczbą zleceń, przerwa między projektami                   | zostaje w wyniku całej firmy |
 
-Pośredni nie znaczy stały. Prowizja bramki płatniczej rośnie razem ze sprzedażą, a i tak trudno ją przypisać do jednego klienta. Roczna licencja kupiona dla konkretnego zlecenia jest odwrotnie: stała, ale bezpośrednia.
+Pośredni nie znaczy stały. Prowizja bramki płatniczej rośnie razem ze sprzedażą, a i tak trudno ją przypisać do jednego klienta. Odwrotny przypadek to roczna licencja kupiona dla konkretnego zlecenia: koszt stały, ale bezpośredni.
 
-Ustawa o rachunkowości opisuje ten podział przy wycenie produktów. Według art. 28 ust. 3 koszt wytworzenia obejmuje koszty bezpośrednie i „uzasadnioną część kosztów pośrednich”, ale bez kosztów ogólnego zarządu i bez skutków niewykorzystanych zdolności produkcyjnych. Rachunek wyniku projektu w firmie usługowej jest rachunkiem zarządczym, więc przepis go nie wiąże. Jego logika przydaje się jednak przy narzucie na godzinę, o czym niżej.
+Ustawa o rachunkowości opisuje ten podział przy wycenie produktów. Według art. 28 ust. 3 koszt wytworzenia obejmuje koszty bezpośrednie i „uzasadnioną część kosztów pośrednich”, ale bez kosztów ogólnego zarządu i bez skutków niewykorzystanych zdolności produkcyjnych. Rachunek wyniku projektu w firmie usługowej jest rachunkiem zarządczym, więc przepis go nie wiąże. Ta sama zasada przydaje się jednak przy narzucie na godzinę, opisanym niżej.
 
 Projekty dofinansowane ze środków publicznych mają osobne zasady, zapisane w regulaminie programu, często ze stawką ryczałtową kosztów pośrednich. Ten poradnik dotyczy firmy, która sama ustala, jak liczy wynik zleceń.
 
@@ -53,7 +53,7 @@ Okres też ma znaczenie. Narzut z jednego miesiąca skacze razem z fakturami roc
 | przychód      | przychód netto projektów            | % przychodu   | dużą część kosztów pośrednich stanowią sprzedaż i marketing     | projekt z drogim podwykonawcą dostaje narzut od cudzej pracy     |
 | wynagrodzenia | wynagrodzenia przypisane projektom  | % wynagrodzeń | zespół ma różne stawki, a droższe osoby zużywają więcej zasobów | podwyżka w zespole podnosi narzut, choć biuro kosztuje tyle samo |
 
-Firma usługowa żyje z godzin ludzi, dlatego klucz godzinowy zwykle najwierniej oddaje, skąd biorą się jej koszty pośrednie. Przychód lepiej pasuje do firmy, której największym kosztem wspólnym jest dział sprzedaży. Klucze można też łączyć: lokal i programy rozkładać godzinami, a sprzedaż przychodem. Każda taka pula kosztów dostaje wtedy własny narzut.
+Firma usługowa sprzedaje godziny pracy zespołu, dlatego klucz godzinowy zwykle najwierniej oddaje, skąd biorą się jej koszty pośrednie. Przychód lepiej pasuje do firmy, której największym kosztem wspólnym jest dział sprzedaży. Klucze można też łączyć: lokal i programy rozkładać godzinami, a sprzedaż przychodem. Każda taka pula kosztów dostaje wtedy własny narzut.
 
 ## Przykład: ten sam miesiąc, trzy klucze
 
@@ -85,7 +85,7 @@ Wynik firmy wynosi 33 500 zł w każdym wariancie. Klucz nie decyduje więc o ty
 
 Najprostszy narzut na godzinę to roczne koszty pośrednie podzielone przez roczną liczbę godzin w projektach. W przykładzie daje to 216 000 zł przez 9 600 godzin, czyli te same 22,50 zł.
 
-Pułapka pojawia się w miesiącu z mniejszą liczbą zleceń. Gdy zespół zapisze w projektach 600 godzin zamiast 800, narzut liczony z bieżącego miesiąca wzrośnie do 30 zł. Każdy projekt wyglądałby wtedy na droższy o 7,50 zł na godzinę, choć nic się w nim nie zmieniło.
+Problem pojawia się w miesiącu z mniejszą liczbą zleceń. Gdy zespół zapisze w projektach 600 godzin zamiast 800, narzut liczony z bieżącego miesiąca wzrośnie do 30 zł. Każdy projekt wyglądałby wtedy na droższy o 7,50 zł na godzinę, choć nic się w nim nie zmieniło.
 
 Dlatego narzut liczy się od normalnej liczby godzin, tak jak art. 28 ust. 3 ustawy o rachunkowości każe liczyć koszty stałe przy normalnym wykorzystaniu zdolności produkcyjnych. W miesiącu z 600 godzinami projekty dostają 13 500 zł, czyli 600 razy 22,50 zł. Pozostałe 4 500 zł to koszt niewykorzystanych godzin i zostaje w wyniku całej firmy, gdzie nie zaburza porównania projektów.
 
@@ -102,36 +102,36 @@ Pełny koszt godziny to koszt pracy osoby i narzut. Koszt pracy obejmuje wynagro
 | PPK, wpłata podstawowa        | 1,50%  | art. 26 ust. 1 ustawy o PPK                                                              |
 | razem                         | 21,98% |                                                                                          |
 
-Stopa wypadkowa zależy od płatnika i według art. 22 ust. 1 pkt 4 tej ustawy mieści się między 0,40% a 8,12%. Wpłata do PPK dotyczy tylko osób, które uczestniczą w planie.
+Stopa wypadkowa zależy od płatnika i według art. 22 ust. 1 pkt 4 ustawy o systemie ubezpieczeń społecznych mieści się między 0,40% a 8,12%. Wpłata do PPK dotyczy tylko osób, które uczestniczą w planie.
 
-Przykład: pensja 9 000 zł brutto kosztuje pracodawcę 10 978,20 zł, bo składki to 1 843,20 zł, a wpłata do PPK 135 zł. Przy 150 godzinach w projektach godzina pracy tej osoby kosztuje 73,19 zł. Po doliczeniu narzutu 22,50 zł pełny koszt godziny wynosi 95,69 zł. Stawka dla klienta poniżej tej kwoty dokłada do projektu. Jak z kosztu godziny przejść do ceny i ile godzin w roku jest naprawdę sprzedawalnych, opisuje poradnik o [rentowności projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
+Przykład: pensja 9 000 zł brutto kosztuje pracodawcę 10 978,20 zł, bo składki to 1 843,20 zł, a wpłata do PPK 135 zł. Przy 150 godzinach w projektach godzina pracy tej osoby kosztuje 73,19 zł. Po doliczeniu narzutu 22,50 zł pełny koszt godziny wynosi 95,69 zł. Przy stawce dla klienta poniżej tej kwoty firma dopłaca do każdej godziny projektu. Jak z kosztu godziny przejść do ceny i ile godzin w roku jest naprawdę sprzedawalnych, opisuje poradnik o [rentowności projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa).
 
 ## Jak Firmowid liczy wynik projektu i co zostaje w wyniku firmy?
 
-[Analiza](/funkcje/analiza) w Firmowidzie, dostępna w każdym planie, także Darmowym, liczy wynik projektu z trzech składników:
+[Analiza](/funkcje/analiza) w Firmowidzie, dostępna w każdym planie, także Darmowym, liczy wynik projektu z trzech pierwszych składników tabeli. Czwarty zostaje poza nim:
 
 | Składnik                   | Jak trafia do projektu                                                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| przychód                   | opłacone faktury sprzedaży z przypisanym projektem                                                                            |
-| zakupy dla projektu        | faktura kosztowa albo wydatek z przypisanym projektem; kilka projektów dzieli kwotę po równo albo według ustalonych procentów |
+| przychód                   | opłacone faktury sprzedaży z przypisanym projektem, przy częściowej zapłacie wpłacona część                                   |
+| koszty bezpośrednie        | faktura kosztowa albo wydatek z przypisanym projektem. Kilka projektów dzieli kwotę po równo albo według ustalonych procentów |
 | pensje                     | przelew wynagrodzenia dzieli się według godzin, które ta osoba zapisała w miesiącu                                            |
 | koszt firmy, ZUS i podatki | nie są rozkładane na projekty i obniżają tylko wynik całej firmy                                                              |
 
-Wynik projektu w Firmowidzie jest więc wynikiem przed kosztami pośrednimi, jak wiersz „wynik przed kosztami pośrednimi” w przykładzie. Czynsz, programy i biuro księgowe oznaczone jako koszt firmy obniżają wynik całej firmy, ale nie zniekształcają porównania projektów. Pensja osoby, która w danym miesiącu nie zapisała godzin w żadnym projekcie, trafia do kosztów firmy, więc administracja i sprzedaż same lądują w puli kosztów pośrednich. Składki ZUS i podatki są w kategorii podatków, czyli także poza wynikiem projektu.
+Wynik projektu w Firmowidzie jest więc wynikiem przed kosztami pośrednimi, jak wiersz „wynik przed kosztami pośrednimi” w przykładzie. Czynsz, programy i biuro księgowe oznaczone jako koszt firmy obniżają wynik całej firmy, ale nie zniekształcają porównania projektów. Pensja osoby, która w danym miesiącu nie zapisała godzin w żadnym projekcie, trafia do kosztów firmy, więc administracja i sprzedaż same trafiają do puli kosztów pośrednich. Składki ZUS i podatki są w kategorii podatków, czyli także poza wynikiem projektu.
 
-Wydatki działów pracujących dla wszystkich, na przykład marketingu albo kadr, można zebrać w funkcjach firmy. Każda funkcja to osobna pula kosztów pośrednich z własną sumą. Jak koszty trafiają do projektów, funkcji i firmy, opisuje poradnik o [przypisywaniu kosztów przez asystenta AI](/poradnik/koszty-firmy-w-projektach-ai).
+Wydatki działów pracujących dla wszystkich, na przykład marketingu albo kadr, można zebrać w funkcjach firmy. Każda funkcja to osobna pula kosztów pośrednich. Analiza liczy ją razem z kosztami firmy, a asystent AI poda sumę każdej funkcji osobno. Jak koszty trafiają do projektów, funkcji i firmy, opisuje poradnik o [przypisywaniu kosztów przez asystenta AI](/poradnik/koszty-firmy-w-projektach-ai).
 
-Na ekranie „Trendy” przełącznik „Pokaż:” zawęża liczby do jednego projektu, a [opis ekranu Analizy](/pomoc/analiza-podsumowanie-i-trendy) tłumaczy, skąd biorą się poszczególne kwoty.
+Przycisk „Cała firma” obok zakładek „Podsumowanie” i „Trendy” zawęża oba widoki do jednego projektu, kosztów firmy albo podatków, a [opis ekranu Analizy](/pomoc/analiza-podsumowanie-i-trendy) tłumaczy, skąd biorą się poszczególne kwoty.
 
 ## Jak rozłożyć koszty pośrednie na projekty w ChatGPT albo Claude?
 
-Narzut według dowolnego klucza policzy asystent AI, który ma dostęp do Firmowida przez [plugin w ChatGPT](/funkcje/chatgpt) albo serwer MCP w Claude. Potrzebna jest rola fakturowanie, księgowość albo admin. Rachunek powstaje w rozmowie i niczego nie zapisuje w programie, więc ekran Analizy zostaje bez zmian. Przykładowe polecenia:
+Narzut według dowolnego klucza policzy asystent w aplikacji albo asystent AI, który ma dostęp do Firmowida przez [plugin w ChatGPT](/funkcje/chatgpt) lub serwer MCP w Claude. Potrzebna jest rola fakturowanie, księgowość albo admin. Rachunek powstaje w rozmowie i niczego nie zapisuje w programie, więc ekran Analizy zostaje bez zmian. Przykładowe polecenia:
 
 - „Policz koszty firmy z listopada i rozłóż je na projekty proporcjonalnie do wynagrodzeń przypisanych do projektów.”
 - „Podaj narzut kosztów firmy w procentach przychodu za ostatni kwartał i wynik każdego projektu po tym narzucie.”
 - „Porównaj wynik projektów po kosztach firmy przy kluczu przychodowym i według wynagrodzeń, w jednej tabeli.”
 
-Klucz według wynagrodzeń ma w Firmowidzie dodatkową zaletę. Pensje są już podzielone na projekty według zapisanych godzin, więc taki klucz to w praktyce klucz godzinowy ważony stawką każdej osoby. Jak sprawdzić rachunki modelu przy setkach wpisów, opisuje poradnik o [rentowności firmy w ChatGPT i Claude](/poradnik/rentownosc-firmy-chatgpt-claude).
+W Firmowidzie klucz według wynagrodzeń nie wymaga dodatkowych danych. Pensje są już podzielone na projekty według zapisanych godzin, więc taki klucz to w praktyce klucz godzinowy ważony stawką każdej osoby. Jak sprawdzić rachunki modelu przy setkach wpisów, opisuje poradnik o [rentowności firmy w ChatGPT i Claude](/poradnik/rentownosc-firmy-chatgpt-claude).
 
 Programy, z których korzysta zespół, to także koszt pośredni, często rozproszony na kilka faktur. Ile kosztują osobne programy do czasu pracy, urlopów i faktur kosztowych, liczy [zestawienie 16 cenników](/poradnik/koszt-osobnych-programow-firma-uslugowa).
 
@@ -168,6 +168,6 @@ Przy kluczu godzinowym nie dostanie kosztów pośrednich, co zawyża jego wynik.
 - [Ustawa budżetowa na rok 2026, art. 25 do 27 (Dz.U. 2026 poz. 62)](https://api.sejm.gov.pl/eli/acts/DU/2026/62/text.pdf), dostęp 14.12.2026.
 - [Ustawa o pracowniczych planach kapitałowych, art. 26 (Dz.U. 2024 poz. 427)](https://eli.gov.pl/api/acts/DU/2024/427/text.html), dostęp 14.12.2026.
 - [ZUS: wysokość składek na ubezpieczenia społeczne w 2026 r.](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), dostęp 14.12.2026.
-- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), moduł Analizy: wynik projektu i podział wynagrodzeń według godzin, stan z 14.12.2026.
+- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), moduł Analizy: wynik projektu i podział wynagrodzeń według godzin, stan z 29.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._

@@ -2,18 +2,18 @@
 title: "Program do faktur z mBank, PKO, ING, Pekao: wpłata a faktura"
 description: "Moduły faktur w mBanku, PKO, ING, Pekao i czterech innych bankach: ceny oraz to, jak Firmowid sam łączy przelew z fakturą sprzedaży i kosztową."
 published: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-29
 category: bank-i-platnosci
 ---
 
 > **Najważniejsze wnioski**
 >
-> - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Automatyczne zamknięcie faktury sprzedaży wpłatą od klienta opisuje tylko Santander przez inFakt, a Millennium je zapowiada.
+> - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Automatyczne oznaczanie faktury sprzedaży jako opłaconej po wpłacie klienta opisuje tylko Santander przez inFakt, a Millennium je zapowiada.
 > - Firmowid tylko czyta konto przez Open Banking. Gdy przelew i faktura (sprzedaży albo kosztowa) pasują prawie na pewno, łączy je sam.
-> - Przelew za trzy faktury naraz? Rozpisze go asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
-> - Jeden bank jest w planie Darmowym. Zgoda wygasa po 90 dniach, a odnawia się ją z pozycji w Skrzynce.
+> - Przelew za kilka faktur Firmowid rozlicza sam, gdy tytuł wymienia faktury, a kwoty się zgadzają. Pozostałe rozpisuje asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
+> - Jeden bank jest w planie Darmowym. Zgodę odnawia się co 90 dni na stronie kont bankowych, a Skrzynka o tym przypomina.
 
-Faktury z KSeF da się dziś wystawiać prosto z bankowości: w mBanku, PKO, ING, Pekao i kilku innych bankach, często za 0 zł. Można też podpiąć konto do osobnego programu przez Open Banking. Kłopot zaczyna się przy pytaniu „kto mi już zapłacił?”. Strony banków chętnie opisują płacenie faktur kosztowych, a o tym, czy wpłata od klienta zamknie fakturę sprzedaży, prawie nic nie piszą.
+Faktury z KSeF da się dziś wystawiać prosto z bankowości: w mBanku, PKO, ING, Pekao i kilku innych bankach, często za 0 zł. Można też podpiąć konto do osobnego programu przez Open Banking. Trudniej o odpowiedź na pytanie, kto już zapłacił. Strony banków opisują płacenie faktur kosztowych, a o tym, czy wpłata od klienta oznaczy fakturę sprzedaży jako opłaconą, piszą niewiele.
 
 ## Co banki oferują same?
 
@@ -32,21 +32,21 @@ Moduł w bankowości to najczęściej program partnera banku, osadzony w serwisi
 
 Stan na 9.12.2026. Ceny pakietów według stron banków i zestawienia moneteo.com.
 
-![Tabela ośmiu banków: mBank, PKO BP, ING, Pekao, Santander, Millennium, Alior i Credit Agricole mają moduł do faktur z KSeF z fakturowaniem za 0 zł, a o automatycznym zamknięciu faktury sprzedaży wpłatą od klienta piszą tylko Santander przez inFakt i Millennium jako zapowiedź.](/images/guides/program-do-faktur-z-bankiem.webp)
+![Tabela ośmiu banków: mBank, PKO BP, ING, Pekao, Santander, Millennium, Alior i Credit Agricole mają moduł do faktur z KSeF z fakturowaniem za 0 zł, a o automatycznym oznaczaniu faktury sprzedaży jako opłaconej po wpłacie klienta piszą tylko Santander przez inFakt i Millennium jako zapowiedź.](/images/guides/program-do-faktur-z-bankiem.webp)
 
 PKO BP, Pekao i Millennium kierują swoje moduły przede wszystkim do jednoosobowych działalności, a e-Księgowość PKO wymaga rachunku w PKO. O samym KSeF w bankowości i o bezpłatnych aplikacjach ministerstwa więcej mówi tekst [KSeF w banku, aplikacja MF czy program](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
 
 ## Jak program do faktur łączy się z kontem w banku?
 
-Przez usługę dostępu do informacji o rachunku. Ustawa o usługach płatniczych w art. 3 ust. 6 opisuje ją jako „usługę on-line polegającą na dostarczaniu skonsolidowanych informacji” o rachunku prowadzonym u innego dostawcy. Pobierać dane wolno, zlecać przelewy już nie, a dostawca usługi musi mieć wpis w rejestrze Komisji Nadzoru Finansowego. Firmowid korzysta z GoCardless, a listę polskich banków pobiera od niego na bieżąco. mBank, PKO BP, ING i Pekao są na niej obok Millennium, Aliora, BNP Paribas, Revoluta i Wise.
+Przez usługę dostępu do informacji o rachunku. Ustawa o usługach płatniczych w art. 3 ust. 6 opisuje ją jako „usługę on-line polegającą na dostarczaniu skonsolidowanych informacji” o rachunku prowadzonym u innego dostawcy. Usługa pozwala pobierać dane, ale nie zlecać przelewów, a jej dostawca musi mieć wpis w rejestrze Komisji Nadzoru Finansowego. Firmowid korzysta z GoCardless, a listę polskich banków pobiera od niego na bieżąco. mBank, PKO BP, ING i Pekao są na niej obok Millennium, Aliora, BNP Paribas, Revoluta i Wise.
 
-Podłącza administrator. „Konta bankowe”, „Nowe konto”, kafel z logo banku i dalej zwykłe logowanie do bankowości, z SMS-em czy potwierdzeniem w aplikacji. Login i hasło Firmowid w ogóle nie widzi. Po powrocie od razu ściąga historię z ostatnich 90 dni (albo krótszą, jeśli tylko tyle bank udostępnia), więc wrześniowe faktury łączą się z wrześniowymi wpłatami, choć konto podpięte zostało w grudniu.
+Konto podłącza administrator. Na stronie „Konta bankowe” klika „Nowe konto”, wybiera kafel banku i loguje się do bankowości tak jak zwykle, z kodem SMS albo potwierdzeniem w aplikacji banku. Loginu i hasła Firmowid nie widzi. Po powrocie od razu pobiera historię z ostatnich 90 dni albo krótszą, jeśli bank udostępnia mniej. Dzięki temu październikowe faktury łączą się z październikowymi wpłatami, choć konto podłączono w grudniu. Nowe przelewy pobiera potem zwykle co dwa dni, a po kliknięciu „Synchronizuj teraz” od razu.
 
-Konto w złotych i subkonto w euro to w Firmowidzie dwa osobne konta. Przy każdym da się zaznaczyć, że jest domyślne dla swojej waluty, i wtedy to jego numer trafia na faktury w tej walucie. Krok po kroku ze zrzutami ekranu opisuje instrukcja [podłączenia konta bankowego](/pomoc/podlaczenie-konta-bankowego), a Revolut i Wise osobny tekst o [kontach wielowalutowych](/poradnik/revolut-wise-program-do-faktur).
+Konto w złotych i subkonto w euro to w Firmowidzie dwa osobne konta. Pierwsze konto w danej walucie jest od razu domyślne i jego numer trafia na faktury w tej walucie. Inne konto wskazuje się w menu konta. Krok po kroku ze zrzutami ekranu opisuje instrukcja [podłączenia konta bankowego](/pomoc/podlaczenie-konta-bankowego), a Revolut i Wise osobny tekst o [kontach wielowalutowych](/poradnik/revolut-wise-program-do-faktur).
 
 ## Co widać po podłączeniu mBanku, PKO BP, ING albo Pekao?
 
-Wszystkie cztery banki przechodzą przez tę samą ścieżkę. Na stronie „Dodaj konto bankowe” wybiera się kafel banku, potem link „Kliknij, aby potwierdzić połączenie”, i dalej jest już bankowość. Na tym etapie rządzi bank: on decyduje, które rachunki pokaże do zaznaczenia i jak poprosi o potwierdzenie.
+Wszystkie cztery banki przechodzą przez tę samą ścieżkę. Na stronie „Dodaj konto bankowe” wybiera się kafel banku, potem link „Kliknij, aby potwierdzić połączenie”, i dalej jest już bankowość. O tym, które rachunki można zaznaczyć i jak potwierdza się zgodę, decyduje bank.
 
 ![Strona „Dodaj konto bankowe” w Firmowidzie z kaflami banków: PKO Bank Polski, Bank Pekao, ING, Revolut, Wise i inne](/images/guides/pomoc/bank-2-wybor-banku.webp)
 
@@ -56,39 +56,43 @@ Po powrocie Firmowid zakłada osobne konto dla każdego rachunku, który bank ud
 | ------------------------ | ---------------------------------------------------------------------------------------- |
 | Zakres zgody             | salda, dane rachunku i transakcje, bez zlecania przelewów                                |
 | Historia na start        | tyle dni, ile udostępnia bank, najwyżej 90                                               |
-| Ważność zgody            | 90 dni, potem „Odnów zgodę” w Skrzynce                                                   |
+| Nowe przelewy            | co dwa dni, a na żądanie przyciskiem „Synchronizuj teraz”                                |
+| Ważność zgody            | 90 dni, datę końca pokazuje karta konta w wierszu „Zgoda banku”                          |
 | Rachunek walutowy        | osobne konto z własną walutą, można je oznaczyć jako domyślne dla EUR                    |
 | Rachunek, którego nie ma | bank go nie udostępnił: ten sam bank jeszcze raz przez „Nowe konto” albo „Dodaj ręcznie” |
+| Import wyciągu           | nie ma, Firmowid nie wczytuje plików MT940 ani CSV                                       |
 
 ![Lista kont bankowych w Firmowidzie: rachunki ING w złotych, funtach i dolarach jako trzy osobne konta, jedno oznaczone „Domyślne PLN”](/images/guides/program-do-faktur-z-bankiem-konta-walutowe.webp)
 
 ## Jak Firmowid łączy przelew z fakturą?
 
-Po każdym pobraniu przelewów z banku, co godzinę i po dodaniu faktury kosztowej Firmowid zestawia nieopłacone faktury z przelewami bez pary. Wpływy porównuje z fakturami sprzedaży, wydatki z kosztowymi. Pod uwagę bierze tylko przelewy zaksięgowane od 30 dni przed wystawieniem faktury do 60 dni po terminie płatności, z kwotą w granicach 90 do 110% kwoty faktury.
+Po każdym pobraniu przelewów z banku, co godzinę i po dodaniu faktury kosztowej Firmowid zestawia nieopłacone faktury z przelewami bez pary. Wpływy porównuje z fakturami sprzedaży, wydatki z kosztowymi. Do automatycznego łączenia bierze przelewy zaksięgowane od 30 dni przed wystawieniem faktury do 60 dni po terminie płatności, z kwotą w granicach 90 do 110% kwoty faktury.
 
 Każda para dostaje ocenę pewności. Liczy się w niej:
 
-- numer faktury w tytule przelewu, najmocniejszy sygnał;
-- nazwa nadawcy albo odbiorcy porównana z kontrahentem;
-- różnica kwot i kwota wpisana w tytule;
-- liczba dni między przelewem a terminem płatności albo datą wystawienia;
+- numer faktury w tytule przelewu, najmocniejszy sygnał,
+- nazwa nadawcy albo odbiorcy porównana z kontrahentem,
+- różnica kwot i kwota wpisana w tytule,
+- liczba dni między przelewem a terminem płatności albo datą wystawienia,
 - numer rachunku i waluta.
 
-Ocena to liczba od 0 do 1. Firmowid łączy parę sam dopiero przy 0,9989, a faktura dostaje wtedy plakietkę „Komplet”. Słabsze pary trafiają do panelu „Dopasuj płatność” przy fakturze, z przyciskiem „Dopasuj”, i na listę „Potencjalne faktury dla tej transakcji” przy przelewie, z przyciskiem „Zatwierdź”. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
+Ocena to liczba od 0 do 1. Firmowid łączy parę sam dopiero przy ocenie co najmniej 0,9989 i tylko wtedy, gdy nic jej nie przeczy, na przykład numer innej faktury w tytule albo druga, równie pewna para. Faktura dostaje wtedy status „Komplet”. Dla przelewów od 29 grudnia 2026 r. łączy też parę o niższej ocenie, jeśli faktura i przelew nie mają żadnej innej możliwej pary. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
 
-Przykład: faktura FV 14/12/2026 na 12 300 zł, a dwa dni po terminie wpływa 12 300 zł od tego samego klienta z numerem faktury w tytule. Taka para zamyka się bez kliknięcia. Gdy klient wpisze tylko „za usługi”, ta sama wpłata pojawi się jako propozycja.
+Słabsze pary trafiają do propozycji: przy fakturze w panelu „Dopasuj płatność”, a przy przelewie na jego stronie, w obu miejscach z przyciskiem „Dopasuj”. Propozycje sięgają szerzej niż automat. Pokazują też przelew na inną kwotę albo zaksięgowany do 180 dni po terminie, jeśli jego tytuł wymienia fakturę. Odpowiedź „To nie ta faktura” Firmowid zapamiętuje: nie połączy tej pary sam i nie zaproponuje jej ponownie w Skrzynce.
 
-Klient z Niemiec zapłacił w euro, a pieniądze wpadły na konto złotowe? Obie kwoty idą wtedy przez kurs z dnia i para i tak się znajdzie. Gotówka do ręki albo przelew z konta firmowego na oszczędnościowe to przycisk „Pomiń”. Pomyłkę cofa „Przywróć”.
+Przykład: faktura FV 14/12/2026 na 12 300 zł, a dwa dni po terminie wpływa 12 300 zł od tego samego klienta z numerem faktury w tytule. Taka para łączy się bez kliknięcia. Gdy klient wpisze tylko „za usługi”, ta sama wpłata pojawi się jako propozycja.
 
-A co z tego wynika na co dzień? Pod filtrem „Niedopasowane” zostają faktury bez pieniędzy. Na karcie klienta widać, co zapłacił, a czego nie. Skrzynka liczy dni zwłoki przy każdej zaległej fakturze. I wreszcie rentowność: kiedy wpłaty i koszty siedzą przy fakturach, widać, ile naprawdę zostało z klienta i projektu. Szczegóły progów opisuje [pomoc o dopasowaniu przelewów](/pomoc/dopasowanie-przelewow).
+Gdy klient zapłacił w euro, a wpłata trafiła na konto złotowe, Firmowid przelicza obie kwoty na złote i dopiero wtedy je porównuje. Fakturę zapłaconą gotówką albo przelew, do którego nie będzie faktury, oznacza się przyciskiem „Pomiń”. Pominięcie można cofnąć.
+
+Na co dzień filtr „Niedopasowane” pokazuje faktury i przelewy bez pary. Na karcie kontrahenta widać, które faktury zapłacił. Skrzynka pokazuje faktury sprzedaży po terminie i daje gotową treść przypomnienia dla klienta. Gdy wpłaty i koszty są połączone z fakturami, analiza pokazuje, ile zostało z klienta i projektu. Szczegóły progów opisuje [pomoc o dopasowaniu przelewów](/pomoc/dopasowanie-przelewow).
 
 ## Jak rozliczyć jeden przelew za kilka faktur?
 
-Tytuł „faktury listopad” i 18 450 zł na koncie. Za które faktury? Na stronie przelewu klika się „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po akceptacji przelew przypina się do każdej z nich. Raty działają odwrotnie: trzy wpłaty, jedna faktura. Dopóki faktura sprzedaży nie jest opłacona w całości, ma status „Częściowo” i widać przy niej, ile zostało.
+Gdy tytuł przelewu wymienia faktury, Firmowid rozlicza go sam. Tak jest przy numerach KSeF i identyfikatorze zbiorczym, a dla przelewów od 29 grudnia 2026 r. także przy zwykłych numerach faktur jednego kontrahenta, jeśli ich kwoty sumują się do kwoty przelewu. Trudniejszy jest przelew na 18 450 zł z tytułem „faktury listopad”. Na stronie przelewu klika się wtedy „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po zatwierdzeniu przelew przypina się do każdej z nich. Przy ratach jest odwrotnie: kilka wpłat i jedna faktura. Dopóki faktura sprzedaży nie jest opłacona w całości, ma status „Częściowo” i widać przy niej, ile zostało.
 
 Asystent AI w aplikacji jest w każdym planie, w Darmowym na 5 pytań miesięcznie. Bez limitu pytań ten sam efekt daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 
-Za rok zgadywania będzie mniej. Art. 108g ustawy o VAT każe czynnemu podatnikowi płacącemu innemu czynnemu podatnikowi podać w przelewie numer faktury w KSeF „lub identyfikatora zbiorczego nadanego przez Krajowy System e-Faktur”. Obowiązek startuje 1 stycznia 2027 r. Zasady opisuje tekst o [numerze KSeF w przelewie](/poradnik/numer-ksef-w-przelewie-2027), a tytuł przelewu zbiorczego poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
+Od stycznia 2027 r. zgadywania będzie mniej. Art. 108g ustawy o VAT każe czynnemu podatnikowi płacącemu innemu czynnemu podatnikowi podać w przelewie numer faktury w KSeF „lub identyfikatora zbiorczego nadanego przez Krajowy System e-Faktur”. Obowiązek startuje 1 stycznia 2027 r. Zasady opisuje tekst o [numerze KSeF w przelewie](/poradnik/numer-ksef-w-przelewie-2027), a tytuł przelewu zbiorczego poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
 
 ## Ile banków można podłączyć w każdym planie?
 
@@ -103,7 +107,9 @@ Limit liczy banki, nie rachunki: kilka rachunków w jednym banku to jedna pozycj
 
 ## Co, gdy zgoda w banku wygaśnie?
 
-Zgoda w GoCardless obowiązuje 90 dni. Po tym czasie karta konta pokazuje „Konto rozłączone”, a w Skrzynce pojawia się pilna pozycja z nazwą konta i dopiskiem „synchronizacja wstrzymana”, z datą ostatniego pobrania transakcji. Przycisk „Odnów zgodę” prowadzi prosto do kont bankowych. Tam „Połącz ponownie” otwiera stronę banku, gdzie zgodę potwierdza się jeszcze raz.
+Zgoda w GoCardless obowiązuje 90 dni. Karta konta pokazuje w wierszu „Zgoda banku” datę, do której zgoda jest ważna. Od 14 dni przed końcem widać tam także liczbę pozostałych dni i przycisk „Połącz ponownie”, a w ostatnim dniu roboczym przed końcem przypomina o tym Skrzynka. E-maila o końcu zgody Firmowid nie wysyła.
+
+Po wygaśnięciu zgody karta konta pokazuje „Konto rozłączone”, a w Skrzynce, w sekcji „Do naprawy”, pojawia się sprawa z nazwą konta i datą ostatnio pobranych transakcji. Prowadzi ona do kont bankowych. Tam „Połącz ponownie” otwiera stronę banku, gdzie zgodę potwierdza się jeszcze raz.
 
 Po odnowieniu historia, dopasowania i nazwa konta zostają na miejscu, a nowe przelewy znów trafiają do porównania z fakturami.
 
@@ -123,7 +129,7 @@ Nie, jeśli bank pokaże je w tej samej zgodzie co rachunek w złotych. Wtedy po
 
 ### Co, jeśli mojego banku nie ma na liście?
 
-Konto dodaje się przyciskiem „Dodaj ręcznie”, z nazwą, właścicielem, numerem IBAN i walutą. Numer trafia wtedy na faktury jako rachunek do wpłat.
+Konto dodaje się przyciskiem „Dodaj ręcznie”, z nazwą, właścicielem, numerem IBAN i walutą. Numer trafia wtedy na faktury jako rachunek do wpłat, ale przelewów z takiego konta Firmowid nie pobiera.
 
 ### Czy można korzystać z modułu banku i Firmowida jednocześnie?
 
@@ -136,6 +142,6 @@ Tak. Faktury wystawione w module banku trafiają do KSeF, a Firmowid pobiera z K
 - [bank.pl: mBank i CashDirector](https://bank.pl/?p=538139), [ING](https://bank.pl/?p=539026), dostęp 9.12.2026.
 - [Komisja Nadzoru Finansowego: działalność AISP](https://www.knf.gov.pl/dla_rynku/procesy_licencyjne/platniczy/AISP/Informacje_Ogolne_Dzialalnosc_AISP), dostęp 9.12.2026.
 - Art. 108g ustawy o VAT z 11 marca 2004 roku: numer KSeF w tytule przelewu od 2027 roku.
-- [Firmowid: cennik](https://firmowid.pl/cennik) i napisy w aplikacji, stan 9.12.2026.
+- [Firmowid: cennik](https://firmowid.pl/cennik) i napisy w aplikacji, stan 29.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._

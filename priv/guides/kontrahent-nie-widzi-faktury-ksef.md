@@ -2,11 +2,11 @@
 title: "Kontrahent nie widzi faktury w KSeF? 6 przyczyn i co zrobić"
 description: "Najczęściej to błędny NIP nabywcy: KSeF go nie sprawdza i faktura trafia do innej firmy. Inne przyczyny: plik odrzucony, offline24, brak uprawnień biura."
 published: 2026-11-12
-updated: 2026-12-23
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Ministerstwo Finansów podaje w odpowiedziach na pytania podatników, że KSeF nie sprawdza danych kontrahenta, więc faktura z błędnym NIP nabywcy zostaje przyjęta i trafia do firmy, do której ten numer należy, a właściwy klient jej nie widzi.
+Ministerstwo Finansów podaje w odpowiedziach na pytania podatników, że KSeF nie sprawdza danych kontrahenta. Faktura z błędnym NIP nabywcy zostaje więc przyjęta i trafia do firmy, do której ten numer należy, a właściwy klient jej nie widzi.
 
 | Przyczyna                                        | Co widzi wystawca                     | Co zrobić                                                                                 |
 | ------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -14,28 +14,28 @@ Ministerstwo Finansów podaje w odpowiedziach na pytania podatników, że KSeF n
 | Plik odrzucony przez KSeF                        | brak numeru KSeF, komunikat o błędzie | poprawić plik i wysłać ponownie, bez korekty                                              |
 | Faktura offline24 jeszcze niewysłana             | brak numeru KSeF                      | wysłać najpóźniej następnego dnia roboczego ([tryb offline](/poradnik/tryb-offline-ksef)) |
 | Nabywca to osoba prywatna albo firma z zagranicy | faktura w KSeF, nabywca bez dostępu   | przekazać PDF z kodem QR                                                                  |
-| Biuro rachunkowe nabywcy                         | faktura w systemie                    | nabywca nadaje biuru uprawnienie do przeglądania faktur                                   |
-| Brak powiadomień z KSeF                          | faktura w systemie                    | wysłać klientowi PDF albo link                                                            |
+| Biuro rachunkowe nabywcy                         | faktura w KSeF                        | nabywca nadaje biuru uprawnienie do przeglądania faktur                                   |
+| Brak powiadomień z KSeF                          | faktura w KSeF                        | wysłać klientowi PDF albo link                                                            |
 
 ## Co sprawdzić po stronie klienta
 
-Spółka cywilna ma własny NIP, a każdy wspólnik swój. Wspólnik loguje się do Aplikacji Podatnika KSeF jako on sam i widzi faktury swojej JDG. Faktura na spółkę czeka piętro wyżej, w kontekście spółki. A pracownik? Profil zaufany wpuszcza go do KSeF, tylko że faktur firmy nie zobaczy, dopóki właściciel nie nada mu uprawnienia do przeglądania faktur. Z biurem księgowym jest dokładnie tak samo.
+Spółka cywilna ma własny NIP, a każdy wspólnik swój. Wspólnik loguje się do Aplikacji Podatnika KSeF na własny NIP i widzi faktury swojej jednoosobowej działalności. Faktura wystawiona na spółkę jest widoczna dopiero po wybraniu kontekstu spółki. Pracownik zaloguje się do KSeF Profilem Zaufanym, ale faktur firmy nie zobaczy, dopóki właściciel nie nada mu uprawnienia do przeglądania faktur. To samo dotyczy biura rachunkowego.
 
-Druga pułapka siedzi w wyszukiwarce. Zakupy i sprzedaż są w aplikacji MF osobno, a filtr dat działa albo po dacie wystawienia, albo po dacie przyjęcia do KSeF. Faktura z 30 listopada wysłana offline 1 grudnia? W listopadzie liczonym po dacie przyjęcia jej nie ma. Wtedy wystarczy wysłać klientowi kod QR z PDF-a i po sprawie: telefon pokaże fakturę na stronie ministerstwa, razem z NIP, na który poszła.
+Drugą przyczyną bywa wyszukiwarka. Faktury kosztowe i sprzedażowe są w aplikacji MF na osobnych listach, a filtr dat działa albo po dacie wystawienia, albo po dacie przyjęcia do KSeF. Faktury z 30 listopada wysłanej w trybie offline 1 grudnia nie ma w listopadzie liczonym po dacie przyjęcia. Wtedy wystarczy wysłać klientowi PDF z kodem QR. Po zeskanowaniu kodu strona ministerstwa pokaże fakturę razem z NIP, na który została wystawiona.
 
 ## Faktura dla gminy i jej jednostek
 
-Od 2017 r. VAT w samorządach rozlicza gmina, więc szkoła czy przedszkole nie są nabywcą, tylko odbiorcą. W FA(3) gmina idzie w pole nabywcy, a szkoła do Podmiot3, z rolą odbiorcy przewidzianą dla jednostek samorządu. Bez Podmiot3 fakturę ma tylko gmina i szkoła czeka, aż urząd ją prześle.
+Od 2017 r. VAT w samorządach rozlicza gmina, więc szkoła czy przedszkole są odbiorcą, a nabywcą jest gmina. W FA(3) gminę wpisuje się w polu nabywcy, a szkołę w Podmiot3, z rolą odbiorcy przewidzianą dla jednostek samorządu. Bez Podmiot3 fakturę widzi tylko gmina, a szkoła czeka, aż urząd ją przekaże.
 
 ## Kiedy faktury w KSeF nie ma i nie musi być
 
-Bywa też, że faktury w KSeF nie ma, bo nie musi jej tam być. Do końca 2026 r. firmy, które sprzedają na fakturach za mniej niż 10 000 zł brutto miesięcznie, mogą wystawiać je po staremu ([jak liczyć ten limit](/poradnik/limit-10000-ksef)). Po staremu wolno też drukować faktury z kasy fiskalnej ([paragon z NIP i faktura z kasy](/poradnik/kasa-fiskalna-paragon-z-nip-po-2026)). Klient ma PDF albo papier i to wystarcza. Od stycznia 2027 r. ta furtka się zamyka.
+Faktury może nie być w KSeF także dlatego, że nie musi tam trafić. Do końca 2026 r. firmy, których faktury nie przekraczają 10 000 zł brutto miesięcznie, mogą wystawiać je poza KSeF ([jak liczyć ten limit](/poradnik/limit-10000-ksef)). Poza KSeF wolno też wystawiać faktury z kasy rejestrującej ([paragon z NIP i faktura z kasy](/poradnik/kasa-fiskalna-paragon-z-nip-po-2026)). Klient ma PDF albo wydruk i to wystarcza. Od 1 stycznia 2027 r. te wyjątki przestają obowiązywać.
 
 ## Numer KSeF
 
-Faktura, która ma numer KSeF, jest w systemie, a według art. 106na ustawy o VAT za datę jej otrzymania przez nabywcę uznaje się dzień nadania tego numeru, niezależnie od tego, czy klient do KSeF zajrzał. Osoba prywatna albo firma z zagranicy, która dostaje fakturę poza systemem, otrzymuje ją w dniu, w którym faktura faktycznie do niej dotrze.
+Faktura, która ma numer KSeF, jest w systemie. Według art. 106na ustawy o VAT za datę jej otrzymania przez nabywcę uznaje się dzień nadania tego numeru, niezależnie od tego, czy klient zalogował się do KSeF. Osoba prywatna albo firma z zagranicy, która dostaje fakturę poza systemem, otrzymuje ją w dniu, w którym faktura faktycznie do niej dotrze.
 
-Firmowid, nasz [program do KSeF](/ksef), pokazuje przy każdej fakturze numer KSeF i stan wysyłki, pozwala ponowić wysłanie odrzuconej faktury, a mail z fakturą wysłaną do KSeF wychodzi do klienta dopiero po nadaniu numeru.
+Firmowid, nasz [program do KSeF](/ksef), pokazuje przy każdej fakturze stan wysyłki i numer KSeF. Odrzuconą fakturę poprawisz i wystawisz ponownie, a wystawioną w trybie offline24 wyślesz jeszcze raz jednym przyciskiem. E-mail z fakturą wychodzi do klienta dopiero po nadaniu numeru KSeF. Klientowi bez dostępu do KSeF przekażesz PDF z kodem QR albo link do faktury, który otwiera ją bez logowania.
 
 ![Sześć przyczyn, dla których klient nie widzi faktury w KSeF: błędny NIP nabywcy (korekta do zera i nowa faktura), plik odrzucony (wysłać ponownie), niewysłana faktura offline24, nabywca bez dostępu do KSeF (PDF z kodem QR), biuro rachunkowe bez uprawnienia i brak powiadomień z KSeF.](/images/guides/kontrahent-nie-widzi-faktury-ksef-przyczyny.webp)
 
