@@ -210,6 +210,13 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) }}
         run: mix ash.setup
 
+      # Every new worktree and agent sandbox starts from the seeds (mix dev.up), and no test runs
+      # them. The database is new here, and the test alias drops it before the tests. Pull
+      # requests skip the seeds to stay as fast as they were; the merge queue gates the merge.
+      - name: Run the seeds
+        if: ${{ (github.event_name == 'merge_group' || github.event_name == 'push') && !inputs.content-only }}
+        run: mix run priv/repo/seeds.exs
+
       - name: Run tests with LCOV coverage report
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark) && !inputs.content-only }}
         id: tests
