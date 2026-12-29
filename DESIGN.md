@@ -455,8 +455,8 @@ Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6
   the size of `role-card-title-dense`, such as "Dziś i po terminie" in Skrzynka) and 40px above one
   with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź is an
   exception and keeps its own space between days: 40px from 768px and 16px on phones. Today Skrzynka has
-  28px from 768px and 24px on phones, and Analiza has 32px or 40px above its large headings on
-  phones; they change when next worked on. Invoice screens are outside this.
+  28px from 768px and 24px on phones, and Analiza has 32px above "Przychody" while its columns
+  stand one under another; they change when next worked on. Invoice screens are outside this.
 - **Cards:** 24px inside; 24px between cards from 768px, and on phones 16px between cards that stand one
   under another, as on a single transaction and in Analiza (invoice screens are outside this). A card
   title sits 12px above its text or field.
@@ -810,7 +810,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
 | Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages; when to use it: see Toast or page message. |
-| Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Text: see Messages. |
+| Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Also a section that fails to load (see Loading and failure). Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
 | View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
 | Several filters on at once | `toggle_bar` | Looks like `segment_bar`, but any number can be on, each a `grey-200` cell with an X that a second click turns off, so nothing slides; none on means everything. An optional count follows the name. It scrolls sideways when it does not fit. The categories above Skrzynka and the kinds of results in the shared search. On phones it is 48px tall (`segment_bar` stays 36px). "Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list stay on `filter_pills` for now. |
@@ -840,8 +840,9 @@ employee and project pages, settings, and the user's own area except Czasośled�
   with the browser's default offset, `grey-700` on hover, no icon. It stands in a sentence or is a
   quiet side action ("Forgot password?", "Compare and merge", "Open the conversation"). On a
   coloured page message it takes the text's colour and on hover goes one step darker (`brick-800`
-  on Error, as the toast's action does, `moss-800` on Success); on Info it is black (see Page
-  messages). There is no shared primitive for it yet.
+  on Error, as the toast's action does, `moss-800` on Success); on Info it is black (see Toasts)
+  and its hover there is not decided. There is no shared primitive for it yet. The `link` button
+  (see Buttons) is a separate control; how the two divide the work is not decided.
 - **Text link with an icon** (`Link.link kind="text"`, see the table above): the main way on from a
   card or section, and the action of a toast (see Toasts).
 - **Underlined only on hover** (names in lists and similar): a separate thing, not decided.
@@ -909,9 +910,11 @@ rule: a disabled button keeps its rank, only paler.
 
 Disabled, beyond the table:
 - A grey icon-only button and the month picker's button look like the grey `tertiary`.
-- A button without a fill has `grey-500` text and icon and no fill; so does an icon-only one.
+- A button without a fill (`plain` aside) has `grey-500` text and icon and no fill, also when it is
+  an icon only.
 - The grey button in a Skrzynka row keeps its `grey-100` fill, with `grey-500` text.
-- A month without data in the period picker is `grey-400`, without transparency.
+- A month without data in the period picker is `grey-400`, without transparency; years in
+  `year_picker` are not decided.
 - A menu option has grey-500 text and icon and no fill.
 - A text field and a select have a `grey-100` fill, keep their `grey-200` border and show the value in
   `grey-600`, so it can still be read.
@@ -931,9 +934,10 @@ other clickable rows and tiles is open.
 - **Work in progress** after an action, such as reading a file, today shows a spinning icon beside a
   few words; a list that loads more rows shows a 24px spinner at its edge.
 - **A section that fails to load** is not red: it isn't serious enough for the Error look. In the
-  place of the missing content stands the quiet dashed frame (`empty_state`), as in the sign-up's
-  bank step today, saying what could not be loaded and what to do next. The rest of the page works
-  (for the words see Messages).
+  place of the missing content stands the quiet dashed frame (`empty_state`), saying what could not
+  be loaded and what to do next; the rest of the page works (for the words see Messages). The
+  sign-up's bank step shows such a frame today, made by hand; it changes when next worked on.
+  Whether the frame holds a retry button is not decided.
 
 ### Lists
 Skrzynka and the list of transactions agree that a row is a white tile of its own on the canvas, with
