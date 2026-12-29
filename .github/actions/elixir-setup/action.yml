@@ -183,8 +183,10 @@ runs:
       shell: sh
       if: inputs.install-rebar == 'true'
 
+    # Without --check-locked, a mix.lock that does not match mix.exs is rewritten in the job, which
+    # then passes on versions nobody committed.
     - name: Install Dependencies
-      run: mix deps.get
+      run: mix deps.get --check-locked
       shell: sh
 
     # Normally we'd use `mix deps.compile` here, however that incurs a large
