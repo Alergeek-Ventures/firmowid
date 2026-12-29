@@ -670,8 +670,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         class={
           [
             "relative",
-            # Two names take two lines rather than the room of the name beside them.
-            length(@missing) in 1..2 && "@xl:max-w-80 @xl:text-balance",
+            # A long name takes a second line rather than the room of the name beside it.
+            length(@missing) == 1 && "@xl:max-w-80 @xl:text-balance",
             if(!@fixable? && @amount,
               do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
               else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
@@ -818,7 +818,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp at_least?(missing), do: Enum.any?(missing, &(&1 in @reveals_more))
 
-  # What is in the way, one message: one or two gaps by name, more by number, with the names in
+  # What is in the way, one message: a single gap by name, more by number, with the names in
   # a tooltip (on touch the employee page behind the button lists them).
   attr :entry, :map, required: true
   attr :missing, :list, required: true
@@ -827,9 +827,11 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     ~H"{skip_reason(@entry.transfer.skip_reason)}"
   end
 
-  defp payout_reason(%{missing: missing} = assigns) when length(missing) <= 2 do
+  defp payout_reason(%{missing: [name]} = assigns) do
+    assigns = assign(assigns, :name, name)
+
     ~H"""
-    {gettext("Missing: %{details}", details: Enum.map_join(@missing, ", ", &missing_name/1))}
+    {gettext("Missing: %{details}", details: missing_name(@name))}
     """
   end
 
@@ -842,7 +844,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       <span
         tabindex="0"
         aria-describedby={"missing-#{@entry.member_id}-list"}
-        class="rounded-xs decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) pointer-fine:underline"
+        class="rounded-xs decoration-brick-300 decoration-1 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-brick-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) pointer-fine:underline"
       >
         {missing_count(@missing)}
       </span>

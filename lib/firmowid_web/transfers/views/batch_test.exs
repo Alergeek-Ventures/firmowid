@@ -284,15 +284,15 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     [input] =
       MemberPayrollInput.list!(%{member_id: almost.member.id, salary_month: month}, scope: scope)
 
-    MemberPayrollInput.update!(input, %{single_payment: nil, standard_pay: nil}, scope: scope)
+    MemberPayrollInput.update!(input, %{single_payment: nil}, scope: scope)
 
-    # The same two gaps and no account number: three, one more than are named in the row.
-    three = employee!(scope, "Zofia Trzy", nil, month)
+    # The same gap and no account number: two, one more than is named in the row.
+    second = employee!(scope, "Zofia Dwa", nil, month)
 
     [input] =
-      MemberPayrollInput.list!(%{member_id: three.member.id, salary_month: month}, scope: scope)
+      MemberPayrollInput.list!(%{member_id: second.member.id, salary_month: month}, scope: scope)
 
-    MemberPayrollInput.update!(input, %{single_payment: nil, standard_pay: nil}, scope: scope)
+    MemberPayrollInput.update!(input, %{single_payment: nil}, scope: scope)
 
     {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-01-01")
 
@@ -301,30 +301,28 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert has_element?(view, "#transfers-to-complete [data-reason=no_account]")
     assert has_element?(view, "#transfers-to-complete [data-reason=payout_incomplete]")
 
-    # One or two gaps are named, more are counted and listed in a tooltip.
+    # A single gap is named, more are counted and listed in a tooltip.
     row = fn name ->
       view |> element("#transfers-to-complete li", name) |> render() |> LazyHTML.from_fragment()
     end
 
-    two = row.("Piotr Prawie")
+    one = row.("Piotr Prawie")
+    reason = one |> LazyHTML.query("[data-missing]") |> LazyHTML.text() |> String.trim()
+    assert reason =~ ~r/: \p{Ll}[^,]*$/u
+    assert one |> LazyHTML.query("[data-tippy-content]") |> Enum.empty?()
 
-    assert two |> LazyHTML.query("[data-missing]") |> LazyHTML.text() =~
-             ~r/: \p{Ll}[^,]*, \p{Ll}/u
-
-    assert two |> LazyHTML.query("[data-tippy-content]") |> Enum.empty?()
-
-    three = row.("Zofia Trzy")
-    assert ["3"] = three |> LazyHTML.query("[data-missing]") |> LazyHTML.attribute("data-missing")
+    two = row.("Zofia Dwa")
+    assert ["2"] = two |> LazyHTML.query("[data-missing]") |> LazyHTML.attribute("data-missing")
 
     [list] =
-      three |> LazyHTML.query("[data-tippy-content]") |> LazyHTML.attribute("data-tippy-content")
+      two |> LazyHTML.query("[data-tippy-content]") |> LazyHTML.attribute("data-tippy-content")
 
-    assert [_, _, _] = names = String.split(list, "\n")
+    assert [_, _] = names = String.split(list, "\n")
     assert Enum.all?(names, &(&1 =~ ~r/^\p{Lu}/u))
-    assert three |> LazyHTML.query("[tabindex][aria-describedby]") |> Enum.count() == 1
+    assert two |> LazyHTML.query("[tabindex][aria-describedby]") |> Enum.count() == 1
 
     # Nothing Zofia misses hides further facts; Ewa has no contract yet.
-    assert three |> LazyHTML.query("[data-at-least]") |> Enum.empty?()
+    assert two |> LazyHTML.query("[data-at-least]") |> Enum.empty?()
     assert Enum.count(LazyHTML.query(row.("Ewa Przykład"), "[data-at-least]")) == 1
 
     view |> form("#transfers-form") |> render_submit()
