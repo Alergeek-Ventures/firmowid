@@ -86,6 +86,9 @@ h2{font-size:var(--fs-48);line-height:var(--lh-tight);font-weight:700;letter-spa
 .nav__bar{max-width:1296px;margin:auto;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(203,203,203,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .logo{font-family:var(--logo);font-weight:800;font-size:var(--fs-24);letter-spacing:-.01em}
 .logo--light{color:var(--cream)}
+.nav .logo{display:flex;align-items:center;gap:6px}
+/* the drawing has empty sides, cropped here */
+.nav .logo img{width:28px;height:40px;object-fit:cover}
 .nav__links{display:flex;align-items:center;gap:8px}
 .nav__links>a:not(.btn){padding:8px 16px;font-weight:500;font-size:var(--fs-16);border-radius:4px;white-space:nowrap}
 .nav__links>a:not(.btn):hover{opacity:.65}
@@ -573,6 +576,7 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   .nav{padding-inline:8px}
   .nav__bar{padding:0 8px 0 12px}
   .logo{font-size:var(--fs-20)}
+  .nav .logo img{width:22px;height:32px}
   .nav__links{gap:0}
   .nav__links>.btn{margin-left:0}
   .lang summary{padding:0 4px;gap:4px}
@@ -596,10 +600,14 @@ details p{padding:0 32px 16px 4px;font-size:var(--fs-16);color:var(--g700);line-
   summary{font-size:var(--fs-16)}
 }
 /* When the bar runs out of room, the language moves into the menu first, then the login.
-   Pages without the menu have more room and only drop the language. */
-@media (max-width:410px){.nav__links:has(>.menu)>.lang{display:none}.menu__lang{display:grid}}
-@media (max-width:359px){.nav__links:has(>.menu)>.btn--nav-ghost{display:none}.menu__list .menu__login{display:block}}
-@media (max-width:350px){.lang{display:none}}
+   Pages without the menu have more room and only drop the language,
+   and on the smallest phones the logo drawing. */
+@media (max-width:440px){.nav__links:has(>.menu)>.lang{display:none}.menu__lang{display:grid}}
+@media (max-width:389px){.nav__links:has(>.menu)>.btn--nav-ghost{display:none}.menu__list .menu__login{display:block}}
+@media (max-width:400px){.lang{display:none}}
+@media (max-width:345px){.nav__bar:not(:has(.menu)) .logo img{display:none}}
+/* The KSeF page meets new visitors from ads: its bar has no login, only the menu does. */
+.nav__links:not(:has(>.btn--nav-ghost)) .menu__list .menu__login{display:block}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
