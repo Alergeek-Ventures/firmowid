@@ -257,9 +257,8 @@ The app has a light theme only; there are no dark variants.
 The frontmatter is the source of truth for colours, the text size scale and
 radii. Its keys are the Tailwind token names (`rust-700` is `bg-rust-700`,
 `sm` under typography is `text-sm`). After editing it, run `mix design.tokens`
-to regenerate `assets/css/design-tokens.css`; `mix check` fails while that
-file is out of date. Fonts, spacing and animations live in
-`assets/css/theme.css`.
+to regenerate `assets/css/design-tokens.css`; CI fails while that file is out
+of date. Fonts, spacing and animations live in `assets/css/theme.css`.
 
 ## Colors
 

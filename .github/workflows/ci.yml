@@ -737,6 +737,10 @@ jobs:
           git diff --exit-code assets/css/primitives.css || (echo "::error::assets/css/primitives.css is stale: run mix compile and commit it" && exit 1)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
+      - name: Check the design tokens are current
+        run: mix design.tokens --check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+
       - name: Check Credo
         run: mix credo --strict
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
