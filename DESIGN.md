@@ -810,7 +810,7 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
-| Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages. Toasts stay for transient feedback. |
+| Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages; when to use it: see Toast or page message. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
 | View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
@@ -995,7 +995,19 @@ states, notices and tooltips.
 
 Existing texts change when their screens are redesigned. Invoices and e-mails are outside these rules.
 
+### Toast or page message
+- **Toast:** the result of what the person just did.
+- **Page message:** a state that lasts, or something to put right in this place before going on.
+- **Exceptions that stay:** sign-up and log-in show their messages by the form; the lost connection
+  stays a toast, because it concerns the whole app; the Notice toast announces a new matter (see
+  Toasts).
+- **Today** the "Write to us" window shows its result inside; when next worked on, it closes and a
+  toast says that the message was sent, that the answer comes within 24 hours and to which address.
+  Something to correct is also shown as a toast today (a missing country, a wrong month, no file
+  chosen).
+
 ### Toasts
+- **When:** see Toast or page message.
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast. All shapes and every message in the app are on `/development/toasty` (development only).
 - **One layout:** 384px wide in the bottom right corner (phones: see below), a 1px `grey-700` border at 10%, 4px radius, the small shadow (`shadow-small`). 52px tall with one line and 76px with a title, the border included; 16px at the sides; 12px between the icon, the text and what is at the right end. A 16px icon and the message (14/20). A title (Geist Medium 14/20, 4px above the message) is only for a message that needs a subject, such as a file name; a Phoenix flash has none.
 - **On phones** a toast is the width of the screen less 16px on each side and stands 16px above
@@ -1028,7 +1040,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 ### Page messages
 A message that stays on the page has one look, whether it is an `alert`, the sign-up form's
 `FirmowidWeb.Onboarding.Components.Notice` or made by hand: a toast (see Toasts for layout, kinds and
-icons) without the cross and without a shadow. The teal Notice kind (see Toasts) is not used for page
+icons) without the cross and without a shadow. When to use one: see Toast or page message. The teal Notice kind (see Toasts) is not used for page
 messages.
 
 - **Width:** that of the form or card it concerns, never of the whole page.
