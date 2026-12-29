@@ -180,7 +180,7 @@ defmodule FirmowidWeb.Landing.Utilities.PrivacyPolicy do
                "The providers receive only the data needed for the given action and do not train their models on it. OpenAI and Anthropic keep the data for at most 30 days in logs they maintain to detect abuse, unless longer retention is required by law or a request breaks their usage policies, and in a cache for up to 24 hours. OpenRouter does not store the content of requests and answers, only data about the request itself: model, number of tokens, cost and time. When the model searches for something on the internet (only about companies, never about private individuals), the query goes to the search engines that the model's provider uses, under their terms; we do not know how long they keep it."
              ),
              gettext(
-               "Matching transfers to invoices is done by our own program on our server. Nothing leaves it in the process."
+               "Matching transfers to invoices is done by Firmowid's own program on our server, not by an AI provider."
              ),
              gettext(
                "Conversations with the assistant are stored in Firmowid and only their author can see them. They disappear together with the account or the organization."
