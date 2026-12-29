@@ -501,7 +501,7 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
     # Background jobs run for a company kept out of the app until it accepts the legal texts,
     # which name the providers of the AI features.
     test "a company that has not accepted the legal texts gets its AI texts once it does" do
-      owner = without_terms_acceptance(admin_fixture())
+      owner = without_terms_acceptance(admin_fixture(), nil)
       organization_id = owner.member.organization_id
       scope = %Scope{actor: owner, tenant: organization_id}
 

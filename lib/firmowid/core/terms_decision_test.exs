@@ -87,9 +87,9 @@ defmodule Firmowid.Core.TermsDecisionTest do
       assert access(owner, key, Terms.effective_on()) == unquote(in_effect)
       assert access(owner, key, Date.add(Terms.effective_on(), 30)) == unquote(in_effect)
 
-      # The assistant's model and memory, which the accepted texts allow, follow the same days.
-      assert assistant(owner, Date.add(Terms.effective_on(), -1)) == unquote(announced)
-      assert assistant(owner, Terms.effective_on()) == unquote(in_effect)
+      # The AI features, which the accepted texts allow, follow the same days.
+      assert ai_features(owner, Date.add(Terms.effective_on(), -1)) == unquote(announced)
+      assert ai_features(owner, Terms.effective_on()) == unquote(in_effect)
     end
   end
 
@@ -144,16 +144,24 @@ defmodule Firmowid.Core.TermsDecisionTest do
     end
   end
 
-  defp assistant(owner, day) do
+  # The assistant's model, its memory, and the features that background jobs run.
+  defp ai_features(owner, day) do
     pin_terms_today(day)
-    owner = Core.load_member(owner, owner.member.organization_id)
-    {model, _options} = LLM.assistant_choice(Scope.new!(owner, owner.member.organization_id))
+    organization_id = owner.member.organization_id
+    owner = Core.load_member(owner, organization_id)
+    scope = Scope.new!(owner, organization_id)
 
-    case {model, Memory.available?(owner)} do
-      {"openrouter:" <> _model, true} -> :works
-      {"openai:" <> _model, false} -> :held
+    case {assistant_model?(scope), Memory.available?(owner), LLM.allowed?(organization_id)} do
+      {true, true, true} -> :works
+      {false, false, false} -> :held
       mixed -> mixed
     end
+  end
+
+  defp assistant_model?(scope) do
+    match?({"openrouter:" <> _model, _options}, LLM.assistant_choice(scope))
+  rescue
+    MatchError -> false
   end
 
   defp api_key!(owner) do

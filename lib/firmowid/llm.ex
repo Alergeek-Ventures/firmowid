@@ -56,15 +56,21 @@ defmodule Firmowid.LLM do
 
   @doc """
   Whether the AI features may send the organization's data: only once its owner has accepted
-  the current legal texts, which name OpenRouter. The app, the API and MCP keep the others out
-  (`Firmowid.Core.Terms.suspended?/1`), but background jobs still run for them, so a feature
-  they reach asks here first and leaves its work for a later run.
+  the legal texts that bind it (`Firmowid.Core.Terms.accepted?/1`), which name OpenRouter. The
+  app, the API and MCP keep the others out (`Firmowid.Core.Terms.suspended?/1`), but background
+  jobs still run for them, so a feature they reach asks here first and leaves its work for a
+  later run.
   """
   @spec allowed?(Ash.UUID.t()) :: boolean()
   def allowed?(organization_id) do
-    Organization
-    |> Ash.Query.filter(id == ^organization_id and terms_accepted?)
-    |> Ash.exists?(actor: %SystemActor{org_id: nil, role: :cross_tenant_reader})
+    organization =
+      Organization
+      |> Ash.Query.filter(id == ^organization_id)
+      |> Ash.Query.load([:terms_accepted?, :previous_terms_accepted?])
+      |> Ash.read_one!(actor: %SystemActor{org_id: nil, role: :cross_tenant_reader})
+
+    # A job may outlive its organization.
+    organization != nil and Terms.accepted?(organization)
   end
 
   @doc """
