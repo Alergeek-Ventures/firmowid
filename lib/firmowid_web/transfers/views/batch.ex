@@ -274,14 +274,14 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         older_count: length(assigns.entries) - length(listed),
         total: chosen |> Enum.map(& &1.transfer) |> BatchTransfer.total(),
         downloadable?: encoded != nil and limit == nil,
-        limit_message: limit && limit_message(limit, length(chosen), assigns.account)
+        limit_message: limit && limit_message(limit, length(chosen))
       )
 
     ~H"""
     <%!-- From 1024px the month stands beside the title, below that under the notice. --%>
     <div class="grid w-full grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 md:px-10 md:pt-8 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto]">
-      <header class="flex flex-col gap-4 lg:col-start-1 lg:row-start-1">
-        <.back navigate={back_path(@live_action, @month)} class="self-start">
+      <header class="flex flex-col gap-1 lg:col-start-1 lg:row-start-1">
+        <.back navigate={back_path(@live_action, @month)} variant="quiet" class="self-start">
           {if @live_action == :payouts, do: pgettext("sidebar", "Team"), else: gettext("Invoices")}
         </.back>
         <div class="flex flex-wrap items-center gap-3">
@@ -467,7 +467,6 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               min={LocalDate.today()}
               required
             />
-            <p id="transfers-bank-note" class="role-body text-grey-700">{bank_note(@account)}</p>
           <% end %>
 
           <p
@@ -757,35 +756,22 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     "#{account.name || (bank && bank.name) || account.institution_name} ···· #{String.slice(digits, -4, 4)}"
   end
 
-  # Why the chosen transfers do not fit in one file of the bank.
-  defp limit_message({:transfers, limit}, count, account) do
+  # Why the chosen transfers do not fit in one file of the bank. Only mBank has limits.
+  defp limit_message({:transfers, limit}, count) do
     ngettext(
       "%{count} transfer is selected, and %{bank} takes up to %{limit} in one file.",
       "%{count} transfers are selected, and %{bank} takes up to %{limit} in one file.",
       count,
-      bank: ElixirFile.documented_system(account.iban),
+      bank: "mBank",
       limit: limit
     )
   end
 
-  defp limit_message(:size, _count, account) do
+  defp limit_message(:size, _count) do
     gettext(
       "The file is too large, because %{bank} takes up to 10 kB. Clear some of the transfers.",
-      bank: ElixirFile.documented_system(account.iban)
+      bank: "mBank"
     )
-  end
-
-  # Only a bank whose instructions describe this format is named as accepting it.
-  defp bank_note(account) do
-    case ElixirFile.documented_system(account.iban) do
-      nil ->
-        gettext("We do not know yet whether this bank accepts the file (Elixir-O format).")
-
-      system ->
-        gettext("According to its instructions, %{bank} accepts this format (Elixir-O).",
-          bank: system
-        )
-    end
   end
 
   # Only a connected account gets the transfers that mark what they paid.
