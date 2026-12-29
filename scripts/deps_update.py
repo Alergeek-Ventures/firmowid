@@ -2,13 +2,17 @@
 """Updates a checkout's dependencies to the newest releases that passed the cooldown.
 
 Usage, inside devenv: python3 scripts/deps_update.py ROOT > report.json
+or, for releases that a review found clean, whatever their age:
+python3 scripts/deps_update.py ROOT --urgent {hex|npm|cargo}:NAME@VERSION ... > report.json
 
 Edits the manifests, lockfiles and pins under ROOT and prints what changed as JSON. It installs
 nothing and runs no package scripts, so ROOT can be a plain export of main. The resolvers
 decide what fits together: an update another package blocks does not appear in the report.
 
 A release must be 7 days old, or 6 hours when it fixes an advisory in a version we use.
-.agents/skills/dependency-updates/SKILL.md says what to do with the result.
+.agents/skills/dependency-updates/SKILL.md says what to do with the result. --urgent puts exactly
+the given releases into the lockfiles and updates nothing else; it belongs to the
+vulnerability-response skill.
 """
 
 import base64
@@ -41,6 +45,11 @@ HELD_IMAGES = {
     "rust": "follows the Rust of the locked nixpkgs",
     "alpine": "the release runs on the Alpine it was built on, the one of hexpm/elixir",
 }
+HELD_ACTIONS = {}  # {"owner/repository": reason}
+# {(ecosystem, name, version)} after --urgent.
+URGENT = {(*package.split(":", 1), version) for package, version in (spec.rsplit("@", 1) for spec in sys.argv[3:])}
+if len(sys.argv) > 2 and (sys.argv[2] != "--urgent" or not URGENT or {kind for kind, *_ in URGENT} - {"hex", "npm", "cargo"}):
+    sys.exit("usage: deps_update.py ROOT [--urgent {hex|npm|cargo}:NAME@VERSION ...]")
 NOW = datetime.datetime.now(datetime.timezone.utc)
 AGES = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "firmowid-deps-ages.json"
 
@@ -78,6 +87,8 @@ def age_hours(timestamp):
 
 
 def minimum_age(name, version=None):
+    if URGENT:
+        return 0 if (name, version) in {(n, v) for _, n, v in URGENT} else COOLDOWN_HOURS
     return SECURITY_HOURS if name in fixing or (name, version) in fixing else COOLDOWN_HOURS
 
 
@@ -413,6 +424,92 @@ def update_cargo(root, vulnerable):
             lock.write_text(before)
 
 
+# ── Reviewed releases ────────────────────────────────────────────────────────
+
+
+def line_of(version):
+    """The releases that a caret requirement treats as compatible: 2 of 2.1.8, 0.3 of 0.3.1."""
+    return number(version)[: 1 if number(version)[0] else 2]
+
+
+def take_urgent(root):
+    """Puts the releases of --urgent into every lockfile that has the package; returns what did not go in."""
+    files = [root / "mix.exs", *(root / file for file in LOCKFILES), *(root / d / "package.json" for d in NPM_DIRS)]
+    originals = {file: file.read_text() for file in files}
+    left = {f"{kind}:{name}@{version}" for kind, name, version in URGENT}
+
+    def refuse(message, result):
+        for file, text in originals.items():
+            file.write_text(text)
+        sys.exit(f"{message}:\n{(result.stdout + result.stderr)[-3000:]}")
+
+    manifest, lock = root / "mix.exs", root / "mix.lock"
+    pins = given = {name: version for kind, name, version in URGENT if kind == "hex"}
+    while given:
+        # mix also updates what the given packages depend on; that stays at its version.
+        manifest.write_text(pin_hex(originals[manifest], pins))
+        lock.write_text(originals[lock])
+        result = run("mix", "deps.update", *given, cwd=root, check=False, HEX_COOLDOWN="0d")
+        manifest.write_text(originals[manifest])
+        if result.returncode != 0:
+            refuse(f"mix cannot take {given} and leave the rest", result)
+        old, new = hex_lock(originals[lock]), hex_lock(lock.read_text())
+        moved = {name: old[name][1] for name in old.keys() & new.keys() - pins.keys() if old[name] != new[name]}
+        if not moved:
+            break
+        pins = {**pins, **moved}
+    left -= {f"hex:{name}@{version}" for name, (_, version) in hex_lock(lock.read_text()).items()}
+
+    given = {(name, version) for kind, name, version in URGENT if kind == "npm"}
+    for directory in NPM_DIRS:
+        manifest, lock = root / directory / "package.json", root / directory / "package-lock.json"
+        packages = locked(lock.read_text())
+        mine = sorted({name for name, _ in packages} & {name for name, _ in given})
+        if not mine:
+            continue
+        young = {name for (name, _), at in npm_published(packages).items() if age_hours(at) < COOLDOWN_HOURS}
+        options = ["--package-lock-only", "--ignore-scripts", "--no-fund", "--no-audit", f"--min-release-age={COOLDOWN_HOURS // 24}"]
+        # A reviewed companion of a fix may be new to this lockfile, so all given names are excepted.
+        options += [f"--min-release-age-exclude={name}" for name in sorted(young | {name for name, _ in given})]
+        # One release for each compatible line of a package: the given one, or the one we have.
+        lines = {(name, line_of(version)): version for name, version in sorted(packages) if name in mine}
+        lines.update({(name, line_of(version)): version for name, version in given})
+        exact, final = json.loads(originals[manifest]), json.loads(originals[manifest])
+        direct = set()
+        for section in ("dependencies", "devDependencies"):
+            for name, wanted in final.get(section, {}).items():
+                line = re.search(r"\d+\.\d+", wanted) and (name, line_of(wanted))
+                if line in lines:
+                    direct.add(line)
+                    exact[section][name] = lines[line]
+                    if (name, lines[line]) in given:
+                        final[section][name] = re.match(r"[~^]?", wanted)[0] + lines[line]
+        # npm cannot be told the version of a transitive package, except by an override; the
+        # overrides and the exact versions are there for this one resolution only.
+        exact["overrides"] = {
+            **exact.get("overrides", {}),
+            **{
+                f"{name}@^{'.'.join(map(str, line))}": f"${name}" if (name, line) in direct else version
+                for (name, line), version in lines.items()
+            },
+        }
+        for content, command in ((exact, ["update", *mine]), (final, ["install"])):
+            manifest.write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n")
+            result = run("npm", *command, *options, cwd=root / directory, check=False)
+            if result.returncode != 0:
+                refuse(f"npm cannot take {mine} in {directory}", result)
+        left -= {f"npm:{name}@{version}" for name, version in locked(lock.read_text())}
+    copy_npm_pins(root)
+
+    lock = root / "native/script/Cargo.lock"
+    given = {(name, version) for kind, name, version in URGENT if kind == "cargo"}
+    for name, version in sorted(given):
+        for current in [v for n, v in cargo_lock(lock.read_text()) if n == name and (n, v) not in given]:
+            run("cargo", "update", "-p", f"{name}@{current}", "--precise", version, cwd=lock.parent, check=False)
+    left -= {f"cargo:{name}@{version}" for name, version in cargo_lock(lock.read_text())}
+    return [f"{spec} was not taken" for spec in sorted(left)]
+
+
 # ── Images and actions ───────────────────────────────────────────────────────
 
 
@@ -456,6 +553,8 @@ def update_actions(root):
 
     def move(match):
         prefix, repository, path, sha, comment, tag = match.groups()
+        if repository in HELD_ACTIONS:
+            return match[0]
         target, commit = latest(repository)
         if not target or commit == sha or number(target) <= number(tag):
             return match[0]
@@ -680,12 +779,16 @@ def main():
         """Counted, because a package can be locked at several versions and only one of them fixed."""
         return Counter(f"{name} {advisory} ({file})" for file, name, _, advisory in advisories)
 
-    waiting = [update_hex(root, vulnerable("mix.lock"))]
-    waiting += [update_npm(root, d, vulnerable(f"{d}/package-lock.json")) for d in NPM_DIRS]
-    copy_npm_pins(root)
-    update_cargo(root, vulnerable("native/script/Cargo.lock"))
-    tools, tool_fixes, vulnerable_tools = update_tools(root)
-    pins = update_images(root) + update_actions(root) + tools
+    waiting, tool_fixes, vulnerable_tools, pins, refused = [], [], [], [], []
+    if URGENT:
+        refused = take_urgent(root)
+    else:
+        waiting = [update_hex(root, vulnerable("mix.lock"))]
+        waiting += [update_npm(root, d, vulnerable(f"{d}/package-lock.json")) for d in NPM_DIRS]
+        copy_npm_pins(root)
+        update_cargo(root, vulnerable("native/script/Cargo.lock"))
+        tools, tool_fixes, vulnerable_tools = update_tools(root)
+        pins = update_images(root) + update_actions(root) + tools
     open_after = advisories(root)
     sources = {"mix.lock": ("Hex", hex_available), "native/script/Cargo.lock": ("crates.io", crate_releases)}
     ripening = {
@@ -698,11 +801,11 @@ def main():
     changes, problems = lockfile_changes(root, before, {file: (root / file).read_text() for file in LOCKFILES})
     report = {
         "changes": sorted(changes, key=lambda c: (not c["direct"], c["kind"], c["name"])) + pins,
-        "manual": manual(root),
+        "manual": [] if URGENT else manual(root),
         "fixes": sorted(listed(open_before) - listed(open_after)) + tool_fixes,
         "still_vulnerable": sorted(listed(open_after - ripening)) + vulnerable_tools,
         "waiting": [note for note in waiting if note],
-        "problems": problems,
+        "problems": refused + problems,
     }
     json.dump(report, sys.stdout, indent=2)
 

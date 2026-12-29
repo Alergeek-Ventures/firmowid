@@ -106,7 +106,9 @@ merge yourself (full-send skill) and verify the deploy (deploy-check skill);
 otherwise stop at a ready PR (full-stop skill). This section is the owner's
 standing, explicit request for those skills.
 A dependency update that changes only versions follows the dependency-updates
-skill instead: CI and its script are the review.
+skill instead: CI and its script are the review. A security advisory or a
+compromised package follows the vulnerability-response skill, which can merge
+ahead of the queue or of CI.
 
 A PR that is ready to merge except that it must wait for a set date gets the
 `merge scheduled` label, and its description opens with the date, the reason and
