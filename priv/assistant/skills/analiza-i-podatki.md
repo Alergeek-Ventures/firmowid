@@ -31,10 +31,10 @@ sources:
 - Trendy pokazują wykres wyniku miesięcznego i tabelę „Miesiąc po miesiącu”, której wiersz „Razem” sumuje wyłącznie miesiące domknięte okresu.
 - Przełącznik przy „Podsumowanie” i „Trendy” zawęża oba widoki naraz do projektu, własnej kategorii, „Firma” albo „Podatki”; funkcje firmy liczą się w „Firma”. „Cała firma” usuwa zawężenie.
 - Kliknięcie domkniętego miesiąca w Trendach całej firmy (nie po zawężeniu) otwiera Podsumowanie zawężone do tego miesiąca.
-- Przy przelewie z przypisaniem do projektu, firmy albo podatków odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania zawężone do tych przypisań jego faktur albo przelewu; bez takiego przypisania odnośnika nie ma.
+- Przy przelewie przypisanym do projektu, firmy albo podatków odnośnik „Zobacz w analizie” otwiera Podsumowanie miesiąca księgowania zawężone do przypisań jego faktur albo przelewu; bez przypisania odnośnika nie ma.
 - Dla ról „księgowość” i „admin” menu kontrahenta przy kategorii w Podsumowaniu pokazuje sekcję „Dokumenty”: do trzech największych dokumentów z pokazanych miesięcy, a przycisk „Pokaż wszystkie (liczba)” rozwija pozostałe. 
 - Po zawężeniu bez wpisów ani nieopłaconych faktur objętych zawężeniem w pokazanych miesiącach aplikacja zamiast liczb pokazuje informację o ich braku.
-- Ustawienia podatkowe są w ustawieniach firmy pod adresem /ustawienia, w karcie „Podatki i ZUS”, osobno dla każdego roku.
+- Ustawienia podatkowe: /ustawienia, karta „Podatki i ZUS”, osobno dla każdego roku.
 
 ## Statusy i co znaczą
 
@@ -50,9 +50,7 @@ sources:
 - Powód „Brak propozycji; wybierz kategorię” oznacza grupę czekającą na wybór.
 - Kategorie kosztów to „Towary i surowce”, „Podwykonawcy”, „Wynagrodzenia i ZUS”, „Lokal i media”, „Oprogramowanie i IT”, „Marketing”, „Usługi zewnętrzne”, „Opłaty i prowizje”, „Transport i paliwo”, „Wyposażenie i materiały biurowe”, „Podatki” oraz „Pozostałe koszty”.
 - Kategorie przychodów zależą od branży i obejmują „Sprzedaż”, „Sprzedaż na miejscu”, „Platformy dostaw”, „Catering i eventy”, „Sprzedaż w sklepie”, „Sprzedaż online” oraz „Pozostałe przychody”.
-- **Firma** oznacza udział ogólny firmy.
-- Funkcja firmy ma osobny udział kosztu wspólnego, ale liczy się razem z firmą w sumach tylko firmy.
-- **Podatki** oznacza udział osobny od firmy i projektów.
+- **Firma** oznacza udział ogólny firmy. Funkcja firmy ma osobny udział kosztu wspólnego, liczony z firmą w sumach tylko firmy. **Podatki** oznaczają udział osobny od firmy i projektów.
 - **Pominięte** oznacza wpis wyłączony z sum, ale widoczny na listach.
 - **Bez przypisania** oznacza wpis liczony tylko w całej firmie, bez firmy, podatków, pominięcia i projektu.
 
@@ -60,7 +58,7 @@ sources:
 
 - Do sum wchodzą faktury z dopasowanym przelewem spoza własnych kont firmy.
 - Do sum wchodzi też faktura z oczekiwaną płatnością albo oznaczeniem pomijającym fakturowanie.
-- Do sum wchodzą przelewy pominięte i niedopasowane spoza własnych kont oraz przelewy przypięte do wynagrodzeń i delegacji. Faktura bez tych warunków nie wchodzi do wyniku.
+- Do sum wchodzą też przelewy pominięte bez połączenia spoza własnych kont oraz przypięte do wynagrodzeń i delegacji.
 - Samodzielny przelew między własnymi kontami nie wchodzi do przychodów ani kosztów. Aplikacja rozpoznaje też własny przelew po nazwie firmy i przelew walutowy oznaczony przez bank.
 - Faktura rozliczeniowa, której zaliczki przewyższają jej kwotę, oraz ujemna korekta samodzielna obniżają przychody. Fakturę kosztową nadpłaconą wcześniej aplikacja liczy tylko kwotą jej korekt, a bez korekt wcale.
 - Faktura liczy się w miesiącu sprzedaży, samotny przelew w miesiącu księgowania, a wynagrodzenie w miesiącu wynagrodzenia.
@@ -92,7 +90,7 @@ sources:
 ## Czego aplikacja nie robi
 
 - Ekran „Analiza” nie ma eksportu podsumowania ani trendów do pliku.
-- Analiza nie wlicza nieopłaconych faktur do wyniku. Kwoty niedomkniętego miesiąca pokazuje tylko jego Podsumowanie, otwierane osobnym odnośnikiem.
+- Analiza nie wlicza nieopłaconych faktur do wyniku, ale zapłaconą część częściowo opłaconej faktury sprzedażowej już wlicza. Kwoty niedomkniętego miesiąca pokazuje tylko jego Podsumowanie, otwierane osobnym odnośnikiem.
 - Po zawężeniu kwoty nieopłaconych faktur nie pokazują udziałów spoza zawężenia ani wpisów bez przypisania.
 - Trendy jednego projektu nie doliczają kosztów firmy ani podatków według godzin pracy.
 - Funkcje firmy nie mają osobnego wyniku projektu w Trendach.
@@ -121,8 +119,7 @@ sources:
 - Pytanie o regułę kontrahenta: tylko w `run_script` użyj `list_counterparty_categories`, a `category` działa też dla przyszłych wpisów.
 - Pytanie o podział wpisu: `allocation` podaje udziały `amount_pln` rodzajów `project`, `shared_cost`, `company`, `taxes` albo `unassigned`. Udziały dokumentu obniżającego przychody są ujemne.
 - Pytanie o tagi wpisu: tylko w `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
-- Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu.
-- Faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
+- Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu — faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` nie występuje w `list_analysis_entries`.
 - Pytanie o pensję w projekcie: `allocation` wynika z czasu pracy, a przelewów wynagrodzeń nie tagujesz ręcznie.
 - Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
 - Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy, a dla całej firmy w miesiącach podaje je w `run_script` `list_analysis_months` jako `unpaid_income` i `unpaid_costs`.
@@ -139,7 +136,7 @@ sources:
 - Pytanie o prognozę podatków: użyj `forecast_taxes` i wyjaśnij kwotę polami `details`, na przykład `carried_over`, `projected_revenue` albo `typical_payment` (mediana wpłat, która zastąpiła kwotę z dokumentów `documents_amount`). Gdy `rates_year` albo `health_rates_year` w `details` jest inny niż rok okresu i kwoty nie zastąpiła mediana wpłat (`typical_payment`), powiedz, że kwota jest szacunkiem z ogłoszonych kwot innego roku.
 - Pytanie, ile zostało w miesiącu do zapłaty urzędowi i ZUS albo czy podatek zapłacono: użyj `list_tax_payments`. Kwotę szacowaną podaj jako „około” w pełnych złotych, a kwotę wpisaną ręcznie (`entered_by_hand`) podaj dokładnie.
 - Gdy `transfer` ma wartość `unknown`, nie mów, że podatku nie zapłacono, bo dane z banku mają lukę albo ich brakuje. Brak przelewu w stanie `not_seen` podaj z dniem pobrania.
-- Pytanie o kurs waluty: tylko w `run_script` użyj `list_exchange_rates` (plik „faktury-sprzedazowe”).
+- Kurs waluty: tylko w `run_script` użyj `list_exchange_rates` (plik faktury-sprzedazowe).
 
 ## Jak to zrobić
 
