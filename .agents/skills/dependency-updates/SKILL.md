@@ -1,15 +1,15 @@
 ---
 name: dependency-updates
-description: Update Firmowid's dependencies - Hex, npm, Cargo, images, GitHub Actions, nixpkgs, ParadeDB and pinned tools - and take the change to production. Use when the dependency automation starts a run, when asked to bump a package, and when a dependency has a security advisory.
+description: Update Firmowid's dependencies - Hex, npm, Cargo, images, GitHub Actions, nixpkgs, ParadeDB and pinned tools - and take the change to production. Use when the dependency automation starts a run, and when asked to bump a package. For a security advisory use vulnerability-response.
 ---
 
 # Dependency updates
 
 An automation on the coordinator exports `main` every half hour, runs
 `scripts/deps_update.py` on the export, and starts a run of this skill when
-something is due. There is no dependency audit in CI: an advisory reaches
-`main` as an update from here, and one without a release that fixes it goes to
-the automation's session.
+something is due. There is no dependency audit in CI: another automation watches
+for advisories, and the vulnerability-response skill says what to do with one. A
+fix that is not urgent reaches `main` as an update from here.
 
 ## The rules
 
