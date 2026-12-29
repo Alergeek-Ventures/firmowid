@@ -428,7 +428,7 @@ Kontrahenci take the full width, with no cap; Analiza caps at 1280px (`max-w-7xl
 which may change and is not an example for new screens; Czasośledź caps at 1152px (`max-w-6xl`). The
 width of the pages waiting for a redesign is decided when they are redesigned.
 
-Spacing is in multiples of 4px.
+Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6px above its field.
 
 - **Page:** 32px above the content from 768px. On phones 24px under the top bar, and 16px in Skrzynka,
   where a small grey line (company and date) stands above the title; a single transaction's coloured
@@ -462,11 +462,13 @@ Spacing is in multiples of 4px.
 - **List rows as separate tiles:** 56px high, 8px apart, 16px side padding.
   Skrzynka rows are the exception: at least 44px high (see Lists).
   Label and value rows inside a card have 8px above and below.
-- **Forms:** 16px from one field to the next.
+- **Forms:** 16px from one field to the next, and 6px from a field's label to its field, on every
+  form and width, as log-in, password reset and e-mail sign-up have today. The shared field has 8px
+  today and changes when the forms are next worked on; invoice screens keep what they have.
 
 These are still open and are decided when the next screen is designed: the space
-between sections on phones, the space under a heading that sits above a list or section on phones,
-and the space from a field's label to its field. So is any other value not listed here.
+between sections on phones and the space under a heading that sits above a list or section on phones.
+So is any other value not listed here.
 
 Pages waiting for a redesign (listed under Components) get these rules when they
 are redesigned.
