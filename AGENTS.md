@@ -329,6 +329,9 @@ that the code on main before the change can still use:
 - Replace the unique index of an identity used in `upsert_identity` in two
   deploys: add the new index beside the old one and move the upsert to it, then
   drop the old index.
+- Never call the network or loop over rows in a migration. It runs while the new
+  container starts, in a transaction that keeps every lock until it ends, so such
+  work goes into an Oban job (see "Background jobs across a deploy").
 - Never edit, rename or delete a migration that is on main: production has
   applied it and never runs the new text. Add a new migration. Removing the
   enqueue of a one-off job whose worker is being deleted is the one exception.
@@ -355,6 +358,12 @@ What the gate does not do:
 - It lists, without failing, the operations whose outcome depends on existing
   rows (a unique index, a constraint, `NOT NULL`, a rewrite of rows): CI's
   database is empty.
+- It warns, without failing, about a migration that can stall production, and
+  prints the form that does not: on the largest tables (`LARGE` in the script) an
+  index built without `CONCURRENTLY`, a table rewrite, an `UPDATE` or `DELETE`; on
+  any table `text` to `citext` on an indexed column and a network call written in
+  the migration file. It sees neither a network call inside a function of the
+  application nor a loop over rows.
 - It reads migrations with patterns, not with Elixir. A statement it cannot
   read that removes, drops or renames something is a warning (RISK): read it
   yourself. Enum values, job workers and messages between two releases are not
@@ -365,8 +374,9 @@ prints under the finding into the migration file, with a reason in your own
 words on the same line:
 `# migration-gate: allow drop_column organizations.legacy_flag -- <reason>`.
 The kinds are `drop_column`, `rename_column`, `drop_table`, `rename_table`,
-`add_not_null`, `upsert_index` and `type`; the table and column must be the
-finding's. This comment is the only door, and the reviewer sees it in the diff.
+`add_not_null`, `upsert_index`, `type` and, to silence a warning, `lock_index`,
+`lock_rewrite` and `lock_backfill`; the table and column must be the finding's.
+This comment is the only door, and the reviewer sees it in the diff.
 
 ## Code Quality Verification
 
