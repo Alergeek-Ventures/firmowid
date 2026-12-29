@@ -194,6 +194,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Settings do
           action: :repeat_tax_year,
           record_id: to_string(previous.year),
           label: gettext("Keep as in %{year}", year: previous.year),
+          row_label: pgettext("inbox row", "As in %{year}", year: previous.year),
           primary?: true
         }
       ]

@@ -19,12 +19,17 @@ defmodule FirmowidWeb.Inbox.Components.TeamPresence do
     default: nil,
     doc: "id of the queue the list may grow along; nil fits the first screen only"
 
+  attr :layer, :atom,
+    default: nil,
+    doc: "`:company` beside the company's queue, which gives the panel its look there"
+
   def office_panel(assigns) do
     {working, absent} = Enum.split_with(assigns.presence, &(&1.status in [:office, :remote]))
     total = length(assigns.presence)
 
     assigns =
       assign(assigns,
+        company?: assigns.layer == :company,
         working: working,
         people: working ++ absent,
         absent_count: length(absent),
@@ -43,7 +48,10 @@ defmodule FirmowidWeb.Inbox.Components.TeamPresence do
       data-absent-labels={JSON.encode!(@absent_labels)}
       data-more-labels={JSON.encode!(@more_labels)}
       data-collapse-label={gettext("Collapse")}
-      class="flex flex-col gap-4 rounded-sm bg-white px-5 pt-5 pb-4 max-md:hidden"
+      class={[
+        "flex flex-col gap-4 rounded-sm bg-white max-md:hidden",
+        if(@company?, do: "p-6", else: "px-5 pt-5 pb-4")
+      ]}
     >
       <div class="flex items-center justify-between gap-2 text-grey-600">
         <h2 class="role-caps">{gettext("Today at the company")}</h2>
@@ -67,7 +75,12 @@ defmodule FirmowidWeb.Inbox.Components.TeamPresence do
             class="flex items-center gap-2.5 role-body"
           >
             <.presence_dot status={person.status} />
-            <span class="min-w-0 flex-1 truncate text-black">{person_name(person)}</span>
+            <span class={[
+              "min-w-0 flex-1 truncate",
+              if(@company?, do: "text-grey-900", else: "text-black")
+            ]}>
+              {person_name(person)}
+            </span>
             <span class="sr-only">{status_label(person.status)}</span>
           </li>
         </ul>
@@ -90,9 +103,12 @@ defmodule FirmowidWeb.Inbox.Components.TeamPresence do
           />
         </.button>
       </div>
-      <div class="h-px bg-grey-100"></div>
+      <div class={["h-px", if(@company?, do: "bg-grey-200", else: "bg-grey-100")]}></div>
       <ul
-        class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm role-secondary"
+        class={[
+          "flex flex-wrap items-center gap-y-1 text-sm role-secondary",
+          if(@company?, do: "gap-x-2", else: "gap-x-3")
+        ]}
         aria-hidden="true"
       >
         <li :for={status <- [:office, :remote, :away]} class="flex items-center gap-1.5">
@@ -253,7 +269,7 @@ defmodule FirmowidWeb.Inbox.Components.TeamPresence do
             JS.toggle_attribute({"hidden", ""}, to: "#inbox-presence-summary-people")
             |> JS.toggle_attribute({"aria-expanded", "true", "false"})
           }
-          class="group flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left"
+          class="group flex w-full cursor-pointer items-center gap-3 p-4 text-left"
         >
           <span class="flex min-w-0 flex-1 flex-col gap-1">
             <span class="role-card-title">
@@ -282,7 +298,7 @@ defmodule FirmowidWeb.Inbox.Components.TeamPresence do
         >
           <li :for={person <- @people} class="flex items-center gap-2.5 role-body">
             <.presence_dot status={person.status} />
-            <span class="min-w-0 flex-1 truncate text-black">{person_name(person)}</span>
+            <span class="min-w-0 flex-1 truncate text-grey-900">{person_name(person)}</span>
             <span class="sr-only">{status_label(person.status)}</span>
           </li>
         </ul>

@@ -358,7 +358,7 @@ The frontmatter `typography` keys are the Tailwind text sizes; `fontSize` and
 `lineHeight` become CSS tokens. The weights there are nominal: what weight a role
 takes is in the "Text roles" table.
 
-- **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart.
+- **Page title** (`page-title`, `grey-900`, 600): the H1 of every page opened from the side menu, and of the full-screen steps without it (onboarding, the plan limit). From 768px it is 40px on a 48px line with tracking -0.5px; below 768px it is 32px on a 38px line with tracking -0.4px. Lines are balanced (`text-wrap: balance`) so a title never ends on a lone word. Onboarding uses the same title (`FirmowidWeb.Organization.Views.Index` step panels, `FirmowidWeb.Organization.Views.FirstSteps`, the `FirmowidWeb.Onboarding` steps). The `page-title` utility in `assets/css/shared.css` carries the whole spec; use it instead of repeating classes. The page's actions sit on the right, aligned to the title's bottom, 12px apart. Exception: in the company inbox, from 768px, the title with items put aside stays on one line and shrinks, with its clock, until it fits; both lists have the same size.
 - **Subpage title** (`role-subpage-title`, 27/32 600): pages inside those pages (an employee, a project, a counterparty, a delegation, an integration, a transaction, a form) keep this smaller title.
 - **Not the page title:** invoice pages are the exception and keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
 - **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
@@ -475,11 +475,11 @@ The app is flat by default. The canvas is `grey-100`, content sits on white
 surfaces, and selects recede slightly with `grey-50` field paper.
 
 **Words for surfaces.** A *surface* is any white ground. A *tile* or *panel* is a white block on the
-canvas without a shadow. Borders differ today: Skrzynka's tiles have none (on phones its calendar
-runs edge to edge between two `grey-200` lines) and the tiles of the hours record have a 1px
-`grey-100` one; which a new tile takes is open. A *card* is the `card` component,
-the one with `shadow-card`. A *box* sits inside a card. A *frame* is a block outlined by a
-`grey-200` line.
+canvas without a shadow. Borders differ today, and which a new tile takes is open. Skrzynka's tiles
+have none (on phones its calendar runs edge to edge between two `grey-200` lines), save an opened
+row of the company inbox (see Lists); the tiles of the hours record have a 1px `grey-100` one. A
+*card* is the `card` component, the one with `shadow-card`. A *box* sits inside a card. A *frame* is
+a block outlined by a `grey-200` line.
 
 ### Shadow Vocabulary
 No shadow is the default. Each name below is a token in `assets/css/theme.css`; do not write other
@@ -650,7 +650,8 @@ curve and origin, and look at it again the next day before calling it done.
   page after it as a browser view transition, while the switch's own highlight
   slides. What both views share must keep its place, so what is only in one view
   gives its room to its counterpart in the other: the calendar's legend is as tall
-  as the queue's filter. A press during it ends it and still counts.
+  as the queue's filter (save on a tablet, where the company calendar's legend may take two
+  lines). A press during it ends it and still counts.
 - **Revealed fields** (`list_enter/0` in `FirmowidWeb.Timetracker.Views.Index`):
   200ms ease-out, rising 8px from opacity 0, for content that opens in place,
   such as the manual time fields. It leaves no classes behind, as a lingering
@@ -679,10 +680,10 @@ Text fields signal focus with their border (`grey-700`) instead of an outline.
 ## Control Sizes
 
 - **Big** (36px, `h-9`): the default button size and page-level actions; 10px side padding, 16px medium text, 20px icon, 6px between icon and text.
-- **Small** (30px, `h-7.5`): toolbar, table, card and row actions; 8px side padding, 14px medium text, 16px icon, 6px between icon and text.
+- **Small** (30px, `h-7.5`): toolbar, table, card and row actions; 8px side padding, 14px medium text, 16px icon, 6px between icon and text. Exception: from 768px the view switch in the company Skrzynka's header ("Sprawy | Kalendarz") is 30px, not `segment_bar`'s 36px, level with the search button and "Zapytaj Firmowida".
 - **Icon only**: a 36px or 30px square with the icon centred (`icon_button`). In the big one the
   icon is 24px today.
-- Heights are fixed, not grown from padding. On phones a control keeps its size unless a taller one is written down: Skrzynka's row buttons (`phone_size_styles/0`) and `toggle_bar` are 48px, and a `link` button keeps a 44×44px tap area. Which other phone screens get taller targets is open.
+- Heights are fixed, not grown from padding. On phones a control keeps its size unless a taller one is written down: Skrzynka's row buttons (`phone_size_styles/0`; in the company inbox only on the stacked phone card) and `toggle_bar` are 48px, and a `link` button keeps a 44×44px tap area. Which other phone screens get taller targets is open.
 - **Chip** (24px, `h-6`): badges and compact toggles.
 - Text fields are 34px tall; when a field sits in a row with buttons, match the button size explicitly.
 
@@ -844,7 +845,7 @@ Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and 
 - **Primary (directional):** a solid rust or teal fill with white text; hover and active step to the deeper shades. It is not the main button of a screen: see Rank on a screen for the only place a new screen takes it.
 - **Tertiary:** a pastel tint with deepest-shade text (rust or teal), or a grey (`grey-200`) fill for neutral.
 - **Special / Secondary (neutral):** `special` is a black fill (`rust-700` on hover, `rust-800` when pressed, the exception to rust meaning costs), `secondary` a graphite fill (hover `grey-800`), both with white text. Use these, or the grey tertiary, for actions that belong to neither ledger side; `special` is also the main button where the subject is a cost or a sale (see Rank on a screen).
-- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows share one width, at least 92px, so they line up down the page; only "Skopiuj przypomnienie" of an unpaid sales invoice is wider, as "Przypomnij" there sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens. On phones the buttons of these rows are 48px tall with 16px text.
+- **Exception, Skrzynka rows:** the grey button in an inbox row is one shade lighter than elsewhere: a `grey-100` fill with `grey-900` text, hover `grey-200`, pressed `grey-300`. It lies on a white tile, where a whole column of `grey-200` buttons is too heavy. The size stays the small button (30px, 14px text). All buttons in the rows of the company inbox are 96px wide, so they line up down the page ("Ty" still has at least 92px); only on the stacked phone card (up to 27.5rem) do they take the card's width. An unpaid sales invoice has no button in its row: "Skopiuj przypomnienie dla klienta" lies in the opened row, as "Przypomnij" elsewhere sends an e-mail and this one only copies a text. Several rows may each have a black button (see Rank on a screen): a black one there settles the item with that one click or repairs what stopped working; the grey ones open what has to be done today; items that can wait get the outline. Do not use the lighter grey on other screens. In "Ty" the buttons of these rows are 48px tall with 16px text on phones. In the company inbox they are so only on the stacked phone card below 768px; a wider row below 768px keeps the desktop button, with a tap area 44px high.
 - **Outline / Ghost:** grey-200 border or no border, no fill at rest, with charcoal text and a grey-200 hover fill. Ghost inverts to a graphite fill on press. Ghost stays for the actions in a page header.
 - **Link:** no fill and no border in any state, `grey-900` text with its icon. Hover changes only the text colour: today `rust-700` on every screen for a link with no accent, also where nothing is a cost, and `teal-600` with the teal accent on sales (pressed `rust-800` / `teal-700`), fading as in the Easing section's link exception. Focus is the shared outline. On phones the tap area is at least 44×44px without changing the look. Use it for secondary actions in panels ("Show invoice") where the ghost fill is too heavy.
 - **Plain:** `plain` has no fill, no border and no hover or pressed style of its own; the caller's classes colour it (one link in Settings today).
@@ -902,14 +903,21 @@ rows fill `grey-50` on hover; a shared hover for other clickable rows and tiles 
 
 ### Lists
 Skrzynka and the list of transactions agree that a row is a white tile of its own on the canvas, with
-no rules between rows, the amount at the right and aligned right, and, on wide screens, the name on
+no rules between rows (the rows of a group in the company Skrzynka are an exception, below), the amount at the right and aligned right, and, on wide screens, the name on
 one line, cut with "…". Skrzynka's rows are at least 44px high and 8px apart; the transaction rows
 are 56px high and 12px apart. They also differ, and it is open, in the
 amount's fill (transactions tint its cell by side), hover (a `grey-50` row or an
 underlined link), how more rows arrive (a button or loading on scroll) and the phone layout.
 
+In the company Skrzynka an opened row or group stays white and takes a 1px `grey-300` border
+around the whole tile (4px corners, no shift in the layout), with a 1px `grey-200` line under the
+row, inset 8px on both sides. The rows of a group keep an 8px indent, lie with no gap and are
+separated by lines of the same length. Only the outermost tile is framed: an item opened inside a
+group gets no border of its own. "Ty" still opens rows on a `grey-50` panel without a border.
+
 Skrzynka's section headings are 14px medium `grey-900` in sentence case (see Caps), with the count in
-`grey-600`; the heading of "Do naprawy" is `brick-700`.
+`grey-600`; the heading of "Do naprawy" is `brick-700`, its count `grey-600` in the company
+inbox too ("Ty" keeps a red one).
 
 In "Dziś i po terminie" the items one click settles come first, then the rest from the longest overdue, where costs that reached Firmowid long overdue share one row in the place of the oldest; the other sections go by deadline and category alone.
 
@@ -994,7 +1002,8 @@ the top, 4px corners, no shadow. Below 768px it fills the screen. It does not an
 Today's bars are 24px high with 4px ends: an accepted absence `moss-200` with `moss-900` text, a
 pending one white with a dashed `grey-500` border, a birthday `grey-200`, taxes and ZUS `rust-200`
 with `rust-900` (money going out: the ledger side, not a status), a paid one marked with a check. The current day is a black disc.
-The legend's marks are 20×16px with 2px corners.
+The icons in the entries are 14px from the Figma set ("tort" for a birthday, "konta_bankowe" for a tax, "check" once paid).
+The legend's marks are 24×20px with 2px corners.
 
 ### Chart colours
 Projects in the analysis charts take one of twelve fixed colours that are not from the ramps

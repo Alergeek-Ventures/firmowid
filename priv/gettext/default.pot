@@ -2043,6 +2043,12 @@ msgstr ""
 msgid "Add employees"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/item_row.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox row"
+msgid "Add file"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "Add in one click"
@@ -3141,6 +3147,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "support access"
 msgid "As"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/settings.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox row"
+msgid "As in %{year}"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -6217,7 +6229,7 @@ msgid "Cookie settings"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invite.ex
-#: lib/firmowid_web/inbox/components/item_row.ex
+#: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
@@ -6263,6 +6275,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/utilities/queue/books.ex
 #, elixir-autogen, elixir-format
 msgid "Copy reminder"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "Copy reminder for the client"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/api_keys_section.ex
@@ -17563,6 +17580,12 @@ msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
 #, elixir-autogen, elixir-format
+msgctxt "inbox row"
+msgid "Read"
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/unread_files.ex
+#, elixir-autogen, elixir-format
 msgid "Read again"
 msgstr ""
 
@@ -20571,6 +20594,12 @@ msgstr ""
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "Sure matches are linked automatically; you approve or skip the rest in the Inbox."
+msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue/connections.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox row"
+msgid "Switch"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/connections.ex
@@ -27332,6 +27361,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "You connect these yourself; none of them works until you do. KSeF, the bank account and Stripe are connected by an administrator of the company; an AI app is connected by the person who uses it; any member can create a personal API key, and an administrator a company key."
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/item_panel.ex
+#, elixir-autogen, elixir-format
+msgid "You copy a ready message with the amount and invoice link. Firmowid will not send it for you."
 msgstr ""
 
 #: lib/firmowid_web/terms/controllers/decision.ex

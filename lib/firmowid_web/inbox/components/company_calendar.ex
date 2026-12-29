@@ -34,7 +34,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
         <div class={["grid border-b border-grey-200", columns_styles()]} aria-hidden="true">
           <span
             :for={day <- hd(@calendar.weeks).days}
-            class="px-2 py-1.5 text-xs role-secondary max-md:px-1"
+            class="px-2 py-1 text-sm role-secondary max-md:px-1"
           >
             {weekday(day.date)}
           </span>
@@ -47,7 +47,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
             <div class={["absolute inset-0 grid", columns_styles()]} aria-hidden="true">
               <span
                 :for={day <- week.days}
-                class={["border-r border-grey-100 last:border-r-0", day.off? && "bg-grey-50"]}
+                class={["border-r border-grey-200 last:border-r-0", day.off? && "bg-grey-50"]}
               />
             </div>
             <div class={[
@@ -94,20 +94,23 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
 
   def calendar_legend(assigns) do
     ~H"""
-    <div class="flex h-9 items-center text-sm role-secondary max-md:h-12 max-md:text-xs">
+    <div class="flex min-h-9 items-center text-sm role-secondary max-md:h-12 max-md:text-xs">
       <p :if={@calendar.kinds == []}>
         {gettext("No absences, birthdays or taxes in these weeks.")}
       </p>
       <ul
         :if={@calendar.kinds != []}
-        class="flex items-center gap-x-4 gap-y-1 max-md:grid max-md:grid-flow-col max-md:grid-rows-2"
+        class="flex flex-wrap items-center gap-x-4 gap-y-1 max-md:grid max-md:grid-flow-col max-md:grid-rows-2"
       >
         <li
           :for={{kinds, label} <- legend()}
           :if={Enum.any?(kinds, &(&1 in @calendar.kinds))}
-          class="flex items-center gap-1.5"
+          class="flex items-center gap-1.5 whitespace-nowrap"
         >
-          <span class={["flex h-4 w-5 items-center justify-center rounded-xs", bar_styles(hd(kinds))]}>
+          <span class={[
+            "flex h-5 w-6 shrink-0 items-center justify-center rounded-xs",
+            bar_styles(hd(kinds))
+          ]}>
             <.kind_icon kind={hd(kinds)} />
           </span>
           {label}
@@ -125,7 +128,7 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
   defp day_header(assigns) do
     ~H"""
     <div
-      class="row-start-1 flex h-8 items-center justify-between gap-1 px-2 text-xs max-md:px-1"
+      class="@container row-start-1 flex h-8 items-center justify-between gap-1 px-2 text-xs max-md:px-1"
       style={"grid-column: #{@column}"}
     >
       <time
@@ -156,11 +159,12 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
         :if={@day.away > 1}
         class="flex items-center gap-1 whitespace-nowrap text-grey-900 tabular-nums"
       >
-        <span class="max-md:sr-only">
+        <%!-- The words where the day has room for them; on phones and in narrow cells, the icon. --%>
+        <span class="max-md:sr-only @max-[4rem]:sr-only">
           {ngettext("%{count} person", "%{count} people", @day.away)}
         </span>
-        <Lucideicons.users class="size-3 md:hidden" aria-hidden="true" />
-        <span class="md:hidden" aria-hidden="true">{@day.away}</span>
+        <Lucideicons.users class="hidden size-3 max-md:block @max-[4rem]:block" aria-hidden="true" />
+        <span class="hidden max-md:inline @max-[4rem]:inline" aria-hidden="true">{@day.away}</span>
       </span>
     </div>
     """
@@ -206,11 +210,11 @@ defmodule FirmowidWeb.Inbox.Components.CompanyCalendar do
 
   attr :kind, :atom, required: true
 
-  defp kind_icon(%{kind: :birthday} = assigns), do: ~H'<Lucideicons.cake class="size-3 shrink-0" aria-hidden="true" />'
+  defp kind_icon(%{kind: :birthday} = assigns), do: ~H'<.figma_icon name="tort" class="size-3.5 shrink-0" />'
 
-  defp kind_icon(%{kind: :tax} = assigns), do: ~H'<Lucideicons.landmark class="size-3 shrink-0" aria-hidden="true" />'
+  defp kind_icon(%{kind: :tax} = assigns), do: ~H'<.figma_icon name="konta_bankowe" class="size-3.5 shrink-0" />'
 
-  defp kind_icon(%{kind: :paid_tax} = assigns), do: ~H'<Lucideicons.check class="size-3 shrink-0" aria-hidden="true" />'
+  defp kind_icon(%{kind: :paid_tax} = assigns), do: ~H'<.figma_icon name="check" class="size-3.5 shrink-0" />'
 
   defp kind_icon(assigns), do: ~H""
 
