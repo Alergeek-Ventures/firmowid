@@ -11,9 +11,11 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Repo
   alias Firmowid.Scope
 
   # As a card terminal writes it, too unlike the seller's name to prove anything.
@@ -119,6 +121,21 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
       for invoice <- context.invoices, do: assert(linked(invoice, context) == [transfer.id])
       assert linked(open, context) == []
+    end
+
+    test "is left when they have two tax IDs", context do
+      for {invoice, nip} <- Enum.zip(context.invoices, ["1234563218", "1111111111"]),
+          do: Ash.Seed.update!(invoice, %{seller_nip: nip})
+
+      transfer =
+        transfer!(context, "-230.00", ~D[2027-02-05], %{
+          creditor_name: "Acme Mobile",
+          remittance_information_unstructured: Enum.map_join(context.invoices, ", ", & &1.invoice_identifier)
+        })
+
+      match!(context)
+      assert transfer.id in pending(context)
+      for invoice <- context.invoices, do: assert(linked(invoice, context) == [])
     end
 
     test "is left, as the other one is, when the rule for costs finds a payment of one of them",
@@ -282,6 +299,122 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       instalment!(context, "-600.00", ~D[2027-02-10], "Acme Mobile")
       instalment!(context, "-300.00", ~D[2027-02-11], "Jan Kowalski")
       assert_left(context)
+    end
+
+    test "is not linked again after a person undid one of the links", context do
+      transfers =
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      match!(context)
+
+      Invoicing.disconnect_cost_invoice_transactions!(context.invoice, ids(transfers), scope: context.scope)
+
+      assert_left(context)
+      assert hd(transfers).id in pending(context)
+    end
+
+    test "is left when one of the transfers was booked before the rule started", context do
+      first = instalment!(context, "-600.00", ~D[2026-12-28], "Acme Mobile")
+      second = instalment!(context, "-300.00", ~D[2027-02-10], "Acme Mobile")
+      match!(context)
+
+      assert linked(context.invoice, context) == []
+      assert ids([first, second]) -- pending(context) == []
+    end
+
+    test "waits while the history of the company is being imported", context do
+      imported =
+        invoice!(context, "-15.00", ~D[2025-06-05], %{
+          ksef_number: "KSEF-HISTORY",
+          awaiting_history_reconciliation: true
+        })
+
+      transfers =
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      assert_left(context)
+
+      Ash.Seed.update!(imported, %{awaiting_history_reconciliation: false})
+      match!(context)
+      assert linked(context.invoice, context) == ids(transfers)
+    end
+
+    test "is left when the search for groups fails, and pairs are still linked", context do
+      transfers =
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      invoice =
+        invoice!(context, "-75.00", ~D[2027-02-05], %{
+          seller: "Other Sp. z o.o.",
+          seller_display_name: "Other",
+          invoice_identifier: "FV 9/02/2027"
+        })
+
+      transfer =
+        transfer!(context, "-75.00", ~D[2027-02-05], %{
+          creditor_name: "Other Sp. z o.o.",
+          remittance_information_unstructured: "FV 9/02/2027"
+        })
+
+      Finances.create_expected_transaction!(
+        %{date: ~D[2027-01-10], amount: hd(transfers).amount, description: "Zwrot kosztów"},
+        scope: context.scope
+      )
+
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      # Only the search for groups reads it, and no such currency can be read.
+      Repo.query!("UPDATE expected_transactions SET amount = ROW('QQQ', 1)::money_with_currency")
+
+      # The measurement asks these, and they tell what the pass would do.
+      assert InvoiceMatching.judge_pair(CostInvoice, invoice.id, transfer.id, matcher) == :certain
+
+      assert InvoiceMatching.judge_joint_pair(
+               CostInvoice,
+               context.invoice.id,
+               hd(transfers).id,
+               matcher
+             ) ==
+               %{invoice: {:uncertain, :failed}, transfer: {:uncertain, :failed}}
+
+      assert {:error, %InvoiceMatching.PassError{count: 1}} =
+               InvoiceMatching.match_cost_invoices(matcher)
+
+      assert linked(invoice, context) == [transfer.id]
+      assert linked(context.invoice, context) == []
+    end
+
+    test "is not looked for by the import of history", context do
+      transfers =
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      invoice = Ash.Seed.update!(context.invoice, %{awaiting_history_reconciliation: true})
+      assert HistoryReconciliation.reconcile(context.organization_id, 20) == :done
+
+      assert linked(invoice, context) == []
+      assert ids(transfers) -- pending(context) == []
+    end
+
+    test "transfers in another currency do not count", context do
+      pln = instalment!(context, "-600.00", ~D[2027-02-10], "Acme Mobile")
+
+      transfer!(context, "-300.00", ~D[2027-02-11], %{
+        creditor_name: "Acme Mobile",
+        amount: Money.new!(:EUR, "-300.00"),
+        remittance_information_unstructured: "Rata, FV 7/02/2027"
+      })
+
+      match!(context)
+      assert linked(context.invoice, context) == []
+
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      assert %{invoice: {:uncertain, :not_named}} =
+               InvoiceMatching.judge_joint_pair(CostInvoice, context.invoice.id, pln.id, matcher)
     end
   end
 
