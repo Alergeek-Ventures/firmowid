@@ -21,6 +21,11 @@ fix that is not urgent reaches `main` as an update from here.
 - Going back from a git dependency to Hex needs 1 day.
 - No new git dependencies, no `--force`, no `--legacy-peer-deps`, and always
   `--ignore-scripts` with npm.
+- No npm package runs its install script. A new one stands under `problems` in the
+  script's report; hand it over. A plain `npm ci`, as in the application image, fails
+  on it (`strict-allow-scripts` in `.npmrc`) until its code is read and the package is
+  in `allowScripts` in `package.json`: as `false` when the build works without the
+  script, otherwise as `"name@version": true`.
 - One dependency pull request at a time, on a branch `deps/<date>-<hour><minute>`.
   The automation starts nothing while one is open.
 

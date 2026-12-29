@@ -102,6 +102,10 @@
       "default": "https://firmowid.pl"
     }
   ],
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
+  },
   "dependencies": {
     "@formatjs/intl-durationformat": "0.13.3",
     "@raycast/api": "2.18.1",
