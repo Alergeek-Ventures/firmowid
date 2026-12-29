@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           required(:record_id) => String.t(),
           required(:label) => String.t(),
           required(:primary?) => boolean(),
+          optional(:row_label) => String.t(),
           optional(:confirm) => String.t(),
           optional(:seen_updated_at) => DateTime.t()
         }
@@ -77,6 +78,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:page) => %{label: String.t(), href: String.t()},
           optional(:differences) => [TaxSettings.difference()],
           optional(:action) => String.t(),
+          optional(:row_label) => String.t(),
           optional(:href) => String.t(),
           optional(:reminder) => String.t(),
           optional(:terms_amendment) => [:accepted | :rejected],

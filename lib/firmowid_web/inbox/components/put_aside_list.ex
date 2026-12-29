@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Inbox.Components.PutAsideList do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
+  import FirmowidWeb.Inbox.Components.ItemActions, only: [size_styles: 1, tap_area_styles: 0]
   import FirmowidWeb.Inbox.Components.ItemRow, only: [icon_styles: 1]
 
   alias FirmowidWeb.Inbox.Utilities.Queue
@@ -20,6 +21,43 @@ defmodule FirmowidWeb.Inbox.Components.PutAsideList do
   attr :today, Date, required: true
   attr :timezone, :string, required: true
   attr :class, :any, default: nil
+
+  attr :layer, :atom,
+    default: :me,
+    values: [:company, :me],
+    doc: "the inbox's layer: the company's list is laid out as its queue"
+
+  def put_aside_list(%{layer: :company} = assigns) do
+    ~H"""
+    <section id="inbox-put-aside" class={["flex flex-col gap-2", @class]}>
+      <div class="flex h-5 items-center gap-3">
+        <h2 class="flex shrink-0 items-center gap-2 text-sm font-medium text-grey-900">
+          {pgettext("inbox section", "Put aside")}
+          <span class="font-normal text-grey-600 tabular-nums">{length(@entries)}</span>
+        </h2>
+        <p class="truncate text-sm role-secondary max-md:hidden">
+          {gettext("They will come back to the inbox on their own, on the chosen day.")}
+        </p>
+      </div>
+      <ul class="flex flex-col gap-2">
+        <.company_entry
+          :for={{item, snooze} <- @entries}
+          item={item}
+          today={@today}
+          back_on={
+            gettext("comes back %{date}",
+              date:
+                snooze.until
+                |> DateTime.shift_zone!(@timezone)
+                |> DateTime.to_date()
+                |> Queue.short_date(@today)
+            )
+          }
+        />
+      </ul>
+    </section>
+    """
+  end
 
   def put_aside_list(assigns) do
     ~H"""
@@ -93,6 +131,93 @@ defmodule FirmowidWeb.Inbox.Components.PutAsideList do
         </li>
       </ul>
     </section>
+    """
+  end
+
+  attr :item, :map, required: true
+  attr :today, Date, required: true
+  attr :back_on, :string, required: true
+
+  # A row of the queue (`ItemRow`), with the day it comes back in the deadline's place. Narrow,
+  # that day and the amount go under the title; on phones the trash sits by the title's first
+  # line and "Bring back" takes the card's width.
+  defp company_entry(assigns) do
+    assigns =
+      assign(assigns,
+        amount:
+          assigns.item[:amount] &&
+            if(assigns.item[:income?], do: "+", else: "") <> assigns.item.amount
+      )
+
+    ~H"""
+    <li id={"put-aside-#{@item.id}"} class="@container rounded-sm bg-white">
+      <div class="grid min-h-11 grid-cols-[1.875rem_minmax(0,1fr)_max-content_var(--inbox-amount-lane,5.5rem)_max-content] items-center gap-x-3 px-4 @max-[40rem]:grid-cols-[1.875rem_minmax(0,1fr)_max-content] @max-[27.5rem]:grid-cols-[1.875rem_minmax(0,1fr)_1.25rem] @max-[27.5rem]:gap-y-3 @max-[27.5rem]:py-4">
+        <span
+          class={[
+            "flex h-5 w-7.5 items-center justify-center rounded-xs @max-[27.5rem]:self-start",
+            icon_styles(@item)
+          ]}
+          aria-hidden="true"
+        >
+          <Lucideicons.render! name={@item.icon} class="size-3.5" />
+        </span>
+        <div class="flex min-w-0 items-baseline gap-3 text-sm @max-[40rem]:flex-col @max-[40rem]:items-stretch @max-[40rem]:gap-0 @max-[40rem]:py-2 @max-[27.5rem]:py-0">
+          <p class="min-w-0 truncate font-medium wrap-anywhere text-grey-900 @max-[40rem]:whitespace-normal">
+            {@item.title}{if @item[:date_range], do: " " <> @item.date_range}
+          </p>
+          <p class="min-w-14 flex-1 truncate role-secondary @max-[40rem]:hidden">
+            {@item.person || @item.context}
+          </p>
+          <p class="hidden truncate role-secondary @max-[40rem]:block @max-[27.5rem]:whitespace-normal">
+            {[@item.person, @amount || (is_nil(@item.person) && @item.context)]
+            |> Enum.filter(& &1)
+            |> Enum.join(" · ")}
+          </p>
+          <p class="hidden role-secondary @max-[40rem]:block">{@back_on}</p>
+        </div>
+        <p class="text-right text-sm role-secondary whitespace-nowrap @max-[40rem]:hidden">
+          {@back_on}
+        </p>
+        <p class={[
+          "text-right text-sm font-medium whitespace-nowrap tabular-nums @max-[40rem]:hidden",
+          if(@item[:income?], do: "text-teal-700", else: "text-grey-900")
+        ]}>
+          {@amount}
+        </p>
+        <div class="flex items-center gap-2 @max-[27.5rem]:contents">
+          <.button
+            id={"put-aside-#{@item.id}-restore"}
+            type="button"
+            size="small"
+            variant="outline"
+            class={[
+              "w-24 @max-[27.5rem]:order-last @max-[27.5rem]:col-span-full @max-[27.5rem]:w-full",
+              size_styles(:company)
+            ]}
+            phx-click="restore_item"
+            phx-value-id={@item.id}
+          >
+            {gettext("Bring back")}
+          </.button>
+          <div class="flex @max-[27.5rem]:col-start-3 @max-[27.5rem]:row-start-1 @max-[27.5rem]:size-5 @max-[27.5rem]:items-center @max-[27.5rem]:justify-center @max-[27.5rem]:self-start">
+            <.icon_button
+              id={"put-aside-#{@item.id}-remove"}
+              label={gettext("Remove notification")}
+              variant="destructive"
+              size="small"
+              class={[
+                "@max-[27.5rem]:size-12 @max-[27.5rem]:border-transparent @max-[27.5rem]:bg-transparent @max-[27.5rem]:text-brick-700 @max-[27.5rem]:[&>svg]:size-5",
+                tap_area_styles()
+              ]}
+              phx-click="remove_item"
+              phx-value-id={@item.id}
+            >
+              <Lucideicons.trash_2 aria-hidden="true" />
+            </.icon_button>
+          </div>
+        </div>
+      </div>
+    </li>
     """
   end
 

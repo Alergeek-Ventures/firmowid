@@ -45,6 +45,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.UnreadFiles do
           action: :read_file_again,
           record_id: file.id,
           label: gettext("Read again"),
+          row_label: pgettext("inbox row", "Read"),
           primary?: failed_on_the_way?(file)
         }
       ]

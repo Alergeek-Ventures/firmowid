@@ -66,14 +66,14 @@ defmodule FirmowidWeb.Inbox.Components.MonthFigures do
   def month_list(assigns) do
     ~H"""
     <%!-- On phones (Figma "Ten miesiąc") each number is a tile of its own, two to a row. --%>
-    <section class="flex flex-col gap-2.5 rounded-sm bg-white p-5 max-md:gap-2 max-md:rounded-none max-md:bg-transparent max-md:p-0">
+    <section class="flex flex-col gap-3 rounded-sm bg-white p-6 max-md:gap-2 max-md:rounded-none max-md:bg-transparent max-md:p-0">
       <h2 class="role-caps">
         {gettext("This month")}
       </h2>
-      <dl class="flex flex-col gap-2.5 max-md:grid max-md:grid-cols-2 max-md:gap-2">
+      <dl class="flex flex-col gap-2 max-md:grid max-md:grid-cols-2 max-md:gap-2">
         <div
           :for={kpi <- @month}
-          class="flex items-baseline justify-between gap-3 text-sm max-md:min-w-0 max-md:flex-col max-md:items-start max-md:justify-start max-md:gap-1 max-md:rounded-sm max-md:bg-white max-md:px-4 max-md:py-3"
+          class="flex items-baseline justify-between gap-3 text-sm max-md:min-w-0 max-md:flex-col max-md:items-start max-md:justify-start max-md:gap-1 max-md:rounded-sm max-md:bg-white max-md:p-4"
         >
           <dt class="truncate text-grey-700 max-md:max-w-full max-md:text-grey-600">
             {kpi.label}

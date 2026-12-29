@@ -5,11 +5,10 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
-  import FirmowidUI.Utilities.ButtonStyles, only: [phone_size_styles: 0]
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
 
   import FirmowidWeb.Inbox.Components.ItemActions,
-    only: [better_file_button: 1, leave: 2, leave: 3, snooze_menu: 1]
+    only: [better_file_button: 1, leave: 2, leave: 3, size_styles: 1, snooze_menu: 1]
 
   import FirmowidWeb.Invoicing.Components.SellerAccountWarning, only: [seller_account_warning: 1]
   import Phoenix.Component, except: [link: 1]
@@ -32,6 +31,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
     doc:
       "adds the invoice of the item's transfer: the selector of the page's file `input`, whether the transfer's file is still sent or read (`reading?`) and whether another transfer's file is being sent (`disabled?`)"
 
+  attr :layer, :atom, default: :me, values: [:company, :me], doc: "see `ItemRow.item_row/1`"
+  attr :nested?, :boolean, default: false, doc: "whether its row is one of a group"
+
   def item_panel(assigns) do
     {connect, others} =
       assigns.item
@@ -41,6 +43,8 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
 
     assigns =
       assign(assigns,
+        company?: assigns.layer == :company,
+        narrow_sheet?: assigns.layer == :company and assigns.item[:reminder] != nil,
         facts: concerned(assigns.item) ++ Map.get(assigns.item, :facts, []),
         connect: connect,
         others: others
@@ -52,16 +56,28 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
         assigns,
         :actions?,
         assigns.others != [] or assigns.upload != nil or !assigns.item[:permanent?] or
-          Enum.any?([:page, :not_this, :terms_amendment], &Map.has_key?(assigns.item, &1))
+          Enum.any?(
+            [:page, :not_this, :terms_amendment, :reminder],
+            &Map.has_key?(assigns.item, &1)
+          )
       )
 
     ~H"""
     <div id={"item-#{@item.id}-panel"} class={panel_styles()}>
       <div class="overflow-hidden">
-        <div class={[
-          "grid items-start gap-6 rounded-b-sm border-t border-grey-100 bg-grey-50 py-4 pr-4 pl-14.5 @max-[27.5rem]:pl-4",
-          Map.has_key?(@item, :invoice) && "@min-[42.5rem]:grid-cols-[minmax(0,1fr)_21rem]"
-        ]}>
+        <%!-- Under the row, inset from the frame; in a group, as long as the lines between rows. --%>
+        <div :if={@company?} class={["h-px bg-grey-200", !@nested? && "mx-2"]}></div>
+        <div class={
+          [
+            "grid items-start gap-6 rounded-b-sm py-4 pr-4 pl-14.5 @max-[27.5rem]:pl-4",
+            !@company? && "border-t border-grey-100 bg-grey-50",
+            Map.has_key?(@item, :invoice) && !@narrow_sheet? &&
+              "@min-[42.5rem]:grid-cols-[minmax(0,1fr)_21rem]",
+            # A narrower sheet leaves the reminder, "Pomiń" and "Odłóż" one line.
+            Map.has_key?(@item, :invoice) && @narrow_sheet? &&
+              "@min-[42.5rem]:grid-cols-[minmax(0,1fr)_19rem] @min-[42.5rem]:gap-x-3"
+          ]
+        }>
           <div class="flex min-w-0 flex-col gap-4">
             <.seller_account_warning
               :if={@item[:account_warning]}
@@ -94,13 +110,28 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
             <p :if={@item[:note] && @connect == []} class="max-w-prose text-sm role-secondary">
               {@item.note}
             </p>
-            <div :if={@actions?} class="flex flex-wrap items-center gap-2">
+            <p :if={@item[:reminder]} class="max-w-prose text-sm role-secondary">
+              {gettext(
+                "You copy a ready message with the amount and invoice link. Firmowid will not send it for you."
+              )}
+            </p>
+            <div
+              :if={@actions?}
+              class={
+                [
+                  "flex flex-wrap items-center gap-2",
+                  # Wrapped lines keep their 44px tap areas apart.
+                  @company? && "max-md:gap-y-3.5 max-md:@max-[27.5rem]:gap-y-2"
+                ]
+              }
+            >
+              <.reminder_button :if={@item[:reminder]} item={@item} layer={@layer} />
               <%!-- The owner's decision on new legal texts is posted, so its record gets the address. --%>
               <Amendment.decision_form
                 :if={Map.has_key?(@item, :terms_amendment)}
                 id={"item-#{@item.id}-decision"}
                 choices={@item.terms_amendment}
-                button_class={phone_size_styles()}
+                button_class={size_styles(@layer)}
               />
               <.button
                 :for={decision <- @connect}
@@ -108,13 +139,14 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
                 type="button"
                 size="small"
                 variant="tertiary"
-                class={phone_size_styles()}
+                class={size_styles(@layer)}
                 phx-click={leave(@item.id, "decide_item", %{decision: decision.action})}
               >
                 {decision.label}
               </.button>
               <.invoice_upload
                 :if={@upload}
+                layer={@layer}
                 id={"item-#{@item.id}-upload"}
                 transaction_id={@item.invoice_for}
                 upload={@upload}
@@ -126,7 +158,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
                 type="button"
                 size="small"
                 variant="outline"
-                class={phone_size_styles()}
+                class={[size_styles(@layer), @item[:reminder] && half_styles(@layer)]}
                 phx-click={leave(@item.id, "snooze_item")}
               >
                 {@item.not_this}
@@ -137,13 +169,14 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
                 navigate={@item.page.href}
                 size="small"
                 variant="outline"
-                class={phone_size_styles()}
+                class={size_styles(@layer)}
               >
                 {@item.page.label}
               </.link>
               <%!-- In the row unless a decision takes its place. --%>
               <.better_file_button
                 :if={Map.has_key?(@item, :better_file_for) and Queue.primary_decision(@item) != nil}
+                layer={@layer}
                 item={@item}
                 variant="outline"
               />
@@ -153,20 +186,65 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
                 type="button"
                 size="small"
                 variant="outline"
-                class={phone_size_styles()}
+                class={[size_styles(@layer), @item[:reminder] && half_styles(@layer)]}
                 phx-click={leave(@item.id, "decide_item", %{decision: decision.action})}
               >
                 {decision.label}
               </.button>
-              <.snooze_menu :if={!@item[:permanent?]} item={@item} today={@today} />
+              <.snooze_menu
+                :if={!@item[:permanent?]}
+                item={@item}
+                today={@today}
+                phone_class={[@item[:reminder] && half_styles(@layer)]}
+                layer={@layer}
+              />
             </div>
           </div>
-          <.invoice_sheet :if={@item[:invoice]} invoice={@item.invoice} />
+          <.invoice_sheet :if={@item[:invoice]} invoice={@item.invoice} narrow?={@narrow_sheet?} />
         </div>
       </div>
     </div>
     """
   end
+
+  attr :item, :map, required: true
+  attr :layer, :atom, required: true
+
+  # Copies a message for the client to send on one's own; the item stays.
+  defp reminder_button(assigns) do
+    ~H"""
+    <.button
+      id={"item-#{@item.id}-reminder"}
+      type="button"
+      size="small"
+      variant="tertiary"
+      class={[wrap_styles(@layer), size_styles(@layer)]}
+      aria-describedby={"item-#{@item.id}-toggle"}
+      phx-hook="CopyToClipboard"
+      data-copy-event="copy_reminder"
+      data-copy-id={@item.id}
+    >
+      <.figma_icon name="copy" class="size-4" />
+      <span data-copy-label>{gettext("Copy reminder for the client")}</span>
+      <%!-- As wide as the label it replaces, so the buttons beside it stay in place. --%>
+      <span data-copy-done class="relative hidden">
+        <span class="invisible">{gettext("Copy reminder for the client")}</span>
+        <span class="absolute inset-0 flex items-center justify-center">{gettext("Copied")}</span>
+      </span>
+    </.button>
+    """
+  end
+
+  # On the narrowest phones the label takes two lines.
+  defp wrap_styles(:me), do: "max-md:h-auto! max-md:min-h-12 max-md:w-full max-md:px-1! max-md:whitespace-normal"
+
+  defp wrap_styles(:company),
+    do:
+      "max-md:@max-[27.5rem]:h-auto! max-md:@max-[27.5rem]:min-h-12 max-md:@max-[27.5rem]:w-full max-md:@max-[27.5rem]:px-1! max-md:@max-[27.5rem]:whitespace-normal"
+
+  # Beside the reminder, the two other ways out share a line in halves.
+  defp half_styles(:me), do: "max-md:flex-1"
+  defp half_styles(:company), do: "max-md:@max-[27.5rem]:flex-1"
 
   # The row may cut the name short.
   defp concerned(%{category: :team, person: person, facts: _facts}) when is_binary(person),
@@ -178,6 +256,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
   attr :transaction_id, :string, required: true
   attr :upload, :map, required: true
   attr :variant, :string, required: true
+  attr :layer, :atom, required: true
 
   defp invoice_upload(assigns) do
     ~H"""
@@ -187,7 +266,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
       type="button"
       size="small"
       variant={@variant}
-      class={phone_size_styles()}
+      class={size_styles(@layer)}
       disabled={@upload.disabled?}
       phx-click={
         "choose_invoice"
@@ -271,11 +350,15 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
   end
 
   attr :invoice, :map, required: true
+  attr :narrow?, :boolean, default: false
 
   # The invoice in short, as on paper; a check marks what agrees with the transfer beside it.
   defp invoice_sheet(assigns) do
     ~H"""
-    <div class="flex min-w-0 flex-col gap-4 rounded-sm border border-grey-200 bg-white p-4 text-xs text-grey-900">
+    <div class={[
+      "flex min-w-0 flex-col gap-4 rounded-sm border border-grey-200 bg-white text-xs text-grey-900",
+      if(@narrow?, do: "p-3", else: "p-4")
+    ]}>
       <div class="flex items-baseline justify-between gap-3">
         <p class="flex min-w-0 items-center gap-1 text-sm font-semibold wrap-anywhere">
           {gettext("Invoice %{number}", number: @invoice.number)}
@@ -302,7 +385,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
           {@invoice.total}<.agrees :if={:total in @invoice.matching} />
         </p>
       </div>
-      <div class="flex items-center justify-between gap-3">
+      <div class={["flex items-center justify-between", if(@narrow?, do: "gap-2", else: "gap-3")]}>
         <p class="text-grey-600">
           <%= if @invoice.due_on && !@invoice[:refund?] do %>
             {gettext("Payment due: %{date}", date: TimeFormatter.format_date(@invoice.due_on))}

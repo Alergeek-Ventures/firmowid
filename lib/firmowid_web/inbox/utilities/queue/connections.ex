@@ -88,7 +88,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Connections do
         gettext("The KSeF token expires on %{date}",
           date: Calendar.strftime(expires_on, "%d.%m")
         ),
-      action: gettext("Switch to a certificate")
+      action: gettext("Switch to a certificate"),
+      row_label: pgettext("inbox row", "Switch")
     })
   end
 

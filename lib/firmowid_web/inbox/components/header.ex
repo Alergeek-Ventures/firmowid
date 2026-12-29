@@ -18,8 +18,23 @@ defmodule FirmowidWeb.Inbox.Components.Header do
   attr :greeting, :string, required: true
   attr :put_aside, :integer, required: true, doc: "items put aside until a day"
   attr :showing_put_aside, :boolean, required: true
+  attr :layer, :atom, default: :me, values: [:company, :me], doc: "the inbox's layer"
 
   def title(assigns) do
+    inactive =
+      if assigns.layer == :company,
+        do: "text-grey-600 hover:text-grey-700",
+        else: "text-grey-400 hover:text-grey-500"
+
+    assigns =
+      assign(assigns,
+        # From 768px the company's title with "put aside" stays on one line (`.FitTitle`).
+        fit_wide?: assigns.layer == :company and assigns.put_aside > 0,
+        inactive: inactive,
+        queue_inactive: "cursor-pointer " <> inactive,
+        separator: if(assigns.layer == :company, do: "text-grey-600", else: "text-grey-400")
+      )
+
     ~H"""
     <%!-- On phones the title stays on one line beside its buttons: a long one ("Wszystko
          załatwione") shrinks from 32px until it fits (`.FitTitle`),
@@ -27,7 +42,11 @@ defmodule FirmowidWeb.Inbox.Components.Header do
     <h1
       id="inbox-title"
       phx-hook=".FitTitle"
-      class="flex flex-wrap items-baseline gap-x-1 page-title max-md:min-w-0 max-md:flex-nowrap max-md:items-center max-md:whitespace-nowrap"
+      data-fit-wide={@fit_wide?}
+      class={[
+        "flex flex-wrap items-baseline gap-x-1 page-title max-md:min-w-0 max-md:flex-nowrap max-md:items-center max-md:whitespace-nowrap",
+        @fit_wide? && "md:flex-nowrap md:whitespace-nowrap"
+      ]}
     >
       <.button
         id="inbox-title-queue"
@@ -40,7 +59,7 @@ defmodule FirmowidWeb.Inbox.Components.Header do
             "transition-colors duration-300 ease-out disabled:cursor-default motion-reduce:transition-none",
             # On phones the put-aside button shows which list is open, so the title stays grey-900.
             if(@showing_put_aside,
-              do: "cursor-pointer text-grey-400 hover:text-grey-500 max-md:text-grey-900",
+              do: [@queue_inactive, "max-md:text-grey-900"],
               else: "text-grey-900"
             )
           ]
@@ -60,33 +79,46 @@ defmodule FirmowidWeb.Inbox.Components.Header do
         }
         class={[
           "flex cursor-pointer items-center transition-colors duration-300 ease-out motion-reduce:transition-none max-md:hidden",
-          if(@showing_put_aside, do: "text-grey-900", else: "text-grey-400 hover:text-grey-500")
+          if(@showing_put_aside, do: "text-grey-900", else: @inactive)
         ]}
       >
-        <span class="pr-2.5 text-grey-400" aria-hidden="true">/</span>
+        <span class={["pr-2.5", @separator]} aria-hidden="true">/</span>
         <span class="tabular-nums">{@put_aside}</span>
         <%!-- Unfolds from no width; the grid track eases between 0fr and 1fr. --%>
-        <span class={[
-          "grid transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none",
-          if(@showing_put_aside, do: "grid-cols-[1fr] opacity-100", else: "grid-cols-[0fr] opacity-0")
-        ]}>
+        <span
+          data-unfold
+          class={[
+            "grid transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none",
+            if(@showing_put_aside,
+              do: "grid-cols-[1fr] opacity-100",
+              else: "grid-cols-[0fr] opacity-0"
+            )
+          ]}
+        >
           <span class="overflow-hidden">
-            <span class="block pr-0.5 pl-2.5 whitespace-nowrap">
+            <span class="block w-max pr-0.5 pl-2.5 whitespace-nowrap">
               {ngettext("put aside", "put aside", @put_aside)}
             </span>
           </span>
         </span>
         <Lucideicons.history
-          class={[
-            "ml-1 size-11 shrink-0 self-center transition-transform duration-300 ease-out motion-reduce:transition-none",
-            @showing_put_aside && "-rotate-360"
-          ]}
+          class={
+            [
+              "ml-1 size-11 shrink-0 self-center transition-transform duration-300 ease-out motion-reduce:transition-none",
+              # Scales with the title when it has to shrink: 44px beside 40px text.
+              @fit_wide? && "size-[1.1em]",
+              @showing_put_aside && "-rotate-360"
+            ]
+          }
           aria-hidden="true"
         />
       </.button>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".FitTitle">
         // Below the md breakpoint, scales the title's font down so its text
-        // fits the width left beside the buttons; on wider screens it wraps.
+        // fits the width left beside the buttons; on wider screens it wraps,
+        // except with data-fit-wide: then it shrinks until it fits the header
+        // on one line, measured with "put aside" unfolded, so that both lists
+        // get the same size.
         const PHONE = "(max-width: 47.99rem)"
 
         export default {
@@ -96,16 +128,38 @@ defmodule FirmowidWeb.Inbox.Components.Header do
             this.fit()
             // Text set in a font that is still loading measures narrower.
             document.fonts.ready.then(() => this.fit())
+            // The sidebar changes the header's width without a window resize.
+            this.observer = new ResizeObserver(this.onResize)
+            this.observer.observe(this.el.closest("header"))
           },
           updated() { this.fit() },
-          destroyed() { window.removeEventListener("resize", this.onResize) },
+          destroyed() {
+            window.removeEventListener("resize", this.onResize)
+            this.observer.disconnect()
+          },
           fit() {
             this.el.style.removeProperty("font-size")
-            if (!window.matchMedia(PHONE).matches) return
+            if (!window.matchMedia(PHONE).matches) return this.fitWide()
             const overflow = this.el.scrollWidth / this.el.clientWidth
             if (overflow <= 1) return
             const size = parseFloat(getComputedStyle(this.el).fontSize)
             this.el.style.fontSize = `${Math.floor((size / overflow) * 10) / 10}px`
+          },
+          fitWide() {
+            if (!("fitWide" in this.el.dataset)) return
+            const room = this.el.closest("header").clientWidth
+            const queue = this.el.querySelector("#inbox-title-queue")
+            const toggle = this.el.querySelector("#inbox-put-aside-toggle")
+            const unfold = toggle.querySelector("[data-unfold]")
+            const label = unfold.querySelector(":scope > span > span")
+            const gap = parseFloat(getComputedStyle(this.el).columnGap)
+            const needed = () =>
+              queue.offsetWidth + gap + toggle.offsetWidth - unfold.offsetWidth + label.offsetWidth
+            let size = parseFloat(getComputedStyle(this.el).fontSize)
+            while (needed() > room && size > 24) {
+              size -= 0.5
+              this.el.style.fontSize = `${size}px`
+            }
           }
         }
       </script>
@@ -154,8 +208,11 @@ defmodule FirmowidWeb.Inbox.Components.Header do
   attr :id, :string, required: true
   attr :query, :string, required: true
   attr :placeholder, :string, required: true
+  attr :layer, :atom, default: :me, values: [:company, :me], doc: "the inbox's layer"
 
   def folding_search(assigns) do
+    assigns = assign(assigns, company?: assigns.layer == :company)
+
     ~H"""
     <form
       id={"#{@id}-form"}
@@ -166,12 +223,16 @@ defmodule FirmowidWeb.Inbox.Components.Header do
         [
           # On phones a 48px magnifier that, open, covers the whole header band in the page's grey,
           # edge to edge, with a way out on the right.
-          "group/search relative w-8 min-w-8 shrink transition-[width] duration-200 ease-out focus-within:w-60 has-[input:not(:placeholder-shown)]:w-60 motion-reduce:transition-none max-md:size-12 max-md:min-w-12 max-md:focus-within:absolute max-md:focus-within:inset-y-0 max-md:focus-within:-right-1 max-md:focus-within:-left-4 max-md:focus-within:z-10 max-md:focus-within:flex max-md:focus-within:size-auto max-md:focus-within:items-end max-md:focus-within:gap-1 max-md:focus-within:bg-grey-100 max-md:focus-within:pr-1 max-md:focus-within:pl-4 max-md:has-[input:not(:placeholder-shown)]:absolute max-md:has-[input:not(:placeholder-shown)]:inset-y-0 max-md:has-[input:not(:placeholder-shown)]:-right-1 max-md:has-[input:not(:placeholder-shown)]:-left-4 max-md:has-[input:not(:placeholder-shown)]:z-10 max-md:has-[input:not(:placeholder-shown)]:flex max-md:has-[input:not(:placeholder-shown)]:size-auto max-md:has-[input:not(:placeholder-shown)]:items-end max-md:has-[input:not(:placeholder-shown)]:gap-1 max-md:has-[input:not(:placeholder-shown)]:bg-grey-100 max-md:has-[input:not(:placeholder-shown)]:pr-1 max-md:has-[input:not(:placeholder-shown)]:pl-4 md:focus-within:w-(--search-width,15rem) md:has-[input:not(:placeholder-shown)]:w-(--search-width,15rem)"
+          "group/search relative shrink transition-[width] duration-200 ease-out focus-within:w-60 has-[input:not(:placeholder-shown)]:w-60 motion-reduce:transition-none max-md:size-12 max-md:min-w-12 max-md:focus-within:absolute max-md:focus-within:inset-y-0 max-md:focus-within:-right-1 max-md:focus-within:-left-4 max-md:focus-within:z-10 max-md:focus-within:flex max-md:focus-within:size-auto max-md:focus-within:items-end max-md:focus-within:gap-1 max-md:focus-within:bg-grey-100 max-md:focus-within:pr-1 max-md:focus-within:pl-4 max-md:has-[input:not(:placeholder-shown)]:absolute max-md:has-[input:not(:placeholder-shown)]:inset-y-0 max-md:has-[input:not(:placeholder-shown)]:-right-1 max-md:has-[input:not(:placeholder-shown)]:-left-4 max-md:has-[input:not(:placeholder-shown)]:z-10 max-md:has-[input:not(:placeholder-shown)]:flex max-md:has-[input:not(:placeholder-shown)]:size-auto max-md:has-[input:not(:placeholder-shown)]:items-end max-md:has-[input:not(:placeholder-shown)]:gap-1 max-md:has-[input:not(:placeholder-shown)]:bg-grey-100 max-md:has-[input:not(:placeholder-shown)]:pr-1 max-md:has-[input:not(:placeholder-shown)]:pl-4 md:focus-within:w-(--search-width,15rem) md:has-[input:not(:placeholder-shown)]:w-(--search-width,15rem)",
+          if(@company?, do: "w-7.5 min-w-7.5", else: "w-8 min-w-8")
         ]
       }
     >
       <div class="relative w-full max-md:min-w-0 max-md:flex-1">
-        <FirmowidWeb.DesignSystem.Components.Fields.search_icon class="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-grey-900 transition-[left,width,height,color] duration-200 ease-out group-focus-within/search:left-1.5 group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:left-1.5 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none max-md:hidden" />
+        <FirmowidWeb.DesignSystem.Components.Fields.search_icon class={[
+          "pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-grey-900 transition-[left,width,height,color] duration-200 ease-out group-focus-within/search:left-1.5 group-focus-within/search:size-5 group-focus-within/search:text-grey-500 group-has-[input:not(:placeholder-shown)]/search:left-1.5 group-has-[input:not(:placeholder-shown)]/search:size-5 group-has-[input:not(:placeholder-shown)]/search:text-grey-500 motion-reduce:transition-none max-md:hidden",
+          if(@company?, do: "left-1.75", else: "left-2")
+        ]} />
         <%!-- On phones the Figma set's magnifier, 24px, a step smaller and lighter once open. --%>
         <.figma_icon
           name="search"
@@ -186,7 +247,10 @@ defmodule FirmowidWeb.Inbox.Components.Header do
           aria-label={@placeholder}
           autocomplete="off"
           phx-debounce="200"
-          class="h-8 w-full cursor-pointer rounded-sm border border-transparent bg-grey-200 px-0 text-sm text-grey-700 transition-colors duration-200 not-placeholder-shown:cursor-text not-placeholder-shown:bg-grey-100 not-placeholder-shown:pr-1 not-placeholder-shown:pl-8.5 placeholder:text-transparent focus:cursor-text focus:border-teal-300 focus:bg-grey-100 focus:pr-1 focus:pl-8.5 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)] focus:ring-0 focus:outline-none focus:placeholder:text-grey-400 max-md:h-12 max-md:text-base max-md:not-placeholder-shown:bg-white max-md:not-placeholder-shown:pl-10 max-md:focus:bg-white max-md:focus:pl-10 [&::-webkit-search-cancel-button]:hidden [&:not(:focus):not(:placeholder-shown)]:border-grey-200 max-md:[&:placeholder-shown:not(:focus)]:bg-transparent [&:placeholder-shown:not(:focus):hover]:bg-grey-300"
+          class={[
+            "w-full cursor-pointer rounded-sm border border-transparent bg-grey-200 px-0 text-sm text-grey-700 transition-colors duration-200 not-placeholder-shown:cursor-text not-placeholder-shown:bg-grey-100 not-placeholder-shown:pr-1 not-placeholder-shown:pl-8.5 placeholder:text-transparent focus:cursor-text focus:border-teal-300 focus:bg-grey-100 focus:pr-1 focus:pl-8.5 focus:shadow-[inset_0_0_0_1px_var(--color-teal-300)] focus:ring-0 focus:outline-none focus:placeholder:text-grey-400 max-md:h-12 max-md:text-base max-md:not-placeholder-shown:bg-white max-md:not-placeholder-shown:pl-10 max-md:focus:bg-white max-md:focus:pl-10 [&::-webkit-search-cancel-button]:hidden [&:not(:focus):not(:placeholder-shown)]:border-grey-200 max-md:[&:placeholder-shown:not(:focus)]:bg-transparent [&:placeholder-shown:not(:focus):hover]:bg-grey-300",
+            if(@company?, do: "h-7.5", else: "h-8")
+          ]}
         />
       </div>
       <%!-- Phones only: clears the search and folds it back to the magnifier. --%>
@@ -267,6 +331,7 @@ defmodule FirmowidWeb.Inbox.Components.Header do
           if (!window.matchMedia("(min-width: 48rem)").matches) return
 
           const width = (el) => el.getBoundingClientRect().width
+          const folded = parseFloat(getComputedStyle(this.el).minWidth)
           const gap = (el) => parseFloat(getComputedStyle(el).columnGap)
           const assistant = buttons.querySelector("[data-assistant-button]")
           const label = assistant?.querySelector("[data-assistant-label]")
@@ -276,11 +341,11 @@ defmodule FirmowidWeb.Inbox.Components.Header do
           const others = [...buttons.children]
             .filter((el) => el !== this.el && width(el) > 0)
             .reduce((sum, el) => sum + full(el) + gap(buttons), 0)
-          // 32px is the folded field, 240px the open one, 12px its distance from the title.
-          const wrapped = width(title) + gap(header) + 32 + others > width(header) + 0.5
+          // 240px is the open field, 12px its distance from the title.
+          const wrapped = width(title) + gap(header) + folded + others > width(header) + 0.5
           let room = width(header) - others - (wrapped ? 0 : width(title) + 12)
           const fold = assistant && room < 240
-          if (fold) room += full(assistant) - 32
+          if (fold) room += full(assistant) - folded
           if (fold) js.setAttribute(header, "data-search-fold", "")
           else js.removeAttribute(header, "data-search-fold")
           js.setAttribute(header, "data-search-row", wrapped ? "wrapped" : "inline")
@@ -300,7 +365,8 @@ defmodule FirmowidWeb.Inbox.Components.Header do
   def view_switch(assigns) do
     ~H"""
     <%!-- Named, so that its highlight keeps sliding while the views cross-fade (see app.css). --%>
-    <div class="flex shrink-0 items-center [view-transition-name:inbox-view-switch] max-md:mr-3 max-md:h-12">
+    <%!-- The company's header is one height: the bar is 30px beside the small buttons. --%>
+    <div class="flex shrink-0 items-center [view-transition-name:inbox-view-switch] max-md:mr-3 max-md:h-12 md:*:h-7.5">
       <.segment_bar id="inbox-view" label={gettext("Inbox view")}>
         <:segment patch={Navigation.inbox_path(:company)} active={!@calendar?}>
           <Lucideicons.inbox class="size-5 md:hidden" aria-hidden="true" />

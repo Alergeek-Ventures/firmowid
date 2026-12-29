@@ -20,18 +20,25 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
 
   attr :folded, :integer, required: true, doc: "rows shown before the section is unfolded"
   attr :today, Date, required: true
+  attr :layer, :atom, default: :me, values: [:company, :me], doc: "see `ItemRow.item_row/1`"
 
   def queue_section(assigns) do
     ~H"""
     <section id={"inbox-section-#{@section.id}"} class="flex flex-col gap-2">
-      <.section_header section={@section.id} count={@section.count} today={@today} />
+      <.section_header section={@section.id} count={@section.count} today={@today} layer={@layer} />
       <div
         id={"inbox-section-#{@section.id}-list"}
         phx-hook=".SmoothHeight"
         data-folded={@folded}
         class="flex flex-col gap-2 overflow-hidden"
       >
-        <.queue_row :for={row <- @section.rows} :key={row.id} row={row} today={@today} />
+        <.queue_row
+          :for={row <- @section.rows}
+          :key={row.id}
+          row={row}
+          today={@today}
+          layer={@layer}
+        />
         <.button
           :if={@section.more > 0}
           type="button"
@@ -224,6 +231,7 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
   attr :section, :atom, required: true
   attr :count, :integer, required: true
   attr :today, Date, required: true
+  attr :layer, :atom, required: true
 
   # Its name and how many items it has.
   defp section_header(assigns) do
@@ -233,13 +241,20 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
       if(@section == :fix, do: "text-brick-700", else: "text-grey-900")
     ]}>
       {Queue.section_label(@section, @today)}
-      <span class={["font-normal tabular-nums", @section != :fix && "text-grey-600"]}>{@count}</span>
+      <span class={[
+        "font-normal tabular-nums",
+        (@section != :fix or @layer == :company) && "text-grey-600"
+      ]}>
+        {@count}
+      </span>
     </h2>
     """
   end
 
   attr :row, :map, required: true, doc: "one of the section's rows"
   attr :today, Date, required: true
+  attr :layer, :atom, required: true
+  attr :nested?, :boolean, default: false
 
   defp queue_row(%{row: %{rows: _rows}} = assigns) do
     ~H"""
@@ -250,20 +265,28 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
       note={@row.note}
       question={@row.question}
       open?={@row.open?}
+      layer={@layer}
     >
       <div
         id={"inbox-#{@row.id}-list"}
         phx-hook=".SmoothHeight"
-        class="flex flex-col gap-2 overflow-hidden"
+        class={["flex flex-col overflow-hidden", @layer != :company && "gap-2"]}
       >
-        <.queue_row :for={row <- @row.rows} :key={row.id} row={row} today={@today} />
+        <.queue_row
+          :for={row <- @row.rows}
+          :key={row.id}
+          row={row}
+          today={@today}
+          layer={@layer}
+          nested?
+        />
         <.button
           :if={@row.more > 0}
           type="button"
           variant="unstyled"
           id={"inbox-#{@row.id}-more"}
           phx-click="show_more_in_group"
-          class={unfold_styles()}
+          class={[unfold_styles(), @layer == :company && "mb-2"]}
         >
           {gettext("Show %{count} more", count: @row.more)}<Lucideicons.chevron_down
             class="size-4"
@@ -283,6 +306,8 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
       fresh={@row.fresh?}
       upload={@row.upload}
       today={@today}
+      layer={@layer}
+      nested?={@nested?}
     />
     """
   end

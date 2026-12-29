@@ -12,6 +12,27 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
   alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
+  # Below 768px an invisible box 44px high takes the taps of a button that stays 30px.
+  @tap_area "max-md:relative max-md:before:absolute max-md:before:inset-x-0 max-md:before:top-1/2 max-md:before:h-11 max-md:before:-translate-y-1/2 max-md:@max-[27.5rem]:before:hidden"
+
+  @doc """
+  The size of an inbox button. "Ty" (`:me`) is 48px below 768px. The company inbox is 48px only on
+  the stacked phone card (a row up to 27.5rem); a wider row keeps the desktop button.
+  """
+  @spec size_styles(:company | :me) :: String.t() | [String.t()]
+  def size_styles(:me), do: phone_size_styles()
+
+  def size_styles(:company) do
+    [
+      "max-md:@max-[27.5rem]:h-12 max-md:@max-[27.5rem]:gap-2 max-md:@max-[27.5rem]:p-2.75 max-md:@max-[27.5rem]:text-base/[normal] max-md:@max-[27.5rem]:[&>svg]:size-5",
+      @tap_area
+    ]
+  end
+
+  @doc "The 44px tap area alone, for a button that sizes itself."
+  @spec tap_area_styles() :: String.t()
+  def tap_area_styles, do: @tap_area
+
   @doc """
   Hands `event` for the item to the list's `.SmoothHeight` hook (`QueueSection`): the row dissolves
   first, then the hook sends the event and the rows under it glide up once the answer takes it off.
@@ -35,6 +56,8 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
   """
   attr :item, :map, required: true
   attr :variant, :string, required: true
+  attr :label, :any, default: nil, doc: "a shorter label than \"Add a better file\", or false"
+  attr :layer, :atom, default: :me, values: [:company, :me], doc: "see `size_styles/1`"
 
   def better_file_button(assigns) do
     ~H"""
@@ -43,14 +66,14 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
       type="button"
       size="small"
       variant={@variant}
-      class={phone_size_styles()}
+      class={size_styles(@layer)}
       aria-describedby={"item-#{@item.id}-toggle"}
       phx-click={
         JS.push("choose_better_file", value: %{id: @item.id})
         |> JS.dispatch("click", to: "#inbox-better-file-form input[type=file]")
       }
     >
-      {gettext("Add a better file")}
+      {@label || gettext("Add a better file")}
     </.button>
     """
   end
@@ -116,6 +139,8 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
   """
   attr :item, :map, required: true
   attr :today, Date, required: true
+  attr :phone_class, :any, default: nil, doc: "classes of the button shown on phones"
+  attr :layer, :atom, default: :me, values: [:company, :me], doc: "see `size_styles/1`"
 
   def snooze_menu(assigns) do
     ~H"""
@@ -160,7 +185,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
       size="small"
       variant="outline"
       phx-click={show_snooze_sheet(@item.id)}
-      class={["md:hidden", phone_size_styles()]}
+      class={["md:hidden", size_styles(@layer), @phone_class]}
     >
       {gettext("Put aside")}
     </.button>

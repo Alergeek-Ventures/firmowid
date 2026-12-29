@@ -485,7 +485,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
     refute Invoicing.get_cost_invoice!(cost.id, scope: scope).skip_invoicing
   end
 
-  test "an overdue sales invoice's row gives a reminder for the client, until the invoice is paid",
+  test "an overdue sales invoice's opened row gives a reminder for the client, until the invoice is paid",
        %{conn: conn} do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -506,6 +506,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
     item_id = "overdue-sales-#{invoice.id}"
+    view |> element("#item-#{item_id}-toggle") |> render_click()
     assert has_element?(view, "#item-#{item_id}-reminder")
 
     render_hook(view, "copy_reminder", %{"id" => item_id})

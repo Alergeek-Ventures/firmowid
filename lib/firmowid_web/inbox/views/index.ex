@@ -78,6 +78,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # The open search may need the room of the assistant's label (see `Header.folding_search/1`):
   # the button becomes its 32px icon, easing with the field; the label stays for screen readers.
   @fold_assistant "md:gap-0 md:group-data-search-fold/header:group-has-[input[type=search]:is(:focus,:not(:placeholder-shown))]/header:h-8"
+  @fold_assistant_company "md:gap-0 md:group-data-search-fold/header:group-has-[input[type=search]:is(:focus,:not(:placeholder-shown))]/header:size-7.5 md:group-data-search-fold/header:group-has-[input[type=search]:is(:focus,:not(:placeholder-shown))]/header:px-0"
   @fold_assistant_label "grid grid-cols-[1fr] transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none md:group-data-search-fold/header:group-has-[input[type=search]:is(:focus,:not(:placeholder-shown))]/header:grid-cols-[0fr]"
 
   # Rows a section shows before "Show N more".
@@ -824,9 +825,10 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         assistant?: assistant?,
         assistant_panel?: assigns.layer == :company and !assigns[:hide_floating_assistant] and assistant?,
         chosen: chosen,
+        amount_lane: amount_lane(assigns),
         shown: assigns.items |> matching(assigns.query) |> in_categories(chosen),
         folded: @folded,
-        fold_assistant: @fold_assistant,
+        fold_assistant: fold_assistant(assigns.layer),
         fold_assistant_label: @fold_assistant_label,
         session?: assigns.layer == :me
       )
@@ -872,16 +874,22 @@ defmodule FirmowidWeb.Inbox.Views.Index do
            the date and the title sit beside 48px buttons for the items put aside and the search,
            level with the title's foot and 4px from the edge; the assistant waits in the bar at
            the bottom. --%>
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-col">
+      <div class={["flex flex-col", if(@layer == :company, do: "gap-6", else: "gap-3")]}>
+        <div class={["flex flex-col", @layer == :company && "gap-2"]}>
           <p class="truncate text-sm role-secondary max-md:hidden">
             {short_company_name(@current_org.name)} · {TimeFormatter.format_date(
               @today,
               "EEEE, d MMMM y"
             )}
           </p>
-          <header class="group/header flex flex-wrap items-center justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2 md:data-[search-row=inline]:flex-nowrap md:data-[search-row=inline]:gap-x-3">
-            <div class="flex min-w-0 flex-col max-md:flex-1 max-md:gap-0.5 md:max-w-full md:shrink-0">
+          <header class={[
+            "group/header flex flex-wrap justify-between gap-x-10 gap-y-4 max-md:relative max-md:-mr-3 max-md:flex-nowrap max-md:items-end max-md:gap-2 md:data-[search-row=inline]:flex-nowrap md:data-[search-row=inline]:gap-x-3",
+            if(@layer == :company, do: "items-end", else: "items-center")
+          ]}>
+            <div class={[
+              "flex min-w-0 flex-col max-md:flex-1 md:max-w-full md:shrink-0",
+              if(@layer == :company, do: "gap-2", else: "max-md:gap-0.5")
+            ]}>
               <%!-- On phones as wide as the page: the buttons are beside the title below it.
                    The short weekday, without its dot, and no year: "śr, 11 listopada". --%>
               <p class="w-[calc(100vw-2rem)] truncate text-sm role-secondary md:hidden">
@@ -893,6 +901,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
                 greeting={greeting(@items)}
                 put_aside={length(@put_aside)}
                 showing_put_aside={@showing_put_aside?}
+                layer={@layer}
               />
             </div>
             <div class="flex min-w-0 items-center gap-3 max-md:-mb-1.25 max-md:gap-0 md:group-data-[search-row=wrapped]/header:basis-full">
@@ -906,6 +915,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
                 id="inbox-search"
                 query={@query}
                 placeholder={gettext("Search the inbox")}
+                layer={@layer}
               />
               <.view_switch :if={@calendar?} calendar?={@calendar != nil} />
               <%!-- On the company layer it stands in for the launcher of the assistant's panel. --%>
@@ -951,7 +961,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
           categories={@categories}
           chosen={@chosen}
         />
-        <%!-- In the place and height of the filter; when the queue has none, below the calendar. --%>
+        <%!-- In the place and height of the filter, save two lines on a tablet; when the queue has
+             none, below the calendar. --%>
         <.calendar_legend :if={@filter_row? and @calendar} calendar={@calendar} />
       </div>
       <%!-- With nothing waiting, the empty state stretches to end where the side panel ends.
@@ -970,6 +981,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         <%!-- The member's session closes their queue; with nothing waiting it starts level with the side panel. --%>
         <div
           id="inbox-queue"
+          style={@amount_lane}
           class={[
             "flex min-w-0 flex-col",
             @items == [] && @session? && !@showing_put_aside? && "@3xl:mt-7",
@@ -984,6 +996,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             today={@today}
             timezone={@timezone}
             class={[@swapped && "motion-safe:animate-dissolve"]}
+            layer={@layer}
           />
           <%!-- Fades in when it comes back from the list of items put aside. --%>
           <div
@@ -1009,6 +1022,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
               section={section}
               folded={@folded}
               today={@today}
+              layer={@layer}
             />
             <.shortcut_buttons
               :if={@shortcuts != []}
@@ -1064,7 +1078,8 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         </script>
         <%!-- Starts level with the first card, below its section header (20px + 8px gap). --%>
         <aside class={[
-          "flex flex-col gap-2.5 max-md:gap-6",
+          "flex flex-col max-md:gap-6",
+          if(@layer == :company, do: "gap-6", else: "gap-2.5"),
           @below_header? && "@3xl:mt-7"
         ]}>
           <.session_panel
@@ -1085,6 +1100,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
             :if={@layer == :company and @presence != []}
             presence={@presence}
             fit_to={@items != [] && "inbox-queue"}
+            layer={@layer}
           />
           <.office_summary :if={@layer == :company and @presence != []} presence={@presence} />
         </aside>
@@ -1133,6 +1149,29 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     do:
       "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-black text-white shadow-floating md:hidden [body:has(:is(input,textarea):focus)_&]:hidden"
 
+  # The company's rows have one lane for amounts (`ItemRow`), 88px wide; an amount that would
+  # not fit widens it for every row. Estimated from the text: 14px tabular digits are under 9px,
+  # the spaces and the comma under 5px.
+  defp amount_lane(%{layer: :company} = assigns) do
+    widest =
+      (assigns.items ++ Enum.map(assigns.put_aside, &elem(&1, 0)))
+      |> Enum.map(&amount_width/1)
+      |> Enum.max(fn -> 0 end)
+
+    if widest > 88, do: "--inbox-amount-lane: #{widest}px"
+  end
+
+  defp amount_lane(_assigns), do: nil
+
+  defp amount_width(%{amount: amount} = item) when is_binary(amount) do
+    text = if item[:income?], do: "+" <> amount, else: amount
+    narrow = length(Regex.scan(~r/[\s,.]/u, text))
+
+    (String.length(text) - narrow) * 9 + narrow * 5
+  end
+
+  defp amount_width(_item), do: 0
+
   # What the queue has above and beside it, the calendar keeps, so that the switch moves nothing.
   defp layout(assigns, category_count) do
     # The last item brought back or removed closes the list.
@@ -1148,6 +1187,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   # The legal form written out ("Biuro Cyfrowe spółka z ograniczoną odpowiedzialnością") takes the
   # line; the header shows its usual short form, "sp. z o.o.".
   defp short_company_name(name), do: String.replace(name, ~r/\bspółka z ograniczoną odpowiedzialnością\b/iu, "sp. z o.o.")
+
+  defp fold_assistant(:company), do: @fold_assistant_company
+  defp fold_assistant(:me), do: @fold_assistant
 
   defp phone_date(date) do
     weekday = date |> TimeFormatter.format_date("EEE") |> String.trim_trailing(".")
