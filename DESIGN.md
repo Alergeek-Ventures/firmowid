@@ -995,6 +995,8 @@ icons) without the cross and without a shadow. The Notice kind is not used for p
 - **Action:** it may hold a link or a button.
 - **Info:** its fill follows what it lies on (see Toasts), so the sign-up's bank and NIP steps show it
   in white.
+- **Warnings** have no kind of their own: a warning before something that cannot be undone takes the
+  Error look, and something to check takes Info, with its "i" icon rather than a triangle.
 - **Small messages** may be text only, with no fill or border, such as the red text under a field (see
   Error under Inputs / Fields).
 
