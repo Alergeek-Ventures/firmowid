@@ -22,6 +22,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Billing.PlanLimits
   alias Firmowid.Core
+  alias Firmowid.Core.LegalForm
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Billing.Utilities.Navigation
   alias FirmowidWeb.Billing.Utilities.Worksheet
@@ -273,7 +274,7 @@ defmodule FirmowidWeb.Billing.Views.PlanLimit do
               value={organization.id}
               class="min-w-0 cursor-pointer truncate text-left text-grey-900 underline underline-offset-4 hover:text-black"
             >
-              {organization.display_name}
+              {LegalForm.abbreviate(organization.display_name)}
             </.button>
           </.form>
         </div>

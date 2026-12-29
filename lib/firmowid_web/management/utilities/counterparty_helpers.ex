@@ -4,6 +4,8 @@ defmodule FirmowidWeb.Management.Utilities.CounterpartyHelpers do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.Core.LegalForm
+
   @doc "Returns the most relevant identifier for a counterparty."
   @spec identifier(map()) :: String.t()
   def identifier(%{type: :individual, pesel: pesel}) when pesel not in [nil, ""], do: pesel
@@ -41,13 +43,10 @@ defmodule FirmowidWeb.Management.Utilities.CounterpartyHelpers do
 
   def full_name(_counterparty), do: "—"
 
-  def party_label(nil, org), do: format_label(org.display_name)
+  @doc "Names the counterparty, or the organization itself when there is none, with the legal form abbreviated."
+  def party_label(nil, org), do: LegalForm.abbreviate(org.display_name)
 
-  def party_label(%{display_label: label}, org) when label in [nil, ""], do: format_label(org.display_name)
+  def party_label(%{display_label: label}, org) when label in [nil, ""], do: LegalForm.abbreviate(org.display_name)
 
-  def party_label(%{display_label: label}, _org), do: format_label(label)
-
-  defp format_label(label) do
-    String.replace(label, ~r/spółka z ograniczoną odpowiedzialnością/iu, "sp. z o.o.")
-  end
+  def party_label(%{display_label: label}, _org), do: LegalForm.abbreviate(label)
 end

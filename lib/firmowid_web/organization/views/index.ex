@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Organization.Views.Index do
   alias Ash.Error.Invalid
   alias Firmowid.Analysis.IndustryTemplate
   alias Firmowid.Core
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Core.Nip
   alias Firmowid.Core.Organization
   alias Firmowid.Degradation
@@ -483,7 +484,11 @@ defmodule FirmowidWeb.Organization.Views.Index do
             :if={not is_nil(@invite) and not @banner_dismissed}
             id="banner-invite"
             tone={:success}
-            title={gettext("Invitation to %{company}", company: @invite.organization_name)}
+            title={
+              gettext("Invitation to %{company}",
+                company: LegalForm.abbreviate(@invite.organization_name)
+              )
+            }
             body={
               gettext(
                 "You will join as an employee: you will see your time records, leave and business trips."

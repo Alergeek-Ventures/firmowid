@@ -53,7 +53,7 @@ defmodule Firmowid.Core.LegalForm do
   def abbreviate(nil), do: nil
 
   def abbreviate(name) do
-    name = name |> String.replace(~r/\s+/u, " ") |> String.trim()
+    name = name |> String.normalize(:nfc) |> String.replace(~r/\s+/u, " ") |> String.trim()
     {rest, note} = split_note(name)
     {base, forms} = take_forms(rest, [])
 

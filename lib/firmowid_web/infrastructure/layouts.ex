@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Billing.PlanCatalog
+  alias Firmowid.Core.LegalForm
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Landing.Utilities.Guides
   alias FirmowidWeb.Landing.Utilities.GuideStructuredData
@@ -101,7 +102,7 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
         aria-current="true"
       >
         <.org_avatar name={@current_org.display_name} class="bg-white text-black" />
-        <span class="min-w-0 flex-1 truncate">{@current_org.display_name}</span>
+        <span class="min-w-0 flex-1 truncate">{LegalForm.abbreviate(@current_org.display_name)}</span>
         <.figma_icon name="check" class="size-4" />
       </div>
       <%= for organization <- @organizations, organization.id != @current_org.id do %>
@@ -124,7 +125,9 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
               title={organization.display_name}
             >
               <.org_avatar name={organization.display_name} class="bg-grey-800 text-white" />
-              <span class="min-w-0 flex-1 truncate">{organization.display_name}</span>
+              <span class="min-w-0 flex-1 truncate">
+                {LegalForm.abbreviate(organization.display_name)}
+              </span>
             </FirmowidUI.Components.Button.button>
           </.form>
         <% else %>
@@ -134,7 +137,9 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
             title={organization.display_name}
           >
             <.org_avatar name={organization.display_name} class="bg-grey-900 text-grey-500" />
-            <span class="min-w-0 flex-1 truncate">{organization.display_name}</span>
+            <span class="min-w-0 flex-1 truncate">
+              {LegalForm.abbreviate(organization.display_name)}
+            </span>
             <span class="shrink-0 text-xs">{pgettext("avatar menu", "No plan")}</span>
           </div>
         <% end %>

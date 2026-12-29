@@ -54,6 +54,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   alias Ash.Notifier.Notification
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Finances
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -877,7 +878,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       <div class={["flex flex-col", if(@layer == :company, do: "gap-6", else: "gap-3")]}>
         <div class={["flex flex-col", @layer == :company && "gap-2"]}>
           <p class="truncate text-sm role-secondary max-md:hidden">
-            {short_company_name(@current_org.name)} · {TimeFormatter.format_date(
+            {LegalForm.abbreviate(@current_org.name)} · {TimeFormatter.format_date(
               @today,
               "EEEE, d MMMM y"
             )}
@@ -893,7 +894,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
               <%!-- On phones as wide as the page: the buttons are beside the title below it.
                    The short weekday, without its dot, and no year: "śr, 11 listopada". --%>
               <p class="w-[calc(100vw-2rem)] truncate text-sm role-secondary md:hidden">
-                {short_company_name(@current_org.name)} · {phone_date(@today)}
+                {LegalForm.abbreviate(@current_org.name)} · {phone_date(@today)}
               </p>
               <h1 :if={@calendar} class="page-title">{pgettext("inbox view", "Calendar")}</h1>
               <.title
@@ -1183,10 +1184,6 @@ defmodule FirmowidWeb.Inbox.Views.Index do
       below_header?: assigns.items != [] or assigns.layer == :me or put_aside_open?
     }
   end
-
-  # The legal form written out ("Biuro Cyfrowe spółka z ograniczoną odpowiedzialnością") takes the
-  # line; the header shows its usual short form, "sp. z o.o.".
-  defp short_company_name(name), do: String.replace(name, ~r/\bspółka z ograniczoną odpowiedzialnością\b/iu, "sp. z o.o.")
 
   defp fold_assistant(:company), do: @fold_assistant_company
   defp fold_assistant(:me), do: @fold_assistant

@@ -33,6 +33,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Core.IdentityProvider
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Degradation
   alias Firmowid.Delegations
   alias Firmowid.ErrorKind
@@ -1023,7 +1024,9 @@ defmodule FirmowidWeb.Settings.Views.Index do
       %{consent: consent} = app ->
         {:ok, consent} = Core.set_connected_app_read_only(user, consent, read_only == "true")
         # The same app may be connected in another company, where nothing changed.
-        company = if app.organization_name, do: " (#{app.organization_name})"
+        company =
+          if app.organization_name, do: " (#{LegalForm.abbreviate(app.organization_name)})"
+
         name = "#{app_name(app)}#{company}"
 
         LiveToast.send_toast(

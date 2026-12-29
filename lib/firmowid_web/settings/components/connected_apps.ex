@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
   import FirmowidWeb.DesignSystem.Components.Badge
   import FirmowidWeb.Settings.Components.Helpers, only: [local_date: 1, settings_section: 1]
 
+  alias Firmowid.Core.LegalForm
   alias Firmowid.TimeFormatter
   alias FirmowidWeb.Auth.Components.ClientLogo
   alias Phoenix.LiveView.Rendered
@@ -58,7 +59,9 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="truncate role-card-title">{app_name(app)}</span>
               <span class="flex min-w-0 items-baseline gap-1.5 text-sm role-secondary">
-                <span :if={app.organization_name} class="truncate">{app.organization_name}</span>
+                <span :if={app.organization_name} class="truncate">
+                  {LegalForm.abbreviate(app.organization_name)}
+                </span>
                 <span :if={app.organization_name} aria-hidden="true" class="shrink-0">·</span>
                 <.badge class="bg-grey-100! font-mono text-grey-700!">
                   {scope_label(app.consent.scope)}
@@ -191,7 +194,7 @@ defmodule FirmowidWeb.Settings.Components.ConnectedApps do
     gettext(
       "%{app} will lose access to %{company}'s data at once. To restore access, connect the app again and give consent.",
       app: app_name(app),
-      company: app.organization_name
+      company: LegalForm.abbreviate(app.organization_name)
     )
   end
 

@@ -24,6 +24,10 @@ defmodule Firmowid.Core.LegalFormTest do
       {"Acme S. K. A.", "Acme S.K.A."},
       {"ACME SPÓŁKA CYWILNA", "ACME s.c."},
       {"Acme S.C.", "Acme s.c."},
+      # A doubled or a non-breaking space between the words, and letters typed as a base and a mark (NFD).
+      {"Acme spółka  z ograniczoną  odpowiedzialnością", "Acme sp. z o.o."},
+      {"Acme spółka z\u00A0ograniczoną odpowiedzialnością", "Acme sp. z o.o."},
+      {String.normalize("Acme spółka z ograniczoną odpowiedzialnością", :nfd), "Acme sp. z o.o."},
       # Several forms, each written out.
       {"ACME SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ SPÓŁKA KOMANDYTOWA", "ACME sp. z o.o. sp.k."},
       {"Acme Sp. z o.o. Sp. k.", "Acme sp. z o.o. sp.k."},
