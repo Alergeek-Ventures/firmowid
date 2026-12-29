@@ -537,7 +537,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
   styles :variant,
     disc: "gap-2 text-sm",
     quiet:
-      "relative gap-0.5 rounded-xs text-xs font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 after:absolute after:-inset-x-2 after:-top-6 after:-bottom-1 after:content-[''] md:after:-top-1"
+      "relative rounded-xs text-xs font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 after:absolute after:-inset-x-2 after:-top-6 after:-bottom-1 after:content-[''] md:after:-top-1"
 
   attr :navigate, :any, default: nil
   attr :patch, :any, default: nil
