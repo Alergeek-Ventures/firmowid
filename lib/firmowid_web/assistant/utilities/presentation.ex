@@ -21,20 +21,19 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   alias Firmowid.Timetracker.Session
   alias FirmowidUI.Invoicing.Issuance
   alias FirmowidWeb.Assistant.Utilities.Changes
+  alias FirmowidWeb.Assistant.Utilities.PaymentSteps
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Management.Utilities.Navigation, as: ManagementNavigation
 
   require Ash.Query
 
-  @sales_tools ~w(connect_sales_invoice_transactions disconnect_sales_invoice_transactions)
   # The kind of document each preview prepares.
   @invoice_previews %{
     "preview_sales_invoice" => :invoice,
     "preview_sales_invoice_correction" => :correction,
     "preview_pro_forma" => :pro_forma
   }
-  @cost_tools ~w(connect_cost_invoice_transactions disconnect_cost_invoice_transactions)
   @invite_tool "create_organization_invite"
   @expected_tools ~w(connect_expected_transaction_transactions disconnect_expected_transaction_transactions)
 
@@ -625,7 +624,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     {:ok, %{tool_calls: calls}} =
       Tools.extract(%{tool_calls: Assistant.pending_calls(conversation)})
 
-    calls = calls |> Changes.with_earlier_emails() |> Enum.map(&call_changes(&1, scope))
+    calls =
+      calls
+      |> Changes.with_earlier_emails()
+      |> PaymentSteps.follow(scope)
+      |> Enum.map(&(&1 |> call_changes(scope) |> refuse_step()))
 
     references =
       calls
@@ -646,6 +649,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
           records: preview_records(references, records),
           changes: changes,
           warning: if(match?({:ok, _references}, references), do: Changes.warning(call, scope)),
+          mismatch: if(match?({:ok, _references}, references), do: Changes.mismatch(call, scope)),
           refusal_title: refusal_title(references),
           refusal: refusal(references)
         }
@@ -661,7 +665,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
     }
   end
 
-  # Writes that change fields show them before and after; links show only the linked records.
+  # Writes that change fields show them before and after; those not covered show only their records.
   defp call_changes(call, scope) do
     if Changes.covers?(call.name) do
       case Changes.preview(call, scope) do
@@ -673,6 +677,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
       {call, references(call), []}
     end
   end
+
+  # An earlier call of the card may leave a record so that this one would fail.
+  defp refuse_step({%{step: {:error, reason}} = call, {:ok, references}, changes}),
+    do: {call, {:refused, references, Gettext.gettext(Firmowid.Gettext, reason)}, changes}
+
+  defp refuse_step(call), do: call
 
   defp preview_records({:ok, references}, records), do: Enum.map(references, &Map.get(records, &1))
 
@@ -690,13 +700,19 @@ defmodule FirmowidWeb.Assistant.Utilities.Presentation do
   defp refusal({:refused, _references, reason}), do: reason
   defp refusal(_approvable), do: nil
 
-  defp references(%{name: name, arguments: %{"id" => id, "input" => %{"transaction_ids" => ids}}})
-       when name in @sales_tools and is_list(ids) do
+  defp references(%{
+         name: "disconnect_sales_invoice_transactions",
+         arguments: %{"id" => id, "input" => %{"transaction_ids" => ids}}
+       })
+       when is_list(ids) do
     {:ok, [{:sales, id} | Enum.map(ids, &{:transaction, &1})]}
   end
 
-  defp references(%{name: name, arguments: %{"id" => id, "input" => %{"transaction_ids" => ids}}})
-       when name in @cost_tools and is_list(ids) do
+  defp references(%{
+         name: "disconnect_cost_invoice_transactions",
+         arguments: %{"id" => id, "input" => %{"transaction_ids" => ids}}
+       })
+       when is_list(ids) do
     {:ok, [{:cost, id} | Enum.map(ids, &{:transaction, &1})]}
   end
 

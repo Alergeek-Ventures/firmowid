@@ -284,7 +284,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 ### Tertiary
 - **Moss** (`moss-700` on `moss-200`): positive outcomes such as matched transactions and success states and buttons.
 - **Brick** (`brick-700` on `brick-200`): errors, destructive actions and validation. Destructive buttons are a brick-tint fill with brick text, never a solid red block.
-- **Amber** (`amber-700` on `amber-200`): something begun and still waiting for the rest, such as an invoice paid in part. Not an error (brick) and not a cost: amber is yellower and brighter than rust, which stays on the cost side.
+- **Amber** (`amber-700` on `amber-200`): something begun and still waiting for the rest, such as an invoice paid in part. Not an error (brick) and not a cost: amber is yellower and brighter than rust, which stays on the cost side. One exception: on the assistant's approval card an `amber-100` note with a triangle marks how a transfer differs from the invoice, a doubt to settle before approving, while a refusal stays brick.
 
 ### Neutral
 - **Ink** (`black`): the sidebar and the phone top bar, the neutral "special" button and the back-link disc. Names of records

@@ -254,11 +254,22 @@ defmodule FirmowidWeb.Assistant.Components.Records do
             records={call.records}
           />
           <div
-            :if={call.changes != [] || call.warning || call.refusal}
+            :if={call.changes != [] || call.warning || call.mismatch || call.refusal}
             class={["flex flex-col gap-1", call.records != [] && "mbs-1"]}
           >
             <.changes :if={call.changes != []} changes={call.changes} />
             <p :if={call.warning} class="text-sm role-secondary" data-warning>{call.warning}</p>
+            <p
+              :if={call.mismatch}
+              class="flex items-start gap-2 rounded-md bg-amber-100 px-3 py-2 text-sm/snug text-amber-900"
+              data-warning
+            >
+              <Lucideicons.triangle_alert
+                class="mt-0.5 size-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              {call.mismatch}
+            </p>
             <p :if={call.refusal} class="text-sm text-brick-700" data-refusal>
               <span :if={call.refusal_title} class="block font-medium">{call.refusal_title}</span>
               {call.refusal}
