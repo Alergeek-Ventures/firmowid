@@ -661,29 +661,28 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         <span :if={!@entry[:member_id]} class="role-secondary wrap-anywhere">
           {@entry.transfer.title}
         </span>
-        <%!-- Up to three gaps are named; a longer list would say less than their number. --%>
-        <span :if={length(@missing) in 1..3} data-missing-names class="role-secondary wrap-anywhere">
-          {missing_list(@missing)}
-        </span>
         <.payment_notes :if={!@left_out?} entry={@entry} />
       </div>
       <span
         data-reason={@entry.transfer.skip_reason}
         data-missing={@missing != [] && length(@missing)}
         data-at-least={at_least?(@missing)}
-        class={[
-          if(!@fixable? && @amount,
-            do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
-            else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
-          ),
-          if(@fixable?, do: "text-brick-800", else: "text-grey-700"),
-          if(@amount, do: "@xl:row-start-2", else: "@xl:row-span-4 @xl:row-start-1"),
-          !@fixable? && "@xl:col-end-4"
-        ]}
+        class={
+          [
+            "relative",
+            # Two names take two lines rather than the room of the name beside them.
+            length(@missing) in 1..2 && "@xl:max-w-80 @xl:text-balance",
+            if(!@fixable? && @amount,
+              do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
+              else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
+            ),
+            if(@fixable?, do: "text-brick-800", else: "text-grey-700"),
+            if(@amount, do: "@xl:row-start-2", else: "@xl:row-span-4 @xl:row-start-1"),
+            !@fixable? && "@xl:col-end-4"
+          ]
+        }
       >
-        {if @missing == [],
-          do: skip_reason(@entry.transfer.skip_reason),
-          else: missing_count(@missing)}
+        <.payout_reason entry={@entry} missing={@missing} />
       </span>
       <span
         :if={@amount}
@@ -819,6 +818,39 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp at_least?(missing), do: Enum.any?(missing, &(&1 in @reveals_more))
 
+  # What is in the way, one message: one or two gaps by name, more by number, with the names in
+  # a tooltip (on touch the employee page behind the button lists them).
+  attr :entry, :map, required: true
+  attr :missing, :list, required: true
+
+  defp payout_reason(%{missing: []} = assigns) do
+    ~H"{skip_reason(@entry.transfer.skip_reason)}"
+  end
+
+  defp payout_reason(%{missing: missing} = assigns) when length(missing) <= 2 do
+    ~H"""
+    {gettext("Missing: %{details}", details: Enum.map_join(@missing, ", ", &missing_name/1))}
+    """
+  end
+
+  defp payout_reason(assigns) do
+    assigns =
+      assign(assigns, :names, Enum.map(assigns.missing, &(&1 |> missing_name() |> capitalise())))
+
+    ~H"""
+    <.tooltip id={"missing-#{@entry.member_id}"} text={Enum.join(@names, "\n")} hide_on_click={false}>
+      <span
+        tabindex="0"
+        aria-describedby={"missing-#{@entry.member_id}-list"}
+        class="rounded-xs decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) pointer-fine:underline"
+      >
+        {missing_count(@missing)}
+      </span>
+    </.tooltip>
+    <span id={"missing-#{@entry.member_id}-list"} class="sr-only">{Enum.join(@names, ", ")}</span>
+    """
+  end
+
   defp missing_count(missing) do
     if at_least?(missing),
       do:
@@ -830,9 +862,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       else: ngettext("%{count} detail missing", "%{count} details missing", length(missing))
   end
 
-  # The list starts like a sentence; "PIT-2" or "50%" stay as they are.
-  defp missing_list(missing) do
-    {first, rest} = missing |> Enum.map_join(", ", &missing_name/1) |> String.next_grapheme()
+  # Only the first letter, so that "PIT-2" or "50%" stay as they are.
+  defp capitalise(name) do
+    {first, rest} = String.next_grapheme(name)
     String.upcase(first) <> rest
   end
 
