@@ -345,6 +345,17 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
       assert Windowing.pre_filter_proposals(invoice, in_window) == [named]
     end
 
+    test "reads no title of a later payment for another amount", %{cost_invoice: cost_invoice} do
+      # Reading a title that is no text would raise.
+      late = %Transaction{
+        amount: Money.new!("PLN", "-500.00"),
+        booking_date: ~D[2025-08-14],
+        remittance_information_unstructured: :unread
+      }
+
+      assert Windowing.pre_filter_invoice_transactions(cost_invoice, [late]) == []
+    end
+
     test "asks for no rate of a transfer that its date and title leave out", %{
       cost_invoice: cost_invoice
     } do
