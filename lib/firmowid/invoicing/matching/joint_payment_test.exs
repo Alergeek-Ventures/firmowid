@@ -1058,6 +1058,37 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     assert ids([collective, other]) -- pending(context) == []
   end
 
+  test "a pass makes as many queries for many invoices as for a few", context do
+    seed! = fn count ->
+      for number <- 1..count do
+        invoice!(context, "-#{100 + number}.00", ~D[2027-02-01])
+        transfer!(context, "-#{500 + number}.00", ~D[2027-02-05])
+      end
+    end
+
+    seed!.(2)
+    few = query_count(fn -> match!(context) end)
+    seed!.(20)
+
+    assert query_count(fn -> match!(context) end) == few
+  end
+
+  defp query_count(fun) do
+    handler = {__MODULE__, make_ref()}
+
+    :ok =
+      :telemetry.attach(handler, [:firmowid, :repo, :query], &__MODULE__.count_query/4, self())
+
+    fun.()
+    :telemetry.detach(handler)
+    Process.delete(:query_count)
+  end
+
+  @doc false
+  def count_query(_event, _measurements, _metadata, test) do
+    if self() == test, do: Process.put(:query_count, Process.get(:query_count, 0) + 1)
+  end
+
   defp two_invoices(context),
     do: %{invoices: for(amount <- ["-200.00", "-30.00"], do: invoice!(context, amount, ~D[2027-02-01]))}
 
