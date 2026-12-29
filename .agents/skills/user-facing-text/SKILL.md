@@ -104,7 +104,9 @@ Follow these steps in order when changing user-facing text:
   Accent already holds its new strings in both languages.
 - On `main`, CI publishes the validated catalog as `FULL_SHA.tar.gz` in the
   `translation-snapshots` GitHub release; the deployment build installs it with
-  `elixir scripts/accent.exs export --version FULL_SHA`, which first verifies the
+  `elixir scripts/accent.exs export --version FULL_SHA --wait-seconds 300` (the build can
+  start before CI has published the snapshot, so it asks again every 10 s for up to 5
+  minutes; without the option a missing snapshot fails at once), which first verifies the
   snapshot's Sigstore provenance with `gh attestation verify` (signer: `ci.yml` on
   `main`, source digest: that SHA). A published snapshot is never replaced by CI;
   reruns of that commit reuse it. Accent versions are not used.

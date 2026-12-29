@@ -71,7 +71,9 @@ COPY accent.json ./accent.json
 COPY scripts/accent.exs scripts/accent.exs
 
 ARG SOURCE_COMMIT
-RUN test -s priv/gettext/pl/LC_MESSAGES/default.po || elixir scripts/accent.exs export --version "$SOURCE_COMMIT"
+# Coolify can start this build seconds after a push, before CI has published the translation
+# snapshot of the commit. The script then waits for it, for 5 minutes at most.
+RUN test -s priv/gettext/pl/LC_MESSAGES/default.po || elixir scripts/accent.exs export --version "$SOURCE_COMMIT" --wait-seconds 300
 
 # Dependencies compile before fetching translations; app compile follows the fetch.
 RUN mix compile

@@ -634,7 +634,11 @@ Po eksporcie na `main` job `Publish translation snapshot` publikuje zwalidowany
 katalog jako plik `FULL_SHA.tar.gz` w wydaniu GitHub
 `translation-snapshots`. Build wdrożeniowy (`deployment/Containerfile.app`) instaluje
 ten snapshot przez `elixir scripts/accent.exs export --version FULL_SHA`, więc
-produkcja dostaje dokładnie katalog zwalidowany dla swojego commita. Ponowne
+produkcja dostaje dokładnie katalog zwalidowany dla swojego commita. Build może ruszyć
+przed publikacją snapshotu najnowszego commita, więc Containerfile dodaje
+`--wait-seconds 300`: skrypt pyta ponownie co 10 s, najwyżej przez 5 minut. Bez tej
+opcji brak snapshotu kończy się od razu błędem, czego potrzebuje CI, gdy sprawdza, czy
+snapshot jego commita już istnieje. Ponowne
 uruchomienie CI dla commita `main` używa już opublikowanego snapshotu. Nie
 tworzymy wersji w Accent.
 
