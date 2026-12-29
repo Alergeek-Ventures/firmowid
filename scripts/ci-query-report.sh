@@ -9,9 +9,9 @@
 # very commits that are on main. The queue merges several commits at once and tests the last one, so
 # when the commit the branch started from has no counts, the nearest one before it that has stands in.
 #
-# The same code gives most tests the same count every time. About one in eighty, on pages that load
-# their parts in async tasks, varies: by about 10% at most in two runs of the whole suite. A change counts
-# as more or fewer queries only beyond 3 queries and 15%; smaller ones are folded below.
+# The same code gives most tests the same count every time. About one in forty, on pages that load
+# their parts in async tasks, varies: by up to 18% between four CI runs. A change counts as more or
+# fewer queries only beyond 3 queries and 25%; smaller ones are folded below.
 set -euo pipefail
 
 report=$1
@@ -72,7 +72,7 @@ done < "$work/candidates"
         (if length > $max then "", "And \(length - $max) more." else empty end),
         "", "</details>"
       end;
-    def beyond_noise: (change | fabs) > ([3, .main * 0.15] | max);
+    def beyond_noise: (change | fabs) > ([3, .main * 0.25] | max);
 
     ($base | counts) as $main | ($here | counts) as $now
     | [$now | to_entries[] | select($main[.key]) | .value + {main: $main[.key].queries}] as $both
@@ -83,7 +83,7 @@ done < "$work/candidates"
     | "\($both | length) tests ran here and on main at \($sha)\(if $distance > 0 then
         ", \($distance) commits before this branch started; what those commits changed counts here too" else "" end):",
       "",
-      "- **\($more | length)** issue more queries, \($fewer | length) fewer, and \($small | length) changed by no more than 3 queries or 15%.",
+      "- **\($more | length)** issue more queries, \($fewer | length) fewer, and \($small | length) changed by no more than 3 queries or 25%.",
       "- All of them together: \($both | map(.main) | add // 0) on main, \($both | total) here.",
       "- New or renamed tests: \($new | length), with \($new | total) queries.",
       ($more | table({text: "More queries than on main", open: true})),
