@@ -1,6 +1,7 @@
 ---
 title: "Zespół: role, wnioski urlopowe online i dokumenty pracowników"
-description: "Firmowid dla małego zespołu: pięć ról, w tym dla biura księgowego, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie z innymi programami."
+meta_title: "Zespół: wnioski urlopowe online i dokumenty pracowników"
+description: "Firmowid dla małego zespołu: pięć ról, w tym dla biura księgowego, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie."
 published: 2026-11-18
 updated: 2026-12-25
 landing:

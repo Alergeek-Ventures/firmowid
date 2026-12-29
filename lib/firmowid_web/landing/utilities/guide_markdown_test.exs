@@ -195,7 +195,7 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdownTest do
       assert comparison.band?
 
       assert comparison.html =~
-               ~s(<div class="table-scroll"><table><tbody><tr class="firmowid">)
+               ~s(<div class="table-scroll" data-nosnippet><table><tbody><tr class="firmowid">)
 
       assert faq.faq?
       assert faq.html =~ "<details><summary>Czy można?</summary><div><p>Tak.</p></div></details>"

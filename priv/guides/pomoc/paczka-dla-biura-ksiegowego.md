@@ -1,5 +1,6 @@
 ---
 title: "Jak przekazać faktury biuru księgowemu: paczka dokumentów za miesiąc"
+meta_title: "Jak przekazać faktury biuru księgowemu: paczka za miesiąc"
 description: "Jeden plik ZIP z fakturami sprzedażowymi i kosztowymi za wybrany miesiąc. Co zawiera, jak nazywają się pliki i co ustawić przed pobraniem."
 published: 2026-11-18
 updated: 2026-11-18

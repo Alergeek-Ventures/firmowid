@@ -1,5 +1,6 @@
 ---
 title: "Tryb offline w KSeF: co zrobić, gdy nie możesz wysłać faktury"
+meta_title: "Tryb offline w KSeF: co robić, gdy nie wyślesz faktury"
 description: "Tryb offline24, niedostępność i awaria KSeF: kiedy wolno wystawić fakturę poza systemem, do kiedy ją dosłać i jak robi to Firmowid. Stan na grudzień 2026."
 published: 2026-11-06
 updated: 2026-12-08

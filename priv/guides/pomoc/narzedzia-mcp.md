@@ -1,6 +1,6 @@
 ---
 title: "Narzędzia MCP Firmowida: pełna lista"
-description: "76 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, wynagrodzenia, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
+description: "76 narzędzi serwera MCP Firmowida: faktury i KSeF, przelewy, pensje, podatki, czas pracy, urlopy i Analiza. Co czyta, co zapisuje i jaka rola jest potrzebna."
 published: 2026-11-18
 updated: 2026-12-29
 category: claude-i-chatgpt

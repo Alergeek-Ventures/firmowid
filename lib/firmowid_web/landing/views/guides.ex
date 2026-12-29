@@ -138,7 +138,7 @@ defmodule FirmowidWeb.Landing.Views.Guides do
       assign(
         assigns,
         :article_class,
-        "[&_table]:block [&_table]:overflow-x-auto [&_tr.firmowid]:bg-[#1c1f23] [&_tr.firmowid_*]:text-white [&_tr.firmowid>td:first-child]:ps-3 [&_tr.firmowid>td:last-child]:pe-3"
+        "[&_table]:block [&_table]:overflow-x-auto [&_:is(h2,h3)+div>table]:mt-0 [&_tr.firmowid]:bg-[#1c1f23] [&_tr.firmowid_*]:text-white [&_tr.firmowid>td:first-child]:ps-3 [&_tr.firmowid>td:last-child]:pe-3"
       )
 
     ~H"""

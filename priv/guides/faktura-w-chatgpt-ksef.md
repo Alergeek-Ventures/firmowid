@@ -1,5 +1,6 @@
 ---
 title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
+meta_title: "Faktura w ChatGPT: które programy wysyłają ją do KSeF"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
 updated: 2026-12-25

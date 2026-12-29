@@ -1,5 +1,6 @@
 ---
 title: "Ewidencja godzin w Firmowidzie: jak pobrać PDF, podpisać i wysłać"
+meta_title: "Ewidencja godzin w Firmowidzie: pobranie PDF i podpis"
 description: "Miesięczne zestawienie godzin do umowy zlecenia w czterech krokach, podpis na podpis.gov.pl, blokada miesiąca oraz prośba o korektę."
 published: 2026-11-18
 updated: 2026-11-18

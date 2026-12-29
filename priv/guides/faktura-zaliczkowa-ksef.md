@@ -1,5 +1,6 @@
 ---
 title: "Jak wystawić fakturę zaliczkową w KSeF i rozliczyć ją fakturą końcową"
+meta_title: "Faktura zaliczkowa w KSeF i rozliczenie fakturą końcową"
 description: "Fakturę zaliczkową dla firmy wystawia się w KSeF jako rodzaj ZAL, a końcową jako ROZ z numerami KSeF zaliczek. Przy zaliczce 100% końcowej nie trzeba."
 published: 2026-11-24
 updated: 2026-12-10

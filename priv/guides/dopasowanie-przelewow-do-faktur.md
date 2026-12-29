@@ -1,6 +1,7 @@
 ---
 title: "Które programy dopasowują przelewy do faktur: import to nie Open Banking"
-description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, porównanie programów, które łączą przelewy z fakturami, i ich darmowych planów."
+meta_title: "Które programy same dopasowują przelewy do faktur"
+description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, programy, które łączą przelewy z fakturami, i ich darmowe plany."
 published: 2026-11-06
 updated: 2026-12-17
 category: bank-i-platnosci
