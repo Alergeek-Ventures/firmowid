@@ -241,6 +241,45 @@ defmodule Firmowid.Core.UserTest do
       assert Ash.can?({user, :destroy}, user)
       refute Ash.can?({user, :destroy}, as_superuser)
     end
+
+    test "a superuser may delete a customer's account, with or without a company" do
+      superuser = Ash.Seed.update!(admin_fixture(), %{system_role: :superuser})
+      employer = admin_fixture()
+      employee = user_in_org_fixture(employer.member.organization_id)
+      membership_id = employee.member.id
+
+      for account <- [user_without_company_fixture(), employee] do
+        assert :ok = Core.destroy_user(account, actor: superuser)
+        assert {:error, %Invalid{}} = Core.get_user(account.id, authorize?: false)
+      end
+
+      # The employer keeps the employee's records.
+      assert %{user_id: nil, archived_at: %Date{}} =
+               Core.get_member!(membership_id,
+                 tenant: employer.member.organization_id,
+                 authorize?: false
+               )
+    end
+
+    test "a superuser may not delete an owner's account, another superuser's or, without a recent sign-in, their own" do
+      superuser = Ash.Seed.update!(admin_fixture(), %{system_role: :superuser})
+      owner = admin_fixture()
+
+      other_superuser =
+        Ash.Seed.update!(user_without_company_fixture(), %{system_role: :superuser})
+
+      for account <- [owner, other_superuser, superuser] do
+        assert {:error, %Forbidden.Policy{}} = Core.destroy_user(account, actor: superuser)
+        assert {:ok, _account} = Core.get_user(account.id, authorize?: false)
+      end
+
+      # The action itself refuses too: it stops a deletion when the account got a company
+      # after the first check, and the database would delete that company with its owner.
+      assert {:error, %Forbidden{}} = Core.User.destroy(owner, actor: superuser)
+
+      assert {:ok, _company} =
+               Core.get_organization(owner.member.organization_id, authorize?: false)
+    end
   end
 
   describe "display_name" do

@@ -480,7 +480,7 @@ defmodule Firmowid.Core do
       define :get_user, action: :read, get_by: [:id]
       define :get_user_by_email, action: :read, get_by: [:email]
       define :list_users, action: :list
-      define :list_users_without_organization, action: :list_without_organization
+      define :list_customer_accounts, action: :list_customer_accounts
       define :get_org_user, action: :get_org_user
       define :change_email, action: :change_email
       define :email_registered?, action: :email_registered?, args: [:email]
@@ -512,6 +512,8 @@ defmodule Firmowid.Core do
       define :list_active_members_in_organizations,
         action: :active_in_organizations,
         args: [:organization_ids]
+
+      define :list_members_of_accounts, action: :of_accounts, args: [:user_ids]
     end
 
     resource Firmowid.Core.Token
@@ -955,6 +957,9 @@ defmodule Firmowid.Core do
   the final user destroy share that transaction. Only once it commits does
   best-effort remote cleanup run; local failures roll back, destroy nothing
   remotely and are reported for manual follow-up.
+
+  Only the account's holder deletes the organizations it owns this way. A superuser
+  may delete a customer's account that owns none (see the User destroy policy).
   """
   @spec destroy_user(User.t(), Keyword.t()) :: :ok | {:error, term()}
   def destroy_user(%User{} = user, opts \\ []) do
@@ -1188,23 +1193,25 @@ defmodule Firmowid.Core do
   def list_owned_organizations(%User{} = user), do: Enum.map(owned_members(user), & &1.organization)
 
   # Each organization the user owns, with the options its deletion is authorized
-  # with: the user acts as their member there.
-  defp owned_organizations(%User{} = user, opts) do
-    for member <- owned_members(user), do: {member.organization, owner_opts(opts, member)}
+  # with: the user acts as their member there. For another actor there is nothing to
+  # delete: the User destroy policy refuses them an owner's account. It is checked again
+  # in `User.destroy`, after ending the connections locked the account's row, so a
+  # company created meanwhile stops the deletion instead of being deleted with it.
+  defp owned_organizations(%User{id: id} = user, opts) do
+    case actor_from_opts(opts) do
+      %User{id: ^id} = actor ->
+        opts = Keyword.delete(opts, :scope)
+
+        for member <- owned_members(user),
+            do: {member.organization, Keyword.put(opts, :actor, %{actor | member: member})}
+
+      _other_actor ->
+        []
+    end
   end
 
   defp owned_members(%User{id: id} = user) do
     Enum.filter(list_active_members(user), &(&1.organization.owner_id == id))
-  end
-
-  defp owner_opts(opts, %Member{user_id: user_id} = member) do
-    case actor_from_opts(opts) do
-      %User{id: ^user_id} = actor ->
-        opts |> Keyword.delete(:scope) |> Keyword.put(:actor, %{actor | member: member})
-
-      _actor ->
-        opts
-    end
   end
 
   defp capture_remote_cleanup(organization),

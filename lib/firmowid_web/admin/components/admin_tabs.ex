@@ -1,7 +1,6 @@
 defmodule FirmowidWeb.Admin.Components.AdminTabs do
   @moduledoc """
-  Tabs between the superuser lists: customer organizations and the accounts that
-  belong to no organization.
+  Tabs between the superuser lists: customer organizations and customer accounts.
   """
 
   use FirmowidWeb, :html
@@ -11,7 +10,7 @@ defmodule FirmowidWeb.Admin.Components.AdminTabs do
   alias FirmowidWeb.Admin.Utilities.Navigation
 
   @doc "Renders the tabs of the superuser lists with the given one active."
-  attr :active, :atom, required: true, values: [:organizations, :accounts_without_organization]
+  attr :active, :atom, required: true, values: [:organizations, :accounts]
 
   def admin_tabs(assigns) do
     ~H"""
@@ -19,11 +18,8 @@ defmodule FirmowidWeb.Admin.Components.AdminTabs do
       <:tab navigate={Navigation.settlements_path()} active={@active == :organizations}>
         {pgettext("superadmin tabs", "Organizations")}
       </:tab>
-      <:tab
-        navigate={Navigation.accounts_without_organization_path()}
-        active={@active == :accounts_without_organization}
-      >
-        {gettext("Accounts without a company")}
+      <:tab navigate={Navigation.accounts_path()} active={@active == :accounts}>
+        {pgettext("superadmin tabs", "Accounts")}
       </:tab>
     </.tabs>
     """
