@@ -13,7 +13,9 @@ defmodule Firmowid.Translations.Accent do
   snapshot of each main commit as `<sha>.tar.gz` in the `translation-snapshots`
   GitHub release with its Sigstore provenance bundle; `export` installs such a
   published snapshot only after verifying that provenance, so deployment builds use
-  exactly the catalog CI validated for their commit.
+  exactly the catalog CI validated for their commit. A deployment build can start before CI
+  has published the snapshot of the newest commit, so `export --wait-seconds` keeps asking
+  for it instead of failing at the first "not published".
   """
 
   @root Path.expand("..", __DIR__)
@@ -29,15 +31,21 @@ defmodule Firmowid.Translations.Accent do
   # transport errors :timeout, :econnrefused and :closed and after HTTP 408, 429, 500, 502, 503
   # or 504, this many times after the first attempt. One slow answer must not fail a CI run.
   @max_retries 2
-  @usage "usage: accent.exs snapshot --version FULL_SHA | accent.exs export --version FULL_SHA [--fallback-version FULL_SHA]"
+  # How often a waiting `export` asks again, in seconds. CI publishes a snapshot 45 to 90 seconds
+  # after its commit lands; the download starts at most this long after the snapshot appears.
+  @wait_interval 10
+  @usage "usage: accent.exs snapshot --version FULL_SHA | accent.exs export --version FULL_SHA [--fallback-version FULL_SHA | --wait-seconds N]"
   @version_marker ~r/^# Accent version: [[:xdigit:]]{40}$/
 
   @doc """
   Runs the standalone operation.
 
   `snapshot` needs an Accent key and fails when a locale catalog is incomplete.
-  `export` downloads the published snapshot of a full SHA, falling back to the
-  explicit fallback SHA only when the requested one is not published.
+  `export` downloads the published snapshot of a full SHA. When that one is not published,
+  it fails at once, unless one of two options, which exclude each other, says otherwise:
+  `--fallback-version` uses the snapshot of another full SHA instead, and `--wait-seconds N`
+  asks again every #{@wait_interval} seconds for up to N seconds, because the commit's CI may not
+  have published it yet.
   """
   @spec run([String.t()]) :: :ok
   def run(["snapshot", "--version", version]) do
@@ -50,19 +58,31 @@ defmodule Firmowid.Translations.Accent do
     end)
   end
 
-  def run(["export", "--version", version]), do: run(["export", "--version", version, "--fallback-version", version])
+  def run(["export", "--version", version]), do: export(version, version, 0)
 
-  def run(["export", "--version", version, "--fallback-version", fallback]) do
+  def run(["export", "--version", version, "--fallback-version", fallback]), do: export(version, fallback, 0)
+
+  def run(["export", "--version", version, "--wait-seconds", seconds]),
+    do: export(version, version, parse_wait_seconds(seconds))
+
+  def run(_args), do: raise(RuntimeError, message: @usage)
+
+  defp export(version, fallback, wait_seconds) do
     validate_version(version)
     validate_version(fallback)
 
     with_temp_directory(fn temporary_directory ->
-      selected = download_snapshot(version, fallback, temporary_directory)
+      selected = download_snapshot(version, fallback, wait_seconds, temporary_directory)
       install_snapshot(temporary_directory, selected)
     end)
   end
 
-  def run(_args), do: raise(RuntimeError, message: @usage)
+  defp parse_wait_seconds(value) do
+    case Integer.parse(value) do
+      {seconds, ""} when seconds >= 0 -> seconds
+      _other -> raise RuntimeError, "wait must be a whole number of seconds"
+    end
+  end
 
   defp validate_version(version) do
     if Regex.match?(~r/^[[:xdigit:]]{40}$/, version),
@@ -70,8 +90,8 @@ defmodule Firmowid.Translations.Accent do
       else: raise(RuntimeError, "version must be a full 40-character Git SHA")
   end
 
-  defp download_snapshot(version, fallback, temporary_directory) do
-    case download("#{version}.tar.gz") do
+  defp download_snapshot(version, fallback, wait_seconds, temporary_directory) do
+    case download_archive(version, System.monotonic_time(:second) + wait_seconds) do
       {:ok, body} ->
         archive = Path.join(temporary_directory, "#{version}.tar.gz")
         bundle = Path.join(temporary_directory, "#{version}.tar.gz.intoto.jsonl")
@@ -89,10 +109,34 @@ defmodule Firmowid.Translations.Accent do
 
       :not_found when version != fallback ->
         IO.puts("No published translation snapshot for #{version}; using #{fallback}")
-        download_snapshot(fallback, fallback, temporary_directory)
+        download_snapshot(fallback, fallback, 0, temporary_directory)
 
       :not_found ->
         raise RuntimeError, "No published translation snapshot for #{version}"
+    end
+  end
+
+  # Treats "not published" as "not yet" until the deadline. A deadline that has passed, as with
+  # no wait, answers at once. CI uploads the bundle before the archive (publish-translations in
+  # ci.yml), so an archive that can be downloaded has its bundle and only the archive is awaited.
+  defp download_archive(version, deadline) do
+    case download("#{version}.tar.gz") do
+      :not_found ->
+        remaining = deadline - System.monotonic_time(:second)
+
+        if remaining > 0 do
+          pause = min(@wait_interval, remaining)
+
+          IO.puts("Translation snapshot #{version} is not published yet; asking again in #{pause}s (#{remaining}s left)")
+
+          Process.sleep(to_timeout(second: pause))
+          download_archive(version, deadline)
+        else
+          :not_found
+        end
+
+      found ->
+        found
     end
   end
 

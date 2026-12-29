@@ -109,10 +109,11 @@ jobs:
       # deployment and one when the secret store answered HTTP 521. Coolify's log would say why,
       # and this job does not print it. The next deploy that passed began 4 to 52 minutes later;
       # whether two minutes are enough is what this second attempt will show. A deploy that
-      # fails two minutes or more after its start fails the job at once. The pause also lets the
-      # translation snapshot of a commit pushed meanwhile appear, which takes 45 to 90 seconds.
-      # When only the status request failed and Coolify went on, the second attempt restarts
-      # production once more, as a rerun by hand does.
+      # fails two minutes or more after its start fails the job at once. The image build itself
+      # waits for the translation snapshot of the commit it builds, for up to five minutes. A
+      # build that waited for a snapshot that never came therefore fails after more than two
+      # minutes, and so fails the job at once. When only the status request failed and Coolify
+      # went on, the second attempt restarts production once more, as a rerun by hand does.
       - name: Decide whether to deploy once more
         id: again
         if: steps.first.outcome == 'failure'
