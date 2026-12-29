@@ -928,7 +928,10 @@ other clickable rows and tiles is open.
   blank rows.
 - **Work in progress** after an action, such as reading a file, today shows a spinning icon beside a
   few words; a list that loads more rows shows a 24px spinner at its edge.
-- **A section that fails to load** has no designed state: open.
+- **A section that fails to load** is not red: it isn't serious enough for the Error look. In the
+  place of the missing content stands the quiet dashed frame (`empty_state`), as in the sign-up's
+  bank step today, saying what could not be loaded and what to do next. The rest of the page works
+  (for the words see Messages).
 
 ### Lists
 Skrzynka and the list of transactions agree that a row is a white tile of its own on the canvas, with
@@ -1044,6 +1047,7 @@ A message that stays on the page has one look, whether it is an `alert`, the sig
 icons) without the cross and without a shadow. When to use one: see Toast or page message. The teal Notice kind (see Toasts) is not used for page
 messages.
 
+- **Not for a section that fails to load**, which is not an Error message (see Loading and failure).
 - **Width:** that of the form or card it concerns, never of the whole page.
 - **Action:** it may hold a link or a button. A link is the underlined link (see Links), 14/20.
 - **Info:** its fill follows what it lies on (see Toasts), so the sign-up's bank and NIP steps show it
