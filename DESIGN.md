@@ -998,13 +998,16 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
   | Error | `brick-200` | `brick-700` | alert circle | it failed |
 
 - **Info's fill** is the opposite of what it lies on: `grey-100` on a white background, white on the
-  grey page, for toasts and page messages alike. The app's page is grey, so its Info toast is white.
+  grey page, for toasts and page messages alike. For a toast the
+  page's background counts, not the tiles it happens to cover: it is `grey-100` on the white pages
+  (settings, Czasośledź on desktop) and white on all others, also over the black panel of the log-in
+  and sign-up pages.
   The other kinds keep their fills on any background.
 - **Right end:** the action or the close button (a 16px cross), never both.
 - **Action:** a small text link (Geist Medium 14/20 with a 16px icon, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
 - **Lost connection:** the toast has neither a cross nor an action; it goes when the connection is back.
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
-- **Today** the app's Info toast has a `grey-700` icon, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line), and on phones they lie over the button or bar at the bottom; this changes when
+- **Today** the app's Info toast has a `grey-700` icon and is white on the white pages too, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line), and on phones they lie over the button or bar at the bottom; this changes when
   toasts are next worked on.
 - **Text:** see Messages.
 
