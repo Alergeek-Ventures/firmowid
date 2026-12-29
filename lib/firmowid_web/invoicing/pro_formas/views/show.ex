@@ -32,7 +32,12 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Views.Show do
 
     case Invoicing.get_pro_forma(id, scope: scope, load: @loads) do
       {:ok, pro_forma} ->
-        if connected?(socket), do: Endpoint.subscribe("pro_forma_invoice:updated:#{scope.tenant}")
+        if connected?(socket) do
+          Endpoint.subscribe("pro_forma_invoice:updated:#{scope.tenant}")
+
+          # Deleting its invoice frees the pro forma in the database, without an update of the pro forma.
+          Endpoint.subscribe("sales_invoice:destroyed:#{scope.tenant}")
+        end
 
         {:ok,
          socket
@@ -355,7 +360,7 @@ defmodule FirmowidWeb.Invoicing.ProFormas.Views.Show do
   end
 
   @impl true
-  def handle_info(%Broadcast{topic: "pro_forma_invoice:updated:" <> _tenant}, socket), do: {:noreply, reload(socket)}
+  def handle_info(%Broadcast{}, socket), do: {:noreply, reload(socket)}
 
   # Another member may have deleted it; the page then keeps showing what it had.
   defp reload(socket) do
