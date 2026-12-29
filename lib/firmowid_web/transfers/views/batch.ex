@@ -39,8 +39,10 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # behind a link instead of filling the list, unless there is nothing else to pay.
   @recent_days 60
 
-  # What the company can fix in Firmowid, and what it has to pay by itself in the bank. Every
-  # other reason goes to the last section, so no transfer drops off the page.
+  # What the company can fix in Firmowid for a payout, and what it has to pay by itself in the
+  # bank. An invoice's account number, recipient and amount cannot be changed in Firmowid, so
+  # those are paid in the bank too. Every other reason goes to the last section, so no transfer
+  # drops off the page.
   @to_complete [
     :no_account,
     :invalid_account,
@@ -51,7 +53,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   ]
   # Of those, the ones to look at; the rest miss details to fill in.
   @to_check [:invalid_amount, :payout_unsupported]
-  @pay_in_bank [:split_payment, :foreign_currency, :foreign_account, :tax_account]
+  @pay_in_bank [
+    :no_account,
+    :invalid_account,
+    :no_recipient,
+    :invalid_amount,
+    :split_payment,
+    :foreign_currency,
+    :foreign_account,
+    :tax_account
+  ]
 
   # The quiet text button beside a heading or under a list.
   @quiet_button "cursor-pointer text-sm font-medium whitespace-nowrap text-grey-700 transition-colors duration-100 hover:text-grey-900 active:text-rust-700"
@@ -234,7 +245,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp selectable(payable), do: Enum.reject(payable, & &1[:account_change])
 
   defp sections(skipped) do
-    by_section = Enum.group_by(skipped, &section(&1.transfer.skip_reason))
+    by_section = Enum.group_by(skipped, &section/1)
 
     for {section, title} <- [
           to_complete: gettext("To be completed"),
@@ -248,9 +259,10 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp to_fill_in?(reason), do: reason in @to_complete and reason not in @to_check
 
-  defp section(reason) when reason in @to_complete, do: :to_complete
-  defp section(reason) when reason in @pay_in_bank, do: :pay_in_bank
-  defp section(_reason), do: :left_out
+  defp section(%{member_id: _, transfer: %{skip_reason: reason}}) when reason in @to_complete, do: :to_complete
+
+  defp section(%{transfer: %{skip_reason: reason}}) when reason in @pay_in_bank, do: :pay_in_bank
+  defp section(_entry), do: :left_out
 
   @impl true
   def render(assigns) do
@@ -516,7 +528,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
                 id="transfers-to-complete-explanation"
                 class="text-sm text-grey-700"
               >
-                {completion_explanation(@live_action)}
+                {gettext(
+                  "These payouts cannot be added to the transfer batch yet. Fill in the missing details first."
+                )}
               </p>
             </div>
             <ul class="flex flex-col gap-2">
@@ -640,14 +654,17 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # they are columns.
   defp outside_row(assigns) do
     # A left out transfer is not to be paid, so its row is just what it is, why and how much.
+    action = assigns.fixable? && fix_action(assigns.entry)
+
     assigns =
       assign(assigns,
         amount: assigns.entry.transfer.amount,
-        left_out?: section(assigns.entry.transfer.skip_reason) == :left_out,
+        left_out?: section(assigns.entry) == :left_out,
         missing: missing_details(assigns.entry),
+        action: action,
         path:
-          if(assigns.fixable?,
-            do: fix_path(assigns.entry, assigns.month),
+          if(action,
+            do: fix_path(action, assigns.entry, assigns.month),
             else: source_path(assigns.entry)
           )
       )
@@ -655,7 +672,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     ~H"""
     <li class={
       [
-        "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_5.75rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
+        "grid min-h-14 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-sm bg-white px-4 py-3 text-sm @xl:grid-cols-[minmax(0,1fr)_auto_9rem] @xl:grid-rows-[1fr_auto_auto_1fr] @xl:gap-x-6 @xl:gap-y-0",
         @amount && @fixable? && "gap-y-2",
         # The amount stays right under the reason, however many lines the name takes.
         @amount && !@fixable? && "@max-xl:grid-rows-[auto_1fr]"
@@ -711,13 +728,13 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         variant="outline"
         size="small"
         navigate={@path}
-        aria-label={action_label(@entry)}
+        aria-label={action_label(@action, @entry)}
         class={[
-          "col-start-2 min-w-23 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
+          "col-start-2 w-36 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
           if(@amount, do: "row-start-2", else: "row-span-2 row-start-1")
         ]}
       >
-        {action(@entry.transfer.skip_reason)}
+        {action_text(@action)}
       </.link>
     </li>
     """
@@ -761,15 +778,15 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp source_path(%{transfer: %{id: invoice_id}}), do: InvoicingNavigation.cost_invoice_show_path(invoice_id)
 
-  # Where the missing details are filled in. A payout that needs checking has its reasons in the
+  # Where the button of a payout leads. A payout that needs checking has its reasons in the
   # month's summary on the first tab; the month also follows to the other tabs.
-  defp fix_path(%{member_id: member_id, transfer: %{skip_reason: reason}}, month) when reason in @to_check,
-    do: Navigation.employee_path(member_id, %{miesiac: month})
+  defp fix_path(:check, %{member_id: member_id}, month), do: Navigation.employee_path(member_id, %{miesiac: month})
 
-  defp fix_path(%{member_id: member_id}, month),
+  defp fix_path(:add_document, %{member_id: member_id}, month),
+    do: Navigation.employee_action_path(:documents, member_id, %{miesiac: month})
+
+  defp fix_path(_on_profile, %{member_id: member_id}, month),
     do: Navigation.employee_action_path(:profile, member_id, %{miesiac: month})
-
-  defp fix_path(entry, _month), do: source_path(entry)
 
   defp back_path(:payouts, month), do: Navigation.employees_path(:index, %{miesiac: month})
   defp back_path(:cost_invoices, _month), do: InvoicingNavigation.invoices_list_path()
@@ -969,19 +986,84 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # A fact the calculation asks for later still counts, until it gets words of its own.
   defp missing_name(_fact), do: pgettext("missing detail", "other details")
 
-  defp completion_explanation(:payouts),
-    do: gettext("These payouts cannot be added to the transfer batch yet. Fill in the missing details first.")
+  # Where each gap can be filled in. The admin fills the account number on the profile tab, and
+  # there too the contract's fields and the declarations, both only once there is a contract.
+  # Monthly payroll facts come only from an uploaded document, which also brings the contract.
+  # Anything else, such as the date of birth or the name, only the person can give.
+  @contract_gaps [:contract_type, :employment_active, :payout_date]
+  @declaration_gaps [
+    :applicable_declaration,
+    :received_on,
+    :applies_from,
+    :tax_residency,
+    :pit2,
+    :pit0,
+    :tax_mode,
+    :preferential,
+    :copyright_costs,
+    :ppk,
+    :ppk_employee_rate,
+    :employee_costs,
+    :youth_relief,
+    :student,
+    :student_until,
+    :other_employment,
+    :own_employer,
+    :sickness,
+    :request_year
+  ]
+  @document_gaps [
+    :payout_date_basis,
+    :gross,
+    :hours_or_gross,
+    :single_payment,
+    :standard_pay,
+    :insurance_unchanged,
+    :prior_taxable_income,
+    :prior_social_base,
+    :prior_exempt_income,
+    :employer_ppk_income,
+    :employer_ppk_date
+  ]
 
-  defp completion_explanation(:cost_invoices),
-    do: gettext("These invoices cannot be added to the transfer batch yet. Fill in the missing details first.")
+  defp filled_by(:account, _contract), do: :profile
+  defp filled_by(gap, %{}) when gap in @contract_gaps, do: :profile
 
-  defp action(reason) when reason in @to_check, do: pgettext("transfer batch", "Check")
+  defp filled_by(gap, %{contract_type: type}) when gap in @declaration_gaps and type in [:uop, :uz, :uod], do: :profile
 
-  defp action(_reason), do: pgettext("transfer batch", "Complete")
+  defp filled_by(gap, _contract) when gap in @contract_gaps or gap in @declaration_gaps or gap in @document_gaps,
+    do: :document
+
+  defp filled_by(_gap, _contract), do: :person
+
+  # The button follows the first of these that any gap allows: the admin fills it in on the
+  # profile, adds a document, or can only look at the profile.
+  defp fix_action(%{transfer: %{skip_reason: reason}}) when reason in @to_check, do: :check
+
+  defp fix_action(entry) do
+    filled_by = Enum.map(gaps(entry), &filled_by(&1, entry.contract))
+
+    cond do
+      :profile in filled_by -> :complete
+      :document in filled_by -> :add_document
+      true -> :see_profile
+    end
+  end
+
+  # A payout that is calculated but cannot be sent has one gap, which its reason names.
+  defp gaps(%{transfer: %{skip_reason: reason}}) when reason in [:no_account, :invalid_account], do: [:account]
+
+  defp gaps(%{transfer: %{skip_reason: :no_recipient}}), do: [:recipient]
+  defp gaps(entry), do: missing_details(entry)
+
+  defp action_text(:check), do: pgettext("transfer batch", "Check")
+  defp action_text(:complete), do: pgettext("transfer batch", "Complete")
+  defp action_text(:add_document), do: pgettext("transfer batch", "Add document")
+  defp action_text(:see_profile), do: pgettext("transfer batch", "View profile")
 
   # Says whose details, as a list of equal buttons does not.
-  defp action_label(%{transfer: transfer}),
-    do: "#{action(transfer.skip_reason)}: #{transfer.recipient || gettext("No name")}"
+  defp action_label(action, %{transfer: transfer}),
+    do: "#{action_text(action)}: #{transfer.recipient || gettext("No name")}"
 
   defp skip_reason(:split_payment), do: pgettext("transfer batch", "Split payment")
   defp skip_reason(:repeated), do: pgettext("transfer batch", "Duplicate")

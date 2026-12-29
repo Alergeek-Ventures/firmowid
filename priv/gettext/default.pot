@@ -2048,6 +2048,12 @@ msgstr ""
 msgid "Add description"
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "transfer batch"
+msgid "Add document"
+msgstr ""
+
 #: lib/firmowid_web/management/views/employees.ex
 #, elixir-autogen, elixir-format
 msgid "Add employee"
@@ -23723,11 +23729,6 @@ msgstr ""
 msgid "These features send data to OpenAI or Anthropic, directly or through OpenRouter. OpenAI Ireland Ltd and Anthropic Ireland, Limited process the data under data processing agreements with standard contractual clauses; OpenRouter, Inc. passes it on without storing its content. The data is not used to train models. OpenAI and Anthropic keep the data we send and the responses in their abuse logs for up to 30 days. When the model searches the web, the query goes to the services the model's provider uses, on their terms."
 msgstr ""
 
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgid "These invoices cannot be added to the transfer batch yet. Fill in the missing details first."
-msgstr ""
-
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "These payments may be the rest. Choose the right one and Firmowid will add it."
@@ -25999,6 +26000,12 @@ msgstr ""
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "View on GitHub"
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "transfer batch"
+msgid "View profile"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex

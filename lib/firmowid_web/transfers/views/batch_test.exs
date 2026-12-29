@@ -66,17 +66,20 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
   end
 
   test "shows invoices that cannot be in the file with the reason", %{conn: conn, scope: scope} do
-    invoice!(scope, account_number: nil)
+    without_account = invoice!(scope, account_number: nil)
     invoice!(scope, split_payment: true)
     paid_by_card = invoice!(scope, payment_method: :card)
 
     {:ok, view, html} = live(conn, ~p"/fakturowanie/przelewy")
 
-    assert has_element?(view, "#transfers-to-complete [data-reason=no_account]")
+    # Nothing in Firmowid changes an invoice's account number, so there is nothing to fill in.
+    assert has_element?(view, "#transfers-pay-in-bank [data-reason=no_account]")
+    assert has_element?(view, "#transfers-pay-in-bank a[href='/kosztowe/#{without_account.id}']")
+    refute has_element?(view, "#transfers-pay-in-bank a[aria-label]")
+    refute has_element?(view, "#transfers-to-complete")
     assert has_element?(view, "#transfers-pay-in-bank [data-reason=split_payment]")
     refute has_element?(view, "#transfers-payable")
     refute has_element?(view, "#transfers-panel")
-    assert has_element?(view, "#transfers-to-complete-explanation")
     refute html =~ paid_by_card.invoice_identifier
   end
 
@@ -209,7 +212,7 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     # Nothing recent at all, so the list is not left with the link alone.
     {:ok, view, _html} = live(conn, ~p"/fakturowanie/przelewy")
-    assert has_element?(view, "#transfers-to-complete")
+    assert has_element?(view, "#transfers-pay-in-bank")
     refute has_element?(view, "#transfers-show-older")
 
     older = invoice!(scope, issue_date: long_ago)
@@ -304,6 +307,12 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     MemberPayrollInput.update!(input, %{single_payment: false}, scope: scope)
 
+    # Youth relief needs a date of birth, which only the person can give.
+    unborn = employee!(scope, "Ula Urodzona", "PL93102000030000777788889999", month)
+    Ash.Seed.update!(unborn.member, %{birthday: nil})
+    [declaration] = Payroll.list_tax_declarations!(%{member_id: unborn.member.id}, scope: scope)
+    Ash.Seed.update!(declaration, %{youth_relief: :apply})
+
     {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-01-01")
 
     assert has_element?(view, "#transfer-#{paid.member.id}", "4420,43")
@@ -331,12 +340,21 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert Enum.all?(names, &(&1 =~ ~r/^\p{Lu}/u))
     assert two |> LazyHTML.query("[tabindex][aria-describedby]") |> Enum.count() == 1
 
-    # Details are filled in on the profile; what needs checking is listed with the month's payout.
-    profile = "/zarzadzanie/pracownicy/#{second.member.id}/profil?miesiac=2026-01-01"
-    summary = "/zarzadzanie/pracownicy/#{unsupported.member.id}?miesiac=2026-01-01"
+    # The button leads to where the gap can be filled in: the profile, a document to upload, or
+    # just the profile when only the person can; what needs checking is on the first tab.
+    path = fn user, tab ->
+      "/zarzadzanie/pracownicy/#{user.member.id}#{tab}?miesiac=2026-01-01"
+    end
 
-    for {name, href} <- [{"Zofia Dwa", profile}, {"Olga Sprawdzana", summary}] do
+    for {name, action, href} <- [
+          {"Zofia Dwa", "Complete", path.(second, "/profil")},
+          {"Piotr Prawie", "Add document", path.(almost, "/dokumenty")},
+          {"Ula Urodzona", "View profile", path.(unborn, "/profil")},
+          {"Olga Sprawdzana", "Check", path.(unsupported, "")}
+        ] do
       assert [^href, ^href] = name |> row.() |> LazyHTML.query("a") |> LazyHTML.attribute("href")
+      label = Gettext.pgettext(Firmowid.Gettext, "transfer batch", action)
+      assert has_element?(view, ~s(#transfers-to-complete a[aria-label="#{label}: #{name}"]))
     end
 
     # Nothing Zofia misses hides further facts; Ewa has no contract yet.
