@@ -274,11 +274,11 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 600–950 for text and hover/active states.
 
 ### Primary
-- **Burnt Rust** (`rust-700`): the colour of costs and purchases. Cost-invoice headers and accents, cost amounts in entry tables, the `primary` buttons that keep this side (see Buttons, Rank on a screen), and cost search results. Darker steps (`rust-800`, `rust-900`) serve hover, active and the text on rust tints.
+- **Burnt Rust** (`rust-700`): the colour of costs and purchases, and of who or what deals with spending and taxes (see the Two Sides rule). Cost-invoice headers and accents, cost amounts in entry tables, the `primary` buttons that keep this side (see Buttons, Rank on a screen), and cost search results. Darker steps (`rust-800`, `rust-900`) serve hover, active and the text on rust tints.
 - **Rust Tint / Rust Wash** (`rust-200`, `rust-100`): pastel backgrounds for cost-side tertiary buttons, cost invoice source badges, cost amount cells and cost invoice detail headers.
 
 ### Secondary
-- **Deep Sea Teal** (`teal-700`): the colour of sales and revenue. Sales-invoice accents, income rows, the `primary` buttons that keep this side (see Buttons, Rank on a screen), and date-picker selection. Deeper steps handle hover, active and text on teal tints.
+- **Deep Sea Teal** (`teal-700`): the colour of sales and revenue, and of who or what brings money in (see the Two Sides rule). Sales-invoice accents, income rows, the `primary` buttons that keep this side (see Buttons, Rank on a screen), and date-picker selection. Deeper steps handle hover, active and text on teal tints.
 - **Sea Teal Tint / Wash** (`teal-200`, `teal-100`): pastel backgrounds for sales-side tertiary buttons, sales and KSeF source badges, and income cells. `teal-100` is also the band of a pro forma's page: it announces income but is no sale, so it stays lighter than an invoice's `teal-200` band (`InvoicePage.band` with `pale`).
 
 ### Tertiary
@@ -317,8 +317,33 @@ when those screens are next worked on.
 
 **The Canvas Rule.** Pages sit on the `grey-100` canvas and content lives on white tiles. Grey controls lying on the canvas use `grey-200`, hover `grey-300`, pressed `grey-400`, so a control never blends into the canvas.
 
-**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, although it belongs to neither side. So is the Notice
-toast (see Toasts): its teal is the kind's colour, not the sales side.
+**The Two Sides of the Ledger Rule.** Rust and teal follow the money. Rust appears only where the
+subject is a cost or purchase, or names who or what deals with spending and taxes; teal only where it
+is a sale or revenue, or names who or what brings money in. On an invoice-related screen, the accent
+follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see
+rust or teal, it tells you which side of the money you are looking at, from badges to switches. Never
+use rust or teal decoratively, and never for a status.
+
+For who or what, these uses are recorded; any other needs the designer's decision:
+
+- the admin role is teal (earns the company's money);
+- the accounting role is rust (costs and taxes);
+- the "Ewidencja" bar in Czasośledź on phones is teal (it brings the employee their pay).
+
+A role has the same colour on every screen, with the looks of the Team table
+(`neutral_badge_styles` in `management/components/roles.ex`): admin teal, accounting rust, invoicing
+`grey-200`, employee `grey-100`. The list of generated invites still shows accounting in moss and
+invoicing in rust (`role_badge_styles`); it changes when next worked on.
+
+Exceptions:
+
+- The selection in the month and range picker is teal whatever the side, by the designer's Figma (see
+  Period Picker).
+- On the superadmin panel's step icons rust marks an expired connection, next to brick for a
+  disconnected one.
+- The black `special` button turns `rust-700` on hover and `rust-800` when pressed, although it
+  belongs to neither side.
+- The Notice toast (see Toasts) is teal: that is the kind's colour, not the sales side.
 
 **The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which one an action takes follows its rank (see Buttons, Rank on a screen). Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
@@ -332,12 +357,12 @@ toast (see Toasts): its teal is the kind's colour, not the sales side.
   decision). What has not begun yet stays grey.
 - **Grey** (`neutral`): draft, waiting, in progress, archived.
 
-Rust and teal (`cost`, `sales`) name the side of the ledger only, never a status (the recorded
-exceptions are in the Two Sides rule). Text always names the status; colour is never the only sign. A
+Rust and teal (`cost`, `sales`) follow the money (see the Two Sides rule) and never name a
+status (the recorded exceptions are in that rule). Text always names the status; colour is never the only sign. A
 departure needs the designer's consent and is then added here. Screens waiting for a redesign take
 these colours when they are redesigned; invoice screens are not covered (see Scope).
 
-Today rust also marks things that are no cost: the "acting as another user" bar, the pulsing badge and
+Today rust also marks things the Two Sides rule does not cover: the "acting as another user" bar, the pulsing badge and
 dot while files are sent, the plan badge and over-limit bar in Settings, and the step numbers of the
 KSeF connection. These are not approved exceptions, and new screens don't copy them.
 
