@@ -984,7 +984,10 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 
 ### Toasts
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast. All shapes and every message in the app are on `/development/toasty` (development only).
-- **One layout:** 384px wide in the bottom right corner, a 1px `grey-700` border at 10%, 4px radius, the small shadow (`shadow-small`). 52px tall with one line and 76px with a title, the border included; 16px at the sides; 12px between the icon, the text and what is at the right end. A 16px icon and the message (14/20). A title (Geist Medium 14/20, 4px above the message) is only for a message that needs a subject, such as a file name; a Phoenix flash has none.
+- **One layout:** 384px wide in the bottom right corner (phones: see below), a 1px `grey-700` border at 10%, 4px radius, the small shadow (`shadow-small`). 52px tall with one line and 76px with a title, the border included; 16px at the sides; 12px between the icon, the text and what is at the right end. A 16px icon and the message (14/20). A title (Geist Medium 14/20, 4px above the message) is only for a message that needs a subject, such as a file name; a Phoenix flash has none.
+- **On phones** a toast is the width of the screen less 16px on each side and stands 16px above
+  whatever is fixed at the bottom there (the round "+" button, the button in Skrzynka, Czasośledź's
+  bottom bar), so it never covers it; with nothing fixed, 16px from the bottom.
 - **Kinds:**
 
   | Kind | Fill | Text, icon and cross | Icon | When |
@@ -1001,7 +1004,8 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 - **Action:** a small text link (Geist Medium 14/20 with a 16px icon, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
 - **Lost connection:** the toast has neither a cross nor an action; it goes when the connection is back.
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
-- **Today** the app's Info toast has a `grey-700` icon, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line); this changes when toasts are next worked on.
+- **Today** the app's Info toast has a `grey-700` icon, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line), and on phones they lie over the button or bar at the bottom; this changes when
+  toasts are next worked on.
 - **Text:** see Messages.
 
 ### Page messages
