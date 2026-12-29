@@ -53,9 +53,6 @@ if len(sys.argv) > 2 and (sys.argv[2] != "--urgent" or not URGENT or {kind for k
 NOW = datetime.datetime.now(datetime.timezone.utc)
 AGES = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "firmowid-deps-ages.json"
 
-# Names that may be younger than the cooldown: they fix an advisory, or such a fix pins them.
-fixing = set()
-
 
 def run(*command, cwd, check=True, **env):
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, env={**os.environ, **env})
@@ -87,9 +84,7 @@ def age_hours(timestamp):
 
 
 def minimum_age(name, version=None):
-    if URGENT:
-        return 0 if (name, version) in {(n, v) for _, n, v in URGENT} else COOLDOWN_HOURS
-    return COOLDOWN_HOURS
+    return 0 if (name, version) in {(n, v) for _, n, v in URGENT} else COOLDOWN_HOURS
 
 
 def number(version):
@@ -198,7 +193,6 @@ def update_hex(root, vulnerable):
     # comes along too young stays at its version instead.
     locks = {name: hex_lock(lock.read_text())[name] for name in unfixed}
     fixes = {name: fix_for("Hex", *entry, hex_available(entry[0])) for name, entry in locks.items()}
-    fixing.update(fixes.items())
     for name, target in fixes.items():
         if target:
             pins = {name: target}
@@ -348,7 +342,6 @@ def update_npm(root, directory, vulnerable):
         before = manifest.read_text(), lock.read_text()
         pinned_with(name, fix, family := set())
         family -= exempt
-        fixing.update(family)
         exempt |= family
         at_top = npm_lock(before[1]).get(f"node_modules/{name}", (None, None))[1]
         if name in direct() and at_top == version:
@@ -363,7 +356,6 @@ def update_npm(root, directory, vulnerable):
         if not fixed or too_young(before[1], minimum_age):
             manifest.write_text(before[0])
             lock.write_text(before[1])
-            fixing.difference_update(family)
             exempt -= family
 
     original = manifest.read_text(), lock.read_text()
@@ -413,7 +405,6 @@ def update_cargo(root, vulnerable):
         compatible = {v: at for v, at in crate_releases(name).items() if number(v)[: len(major)] == major}
         unfixed = (name, version) in vulnerable
         fix = unfixed and fix_for("crates.io", name, version, compatible)
-        fixing.add((name, fix))
         target = fix or newest(compatible, version)
         if not target:
             continue
@@ -797,7 +788,7 @@ def main():
         for ecosystem, releases in [sources.get(entry[0], ("npm", npm_releases))]
         if entry[3] in ripening_fixes(ecosystem, *entry[1:3], releases(entry[1]))
     }
-    waiting += [f"{entry} waits for a fix to be {COOLDOWN_HOURS} hours old" for entry in sorted(listed(ripening))]
+    waiting += [f"{entry} waits for a fix to be {COOLDOWN_HOURS // 24} days old" for entry in sorted(listed(ripening))]
     changes, problems = lockfile_changes(root, before, {file: (root / file).read_text() for file in LOCKFILES})
     report = {
         "changes": sorted(changes, key=lambda c: (not c["direct"], c["kind"], c["name"])) + pins,
