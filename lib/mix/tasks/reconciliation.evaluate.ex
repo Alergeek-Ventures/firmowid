@@ -36,8 +36,6 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
     * `--delay-payments`, `--delay-invoices` make every transaction, or every invoice, arrive that many
       times 24 hours late. A decision of history then waits until both sides exist. It shows what is
       linked while the right partner is not there yet.
-    * `--unnamed-groups` also links the groups of payments that no title names, which production does not
-      (`Firmowid.Invoicing.Matching.JointPayment`).
     * `--details` names a file for one row per link, with record ids, that only you can read. For a
       pair the pass did not link, `score`, `kept_by` and `features` are those of the pair just before
       history linked it. Rows of a copy of production never go to this public repository, so the file
@@ -79,7 +77,6 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
     organization: :keep,
     delay_payments: :integer,
     delay_invoices: :integer,
-    unnamed_groups: :boolean,
     details: :string
   ]
 
@@ -104,7 +101,6 @@ defmodule Mix.Tasks.Reconciliation.Evaluate do
 
     range = %{from: midnight(options[:from]), until: midnight(options[:until])}
     details = if path = options[:details], do: create_private(path)
-    Application.put_env(:firmowid, :unnamed_groups, Keyword.get(options, :unnamed_groups, false))
     start(copy(), delays)
 
     {microseconds, {evaluations, differing}} =
