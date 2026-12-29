@@ -104,6 +104,10 @@ config :firmowid, ChromicPDF,
 config :firmowid, Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
+  # The code for pages still connected when Bandit stops, such as one whose only LiveView is busy
+  # with an event. The pages that Phoenix closes just before get 1012 and reconnect. Bandit's
+  # default, 1000, makes LiveView reload the page, which loses what the visitor typed.
+  http: [websocket_options: [shutdown_close: 1012]],
   render_errors: [
     formats: [
       html: FirmowidWeb.Infrastructure.Components.ErrorHtml,
