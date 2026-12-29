@@ -1007,8 +1007,8 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 - **Action:** a small text link (Geist Medium 14/20 with a 16px icon, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
 - **Lost connection:** the toast has neither a cross nor an action; it goes when the connection is back.
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
-- **Today** the app's Info toast has a `grey-700` icon and is white on the white pages too, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line), and on phones they lie over the button or bar at the bottom; this changes when
-  toasts are next worked on.
+- **Today** the app's Info toast has a `grey-700` icon and is white on the white pages too, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line). On phones they lie over the button or bar at the
+  bottom. All of this changes when toasts are next worked on.
 - **Text:** see Messages.
 
 ### Page messages
