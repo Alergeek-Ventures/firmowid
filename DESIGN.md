@@ -1008,7 +1008,10 @@ icons) without the cross and without a shadow. The Notice kind is not used for p
 
 - **Width:** that of the form or card it concerns, never of the whole page.
 - **Action:** it may hold a link or a button.
-- **Info:** white with the border on the grey page, `grey-100` inside a white tile.
+- **Info:** white with the border on the grey page, `grey-100` inside a white tile. The sign-up's
+  bank step ("Read-only access…") and its NIP step (the register is not answering) show such white
+  messages, and they stay white when the Info toast becomes `grey-100`: today both take their colours
+  from the same function (`Toast.toast_class_fn`), so the change of toasts must set the white there.
 - **Small messages** may be text only, with no fill or border, such as the red text under a field (see
   Error under Inputs / Fields).
 
