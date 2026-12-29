@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Search.Views.PaletteTest do
   test "finds a company's documents by scraps of their text, in the chosen kinds or in all", %{
     conn: conn
   } do
+    for _ <- 1..60, do: Firmowid.Repo.query!("SELECT 1")
     user = admin_fixture()
     cost_invoice_fixture!(user, "Żółta Łódź", "FV/77/2026", "-1230.50")
     cost_invoice_fixture!(user, "Acme", "FV/78/2026", "-10.00")
