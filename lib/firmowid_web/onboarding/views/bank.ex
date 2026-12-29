@@ -10,7 +10,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
-  import FirmowidWeb.Onboarding.Components.Notice
+  import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Onboarding.Components.StepPage
   import FirmowidWeb.Organization.Components.BankCard
 

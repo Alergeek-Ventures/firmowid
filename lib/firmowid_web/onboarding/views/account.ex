@@ -30,10 +30,10 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
   import FirmowidUI.Components.Link
   import FirmowidWeb.Auth.Components.AuthPage
   import FirmowidWeb.Auth.Components.ProviderButtons, only: [provider_buttons: 1]
+  import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Onboarding.Components.CodeEntry
   import FirmowidWeb.Onboarding.Components.Field
   import FirmowidWeb.Onboarding.Components.LoginParts, only: [change_email: 1, terms: 1]
-  import FirmowidWeb.Onboarding.Components.Notice
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Analytics

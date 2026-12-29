@@ -18,8 +18,8 @@ defmodule FirmowidWeb.Onboarding.Views.Nip do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Inputs, only: [input: 1]
+  import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Onboarding.Components.Field
-  import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.Reveal
   import FirmowidWeb.Onboarding.Components.Segmented
   import FirmowidWeb.Onboarding.Components.StepPage

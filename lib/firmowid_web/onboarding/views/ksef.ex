@@ -11,8 +11,8 @@ defmodule FirmowidWeb.Onboarding.Views.Ksef do
 
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
+  import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Onboarding.Components.Field
-  import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.Reveal
   import FirmowidWeb.Onboarding.Components.StepPage
   import Phoenix.Component, except: [link: 1]

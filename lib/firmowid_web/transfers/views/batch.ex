@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   import FirmowidWeb.DesignSystem.Components.CoreComponents
   import FirmowidWeb.DesignSystem.Components.EmptyState
   import FirmowidWeb.DesignSystem.Components.MonthPicker
+  import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Invoicing.Components.SellerAccountWarning
   import Phoenix.Component, except: [link: 1]
 
@@ -482,14 +483,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
           <div class="flex flex-col">
             <%!-- The live region is always there, so that the reason is announced when it appears. --%>
             <div role="status">
-              <p
-                :if={@limit_message}
-                id="transfers-too-large"
-                class="mb-4 flex gap-2 text-sm text-brick-700"
-              >
-                <.figma_icon name="alert_triangle" class="mt-0.5 size-4 shrink-0" />
-                {@limit_message}
-              </p>
+              <div :if={@limit_message} class="mb-4">
+                <.notice id="transfers-too-large" kind={:error} body={@limit_message} />
+              </div>
             </div>
             <.button
               id="transfers-download"

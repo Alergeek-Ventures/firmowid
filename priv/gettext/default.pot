@@ -5323,11 +5323,11 @@ msgstr ""
 
 #: lib/firmowid_web/analysis/components/first_review.ex
 #: lib/firmowid_web/core/toast.ex
+#: lib/firmowid_web/design_system/components/notice.ex
 #: lib/firmowid_web/inbox/components/header.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/components/roles.ex
-#: lib/firmowid_web/onboarding/components/notice.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/organization/views/index.ex
 #: lib/firmowid_web/search/views/palette.ex
