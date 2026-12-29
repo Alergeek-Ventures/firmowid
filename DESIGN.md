@@ -830,8 +830,12 @@ stay as they are. Project tags, the category selector's own chips, look like a b
 ### Status buttons
 On one screen every status is equally wide: 164px when "Mark as paid" is among them, 128px
 otherwise. In the list they are 24px high with 11px capitals; on the page of an invoice or a
-transaction 30px high, 140px wide, with 14px text in sentence case. A status is information: only
-the button beside it can be clicked.
+transaction 30px high, 140px wide, with 14px text in sentence case.
+
+The status column says where an invoice or a transaction stands and lets the user change it. It
+holds information alone ("Draft version"), a button alone ("Mark as paid"), or a pair: information
+with a button beside it ("Paid" and the undo arrow). In a pair only the button can be clicked. The
+exception is "Complete" in the list of transactions, which itself opens the window with the match.
 
 ### Buttons
 Warm and tactile: flat fills, no gradients, quick 100ms colour transitions, and a press that shrinks the button to 97%.
