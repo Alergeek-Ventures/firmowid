@@ -83,20 +83,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
   end
 
   test "leaves the group when a part of its transfer is given back", data do
-    transfer =
-      independently(fn ->
-        numbers = ["1101/02/2027", "1102/02/2027"]
-
-        for {net, number} <- Enum.zip([100, 200], numbers),
-            do: sales_invoice!(data.tenant, net, number)
-
-        transfer!(data, "369.00", %{
-          debtor_name: "Acme",
-          creditor_name: "Our Company",
-          remittance_information_unstructured: Enum.join(numbers, ", ")
-        })
-      end)
-
+    transfer = independently(fn -> sales_group!(data) end)
     refund = %{refunded_transaction_id: transfer.id, remittance_information_unstructured: "Zwrot"}
 
     # It locks the transfer itself, through its foreign key.
@@ -105,10 +92,22 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
         Repo.transaction(fn -> transfer!(data, "-31.00", refund) end)
       end)
 
-    pass = blocked(fn -> InvoiceMatching.match_sales_invoices(data.matcher) end)
-    assert {:ok, {:ok, _record}} = resume(person)
-    assert Task.await(pass, @timeout) == :ok
-    assert independently(fn -> SalesInvoiceTransaction.read!(scope: data.matcher) end) == []
+    assert sales_links_after(person, data) == []
+  end
+
+  test "leaves the group when its payer comes to owe a refund of as much", data do
+    transfer = independently(fn -> sales_group!(data) end)
+
+    person =
+      paused(@invoice_inserted, fn ->
+        Repo.transaction(fn ->
+          :ok = Invoicing.lock_for_linking(transfer.id, [], data.matcher)
+          seller = %{seller: "Acme", seller_display_name: "Acme", invoice_type: :kor}
+          invoice!(data.tenant, Money.new!("PLN", "369.00"), seller)
+        end)
+      end)
+
+    assert sales_links_after(person, data) == []
   end
 
   # Holds the group's locks, so the pass has found the group by the time it waits for them.
@@ -134,8 +133,29 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
     end)
   end
 
-  defp invoice!(tenant, amount) do
-    Ash.Seed.seed!(CostInvoice, %{
+  # A transfer for two invoices its title names.
+  defp sales_group!(data) do
+    numbers = ["1101/02/2027", "1102/02/2027"]
+
+    for {net, number} <- Enum.zip([100, 200], numbers),
+        do: sales_invoice!(data.tenant, net, number)
+
+    transfer!(data, "369.00", %{
+      debtor_name: "Acme",
+      creditor_name: "Our Company",
+      remittance_information_unstructured: Enum.join(numbers, ", ")
+    })
+  end
+
+  defp sales_links_after(person, %{matcher: matcher}) do
+    pass = blocked(fn -> InvoiceMatching.match_sales_invoices(matcher) end)
+    assert {:ok, {:ok, _record}} = resume(person)
+    assert Task.await(pass, @timeout) == :ok
+    independently(fn -> SalesInvoiceTransaction.read!(scope: matcher) end)
+  end
+
+  defp invoice!(tenant, amount, attrs \\ %{}) do
+    invoice = %{
       seller: "Acme Mobile Sp. z o.o.",
       seller_display_name: "Acme Mobile",
       invoice_identifier: "FV 7/02/2027",
@@ -144,7 +164,9 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentRaceTest do
       due_date: ~D[2027-02-05],
       amount: amount,
       organization_id: tenant
-    })
+    }
+
+    Ash.Seed.seed!(CostInvoice, Map.merge(invoice, attrs))
   end
 
   defp sales_invoice!(tenant, net, number) do

@@ -16,6 +16,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedRaceTest do
   alias Firmowid.Core
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
@@ -70,6 +71,26 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedRaceTest do
     person =
       paused(@invoice_inserted, fn ->
         Repo.transaction(fn -> invoice!(data.tenant, "Acme", correction) end)
+      end)
+
+    assert links_after(person, data) == []
+  end
+
+  test "leaves the pair when the buyer comes to owe a refund of as much", data do
+    person =
+      paused(["INSERT INTO \"cost_invoices\""], fn ->
+        under_lock(data, fn ->
+          Ash.Seed.seed!(CostInvoice, %{
+            invoice_identifier: "KOR/1",
+            invoice_type: :kor,
+            seller: "Acme",
+            seller_display_name: "Acme",
+            amount: Money.new!("PLN", "1230.00"),
+            issue_date: ~D[2027-03-10],
+            sale_date: ~D[2027-03-10],
+            organization_id: data.tenant
+          })
+        end)
       end)
 
     assert links_after(person, data) == []

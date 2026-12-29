@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.OnlyOwed
+  alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
@@ -468,16 +469,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
   end
 
   describe "automatic matching, with real records," do
-    setup do
-      admin = admin_fixture()
-      tenant = admin.member.organization_id
-
-      %{
-        tenant: tenant,
-        account: bank_account_fixture!(admin),
-        scope: Scope.new!(admin, tenant)
-      }
-    end
+    setup do: company()
 
     test "leaves a payment that the same buyer's document under another name may be for",
          context do
@@ -845,16 +837,110 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
       refute paid?(invoice, context)
     end
 
-    # Leaving such a transfer to a person, as it may be the refund, is a separate change.
-    test "links a payment that a seller's refund fits as well to the sale", context do
+    # A possible refund is a second certain claim to the payment, so neither is linked.
+    test "leaves a payment that may be what the buyer gives back as a seller", context do
+      # Unless the correction is of another seller, or for another amount.
+      for {buyer, seller, net, links?} <- [
+            {"Acme", "Acme", 1000, false},
+            {"Budmax", "Cegielnia", 1000, true},
+            {"Drukarnia", "Drukarnia", 990, true}
+          ] do
+        invoice = sale!(context.tenant, buyer, 1000)
+        correction!(context.tenant, seller, net)
+        payment = transfer!(context.tenant, context.account.id, buyer, 1000)
+
+        judged = if links?, do: :certain, else: {:uncertain, :possible_refund}
+        assert {buyer, judgement(invoice, payment, context)} == {buyer, judged}
+        assert {buyer, paid?(invoice, context)} == {buyer, links?}
+      end
+    end
+
+    test "leaves a payment that may be a refund also when the model is sure of the sale",
+         context do
+      invoice = sale!(context.tenant, "Acme", 1000)
+      title = %{remittance_information_unstructured: invoice.invoice_number}
+      payment = transfer!(context.tenant, context.account.id, "Acme", 1000, ~D[2027-03-12], title)
+
+      assert RegressionPredictor.confident_match?(score(invoice, payment, context))
+      assert judgement(invoice, payment, context) == :certain
+
+      correction!(context.tenant, "Acme", 1000)
+      assert judgement(invoice, payment, context) == {:uncertain, :possible_refund}
+      refute paid?(invoice, context)
+    end
+
+    test "a payment that may be a refund still rivals another one of the invoice", context do
+      invoice = sale!(context.tenant, "Acme", 1000)
+      correction!(context.tenant, "Acme", 1000)
+      by_rule = transfer!(context.tenant, context.account.id, "Acme", 1000)
+
+      by_model =
+        transfer!(context.tenant, context.account.id, "Acme", 1000, ~D[2027-03-22], %{
+          amount: Money.new!("PLN", "1220.00"),
+          remittance_information_unstructured: invoice.invoice_number
+        })
+
+      assert_rivals([{invoice, by_rule}, {invoice, by_model}], context)
+
+      Ash.Seed.update!(by_rule, %{skip_invoicing: true})
+      assert paid?(invoice, context)
+    end
+
+    test "a possible refund holds back what another sale just as certain would", _context do
+      for rival <- [:refund, :sale] do
+        context = %{tenant: tenant, account: %{id: account_id}} = company()
+        account = %{debtor_account: "PL27114020040000300201355387"}
+        title = %{remittance_information_unstructured: "Usługi 1229 PLN"}
+
+        # The payment fits this sale by the rule, and by the model the other one for 1229.00.
+        claimed = sale!(tenant, "Acme", 1000)
+        transfer!(tenant, account_id, "Acme", 1000, ~D[2027-03-25], Map.merge(title, account))
+
+        case rival do
+          :refund -> correction!(tenant, "Acme", 1000)
+          :sale -> sale!(tenant, "Acme", "999.19", %{issue_date: ~D[2027-03-24]})
+        end
+
+        # Another payment of the same sale waits too.
+        transfer!(tenant, account_id, "Acme", 1000, ~D[2027-03-22], %{
+          amount: Money.new!("PLN", "1220.00"),
+          remittance_information_unstructured: claimed.invoice_number
+        })
+
+        # Pairs that share neither side are linked, also when it is from the same account.
+        same_account = sale!(tenant, "Budmax", 500)
+        expected!(tenant, "Acme", 500)
+        transfer!(tenant, account_id, "Budmax", 500, ~D[2027-03-25], account)
+
+        unrelated = sale!(tenant, "Cegielnia", 700)
+        transfer!(tenant, account_id, "Cegielnia", 700)
+
+        paid = Enum.map([claimed, same_account, unrelated], &paid?(&1, context))
+        assert {rival, paid} == {rival, [false, true, true]}
+      end
+    end
+
+    test "links a payment once a person settled the refund or refused it", context do
       invoice = sale!(context.tenant, "Acme", 1000)
       correction = correction!(context.tenant, "Acme", 1000)
-      payment = transfer!(context.tenant, context.account.id, "Acme", 1000)
+      refund = transfer!(context.tenant, context.account.id, "Acme", 1000, ~D[2027-03-12])
+      refute paid?(invoice, context)
 
-      assert proposed_ids(correction, context) == [payment.id]
+      Invoicing.connect_cost_invoice_transactions!(correction, [refund.id], scope: context.scope)
+      payment = transfer!(context.tenant, context.account.id, "Acme", 1000, ~D[2027-04-05])
       assert paid?(invoice, context)
       assert transfer_ids(invoice, context) == [payment.id]
-      assert proposed_ids(correction, context) == []
+
+      invoice = sale!(context.tenant, "Budmax", 1000)
+      correction = correction!(context.tenant, "Budmax", 1000)
+      payment = transfer!(context.tenant, context.account.id, "Budmax", 1000)
+      refute paid?(invoice, context)
+
+      Invoicing.connect_cost_invoice_transactions!(correction, [payment.id], scope: context.scope)
+
+      Invoicing.disconnect_cost_invoice_transactions!(correction, [payment.id], scope: context.scope)
+
+      assert paid?(invoice, context)
     end
 
     test "leaves a payment that other invoices of the buyer add up to", context do
@@ -875,6 +961,17 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
     end
   end
 
+  defp company do
+    admin = admin_fixture()
+    tenant = admin.member.organization_id
+
+    %{
+      tenant: tenant,
+      account: bank_account_fixture!(admin),
+      scope: Scope.new!(admin, tenant)
+    }
+  end
+
   # Both pairs are certain, so the pass links neither.
   defp assert_rivals(pairs, context) do
     for {invoice, payment} <- pairs do
@@ -886,6 +983,17 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
   defp judgement(invoice, payment, %{tenant: tenant}) do
     matcher = InvoiceMatching.matcher_scope(tenant)
     InvoiceMatching.judge_pair(SalesInvoice, invoice.id, payment.id, matcher)
+  end
+
+  defp score(invoice, payment, %{tenant: tenant}) do
+    invoice =
+      Invoicing.get_sales_invoice!(invoice.id,
+        load: [:effective_buyer_display_name_label, :effective_amount_due, :outstanding_amount],
+        scope: InvoiceMatching.matcher_scope(tenant)
+      )
+
+    [{_payment, score}] = InvoiceMatching.score_and_sort_transactions(invoice, [payment])
+    score
   end
 
   # Runs the pass and tells whether the invoice has a transfer.
@@ -993,19 +1101,6 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwedTest do
       sale_date: ~D[2027-03-10],
       organization_id: tenant
     })
-  end
-
-  # What the page of the cost invoice lists.
-  defp proposed_ids(cost_invoice, %{scope: scope}) do
-    invoice =
-      Invoicing.get_cost_invoice!(cost_invoice.id,
-        load: [:effective_amount, :transactions],
-        scope: scope
-      )
-
-    for {transaction, _score} <-
-          InvoiceMatching.get_potential_transactions_for_invoice(invoice, scope),
-        do: transaction.id
   end
 
   defp pro_forma!(tenant, buyer, net) do

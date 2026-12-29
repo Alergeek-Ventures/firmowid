@@ -168,6 +168,35 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     end
   end
 
+  test "leaves for a person a sale whose only payment may be a refund" do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    scope = InvoiceMatching.matcher_scope(organization_id)
+    sale = sales_invoice!(organization_id, "FV/SALES/1", ~D[2026-03-02], "1000.00")
+
+    # The buyer owes as much as a seller.
+    cost_invoice!(organization_id, "KOR/1", "1230.00", ~D[2026-03-10], %{
+      invoice_type: :kor,
+      seller: "Nabywca Sp. z o.o.",
+      seller_display_name: "Nabywca Sp. z o.o.",
+      awaiting_history_reconciliation: false
+    })
+
+    payment!(
+      organization_id,
+      bank_account_fixture!(admin),
+      "1230.00",
+      "FV/SALES/1",
+      ~D[2026-03-12],
+      %{debtor_name: "Nabywca Sp. z o.o.", creditor_name: "Firma Sp. z o.o."}
+    )
+
+    assert HistoryReconciliation.reconcile(organization_id, 20) == :done
+
+    assert %{skip_invoicing: false, awaiting_history_reconciliation: false, transactions: []} =
+             Invoicing.get_sales_invoice!(sale.id, load: [:transactions], scope: scope)
+  end
+
   test "links only what the model is sure of, not a pair that nothing else fits" do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -317,7 +346,7 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
     )
   end
 
-  defp sales_invoice!(organization_id, number, issue_date) do
+  defp sales_invoice!(organization_id, number, issue_date, net \\ nil) do
     Ash.Seed.seed!(SalesInvoice, %{
       awaiting_history_reconciliation: true,
       invoice_number: number,
@@ -330,8 +359,25 @@ defmodule Firmowid.Invoicing.HistoryReconciliationTest do
       payment_method: :transfer,
       currency: "PLN",
       buyer_type: :company,
-      organization_id: organization_id
+      organization_id: organization_id,
+      sales_invoice_items: items(organization_id, net)
     })
+  end
+
+  defp items(_organization_id, nil), do: []
+
+  defp items(organization_id, net) do
+    [
+      %{
+        index: 0,
+        name: "Usługa",
+        quantity: Decimal.new(1),
+        unit: "szt.",
+        unit_price: Decimal.new(net),
+        vat_rate: "23",
+        organization_id: organization_id
+      }
+    ]
   end
 
   defp payment!(organization_id, bank_account, amount, title, date \\ ~D[2026-03-12], attrs \\ %{}) do
