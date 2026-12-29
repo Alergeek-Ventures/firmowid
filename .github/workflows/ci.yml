@@ -642,6 +642,26 @@ jobs:
             && format('{0} --not refs/remotes/origin/main', github.event.merge_group.head_sha)
             || github.sha }}
 
+  # Content-only changes run it too: the tests read the landing pages in priv/static/landing.
+  javascript:
+    name: JavaScript tests
+    if: github.event_name != 'push' || github.actor != 'github-merge-queue[bot]'
+    runs-on: linux-secure-small-any
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Enter devenv
+        uses: ./.github/actions/devenv
+
+      # The tests import only files of the repository, so they need no npm ci.
+      - name: Run JavaScript tests
+        run: npm test --prefix assets
+
   # Formatting and the dependency checks need compiled dependencies, but neither the
   # application nor its translations, so they start without waiting for the catalog. Credo
   # compiles the application itself, without translations.
