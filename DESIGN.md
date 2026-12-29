@@ -898,17 +898,20 @@ rule: a disabled button keeps its rank, only paler.
 | --- | --- | --- | --- |
 | `special` | rust-700 | rust-800 | grey-500 fill, white text and icon |
 | `primary` rust / teal | 800 | 900 | 500 fill, 200 text |
-| `secondary` | grey-800 | grey-900 | today grey-600 fill, grey-300 text (not decided) |
+| `secondary` | grey-800 | grey-900 | grey-400 fill, white text and icon |
 | `tertiary` grey | grey-300 | grey-400 | grey-200 fill, grey-500 text and icon |
-| `tertiary` rust / teal | 300 | 400 | today 100 fill, 600 text (not decided) |
+| `tertiary` rust / teal | 300 | 400 | 100 fill, 400 text and icon |
 | `outline` | grey-200 | grey-300 | its border, no fill, grey-500 text |
-| `ghost` | grey-200 | grey-700, white text | today grey-600 text (not decided) |
+| `ghost` | grey-200 | grey-700, white text | no fill, grey-500 text and icon |
 | `link` | see Buttons | see Buttons | no fill, grey-500 text |
 | `destructive` / `success` | 300 | 400 | 500 text |
 | `plain` | none | none | none |
 
 Disabled, beyond the table:
 - A grey icon-only button and the month picker's button look like the grey `tertiary`.
+- A button without a fill has `grey-500` text and icon and no fill; so does an icon-only one.
+- The grey button in a Skrzynka row keeps its `grey-100` fill, with `grey-500` text.
+- A month without data in the period picker is `grey-400`, without transparency.
 - A menu option has grey-500 text and icon and no fill.
 - A text field and a select have a `grey-100` fill, keep their `grey-200` border and show the value in
   `grey-600`, so it can still be read.
@@ -1079,7 +1082,7 @@ through its `--adp-*` variables plus a few overrides.
 - **Trigger:** `month_picker` as is: a `tertiary` (grey fill) big button, 36px, with a calendar icon before the month. `size="small"` only in a row of small buttons.
 - **Shape:** a popover: white, 1px `grey-200` border, 4px radius, the overlay shadow (`shadow-small`). 248px content width and 4px padding; the header and footer are separated by 1px `grey-200` lines.
 - **Navigation:** 32px arrow buttons with a `grey-500` chevron and the year in Geist Medium 14, `grey-700`. Hover `grey-200`, pressed `grey-300`.
-- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are today `grey-400` at 30% opacity (not decided). Cells have a 4px radius.
+- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400` without transparency, see Control states (today at 30% opacity). Cells have a 4px radius.
 - **Selection:** `teal-700` with white Medium text (hover `teal-800`). A range is a `teal-100` band with `teal-900` text (hover `teal-200`). Each row is its own segment, like a text selection: the start rounds its left side, the end its right, and a band cell in the first or last column rounds that side too. While a range is being chosen, the previewed end is `teal-100` with a 1px `teal-600` border.
 - **Footer action:** "Ten rok", a full-width text button in `grey-700` Medium, hover `grey-200`, which selects this whole year.
 - **Below 768px:** the picker opens as a centred window over a black/30 scrim, 320px wide, with
