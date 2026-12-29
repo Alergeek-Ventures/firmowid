@@ -10,6 +10,9 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   alias Firmowid.Invoicing.Matching.RateDate
   alias Firmowid.Invoicing.SalesInvoice
 
+  # How long before the issue date a due date is still believed.
+  @misread_due_date_days 30
+
   @enforce_keys [
     :days_lag_le_3,
     :days_lag_le_7,
@@ -108,6 +111,21 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   defp get_invoice_date(%CostInvoice{due_date: due_date}), do: due_date
   defp get_invoice_date(%SalesInvoice{issue_date: issue_date}), do: issue_date
 
+  @doc """
+  Whether the due date is more than 30 days before the issue date, which makes it a misread one. One
+  closer to the issue date is of an invoice paid in advance.
+  """
+  @spec misread_due_date?(CostInvoice.t() | SalesInvoice.t()) :: boolean()
+  def misread_due_date?(%{issue_date: issue_date, due_date: due_date}),
+    do: Date.diff(issue_date, due_date) > @misread_due_date_days
+
+  # The day whose exchange rate turns the invoice's amount into PLN. A misread due date may be a day
+  # that has no rate, so the issue date stands in for it.
+  defp rate_date(%CostInvoice{issue_date: %Date{} = issue_date, due_date: %Date{} = due_date} = invoice),
+    do: if(misread_due_date?(invoice), do: issue_date, else: due_date)
+
+  defp rate_date(invoice), do: get_invoice_date(invoice)
+
   defp get_invoice_side_names(%CostInvoice{seller_display_name: name, seller: seller}), do: [name, seller]
 
   defp get_invoice_side_names(%SalesInvoice{} = invoice) do
@@ -177,7 +195,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
       |> Money.to_decimal()
       |> Currencies.normalize_amount_to_pln(
         invoice_currency(invoice),
-        invoice |> get_invoice_date() |> RateDate.normalize_rate_date()
+        invoice |> rate_date() |> RateDate.normalize_rate_date()
       )
 
     tx_pln =
@@ -291,7 +309,7 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
       |> Money.to_decimal()
       |> Currencies.normalize_amount_to_pln(
         invoice_currency(invoice),
-        invoice |> get_invoice_date() |> RateDate.normalize_rate_date()
+        invoice |> rate_date() |> RateDate.normalize_rate_date()
       )
 
     tx_amount_pln =

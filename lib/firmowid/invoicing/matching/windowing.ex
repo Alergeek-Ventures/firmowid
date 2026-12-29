@@ -17,9 +17,6 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
 
   defstruct by_month: %{}
 
-  # How long before the issue date a due date is still believed.
-  @misread_due_date_days 30
-
   @typep month :: {integer(), 1..12}
 
   @type t :: %__MODULE__{
@@ -47,15 +44,15 @@ defmodule Firmowid.Invoicing.Matching.Windowing do
   Returns the first and the last booking date a payment of the invoice may have: 30 days
   before the issue date and 60 days after the due date. Without either date there is none.
 
-  A due date more than 30 days before the issue date is a misread one, so the last day counts from the
-  issue date then. One closer to it is of an invoice paid in advance.
+  With a misread due date (`ParametrizedResult.misread_due_date?/1`) the last day counts from the issue
+  date.
   """
   @spec date_window(CostInvoice.t() | SalesInvoice.t()) :: {Date.t(), Date.t()} | nil
   def date_window(%{issue_date: issue_date, due_date: due_date}) when is_nil(issue_date) or is_nil(due_date), do: nil
 
-  def date_window(%{issue_date: issue_date, due_date: due_date}) do
-    misread? = Date.diff(issue_date, due_date) > @misread_due_date_days
-    payable_until = if misread?, do: issue_date, else: due_date
+  def date_window(%{issue_date: issue_date, due_date: due_date} = invoice) do
+    payable_until =
+      if ParametrizedResult.misread_due_date?(invoice), do: issue_date, else: due_date
 
     {Date.shift(issue_date, day: -30), Date.shift(payable_until, day: 60)}
   end
