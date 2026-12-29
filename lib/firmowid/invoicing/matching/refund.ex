@@ -275,7 +275,8 @@ defmodule Firmowid.Invoicing.Matching.Refund do
   @doc """
   The pairs of an invoice and an incoming transfer its seller may have refunded it with, best first,
   each with the document it fits best. The lists, the inbox and its confirmation all ask here.
-  Automatic matching does not: it links a transfer that also fits a sale as it would without the refund.
+  So does automatic matching before it links a sale: a transfer that pays back exactly what is owed waits
+  for a person.
   """
   @spec pairs([CostInvoice.t()], [Transaction.t()]) :: [
           {CostInvoice.t(), Transaction.t(), float()}

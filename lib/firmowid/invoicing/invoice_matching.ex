@@ -675,10 +675,10 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   @doc """
   What `match_cost_invoices/1` or `match_sales_invoices/1`, run now, would hold against linking the
   pair: the first of their rules that leaves it for a person, `:failed` when they would fail on it, or
-  `:certain`. Links nothing. The last reason is `:rival`: no rule is against the pair, but another
-  pair of its invoice or of its transaction is just as certain, or an invoice that fails might be the
-  one the transaction pays (`unrivalled_pairs_of/4`), or a group with one of them is just as certain
-  (`Matching.JointPayment`).
+  `:certain`. Links nothing. The last reasons are `:rival` and `:possible_refund`: no rule is against the
+  pair, but another pair of its invoice or of its transaction is just as certain, or an invoice that fails
+  might be the one the transaction pays (`unrivalled_pairs_of/4`), or a group with one of them is just as
+  certain (`Matching.JointPayment`), or the transaction may be what a seller gives back.
   """
   @spec judge_pair(CostInvoice | SalesInvoice, Ash.UUID.t(), Ash.UUID.t(), Scope.t()) ::
           Matching.Certainty.judgement()
@@ -701,6 +701,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
         with :certain <- judge_candidate(invoices, Enum.filter(transactions, this?), rule, scope),
              :certain <- judge_rivals(invoices, transactions, rule, scope),
+             :certain <- judge_refunds(resource, Enum.filter(transactions, this?), scope),
              do:
                judge_groups(
                  resource,
@@ -745,7 +746,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         cond do
           {invoice, transaction} not in group -> {:uncertain, :another_set}
           unjudged?(group, failed, unconvertible) -> {:uncertain, :failed}
-          true -> judge_group(group, groups, unrivalled, found.joint)
+          true -> judge_group(group, groups, unrivalled, found.joint, scope)
         end
     end
 
@@ -754,14 +755,21 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       else: %{invoice: {:uncertain, :failed}, transfer: {:uncertain, :failed}}
   end
 
-  defp judge_group(group, groups, unrivalled, joint) do
+  defp judge_group([{%resource{}, _transaction} | _] = group, groups, unrivalled, joint, scope) do
     cond do
       # A transfer of it was booked before the rule started, a person refused a pair of it, a transfer of
       # it may be a salary or an expected payment, or a collective one that waits names an invoice of it.
-      group not in groups -> {:uncertain, :left_out}
-      group not in unrivalled -> {:uncertain, :rival}
-      Matching.JointPayment.named_by_another?(joint, group) -> {:uncertain, :named_by_another}
-      true -> :certain
+      group not in groups ->
+        {:uncertain, :left_out}
+
+      group not in unrivalled ->
+        {:uncertain, :rival}
+
+      Matching.JointPayment.named_by_another?(joint, group) ->
+        {:uncertain, :named_by_another}
+
+      true ->
+        judge_refunds(resource, group |> Enum.map(&elem(&1, 1)) |> Enum.uniq_by(& &1.id), scope)
     end
   end
 
@@ -840,7 +848,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     in_groups = groups |> Enum.flat_map(&records/1) |> MapSet.new()
 
-    {unrivalled, _contested} = without_rivals(certain, certain, failed)
+    # Without a pair or a group there is nothing a refund could rival.
+    {refunds, refund_failures} =
+      if certain == [] and groups == [],
+        do: {[], []},
+        else: refund_pairs(hd(invoices).__struct__, convertible, scope)
+
+    claims = certain ++ refunds
+    {unrivalled, _contested} = without_rivals(certain, claims, failed)
     pairs = Enum.reject(unrivalled, fn pair -> Enum.any?(records([pair]), &(&1 in in_groups)) end)
     results = Enum.map(pairs, &{&1, link_certain(&1, scope)})
 
@@ -857,7 +872,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     group_results =
       groups
-      |> unrivalled_groups(certain -- linked)
+      |> unrivalled_groups(claims -- linked)
       |> Enum.reject(
         &(unjudged?(&1, failed, unconvertible) or
             Matching.JointPayment.named_by_another?(found.joint, &1))
@@ -869,6 +884,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
     pass_result(
       link_failures ++
+        refund_failures ++
         unconvertible ++ failures(failed) ++ group_failures ++ regroup_failures ++ failures
     )
   end
@@ -977,7 +993,9 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     {other_pairs, other_failed} =
       certain_pairs(others, Enum.filter(convertible, &is_map_key(in_group, &1.id)), rule, scope)
 
-    {own_pairs ++ other_pairs, own_failed ++ other_failed, unconvertible}
+    {refunds, _failures} = refund_pairs(resource, Map.values(in_group), scope)
+
+    {own_pairs ++ other_pairs ++ refunds, own_failed ++ other_failed, unconvertible}
   end
 
   # The collective transfers the pass settles or leaves for a person, and those it matches itself.
@@ -1034,7 +1052,8 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
           not Matching.Certainty.contradicted?(invoice, transaction) and
           not ([invoice]
                |> Matching.OtherSellers.load(scope)
-               |> Matching.OtherSellers.paid?(invoice, transaction))
+               |> Matching.OtherSellers.paid?(invoice, transaction)) and
+          judge_refunds(resource, [transaction], scope) == :certain
 
       [] ->
         false
@@ -1191,11 +1210,20 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   Certain here is what the model is sure of. `Matching.OnlyOwed` and `Matching.OnlyFitting` need every
   document of the company, which an import of its history does not have yet.
+
+  A sale whose transfer may be what a seller gives back has a rival too, as in the pass over sales.
   """
   @spec unrivalled_pairs_of([struct()], [Transaction.t()], MapSet.t(invoice_key()), Scope.t()) ::
           {[recommendation()], contested :: MapSet.t(invoice_key()), [failure()]}
-  def unrivalled_pairs_of(invoices, transactions, except, scope),
-    do: unrivalled_pairs_of(invoices, transactions, except, nil, scope)
+  def unrivalled_pairs_of(invoices, transactions, except, scope) do
+    {pairs, contested, failures} = unrivalled_pairs_of(invoices, transactions, except, nil, scope)
+
+    of_sales = for {%SalesInvoice{}, transaction, _score} <- pairs, do: transaction
+    {refunds, refund_failures} = refund_pairs(SalesInvoice, of_sales, scope)
+    {pairs, tied} = without_rivals(pairs, pairs ++ refunds, [])
+
+    {pairs, MapSet.union(contested, tied), failures ++ refund_failures}
+  end
 
   defp unrivalled_pairs_of(invoices, transactions, except, rule, scope) do
     parts =
@@ -1270,6 +1298,42 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp without_settled(invoices, scope) do
     settled = settled_through_correction(invoices, scope)
     Enum.reject(invoices, &(&1.id in settled))
+  end
+
+  # The pending transfers that pay back exactly what a seller still owes on a cost invoice, as pairs with it
+  # (`Matching.Refund`, as the proposals ask), and the failures. To the pass over sales such a pair is
+  # one more certain pair: a rival of every other with that transfer. It is never linked, so a transfer
+  # that may be a sale's payment or a refund waits for a person, like any other tie. When it cannot be
+  # told whether a transfer of that amount is the refund, it may be.
+  #
+  # No start date is asked for, because this only leaves pairs that would be linked.
+  defp refund_pairs(CostInvoice, _transactions, _scope), do: {[], []}
+
+  defp refund_pairs(SalesInvoice, transactions, scope) do
+    invoices = Matching.Refund.awaiting(CostInvoice, transactions, scope)
+    refusals = Matching.Refusals.load(invoices, scope)
+
+    results =
+      for invoice <- invoices,
+          owed = Matching.Refund.owed(invoice),
+          transaction <- transactions,
+          Money.equal?(transaction.amount, owed),
+          not Matching.Refusals.refused?(refusals, invoice, transaction) do
+        judge = fn -> {:ok, Matching.Refund.pairs([invoice], [transaction]) != []} end
+        {{invoice, transaction, :refund}, attempt([invoice, transaction], judge)}
+      end
+
+    {for({pair, result} <- results, result != {:ok, false}, do: pair),
+     for({_pair, {:error, failure}} <- results, do: failure)}
+  end
+
+  # Whether one of the transfers is claimed by a refund, for the explanations of the pass.
+  defp judge_refunds(resource, transactions, scope) do
+    case refund_pairs(resource, transactions, scope) do
+      {[], []} -> :certain
+      {_pairs, []} -> {:uncertain, :possible_refund}
+      {_pairs, _failures} -> {:uncertain, :failed}
+    end
   end
 
   # One index of the transactions serves all the invoices, none of them paid through a correction.

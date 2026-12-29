@@ -849,6 +849,27 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
                %{invoice: {:uncertain, :sum_differs}, transfer: {:uncertain, :rival}}
     end
 
+    test "is left when it may be what a seller gives back", context do
+      %{invoices: [first, second], transfer: transfer} = context
+      seller = %{seller: "Client Sp. z o.o.", seller_display_name: "Client", invoice_type: :kor}
+      correction = invoice!(context, "369.00", ~D[2027-02-10], seller)
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      judge = fn ->
+        InvoiceMatching.judge_joint_pair(SalesInvoice, first.id, transfer.id, matcher).transfer
+      end
+
+      match_sales!(context)
+      assert Enum.map([first, second], &parts(&1, context)) == [%{}, %{}]
+      assert judge.() == {:uncertain, :possible_refund}
+
+      # The seller owes another amount.
+      Ash.Seed.update!(correction, %{amount: pln("368.00")})
+      assert judge.() == :certain
+      match_sales!(context)
+      assert parts(first, context) == %{transfer.id => pln("123.00")}
+    end
+
     test "holds back no single transfer when it was booked before the rule started", context do
       %{invoices: [first, _second], transfer: transfer} = context
       Ash.Seed.update!(transfer, %{booking_date: ~D[2026-12-28], value_date: ~D[2026-12-28]})

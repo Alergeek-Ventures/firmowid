@@ -18,9 +18,10 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
   (`InvoiceMatching.judge_pair/4`), and tells it in `kept_by`:
 
     * the reason of the first rule of the pass that leaves the pair for a person, in the pass's own word;
-    * `rival`, the last of those reasons: every rule lets the pair through, but another pair of the invoice
-      or of the transaction is just as certain, or an invoice the pass fails on might be the one the
+    * `rival`, one of the last of those reasons: every rule lets the pair through, but another pair of the
+      invoice or of the transaction is just as certain, or an invoice the pass fails on might be the one the
       transaction pays, so the pass links nothing;
+    * `possible_refund`, a rival too: the transaction may be a refund a seller owes on a cost invoice;
     * `failed`: the pass fails on the pair, for example because a currency has no exchange rate;
     * `not_a_candidate:` and the condition above, when the pass does not even score the pair;
     * `refund`: the application proposes the refund, and the pass links none;
