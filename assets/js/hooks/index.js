@@ -1,3 +1,4 @@
+import { CompanyCalendar } from "./company_calendar";
 import { ScrollStyle } from "./scroll_style";
 import { FileUploadDragNDrop } from "./file_upload_drag_n_drop";
 import { FileUploadDragState } from "./file_upload_drag_state";
@@ -31,6 +32,7 @@ import { InvoiceMotion, MotionCard } from "./invoice_motion";
 export const Hooks = {
   ...UIHooks,
   AssistantChat,
+  CompanyCalendar,
   ScrollStyle,
   FileUploadDragNDrop,
   FileUploadDragState,

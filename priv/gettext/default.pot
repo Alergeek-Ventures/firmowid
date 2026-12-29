@@ -14458,6 +14458,11 @@ msgstr ""
 msgid "Next cost"
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/calendar_month_navigation.ex
+#, elixir-autogen, elixir-format
+msgid "Next month"
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Next numbers, at two invoices a month:"
@@ -14509,11 +14514,6 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No absence requests."
-msgstr ""
-
-#: lib/firmowid_web/inbox/components/company_calendar.ex
-#, elixir-autogen, elixir-format
-msgid "No absences, birthdays or taxes in these weeks."
 msgstr ""
 
 #: lib/firmowid_web/auth/views/sign_in_code.ex
@@ -17145,6 +17145,11 @@ msgstr ""
 msgid "Previous mo."
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/calendar_month_navigation.ex
+#, elixir-autogen, elixir-format
+msgid "Previous month"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Previous version"
@@ -19652,7 +19657,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
-#: lib/firmowid_web/inbox/components/company_calendar.ex
+#: lib/firmowid_web/inbox/components/calendar_month_navigation.ex
 #, elixir-autogen, elixir-format
 msgid "Show %{month}"
 msgstr ""
@@ -24723,6 +24728,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "To:"
+msgstr ""
+
+#: lib/firmowid_web/inbox/components/calendar_month_navigation.ex
+#, elixir-autogen, elixir-format
+msgid "Today"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue.ex

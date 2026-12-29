@@ -30,37 +30,28 @@ defmodule FirmowidWeb.Inbox.Utilities.Navigation do
   def inbox_path(:company), do: ~p"/skrzynka"
   def inbox_path(:me), do: ~p"/skrzynka?#{[warstwa: "ty"]}"
 
-  @doc "The company's calendar in the inbox, through `month` when it reaches further than usual."
+  @doc "The company's calendar in the inbox: the weeks ahead, or `month` when one is asked for."
   @spec calendar_path(Date.t() | nil) :: String.t()
   def calendar_path(month \\ nil)
   def calendar_path(nil), do: ~p"/skrzynka?#{[widok: "kalendarz"]}"
 
-  def calendar_path(month), do: ~p"/skrzynka?#{[widok: "kalendarz", do: Calendar.strftime(month, "%Y-%m")]}"
+  def calendar_path(month), do: ~p"/skrzynka?#{[widok: "kalendarz", miesiac: Calendar.strftime(month, "%Y-%m")]}"
 
   @doc "Parses the `widok` query value of the inbox."
   @spec parse_view(String.t() | nil) :: :queue | :calendar
   def parse_view("kalendarz"), do: :calendar
   def parse_view(_value), do: :queue
 
-  @doc """
-  The last month the calendar shows, from the `do` query value: the next one unless the value asks
-  for a later one, at most a year ahead.
-  """
-  @spec parse_calendar_month(String.t() | nil, Date.t()) :: Date.t()
-  def parse_calendar_month(value, today) do
-    next = today |> Date.beginning_of_month() |> Date.shift(month: 1)
-
+  @doc "The month asked for by the `miesiac` query value (`2027-02`); nil without one."
+  @spec parse_calendar_month(String.t() | nil) :: Date.t() | nil
+  def parse_calendar_month(value) do
     with true <- is_binary(value),
          {:ok, month} <- Date.from_iso8601(value <> "-01") do
-      [month, next] |> Enum.max(Date) |> then(&Enum.min([&1, last_calendar_month(today)], Date))
+      month
     else
-      _no_month -> next
+      _no_month -> nil
     end
   end
-
-  @doc "The furthest month the calendar can be asked for."
-  @spec last_calendar_month(Date.t()) :: Date.t()
-  def last_calendar_month(today), do: today |> Date.beginning_of_month() |> Date.shift(month: 13)
 
   @doc "Parses the `warstwa` query value of the inbox."
   @spec parse_layer(String.t() | nil) :: :company | :me

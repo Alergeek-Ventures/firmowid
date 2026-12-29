@@ -1,6 +1,10 @@
 defmodule FirmowidWeb.Inbox.Utilities.CompanyCalendar do
   @moduledoc """
-  The dates the company has ahead, laid out in weeks from the current one.
+  The company's dates laid out in full weeks: the weeks ahead, or those of one month.
+
+  Which dates those are is decided here: the weeks ahead are five full weeks from the current one
+  (`window/1`), a month is all the weeks it touches, and months go from a year back to thirteen
+  ahead (`reachable?/2`).
 
   An entry (`t:entry/0`) says what kind of date it is, what it is called, from when to when it
   lasts and where it leads, so any kind of date can become one. So far these are the team's
@@ -54,17 +58,56 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyCalendar do
   @type t :: %{
           from: Date.t(),
           to: Date.t(),
-          until: Date.t(),
+          month: Date.t() | nil,
           weeks: [week()],
-          kinds: [atom()],
           unshared_birthdays?: boolean()
         }
 
-  @doc "The weeks from the one with `today` to the end of the month `until` falls into."
-  @spec build(Ash.Scope.t(), Date.t(), Date.t()) :: t()
-  def build(scope, today, until) do
+  @doc "The first and last day of the weeks ahead: five full weeks from the one with `today`."
+  @spec window(Date.t()) :: {Date.t(), Date.t()}
+  def window(today) do
     from = Date.beginning_of_week(today)
-    to = until |> Date.end_of_month() |> Date.end_of_week()
+    {from, Date.add(from, 5 * 7 - 1)}
+  end
+
+  @doc """
+  The months before and after what is shown. Next to `month` they are its neighbours; next to the
+  weeks ahead (nil), the nearest months that are not wholly on screen.
+  """
+  @spec neighbours(Date.t() | nil, Date.t()) :: {Date.t(), Date.t()}
+  def neighbours(nil, today) do
+    {from, to} = window(today)
+
+    {from |> Date.add(-1) |> Date.beginning_of_month(), to |> Date.add(1) |> Date.beginning_of_month()}
+  end
+
+  def neighbours(month, _today), do: {Date.shift(month, month: -1), Date.shift(month, month: 1)}
+
+  @doc "Whether the calendar goes as far as `month`."
+  @spec reachable?(Date.t(), Date.t()) :: boolean()
+  def reachable?(month, today), do: clamp(month, today) == month
+
+  @doc "`month`, or the nearest one the calendar goes to; nil stays the weeks ahead."
+  @spec clamp(Date.t() | nil, Date.t()) :: Date.t() | nil
+  def clamp(nil, _today), do: nil
+
+  def clamp(month, today) do
+    current = Date.beginning_of_month(today)
+
+    cond do
+      Date.before?(month, Date.shift(current, month: -12)) -> Date.shift(current, month: -12)
+      Date.after?(month, Date.shift(current, month: 13)) -> Date.shift(current, month: 13)
+      true -> month
+    end
+  end
+
+  @doc "The full weeks that cover `month`, or without one the weeks ahead of `today`."
+  @spec build(Ash.Scope.t(), Date.t(), Date.t() | nil) :: t()
+  def build(scope, today, month) do
+    {from, to} =
+      if month,
+        do: {Date.beginning_of_week(month), month |> Date.end_of_month() |> Date.end_of_week()},
+        else: window(today)
 
     members =
       Core.list_management_members!(%{status: :active},
@@ -88,9 +131,8 @@ defmodule FirmowidWeb.Inbox.Utilities.CompanyCalendar do
     %{
       from: from,
       to: to,
-      until: Date.beginning_of_month(until),
+      month: month,
       weeks: weeks,
-      kinds: entries |> Enum.map(& &1.kind) |> Enum.uniq(),
       unshared_birthdays?: match?([_, _ | _], members) and Enum.any?(members, &is_nil(&1.shared_birthday))
     }
   end
