@@ -10,7 +10,8 @@ defmodule Firmowid.Payroll.PayoutTransfers do
   alias Firmowid.Payroll
   alias Firmowid.Scope
 
-  @type entry :: %{transfer: BatchTransfer.t(), member_id: Ash.UUID.t()}
+  @typedoc "`missing` names the facts the payout still needs to be calculated, never their values."
+  @type entry :: %{transfer: BatchTransfer.t(), member_id: Ash.UUID.t(), missing: [atom()]}
 
   @doc "Lists the payouts of everyone with a salary in `month`, by name."
   @spec list(Date.t(), Scope.t()) :: [entry()]
@@ -28,6 +29,7 @@ defmodule Firmowid.Payroll.PayoutTransfers do
     |> Enum.map(fn %{member: member} = salary ->
       %{
         member_id: member.id,
+        missing: salary.monthly_payout.missing,
         transfer: transfer(member, salary.monthly_payout, month, MapSet.member?(paid, member.id))
       }
     end)

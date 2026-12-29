@@ -279,12 +279,41 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     incomplete = user_in_org_fixture(scope.tenant, %{name: "Ewa Przykład"})
     salary!(scope, incomplete)
 
+    almost = employee!(scope, "Piotr Prawie", "PL93102000030000777788889999", month)
+
+    [input] =
+      MemberPayrollInput.list!(%{member_id: almost.member.id, salary_month: month}, scope: scope)
+
+    MemberPayrollInput.update!(input, %{single_payment: nil, standard_pay: nil}, scope: scope)
+
     {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-01-01")
 
     assert has_element?(view, "#transfer-#{paid.member.id}", "4420,43")
     refute has_element?(view, "#transfer-#{without_account.member.id}")
     assert has_element?(view, "#transfers-to-complete [data-reason=no_account]")
     assert has_element?(view, "#transfers-to-complete [data-reason=payout_incomplete]")
+
+    # Up to three gaps are named, more are only counted.
+    row = fn name ->
+      view |> element("#transfers-to-complete li", name) |> render() |> LazyHTML.from_fragment()
+    end
+
+    assert ["2"] =
+             "Piotr Prawie"
+             |> row.()
+             |> LazyHTML.query("[data-missing]")
+             |> LazyHTML.attribute("data-missing")
+
+    assert Enum.count(LazyHTML.query(row.("Piotr Prawie"), "[data-missing-names]")) == 1
+
+    [many] =
+      "Ewa Przykład"
+      |> row.()
+      |> LazyHTML.query("[data-missing]")
+      |> LazyHTML.attribute("data-missing")
+
+    assert String.to_integer(many) >= 4
+    assert Enum.empty?(LazyHTML.query(row.("Ewa Przykład"), "[data-missing-names]"))
 
     view |> form("#transfers-form") |> render_submit()
     assert_push_event(view, "download-transfers", %{content: file})

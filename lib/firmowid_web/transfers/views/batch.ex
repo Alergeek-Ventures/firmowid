@@ -637,7 +637,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     assigns =
       assign(assigns,
         amount: assigns.entry.transfer.amount,
-        left_out?: section(assigns.entry.transfer.skip_reason) == :left_out
+        left_out?: section(assigns.entry.transfer.skip_reason) == :left_out,
+        missing: missing_details(assigns.entry)
       )
 
     ~H"""
@@ -660,10 +661,15 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         <span :if={!@entry[:member_id]} class="role-secondary wrap-anywhere">
           {@entry.transfer.title}
         </span>
+        <%!-- Up to three gaps are named; a longer list would say less than their number. --%>
+        <span :if={length(@missing) in 1..3} data-missing-names class="role-secondary wrap-anywhere">
+          {gettext("Missing: %{details}", details: Enum.map_join(@missing, ", ", &missing_name/1))}
+        </span>
         <.payment_notes :if={!@left_out?} entry={@entry} />
       </div>
       <span
         data-reason={@entry.transfer.skip_reason}
+        data-missing={@missing != [] && length(@missing)}
         class={[
           if(!@fixable? && @amount,
             do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
@@ -674,7 +680,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
           !@fixable? && "@xl:col-end-4"
         ]}
       >
-        {skip_reason(@entry.transfer.skip_reason)}
+        {if @missing == [],
+          do: skip_reason(@entry.transfer.skip_reason),
+          else: ngettext("%{count} detail missing", "%{count} details missing", length(@missing))}
       </span>
       <span
         :if={@amount}
@@ -791,6 +799,73 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         )
     end
   end
+
+  # What a payout still needs, each thing to fill in once: the calculation's gaps, and those of
+  # the transfer, which its single skip reason hides.
+  defp missing_details(%{transfer: %{skip_reason: :payout_incomplete} = transfer, missing: [_ | _] = missing}) do
+    missing =
+      if :hours_record in missing,
+        do: Enum.map(missing -- [:gross], &if(&1 == :hours_record, do: :hours_or_gross, else: &1)),
+        else: missing
+
+    Enum.uniq(
+      missing ++
+        if(is_nil(transfer.account), do: [:account], else: []) ++
+        if(BatchTransfer.text(transfer.recipient) == "", do: [:recipient], else: [])
+    )
+  end
+
+  defp missing_details(_entry), do: []
+
+  defp missing_name(:contract_type), do: pgettext("missing detail", "contract type")
+  defp missing_name(:payout_date), do: pgettext("missing detail", "payout date")
+  defp missing_name(:payout_date_basis), do: pgettext("missing detail", "planned or actual date")
+  defp missing_name(:gross), do: pgettext("missing detail", "gross pay")
+  defp missing_name(:hours_or_gross), do: pgettext("missing detail", "hours or gross pay")
+  defp missing_name(:employment_active), do: pgettext("missing detail", "active contract")
+
+  defp missing_name(:single_payment), do: pgettext("missing detail", "number of payouts this month")
+
+  defp missing_name(:standard_pay), do: pgettext("missing detail", "benefits and deductions")
+  defp missing_name(:insurance_unchanged), do: pgettext("missing detail", "insurance status")
+  defp missing_name(:birthday), do: pgettext("missing detail", "date of birth")
+
+  defp missing_name(:applicable_declaration), do: pgettext("missing detail", "employee declarations")
+
+  defp missing_name(:received_on), do: pgettext("missing detail", "declaration receipt date")
+  defp missing_name(:applies_from), do: pgettext("missing detail", "declaration start date")
+  defp missing_name(:tax_residency), do: pgettext("missing detail", "tax residency")
+  defp missing_name(:pit2), do: pgettext("missing detail", "PIT-2")
+  defp missing_name(:pit0), do: pgettext("missing detail", "PIT-0 exemption")
+  defp missing_name(:tax_mode), do: pgettext("missing detail", "tax advances")
+
+  defp missing_name(:preferential), do: pgettext("missing detail", "preferential advance calculation")
+
+  defp missing_name(:copyright_costs), do: pgettext("missing detail", "50% copyright costs")
+  defp missing_name(:ppk), do: pgettext("missing detail", "PPK participation")
+  defp missing_name(:ppk_employee_rate), do: pgettext("missing detail", "employee PPK rate")
+  defp missing_name(:employee_costs), do: pgettext("missing detail", "tax-deductible costs")
+  defp missing_name(:youth_relief), do: pgettext("missing detail", "youth tax relief")
+  defp missing_name(:student), do: pgettext("missing detail", "student status")
+  defp missing_name(:student_until), do: pgettext("missing detail", "student status end date")
+  defp missing_name(:other_employment), do: pgettext("missing detail", "other insurance")
+  defp missing_name(:own_employer), do: pgettext("missing detail", "contract with own employer")
+  defp missing_name(:sickness), do: pgettext("missing detail", "sickness insurance")
+  defp missing_name(:request_year), do: pgettext("missing detail", "year of the annual request")
+  defp missing_name(:prior_taxable_income), do: pgettext("missing detail", "earlier income")
+
+  defp missing_name(:prior_social_base), do: pgettext("missing detail", "earlier pension contribution base")
+
+  defp missing_name(:prior_exempt_income), do: pgettext("missing detail", "earlier tax-free income")
+
+  defp missing_name(:employer_ppk_income), do: pgettext("missing detail", "employer PPK contributions")
+
+  defp missing_name(:employer_ppk_date), do: pgettext("missing detail", "employer PPK transfer date")
+
+  defp missing_name(:account), do: pgettext("missing detail", "account number")
+  defp missing_name(:recipient), do: pgettext("missing detail", "recipient name")
+  # A fact the calculation asks for later still counts, until it gets words of its own.
+  defp missing_name(_fact), do: pgettext("missing detail", "other details")
 
   defp completion_explanation(:payouts),
     do: gettext("These payouts cannot be added to the transfer batch yet. Fill in the missing details first.")
