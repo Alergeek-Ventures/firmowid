@@ -1002,7 +1002,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 - **Exceptions that stay:** sign-up and log-in show their messages by the form; the lost connection
   stays a toast, because it concerns the whole app; the Notice toast announces a new matter (see
   Toasts).
-- **Today** the "Write to us" window shows its result inside; when next worked on, it closes and a
+- **Today** the "Send us a message" window shows its result inside; when next worked on, it closes and a
   toast says that the message was sent, that the answer comes within 24 hours and to which address.
   Something to correct is also shown as a toast today (a missing country, a wrong month, no file
   chosen).
