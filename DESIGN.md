@@ -317,7 +317,8 @@ when those screens are next worked on.
 
 **The Canvas Rule.** Pages sit on the `grey-100` canvas and content lives on white tiles. Grey controls lying on the canvas use `grey-200`, hover `grey-300`, pressed `grey-400`, so a control never blends into the canvas.
 
-**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, although it belongs to neither side.
+**The Two Sides of the Ledger Rule.** Rust appears only where the subject is a cost or purchase, and teal only where it is a sale or revenue. On an invoice-related screen, the accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see rust or teal, it tells you which side of the book you are looking at, from badges to switches. Never use rust or teal decoratively. One exception: on the superadmin panel's step icons rust marks an expired connection, next to brick for a disconnected one. The black `special` button is another: it turns `rust-700` on hover and `rust-800` when pressed, although it belongs to neither side. So is the Notice
+toast (see Toasts): its teal is the kind's colour, not the sales side.
 
 **The Neutral Action Rule.** Actions that belong to neither side (saving settings, inviting an employee, adding a project) use a neutral button, never rust or teal: the black `special`, the graphite `secondary` or the grey `tertiary`. Which one an action takes follows its rank (see Buttons, Rank on a screen). Note that `<.button variant="primary">` defaults to the rust accent in code, so a neutral action must name its variant.
 
@@ -990,7 +991,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
   |---|---|---|---|---|
   | Info | `grey-100` | black | "i" | something is under way or there is nothing to do |
   | Success | `moss-200` | `moss-700` | circle check | what the user did is done, also a removal |
-  | Notice | `teal-200` | `teal-800` | inbox | not decided |
+  | Notice | `teal-200` | `teal-800` | inbox | only when a new matter lands in Skrzynka |
   | Error | `brick-200` | `brick-700` | alert circle | it failed |
 
 - **Right end:** the action or the close button (a 16px cross), never both.
@@ -1003,7 +1004,7 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 ### Page messages
 A message that stays on the page has one look, whether it is an `alert`, the sign-up form's
 `FirmowidWeb.Onboarding.Components.Notice` or made by hand: a toast (see Toasts for layout, kinds and
-icons) without the cross and without a shadow.
+icons) without the cross and without a shadow. The Notice kind is not used for page messages.
 
 - **Width:** that of the form or card it concerns, never of the whole page.
 - **Action:** it may hold a link or a button.
