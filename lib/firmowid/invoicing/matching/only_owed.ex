@@ -410,9 +410,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
     end)
   end
 
-  @doc "Whether the title says that the payment is for something else than an issued invoice."
-  @spec other_purpose?(Transaction.t()) :: boolean()
-  def other_purpose?(%{remittance_information_unstructured: title}) do
+  defp other_purpose?(%{remittance_information_unstructured: title}) do
     (title || "") |> CategoryReview.words() |> Enum.join(" ") =~ @other_purpose
   end
 
