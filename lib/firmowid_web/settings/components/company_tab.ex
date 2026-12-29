@@ -43,10 +43,6 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :ksef_auth_status, :atom, required: true
   attr :ksef_failure, :any, default: nil
   attr :ksef_offline_certificate, :any, default: nil
-  attr :bank_accounts, :list, required: true
-  attr :bank_institutions, :map, required: true
-  attr :pending_requisitions, :list, required: true
-  attr :syncing_account_ids, :any, required: true
   attr :uploads, :map, required: true
   attr :ksef_fetching?, :boolean, required: true
   attr :current_org, :map, required: true
@@ -54,7 +50,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   attr :organization_users, :list, required: true
   attr :scope, :any, required: true
 
-  attr :section, :atom, required: true, values: [:organization, :ksef, :bank_accounts]
+  attr :section, :atom, required: true, values: [:organization, :ksef]
 
   def company_tab(assigns) do
     ~H"""
@@ -106,14 +102,6 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
           details={:inline}
         />
       </section>
-
-      <.bank_accounts_section
-        :if={@section == :bank_accounts}
-        bank_accounts={@bank_accounts}
-        bank_institutions={@bank_institutions}
-        pending_requisitions={@pending_requisitions}
-        syncing_account_ids={@syncing_account_ids}
-      />
     </div>
     """
   end
@@ -416,12 +404,16 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
     """
   end
 
+  @doc """
+  Renders the bank accounts settings route. The names of the banks are saved on the accounts,
+  so the page needs nothing from GoCardless.
+  """
+  @spec bank_accounts_section(map()) :: Rendered.t()
   attr :bank_accounts, :list, required: true
-  attr :bank_institutions, :map, required: true
   attr :pending_requisitions, :list, required: true
   attr :syncing_account_ids, :any, required: true
 
-  defp bank_accounts_section(assigns) do
+  def bank_accounts_section(assigns) do
     ~H"""
     <section class="space-y-4">
       <.pending_requisition_banner :if={Enum.any?(@pending_requisitions)} />
@@ -458,7 +450,6 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
         <.bank_card
           :for={account <- @bank_accounts}
           account={account}
-          bank_institutions={@bank_institutions}
           syncing?={account.id in @syncing_account_ids}
           status={bank_account_status(account, account.requisition && account.requisition.status)}
         />
@@ -491,7 +482,6 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   end
 
   attr :account, :map, required: true
-  attr :bank_institutions, :map, required: true
   attr :status, :atom, default: nil
   attr :syncing?, :boolean, required: true
 
