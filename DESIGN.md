@@ -293,7 +293,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 - **Graphite** (`grey-700`): running text and descriptions (the Three Greys Rule), neutral secondary buttons, active filter chips and icon buttons.
 - **Slate** (`grey-600`): labels, column headers and meta text (the Three Greys Rule): captions, counters, help text and the date or detail that only annotates a row (4.95:1 on white). The blank stamp fields' names and step captions on the onboarding company card use it too; the field's ring stays as pale as print.
 - **Pebble** (`grey-500`): placeholders, disabled states and decorative icons only. Never the colour of text that has to be read.
-- **Stone Line** (`grey-200`): the default 1px border on cards, inputs and outline buttons, the neutral tertiary fill, and outline-button hover.
+- **Stone Line** (`grey-200`): the default 1px border on inputs, outline buttons, and tiles and cards on a white page, the neutral tertiary fill, and outline-button hover.
 - **Field Paper** (`grey-50`): select backgrounds only, so a select reads as slightly recessed paper on a white card. Text inputs stay white.
 - **Canvas** (`grey-100`): the application background behind all content.
 - **Surface** (`white`): cards, modals, popovers and tables.
@@ -524,18 +524,28 @@ leave, delegations) must be fully usable at phone widths.
 The app is flat by default. The canvas is `grey-100`, content sits on white
 surfaces, and selects recede slightly with `grey-50` field paper.
 
-**Words for surfaces.** A *surface* is any white ground. A *tile* or *panel* is a white block on the
-canvas without a shadow. Borders differ today, and which a new tile takes is open. Skrzynka's tiles
-have none (on phones its calendar runs edge to edge between two `grey-200` lines), save an opened
-row of the company inbox (see Lists); the tiles of the hours record have a 1px `grey-100` one. A
-*card* is the `card` component, the one with `shadow-card`. A *box* sits inside a card. A *frame* is
-a block outlined by a `grey-200` line.
+**Words for surfaces.** A *surface* is any white ground. A *tile* or *panel* is a white block on a
+page. A *card* is a tile that holds one self-contained record or settings group (the `card`
+component). A *box* sits inside a card. A *frame* is a block outlined by a `grey-200` line.
+
+**Tiles and cards.** On the grey canvas a tile or card is white without a border; on a white page it
+has a 1px `grey-200` border. None has a shadow, the card with one record included: by the designer's
+decision this replaces the card shadow, also where their Figma Foundations still give one ("Cień
+Card tylko dla karty z jednym rekordem"). Skrzynka's own lines stay: the two around its calendar on
+phones, and the border of an opened or pointed-at row of the company inbox (see Lists). Departures
+today: the person page, the counterparty page and the merging of counterparties, the delegation
+pages and the admin settlement panels (shadow), and the tiles of the hours record, "Moja ewidencja"
+(`grey-100` border). The company card of onboarding is a drawing of a sheet of paper
+(`shadow-paper`); whether this covers it is not decided. Existing screens change when next worked
+on; invoice screens are outside this.
 
 ### Shadow Vocabulary
 No shadow is the default. Each name below is a token in `assets/css/theme.css`; do not write other
 shadows, and write the token, not its value.
 
-- **Card** (`shadow-card`): self-contained records and settings groups only.
+- **Card** (`shadow-card`): for nothing new, as no tile or card has a shadow. Only the departures
+  above and the token's storybook sample use it today, no invoice screen does; the token can go when
+  the last of them is redone.
 - **Overlay** (`shadow-small`, `0 1px 6px` black at 2%, with a 1px `grey-200` border): menus,
   dropdowns, small popovers, the chart bubble, project suggestions, the expense
   menu, "back to top". Modals in the old default size and toasts have a faint border (`grey-700` at
@@ -565,12 +575,12 @@ black strip under the cookie banner on the sign-in pages is painted with a shado
 
 ### Named Rules
 **The Flat by Default Rule.** A surface at rest has no shadow: lists, tables, forms, toolbars, page
-sections, notices such as the "archived" bar, bordered frames, tabs and switches. Separate them by
-tone or a `grey-200` line. Reach for a card only when the content is one self-contained record, and
-never nest cards.
+sections, tiles, cards, notices such as the "archived" bar, bordered frames, tabs and switches.
+Separate them by tone or a `grey-200` line. Reach for a card only when the content is one
+self-contained record, and never nest cards.
 
-**The Paper on Canvas Rule.** A surface rises by being whiter than what is under it. Reach for a
-shadow only for a card or for something that floats.
+**The Paper on Canvas Rule.** A surface rises by being whiter than what is under it. A shadow is
+only for what floats above the page; the onboarding company card's paper is the open case above.
 
 ## Motion
 
@@ -896,7 +906,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
 | Search | `search_field` | Grey field with a leading magnifier (`search_icon`, its own lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); 1px grey-200 border, 4px corners, 14px grey-700 text, 8px between icon and text; 6px before the icon in small and 8px in the others; the placeholder is grey-400 (by Figma, see The Pale Idle Exception), grey-500 on hover, and nothing else changes on hover. A 2px teal-300 border while focused, on every page whatever the side (Figma "Search bar", see the Two Sides rule). On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
 | Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. A list goes one item per line (a newline in `text`). Brick text that opens one has a solid 1px `brick-300` underline, offset 4px, where there is a pointer; on hover it takes the text's colour (100ms). |
-| One self-contained record | `card` + `card_header` | The flat-by-default exception; never nested. |
+| One self-contained record | `card` + `card_header` | Flat, see Elevation & Depth; never nested. |
 | Dialog or confirmation | `modal` + `modal_heading` + `modal_footer` | `size="large"`, see Modals. |
 | Transient feedback | `FirmowidWeb.Core.Toast` | See Toasts. |
 | On or off | `switch` | `rust`, `teal` or `black`, see Inputs. |
@@ -1071,9 +1081,9 @@ the document waits for a payment (a page with a clock). This is the clearest
 expression of the Two Sides of the Ledger Rule.
 
 ### Cards / Containers
-- **When:** only for a self-contained record or settings group that must read as one object, such as the panels on management detail pages and admin settlement panels; everything else stays flat (see Elevation & Depth).
-- **Component:** `FirmowidWeb.DesignSystem.Components.Card` (`rounded-md bg-white p-6 shadow-card`) with `card_header`.
-- **Background:** white surface on the canvas.
+- **When:** only for a self-contained record or settings group that must read as one object, such as the panels on management detail pages and admin settlement panels; everything else goes without a card (see Elevation & Depth).
+- **Component:** `FirmowidWeb.DesignSystem.Components.Card` (`rounded-md bg-white p-6`) with `card_header`. It has no shadow by rule; today the component still draws `shadow-card`.
+- **Background:** white; no border on the canvas, a 1px `grey-200` border on a white page; no shadow.
 - **Internal Padding:** 24px; a small box inside a card has 12px by 16px (see Layout).
 
 ### Messages
@@ -1260,6 +1270,7 @@ and the period picker opens as a centred window.
 ### Don't:
 - **Don't** use gradients, in the app or on the marketing pages. A surface is one flat colour, and two sections of different colours meet at a straight edge, without a fade between them. Patterns with hard edges (hatching, the highlighter behind a word) are not gradients, even when CSS draws them with a gradient function.
 - **Don't** use the pills of the older screens in a new view: the dark `segmented_control`, `filter_tabs` or `filter_pills`. Those screens wait for a redesign (`filter_tabs` is on none today); switch views and filters with `segment_bar`.
+- **Don't** give a tile or card a shadow; shadows are for what floats above the page.
 - **Don't** introduce new zinc, gray or rose Tailwind palettes. Legacy fields still use them; new work uses the grey, brick and moss scales from this file's frontmatter.
 - **Don't** edit `assets/css/design-tokens.css` by hand.
 - **Don't** put a dash and an arrow in front of a value that had none before: in a list of changes such a row shows only the new value, "before → after" is for changes, a removed value is only struck through, and a value that stays the same has no marks at all (`values/1` in `lib/firmowid_web/assistant/components/records.ex`).
