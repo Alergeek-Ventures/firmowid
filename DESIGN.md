@@ -989,16 +989,19 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 
   | Kind | Fill | Text, icon and cross | Icon | When |
   |---|---|---|---|---|
-  | Info | `grey-100` | black | "i" | something is under way or there is nothing to do |
+  | Info | `grey-100` or white | black | "i" | something is under way or there is nothing to do |
   | Success | `moss-200` | `moss-700` | circle check | what the user did is done, also a removal |
   | Notice | `teal-200` | `teal-800` | inbox | only when a new matter lands in Skrzynka |
   | Error | `brick-200` | `brick-700` | alert circle | it failed |
 
+- **Info's fill** is the opposite of what it lies on: `grey-100` on a white background, white on the
+  grey page, for toasts and page messages alike. The app's page is grey, so its Info toast is white.
+  The other kinds keep their fills on any background.
 - **Right end:** the action or the close button (a 16px cross), never both.
 - **Action:** a small text link (Geist Medium 14/20 with a 16px icon, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
 - **Lost connection:** the toast has neither a cross nor an action; it goes when the connection is back.
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
-- **Today** the app's Info toast is white with a `grey-700` icon, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line); this changes when toasts are next worked on.
+- **Today** the app's Info toast has a `grey-700` icon, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line); this changes when toasts are next worked on.
 - **Text:** see Messages.
 
 ### Page messages
@@ -1008,10 +1011,8 @@ icons) without the cross and without a shadow. The Notice kind is not used for p
 
 - **Width:** that of the form or card it concerns, never of the whole page.
 - **Action:** it may hold a link or a button.
-- **Info:** white with the border on the grey page, `grey-100` inside a white tile. The sign-up's
-  bank step ("Read-only access…") and its NIP step (the register is not answering) show such white
-  messages, and they stay white when the Info toast becomes `grey-100`: today both take their colours
-  from the same function (`Toast.toast_class_fn`), so the change of toasts must set the white there.
+- **Info:** its fill follows what it lies on (see Toasts), so the sign-up's bank and NIP steps show it
+  in white.
 - **Small messages** may be text only, with no fill or border, such as the red text under a field (see
   Error under Inputs / Fields).
 
