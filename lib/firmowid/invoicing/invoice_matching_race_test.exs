@@ -117,13 +117,19 @@ defmodule Firmowid.Invoicing.InvoiceMatchingRaceTest do
     assert links(data.matcher) == [{invoice.id, transaction.id}]
   end
 
-  test "waits for a person who links the invoice's correction, and leaves the invoice to them",
+  # A correction takes no new payment, but undoing an unlinking brings back a link from before that.
+  test "waits for a person who brings back a link of the invoice's correction, and leaves the invoice to them",
        data do
     %{sale: sale, correction: correction, transactions: [transaction, chosen]} = data
 
     person =
       paused(@sale_link_inserted, fn ->
-        Invoicing.connect_sales_invoice_transactions!(correction, [chosen.id], scope: data.scope)
+        {:ok, _invoices} =
+          Invoicing.connect_transaction_to_invoices(
+            chosen.id,
+            [{:sales, correction.id}],
+            data.scope
+          )
       end)
 
     assert automatic_link(person, transaction, [sale], data.matcher) == {:ok, :settled}

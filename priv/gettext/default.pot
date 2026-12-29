@@ -1187,6 +1187,7 @@ msgstr ""
 msgid "A correction cannot change the invoice's currency."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/validate_transaction_availability.ex
 #: lib/firmowid/invoicing/sales_invoice.ex
 #: lib/firmowid/invoicing/validations/settled_on_its_own.ex
 #, elixir-autogen, elixir-format
@@ -22628,6 +22629,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice was paid when issued, so there are no bank payments to match."
+msgstr ""
+
+#: lib/firmowid/invoicing/changes/validate_transaction_availability.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice was paid when issued. Link the transfer to its expected payment instead."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator.ex

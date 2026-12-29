@@ -1597,6 +1597,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
           "How much of the one transaction pays this invoice. Without it, as much as the transaction " <>
             "has left and the invoice still needs."
 
+      argument :known_payment?, :boolean,
+        default: false,
+        public?: false,
+        description:
+          "A person or the payer already tied the transactions to this invoice, so only they are checked, not the invoice."
+
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
@@ -1616,6 +1622,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
+      change Changes.DropRepeatedTransactionIds
       change manage_relationship(:transaction_ids, :transactions, type: :remove)
     end
 
@@ -2428,6 +2435,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   not exists(transactions_join_assoc, true) and
                       not exists(expected_transactions, true) ->
                     effective_amount_due
+
+                  # A draft without a currency: an amount without one cannot be read.
+                  is_nil(effective_amount_due[:currency]) ->
+                    nil
 
                   exists(expected_transactions, true) or
                     exists(transactions_join_assoc, is_nil(amount)) or

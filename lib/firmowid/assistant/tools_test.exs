@@ -513,6 +513,29 @@ defmodule Firmowid.Assistant.ToolsTest do
     refute hidden =~ ~s("outstanding_amount":{"amount")
   end
 
+  test "a connect tool gives the reason of a refusal and does not offer to skip the check", %{
+    owner: owner,
+    scope: scope
+  } do
+    connect =
+      Enum.find(ToolPolicy.tools(scope), &(&1.name == :connect_sales_invoice_transactions))
+
+    refute inspect(AshAi.Tools.parameter_schema(connect, strict: false)) =~ "known_payment"
+
+    invoice = seed_sales_invoice(scope)
+
+    correction =
+      seed_sales_invoice(scope, %{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+    assert {:error, reason} =
+             run(scope, :connect_sales_invoice_transactions, %{
+               "id" => correction.id,
+               "input" => %{"transaction_ids" => [seed_transaction(owner).id]}
+             })
+
+    assert inspect(reason) =~ "A correction is settled with the invoice it corrects."
+  end
+
   test "someone who issues invoices deletes a draft, but not an issued invoice", %{scope: scope} do
     issuer = issuer_scope(scope)
     draft = seed_sales_invoice(scope, %{invoice_number: nil})

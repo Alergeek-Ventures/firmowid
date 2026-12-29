@@ -92,9 +92,14 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
 
       assert {:error,
               %Invalid{
-                errors: [%Ash.Error.Changes.InvalidAttribute{field: :transaction_ids}]
+                errors: [
+                  %Ash.Error.Changes.InvalidAttribute{field: :transaction_ids, message: message}
+                ]
               }} =
                Invoicing.connect_cost_invoice_transactions(correction, [payment.id], scope: scope)
+
+      assert message ==
+               "A correction is settled with the invoice it corrects. Choose that invoice instead."
 
       correction = Invoicing.get_cost_invoice!(correction.id, load: [:transactions], scope: scope)
       refute correction.skip_invoicing

@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   alias Firmowid.Blobs.Blob
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -20,6 +21,8 @@ defmodule Firmowid.Invoicing.InvoicingTest do
   alias Firmowid.Invoicing.Matching.RegressionPredictor
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Scope
 
   defp scope_for(user) do
@@ -1072,7 +1075,12 @@ defmodule Firmowid.Invoicing.InvoicingTest do
         })
       end
 
-    Invoicing.connect_sales_invoice_transactions!(correction, [paid.id], scope: scope)
+    # Linked before a correction was refused: now only the invoice it corrects takes a payment.
+    Ash.Seed.seed!(SalesInvoiceTransaction, %{
+      organization_id: organization_id,
+      sales_invoice_id: correction.id,
+      transaction_id: paid.id
+    })
 
     assert InvoiceMatching.match_sales_invoices(InvoiceMatching.matcher_scope(organization_id)) ==
              :ok
@@ -1590,6 +1598,93 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
       assert disconnected_invoice.transactions == []
     end
+  end
+
+  describe "documents that can take no payment" do
+    setup do
+      admin = admin_fixture()
+      scope = scope_for(admin)
+
+      %{
+        scope: scope,
+        transfer: seed_sales_disconnect_transaction!(scope.tenant),
+        sale: seed_sales_disconnect_invoice!(scope.tenant, %{ksef_number: "KSEF-SALE"})
+      }
+    end
+
+    test "a sales correction and a sale whose payment is expected are refused, each with its reason",
+         %{scope: scope, transfer: transfer, sale: sale} do
+      correction = cancel_sale!(sale)
+      paid_on_issue = seed_sales_disconnect_invoice!(scope.tenant, %{paid_on: ~D[2024-06-10]})
+
+      expected =
+        Ash.Seed.seed!(ExpectedTransaction, %{
+          organization_id: scope.tenant,
+          date: ~D[2024-06-10],
+          amount: transfer.amount,
+          description: "FV 12/2024"
+        })
+
+      Ash.Seed.seed!(SalesInvoiceExpectedTransaction, %{
+        organization_id: scope.tenant,
+        sales_invoice_id: paid_on_issue.id,
+        expected_transaction_id: expected.id
+      })
+
+      for {invoice, reason} <- [
+            {correction, "A correction is settled with the invoice it corrects."},
+            {paid_on_issue, "Link the transfer to its expected payment instead."}
+          ] do
+        assert {:error, error} =
+                 Invoicing.connect_sales_invoice_transactions(invoice, [transfer.id], scope: scope)
+
+        assert Exception.message(error) =~ reason
+        assert linked_to_sale(invoice, scope) == []
+      end
+    end
+
+    test "a cancelled sale that was paid takes its refund, and an unlinked payment comes back",
+         %{scope: scope, transfer: transfer, sale: sale} do
+      Invoicing.connect_sales_invoice_transactions!(sale, [transfer.id], scope: scope)
+      cancel_sale!(sale)
+
+      refund =
+        seed_sales_disconnect_transaction!(scope.tenant, %{amount: Money.new!("PLN", "-100.00")})
+
+      Invoicing.connect_sales_invoice_transactions!(sale, [refund.id], scope: scope)
+      assert linked_to_sale(sale, scope) == Enum.sort([transfer.id, refund.id])
+
+      Invoicing.disconnect_all_sales_invoice_transactions!(sale, scope: scope)
+
+      assert {:ok, _linked} =
+               Invoicing.connect_transaction_to_invoices(transfer.id, [{:sales, sale.id}], scope)
+
+      assert linked_to_sale(sale, scope) == [transfer.id]
+    end
+
+    test "a draft takes a payment", %{scope: scope, transfer: transfer} do
+      draft = seed_sales_disconnect_invoice!(scope.tenant, %{invoice_number: nil})
+
+      Invoicing.connect_sales_invoice_transactions!(draft, [transfer.id], scope: scope)
+      assert linked_to_sale(draft, scope) == [transfer.id]
+    end
+  end
+
+  # KSeF knows no cancellation: a correction to zero cancels the invoice.
+  defp cancel_sale!(invoice) do
+    seed_sales_disconnect_invoice!(invoice.organization_id, %{
+      ksef_invoice_kind: :kor,
+      ksef_number: "KSEF-CANCELLATION",
+      corrected_invoice_id: invoice.id
+    })
+  end
+
+  defp linked_to_sale(invoice, scope) do
+    invoice.id
+    |> Invoicing.get_sales_invoice!(load: [:transactions], scope: scope)
+    |> Map.fetch!(:transactions)
+    |> Enum.map(& &1.id)
+    |> Enum.sort()
   end
 
   describe "get_logo_url/2" do
