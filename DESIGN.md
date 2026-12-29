@@ -893,7 +893,7 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Files | `file_upload`, `upload_badge`, `upload_error_messages` | A dashed drop area (its frame and text are rust today); the pulsing badge on a control while files are sent or read; the errors of an upload. |
 | A page's primary actions | `page_actions` | A row on wide screens; on phones a 56px round button in the bottom corner, a "+" that opens the actions when there are several. |
 | Header of an older form page | `header` | Older screens only. Its title is `text-lg`; a page takes `page-title`, a subpage `role-subpage-title`. |
-| Way back | `back` | A 24px black disc with a chevron, then the label. `quiet` (the transfer batch pages): a bare black 14px chevron, then a 12px medium `grey-700` label that turns `grey-900` on hover, 4px above the title, the chevron in line with its left edge; its tap area is 24px high, on phones 44px. |
+| Way back | `back` | A 24px black disc with a chevron, then the label. `quiet` (the transfer batch pages): a bare 14px chevron and a 12px medium label, both `grey-700` and `grey-900` on hover, 4px above the title, the chevron in line with its left edge; its tap area is 24px high, on phones 44px. |
 | A person or organization | `avatar`, `avatar_image`, `avatar_fallback` | Round; the picture fades in over its placeholder. |
 | Bank, expected transaction | `bank_badge`, `expected_transaction_badge` | Small tiles; they also show on invoice screens. |
 
