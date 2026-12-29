@@ -66,7 +66,8 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     :by_party,
     :by_payee,
     :payees,
-    :digits
+    :digits,
+    :number_digits
   ]
   defstruct [
     :invoices,
@@ -77,7 +78,8 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     :by_party,
     :by_payee,
     :payees,
-    :digits
+    :digits,
+    :number_digits
   ]
 
   @typep invoice :: CostInvoice.t() | SalesInvoice.t()
@@ -94,7 +96,8 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
           by_party: %{term() => [invoice()]},
           by_payee: %{term() => [invoice()]},
           payees: %{Ash.UUID.t() => [term()]},
-          digits: %{Ash.UUID.t() => String.t()}
+          digits: %{Ash.UUID.t() => String.t()},
+          number_digits: %{Ash.UUID.t() => [String.t()]}
         }
 
   @typedoc "An invoice with all its transactions, or a transaction with all its invoices, pair by pair."
@@ -138,6 +141,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       parties: parties,
       payees: Map.new(pending, &{&1.id, payee_keys(hd(invoices), &1)}),
       digits: Map.new(pending, &{&1.id, digits(&1.remittance_information_unstructured || "")}),
+      number_digits: Map.new(open, &{&1.id, number_digits(&1)}),
       by_party: index(history, &party_keys(parties[&1.id])),
       by_payee:
         index(history, fn invoice ->
@@ -173,22 +177,25 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   """
   @spec groups(t()) :: [group()]
   def groups(%__MODULE__{} = joint) do
+    # Asked before the search, which compares every invoice with every transfer.
+    started = Enum.filter(joint.transactions, &started?/1)
+
     paid_together =
-      for invoice <- joint.invoices,
+      for invoice <- if(started == [], do: [], else: joint.invoices),
           {:ok, transactions} <- [transactions(joint, invoice)],
           do: Enum.map(transactions, &{invoice, &1})
 
     paying_several =
-      for transaction <- joint.transactions,
+      for transaction <- started,
           {:ok, invoices} <- [invoices(joint, transaction)],
           do: Enum.map(invoices, &{&1, transaction})
 
-    Enum.filter(paid_together ++ paying_several, fn group ->
-      Enum.all?(group, fn {_invoice, transaction} ->
-        StartDate.reached?(transaction, @several_invoices_from)
-      end)
-    end)
+    Enum.filter(paid_together, fn group ->
+      Enum.all?(group, fn {_invoice, transaction} -> started?(transaction) end)
+    end) ++ paying_several
   end
+
+  defp started?(transaction), do: StartDate.reached?(transaction, @several_invoices_from)
 
   @doc """
   Whether another pending transfer may name an invoice of the group, in any currency and direction. Such
@@ -468,12 +475,10 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   # digits of the longest group of its number, or the date and the NIP its KSeF number starts with.
   # Without a pair's other evidence, neither an amount nor a month may pass for the number.
   defp named?(joint, invoice, transaction) do
-    number = ParametrizedResult.invoice_identifier(invoice)
-
-    may_name?(joint.digits[transaction.id], number, invoice.ksef_number) and
+    may_name?(joint, invoice, transaction) and
       InvoiceNumber.named_for_sure?(
         transaction.remittance_information_unstructured,
-        number,
+        ParametrizedResult.invoice_identifier(invoice),
         invoice.ksef_number,
         ParametrizedResult.title_amounts(invoice, transaction)
       )
@@ -481,12 +486,10 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
   # Here they may.
   defp maybe_named?(joint, invoice, transaction) do
-    number = ParametrizedResult.invoice_identifier(invoice)
-
-    may_name?(joint.digits[transaction.id], number, invoice.ksef_number) and
+    may_name?(joint, invoice, transaction) and
       InvoiceNumber.named?(
         transaction.remittance_information_unstructured,
-        number,
+        ParametrizedResult.invoice_identifier(invoice),
         invoice.ksef_number
       )
   end
@@ -500,17 +503,20 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       Enum.any?(invoices, &names_another?(&1, transaction))
   end
 
-  defp may_name?(title_digits, number, ksef_number) do
+  defp may_name?(joint, invoice, transaction),
+    do: String.contains?(joint.digits[transaction.id], joint.number_digits[invoice.id])
+
+  # A title that names the invoice has one of these among its digits.
+  defp number_digits(invoice) do
     longest =
       ~r/\d+/
-      |> Regex.scan(number || "")
+      |> Regex.scan(ParametrizedResult.invoice_identifier(invoice) || "")
       |> Enum.map(fn [group] -> String.trim_leading(group, "0") end)
       |> Enum.max_by(&String.length/1, fn -> "" end)
 
-    ksef_start = ksef_number && ksef_number |> digits() |> String.slice(0, 18)
+    ksef_start = (invoice.ksef_number || "") |> digits() |> String.slice(0, 18)
 
-    (longest != "" and String.contains?(title_digits, longest)) or
-      (ksef_start not in [nil, ""] and String.contains?(title_digits, ksef_start))
+    Enum.reject([longest, ksef_start], &(&1 == ""))
   end
 
   defp digits(text), do: String.replace(text, ~r/\D/, "")
