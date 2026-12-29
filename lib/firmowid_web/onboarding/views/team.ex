@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
   import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.StepPage
 
+  alias Firmowid.Core.LegalForm
   alias FirmowidWeb.Onboarding.Navigation
   alias FirmowidWeb.Onboarding.Utilities.TeamInvite
 
@@ -146,7 +147,10 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
       class={["h-12 w-full gap-1.5 text-base/none lg:h-9", @class]}
     >
       {if @invite,
-        do: pgettext("registration", "Join %{company}", company: @invite.organization_name),
+        do:
+          pgettext("registration", "Join %{company}",
+            company: LegalForm.abbreviate(@invite.organization_name)
+          ),
         else: pgettext("registration", "Join the team")}
       <.figma_icon :if={@invite} name="chevron_right" class="size-5" />
     </.button>

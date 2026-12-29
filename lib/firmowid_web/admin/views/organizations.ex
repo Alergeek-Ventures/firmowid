@@ -14,6 +14,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   alias Firmowid.Billing.Month
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Core
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Ksef
   alias FirmowidWeb.Admin.Components.AdminTabs
   alias FirmowidWeb.Admin.Components.SettlementComponents
@@ -22,16 +23,6 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
   alias FirmowidWeb.Billing.Utilities.Worksheet
 
   @timezone "Europe/Warsaw"
-
-  @legal_form_abbreviations [
-    {"spółka komandytowo-akcyjna", "S.K.A."},
-    {"spółka z ograniczoną odpowiedzialnością", "sp. z o.o."},
-    {"spółka komandytowa", "sp. k."},
-    {"spółka partnerska", "sp. p."},
-    {"spółka jawna", "sp. j."},
-    {"spółka akcyjna", "S.A."},
-    {"spółka cywilna", "s.c."}
-  ]
 
   @impl true
   def mount(_params, _session, socket) do
@@ -268,7 +259,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
                     kind="unstyled"
                     navigate={Navigation.settlement_path(row.org.id, %{"miesiac" => @current_month})}
                     class="font-medium text-grey-900 hover:underline"
-                  >{short_org_name(row.org.name)}</.link>
+                  >{LegalForm.abbreviate(row.org.name)}</.link>
                   <span class="text-grey-600 tabular-nums">NIP {row.org.nip}</span>
                 </p>
                 <p class="truncate text-grey-700" title={owner_line(row.overview.owner)}>
@@ -328,7 +319,7 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
               class="absolute inset-e-3 inset-bs-3 flex size-6 items-center justify-center rounded-sm text-grey-500 transition-colors hover:bg-grey-100 hover:text-grey-900"
               aria-label={
                 gettext("Open settlement for %{organization}",
-                  organization: short_org_name(row.org.name)
+                  organization: LegalForm.abbreviate(row.org.name)
                 )
               }
             >
@@ -479,14 +470,6 @@ defmodule FirmowidWeb.Admin.Views.Organizations do
       0 -> gettext("today")
       days -> ngettext("%{count} day ago", "%{count} days ago", days)
     end
-  end
-
-  # sobelow_skip ["DOS.Regex"]
-  # Patterns come from the @legal_form_abbreviations literals, not user input.
-  defp short_org_name(name) do
-    Enum.reduce(@legal_form_abbreviations, name, fn {full, short}, acc ->
-      String.replace(acc, Regex.compile!(full, "iu"), short)
-    end)
   end
 
   defp format_date(%Date{} = date), do: Calendar.strftime(date, "%d.%m.%Y")

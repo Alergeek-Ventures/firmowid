@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
   import FirmowidWeb.Auth.Components.ClientLogo, only: [connection_logos: 1]
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Core.LegalForm
   alias Firmowid.Core.Member
   alias Firmowid.Core.Organization
   alias FirmowidWeb.Auth.Components.ClientLogo
@@ -64,7 +65,7 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
       </h1>
       <p class="mbs-3 text-center text-sm text-grey-600">
         {gettext("Company")}
-        <span class="font-medium text-grey-900">{@organization.display_name}</span>
+        <span class="font-medium text-grey-900">{LegalForm.abbreviate(@organization.display_name)}</span>
       </p>
       <p :if={!@owner?} class="mbs-7 text-center text-sm text-grey-900">
         {gettext("Ask the company owner to change the plan.")}
@@ -252,7 +253,7 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
     <input type="hidden" name="organization_id" value={@organization.id} />
     <p class="mbs-3 text-center text-sm text-grey-600">
       {gettext("Company")}
-      <span class="font-medium text-grey-900">{@organization.display_name}</span>
+      <span class="font-medium text-grey-900">{LegalForm.abbreviate(@organization.display_name)}</span>
     </p>
     """
   end
@@ -276,7 +277,7 @@ defmodule FirmowidWeb.Auth.Components.McpConsent do
             checked={organization.id == @selected_id}
             class="size-4.5 shrink-0 appearance-none rounded-full border-2 border-grey-300 bg-white checked:border-5 checked:border-grey-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
           />
-          {organization.display_name}
+          {LegalForm.abbreviate(organization.display_name)}
         </label>
       </div>
     </fieldset>
