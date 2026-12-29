@@ -32,7 +32,6 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
       "adds the invoice of the item's transfer: the selector of the page's file `input`, whether the transfer's file is still sent or read (`reading?`) and whether another transfer's file is being sent (`disabled?`)"
 
   attr :layer, :atom, default: :me, values: [:company, :me], doc: "see `ItemRow.item_row/1`"
-  attr :nested?, :boolean, default: false, doc: "whether its row is one of a group"
 
   def item_panel(assigns) do
     {connect, others} =
@@ -65,11 +64,11 @@ defmodule FirmowidWeb.Inbox.Components.ItemPanel do
     ~H"""
     <div id={"item-#{@item.id}-panel"} class={panel_styles()}>
       <div class="overflow-hidden">
-        <%!-- Under the row, inset from the frame; in a group, as long as the lines between rows. --%>
-        <div :if={@company?} class={["h-px bg-grey-200", !@nested? && "mx-2"]}></div>
         <div class={
           [
-            "grid items-start gap-6 rounded-b-sm py-4 pr-4 pl-14.5 @max-[27.5rem]:pl-4",
+            "grid items-start gap-6 rounded-b-sm pr-4 pb-4 pl-14.5 @max-[27.5rem]:pl-4",
+            # The company's row and what opens under it read as one block.
+            if(@company?, do: "pt-2", else: "pt-4"),
             !@company? && "border-t border-grey-100 bg-grey-50",
             Map.has_key?(@item, :invoice) && !@narrow_sheet? &&
               "@min-[42.5rem]:grid-cols-[minmax(0,1fr)_21rem]",

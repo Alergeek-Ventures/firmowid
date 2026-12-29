@@ -26,25 +26,38 @@ const motionProps = {
   }
 };
 
-function truncateTarget(el) {
+// Every element the selector matches: the tooltip shows when any of them is cut.
+function truncateTargets(el) {
   const selector = el.dataset.tippyTruncateSelector;
+  const targets = selector ? [...el.querySelectorAll(selector)] : [];
 
-  if (!selector) return el;
+  return targets.length > 0 ? targets : [el];
+}
 
-  return el.querySelector(selector) ?? el;
+// With data-tippy-focus-within, keyboard focus anywhere inside that ancestor shows
+// the tooltip too: the text itself takes no tab stop.
+function followFocus(el, instance) {
+  const ancestor = el.dataset.tippyFocusWithin && el.closest(el.dataset.tippyFocusWithin);
+
+  if (!ancestor) return;
+
+  el._tippyFocus = new AbortController();
+  const { signal } = el._tippyFocus;
+
+  ancestor.addEventListener("focusin", (event) => event.target.matches(":focus-visible") && instance.show(), { signal });
+  ancestor.addEventListener("focusout", () => instance.hide(), { signal });
 }
 
 function mountTippy(el, { onlyWhenTruncated = false } = {}) {
+  el._tippyFocus?.abort();
   el._tippy?.destroy();
 
-  const target = truncateTarget(el);
-
-  if (onlyWhenTruncated && target.scrollWidth <= target.clientWidth) {
+  if (onlyWhenTruncated && truncateTargets(el).every((target) => target.scrollWidth <= target.clientWidth)) {
     return;
   }
 
   // focusin keeps tooltips on wrappers visible when a nested control gets keyboard focus.
-  tippy(el, { arrow: false, trigger: "mouseenter focusin", ...motionProps });
+  followFocus(el, tippy(el, { arrow: false, trigger: "mouseenter focusin", ...motionProps }));
 }
 
 function truncatedHook() {
@@ -56,11 +69,9 @@ function truncatedHook() {
 
       this.resizeObserver.observe(this.el);
 
-      const target = truncateTarget(this.el);
-
-      if (target !== this.el) {
-        this.resizeObserver.observe(target);
-      }
+      truncateTargets(this.el)
+        .filter((target) => target !== this.el)
+        .forEach((target) => this.resizeObserver.observe(target));
 
       mountTippy(this.el, { onlyWhenTruncated: true });
     },
@@ -71,6 +82,7 @@ function truncatedHook() {
 
     destroyed() {
       this.resizeObserver?.disconnect();
+      this.el._tippyFocus?.abort();
       this.el._tippy?.destroy();
     }
   };
