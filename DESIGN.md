@@ -975,8 +975,8 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 - **Info's fill** is the opposite of what it lies on: `grey-100` on a white background, white on the
   grey page, for toasts and page messages alike. For a toast the
   page's background counts, not the tiles it happens to cover: it is `grey-100` on a white page,
-  such as the user's own settings (the company's settings are on grey) or Czasośledź and its
-  timesheet on desktop, and white on the grey page, also over the black panel of the log-in and
+  such as most settings pages (Company details, KSeF and Bank accounts are on grey), the
+  timesheet or Czasośledź on desktop, and white on the grey page, also over the black panel of the log-in and
   sign-up pages.
   The other kinds keep their fills on any background.
 - **Right end:** the action or the close button (a 16px cross, at the top right), never both.
