@@ -2,6 +2,10 @@ defmodule Firmowid.Release do
   @moduledoc """
   Used for executing DB release tasks when run in production without Mix
   installed.
+
+  Migrations only go up here. The `down` of some does not recreate the table they
+  dropped, so reverting them stops halfway and leaves a database that migrates
+  neither down nor up.
   """
   @app :firmowid
 
@@ -11,11 +15,6 @@ defmodule Firmowid.Release do
     for repo <- repos() do
       {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
     end
-  end
-
-  def rollback(repo, version) do
-    load_app()
-    {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :down, to: version))
   end
 
   defp repos do

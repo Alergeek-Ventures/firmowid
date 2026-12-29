@@ -304,8 +304,9 @@ regenerated in place; do not stack a corrective migration on top of it.
 
 Production applies migrations while the new container starts, and the previous
 release keeps serving requests and running jobs on the new schema until it is
-stopped; a rollback returns to that release. So a migration must leave a schema
-that the code on main before the change can still use:
+stopped; a rollback returns to that release on the same, already migrated
+database, and never runs a migration's `down`. So a migration must leave a
+schema that the code on main before the change can still use:
 
 - Drop a column or table one deploy after the code stopped using it. In the
   first pull request remove the attribute, run `mix ash.codegen <name>`, and
