@@ -1292,13 +1292,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     never = Matching.NeverInvoiced.load(scope)
 
     Enum.reject(groups, fn group ->
-      Enum.any?(group, fn {_invoice, transaction} ->
-        Matching.NeverInvoiced.may_be?(never, transaction)
-      end)
+      transactions = group |> Enum.map(&elem(&1, 1)) |> Enum.uniq_by(& &1.id)
+      Matching.NeverInvoiced.group_may_be?(never, transactions)
     end)
   end
 
-  # Only of incoming payments: `Matching.NeverInvoiced` compares the outgoing ones with whole amounts.
+  # Of the client, also when a bank took its fee. `Matching.NeverInvoiced` compares only the amounts, of
+  # outgoing payments too.
   defp without_expected(groups, scope) do
     Enum.reject(groups, fn
       [{%SalesInvoice{}, _transaction} | _] = group ->

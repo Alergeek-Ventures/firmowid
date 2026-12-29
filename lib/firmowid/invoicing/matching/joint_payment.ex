@@ -41,7 +41,9 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Invoicing.Matching.InvoiceNumber
+  alias Firmowid.Invoicing.Matching.OnlyOwed
   alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.Party
   alias Firmowid.Invoicing.Matching.StartDate
@@ -80,7 +82,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
   @typep invoice :: CostInvoice.t() | SalesInvoice.t()
   # The seller of a cost invoice, the buyer of a sales one.
-  @typep party :: %{nip: String.t() | nil, names: [String.t()]}
+  @typep party :: %{tax_id: String.t() | nil, names: [String.t()]}
 
   @type t :: %__MODULE__{
           invoices: [invoice()],
@@ -113,6 +115,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
           | :previous_not_paid
           | :another_open_invoice
           | :another_payment
+          | :other_purpose
 
   @doc """
   Prepares the pending invoices of one side and the pending transactions to be asked about.
@@ -238,7 +241,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       partly_paid?(invoice) ->
         {:error, :not_the_exact_rest}
 
-      not one_nip?(joint, [invoice | others]) ->
+      not one_tax_id?(joint, [invoice | others]) ->
         {:error, :unknown_payee}
 
       # One without a date may be the previous one.
@@ -304,6 +307,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
   defp unless_doubtful(joint, transactions, days, invoice, candidates) do
     cond do
+      Enum.any?(transactions, &OnlyOwed.other_purpose?/1) -> {:error, :other_purpose}
       Enum.any?(candidates, &pays_alone?(invoice, &1)) -> {:error, :single_partner_fits}
       another_waits?(joint, invoice) -> {:error, :previous_not_paid}
       another_paid?(joint, transactions, days, invoice) -> {:error, :another_payment}
@@ -387,6 +391,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
   defp unless_doubtful_transfer(joint, invoices, transaction) do
     cond do
+      OnlyOwed.other_purpose?(transaction) -> {:error, :other_purpose}
       Enum.any?(invoices, &partly_paid?/1) -> {:error, :not_the_exact_rest}
       Enum.any?(joint.open, &pays_alone?(&1, transaction)) -> {:error, :single_partner_fits}
       another_open?(joint, invoices, transaction) -> {:error, :another_open_invoice}
@@ -410,12 +415,12 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   defp pay?(invoices, transaction), do: adds_up?(Enum.map(invoices, &amount/1), left(transaction))
 
   defp one_party?(joint, [first | _] = invoices),
-    do: one_nip?(joint, invoices) and Enum.all?(invoices, &same_party?(joint, &1, first))
+    do: one_tax_id?(joint, invoices) and Enum.all?(invoices, &same_party?(joint, &1, first))
 
-  # An invoice without a NIP is of either of two companies with its name.
-  defp one_nip?(joint, invoices) do
-    nips = for invoice <- invoices, nip = joint.parties[invoice.id].nip, uniq: true, do: nip
-    length(nips) <= 1
+  # An invoice without a tax ID is of either of two companies with its name.
+  defp one_tax_id?(joint, invoices) do
+    ids = for invoice <- invoices, id = joint.parties[invoice.id].tax_id, uniq: true, do: id
+    length(ids) <= 1
   end
 
   # A foreign amount never adds up to the last cent, and neither does one lessened by a fee.
@@ -556,7 +561,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
         false
 
       paid ->
-        one_nip?(joint, [invoice | paid]) and Enum.all?(paid, &same_party?(joint, &1, invoice))
+        one_tax_id?(joint, [invoice | paid]) and Enum.all?(paid, &same_party?(joint, &1, invoice))
     end
   end
 
@@ -595,19 +600,23 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     |> Enum.filter(&(&1.id != invoice.id and same_party?(joint, &1, invoice)))
   end
 
-  # A document may lack the NIP that the same company's invoice from KSeF has.
+  # A document may lack the tax ID that the same company's invoice from KSeF has.
   defp same_party?(joint, one, other) do
     case {joint.parties[one.id], joint.parties[other.id]} do
-      {%{nip: nip}, %{nip: other_nip}} when nip != nil and other_nip != nil -> nip == other_nip
+      {%{tax_id: id}, %{tax_id: other_id}} when id != nil and other_id != nil -> id == other_id
       {%{names: names}, %{names: other_names}} -> Enum.any?(names, &(&1 in other_names))
     end
   end
 
-  # One company may be written in two ways. Only two tax IDs tell for sure that it is not one.
+  # One company may be written in two ways, and have a tax ID in two countries. Only two NIPs tell for sure
+  # that it is not one.
   defp maybe_same_party?(joint, one, other) do
-    case {joint.parties[one.id], joint.parties[other.id]} do
-      {%{nip: nip}, %{nip: other_nip}} when nip != nil and other_nip != nil -> nip == other_nip
-      {%{names: names}, %{names: other_names}} -> maybe_same_name?(names, other_names)
+    {one, other} = {joint.parties[one.id], joint.parties[other.id]}
+
+    cond do
+      one.tax_id != nil and one.tax_id == other.tax_id -> true
+      nip?(one.tax_id) and nip?(other.tax_id) -> false
+      true -> maybe_same_name?(one.names, other.names)
     end
   end
 
@@ -616,14 +625,16 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
     Enum.any?(names, fn name -> Enum.any?(others, &Party.maybe_same?(Party.named(name), &1)) end)
   end
 
-  defp party_keys(%{nip: nip, names: names}), do: [{:nip, nip} | Enum.map(names, &{:name, &1})]
+  defp party_keys(%{tax_id: tax_id, names: names}), do: [{:tax_id, tax_id} | Enum.map(names, &{:name, &1})]
 
-  defp party(invoice), do: %{nip: nip(invoice), names: names(invoice)}
+  defp party(invoice), do: %{tax_id: tax_id(invoice), names: names(invoice)}
 
-  defp nip(%CostInvoice{seller_nip: nip}), do: valid_nip(nip)
-  defp nip(%SalesInvoice{buyer_id: nip}), do: valid_nip(nip)
+  # Of any country, though `seller_nip` is named after the Polish one.
+  defp tax_id(%CostInvoice{seller_nip: id}), do: IdentifierNormalization.normalize_tax_id(id, "PL")
 
-  defp valid_nip(nip), do: if(Nip.valid?(nip), do: Nip.normalize_digits(nip))
+  defp tax_id(%SalesInvoice{buyer_id: id}), do: IdentifierNormalization.normalize_tax_id(id, "PL")
+
+  defp nip?(tax_id), do: tax_id != nil and tax_id =~ ~r/^\d+$/ and Nip.valid?(tax_id)
 
   defp names(%CostInvoice{} = invoice), do: normalize([invoice.seller, invoice.seller_display_name])
 
