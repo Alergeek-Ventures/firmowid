@@ -318,11 +318,12 @@ when those screens are next worked on.
 **The Canvas Rule.** Pages sit on the `grey-100` canvas and content lives on white tiles. Grey controls lying on the canvas use `grey-200`, hover `grey-300`, pressed `grey-400`, so a control never blends into the canvas.
 
 **The Two Sides of the Ledger Rule.** Rust and teal follow the money. Rust appears only where the
-subject is a cost or purchase, or names who or what deals with spending and taxes; teal only where it
-is a sale or revenue, or names who or what brings money in. On an invoice-related screen, the accent
-follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see
-rust or teal, it tells you which side of the money you are looking at, from badges to switches and the focused border of a field (see Focus). Never
-use rust or teal decoratively, and never for a status.
+subject is a cost or purchase, or names who or what deals with spending and taxes; teal only where
+it is a sale or revenue, or names who or what brings money in. On an invoice-related screen, the
+accent follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When
+you see rust or teal, it tells you which side of the money you are looking at, from badges to
+switches and the focused border of a field (see Focus). Never use rust or teal decoratively, and
+never for a status.
 
 For who or what, these uses are recorded; any other needs the designer's decision:
 
@@ -359,14 +360,15 @@ Exceptions:
   decision). What has not begun yet stays grey.
 - **Grey** (`neutral`): draft, waiting, in progress, archived.
 
-Rust and teal (`cost`, `sales`) follow the money (see the Two Sides rule) and never name a
-status (the recorded exceptions are in that rule). Text always names the status; colour is never the only sign. A
-departure needs the designer's consent and is then added here. Screens waiting for a redesign take
-these colours when they are redesigned; invoice screens are not covered (see Scope).
+Rust and teal (`cost`, `sales`) follow the money (see the Two Sides rule) and never name a status
+(the recorded exceptions are in that rule). Text always names the status; colour is never the only
+sign. A departure needs the designer's consent and is then added here. Screens waiting for a
+redesign take these colours when they are redesigned; invoice screens are not covered (see Scope).
 
-Today rust also marks things the Two Sides rule does not cover: the "acting as another user" bar, the pulsing badge and
-dot while files are sent, the plan badge and over-limit bar in Settings, and the step numbers of the
-KSeF connection. These are not approved exceptions, and new screens don't copy them.
+Today rust also marks things the Two Sides rule does not cover: the "acting as another user" bar,
+the pulsing badge and dot while files are sent, the plan badge and over-limit bar in Settings, and
+the step numbers of the KSeF connection. These are not approved exceptions, and new screens don't
+copy them.
 
 ## Typography
 
