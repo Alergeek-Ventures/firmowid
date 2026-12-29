@@ -27,9 +27,10 @@ defmodule Firmowid.Invoicing.Actions.PaymentMatchRefusal do
 
   @doc """
   Why the pair cannot be refused now, as a Gettext message, or `nil`. Unlinking an invoice's transfer
-  already remembers the pair, so a linked one has to be unlinked instead.
+  already remembers the pair, so a linked one has to be unlinked instead. Of the transaction only its id
+  is read, so a caller that has no record yet may pass the id alone.
   """
-  @spec conflict(struct(), struct()) :: String.t() | nil
+  @spec conflict(struct(), struct() | %{id: String.t()}) :: String.t() | nil
   def conflict(invoice, transaction) do
     cond do
       linked?(invoice, transaction) ->

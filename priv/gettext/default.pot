@@ -6812,6 +6812,7 @@ msgid "Could not link this transaction to a salary."
 msgstr ""
 
 #: lib/firmowid/finances/expected_transaction/changes/validate_transaction_availability.ex
+#: lib/firmowid_web/assistant/utilities/payment_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Could not link this transaction to the expected transaction."
 msgstr ""
@@ -22487,6 +22488,7 @@ msgid "The invoice is a draft - approve it first"
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/not_matched.ex
+#: lib/firmowid_web/assistant/utilities/payment_steps.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is already matched with a payment. Unlink it first."
 msgstr ""
@@ -22594,6 +22596,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice returned to a draft without a number. Correct the details and issue it again."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice was cancelled with a correction. Approve only if this is its payment or its refund."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -22717,6 +22724,11 @@ msgstr ""
 msgid "The link will stop working for everyone who has it, also in emails already sent and for the invoice's corrections. A link created later will have another address."
 msgstr ""
 
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The linked transfers add up to %{paid} and the invoice is for %{due}. Once approved, the invoice counts as paid."
+msgstr ""
+
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "The list has changed. Check what stays switched on again."
@@ -22730,6 +22742,16 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "The list is also on the Stripe integration page and in the Inbox in Firmowid."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The money comes into the account, but this invoice waits to be paid. Approve only if it is a refund."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The money goes out of the account, but this invoice waits for an incoming payment. Approve only if it is a refund."
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/period_details.ex
@@ -23335,6 +23357,7 @@ msgstr ""
 #: lib/firmowid/finances/changes/connect_refund.ex
 #: lib/firmowid/finances/changes/connect_salary.ex
 #: lib/firmowid/finances/transaction/validations/not_matched.ex
+#: lib/firmowid_web/assistant/utilities/payment_steps.ex
 #, elixir-autogen, elixir-format
 msgid "The transaction is already matched. Unlink it first."
 msgstr ""
@@ -23354,6 +23377,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "The transfer is already assigned to this business trip. Reject the plan."
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
+msgid "The transfer is in %{transfer} and the invoice in %{invoice}."
 msgstr ""
 
 #: lib/firmowid/invoicing/actions/payment_match_refusal.ex
@@ -23678,6 +23706,7 @@ msgid "This category belongs to a project and takes its name. Rename the project
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/assistant/utilities/payment_steps.ex
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "This changes nothing. Reject the plan."
@@ -24211,6 +24240,11 @@ msgid "This session overlaps %{count} existing one. After saving it will change 
 msgid_plural "This session overlaps %{count} existing ones. After saving they will change like this:"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/firmowid_web/assistant/utilities/payment_steps.ex
+#, elixir-autogen, elixir-format
+msgid "This step may not work after the ones before it. Reject the plan and ask for one change at a time."
+msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #, elixir-autogen, elixir-format

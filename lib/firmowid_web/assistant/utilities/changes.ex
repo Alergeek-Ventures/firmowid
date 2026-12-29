@@ -116,10 +116,17 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   @pair_tools ~w(refuse_payment_match restore_payment_match)
 
+  # The tools that link transfers to an invoice: its kind and the field that tells what is due on it.
+  @payment_links %{
+    "connect_sales_invoice_transactions" => {:sales, :effective_amount_due},
+    "connect_cost_invoice_transactions" => {:cost, :effective_amount}
+  }
+
   @tools Map.keys(@note_kinds) ++
            Map.keys(@skips) ++
            @pair_tools ++
-           ~w(connect_sales_invoice_transactions connect_transaction_salary disconnect_transaction_salary
+           Map.keys(@payment_links) ++
+           ~w(connect_transaction_salary disconnect_transaction_salary
               connect_transaction_delegation disconnect_transaction_delegation set_analysis_entry_category
               set_analysis_entry_project_tags start_session stop_current_session edit_session add_sessions
               mark_workplace create_leave_request update_profile create_sales_invoice_draft update_sales_invoice_draft
@@ -278,6 +285,39 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   def warning(_call, _scope), do: nil
 
   @doc """
+  How the transfers of a link that can be approved differ from the invoice, or `nil`. It says only what
+  a person can check: the score, the name and the date are opinions, and a card that always warns is
+  not read. The call comes from `PaymentSteps.follow/2`.
+  """
+  @spec mismatch(map(), Scope.t()) :: String.t() | nil
+  def mismatch(%{name: name, arguments: arguments, card: card}, scope) do
+    %{"id" => id, "input" => %{"transaction_ids" => ids}} = arguments
+    {kind, due} = Map.fetch!(@payment_links, name)
+    on_card = Enum.uniq(for {^id, transaction_id} <- card.links, do: transaction_id)
+    loads = [:direction, :signed_amount]
+    invoice_loads = if kind == :sales, do: [:is_cancelled, :is_paid_on_issue], else: []
+
+    with {:ok, invoice} <- read(kind, id, scope, [due, {:transactions, loads} | invoice_loads]),
+         {:ok, transfers} <-
+           all(on_card, &read(:transaction, &1, scope, [:sales_invoices, :cost_invoices | loads])) do
+      earlier = Enum.reject(invoice.transactions, &({id, &1.id} in card.unlinks))
+
+      payment_mismatch(kind, Map.fetch!(invoice, due), %{
+        proposed: Enum.filter(transfers, &(&1.id in ids)),
+        linked: Enum.uniq_by(earlier ++ transfers, & &1.id),
+        shared?: Enum.any?(transfers, &pays_another?(&1, id, card)),
+        cancelled_unpaid?:
+          kind == :sales and earlier == [] and invoice.is_cancelled and
+            not invoice.is_paid_on_issue
+      })
+    else
+      :error -> nil
+    end
+  end
+
+  def mismatch(_call, _scope), do: nil
+
+  @doc """
   Tells each call that e-mails an invoice which invoices the same card e-mails before it: approved
   together, they count towards each other's limits.
   """
@@ -308,6 +348,24 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   def preview(%{name: "send_sales_invoice_payment_reminder", arguments: arguments} = call, scope),
     do: preview_reminder(arguments, Map.get(call, :earlier_emails, []), scope)
+
+  # What the link meets comes from `PaymentSteps.follow/2`.
+  def preview(%{name: name, step: step} = call, _scope) when is_map_key(@payment_links, name) do
+    {kind, _due} = Map.fetch!(@payment_links, name)
+
+    with %{"id" => id, "input" => %{"transaction_ids" => [_ | _] = ids}} <- call.arguments,
+         {:ok, split} <- step do
+      {:ok, [{kind, id} | Enum.map(ids, &{:transaction, &1})], payment_split(split)}
+    else
+      {:error, reason} ->
+        %{"id" => id, "input" => %{"transaction_ids" => ids}} = call.arguments
+
+        {:refused, [{kind, id} | Enum.map(ids, &{:transaction, &1})], Gettext.gettext(Firmowid.Gettext, reason)}
+
+      _unreadable ->
+        :error
+    end
+  end
 
   def preview(%{name: name, arguments: arguments}, scope) do
     case preview(name, arguments, scope) do
@@ -674,29 +732,6 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       end
     else
       _invalid -> :error
-    end
-  end
-
-  # How the money is split, when the transfer or the invoice is not used up. The amounts come from the
-  # same rule the write follows.
-  defp preview("connect_sales_invoice_transactions", %{"id" => id, "input" => %{"transaction_ids" => ids} = input}, scope)
-       when is_list(ids) do
-    references = [{:sales, id} | Enum.map(ids, &{:transaction, &1})]
-
-    with {:ok, stated} <- result(Ash.Type.cast_input(AshMoney.Types.Money, input["amount"])),
-         {:ok, invoice} <-
-           read(:sales, id, scope, [
-             :effective_amount_due,
-             :outstanding_amount,
-             :transactions_join_assoc,
-             :expected_transactions
-           ]),
-         {:ok, transactions} <- transfers_to_link(ids, scope),
-         {:ok, parts, left} <- AssignTransferAmounts.parts(transactions, invoice, stated) do
-      {:ok, references, payment_split(parts, left, invoice)}
-    else
-      {:error, reason} -> {:refused, references, Gettext.gettext(Firmowid.Gettext, reason)}
-      :error -> :error
     end
   end
 
@@ -1572,24 +1607,13 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp preview_reminder(_arguments, _earlier, _scope), do: :error
 
-  # The transfers a plan would link, or link again, in the order the write takes them, if it finds them all.
-  defp transfers_to_link(ids, scope) do
-    with {:ok, transactions} <-
-           result(
-             Finances.list_transactions(%{ids: ids},
-               scope: scope,
-               page: false,
-               load: [:unassigned_amount, :cost_invoices, :sales_invoices_join_assoc],
-               query: [sort: [booking_date: :asc, id: :asc]]
-             )
-           ) do
-      if length(transactions) == length(Enum.uniq(ids)), do: {:ok, transactions}, else: :error
-    end
-  end
+  # A cost has no parts: the pairs themselves are what the call saves.
+  defp payment_split(nil), do: []
 
-  # Nothing for links that stay as they are. A transfer that settles the invoice whole has no part, so the
+  # How the money is split, when the transfer or the invoice is not used up. Nothing for links that stay
+  # as they are. A transfer that settles the invoice whole has no part, so the
   # total beside it is not known, but what an existing link gains is.
-  defp payment_split(parts, left, invoice) do
+  defp payment_split(%{parts: parts, left: left, invoice: invoice}) do
     parts =
       Enum.map(parts, fn {transaction, part} ->
         %{
@@ -1604,7 +1628,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
     if Enum.all?(shown, &(&1.own && Money.equal?(&1.own, &1.part))),
       do: [],
-      else: [paid_change(shown), if(known?, do: left_change(invoice.outstanding_amount, left))]
+      else:
+        Enum.filter(
+          [paid_change(shown), if(known?, do: left_change(invoice.outstanding_amount, left))],
+          & &1
+        )
   end
 
   defp paid_change(parts) do
@@ -2179,6 +2207,103 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       {:ok, [record]} -> {:ok, record}
       _missing -> :error
     end
+  end
+
+  # Nothing is known to be due on a draft without a currency.
+  defp payment_mismatch(_kind, nil, _transfers), do: nil
+
+  # Amounts in another currency or in the wrong direction say nothing about how much was paid.
+  defp payment_mismatch(kind, due, transfers) do
+    differences =
+      Enum.reject(
+        [
+          cancelled_mismatch(transfers),
+          currency_mismatch(due, transfers),
+          direction_mismatch(due, transfers)
+        ],
+        &is_nil/1
+      )
+
+    if differences == [],
+      do: amount_mismatch(kind, due, transfers),
+      else: Enum.join(differences, " ")
+  end
+
+  # The payment may be linked only after the correction, as may its refund, and nothing tells them from
+  # a transfer for another invoice.
+  defp cancelled_mismatch(%{cancelled_unpaid?: true}) do
+    gettext("The invoice was cancelled with a correction. Approve only if this is its payment or its refund.")
+  end
+
+  defp cancelled_mismatch(_transfers), do: nil
+
+  defp currency_mismatch(due, %{proposed: proposed}) do
+    other = other_currencies(proposed, due)
+
+    if other != [] do
+      gettext("The transfer is in %{transfer} and the invoice in %{invoice}.",
+        transfer: Enum.join(other, ", "),
+        invoice: due.currency
+      )
+    end
+  end
+
+  defp other_currencies(transfers, due),
+    do: transfers |> Enum.map(& &1.amount.currency) |> Enum.uniq() |> List.delete(due.currency)
+
+  # What is due on either side is positive for money that comes in and negative for money that goes out.
+  defp direction_mismatch(due, %{proposed: proposed}) do
+    pays? = fn direction -> Enum.any?(proposed, &(&1.direction == direction)) end
+
+    cond do
+      Money.positive?(due) and pays?.(:expense) ->
+        gettext(
+          "The money goes out of the account, but this invoice waits for an incoming payment. Approve only if it is a refund."
+        )
+
+      Money.negative?(due) and pays?.(:income) ->
+        gettext("The money comes into the account, but this invoice waits to be paid. Approve only if it is a refund.")
+
+      true ->
+        nil
+    end
+  end
+
+  # A sale may be paid in parts, so only a cost counts as paid whatever the amount.
+  defp amount_mismatch(:sales, _due, _transfers), do: nil
+
+  # Transfers in several currencies do not add up.
+  defp amount_mismatch(:cost, due, %{linked: linked} = transfers) do
+    if other_currencies(linked, due) == [], do: sum_mismatch(due, transfers)
+  end
+
+  defp sum_mismatch(due, %{linked: linked, shared?: shared?}) do
+    paid = linked |> Enum.map(& &1.signed_amount) |> Enum.reduce(&Money.add!/2) |> Money.abs()
+    due = Money.abs(due)
+
+    # One transfer for several invoices is normal, and then it is more than each of them.
+    unexplained? =
+      case Money.compare!(paid, due) do
+        :eq -> false
+        :lt -> true
+        :gt -> not shared?
+      end
+
+    if unexplained? and not Money.zero?(due) do
+      gettext(
+        "The linked transfers add up to %{paid} and the invoice is for %{due}. Once approved, the invoice counts as paid.",
+        paid: Money.to_string!(paid),
+        due: Money.to_string!(due)
+      )
+    end
+  end
+
+  defp pays_another?(transfer, invoice_id, card) do
+    linked = Enum.map(transfer.sales_invoices ++ transfer.cost_invoices, &{&1.id, transfer.id})
+
+    Enum.any?((linked -- card.unlinks) ++ card.links, fn {id, transaction_id} ->
+      id != invoice_id and transaction_id == transfer.id
+    end)
   end
 
   # The invoice of a pair to refuse, named by its id alone: a cost, or else a sale.

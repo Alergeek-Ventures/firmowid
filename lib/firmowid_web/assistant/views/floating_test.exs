@@ -5,6 +5,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
   import Firmowid.Test.Support.SalesInvoiceEmailTestHelpers
   import Phoenix.LiveViewTest
 
@@ -25,6 +26,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Core.UserRole
   alias Firmowid.Delegations.Delegation
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -32,15 +34,19 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceEmailRequest
+  alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.LocalDate
+  alias Firmowid.Payroll.UserSalary
   alias Firmowid.Scope
   alias Firmowid.Taxes
   alias Firmowid.Timetracker
   alias Firmowid.Timetracker.LeaveRequest
   alias Firmowid.Timetracker.Project
+  alias Firmowid.Timetracker.Session
+  alias FirmowidWeb.Assistant.Utilities.Presentation
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Timetracker.Utilities.LeavePresentation
 
@@ -2640,10 +2646,693 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
     assert offer_again =~ "was not refused"
   end
 
-  # Opens the assistant on a conversation that waits for approval of one tool call, or of several.
-  defp open_plan(conn, owner, name, arguments), do: open_plan(conn, owner, [{name, arguments}])
+  describe "the card of an invoice's payment" do
+    setup do
+      owner = admin_fixture(%{plan: :przedsiebiorca})
 
-  defp open_plan(conn, owner, calls) do
+      %{
+        owner: owner,
+        scope: Scope.new!(owner, owner.member.organization_id),
+        account: bank_account_fixture!(owner)
+      }
+    end
+
+    test "warns when the transfers do not add up to a cost", %{conn: conn} = context do
+      cost = seed_cost(context, "-100.00")
+      part = seed_payment(context, "-60.00")
+
+      for {transfer, warned?} <- [
+            {seed_payment(context, "-100.00"), false},
+            {seed_payment(context, "-150.00"), true},
+            {part, true}
+          ] do
+        plan = open_plan(conn, context.owner, [connect_cost(cost, transfer)])
+        assert has_element?(plan.view, "#{plan.id} [data-warning]") == warned?
+        assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+      end
+
+      smaller = open_plan(conn, context.owner, [connect_cost(cost, part)])
+      assert has_element?(smaller.view, "#{smaller.id} [data-warning]", "60,00")
+      assert has_element?(smaller.view, "#{smaller.id} [data-warning]", "100,00")
+
+      # The rest of the installments pays it whole.
+      Invoicing.connect_cost_invoice_transactions!(cost, [part.id], scope: context.scope)
+
+      rest =
+        open_plan(conn, context.owner, [connect_cost(cost, seed_payment(context, "-40.00"))])
+
+      refute has_element?(rest.view, "#{rest.id} [data-warning]")
+    end
+
+    test "takes one transfer for two costs as it is", %{conn: conn} = context do
+      transfer = seed_payment(context, "-300.00")
+
+      plan =
+        open_plan(conn, context.owner, [
+          connect_cost(seed_cost(context, "-100.00"), transfer),
+          connect_cost(seed_cost(context, "-200.00"), transfer)
+        ])
+
+      refute has_element?(plan.view, "#{plan.id} [data-warning]")
+      assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+    end
+
+    test "warns about another currency alone, and about money that goes the wrong way",
+         %{conn: conn} = context do
+      cost = seed_cost(context, "-100.00")
+
+      foreign =
+        open_plan(conn, context.owner, [
+          connect_cost(cost, seed_payment(context, Money.new!(:EUR, "-25.00")))
+        ])
+
+      assert has_element?(foreign.view, "#{foreign.id} [data-warning]", "EUR")
+      refute has_element?(foreign.view, "#{foreign.id} [data-warning]", "100,00")
+
+      sale = seed_draft(context.scope, %{invoice_number: "FV 12/2026"})
+
+      # The invoice is for 123.00 and may be paid in parts.
+      for {amount, warned?} <- [{"50.00", false}, {"-123.00", true}] do
+        plan =
+          open_plan(conn, context.owner, [connect_sale(sale, seed_payment(context, amount))])
+
+        assert has_element?(plan.view, "#{plan.id} [data-warning]") == warned?
+      end
+
+      # An installment in another currency says nothing of the next one.
+      euro = seed_payment(context, Money.new!(:EUR, "25.00"))
+      Invoicing.connect_sales_invoice_transactions!(sale, [euro.id], scope: context.scope)
+
+      next =
+        open_plan(conn, context.owner, [connect_sale(sale, seed_payment(context, "50.00"))])
+
+      refute has_element?(next.view, "#{next.id} [data-warning]")
+    end
+
+    test "asks whether a transfer belongs to a cancelled sale nobody linked a payment to",
+         %{conn: conn} = context do
+      sale = seed_draft(context.scope, %{invoice_number: "FV 13/2026", ksef_number: "KSEF-13"})
+      cancel(sale, context.scope)
+
+      warning =
+        translated("The invoice was cancelled with a correction. Approve only if this is its payment or its refund.")
+
+      for amount <- ["123.00", "-123.00"] do
+        plan =
+          open_plan(conn, context.owner, [connect_sale(sale, seed_payment(context, amount))])
+
+        assert has_element?(plan.view, "#{plan.id} [data-warning]", warning)
+        assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+      end
+
+      # With its payment linked, the refund is what is left to link.
+      payment = seed_payment(context, "123.00")
+      Invoicing.connect_sales_invoice_transactions!(sale, [payment.id], scope: context.scope)
+
+      refund =
+        open_plan(conn, context.owner, [connect_sale(sale, seed_payment(context, "-123.00"))])
+
+      refute has_element?(refund.view, "#{refund.id} [data-warning]")
+    end
+
+    test "takes a transfer as earlier calls of the card leave it", %{conn: conn} = context do
+      salary = seed_salary(context, "-100.00")
+      cost = seed_cost(context, "-100.00")
+      sale = seed_draft(context.scope, %{invoice_number: "FV 14/2026"})
+      wrong_sale = seed_draft(context.scope, %{invoice_number: "FV 15/2026"})
+
+      expected =
+        Ash.Seed.seed!(ExpectedTransaction, %{
+          organization_id: context.scope.tenant,
+          date: ~D[2026-01-10],
+          amount: Money.new!(:PLN, "123.00"),
+          description: "Acme"
+        })
+
+      fulfilling = seed_payment(context, "123.00")
+      misplaced = seed_payment(context, "123.00")
+
+      Finances.connect_expected_transaction_transactions!(expected, [fulfilling.id], scope: context.scope)
+
+      Invoicing.connect_sales_invoice_transactions!(wrong_sale, [misplaced.id], scope: context.scope)
+
+      for [release, connect] <- [
+            [{"disconnect_transaction_salary", %{id: salary.id}}, connect_cost(cost, salary)],
+            [
+              payment_call("disconnect_expected_transaction_transactions", expected, fulfilling),
+              connect_sale(sale, fulfilling)
+            ],
+            [
+              payment_call("disconnect_sales_invoice_transactions", wrong_sale, misplaced),
+              connect_sale(sale, misplaced)
+            ]
+          ] do
+        plan = open_plan(conn, context.owner, [release, connect])
+        refute has_element?(plan.view, "#{plan.id} [data-refusal]")
+        refute has_element?(plan.view, "#{plan.id} [data-warning]")
+        assert has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+
+        # Approved in this order, the link would come first and fail.
+        reversed = open_plan(conn, context.owner, [connect, release])
+        assert has_element?(reversed.view, "#{reversed.id} [data-refusal]")
+      end
+    end
+
+    test "offers a plan exactly when every step of it goes through", context do
+      link = &Invoicing.connect_sales_invoice_transactions!(&1, [&2.id], scope: context.scope)
+
+      # As the wizard links the transfer that paid the pro forma, past the expected payment.
+      link_paid =
+        &Invoicing.connect_transaction_to_invoices(&2.id, [{:sales, &1.id}], context.scope)
+
+      fulfil =
+        &Finances.connect_expected_transaction_transactions!(&1, [&2.id], scope: context.scope)
+
+      connect_expected = &payment_call("connect_expected_transaction_transactions", &1, &2)
+      disconnect_expected = &payment_call("disconnect_expected_transaction_transactions", &1, &2)
+      disconnect_sale = &payment_call("disconnect_sales_invoice_transactions", &1, &2)
+      delete_expected = &{"delete_expected_transaction", %{id: &1.id}}
+
+      connect_salary =
+        &{"connect_transaction_salary", %{id: &1.id, input: %{salary_member_id: &2.id, salary_month: &3}}}
+
+      connect_trip =
+        &{"connect_transaction_delegation", %{id: &1.id, input: %{delegation_id: &2.id, delegation_payment: "advance"}}}
+
+      twice = fn {name, arguments} ->
+        {name, update_in(arguments, [:input, :transaction_ids], &(&1 ++ &1))}
+      end
+
+      plans = [
+        {"the payment moves from the expected payment to the invoice", false,
+         fn ->
+           {sale, expected} = seed_paid_sale(context)
+           payment = seed_payment(context, "123.00")
+           fulfil.(expected, payment)
+           [disconnect_expected.(expected, payment), connect_sale(sale, payment)]
+         end},
+        {"the right payment takes the place of a wrong one", false,
+         fn ->
+           {sale, _expected} = seed_paid_sale(context)
+           wrong = seed_payment(context, "123.00")
+           link_paid.(sale, wrong)
+           [disconnect_sale.(sale, wrong), connect_sale(sale, seed_payment(context, "123.00"))]
+         end},
+        {"the right payment takes its place at the expected payment", true,
+         fn ->
+           {sale, expected} = seed_paid_sale(context)
+           wrong = seed_payment(context, "123.00")
+           link_paid.(sale, wrong)
+
+           [
+             disconnect_sale.(sale, wrong),
+             connect_expected.(expected, seed_payment(context, "123.00"))
+           ]
+         end},
+        {"a link with a correction is made again", false,
+         fn ->
+           {sale, _expected} = seed_paid_sale(context)
+           correction = correct(sale, 200, context.scope)
+           payment = seed_payment(context, "123.00")
+           link_paid.(correction, payment)
+           [disconnect_sale.(correction, payment), connect_sale(correction, payment)]
+         end},
+        {"the expected payment comes, and then what a correction added", true,
+         fn ->
+           {sale, expected} = seed_paid_sale(context)
+           correct(sale, 200, context.scope)
+
+           [
+             connect_expected.(expected, seed_payment(context, "123.00")),
+             connect_sale(sale, seed_payment(context, "123.00"))
+           ]
+         end},
+        {"what a correction added comes, and then the expected payment", false,
+         fn ->
+           {sale, _expected} = seed_paid_sale(context)
+           correct(sale, 200, context.scope)
+
+           for amount <- ["50.00", "123.00"],
+               do: connect_sale(sale, seed_payment(context, amount))
+         end},
+        {"one transfer pays two invoices", true,
+         fn ->
+           payment = seed_payment(context, "200.00")
+           for _sale <- 1..2, do: connect_sale(seed_numbered(context), payment)
+         end},
+        {"one transfer has nothing left for the second invoice", false,
+         fn ->
+           payment = seed_payment(context, "123.00")
+           for _sale <- 1..2, do: connect_sale(seed_numbered(context), payment)
+         end},
+        {"a transfer linked to the sale is linked to it again", true,
+         fn ->
+           sale = seed_numbered(context)
+           payment = seed_payment(context, "123.00")
+           link.(sale, payment)
+           for _time <- 1..2, do: connect_sale(sale, payment)
+         end},
+        {"a transfer linked to the cost is linked to it again, named twice", true,
+         fn ->
+           cost = seed_cost(context, "-100.00")
+           payment = seed_payment(context, "-100.00")
+           Invoicing.connect_cost_invoice_transactions!(cost, [payment.id], scope: context.scope)
+           [connect_cost(cost, payment), twice.(connect_cost(cost, payment))]
+         end},
+        {"a new transfer is named twice for a cost", true,
+         fn ->
+           [twice.(connect_cost(seed_cost(context, "-100.00"), seed_payment(context, "-100.00")))]
+         end},
+        {"a transfer replaces another that paid the whole invoice", true,
+         fn ->
+           sale = seed_numbered(context)
+           wrong = seed_payment(context, "123.00")
+           link.(sale, wrong)
+
+           {name, arguments} = connect_sale(sale, seed_payment(context, "123.00"))
+           amount = %{amount: "100.00", currency: "PLN"}
+           [disconnect_sale.(sale, wrong), {name, put_in(arguments, [:input, :amount], amount)}]
+         end},
+        {"a transfer linked to an invoice is to fulfil an expected payment", false,
+         fn ->
+           {_sale, expected} = seed_paid_sale(context)
+           payment = seed_payment(context, "123.00")
+           [connect_sale(seed_numbered(context), payment), connect_expected.(expected, payment)]
+         end},
+        {"a transfer linked to a cost is to be skipped", false,
+         fn ->
+           payment = seed_payment(context, "-100.00")
+
+           [
+             connect_cost(seed_cost(context, "-100.00"), payment),
+             {"skip_transaction_for_matching", %{id: payment.id}}
+           ]
+         end},
+        {"a transfer is unlinked twice", false,
+         fn ->
+           sale = seed_numbered(context)
+           payment = seed_payment(context, "123.00")
+           link.(sale, payment)
+           for _time <- 1..2, do: disconnect_sale.(sale, payment)
+         end},
+        {"a transfer is linked to a draft the plan deletes", false,
+         fn ->
+           draft = seed_draft(context.scope)
+
+           [
+             {"delete_sales_invoice_draft", %{id: draft.id}},
+             connect_sale(draft, seed_payment(context, "123.00"))
+           ]
+         end},
+        {"a transfer unlinked from a sale twice in one call", true,
+         fn ->
+           sale = seed_numbered(context)
+           payment = seed_payment(context, "123.00")
+           link.(sale, payment)
+
+           [
+             connect_cost(seed_cost(context, "-100.00"), seed_payment(context, "-100.00")),
+             twice.(disconnect_sale.(sale, payment))
+           ]
+         end},
+        {"a transfer named twice for an expected payment, and taken off so again", true,
+         fn ->
+           {_sale, expected} = seed_paid_sale(context)
+           payment = seed_payment(context, "123.00")
+
+           [
+             connect_cost(seed_cost(context, "-100.00"), seed_payment(context, "-100.00")),
+             twice.(connect_expected.(expected, payment)),
+             twice.(disconnect_expected.(expected, payment))
+           ]
+         end},
+        {"five transfers pay five salaries", true,
+         fn ->
+           for amount <- 501..505 do
+             connect_salary.(
+               seed_payment(context, "-#{amount}.00"),
+               seed_employee(context),
+               "2025-12-01"
+             )
+           end
+         end},
+        {"a skipped transfer is to pay a salary", false,
+         fn ->
+           payment = seed_payment(context, "-500.00")
+
+           [
+             {"skip_transaction_for_matching", %{id: payment.id}},
+             connect_salary.(payment, seed_employee(context), "2025-12-01")
+           ]
+         end},
+        {"a transfer taken off a sale is to pay a salary out of its range", false,
+         fn ->
+           sale = seed_numbered(context)
+           payment = seed_payment(context, "-100.00")
+           link.(sale, payment)
+
+           [
+             disconnect_sale.(sale, payment),
+             connect_salary.(payment, seed_employee(context), "2024-01-01")
+           ]
+         end},
+        {"two transfers are to pay one salary", false,
+         fn ->
+           employee = seed_employee(context)
+
+           for _time <- 1..2,
+               do: connect_salary.(seed_payment(context, "-500.00"), employee, "2025-12-01")
+         end},
+        {"two transfers are to pay one advance of a business trip", false,
+         fn ->
+           trip = seed_trip(context.owner)
+           for _time <- 1..2, do: connect_trip.(seed_payment(context, "-500.00"), trip)
+         end},
+        {"two transfers pay the advances of two business trips", true,
+         fn ->
+           for _time <- 1..2,
+               do: connect_trip.(seed_payment(context, "-500.00"), seed_trip(context.owner))
+         end},
+        {"an expected payment is fulfilled and then deleted", false,
+         fn ->
+           expected = seed_expected(context)
+
+           [
+             connect_expected.(expected, seed_payment(context, "123.00")),
+             delete_expected.(expected)
+           ]
+         end},
+        {"a deleted expected payment is to be fulfilled", false,
+         fn ->
+           expected = seed_expected(context)
+
+           [
+             delete_expected.(expected),
+             connect_expected.(expected, seed_payment(context, "123.00"))
+           ]
+         end},
+        {"an expected payment grows to what a transfer brings to its sale", false,
+         fn ->
+           {sale, expected} = seed_paid_sale(context)
+           amount = %{amount: "246.00", currency: "PLN"}
+
+           [
+             {"update_expected_transaction", %{id: expected.id, input: %{amount: amount}}},
+             connect_sale(sale, seed_payment(context, "246.00"))
+           ]
+         end},
+        {"a pair is refused after the transfer fulfilled the sale's expected payment", false,
+         fn ->
+           {sale, expected} = seed_paid_sale(context)
+           payment = seed_payment(context, "123.00")
+
+           [
+             connect_expected.(expected, payment),
+             {"refuse_payment_match", %{input: %{invoice_id: sale.id, transaction_id: payment.id}}}
+           ]
+         end},
+        {"a note is added to a sale whose payment is linked", true,
+         fn ->
+           sale = seed_numbered(context)
+
+           [
+             connect_sale(sale, seed_payment(context, "123.00")),
+             {"update_sales_invoice_internal_note", %{id: sale.id, input: %{internal_note: "Paid"}}}
+           ]
+         end}
+      ]
+
+      results =
+        for {title, _offered?, calls} <- plans do
+          calls = calls.()
+          {conversation, scope} = seed_plan(context.owner, calls)
+
+          # As the assistant's view reads it; opening the page for each plan takes seconds.
+          messages =
+            Assistant.list_messages!(%{conversation_id: conversation.id},
+              scope: scope,
+              page: false
+            )
+
+          plan = Presentation.plan(%{conversation | messages: messages}, scope)
+          offered? = plan.available?
+          explained? = Enum.any?(plan.calls, & &1.refusal)
+          {title, offered?, explained?, Enum.map(calls, &carried_out?(&1, context.scope))}
+        end
+
+      for {{title, offered?, _calls}, {title, shown?, explained?, steps}} <-
+            Enum.zip(plans, results) do
+        assert {title, shown?, explained?, Enum.all?(steps)} ==
+                 {title, offered?, not offered?, offered?},
+               inspect(results, pretty: true)
+      end
+    end
+
+    test "can be rejected when the invoice is a draft without a currency",
+         %{conn: conn} = context do
+      draft = seed_draft(context.scope, %{currency: nil})
+      skip = {"skip_sales_invoice", %{id: draft.id}}
+
+      for _linked_before? <- [false, true] do
+        payment = seed_payment(context, "123.00")
+
+        # The list of invoices does not open with such a draft on it.
+        plan =
+          open_plan(
+            conn,
+            context.owner,
+            [connect_sale(draft, payment), skip],
+            ~p"/zarzadzanie/pracownicy"
+          )
+
+        assert has_element?(plan.view, "#{plan.id} button[phx-click='deny']")
+        refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+
+        Invoicing.connect_sales_invoice_transactions!(draft, [payment.id], scope: context.scope)
+      end
+    end
+
+    test "leaves out a transfer the same card unlinks", %{conn: conn} = context do
+      for {wrong, amount} <- [
+            {"-100.00", "-100.00"},
+            {Money.new!(:EUR, "-25.00"), "-100.00"}
+          ] do
+        cost = seed_cost(context, "-100.00")
+        wrong = seed_payment(context, wrong)
+        Invoicing.connect_cost_invoice_transactions!(cost, [wrong.id], scope: context.scope)
+
+        plan =
+          open_plan(conn, context.owner, [
+            payment_call("disconnect_cost_invoice_transactions", cost, wrong),
+            connect_cost(cost, seed_payment(context, amount))
+          ])
+
+        refute has_element?(plan.view, "#{plan.id} [data-warning]")
+      end
+    end
+
+    test "refuses what the write refuses, with the same reason", %{conn: conn} = context do
+      correction =
+        context.scope
+        |> seed_draft(%{invoice_number: "FV 13/2026", ksef_number: "KSEF-13"})
+        |> cancel(context.scope)
+
+      salary = seed_salary(context, "-100.00")
+      cost = seed_cost(context, "-100.00")
+      transfer = seed_payment(context, "123.00")
+
+      for {{_name, %{input: %{transaction_ids: ids}}} = call, connect} <- [
+            {connect_sale(correction, transfer),
+             &Invoicing.connect_sales_invoice_transactions(correction, &1, scope: context.scope)},
+            {connect_cost(cost, salary), &Invoicing.connect_cost_invoice_transactions(cost, &1, scope: context.scope)}
+          ] do
+        assert {:error, %Ash.Error.Invalid{errors: [%{message: reason}]}} = connect.(ids)
+        plan = open_plan(conn, context.owner, [call])
+
+        assert has_element?(
+                 plan.view,
+                 "#{plan.id} [data-refusal]",
+                 Gettext.gettext(Firmowid.Gettext, reason)
+               )
+
+        refute has_element?(plan.view, "#{plan.id} button[phx-click='approve']:not([disabled])")
+      end
+    end
+  end
+
+  defp connect_cost(invoice, transfer), do: payment_call("connect_cost_invoice_transactions", invoice, transfer)
+
+  defp connect_sale(invoice, transfer), do: payment_call("connect_sales_invoice_transactions", invoice, transfer)
+
+  defp payment_call(name, invoice, transfer), do: {name, %{id: invoice.id, input: %{transaction_ids: [transfer.id]}}}
+
+  defp seed_cost(%{scope: scope}, amount) do
+    Ash.Seed.seed!(CostInvoice, %{
+      organization_id: scope.tenant,
+      invoice_identifier: "FV #{System.unique_integer([:positive])}/2026",
+      issue_date: ~D[2026-01-05],
+      due_date: ~D[2026-01-15],
+      seller_display_name: "Acme Sp. z o.o.",
+      amount: Money.new!(:PLN, amount)
+    })
+  end
+
+  # Runs the tool as the assistant does once its card is approved.
+  defp carried_out?({name, arguments}, scope) do
+    tool = Enum.find(ToolPolicy.tools(scope), &(to_string(&1.name) == name))
+    arguments = arguments |> Jason.encode!() |> Jason.decode!()
+
+    match?(
+      {:ok, _result, _raw},
+      AshAi.Tools.execute(tool, arguments, %{actor: scope.actor, tenant: scope.tenant})
+    )
+  end
+
+  defp seed_numbered(context, attributes \\ %{}) do
+    number = System.unique_integer([:positive])
+
+    seed_draft(
+      context.scope,
+      Map.merge(%{invoice_number: "FV #{number}/2026", ksef_number: "KSEF-#{number}"}, attributes)
+    )
+  end
+
+  # A sale for 123.00 paid when issued, and the payment it expects.
+  defp seed_paid_sale(%{scope: scope} = context) do
+    sale = seed_numbered(context, %{paid_on: LocalDate.today()})
+
+    expected =
+      Ash.Seed.seed!(ExpectedTransaction, %{
+        organization_id: scope.tenant,
+        date: LocalDate.today(),
+        amount: Money.new!(:PLN, "123.00"),
+        description: sale.invoice_number
+      })
+
+    Ash.Seed.seed!(SalesInvoiceExpectedTransaction, %{
+      organization_id: scope.tenant,
+      sales_invoice_id: sale.id,
+      expected_transaction_id: expected.id
+    })
+
+    {sale, expected}
+  end
+
+  # An expectation a person recorded, which a person may delete.
+  defp seed_expected(%{scope: scope}) do
+    Ash.Seed.seed!(ExpectedTransaction, %{
+      organization_id: scope.tenant,
+      date: LocalDate.today(),
+      amount: Money.new!(:PLN, "123.00"),
+      description: "Acme"
+    })
+  end
+
+  defp correct(invoice, net, scope) do
+    number = System.unique_integer([:positive])
+
+    seed_sales_invoice!(
+      %{
+        invoice_number: "KOR #{number}/2026",
+        ksef_number: "KSEF-KOR-#{number}",
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        issue_date: LocalDate.today(),
+        currency: "PLN",
+        sales_invoice_items: [
+          %{
+            name: "Consulting",
+            quantity: Decimal.new(1),
+            unit: "szt",
+            unit_price: Decimal.new(net),
+            vat_rate: "23"
+          }
+        ]
+      },
+      scope: scope
+    )
+  end
+
+  # A correction without items brings the total to zero, which cancels the invoice.
+  defp cancel(invoice, scope) do
+    seed_sales_invoice!(
+      %{
+        invoice_number: "KOR 1/2026",
+        ksef_number: "KSEF-KOR-1",
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        issue_date: LocalDate.today(),
+        currency: "PLN"
+      },
+      scope: scope
+    )
+  end
+
+  defp seed_employee(%{scope: scope}) do
+    %{member: member} = user_in_org_fixture(scope.tenant)
+
+    Ash.Seed.seed!(UserSalary, %{
+      member_id: member.id,
+      organization_id: scope.tenant,
+      hourly_rate: Decimal.new(100),
+      starts_at: ~U[2025-01-01 00:00:00Z]
+    })
+
+    project = Ash.Seed.seed!(Project, %{name: "Acme #{member.id}", organization_id: scope.tenant})
+
+    # Ten hours of December.
+    Ash.Seed.seed!(Session, %{
+      member_id: member.id,
+      organization_id: scope.tenant,
+      project_id: project.id,
+      title: "Consulting",
+      start_datetime: ~U[2025-12-01 08:00:00Z],
+      end_datetime: ~U[2025-12-01 18:00:00Z]
+    })
+
+    member
+  end
+
+  defp seed_salary(context, amount) do
+    context
+    |> seed_payment(amount)
+    |> Ash.Seed.update!(%{
+      salary_month: ~D[2026-01-01],
+      salary_member_id: context.owner.member.id
+    })
+  end
+
+  defp seed_payment(context, amount) when is_binary(amount), do: seed_payment(context, Money.new!(:PLN, amount))
+
+  defp seed_payment(%{scope: scope, account: account}, amount) do
+    Ash.Seed.seed!(Transaction, %{
+      organization_id: scope.tenant,
+      bank_account_id: account.id,
+      creditor_name: "Acme Sp. z o.o.",
+      amount: amount,
+      booking_date: ~D[2026-01-10],
+      value_date: ~D[2026-01-10]
+    })
+  end
+
+  # Opens the assistant on a conversation that waits for approval of one tool call, or of several.
+  defp open_plan(conn, owner, name, arguments) when is_binary(name), do: open_plan(conn, owner, [{name, arguments}])
+
+  defp open_plan(conn, owner, calls, path), do: open_plan_on(path, conn, owner, calls)
+
+  defp open_plan(conn, owner, calls), do: open_plan_on(~p"/fakturowanie?filtr=faktury", conn, owner, calls)
+
+  defp open_plan_on(path, conn, owner, calls) do
+    {conversation, _scope} = seed_plan(owner, calls)
+
+    %{
+      view: open_assistant(conn, owner, path),
+      id: "#assistant-plan-#{conversation.version}",
+      conversation_id: conversation.id
+    }
+  end
+
+  defp seed_plan(owner, calls) do
     scope = Scope.new!(owner, owner.member.organization_id)
 
     calls =
@@ -2662,11 +3351,7 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
         {:assistant, calls}
       ])
 
-    %{
-      view: open_assistant(conn, owner),
-      id: "#assistant-plan-#{conversation.version}",
-      conversation_id: conversation.id
-    }
+    {conversation, scope}
   end
 
   defp assert_changes_nothing(plan, reason) do
@@ -2727,11 +3412,9 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
   end
 
   # Opens the assistant on the person's latest conversation.
-  defp open_assistant(conn, user) do
-    {:ok, invoices, _html} =
-      conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=faktury")
-
-    view = find_live_child(invoices, "floating-assistant-#{user.member.organization_id}")
+  defp open_assistant(conn, user, path \\ ~p"/fakturowanie?filtr=faktury") do
+    {:ok, page, _html} = conn |> log_in_user(user) |> live(path)
+    view = find_live_child(page, "floating-assistant-#{user.member.organization_id}")
     view |> element("#assistant-launcher") |> render_click()
     view
   end

@@ -8,9 +8,11 @@ defmodule FirmowidWeb.Assistant.Utilities.ChangesTest do
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.LocalDate
   alias Firmowid.Scope
   alias FirmowidWeb.Assistant.Utilities.Changes
+  alias FirmowidWeb.Assistant.Utilities.PaymentSteps
 
   setup do
     admin = admin_fixture()
@@ -81,6 +83,51 @@ defmodule FirmowidWeb.Assistant.Utilities.ChangesTest do
     end
   end
 
+  test "a step that is not replayed is refused when it shares a record with one before it",
+       context do
+    %{scope: scope} = context
+    member = scope.actor.member
+    [first, second] = for _transfer <- 1..2, do: transfer!(pln("-100.00"), context).id
+    cost = Ash.UUIDv7.generate()
+
+    Ash.Seed.seed!(CostInvoice, %{
+      id: cost,
+      organization_id: scope.tenant,
+      invoice_identifier: "FV/1/2027",
+      issue_date: LocalDate.today(),
+      seller_display_name: "Acme Sp. z o.o.",
+      amount: pln("-100.00")
+    })
+
+    pay =
+      &{"connect_transaction_salary", %{"id" => &1, "input" => Map.put(&2, "salary_month", &3)}}
+
+    by_member = %{"salary_member_id" => member.id}
+
+    connect_cost =
+      {"connect_cost_invoice_transactions", %{"id" => cost, "input" => %{"transaction_ids" => [first]}}}
+
+    for {calls, refused?} <- [
+          # The same person, named by the membership and by the account.
+          {[
+             pay.(first, by_member, "2026-11-01"),
+             pay.(second, %{"salary_user_id" => scope.actor.id}, "2026-11-01")
+           ], true},
+          {[pay.(first, by_member, "2026-10-01"), pay.(second, by_member, "2026-11-01")], false},
+          # The inbox names a cost by the end of its id.
+          {[
+             connect_cost,
+             {"skip_overdue_costs", %{"input" => %{"refs" => [String.slice(cost, -8, 8)]}}}
+           ], true},
+          {[connect_cost, {"a_tool_added_later", %{"input" => %{"ids" => [first]}}}], true},
+          {[connect_cost, {"a_tool_added_later", %{"input" => %{"ids" => [second]}}}], false}
+        ] do
+      calls = for {name, arguments} <- calls, do: %{name: name, arguments: arguments}
+      assert [{:ok, nil}, step] = calls |> PaymentSteps.follow(scope) |> Enum.map(& &1.step)
+      assert match?({:error, _reason}, step) == refused?
+    end
+  end
+
   defp card(ids, amount, context) do
     assert {:ok, _references, changes} = preview(ids, amount, context)
     Enum.map(changes, &{&1.from, &1.to})
@@ -89,13 +136,13 @@ defmodule FirmowidWeb.Assistant.Utilities.ChangesTest do
   defp preview(ids, amount, %{invoice: invoice, scope: scope}) do
     amount = if amount, do: %{"amount" => %{"amount" => amount, "currency" => "PLN"}}, else: %{}
 
-    Changes.preview(
-      %{
-        name: "connect_sales_invoice_transactions",
-        arguments: %{"id" => invoice.id, "input" => Map.put(amount, "transaction_ids", ids)}
-      },
-      scope
-    )
+    call = %{
+      name: "connect_sales_invoice_transactions",
+      arguments: %{"id" => invoice.id, "input" => Map.put(amount, "transaction_ids", ids)}
+    }
+
+    [call] = PaymentSteps.follow([call], scope)
+    Changes.preview(call, scope)
   end
 
   defp connect!(transfer, input, %{invoice: invoice, scope: scope}),
