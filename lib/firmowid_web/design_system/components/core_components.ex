@@ -567,7 +567,7 @@ defmodule FirmowidWeb.DesignSystem.Components.CoreComponents do
       <FigmaIcon.figma_icon
         :if={@variant == "quiet"}
         name="chevron_left"
-        class="-ml-0.5 size-3.5 text-black"
+        class="-ml-0.5 size-3.5"
       />
       <.back_label :if={!@icon_only} blocks={@inner_block} />
     </.link>
