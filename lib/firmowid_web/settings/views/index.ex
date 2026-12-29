@@ -186,8 +186,10 @@ defmodule FirmowidWeb.Settings.Views.Index do
   end
 
   # A page loads what it shows once, when it first opens.
-  defp assign_tab_data(socket, tab) when tab in [:organization, :ksef, :bank_accounts],
+  defp assign_tab_data(socket, tab) when tab in [:organization, :ksef],
     do: load_once(socket, :company_form, &assign_company/1)
+
+  defp assign_tab_data(socket, :bank_accounts), do: load_once(socket, :bank_accounts, &assign_bank_accounts/1)
 
   defp assign_tab_data(socket, :account), do: load_once(socket, :email_form, &assign_account/1)
 
@@ -231,7 +233,6 @@ defmodule FirmowidWeb.Settings.Views.Index do
     %{current_org: current_org, ash_scope: scope} = socket.assigns
 
     socket
-    |> assign_bank_accounts()
     |> Connection.init(scope)
     |> assign(:company_form, form_basic_info_form(current_org, scope))
     # The taxes card picks the company's partners from its members.
@@ -1428,7 +1429,7 @@ defmodule FirmowidWeb.Settings.Views.Index do
         label={gettext("Change profile picture")}
       />
       <%= case @settings_tab do %>
-        <% section when section in [:organization, :ksef, :bank_accounts] -> %>
+        <% section when section in [:organization, :ksef] -> %>
           <.company_tab
             section={@settings_tab}
             company_form={@company_form}
@@ -1438,15 +1439,17 @@ defmodule FirmowidWeb.Settings.Views.Index do
             ksef_failure={@ksef_failure}
             ksef_fetching?={@ksef_fetching?}
             ksef_offline_certificate={@ksef_offline_certificate}
-            bank_accounts={@bank_accounts}
-            bank_institutions={@bank_institutions}
-            syncing_account_ids={@syncing_account_ids}
-            pending_requisitions={@pending_requisitions}
             uploads={@uploads}
             current_org={@current_org}
             current_user={@current_user}
             organization_users={@organization_users}
             scope={@ash_scope}
+          />
+        <% :bank_accounts -> %>
+          <.bank_accounts_section
+            bank_accounts={@bank_accounts}
+            pending_requisitions={@pending_requisitions}
+            syncing_account_ids={@syncing_account_ids}
           />
         <% :subscription -> %>
           <.subscription_tab
@@ -1545,18 +1548,13 @@ defmodule FirmowidWeb.Settings.Views.Index do
     """
   end
 
-  # Every change to the bank accounts refreshes the list, the banks behind it, the
-  # connection being set up and the usage the subscription tab shows.
+  # Every change to the bank accounts refreshes the list, the connection being set up
+  # and the usage the subscription tab shows.
   defp assign_bank_accounts(socket) do
     scope = socket.assigns.ash_scope
-    bank_accounts = list_bank_accounts(scope)
 
     socket
-    |> assign(:bank_accounts, bank_accounts)
-    |> assign(
-      :bank_institutions,
-      list_bank_institutions(socket, bank_accounts)
-    )
+    |> assign(:bank_accounts, list_bank_accounts(scope))
     |> assign(
       :pending_requisitions,
       Finances.list_requisitions!(%{status: :pending}, scope: scope)
@@ -1575,30 +1573,6 @@ defmodule FirmowidWeb.Settings.Views.Index do
     # Keep the latest outcome independent of the last-success aggregate's filter.
     |> Ash.load!(:latest_successful_sync_at, scope: scope)
     |> Enum.sort_by(&{&1.iban, &1.id})
-  end
-
-  defp list_bank_institutions(socket, bank_accounts) do
-    institution_ids =
-      bank_accounts
-      |> Enum.map(& &1.institution_id)
-      |> Enum.reject(&is_nil/1)
-      |> MapSet.new()
-
-    if MapSet.size(institution_ids) == 0 do
-      %{}
-    else
-      case Finances.list_institutions("pl", actor: socket.assigns.current_user) do
-        {:ok, institutions} ->
-          institutions
-          |> Enum.filter(&MapSet.member?(institution_ids, &1.id))
-          |> Map.new(&{&1.id, &1})
-
-        # The static render asks too, so only the connected one reports.
-        {:error, error} ->
-          if connected?(socket), do: Degradation.report(error, :bank_institutions)
-          %{}
-      end
-    end
   end
 
   defp handle_resolved_section(tab, %{canonical?: canonical?, canonical_path: canonical_path}, socket) do
@@ -1622,8 +1596,8 @@ defmodule FirmowidWeb.Settings.Views.Index do
       true ->
         {:noreply,
          socket
-         |> assign_tab_data(tab)
          |> assign(:settings_tab, tab)
+         |> assign_tab_data(tab)
          |> assign(:integration, nil)
          |> assign(:main_class, main_class(tab))
          |> assign(:page_title, Navigation.page_title(tab))
