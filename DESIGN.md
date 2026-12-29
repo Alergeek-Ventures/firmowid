@@ -806,7 +806,7 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Need | Primitive | Notes |
 |---|---|---|
 | Action | `FirmowidUI.Components.Button.button` / `Link.link kind="button"` | Variants and sizes below. |
-| Text link | `Link.link kind="text"` | Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. |
+| Text link | `Link.link kind="text"` | Geist Medium, small 14/20 or big 16/24, `grey-700`, `grey-900` on hover, `rust-700` while pressed; a 16px icon 4px after the text. When to use it: see Links. |
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
@@ -835,6 +835,19 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Way back | `back` | A 24px black disc with a chevron, then the label. |
 | A person or organization | `avatar`, `avatar_image`, `avatar_fallback` | Round; the picture fades in over its placeholder. |
 | Bank, expected transaction | `bank_badge`, `expected_transaction_badge` | Small tiles; they also show on invoice screens. |
+
+### Links
+- **Underlined link:** `grey-900`, Geist Medium, the size of the text around it, always underlined
+  with the browser's default offset, `grey-700` on hover, no icon. It stands in a sentence or is a
+  quiet side action ("Forgot password?", "Compare and merge", "Open the conversation"). On a
+  coloured page message it takes the text's colour, on Info it is black (see Page messages). There
+  is no shared primitive for it yet.
+- **Text link with an icon** (`Link.link kind="text"`, see the table above): the main way on from a
+  card or section, and the action of a toast (see Toasts).
+- **Underlined only on hover** (names in lists and similar): a separate thing, not decided.
+
+Today's always underlined links have over thirty looks and change when their screens are next worked
+on. Invoice screens are outside these rules.
 
 ### Badges
 **Status and tag labels** are the `badge` primitive: 24px high, 4px corners, on every screen but the
@@ -1019,9 +1032,7 @@ icons) without the cross and without a shadow. The teal Notice kind (see Toasts)
 messages.
 
 - **Width:** that of the form or card it concerns, never of the whole page.
-- **Action:** it may hold a link or a button. A link is underlined, Geist Medium 14/20, black on
-  Info and in the message's text colour on the other kinds, with no chevron. The action of a toast is
-  not such a link (see Toasts).
+- **Action:** it may hold a link or a button. A link is the underlined link (see Links), 14/20.
 - **Info:** its fill follows what it lies on (see Toasts), so the sign-up's bank and NIP steps show it
   in white.
 - **Warnings** have no kind of their own: a warning before something that cannot be undone takes the
