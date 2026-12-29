@@ -324,7 +324,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/firmowid/time_formatter.ex
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
@@ -1768,11 +1768,13 @@ msgid "Account:"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/admin_tabs.ex
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #, elixir-autogen, elixir-format
-msgid "Accounts without a company"
+msgctxt "superadmin tabs"
+msgid "Accounts"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #, elixir-autogen, elixir-format
 msgid "Actions"
@@ -2413,6 +2415,7 @@ msgctxt "counterparty invoice filter"
 msgid "All"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #: lib/firmowid_web/search/views/palette.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
@@ -4195,6 +4198,7 @@ msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_web/admin/components/settlement_components.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/expected_invoices/views/edit.ex
@@ -5437,6 +5441,7 @@ msgstr ""
 #: lib/firmowid/billing/payment_failed_email.ex
 #: lib/firmowid/billing/plan_limit_emails.ex
 #: lib/firmowid/billing/trial_ending_email.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/analysis/components/category_selector.ex
 #: lib/firmowid_web/analysis/views/dashboard.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -7638,6 +7643,7 @@ msgstr ""
 msgid "Default for %{currency}"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/delegations/components/delegation.ex
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/pro_formas.ex
@@ -7657,6 +7663,7 @@ msgstr ""
 msgid "Delete %{name}?"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/terms/views/amendment.ex
 #, elixir-autogen, elixir-format
 msgid "Delete account"
@@ -7709,6 +7716,16 @@ msgstr ""
 msgid "Delete session"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the account %{email}"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "Delete the company first"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Delete the cost invoice"
@@ -7739,6 +7756,11 @@ msgstr ""
 msgid "Delete the invoice?"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "Delete this account?"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #: lib/firmowid_web/management/components/delegations_tab.ex
 #, elixir-autogen, elixir-format
@@ -7761,6 +7783,7 @@ msgstr ""
 msgid "Deleting the organization and its data from the database is permanent. User accounts are kept and detached from the organization. Data in external services is cleaned up immediately; if that fails, it may require manual intervention, and full data deletion happens within 30 days."
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -8473,7 +8496,7 @@ msgstr ""
 msgid "E-invoice (XML)"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/onboarding/views/account.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
@@ -8495,7 +8518,7 @@ msgstr ""
 msgid "E-mail address, password in hashed form, first and last name, profile photo, language, date of birth (if you provide it), Google account identifier when signing in with Google, consents granted to AI apps, hashes of API keys. Purpose: creating and maintaining the account. Basis: performance of a contract (Article 6(1)(b) GDPR)."
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "E-mail confirmed"
 msgstr ""
@@ -9248,7 +9271,7 @@ msgctxt "company settings"
 msgid "Every 7 days, a client you emailed an invoice to gets a reminder once its payment is overdue."
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "Every account belongs to a company."
 msgstr ""
@@ -13122,7 +13145,7 @@ msgstr ""
 msgid "Last sales invoice"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "Last sign-in"
@@ -14495,6 +14518,11 @@ msgstr ""
 msgid "No account for this address yet? The code creates one, and then you set up your company."
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "No accounts found."
+msgstr ""
+
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "No activity in the last 30 days"
@@ -15027,6 +15055,7 @@ msgstr ""
 msgid "Nobody edited this expected transaction, so there is nothing to undo."
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/hours_record/components/status.ex
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -15050,7 +15079,7 @@ msgstr ""
 msgid "None of your accounts is connected."
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "None recorded"
@@ -15106,7 +15135,7 @@ msgstr ""
 msgid "Not collected"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "Not confirmed"
 msgstr ""
@@ -16789,7 +16818,7 @@ msgstr ""
 msgid "Pension contribution base before this payout, from all employers"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "People who signed up but have not created a company yet. Employees are not here: accepting an invitation adds them to its company."
 msgstr ""
@@ -17834,7 +17863,7 @@ msgid "Regardless of your choice in the cookie banner, our server sends PostHog 
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #, elixir-autogen, elixir-format
 msgid "Registered"
 msgstr ""
@@ -18813,6 +18842,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Search analysis tags"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "Search by e-mail"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/category_selector.ex
@@ -21437,6 +21471,11 @@ msgstr ""
 msgid "The access has expired"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "The account %{email} was deleted."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
@@ -21462,6 +21501,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/employee.html.heex
 #, elixir-autogen, elixir-format
 msgid "The account was closed. Their employee records stay in the organization."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "The account was not deleted, because it has changed in the meantime. The list is now up to date."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -23723,6 +23767,16 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "This cannot be undone."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "This cannot be undone. The person will be signed out and will get no e-mail about it. They can sign up again with the same address."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "This cannot be undone. The person will be signed out and will lose access to: %{companies}. Their employee records stay with the company. They will get no e-mail about it."
 msgstr ""
 
 #: lib/firmowid_mcp/timetracker/views/current_session.ex
@@ -26730,6 +26784,11 @@ msgstr ""
 msgid "Whether the payout date is planned or actual"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "Which accounts to show"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/faq.ex
 #, elixir-autogen, elixir-format
 msgid "Which banks do you support?"
@@ -26928,6 +26987,11 @@ msgstr ""
 #: lib/firmowid_web/billing/views/plan_limit.ex
 #, elixir-autogen, elixir-format
 msgid "Without a choice, on %{date} we will switch off the newest items above the limit."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/accounts.ex
+#, elixir-autogen, elixir-format
+msgid "Without a company"
 msgstr ""
 
 #: lib/firmowid/invoicing/stripe_emails.ex
@@ -28159,6 +28223,7 @@ msgstr ""
 msgid "approx. %{amount}"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/project.html.heex
@@ -29358,6 +29423,7 @@ msgctxt "transaction page"
 msgid "overdue"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #, elixir-autogen, elixir-format
 msgid "owner"
@@ -29933,7 +29999,7 @@ msgstr ""
 msgid "to meet the deadline it is enough to send the statement before the period expires; the statement may also be sent by post to the Service Provider's address given in §1,"
 msgstr ""
 
-#: lib/firmowid_web/admin/views/accounts_without_organization.ex
+#: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/admin/views/organizations.ex
 #: lib/firmowid_web/inbox/utilities/queue.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex

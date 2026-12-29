@@ -37,6 +37,16 @@ defmodule Firmowid.Core.Member.Management do
       prepare build(load: [:user])
     end
 
+    read :of_accounts do
+      description "List the memberships of the given accounts with their organizations, archived included, for a superuser."
+      multitenancy :bypass
+
+      argument :user_ids, {:array, :uuid}, allow_nil?: false
+
+      filter expr(user_id in ^arg(:user_ids))
+      prepare build(load: [:organization])
+    end
+
     read :for_account_cleanup do
       description "List every membership of the account, archived or not, for account cleanup."
       multitenancy :bypass
@@ -108,7 +118,7 @@ defmodule Firmowid.Core.Member.Management do
   end
 
   policies do
-    policy action(:active_in_organizations) do
+    policy action([:active_in_organizations, :of_accounts]) do
       authorize_if actor_attribute_equals(:system_role, :superuser)
     end
 

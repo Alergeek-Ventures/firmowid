@@ -10,6 +10,7 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
 
   @list_param_keys ~w(szukaj plan tylko_nadwyzki bank ksef aktywnosc rozliczenie logowanie sortuj)
   @detail_param_keys ~w(miesiac)
+  @accounts_param_keys ~w(szukaj zakres)
   @param_atom_keys %{
     "aktywnosc" => :aktywnosc,
     "bank" => :bank,
@@ -20,7 +21,8 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
     "sortuj" => :sortuj,
     "plan" => :plan,
     "szukaj" => :szukaj,
-    "tylko_nadwyzki" => :tylko_nadwyzki
+    "tylko_nadwyzki" => :tylko_nadwyzki,
+    "zakres" => :zakres
   }
 
   @doc """
@@ -34,6 +36,18 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   """
   @spec detail_params(map()) :: map()
   def detail_params(params) when is_map(params), do: take_allowed_params(params, @detail_param_keys)
+
+  @doc """
+  Filters query params for the customer accounts list.
+  """
+  @spec accounts_params(map()) :: map()
+  def accounts_params(params) when is_map(params), do: take_allowed_params(params, @accounts_param_keys)
+
+  @doc """
+  Whether the accounts list shows every customer account, not only those without a company.
+  """
+  @spec parse_all_accounts?(map()) :: boolean()
+  def parse_all_accounts?(params) when is_map(params), do: params["zakres"] == "wszystkie"
 
   @doc """
   Parses the search string from list query params.
@@ -155,10 +169,12 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
   end
 
   @doc """
-  Builds the path of the customer accounts that belong to no organization.
+  Builds the path of the customer accounts list.
   """
-  @spec accounts_without_organization_path() :: String.t()
-  def accounts_without_organization_path, do: ~p"/admin/konta-bez-firmy"
+  @spec accounts_path(map()) :: String.t()
+  def accounts_path(params \\ %{}) when is_map(params) do
+    ~p"/admin/konta?#{params |> accounts_params() |> encode_params()}"
+  end
 
   @doc """
   Builds the path that signs the superuser in as the organization's owner.
