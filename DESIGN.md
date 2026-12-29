@@ -455,8 +455,8 @@ Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6
   the size of `role-card-title-dense`, such as "Dziś i po terminie" in Skrzynka) and 40px above one
   with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź is an
   exception and keeps its own space between days: 40px from 768px and 16px on phones. Today Skrzynka has
-  28px from 768px and 24px on phones, and Analiza has 32px or 40px above its large headings on phones; they change when next worked on.
-  Invoice screens are outside this.
+  28px from 768px and 24px on phones, and Analiza has 32px or 40px above its large headings on
+  phones; they change when next worked on. Invoice screens are outside this.
 - **Cards:** 24px inside; 24px between cards from 768px, and on phones 16px between cards that stand one
   under another, as on a single transaction and in Analiza (invoice screens are outside this). A card
   title sits 12px above its text or field.
