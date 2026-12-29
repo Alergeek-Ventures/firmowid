@@ -840,8 +840,9 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 - **Underlined link:** `grey-900`, Geist Medium, the size of the text around it, always underlined
   with the browser's default offset, `grey-700` on hover, no icon. It stands in a sentence or is a
   quiet side action ("Forgot password?", "Compare and merge", "Open the conversation"). On a
-  coloured page message it takes the text's colour, on Info it is black (see Page messages). There
-  is no shared primitive for it yet.
+  coloured page message it takes the text's colour and on hover goes one step darker (`brick-800`
+  on Error, as the toast's action does, `moss-800` on Success); on Info it is black (see Page
+  messages). There is no shared primitive for it yet.
 - **Text link with an icon** (`Link.link kind="text"`, see the table above): the main way on from a
   card or section, and the action of a toast (see Toasts).
 - **Underlined only on hover** (names in lists and similar): a separate thing, not decided.
