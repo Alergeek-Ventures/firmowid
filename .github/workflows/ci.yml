@@ -745,6 +745,11 @@ jobs:
         run: mix credo --strict
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
+      # Credo reads only .ex and .exs files.
+      - name: Check the .heex templates
+        run: mix heex.check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+
   # Gettext extraction recompiles the whole application, so it runs beside the other checks.
   gettext:
     name: Translation catalogs and Gettext extraction

@@ -70,11 +70,10 @@
           id="employees-list-header"
           class={
             [
-              "sticky z-1 col-span-full grid grid-cols-subgrid items-center bg-grey-100 px-4 transition-[padding,border-width,border-color] duration-75 max-md:static",
+              # top-21: below the sticky toolbar, a row of big (h-9) buttons with py-6 around it
+              "sticky top-21 z-1 col-span-full grid grid-cols-subgrid items-center bg-grey-100 px-4 py-1 role-table-header transition-[padding,border-width,border-color] duration-75 max-md:static",
               # An empty archive keeps the heading's room, so the empty state stays in place.
-              (@live_action == :archive and @employees == []) && "invisible",
-              # below the sticky toolbar: a row of big (h-9) buttons with py-6 around it
-              "top-21 py-1 role-table-header"
+              (@live_action == :archive and @employees == []) && "invisible"
             ]
           }
           phx-hook="ScrollStyle"

@@ -39,7 +39,7 @@ defmodule Firmowid.MixProject do
         plt_core_path: "_build/plts/core",
         # Outside the build path, which CI moves into the runner's build cache.
         plt_local_path: "_build/plts/local",
-        plt_add_apps: [:mix, :ex_unit, :esc]
+        plt_add_apps: [:mix, :ex_unit, :esc, :credo]
       ],
       usage_rules: usage_rules(),
       consolidate_protocols: Mix.env() != :dev
