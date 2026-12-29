@@ -458,7 +458,8 @@ Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6
   outside this.
 - **Cards:** 24px inside; 24px between cards from 768px, and on phones 16px between cards that stand one
   under another, as on a single transaction and in Analiza (invoice screens are outside this). A card
-  title sits 12px above its text or field.
+  title sits 12px above its text or field. One exception: the Assistant's approval cards have 20px inside
+  and 16px under the title, because the chat window is narrow.
 - **Small boxes** (a box inside a card, a clickable suggestion): 12px top and
   bottom, 16px on the sides.
 - **List rows as separate tiles:** 56px high, 8px apart, 16px side padding.
