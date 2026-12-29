@@ -366,6 +366,28 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert [line] = String.split(file, "\r\n", trim: true)
     assert line =~ ",442043,"
     assert line =~ ~s("Wynagrodzenie za 01.2026")
+
+    # A December with no date in its payroll facts: the contract already has its payment day, so
+    # only a document can bring the date, though the profile is where the schedule is set.
+    december = ~D[2026-12-01]
+    undated = employee!(scope, "Dawid Grudniowy", "PL93102000030000777788889999", december)
+
+    [contract] = Payroll.list_employment_contracts!(%{member_id: undated.member.id}, scope: scope)
+    Ash.Seed.update!(contract, %{payout_day: 10, payout_month_offset: 1})
+
+    [input] =
+      MemberPayrollInput.list!(%{member_id: undated.member.id, salary_month: december},
+        scope: scope
+      )
+
+    MemberPayrollInput.update!(input, %{payout_date: nil, payout_date_basis: nil}, scope: scope)
+
+    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-12-01")
+
+    assert has_element?(
+             view,
+             ~s(#transfers-to-complete a[href="/zarzadzanie/pracownicy/#{undated.member.id}/dokumenty?miesiac=2026-12-01"])
+           )
   end
 
   test "keeps payouts from everyone but an admin, and costs from who cannot see them", %{
