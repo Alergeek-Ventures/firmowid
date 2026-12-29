@@ -9,6 +9,8 @@
 # deadline is tried again: it does not fail the job, and the record is all that is left of it.
 set -euo pipefail
 
+# The longest SQL text one query may have, in bytes. Firmowid.TestQueries says why the length matters.
+max_sql_bytes=150000
 # GitHub shows ten warnings of a step. More failures than that are a broken change or runner.
 max_failures=10
 # Leaves the job time to upload its logs when a slow first run used most of its limit.
@@ -34,11 +36,27 @@ believable() { # report, exit status
   fi
 }
 
+short_queries() { # report
+  local too_long
+  too_long=$(jq -r --argjson max "$max_sql_bytes" '
+    select(.type == "test" and .longest_sql_bytes > $max)
+    | "::error file=\(.file),line=\(.line),title=Query too long::\(.test) issued a query of \(.longest_sql_bytes) bytes of SQL, more than \($max)."' "$1") || return 1
+  [ -n "$too_long" ] || return 0
+  echo "$too_long"
+  echo "Ash writes a calculation out in every place that uses it, so one built on others, or used several"
+  echo "times in one expression, multiplies the text and the time it takes to build. Compute the value once:"
+  echo "in an aggregate, or in a calculation that others reference a single time. SalesInvoice's"
+  echo "effective_gross_value and latest_correction_gross_value are examples."
+  return 1
+}
+
 status=0
 TEST_REPORT="$first" "$@" "${formatters[@]}" || status=$?
 first_seconds=$SECONDS
 
 believable "$first" "$status" || exit 1
+short_queries "$first" || exit 1
+
 # 2 is ExUnit's status for failed tests.
 [ "$status" -eq 2 ] || exit "$status"
 
@@ -61,6 +79,7 @@ TEST_REPORT="$retry" timeout --kill-after=30 "$retry_limit" \
   mix test --failed --max-cases 1 "${formatters[@]}" "${files[@]}" || retry_status=$?
 retry_seconds=$((SECONDS - first_seconds))
 believable "$retry" "$retry_status" || exit "$status"
+short_queries "$retry" || exit 1
 
 # --failed exits with 0 when it finds nothing to run, so each failed test must be seen passing.
 recovered=$(jq -cn --slurpfile first "$first" --slurpfile retry "$retry" '

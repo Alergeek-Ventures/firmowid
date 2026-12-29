@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Adds to the job summary how many database queries each test of a pull request issued, against main.
-# A page that got slower usually issues more queries, and nothing else in CI shows it. The report only
-# informs: the job that runs this is not required, and more queries never fail it.
+# A page that got slower usually issues more queries, or longer ones (Firmowid.TestQueries says why), and
+# nothing else in CI shows it. The report only informs: the job that runs this is not required, and more
+# queries never fail it. A single query that is far too long fails scripts/ci-test.sh.
 #
 # Usage: ci-query-report.sh <tests-first.jsonl of this run> <commit the tests ran on>
 #
@@ -73,10 +74,15 @@ done < "$work/candidates"
         "", "</details>"
       end;
     def beyond_noise: (change | fabs) > ([3, .main * 0.25] | max);
+    def kilobytes: . / 1000 | round;
 
     ($base | counts) as $main | ($here | counts) as $now
     | [$now | to_entries[] | select($main[.key]) | .value + {main: $main[.key].queries}] as $both
     | [$now | to_entries[] | select($main[.key] | not) | .value] as $new
+    # The same tables over kilobytes of SQL text. Reports of main from before it was measured have none.
+    | [$now | to_entries[] | select($main[.key].sql_bytes) | .value
+        + {main: ($main[.key].sql_bytes | kilobytes), queries: (.value.sql_bytes | kilobytes)}] as $text
+    | ($text | map(select(change > 100 and beyond_noise)) | sort_by(-change)) as $longer
     | ($both | map(select(change > 0 and beyond_noise)) | sort_by(-change)) as $more
     | ($both | map(select(change < 0 and beyond_noise)) | sort_by(change)) as $fewer
     | ($both | map(select(change != 0 and (beyond_noise | not))) | sort_by(-change)) as $small
@@ -85,8 +91,10 @@ done < "$work/candidates"
       "",
       "- **\($more | length)** issue more queries, \($fewer | length) fewer, and \($small | length) changed by no more than 3 queries or 25%.",
       "- All of them together: \($both | map(.main) | add // 0) on main, \($both | total) here.",
+      (if $text == [] then empty else "- Their SQL text: \($text | map(.main) | add) kB on main, \($text | total) kB here; \($longer | length) tests issue over 25% and 100 kB more of it." end),
       "- New or renamed tests: \($new | length), with \($new | total) queries.",
       ($more | table({text: "More queries than on main", open: true})),
+      ($longer | table({text: "Longer SQL text than on main, in kB", open: true})),
       ($fewer | table({text: "Fewer queries than on main"})),
       ($small | table({text: "Small changes, which can also be chance"})),
       ($new | sort_by(-.queries) | table({text: "New or renamed tests"})),
