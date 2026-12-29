@@ -755,18 +755,25 @@ coloured by side.
 - **Small** (30px, `h-7.5`): toolbar, table, card and row actions; 8px side padding, 14px medium text, 16px icon, 6px between icon and text. Exception: from 768px the view switch in the company Skrzynka's header ("Sprawy | Kalendarz") is 30px, not `segment_bar`'s 36px, level with the search button and "Zapytaj Firmowida".
 - **Icon only**: a 36px or 30px square with the icon centred (`icon_button`). In the big one the
   icon is 24px today.
-- Heights are fixed, not grown from padding. On phones a control keeps its size unless a taller one is written down: Skrzynka's row buttons (`phone_size_styles/0`; in the company inbox only on the stacked phone card) and `toggle_bar` are 48px. Which other phone screens draw taller controls is open; how large a control is to the touch is the next rule.
+- Heights are fixed, not grown from padding. On phones a control keeps its size unless a taller one is written down: Skrzynka's row buttons (`phone_size_styles/0`; in the company inbox only on the stacked phone card), `toggle_bar`, and text fields and selects (below) are 48px. Which other phone screens draw taller controls is open; how large a control is to the touch is the next rule.
 - **Touch targets on phones:** every control reacts to touch on at least 44×44px. Its look does not
   change, only the invisible area grows. Two areas never overlap: where they would, the space
   between the controls or their layout changes. A link inside a sentence is exempt, since a taller
   area would cover the lines around it. The `link` button already has it. Known departures today,
   among others: 30px and 36px buttons, the 34px segments of a view switch (`segment_bar`, 36px with
-  its border), 34px text fields, and the 16×16px arrows and 24px names in the lists of Zespół and
-  Projekty. The session row in Czasośledź, where the areas of the title, project and work mode would
-  overlap, is settled when that screen is next worked on. Existing screens change when next worked
-  on; invoice screens are outside this.
+  its border), and the 16×16px arrows and 24px names in the lists of Zespół and Projekty. The
+  session row in Czasośledź, where the areas of the title, project and work mode would overlap, is
+  settled when that screen is next worked on. Existing screens change when next worked on; invoice
+  screens are outside this.
 - **Chip** (24px, `h-6`): badges and compact toggles.
-- Text fields are 34px tall; when a field sits in a row with buttons, match the button size explicitly.
+- **Text fields and selects** are 34px tall, and 48px below 768px, by the designer's Figma
+  ("Formularze", "Text input and select (48px) / mobile"): 12px side padding, 16px text on a 24px
+  line, 4px corners, a 16px icon, a 1px border and 2px while typing. At 48px a field already meets
+  the 44px touch target. Phone fields of 34px (log-in, company details) and of 44 to 46px (the new
+  session form in Czasośledź) are departures today; they change when next worked on, and invoice
+  screens are outside this. `search_field` is a separate component and is not covered. From 768px a
+  field in a row with buttons matches the button size explicitly; on phones it stays 48px, and how
+  tall a button beside it is drawn is not decided.
 
 ## Shapes
 
@@ -1143,7 +1150,7 @@ messages.
 Existing messages change when their screens are redesigned; invoice screens are outside these rules.
 
 ### Inputs / Fields
-- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text. Disabled: see Control states.
+- **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall; 48px on phones, see Control Sizes). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text. Disabled: see Control states.
 - **Focus:** a 2px border in `rust-300`, `teal-300` or `grey-400`, by what the place is about (see
   Focus). A select is not coloured: while open its border is 2px `grey-200`, on both sides. What a
   closed select shows under keyboard focus, and whether `searchable_select` takes the field colour,
