@@ -179,6 +179,8 @@ not the clauses themselves, which stay precise.
   the decision.
 - Compare every sentence with the clause it announces: it may be shorter, never
   untrue or vaguer.
+- The wording and the days (announcement, effective day) need a recorded decision
+  before the merge; a later change to either needs a new one.
 
 ## Translation review
 
