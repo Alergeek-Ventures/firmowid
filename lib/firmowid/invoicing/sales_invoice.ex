@@ -2342,33 +2342,28 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                 end
               )
 
-    # A collective correction states only differences per VAT rate group, so its shares add to the
-    # invoice's amount no matter where the other corrections of the chain stand.
+    # The gross total after corrections. A collective correction states only differences per VAT rate
+    # group, so its shares add to it no matter where the other corrections of the chain stand.
+    calculate :effective_gross_value,
+              :decimal,
+              expr(
+                if is_nil(latest_correction_gross_value) do
+                  rounded_gross_value
+                else
+                  latest_correction_gross_value
+                end + collective_correction_gross
+              )
+
     calculate :effective_amount,
               Money,
               expr(
-                if exists(latest_correction, true) do
+                if is_nil(effective_currency) do
+                  nil
+                else
                   composite_type(
-                    %{
-                      currency: ^ref([:latest_correction], :currency),
-                      amount:
-                        ^ref([:latest_correction], :rounded_gross_value) +
-                          collective_correction_gross
-                    },
+                    %{currency: effective_currency, amount: effective_gross_value},
                     Money
                   )
-                else
-                  if is_nil(currency) do
-                    nil
-                  else
-                    composite_type(
-                      %{
-                        currency: currency,
-                        amount: rounded_gross_value + collective_correction_gross
-                      },
-                      Money
-                    )
-                  end
                 end
               )
 
@@ -2401,27 +2396,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                   is_cancelled ->
                     composite_type(%{currency: currency, amount: 0}, Money)
 
-                  exists(latest_correction, true) ->
-                    composite_type(
-                      %{
-                        currency: ^ref([:latest_correction], :currency),
-                        amount:
-                          ^ref([:latest_correction], :rounded_gross_value) + settlement_charges -
-                            settlement_deductions + collective_correction_gross
-                      },
-                      Money
-                    )
-
-                  is_nil(currency) ->
+                  is_nil(effective_currency) ->
                     nil
 
                   true ->
                     composite_type(
                       %{
-                        currency: currency,
-                        amount:
-                          rounded_gross_value + settlement_charges - settlement_deductions +
-                            collective_correction_gross
+                        currency: effective_currency,
+                        amount: effective_gross_value + settlement_charges - settlement_deductions
                       },
                       Money
                     )
@@ -2569,7 +2551,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
     calculate :is_corrected,
               :boolean,
-              expr(exists(latest_correction, true) or exists(collective_correction_shares, true)) do
+              expr(not is_nil(latest_correction.id) or exists(collective_correction_shares, true)) do
       description "Has an issued correction, of its own or a collective one."
     end
 
@@ -2662,6 +2644,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         filter expr(is_nil(vat_rate) or vat_rate not in ^List.flatten(VatRate.taxed_groups()))
         default 0
       end
+    end
+
+    # Aggregated, so that the query works it out once however many amounts and states use it. Whoever
+    # reads the invoice reads its amounts after the correction, also by a share link, which does not
+    # let them list corrections.
+    first :latest_correction_gross_value, :latest_correction, :rounded_gross_value do
+      authorize? false
     end
 
     sum :transferred_amount, :transactions_join_assoc, :amount do

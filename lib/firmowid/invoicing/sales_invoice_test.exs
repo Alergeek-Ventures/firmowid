@@ -1122,6 +1122,50 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
       assert invoice_id == invoice.id
     end
+
+    test "the anonymous actor reads a shared invoice's amounts after its correction" do
+      user = admin_fixture()
+      organization_id = user.member.organization_id
+      token = "shared-#{System.unique_integer([:positive])}"
+
+      seed = fn number, price, attrs ->
+        InvoicingFixtures.seed_sales_invoice!(
+          Map.merge(attrs, %{
+            invoice_type: :poland,
+            invoice_number: number,
+            ksef_number: "KSEF-#{number}",
+            currency: "PLN",
+            locked_at: ~U[2026-01-10 10:00:00Z],
+            sales_invoice_items: [
+              %{
+                name: "Usługa",
+                quantity: Decimal.new(1),
+                unit: "szt.",
+                unit_price: Decimal.new(price),
+                vat_rate: "23"
+              }
+            ]
+          }),
+          scope: scope_for(user)
+        )
+      end
+
+      invoice = seed.("FV/1/2026", 100, %{ksef_invoice_kind: :vat, share_token: token})
+      seed.("KOR/1/2026", 50, %{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+      chain =
+        SalesInvoice.public_shared_chain!(invoice.id, token,
+          load: [:effective_amount, :effective_amount_due],
+          scope: %Scope{
+            actor: %SystemActor{org_id: organization_id, role: :anonymous},
+            tenant: organization_id
+          }
+        )
+
+      shared = Enum.find(chain, &(&1.id == invoice.id))
+      assert Money.equal?(shared.effective_amount, Money.new!(:PLN, "61.50"))
+      assert Money.equal?(shared.effective_amount_due, Money.new!(:PLN, "61.50"))
+    end
   end
 
   describe "reverse charge VAT normalization" do

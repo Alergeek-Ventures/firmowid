@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.EffectiveFields do
   @effective_fields [
     sale_date: :date,
     due_date: :date,
+    currency: :string,
     payment_method: :atom,
     seller_nip: :string,
     seller_display_name: :string,
@@ -32,10 +33,10 @@ defmodule Firmowid.Invoicing.SalesInvoice.EffectiveFields do
         calculate unquote(calc_name),
                   unquote(type),
                   expr(
-                    if exists(latest_correction, true) do
-                      ^ref([:latest_correction], unquote(field))
-                    else
+                    if is_nil(latest_correction.id) do
                       ^ref(unquote(field))
+                    else
+                      ^ref([:latest_correction], unquote(field))
                     end
                   )
       end
