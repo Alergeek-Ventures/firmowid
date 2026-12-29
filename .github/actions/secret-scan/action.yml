@@ -114,7 +114,7 @@ runs:
             refs = [ref.removeprefix("remotes/") for ref in refs]
             refs.sort(key=lambda ref: ref != "origin/main")
             shown = 5 if "origin/main" in refs else 4
-            where = ", ".join(refs[:shown]) or "no branch or tag now"
+            where = ", ".join(refs[:shown]) or "no branch or tag now, read until a day after the push that removed it"
             if len(refs) > shown:
                 where += f" and {len(refs) - shown} more"
             print(f"::error file={field(path)},line={line},title=Possible secret::"
