@@ -321,7 +321,7 @@ when those screens are next worked on.
 subject is a cost or purchase, or names who or what deals with spending and taxes; teal only where it
 is a sale or revenue, or names who or what brings money in. On an invoice-related screen, the accent
 follows the invoice's side (`accent={if(@is_cost_invoice, do: "rust", else: "teal")}`). When you see
-rust or teal, it tells you which side of the money you are looking at, from badges to switches. Never
+rust or teal, it tells you which side of the money you are looking at, from badges to switches and the focused border of a field (see Focus). Never
 use rust or teal decoratively, and never for a status.
 
 For who or what, these uses are recorded; any other needs the designer's decision:
@@ -339,6 +339,8 @@ Exceptions:
 
 - The selection in the month and range picker is teal whatever the side, by the designer's Figma (see
   Period Picker).
+- A search field's focused border is `teal-300` on every page, the cost side too, by the designer's
+  Figma (see `search_field`).
 - On the superadmin panel's step icons rust marks an expired connection, next to brick for a
   disconnected one.
 - The black `special` button turns `rust-700` on hover and `rust-800` when pressed, although it
@@ -723,9 +725,16 @@ offset 2px, in `--focus-ring` (`grey-900`). This is one base rule in
 `assets/css/shared.css`; components do not add their own focus colours. Dark
 surfaces (the sidebar with its account menu, the phone top bar, the cookie
 banner) set `[--focus-ring:var(--color-white)]` so the outline stays visible.
-Text fields signal focus with their border (`grey-700`) instead of an outline.
+Text fields signal focus with their border instead of an outline: 2px, `rust-300` where the place is
+about costs or purchases, `teal-300` where it is about sales, and `grey-400` everywhere else
+(settings, team, time tracking, forms of neither side). Only the focused border takes the colour: at
+rest it stays 1px `grey-200`, and an error stays `brick-700` whatever the side. Search fields are
+`teal-300` on every page (see the Two Sides rule). Existing fields have a 1px `grey-700` border today
+and change when their screens are next worked on; invoice screens are not changed by this.
 
-**The One Focus Rule.** Never remove focus (`outline-none`, `focus:ring-0`) without the replacement above, and never colour it by ledger side.
+**The One Focus Rule.** Never remove focus (`outline-none`, `focus:ring-0`) without the replacement
+above. The keyboard outline of everything else (buttons, links, rows) stays `grey-900` and is never
+coloured by side.
 
 ## Control Sizes
 
@@ -855,7 +864,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Older screens only. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
-| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, its own lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); a 2px teal-300 border while focused. On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
+| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, its own lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); 1px grey-200 border, 4px corners, 14px grey-700 text, 8px between icon and text; 6px before the icon in small and 8px in the others; the placeholder is grey-400, grey-500 on hover, and nothing else changes on hover. A 2px teal-300 border while focused, on every page whatever the side (Figma "Search bar", see the Two Sides rule). On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
 | Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. |
 | One self-contained record | `card` + `card_header` | The flat-by-default exception; never nested. |
 | Dialog or confirmation | `modal` + `modal_heading` + `modal_footer` | `size="large"`, see Modals. |
@@ -1105,7 +1114,11 @@ Existing messages change when their screens are redesigned; invoice screens are 
 
 ### Inputs / Fields
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text. Disabled: see Control states.
-- **Focus:** the border deepens to `grey-700` (see Focus).
+- **Focus:** a 2px border in `rust-300`, `teal-300` or `grey-400`, by what the place is about (see
+  Focus). A select is not coloured: while open its border is 2px `grey-200`, on both sides.
+- **Hover:** by the designer's Figma ("Formularze"), and not in the app today: a text input takes a
+  2px `grey-200` border, a select a `grey-100` fill with its 1px border, a textarea a 1px `grey-400`
+  border.
 - **Error:** (text: see Messages) red text (`brick-600`) with an exclamation-circle icon under the field, never a bubble over it; the border of a text field, textarea or `searchable_select` also turns `brick-700`. The line appears only with the error and what is below moves down: `<.error>`, the default of `input/1` and `searchable_select`. Fields that keep the line all the time (`reserve_error`, or `error_slot/1` under the field) change when their screen is redesigned; a line that also holds a hint or a status taking turns with the error is not decided. The bubble (`is_tooltip`, a brick fill with an "i" icon) stays only on invoice screens, which this document does not cover; the counterparty form, the one other place that still has it, changes when it is redesigned.
 - **Checkbox / Radio:** 16px squares with a 4px radius and graphite stroke. A radio never shows a tick; a choice that shapes the whole form is a `radio_group` instead.
 - **Switch:** a 49×26 `grey-200` track with a 20px white knob 3px in. On, the track fills rust or teal by the side it controls, or black for neutral settings. Disabled, the track drops to 40% opacity and its label turns `grey-400`.
