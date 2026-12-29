@@ -124,7 +124,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
       %__MODULE__{}
     else
       %__MODULE__{
-        documents: read_documents(range(invoices, & &1.issue_date), scope) ++ read_pro_formas(scope),
+        documents: read_documents(range(invoices, & &1.issue_date), scope) ++ pro_formas(scope),
         expected: read_expected(payments, scope),
         payments: read_payments(payments, scope),
         own_accounts: OwnAccounts.load(scope)
@@ -191,7 +191,9 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
     )
   end
 
-  defp read_pro_formas(scope) do
+  @doc "The pro formas that no invoice was issued for yet, as pending documents."
+  @spec pro_formas(Scope.t()) :: [SalesInvoice.t()]
+  def pro_formas(scope) do
     for pro_forma <- Invoicing.list_pro_formas_without_invoice!(scope: scope) do
       %{
         ProFormaInvoice.Document.for_matching(pro_forma)
@@ -258,6 +260,34 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
   end
 
   def fits?(_owed, _cost_invoice, _payment), do: false
+
+  @doc """
+  Whether a payment of the group (`Matching.JointPayment`), given pair by pair, may be an expected one of
+  its buyer, as this rule asks about a pair.
+  """
+  @spec expected_payment?([{SalesInvoice.t(), Transaction.t()}], Scope.t()) :: boolean()
+  def expected_payment?(group, scope) do
+    payments = group |> Enum.map(&elem(&1, 1)) |> Enum.uniq_by(& &1.id)
+
+    case read_expected(payments, scope) do
+      [] ->
+        false
+
+      expected ->
+        ids = Enum.map(group, fn {invoice, _payment} -> invoice.id end)
+        query = Ash.Query.filter(SalesInvoice, id in ^ids)
+
+        buyers =
+          %{}
+          |> Invoicing.list_sales_invoices!(query: query, load: @payer_fields, scope: scope)
+          |> Enum.flat_map(&Party.payers_of/1)
+
+        Enum.any?(payments, fn payment ->
+          parties = [Party.payer(payment), Party.titled(payment) | buyers]
+          Enum.any?(expected, &expected?(&1, payment, parties))
+        end)
+    end
+  end
 
   defp nothing_else?(owed, invoice, payment) do
     parties = Party.payers_of(invoice) ++ payers(owed, payment)
