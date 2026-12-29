@@ -1,6 +1,6 @@
 ---
 title: "Skrzynka: wszystko, co czeka na Ciebie, na jednej liście"
-description: "Skrzynka to pierwszy ekran Firmowida: faktury po terminie, przelewy do potwierdzenia, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku na jednej liście. Jest w każdym planie."
+description: "Skrzynka zbiera na jednej liście faktury po terminie, przelewy do potwierdzenia, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku. W każdym planie."
 published: 2026-11-18
 updated: 2026-12-28
 landing:

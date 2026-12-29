@@ -1,5 +1,6 @@
 ---
 title: "Limit 10 000 zł brutto w KSeF: które faktury liczyć w 2026 r."
+meta_title: "Limit 10 000 zł brutto w KSeF: które faktury liczyć"
 description: "Liczysz tylko faktury, które bez wyjątku musiałyby iść do KSeF, a nie cały obrót. Faktura, która przekracza 10 000 zł brutto w miesiącu, trafia już do KSeF."
 published: 2026-10-30
 updated: 2026-11-24

@@ -342,12 +342,14 @@ defmodule FirmowidWeb.Infrastructure.Layouts do
       else: title <> " · Firmowid"
   end
 
-  defp social_image(%{article: %{image: %{} = image} = article}) do
+  # Guides, feature and help pages share the wordmark: search results crop the image to a small
+  # square, where a table or a screenshot cannot be read.
+  defp social_image(%{article: %{}}) do
     %{
-      url: Endpoint.url() <> Endpoint.static_path(image.path),
-      width: image.width,
-      height: image.height,
-      alt: article.title
+      url: Endpoint.url() <> Endpoint.static_path("/images/og/firmowid.png"),
+      width: 1200,
+      height: 630,
+      alt: "Firmowid"
     }
   end
 

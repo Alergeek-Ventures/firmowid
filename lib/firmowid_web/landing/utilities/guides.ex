@@ -16,9 +16,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   introduction are in `priv/guides/categories.yml` and `priv/guides/index.yml`;
   the help index heading, introduction and categories are in
   `priv/guides/pomoc/index.yml`. Images in the body get their dimensions
-  and lazy loading. A PNG at `priv/static/images/guides/og/<slug>.png` (for
-  feature and help pages `og/funkcje/<slug>.png` and `og/pomoc/<slug>.png`),
-  when present, becomes the page's link preview image. The Markdown steps (Firmowid
+  and lazy loading. The Markdown steps (Firmowid
   rows, FAQ) live in `FirmowidWeb.Landing.Utilities.GuideMarkdown`.
 
   A page appears on its `published` date in Poland, without a new deploy: until then
@@ -43,8 +41,6 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           link_label: String.t()
         }
 
-  @type image :: %{path: String.t(), width: pos_integer(), height: pos_integer()}
-
   @type section :: :guide | :feature | :help
 
   @type crumb :: %{name: String.t(), path: String.t()}
@@ -62,7 +58,6 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           category: category() | nil,
           html: String.t(),
           faq: [GuideMarkdown.faq_entry()],
-          image: image() | nil,
           layout: GuideMarkdown.feature_layout() | nil,
           landing: landing() | nil
         }
@@ -288,17 +283,6 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
               )
               |> GuideMarkdown.mark_firmowid_rows()
 
-            og_path =
-              if section == :guide,
-                do: "/images/guides/og/#{slug}.png",
-                else: "/images/guides/og#{root}/#{slug}.png"
-
-            image =
-              if File.exists?(Path.join(@static_dir, og_path)) do
-                {width, height} = dimensions.(og_path)
-                %{path: og_path, width: width, height: height}
-              end
-
             title = Map.fetch!(meta, "title")
 
             # Who signs the quote under the hero; pages without `author` are signed by Stanisław.
@@ -418,18 +402,21 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
               published: Date.from_iso8601!(Map.fetch!(meta, "published")),
               updated: Date.from_iso8601!(Map.fetch!(meta, "updated")),
               category: category,
-              html: html,
+              # Feature pages wrap their tables in `feature_layout/1`.
+              html:
+                if(section == :feature,
+                  do: html,
+                  else: GuideMarkdown.keep_tables_out_of_snippets(html)
+                ),
               faq: GuideMarkdown.faq(body),
-              image: image,
               layout: if(section == :feature, do: GuideMarkdown.feature_layout(html)),
               landing: if(section == :feature, do: landing.(Map.get(meta, "landing") || %{})),
-              # Body images and the preview path (even when missing) recompile this module when they change.
+              # Body images recompile this module when they change.
               resources:
-                [Path.join(@static_dir, og_path)] ++
-                  for(
-                    [_, src] <- Regex.scan(~r/<img src="([^"]+)"/, html),
-                    do: Path.join(@static_dir, src)
-                  )
+                for(
+                  [_, src] <- Regex.scan(~r/<img src="([^"]+)"/, html),
+                  do: Path.join(@static_dir, src)
+                )
             }
           end)
           |> Enum.sort_by(& &1.published, {:desc, Date})

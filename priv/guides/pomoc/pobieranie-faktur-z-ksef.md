@@ -1,5 +1,6 @@
 ---
 title: "Pobieranie faktur z KSeF w Firmowidzie: co, kiedy i z jakiego okresu"
+meta_title: "Pobieranie faktur z KSeF w Firmowidzie: co i kiedy"
 description: "Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: od 1 lutego 2026 r. po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane."
 published: 2026-11-18
 updated: 2026-12-14

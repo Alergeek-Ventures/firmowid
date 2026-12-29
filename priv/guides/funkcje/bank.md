@@ -1,5 +1,6 @@
 ---
 title: "Program do faktur z integracją bankową i dopasowaniem przelewów"
+meta_title: "Program do faktur z integracją bankową"
 description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Jak to wygląda u nas na co dzień, co obsługuje i czego nie robi."
 published: 2026-11-18
 updated: 2026-12-17

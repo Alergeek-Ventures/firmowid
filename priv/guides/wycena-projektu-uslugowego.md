@@ -1,5 +1,6 @@
 ---
 title: "Wycena usług projektowych: time and materials, fixed price, retainer"
+meta_title: "Wycena usług: time and materials, fixed price, retainer"
 description: "Jak wycenić projekt usługowy: estymacja godzin metodą trzech punktów, bufor, koszt godziny i marża. Przykład liczbowy dla T&M, fixed price i retainera."
 published: 2027-01-03
 updated: 2027-01-03

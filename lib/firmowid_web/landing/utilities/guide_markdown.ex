@@ -18,6 +18,16 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
   end
 
   @doc """
+  Wraps tables in `data-nosnippet`, so Google describes a page with its meta
+  description or its sentences instead of table cells joined with `| --- |`.
+  Google reads the attribute only on `div`, `section` and `span`.
+  """
+  @spec keep_tables_out_of_snippets(String.t()) :: String.t()
+  def keep_tables_out_of_snippets(html) do
+    String.replace(html, ~r/<table>.*?<\/table>/s, "<div data-nosnippet>\\0</div>")
+  end
+
+  @doc """
   Reads the questions under `## #{@faq_heading}`, one `###` heading each, as plain
   text for FAQPage data. Images, single-line italic captions and link targets are
   left out of the answers; bold text and lists stay.
@@ -89,7 +99,10 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
           |> cards()
           |> prompts()
           |> checks()
-          |> String.replace(~r/<table>.*?<\/table>/s, ~s(<div class="table-scroll">\\0</div>))
+          |> String.replace(
+            ~r/<table>.*?<\/table>/s,
+            ~s(<div class="table-scroll" data-nosnippet>\\0</div>)
+          )
           |> then(&if(faq?, do: faq_details(&1), else: &1))
 
         %{

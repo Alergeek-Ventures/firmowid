@@ -1,5 +1,6 @@
 ---
 title: "Rentowność klienta: wzór, koszty i co zrobić z klientem na minusie"
+meta_title: "Rentowność klienta: wzór, koszty i klient na minusie"
 description: "Jak obliczyć rentowność klienta w firmie usługowej: wzór, które koszty mu przypisać, przykład czterech klientów i decyzja, co zrobić z klientem na minusie."
 published: 2027-01-01
 updated: 2027-01-01

@@ -1,6 +1,7 @@
 ---
 title: "Asystent AI i serwer MCP: Firmowid w aplikacji, w Claude i w Cursorze"
-description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka do nich przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT. Fakturę zatwierdzasz sam."
+meta_title: "Asystent AI i serwer MCP Firmowida dla Claude i Cursora"
+description: "Asystent AI w Firmowidzie przygotowuje faktury, szuka przelewów i liczy zysk z projektu. Przez serwer MCP te same dane masz w Claude, Cursorze i ChatGPT."
 published: 2026-11-18
 updated: 2026-12-25
 landing:

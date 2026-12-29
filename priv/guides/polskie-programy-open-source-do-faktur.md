@@ -1,5 +1,6 @@
 ---
 title: "Polskie programy open source do faktur i KSeF: ranking repozytoriów 2026"
+meta_title: "Polskie programy open source do faktur i KSeF: ranking 2026"
 description: "Uczciwe porównanie aktywnych programów open source do faktur i KSeF: licencje, gwiazdki GitHub, aktywność, self-hosting i ograniczenia."
 published: 2026-11-05
 updated: 2026-11-27

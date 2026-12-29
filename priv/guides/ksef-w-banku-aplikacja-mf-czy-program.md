@@ -1,5 +1,6 @@
 ---
 title: "KSeF w banku, aplikacja Ministerstwa Finansów czy program do faktur?"
+meta_title: "KSeF w banku, aplikacja MF czy program do faktur?"
 description: "Bezpłatne narzędzia MF, moduł KSeF w banku i osobny program do faktur: co potrafi każde z nich i komu wystarczy przy kilku fakturach w miesiącu."
 published: 2026-11-12
 updated: 2026-12-15
