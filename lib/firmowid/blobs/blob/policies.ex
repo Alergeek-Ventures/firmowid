@@ -99,7 +99,7 @@ defmodule Firmowid.Blobs.Blob.Policies do
 
     policy action(:ocr_documents) do
       description "Any member sees how many documents the organization has sent to OCR this month."
-      authorize_if always()
+      authorize_if {AtLeastRole, role: :employee}
     end
 
     policy action(:list) do
