@@ -4,6 +4,7 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Health do
 
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.Services.GotenbergClient
+  alias Firmowid.Oban.Health, as: ObanHealth
 
   require Logger
 
@@ -67,16 +68,11 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Health do
   end
 
   defp check_oban do
-    # Verify Oban supervisor is actually running by querying queue state
-    _queue_state = Oban.check_queue(Firmowid.Oban, queue: :default)
-    %{status: "ok", message: "Oban is running"}
-  rescue
-    error ->
-      Logger.error("Oban health check failed",
-        health_check: true,
-        error_kind: ErrorKind.classify(error)
-      )
+    result = ObanHealth.check()
 
-      %{status: "error", message: "Oban is not running"}
+    if result.status == "error",
+      do: Logger.error("Oban health check failed: #{result.message}", health_check: true)
+
+    result
   end
 end

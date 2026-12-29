@@ -123,7 +123,7 @@ COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/firmowid ./
 
 USER nobody
 
-# The health endpoint checks database, Oban, and the connection pool.
+# The health endpoint checks the database, every Oban queue and Gotenberg.
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=9s \
   CMD curl --fail --silent --show-error http://127.0.0.1:4000/health || exit 1
 
