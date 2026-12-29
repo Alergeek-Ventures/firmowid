@@ -2,7 +2,7 @@
 title: "Nieopłacone faktury po terminie: jak sprawdzić je z AI"
 description: "Asystent AI wskaże klientów z fakturami po terminie, gdy widzi faktury i wpłaty z banku. Jak pytać ChatGPT i Claude, jak działa przypomnienie e-mail."
 published: 2026-12-23
-updated: 2026-12-28
+updated: 2026-12-29
 category: ai-api-i-open-source
 ---
 
@@ -77,7 +77,7 @@ Listę zaległości zobaczy osoba, której rola w Firmowidzie obejmuje płatnoś
 
 To znaczy, że wpłata jest w banku, ale nie została połączona z fakturą. Zdarza się to przy przelewie z prywatnego konta wspólnika, przy tytule „zapłata” bez numeru albo przy kwocie innej niż na fakturze. Wystarczy wtedy polecenie „znajdź przelew, który może być zapłatą za fakturę 14/11/2026”.
 
-Asystent AI używa narzędzia `suggest_sales_invoice_transactions`. Narzędzie szuka przelewów o zbliżonej dacie i kwocie i ustawia je od najbardziej do najmniej prawdopodobnego. Korzysta z tego samego mechanizmu, który w programie dopasowuje przelewy automatycznie. Mechanizm działa na serwerze Firmowida, nie u dostawcy AI. Ranking jest podpowiedzią: przed połączeniem trzeba porównać płatnika, kwotę i tytuł.
+Asystent AI używa narzędzia `suggest_sales_invoice_transactions`. Narzędzie szuka przelewów o zbliżonej dacie i kwocie, a także takich, których tytuł podaje numer faktury, nawet gdy kwota jest inna albo przelew przyszedł kilka miesięcy po terminie. Ustawia je od najbardziej do najmniej prawdopodobnego. Korzysta z tego samego mechanizmu, który w programie dopasowuje przelewy automatycznie. Mechanizm działa na serwerze Firmowida, nie u dostawcy AI. Ranking jest podpowiedzią i wysoko może stać przelew na inną kwotę: przed połączeniem trzeba porównać płatnika, kwotę, datę i tytuł.
 
 Połączenie wykonuje osobne narzędzie, `connect_sales_invoice_transactions`, dostępne dla ról księgowość i admin. Model ma go użyć dopiero po zgodzie na konkretny przelew i konkretną fakturę, czyli po zdaniu w rodzaju „tak, połącz ten przelew z fakturą”. Narzędzie dopuszcza trzy układy:
 
