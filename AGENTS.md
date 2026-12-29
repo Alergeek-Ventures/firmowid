@@ -135,6 +135,20 @@ code or the product still goes into the repo as described below, without them.
   and the assumptions you made, then move it to done. Cancel a task or mark it
   a duplicate only with one sentence of reason and a link.
 - New work is a new task linked to the old one, not comments on a done task.
+- What you put off to get a change out (an edge case, a deeper test, a cleanup)
+  goes to the night queue without a person's assessment. Label it `taśma`, with
+  priority `low` (higher only when users meet the problem today) and a
+  `## Doprecyzowanie` section in Polish that says why, when it is done and how
+  to check it. File one task per area, not one per finding, or add to one that
+  is already in the queue and nobody has started. Status `todo` means an agent
+  can take it now; when it waits for a date, a verified deploy or other work, set
+  `planned` and say for what: a daily run moves it to `todo` afterwards.
+- Anything with an open decision of the owner, the designer's acceptance (see
+  "Decisions and merging" and "Design and UI work") or a person's step stays out
+  of that queue, as a task of its own, and so does a new feature. Leave it without
+  the labels `taśma` and `warsztat`: a person assesses it.
+- When a rework in progress will change the same code, the task waits for it: set
+  `planned` and add the relation "the rework `blocks` this task".
 - A step only a person can do, such as a change in an external panel, is its
   own subtask with that person, a date and the signal that shows it is done.
 - Everything the next agent needs goes into the task: text, tables, and
