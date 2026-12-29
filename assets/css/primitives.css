@@ -62,7 +62,7 @@
 :where(.fw-radio-group[data-size="big"] .fw-radio-group-icon) { @apply size-6; }
 /* FirmowidWeb.DesignSystem.Components.CoreComponents.back/1 */
 :where(.fw-back[data-variant="disc"]) { @apply gap-2 text-sm; }
-:where(.fw-back[data-variant="quiet"]) { @apply relative gap-0.5 rounded-xs text-xs font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 after:absolute after:-inset-x-2 after:-top-6 after:-bottom-1 after:content-[''] md:after:-top-1; }
+:where(.fw-back[data-variant="quiet"]) { @apply relative rounded-xs text-xs font-medium text-grey-700 transition-colors duration-100 ease-out hover:text-grey-900 after:absolute after:-inset-x-2 after:-top-6 after:-bottom-1 after:content-[''] md:after:-top-1; }
 /* FirmowidWeb.DesignSystem.Components.CoreComponents.switch/1 */
 :where(.fw-switch[data-color="rust"] .fw-switch-track) { @apply peer-checked:bg-rust-700; }
 :where(.fw-switch[data-color="teal"] .fw-switch-track) { @apply peer-checked:bg-teal-700; }
