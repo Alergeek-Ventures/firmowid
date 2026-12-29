@@ -3338,6 +3338,13 @@ msgstr ""
 msgid "At Alergeek Ventures, he handles company logistics and manages a team of 20. A happy Firmowid user, he uses it for daily tasks, leaving more time for management and less for invoices and settlements."
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgid "At least %{count} detail missing"
+msgid_plural "At least %{count} details missing"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "At the Customer's request, the Service Provider hands over all Customer Data: documents and files, invoices with data from KSeF, counterparties, transactions and matches, projects, time records and team data. It hands them over in a commonly used machine-readable format (CSV or JSON) together with the document files. The handover does not include passwords, API keys, KSeF and bank login credentials or internal technical data of the Service."
@@ -13952,11 +13959,6 @@ msgstr ""
 msgid "Missing salary data"
 msgstr ""
 
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgid "Missing: %{details}"
-msgstr ""
-
 #: lib/firmowid_web/management/components/work_distribution.ex
 #, elixir-autogen, elixir-format
 msgctxt "weekday abbreviation"
@@ -16355,12 +16357,6 @@ msgstr ""
 #: lib/firmowid/taxes/forecast/pit.ex
 #, elixir-autogen, elixir-format
 msgid "PIT advance for %{period}"
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "missing detail"
-msgid "PIT-0 exemption"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -28780,12 +28776,6 @@ msgstr ""
 #: lib/firmowid_web/transfers/views/batch.ex
 #, elixir-autogen, elixir-format
 msgctxt "missing detail"
-msgid "earlier income"
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "missing detail"
 msgid "earlier pension contribution base"
 msgstr ""
 
@@ -28793,6 +28783,12 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "missing detail"
 msgid "earlier tax-free income"
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "missing detail"
+msgid "earlier taxable income"
 msgstr ""
 
 #: lib/firmowid/core/user_role.ex
@@ -29068,16 +29064,16 @@ msgid_plural "including %{count} public holidays"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "missing detail"
+msgid "insurance during the work period"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_signature_page.ex
 #, elixir-autogen, elixir-format
 msgctxt "settlement attachments"
 msgid "insurance policy"
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "missing detail"
-msgid "insurance status"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -29617,6 +29613,12 @@ msgctxt "document filter"
 msgid "other"
 msgstr ""
 
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "missing detail"
+msgid "other PIT-0 exemption declaration"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
 #, elixir-autogen, elixir-format
 msgid "other data that the Customer enters into the Service."
@@ -29631,7 +29633,7 @@ msgstr ""
 #: lib/firmowid_web/transfers/views/batch.ex
 #, elixir-autogen, elixir-format
 msgctxt "missing detail"
-msgid "other insurance"
+msgid "other insurance title"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -29715,7 +29717,7 @@ msgstr ""
 #: lib/firmowid_web/transfers/views/batch.ex
 #, elixir-autogen, elixir-format
 msgctxt "missing detail"
-msgid "preferential advance calculation"
+msgid "preferential advance declaration"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_payout_details.ex
@@ -29757,6 +29759,18 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "proxy through which all traffic to the application passes"
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "missing detail"
+msgid "pupil or student status"
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "missing detail"
+msgid "pupil or student status valid through"
 msgstr ""
 
 #: lib/firmowid_web/inbox/components/header.ex
@@ -29962,12 +29976,6 @@ msgstr ""
 msgid "should have at most %{count} item(s)"
 msgstr ""
 
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "missing detail"
-msgid "sickness insurance"
-msgstr ""
-
 #: lib/firmowid_web/documents/components/documents_section.ex
 #, elixir-autogen, elixir-format
 msgctxt "contract status"
@@ -30011,18 +30019,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "stopped"
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "missing detail"
-msgid "student status"
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "missing detail"
-msgid "student status end date"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -30415,6 +30411,12 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "viewing bank accounts through Open Banking and matching transfers to invoices,"
+msgstr ""
+
+#: lib/firmowid_web/transfers/views/batch.ex
+#, elixir-autogen, elixir-format
+msgctxt "missing detail"
+msgid "voluntary sickness insurance"
 msgstr ""
 
 #: lib/firmowid_web/onboarding/components/step_page.ex
