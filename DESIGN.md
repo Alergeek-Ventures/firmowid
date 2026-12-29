@@ -303,8 +303,9 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
 dates, identifiers) are `grey-900`, in every column of a list, not only the first. Descriptions and
 running text are `grey-700`. Labels, column headers and meta are `grey-600`, and so is a value dimmed
 on purpose, such as a zero in Zespół. Ledger and status colours still win, and invoice screens are
-outside this rule. Modal titles and descriptions (see Modals) and the text of an info toast are black
-today; that is not decided. Among others, the counterparty column in Projekty, the identifier in Kontrahenci, category names
+outside this rule. Toasts and page messages are an exception: their text takes the colour of their
+kind, black on Info (see Toasts). Modal titles and descriptions (see Modals) are black today; that is
+not decided. Among others, the counterparty column in Projekty, the identifier in Kontrahenci, category names
 in Analiza and the pure black in Transakcje, Analiza amounts and Czasośledź differ today and change
 when those screens are next worked on.
 
@@ -808,7 +809,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Icon-only action | `icon_button` | `label` is required (accessible name and tooltip); a square, small 30px, big 36px. |
 | Row or record actions | `menu` + `menu_item` | Kebab trigger by default; `tone="danger"` for destructive items. Two variants, list and dropdown (see Menus and Dropdowns). |
 | Status | `badge` | Every status and tag label: 24px high with 4px corners, never a full pill; tones `neutral`, `success`, `partial`, `danger`, `cost`, `sales` (which status takes which: see Status colours). |
-| Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Toasts stay for transient feedback. |
+| Inline notice | `alert` | Tones `neutral`, `success`, `danger`; `danger` uses `role="alert"`. Look: see Page messages. Toasts stay for transient feedback. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
 | View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
@@ -982,11 +983,35 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 
 ### Toasts
 - **Component:** `FirmowidWeb.Core.Toast` styles LiveToast. All shapes and every message in the app are on `/development/toasty` (development only).
-- **One layout:** 384px wide in the bottom right corner, a 1px `grey-700` border at 10%, 4px radius, the small shadow, 16px padding. A 16px icon, 12px of space, the message (14/20), an optional action and always a close button (a 16px cross) at the top right. A title (Geist Medium 14/20, 4px above the message) is only for a message that needs a subject, such as a file name; a Phoenix flash has none.
-- **Kinds:** success (`moss-200`, `moss-700`, circle check) when what the user did is done, also a removal; info (white, black text, `grey-700` info icon) when something is under way or there is nothing to do; error (`brick-200`, `brick-700`, alert circle) when it failed. An inline info notice inside a white frame is `grey-100` (`FirmowidWeb.Onboarding.Components.Notice`).
-- **Action:** a small text link (Geist Medium 14/20, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
+- **One layout:** 384px wide in the bottom right corner, a 1px `grey-700` border at 10%, 4px radius, the small shadow (`shadow-small`). 52px tall with one line and 76px with a title, the border included; 16px at the sides; 12px between the icon, the text and what is at the right end. A 16px icon and the message (14/20). A title (Geist Medium 14/20, 4px above the message) is only for a message that needs a subject, such as a file name; a Phoenix flash has none.
+- **Kinds:**
+
+  | Kind | Fill | Text, icon and cross | Icon | When |
+  |---|---|---|---|---|
+  | Info | `grey-100` | black | "i" | something is under way or there is nothing to do |
+  | Success | `moss-200` | `moss-700` | circle check | what the user did is done, also a removal |
+  | Notice | `teal-200` | `teal-800` | inbox | not decided |
+  | Error | `brick-200` | `brick-700` | alert circle | it failed |
+
+- **Right end:** the action or the close button (a 16px cross), never both.
+- **Action:** a small text link (Geist Medium 14/20 with a 16px icon, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
+- **Lost connection:** the toast has neither a cross nor an action; it goes when the connection is back.
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
+- **Today** the app's Info toast is white with a `grey-700` icon, there is no Notice kind, a toast with an action also has the cross, and toasts are 2px taller (54px with one line); this changes when toasts are next worked on.
 - **Text:** see Messages.
+
+### Page messages
+A message that stays on the page has one look, whether it is an `alert`, the sign-up form's
+`FirmowidWeb.Onboarding.Components.Notice` or made by hand: a toast (see Toasts for layout, kinds and
+icons) without the cross and without a shadow.
+
+- **Width:** that of the form or card it concerns, never of the whole page.
+- **Action:** it may hold a link or a button.
+- **Info:** white with the border on the grey page, `grey-100` inside a white tile.
+- **Small messages** may be text only, with no fill or border, such as the red text under a field (see
+  Error under Inputs / Fields).
+
+Existing messages change when their screens are redesigned; invoice screens are outside these rules.
 
 ### Inputs / Fields
 - **Style:** one style for every field (`FirmowidUI.Components.Inputs.input/1`): 1px grey-200 border, white background on text inputs, 4px radius, 16px text set tight, 6px by 12px padding (34px tall). Only selects fill with `grey-50`, so they read as recessed paper; a text input never does. Placeholders and selects showing their prompt use pale grey text. Disabled: see Control states.
