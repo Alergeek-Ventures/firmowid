@@ -31,7 +31,7 @@
       <p>
         <.link
           kind="unstyled"
-          redirect="/development/mcp"
+          redirect={@mcp_path}
           class="text-teal-600 hover:underline"
         >
           Podgląd widżetów ChatGPT (MCP)
@@ -341,7 +341,7 @@
           <span class="font-semibold">Czasośledź i lista płac</span>
           <.link
             kind="unstyled"
-            redirect="/czasosledz"
+            redirect={~p"/czasosledz"}
             class="text-xs text-teal-600 hover:underline"
             phx-click="noop"
             phx-value-stop="true"
@@ -458,7 +458,7 @@
           <span class="font-semibold">Dashboard analityczny</span>
           <.link
             kind="unstyled"
-            redirect="/analiza"
+            redirect={~p"/analiza"}
             class="text-xs text-teal-600 hover:underline"
             phx-click="noop"
             phx-value-stop="true"

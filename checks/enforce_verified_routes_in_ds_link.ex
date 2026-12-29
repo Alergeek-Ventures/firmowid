@@ -2,7 +2,8 @@ defmodule Checks.EnforceVerifiedRoutesInDsLink do
   @moduledoc """
   Enforces verified route sigils for literal internal paths passed to the design-system `link/1` component.
 
-  This check only applies in files that use `FirmowidUI.Components.Link`.
+  This check applies to `.ex` files that import `FirmowidUI.Components.Link` and to every
+  `.heex` file, which `mix heex.check` reads.
   It flags raw string literals passed to `navigate`, `patch`, and `redirect` on `<.link ...>`.
 
   ## Bad
@@ -26,7 +27,7 @@ defmodule Checks.EnforceVerifiedRoutesInDsLink do
       `link/1` component.
 
       This check flags raw string literals in `navigate=`, `patch=`, and `redirect=`
-      attributes on `<.link ...>` when the file uses
+      attributes on `<.link ...>` in `.heex` files and in `.ex` files that import
       `FirmowidUI.Components.Link`.
       """,
       params: []
@@ -63,28 +64,18 @@ defmodule Checks.EnforceVerifiedRoutesInDsLink do
       String.ends_with?(filename, ".ex") ->
         SourceFile.source(source_file) =~ @import_regex
 
-      String.ends_with?(filename, ".html.heex") ->
-        filename
-        |> companion_ex_file()
-        |> File.exists?()
-        |> case do
-          true -> File.read!(companion_ex_file(filename)) =~ @import_regex
-          false -> false
-        end
+      String.ends_with?(filename, ".heex") ->
+        true
 
       true ->
         false
     end
   end
 
-  defp companion_ex_file(filename) do
-    String.replace_suffix(filename, ".html.heex", ".ex")
-  end
-
   defp scan_source_file(%SourceFile{filename: filename} = source_file, issue_meta) do
     source = SourceFile.source(source_file)
 
-    if String.ends_with?(filename, ".html.heex") do
+    if String.ends_with?(filename, ".heex") do
       find_issues(source, issue_meta, 1)
     else
       Credo.Code.prewalk(source_file, &traverse(&1, &2, issue_meta))

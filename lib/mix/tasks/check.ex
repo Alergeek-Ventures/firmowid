@@ -15,6 +15,8 @@ defmodule Mix.Tasks.Check do
 
     * Format and Credo check only changed files, or the whole tree when a
       shared configuration changed.
+    * The template check reads every `.heex` file, when one of them or the
+      checks changed.
     * The Markdown check runs only when guides under `priv/guides/` changed,
       and then only on the changed guide files.
     * The translation catalog check runs when fetched catalogs exist locally
@@ -104,9 +106,12 @@ defmodule Mix.Tasks.Check do
           end)
 
         _failed ->
-          Enum.map(["Format", "Markdown", "Translations", "Credo", "Tests"], fn name ->
-            skip_check(name, "compilation failed")
-          end)
+          Enum.map(
+            ["Format", "Markdown", "Translations", "Credo", "Templates", "Tests"],
+            fn name ->
+              skip_check(name, "compilation failed")
+            end
+          )
       end
 
     summarize([compilation | results])
@@ -138,6 +143,7 @@ defmodule Mix.Tasks.Check do
       {"Markdown", markdown_check(changed)},
       {"Translations", translations_check(scoped)},
       {"Credo", scoped_args(["credo", "--strict"], changed, @credo_config_paths, &credo_input?/1)},
+      {"Templates", templates_check(changed)},
       test_check(options, scoped)
     ]
   end
@@ -169,6 +175,17 @@ defmodule Mix.Tasks.Check do
       [] -> {:skip, "no changed guides"}
       files -> ["cmd", "oxfmt", "--check" | files]
     end
+  end
+
+  defp templates_check(:all), do: ["heex.check"]
+
+  defp templates_check(changed) do
+    template_or_check? =
+      &(Path.extname(&1) == ".heex" or String.starts_with?(&1, @credo_config_paths))
+
+    if Enum.any?(changed, template_or_check?),
+      do: ["heex.check"],
+      else: {:skip, "no changed templates"}
   end
 
   defp translations_check(:all), do: ["translations.check"]

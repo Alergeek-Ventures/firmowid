@@ -9,7 +9,7 @@ defmodule Checks.ClassAttributeFormat do
      - Max one string literal, must be first element
      - Element order: string → `*_styles()` calls → conditionals → variables
      - Conditionals: `&&`, `if`, `case`, `cond`
-     - Variables: `@var`, `@rest[:key]`
+     - Variables: `@var`, `@rest[:key]`, `assigns[:key]` (an assign that may be missing)
   3. **Variable pass-through** — `class={@class}` or `class={@rest[:class]}`
   4. **Styles function** — `class={button_styles(assigns)}` (any `*_styles()`)
 
@@ -283,6 +283,9 @@ defmodule Checks.ClassAttributeFormat do
 
   # Variable: @rest[:key]
   defp classify_element({{:., _, [Access, :get]}, _, [{:@, _, _}, _key]}), do: {:variable, 3}
+
+  # Variable: assigns[:key]
+  defp classify_element({{:., _, [Access, :get]}, _, [{:assigns, _, nil}, _key]}), do: {:variable, 3}
 
   # && expression (must come before general function clause since :&& is an atom)
   defp classify_element({:&&, _, [_lhs, rhs]}) do

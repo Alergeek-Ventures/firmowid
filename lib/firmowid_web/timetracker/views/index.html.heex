@@ -402,7 +402,7 @@
       phx-mounted={list_enter()}
       class={[
         "mb-16 flex w-full min-w-0 flex-col gap-1 md:pr-8 lg:pr-0",
-        phone_list_panel_classes()
+        phone_list_panel_styles()
       ]}
     >
       <% month_sessions = List.flatten(@filtered_tasks) %>
@@ -418,7 +418,7 @@
         </p>
         <div class="flex shrink-0 items-center gap-3">
           <p
-            class={total_pill_classes()}
+            class={total_pill_styles()}
             id="filtered-timer"
             phx-hook="Timer"
             data-start_time={DateTime.utc_now() |> DateTime.add(-total, :second)}
@@ -468,7 +468,7 @@
       phx-mounted={list_enter()}
       class={[
         "mb-16 flex w-full min-w-0 flex-col gap-10 has-[#sessions-empty-state]:mb-0 max-md:gap-4 md:pr-8 lg:pr-0",
-        phone_list_panel_classes()
+        phone_list_panel_styles()
       ]}
     >
       <div
@@ -506,7 +506,7 @@
           <p class="role-section">{gettext("Your sessions today")}</p>
           <% today_time = @today_sessions |> List.flatten() |> calculate_total_duration() %>
           <p
-            class={total_pill_classes()}
+            class={total_pill_styles()}
             id="today-timer"
             phx-hook="Timer"
             data-start_time={DateTime.utc_now() |> DateTime.add(-today_time, :second)}
@@ -542,7 +542,7 @@
         <div
           :for={{week, days} <- @grouped_sessions}
           :key={week}
-          class={if Enum.empty?(@today_sessions), do: "order-first", else: ""}
+          class={[Enum.empty?(@today_sessions) && "order-first"]}
         >
           <div :if={Enum.empty?(@today_sessions)} />
           <div class="flex flex-col gap-10 max-md:gap-4">

@@ -22,11 +22,10 @@
   data-invoice-screen={invoice_screen?(assigns)}
   class={
     [
+      # room below the content for the floating action button on phones, see `page_actions/1`
+      "flex flex-1 flex-col bg-grey-100 max-md:has-data-page-actions:pb-28",
       is_nil(assigns[:no_padding]) &&
         "p-4 sm:px-6 lg:px-8",
-      "flex flex-1 flex-col bg-grey-100",
-      # room below the content for the floating action button on phones, see `page_actions/1`
-      "max-md:has-data-page-actions:pb-28",
       # the sidebar replaces the navbar on desktop, so sticky headers stick to the top;
       # the margin follows the sidebar's width as it collapses
       # the phone's top bar is 56 px, as in Figma "Górny pasek", and fixed, so the content

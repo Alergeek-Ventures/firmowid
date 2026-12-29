@@ -21,6 +21,8 @@ defmodule FirmowidWeb.Development.Views.Index do
     {:ok,
      assign(socket,
        page_title: "Przewodnik deweloperski",
+       # Not `~p`: only the development router has this route, so other environments would warn.
+       mcp_path: "/development/mcp",
        bank_badges: InvoicingBadges.bank_badge_variants()
      )}
   end

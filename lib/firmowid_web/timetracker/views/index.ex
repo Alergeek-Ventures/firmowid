@@ -366,8 +366,8 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   end
 
   @doc "Grey pill with the total time beside a session list's heading."
-  @spec total_pill_classes() :: String.t()
-  def total_pill_classes do
+  @spec total_pill_styles() :: String.t()
+  def total_pill_styles do
     "rounded bg-grey-200 px-2.5 py-1 text-base font-semibold text-grey-900 tabular-nums"
   end
 
@@ -376,8 +376,8 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
   down to its bottom edge, with room at the end to scroll its last row out from under the
   timesheet bar.
   """
-  @spec phone_list_panel_classes() :: String.t()
-  def phone_list_panel_classes do
+  @spec phone_list_panel_styles() :: String.t()
+  def phone_list_panel_styles do
     "max-md:-mx-4 max-md:-mb-4 max-md:w-[calc(100%+2rem)] max-md:rounded-t max-md:bg-grey-50 max-md:px-4 max-md:pt-4 max-md:pb-30"
   end
 
