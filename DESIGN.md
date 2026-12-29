@@ -450,8 +450,9 @@ Spacing is in multiples of 4px.
   with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź keeps its
   40px between days. Skrzynka has 28px today and changes when next worked on. Invoice screens are
   outside this.
-- **Cards:** 24px inside; 24px between cards from 768px. A card title sits 12px
-  above its text or field.
+- **Cards:** 24px inside; 24px between cards from 768px, and on phones 16px between cards that stand one
+  under another, as on a single transaction and in Analiza (invoice screens are outside this). A card
+  title sits 12px above its text or field.
 - **Small boxes** (a box inside a card, a clickable suggestion): 12px top and
   bottom, 16px on the sides.
 - **List rows as separate tiles:** 56px high, 8px apart, 16px side padding.
@@ -460,9 +461,8 @@ Spacing is in multiples of 4px.
 - **Forms:** 16px from one field to the next.
 
 These are still open and are decided when the next screen is designed: the space
-between sections on phones, the space under a heading that sits above a list or section, the space
-between cards on phones, and the space from a field's label to its field. So is
-any other value not listed here.
+between sections on phones, the space under a heading that sits above a list or section, and the
+space from a field's label to its field. So is any other value not listed here.
 
 Pages waiting for a redesign (listed under Components) get these rules when they
 are redesigned.
