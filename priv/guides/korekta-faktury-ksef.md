@@ -2,7 +2,7 @@
 title: "Korekta faktury w KSeF: jak wystawić i czego nie zmienisz"
 description: "Faktury z numerem KSeF nie da się edytować ani anulować. Błąd poprawia faktura korygująca sprzedawcy, a zły NIP nabywcy korekta do zera i nowa faktura."
 published: 2026-11-12
-updated: 2026-11-23
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -14,7 +14,7 @@ Inaczej traktuje się plik XML, który KSeF odrzucił, ponieważ według MF taka
 
 ## Korekta kilku faktur naraz
 
-Faktura korygująca zbiorcza musi wskazywać wszystkie faktury pierwotne, których dotyczy, czyli ich numery nadane przez sprzedawcę, numery KSeF i daty wystawienia. W Firmowidzie, naszym [programie do KSeF](/ksef), korekta pojawia się na stronie faktury pierwotnej, ma pole na przyczynę korekty i zestawienie pozycji przed korektą i po niej, a przypadkom, w których błąd powtarza się na kilkuset fakturach, poświęciliśmy osobny tekst o [masowej korekcie](/poradnik/masowa-korekta-faktur-ksef). Jeśli chcesz to sprawdzić na własnych fakturach, [zarejestruj](/zarejestruj) firmę i przez 60 dni korzystaj z wybranego planu za darmo.
+Faktura korygująca zbiorcza musi wskazywać wszystkie faktury pierwotne, których dotyczy, czyli ich numery nadane przez sprzedawcę, numery KSeF i daty wystawienia. W Firmowidzie, naszym [programie do KSeF](/ksef), korekta pojawia się na stronie faktury pierwotnej, ma pole na przyczynę korekty i zestawienie pozycji przed korektą i po niej, a przypadkom, w których błąd powtarza się na kilkuset fakturach, poświęciliśmy osobny tekst o [masowej korekcie](/poradnik/masowa-korekta-faktur-ksef). Jeśli chcesz to sprawdzić na własnych fakturach, [zarejestruj](/zarejestruj) firmę. Pierwszy płatny plan jest przez 60 dni za 0 zł.
 
 ## Czy fakturę wysłaną do KSeF można anulować?
 

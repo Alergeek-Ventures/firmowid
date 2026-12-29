@@ -42,7 +42,7 @@ hub:
   summary:
     - "Wysyłka do KSeF bez limitu, 1 bank i 3 projekty za 0 zł."
     - "Cena za firmę, nie za osobę."
-    - "Pierwsze 60 dni wszystkie funkcje bez karty."
+    - "Plan Darmowy bez karty. Płatny plan przez pierwsze 60 dni za 0 zł."
     - "Asystent AI w aplikacji, w ChatGPT i w Claude."
   plan_labels:
     free: "każdy plan"
@@ -282,4 +282,4 @@ hub:
     - question: "Czy mogę używać tylko czasu pracy albo tylko faktur?"
       answer: "Tak. Do faktur nie musisz podłączać banku ani mierzyć czasu, i odwrotnie. Rentowność projektu Firmowid policzy, gdy są w nim i faktury, i godziny."
     - question: "Ile kosztują płatne funkcje?"
-      answer: "Plany kosztują od 9 do 149 zł netto miesięcznie za całą firmę. Pierwsze 60 dni wszystkie funkcje działają bez opłat i bez karty."
+      answer: "Plany kosztują od 9 do 149 zł netto miesięcznie za całą firmę. Pierwszy płatny plan przez 60 dni kosztuje 0 zł, a kartę podajesz przy jego wyborze."
