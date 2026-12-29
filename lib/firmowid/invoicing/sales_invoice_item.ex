@@ -45,6 +45,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
 
   require Resource
 
+  @numeric_rates List.flatten(VatRate.taxed_groups())
+
   postgres do
     table "sales_invoice_items"
     repo Firmowid.Repo
@@ -234,8 +236,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
   end
 
   calculations do
-    # Converts KSeF string VAT rate code to numeric decimal.
-    # All non-numeric rates (zw, oo, np I, np II, 0 KR, 0 WDT, 0 EX) → 0.
+    # A numeric rate's KSeF code is its percentage; every other one (zw, oo, np I, np II, 0 KR,
+    # 0 WDT, 0 EX) carries no VAT.
     # NOTE: kept as inline expr (not a shared module) because dependent calculations
     # (vat_value, gross_value) require it to be inlined for in-memory Ash.load!/3
     # on plain structs. A module-based expression/2 callback resolves correctly in SQL
@@ -243,35 +245,26 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     # This mapping is duplicated in WizardState.Item — keep both in sync.
     calculate :vat_rate_numeric,
               :decimal,
+              expr(if vat_rate in ^@numeric_rates, do: type(vat_rate, :decimal) * 0.01, else: 0)
+
+    # The net of a line that states no gross.
+    calculate :stated_or_priced_net_value,
+              :decimal,
               expr(
-                cond do
-                  vat_rate == "23" -> 0.23
-                  vat_rate == "22" -> 0.22
-                  vat_rate == "8" -> 0.08
-                  vat_rate == "7" -> 0.07
-                  vat_rate == "5" -> 0.05
-                  vat_rate == "4" -> 0.04
-                  vat_rate == "3" -> 0.03
-                  true -> 0
+                if is_nil(stated_net_value) do
+                  round(quantity * unit_price - if(is_nil(discount), do: 0, else: discount), 2)
+                else
+                  stated_net_value
                 end
               )
 
     calculate :net_value,
               :decimal,
               expr(
-                cond do
-                  not is_nil(stated_net_value) ->
-                    stated_net_value
-
-                  not is_nil(stated_gross_value) ->
-                    stated_gross_value -
-                      if(is_nil(stated_vat_value),
-                        do: stated_gross_value * vat_rate_numeric / (1 + vat_rate_numeric),
-                        else: stated_vat_value
-                      )
-
-                  true ->
-                    round(quantity * unit_price - if(is_nil(discount), do: 0, else: discount), 2)
+                if is_nil(stated_net_value) and not is_nil(stated_gross_value) do
+                  stated_gross_value - vat_value
+                else
+                  stated_or_priced_net_value
                 end
               )
 
@@ -282,23 +275,31 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
                   not is_nil(stated_vat_value) ->
                     stated_vat_value
 
-                  not is_nil(stated_net_value) and not is_nil(stated_gross_value) ->
-                    stated_gross_value - stated_net_value
+                  is_nil(stated_gross_value) ->
+                    stated_or_priced_net_value * vat_rate_numeric
 
                   not is_nil(stated_net_value) ->
-                    stated_net_value * vat_rate_numeric
-
-                  not is_nil(stated_gross_value) ->
-                    stated_gross_value * vat_rate_numeric / (1 + vat_rate_numeric)
+                    stated_gross_value - stated_net_value
 
                   true ->
-                    round(quantity * unit_price - if(is_nil(discount), do: 0, else: discount), 2) *
-                      vat_rate_numeric
+                    stated_gross_value * vat_rate_numeric / (1 + vat_rate_numeric)
                 end
               )
 
+    # Every invoice total sums this for each VAT rate, so it repeats of the rules above only what a
+    # line without a stated gross needs instead of adding `net_value` and `vat_value`.
     calculate :gross_value,
               :decimal,
-              expr(if is_nil(stated_gross_value), do: net_value + vat_value, else: stated_gross_value)
+              expr(
+                if is_nil(stated_gross_value) do
+                  stated_or_priced_net_value +
+                    if(is_nil(stated_vat_value),
+                      do: stated_or_priced_net_value * vat_rate_numeric,
+                      else: stated_vat_value
+                    )
+                else
+                  stated_gross_value
+                end
+              )
   end
 end
