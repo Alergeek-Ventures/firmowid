@@ -271,7 +271,9 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: test-report
+          # ci-query-report.sh compares test-report with main's; a run of only the landing tests
+          # must not stand for main.
+          name: ${{ inputs.content-only && 'landing-test-report' || 'test-report' }}
           path: |
             ${{ runner.temp }}/tests-first.jsonl
             ${{ runner.temp }}/tests-retry.jsonl
@@ -300,12 +302,12 @@ jobs:
           retention-days: 7
 
   coverage-report:
-    name: Publish coverage summary and PR comment
+    name: Publish coverage and database query reports
     # The unused translations branch is skipped; do not propagate that to reporting.
     # Only pull requests get the coverage comment; other runs would occupy a runner for nothing.
     if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name == 'pull_request' && !inputs.content-only }}
     runs-on: linux-secure-small-x64
-    timeout-minutes: 10
+    timeout-minutes: 15
     needs: build
     permissions:
       actions: read
@@ -326,3 +328,23 @@ jobs:
         uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1
         with:
           config: .octocov.yml
+
+      # Here and not in the test job, so that it neither slows the tests nor fails a required check;
+      # the arm64 runners of that job have no gh either.
+      - name: Download the test report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: test-report
+          path: test-report
+
+      - name: Compare database queries per test with main
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/ci-query-report.sh test-report/tests-first.jsonl "$HEAD_SHA"

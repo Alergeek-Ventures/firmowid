@@ -40,6 +40,7 @@ defmodule Firmowid.DataCase do
   def setup_sandbox(tags) do
     pid = Sandbox.start_owner!(Firmowid.Repo, shared: not tags[:async])
     on_exit(fn -> Sandbox.stop_owner(pid) end)
+    Firmowid.TestQueries.track(tags)
   end
 
   @doc """

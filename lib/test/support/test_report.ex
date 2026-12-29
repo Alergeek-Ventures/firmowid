@@ -3,7 +3,8 @@ defmodule Firmowid.TestReport do
   ExUnit formatter that writes one JSON line per test to the file named by `TEST_REPORT`.
 
   `scripts/ci-test.sh` reads the report to decide whether a failed run earns a second try and to
-  record the tests that needed one. The report also lists how long every test took.
+  record the tests that needed one. The report also lists how long every test took and how many
+  database queries it issued; `scripts/ci-query-report.sh` compares the queries with main's.
 
   A failure's `cause` is a deadline that an overloaded machine can miss, or `other`. Messages stay
   out of the report, as they can quote test data.
@@ -11,12 +12,15 @@ defmodule Firmowid.TestReport do
 
   use GenServer
 
+  alias Firmowid.TestQueries
+
   @impl true
   # sobelow_skip ["Traversal.FileModule"]
   # TEST_REPORT is set by scripts/ci-test.sh or by whoever starts the tests. The formatter runs
   # only inside `mix test`, never on input from the web.
   def init(opts) do
     file = File.open!(System.fetch_env!("TEST_REPORT"), [:write, :utf8])
+    :ok = TestQueries.start()
 
     write(file, %{
       type: "start",
@@ -50,6 +54,7 @@ defmodule Firmowid.TestReport do
       file: Path.relative_to_cwd(test.tags.file),
       line: test.tags.line,
       ms: div(test.time, 1000),
+      queries: TestQueries.count(test.module, test.name),
       result: result(test.state),
       cause: cause(test.state)
     })
@@ -59,6 +64,7 @@ defmodule Firmowid.TestReport do
 
   # Only a run that got this far, with no module lost on the way, is a complete run.
   def handle_cast({:suite_finished, _times}, state) do
+    TestQueries.stop()
     write(state.file, %{type: "end", unfinished_modules: state.unfinished_modules})
     {:noreply, state}
   end
