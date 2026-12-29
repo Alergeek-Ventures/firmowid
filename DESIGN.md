@@ -992,7 +992,9 @@ A message that stays on the page has one look, whether it is an `alert`, the sig
 icons) without the cross and without a shadow. The Notice kind is not used for page messages.
 
 - **Width:** that of the form or card it concerns, never of the whole page.
-- **Action:** it may hold a link or a button.
+- **Action:** it may hold a link or a button. A link is underlined, Geist Medium 14/20, black on
+  Info and in the message's text colour on the other kinds, with no chevron. The action of a toast is
+  not such a link (see Toasts).
 - **Info:** its fill follows what it lies on (see Toasts), so the sign-up's bank and NIP steps show it
   in white.
 - **Warnings** have no kind of their own: a warning before something that cannot be undone takes the
