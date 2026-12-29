@@ -304,7 +304,17 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
              |> LazyHTML.query("[data-missing]")
              |> LazyHTML.attribute("data-missing")
 
-    assert Enum.count(LazyHTML.query(row.("Piotr Prawie"), "[data-missing-names]")) == 1
+    [names] =
+      "Piotr Prawie"
+      |> row.()
+      |> LazyHTML.query("[data-missing-names]")
+      |> Enum.map(&LazyHTML.text/1)
+
+    # The list alone, starting with a capital letter.
+    assert String.trim(names) =~ ~r/^\p{Lu}[^:]*, /u
+    # Nothing Piotr misses hides further facts; Ewa has no contract yet.
+    assert "Piotr Prawie" |> row.() |> LazyHTML.query("[data-at-least]") |> Enum.empty?()
+    assert Enum.count(LazyHTML.query(row.("Ewa Przykład"), "[data-at-least]")) == 1
 
     [many] =
       "Ewa Przykład"

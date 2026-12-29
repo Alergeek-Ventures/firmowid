@@ -641,6 +641,10 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         missing: missing_details(assigns.entry)
       )
 
+    # "At least N" is too long to stand beside the button on the narrowest phones, so there it
+    # runs under it.
+    assigns = assign(assigns, :long_count?, at_least?(assigns.missing))
+
     ~H"""
     <li class={
       [
@@ -652,7 +656,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     }>
       <div class={[
         "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
-        !@fixable? && @amount && "row-span-2"
+        !@fixable? && @amount && "row-span-2",
+        @long_count? && "@max-sm:self-center"
       ]}>
         <.source_link entry={@entry} class="self-start role-card-title-dense wrap-anywhere">
           {@entry.transfer.recipient || gettext("No name")}
@@ -663,14 +668,16 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         </span>
         <%!-- Up to three gaps are named; a longer list would say less than their number. --%>
         <span :if={length(@missing) in 1..3} data-missing-names class="role-secondary wrap-anywhere">
-          {gettext("Missing: %{details}", details: Enum.map_join(@missing, ", ", &missing_name/1))}
+          {missing_list(@missing)}
         </span>
         <.payment_notes :if={!@left_out?} entry={@entry} />
       </div>
       <span
         data-reason={@entry.transfer.skip_reason}
         data-missing={@missing != [] && length(@missing)}
+        data-at-least={@long_count?}
         class={[
+          @long_count? && "@max-sm:col-span-2",
           if(!@fixable? && @amount,
             do: "col-start-2 row-start-1 self-start text-end @xl:self-center",
             else: "col-start-1 row-start-2 @xl:col-start-2 @xl:text-end"
@@ -682,7 +689,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       >
         {if @missing == [],
           do: skip_reason(@entry.transfer.skip_reason),
-          else: ngettext("%{count} detail missing", "%{count} details missing", length(@missing))}
+          else: missing_count(@missing)}
       </span>
       <span
         :if={@amount}
@@ -703,7 +710,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         aria-label={action_label(@entry)}
         class={[
           "col-start-2 min-w-23 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
-          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1")
+          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1"),
+          @long_count? && "@max-sm:row-span-1"
         ]}
       >
         {action(@entry.transfer.skip_reason)}
@@ -800,6 +808,41 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
     end
   end
 
+  # Facts whose value decides which others PayoutCalculation asks for, so a count with one of
+  # them missing is only the least that is left.
+  @reveals_more [
+    :contract_type,
+    :applicable_declaration,
+    :payout_date,
+    :tax_mode,
+    :ppk,
+    :youth_relief,
+    :student,
+    :student_until,
+    :other_employment,
+    :birthday,
+    :employer_ppk_income
+  ]
+
+  defp at_least?(missing), do: Enum.any?(missing, &(&1 in @reveals_more))
+
+  defp missing_count(missing) do
+    if at_least?(missing),
+      do:
+        ngettext(
+          "At least %{count} detail missing",
+          "At least %{count} details missing",
+          length(missing)
+        ),
+      else: ngettext("%{count} detail missing", "%{count} details missing", length(missing))
+  end
+
+  # The list starts like a sentence; "PIT-2" or "50%" stay as they are.
+  defp missing_list(missing) do
+    {first, rest} = missing |> Enum.map_join(", ", &missing_name/1) |> String.next_grapheme()
+    String.upcase(first) <> rest
+  end
+
   # What a payout still needs, each thing to fill in once: the calculation's gaps, and those of
   # the transfer, which its single skip reason hides.
   defp missing_details(%{transfer: %{skip_reason: :payout_incomplete} = transfer, missing: [_ | _] = missing}) do
@@ -827,7 +870,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp missing_name(:single_payment), do: pgettext("missing detail", "number of payouts this month")
 
   defp missing_name(:standard_pay), do: pgettext("missing detail", "benefits and deductions")
-  defp missing_name(:insurance_unchanged), do: pgettext("missing detail", "insurance status")
+
+  defp missing_name(:insurance_unchanged), do: pgettext("missing detail", "insurance during the work period")
+
   defp missing_name(:birthday), do: pgettext("missing detail", "date of birth")
 
   defp missing_name(:applicable_declaration), do: pgettext("missing detail", "employee declarations")
@@ -836,23 +881,26 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp missing_name(:applies_from), do: pgettext("missing detail", "declaration start date")
   defp missing_name(:tax_residency), do: pgettext("missing detail", "tax residency")
   defp missing_name(:pit2), do: pgettext("missing detail", "PIT-2")
-  defp missing_name(:pit0), do: pgettext("missing detail", "PIT-0 exemption")
+  defp missing_name(:pit0), do: pgettext("missing detail", "other PIT-0 exemption declaration")
   defp missing_name(:tax_mode), do: pgettext("missing detail", "tax advances")
 
-  defp missing_name(:preferential), do: pgettext("missing detail", "preferential advance calculation")
+  defp missing_name(:preferential), do: pgettext("missing detail", "preferential advance declaration")
 
   defp missing_name(:copyright_costs), do: pgettext("missing detail", "50% copyright costs")
   defp missing_name(:ppk), do: pgettext("missing detail", "PPK participation")
   defp missing_name(:ppk_employee_rate), do: pgettext("missing detail", "employee PPK rate")
   defp missing_name(:employee_costs), do: pgettext("missing detail", "tax-deductible costs")
   defp missing_name(:youth_relief), do: pgettext("missing detail", "youth tax relief")
-  defp missing_name(:student), do: pgettext("missing detail", "student status")
-  defp missing_name(:student_until), do: pgettext("missing detail", "student status end date")
-  defp missing_name(:other_employment), do: pgettext("missing detail", "other insurance")
+  defp missing_name(:student), do: pgettext("missing detail", "pupil or student status")
+
+  defp missing_name(:student_until), do: pgettext("missing detail", "pupil or student status valid through")
+
+  defp missing_name(:other_employment), do: pgettext("missing detail", "other insurance title")
   defp missing_name(:own_employer), do: pgettext("missing detail", "contract with own employer")
-  defp missing_name(:sickness), do: pgettext("missing detail", "sickness insurance")
+  defp missing_name(:sickness), do: pgettext("missing detail", "voluntary sickness insurance")
   defp missing_name(:request_year), do: pgettext("missing detail", "year of the annual request")
-  defp missing_name(:prior_taxable_income), do: pgettext("missing detail", "earlier income")
+
+  defp missing_name(:prior_taxable_income), do: pgettext("missing detail", "earlier taxable income")
 
   defp missing_name(:prior_social_base), do: pgettext("missing detail", "earlier pension contribution base")
 
