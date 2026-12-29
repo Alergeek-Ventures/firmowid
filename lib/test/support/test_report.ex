@@ -3,8 +3,9 @@ defmodule Firmowid.TestReport do
   ExUnit formatter that writes one JSON line per test to the file named by `TEST_REPORT`.
 
   `scripts/ci-test.sh` reads the report to decide whether a failed run earns a second try and to
-  record the tests that needed one. The report also lists how long every test took and how many
-  database queries it issued; `scripts/ci-query-report.sh` compares the queries with main's.
+  record the tests that needed one. The report also lists how long every test took, how many
+  database queries it issued and how long their SQL text was: `scripts/ci-test.sh` fails when one
+  query is too long, and `scripts/ci-query-report.sh` compares the queries with main's.
 
   A failure's `cause` is a deadline that an overloaded machine can miss, or `other`. Messages stay
   out of the report, as they can quote test data.
@@ -47,6 +48,8 @@ defmodule Firmowid.TestReport do
   end
 
   def handle_cast({:test_finished, test}, state) do
+    usage = TestQueries.usage(test.module, test.name)
+
     write(state.file, %{
       type: "test",
       module: inspect(test.module),
@@ -54,7 +57,9 @@ defmodule Firmowid.TestReport do
       file: Path.relative_to_cwd(test.tags.file),
       line: test.tags.line,
       ms: div(test.time, 1000),
-      queries: TestQueries.count(test.module, test.name),
+      queries: usage && usage.queries,
+      sql_bytes: usage && usage.sql_bytes,
+      longest_sql_bytes: usage && usage.longest_sql_bytes,
       result: result(test.state),
       cause: cause(test.state)
     })

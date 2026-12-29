@@ -1,6 +1,10 @@
 defmodule Firmowid.TestQueries do
   @moduledoc """
-  Counts the database queries of each test for `Firmowid.TestReport`.
+  Counts the database queries of each test, and the size of their SQL text, for `Firmowid.TestReport`.
+
+  Ash writes a calculation out in every place that uses it, so calculations built on each other can
+  make one query hundreds of kilobytes long. Building such a text takes the application far longer
+  than the query takes the database, and its size, unlike the time, is the same on every machine.
 
   A query belongs to the test whose process issued it, or started the process that did (its
   `$callers`): a LiveView, a task. A query from any other process belongs to the running test when
@@ -30,16 +34,33 @@ defmodule Firmowid.TestQueries do
   def track(tags) do
     if :ets.whereis(@table) != :undefined do
       test = {tags.module, tags.test}
-      :ets.insert(@table, [{{:count, test}, 0}, {{:test, self()}, test}])
+      :ets.insert(@table, [{{:usage, test}, 0, 0, 0}, {{:test, self()}, test}])
       if !tags[:async], do: :ets.insert(@table, {:shared, test})
     end
 
     :ok
   end
 
-  @doc "The number of queries of a test, or `nil` for a test that uses no database."
-  @spec count(module(), atom()) :: non_neg_integer() | nil
-  def count(module, test), do: lookup({:count, {module, test}})
+  @doc """
+  The number of a test's queries, the bytes of their SQL text together and those of the longest one,
+  or `nil` for a test that uses no database.
+  """
+  @spec usage(module(), atom()) ::
+          %{
+            queries: non_neg_integer(),
+            sql_bytes: non_neg_integer(),
+            longest_sql_bytes: non_neg_integer()
+          }
+          | nil
+  def usage(module, test) do
+    case :ets.lookup(@table, {:usage, {module, test}}) do
+      [{_key, queries, bytes, longest}] ->
+        %{queries: queries, sql_bytes: bytes, longest_sql_bytes: longest}
+
+      [] ->
+        nil
+    end
+  end
 
   @doc false
   def handle_query(_event, _measurements, %{query: query}, _config) do
@@ -47,10 +68,21 @@ defmodule Firmowid.TestQueries do
       Enum.find_value([self() | Process.get(:"$callers", [])], &lookup({:test, &1})) ||
         lookup(:shared)
 
-    if test && !String.contains?(query, @lock_polls),
-      do: :ets.update_counter(@table, {:count, test}, 1)
+    if test && !String.contains?(query, @lock_polls), do: add(test, byte_size(query))
 
     :ok
+  end
+
+  defp add(test, bytes) do
+    key = {:usage, test}
+    [_queries, _bytes, longest] = :ets.update_counter(@table, key, [{2, 1}, {3, bytes}, {4, 0}])
+
+    # Two processes of one test may both have a longer one; the longest stays.
+    if bytes > longest do
+      :ets.select_replace(@table, [
+        {{key, :"$1", :"$2", :"$3"}, [{:<, :"$3", bytes}], [{{{:const, key}, :"$1", :"$2", bytes}}]}
+      ])
+    end
   end
 
   defp lookup(key) do
