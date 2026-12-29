@@ -445,6 +445,9 @@ Spacing is in multiples of 4px.
   differ only when their content does. Czasośledź has 48px today. Invoice
   screens keep what they have and are not an example here.
 - **Page title to content:** 24px (16px under an invoice's header band).
+- **Under a large heading** (`role-section`) that lies on the page above a list or cards, from 768px:
+  16px. Analiza ("Koszty", "Przychody", "Miesiąc po miesiącu") has 12px today and changes when next
+  worked on. Invoice screens are outside this.
 - **Between sections of a page**, from 768px: 32px above a section with a small heading (14/20 500,
   the size of `role-card-title-dense`, such as "Dziś i po terminie" in Skrzynka) and 40px above one
   with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź keeps its
@@ -461,8 +464,9 @@ Spacing is in multiples of 4px.
 - **Forms:** 16px from one field to the next.
 
 These are still open and are decided when the next screen is designed: the space
-between sections on phones, the space under a heading that sits above a list or section, and the
-space from a field's label to its field. So is any other value not listed here.
+between sections on phones, the space under a heading that sits above a list or section (a small
+heading at any width, a large one on phones), and the space from a field's label to its field. So is
+any other value not listed here.
 
 Pages waiting for a redesign (listed under Components) get these rules when they
 are redesigned.
