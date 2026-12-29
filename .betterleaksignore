@@ -48,3 +48,7 @@ ff8ec42c1ea07cbe7f765c91b788c415e26f44f5:test/firmowid/accounts_test.exs:generic
 ff8ec42c1ea07cbe7f765c91b788c415e26f44f5:test/firmowid/accounts_test.exs:generic-password:62
 ff8ec42c1ea07cbe7f765c91b788c415e26f44f5:test/firmowid_web/live/user_login_live_test.exs:generic-password:29
 ff8ec42c1ea07cbe7f765c91b788c415e26f44f5:test/firmowid_web/live/user_login_live_test.exs:generic-password:49
+# Made-up values pushed on 29 December 2026 to prove that the hourly scan reads commits without a branch.
+bc62c915c6e5a037e020cab91a55b5781de46ab6:fir-585-probe-deleted.env:generic-password:1
+223985145cd72c1255b6b08422bc04cca58c90bd:fir-585-probe-overwritten.env:generic-password:1
+2de7bcf8b68fec5a4236ef3818a40e66f8ee6e50:fir-585-probe-tag.env:generic-password:1
