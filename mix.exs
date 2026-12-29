@@ -180,7 +180,6 @@ defmodule Firmowid.MixProject do
       {:eqrcode, "~> 0.3.0"},
       {:usage_rules, "~> 1.3.0", only: [:dev]},
       {:canonical_tailwind, "~> 0.1", only: [:dev, :test], runtime: false},
-      {:depscheck, "~> 1.0.11", only: [:dev, :test], runtime: false},
       {:esc, "~> 0.9", runtime: false}
     ]
   end
