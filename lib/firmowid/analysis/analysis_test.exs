@@ -342,6 +342,88 @@ defmodule Firmowid.Analysis.AnalysisTest do
     assert Decimal.equal?(march.totals.total_expenses, Decimal.new("-50.00"))
   end
 
+  test "each month of the year summary equals that month's own totals" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+    bank_account = bank_account_fixture!(user)
+
+    for {number, sale_date} <- [
+          {"FV/1/2026", ~D[2026-01-31]},
+          {"FV/2/2026", ~D[2026-02-01]},
+          {"FV/3/2026", ~D[2026-12-31]}
+        ] do
+      seed_sales_invoice!(organization_id, number, Decimal.new("100"), :vat,
+        sale_date: sale_date,
+        skip_invoicing: true
+      )
+    end
+
+    # Its correction moves the sale from January to March.
+    moved =
+      seed_sales_invoice!(organization_id, "FV/4/2026", Decimal.new("700"), :vat,
+        sale_date: ~D[2026-01-15],
+        skip_invoicing: true
+      )
+
+    seed_sales_invoice!(organization_id, "KOR/4/2026", Decimal.new("650"), :kor,
+      sale_date: ~D[2026-03-01],
+      corrected_invoice_id: moved.id,
+      corrected_invoice_number: nil,
+      corrected_invoice_date: nil
+    )
+
+    Ash.Seed.seed!(CostInvoice, %{
+      seller: "Acme Energia Sp. z o.o.",
+      invoice_identifier: "K/1",
+      invoice_type: :vat,
+      sale_date: ~D[2026-02-28],
+      issue_date: ~D[2026-03-05],
+      amount: Money.new!(:EUR, "-30.00"),
+      skip_invoicing: true,
+      organization_id: organization_id
+    })
+
+    # A transfer counts in the month it was booked in, one that pays a salary in the salary's month.
+    for {amount, booking_date, attrs} <- [
+          {"-11.00", ~D[2026-01-31], %{skip_invoicing: true}},
+          {"-13.00", ~D[2026-02-01], %{skip_invoicing: true}},
+          {"-17.00", ~D[2026-02-10], %{salary_user_id: user.id, salary_month: ~D[2026-01-01]}},
+          {"-19.00", ~D[2027-01-10], %{salary_user_id: user.id, salary_month: ~D[2026-12-01]}}
+        ] do
+      Ash.Seed.seed!(
+        Transaction,
+        Map.merge(attrs, %{
+          bank_account_id: bank_account.id,
+          organization_id: organization_id,
+          amount: Money.new!("PLN", amount),
+          creditor_name: "Acme",
+          booking_date: booking_date,
+          value_date: booking_date
+        })
+      )
+    end
+
+    # The number of months with costs: the invoices and the transfers above, then the salaries alone.
+    for {filters, months} <- [{[], 3}, {[{:company}], 2}] do
+      summary = Analysis.get_organization_yearly_totals(2026, [tag_filters: filters], scope)
+
+      for %{month: month, totals: totals} <- summary.months do
+        own =
+          Analysis.get_organization_totals(
+            month,
+            Date.end_of_month(month),
+            [tag_filters: filters],
+            scope
+          )
+
+        assert totals == Map.take(own, Map.keys(totals))
+      end
+
+      assert Enum.count(summary.months, &Decimal.negative?(&1.totals.total_expenses)) == months
+    end
+  end
+
   defp seed_sales_invoice!(organization_id, invoice_number, unit_price, kind \\ :vat, opts \\ []) do
     attrs = %{
       invoice_number: invoice_number,
