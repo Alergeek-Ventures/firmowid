@@ -328,10 +328,12 @@ defmodule Firmowid.Analysis do
   """
   @spec get_organization_totals(Date.t(), Date.t(), keyword(), Scope.t()) :: map()
   def get_organization_totals(date_from, date_to, opts \\ [], scope) do
-    tag_filters = Keyword.get(opts, :tag_filters, [])
+    date_from
+    |> get_organization_entries(date_to, scope)
+    |> entries_totals(Keyword.get(opts, :tag_filters, []))
+  end
 
-    entries = get_organization_entries(date_from, date_to, scope)
-
+  defp entries_totals(entries, tag_filters) do
     sales_invoices =
       Enum.filter(entries.sales_invoices, &visible_entry?(&1.entity_tags, tag_filters))
 
@@ -397,10 +399,20 @@ defmodule Firmowid.Analysis do
         {side, unpaid_invoice_sums(invoices, tag_filters)}
       end)
 
+    entries_by_month =
+      year
+      |> Date.new!(1, 1)
+      |> get_organization_entries(Date.new!(year, 12, 31), scope)
+      |> Map.new(fn {type, entries} -> {type, Enum.group_by(entries, &entry_month/1)} end)
+
     months =
       Enum.map(1..12, fn number ->
         month = Date.new!(year, number, 1)
-        totals = get_organization_totals(month, Date.end_of_month(month), opts, scope)
+
+        totals =
+          entries_by_month
+          |> Map.new(fn {type, months} -> {type, Map.get(months, month, [])} end)
+          |> entries_totals(tag_filters)
 
         %{
           month: month,
