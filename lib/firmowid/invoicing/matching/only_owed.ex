@@ -262,12 +262,15 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
   def fits?(_owed, _cost_invoice, _payment), do: false
 
   @doc """
-  Whether a payment of the group (`Matching.JointPayment`), given pair by pair, may be an expected one of
-  its buyer, as this rule asks about a pair.
+  Whether a payment of the group (`Matching.JointPayment`), given pair by pair, or all of them together may
+  be an expected one of its buyer, as this rule asks about a pair.
   """
   @spec expected_payment?([{SalesInvoice.t(), Transaction.t()}], Scope.t()) :: boolean()
   def expected_payment?(group, scope) do
     payments = group |> Enum.map(&elem(&1, 1)) |> Enum.uniq_by(& &1.id)
+
+    amounts = Enum.map(payments, & &1.amount)
+    payments = [%{hd(payments) | amount: Enum.reduce(amounts, &Money.add!/2)} | payments]
 
     case read_expected(payments, scope) do
       [] ->
@@ -282,9 +285,10 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
           |> Invoicing.list_sales_invoices!(query: query, load: @payer_fields, scope: scope)
           |> Enum.flat_map(&Party.payers_of/1)
 
-        Enum.any?(payments, fn payment ->
-          parties = [Party.payer(payment), Party.titled(payment) | buyers]
-          Enum.any?(expected, &expected?(&1, payment, parties))
+        parties = Enum.flat_map(payments, &[Party.payer(&1), Party.titled(&1)]) ++ buyers
+
+        Enum.any?(expected, fn expected ->
+          Enum.any?(payments, &expected?(expected, &1, parties))
         end)
     end
   end
@@ -406,7 +410,9 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
     end)
   end
 
-  defp other_purpose?(%{remittance_information_unstructured: title}) do
+  @doc "Whether the title says that the payment is for something else than an issued invoice."
+  @spec other_purpose?(Transaction.t()) :: boolean()
+  def other_purpose?(%{remittance_information_unstructured: title}) do
     (title || "") |> CategoryReview.words() |> Enum.join(" ") =~ @other_purpose
   end
 

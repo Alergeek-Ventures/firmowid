@@ -172,6 +172,35 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       end
     end
 
+    for {kind, amount, paid} <- [
+          {"an expected payment", "-60.00", nil},
+          {"what is left of an expected payment", "-100.00", "-40.00"}
+        ] do
+      test "is left when all of the transfers together are as large as #{kind}", context do
+        expected!(context, pln(unquote(amount)), unquote(paid))
+        assert_left(context)
+      end
+    end
+
+    test "is left when one of the transfers is as large as what is left of an expected payment",
+         context do
+      expected!(context, pln("-65.00"), "-40.00")
+      assert_left(context)
+    end
+
+    test "is left when nobody can tell what is left of the seller's expected payment", context do
+      expected!(context, Money.new!(:EUR, "-100.00"), "-40.00", %{counterparty_name: "Top-up"})
+      assert_left(context)
+    end
+
+    test "is left when the title of one of the transfers has another purpose", context do
+      context.transfers
+      |> hd()
+      |> Ash.Seed.update!(%{remittance_information_unstructured: "Kaucja za sprzęt"})
+
+      assert_left(context)
+    end
+
     test "is left when one of the transfers paid for a one-off purchase", context do
       [first | _] = context.transfers
       one_off = transfer!(context, "-40.00", ~D[2027-01-25])
@@ -436,6 +465,15 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
           do: invoice!(context, amount, ~D[2027-01-30], %{seller_nip: nip})
 
       transfer = transfer!(context, "-260.00", ~D[2027-02-05])
+      match!(context)
+      assert transfer.id in pending(context)
+    end
+
+    test "is left when they have two tax IDs, one of them foreign", context do
+      for {invoice, tax_id} <- Enum.zip(context.invoices, ["1234563218", "IE 1234567FA"]),
+          do: Ash.Seed.update!(invoice, %{seller_nip: tax_id})
+
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
       match!(context)
       assert transfer.id in pending(context)
     end
@@ -725,6 +763,22 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert left(transfer, context) == pln("123.00")
     end
 
+    test "is left when they are for clients of one name in two countries", context do
+      for {invoice, tax_id} <- Enum.zip(context.invoices, ["DE123456789", "ATU12345678"]),
+          do: Ash.Seed.update!(invoice, %{buyer_id: tax_id})
+
+      match_sales!(context)
+      assert Enum.map(context.invoices, &parts(&1, context)) == [%{}, %{}]
+    end
+
+    test "is linked when both have one foreign tax ID, however it is written", context do
+      for {invoice, tax_id} <- Enum.zip(context.invoices, ["DE123456789", "de 123-456-789"]),
+          do: Ash.Seed.update!(invoice, %{buyer_id: tax_id})
+
+      match_sales!(context)
+      refute context.transfer.id in pending(context)
+    end
+
     test "pays what is still owed on a partly paid one", context do
       %{invoices: [first, second], transfer: transfer} = context
       earlier = incoming!(context, "46.00", "Payment")
@@ -904,6 +958,48 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   end
 
   @tag :unnamed_groups
+  test "payments since the previous sales invoice are left when together they may be an expected one",
+       context do
+    previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
+    paid = incoming!(context, "61.50", "Payment", ~D[2027-01-06])
+    Invoicing.connect_sales_invoice_transactions!(previous, [paid.id], scope: context.scope)
+    invoice = sales_invoice!(context, "300.00", %{currency: "EUR"})
+
+    for {amount, day} <- [{"200.00", ~D[2027-01-20]}, {"169.00", ~D[2027-02-01]}] do
+      transfer = incoming!(context, amount, "Payment", day)
+      Ash.Seed.update!(transfer, %{amount: Money.new!(:EUR, amount)})
+    end
+
+    # A bank on the way took its fee.
+    expected =
+      expected!(context, Money.new!(:EUR, "379.00"), nil, %{
+        counterparty_name: "Client Sp. z o.o."
+      })
+
+    match_sales!(context)
+    assert parts(invoice, context) == %{}
+
+    # Nothing else keeps them from being linked.
+    Ash.destroy!(expected, scope: context.scope)
+    match_sales!(context)
+    assert map_size(parts(invoice, context)) == 2
+  end
+
+  @tag :unnamed_groups
+  test "a transfer that names no sales invoice is left when its title has another purpose",
+       context do
+    previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
+    paid = incoming!(context, "61.50", "Payment", ~D[2027-01-06])
+    Invoicing.connect_sales_invoice_transactions!(previous, [paid.id], scope: context.scope)
+
+    for net <- ["100.00", "200.00"], do: sales_invoice!(context, net)
+    transfer = incoming!(context, "369.00", "Kaucja za sprzęt")
+    match_sales!(context)
+
+    assert transfer.id in pending(context)
+  end
+
+  @tag :unnamed_groups
   test "a partly paid sales invoice is left when no title names it", context do
     # A person linked the client's previous invoice, so who pays for the client is known.
     previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
@@ -1027,6 +1123,26 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       transaction_id: part.id,
       organization_id: context.organization_id
     })
+  end
+
+  # An expected payment, and a transfer that paid a part of it.
+  defp expected!(context, amount, paid, attrs \\ %{}) do
+    expected =
+      %{date: ~D[2027-01-10], amount: amount, description: "Zwrot kosztów"}
+      |> Map.merge(attrs)
+      |> Finances.create_expected_transaction!(scope: context.scope)
+
+    if paid do
+      part = transfer!(context, paid, ~D[2027-01-10], %{creditor_name: "Jan Kowalski"})
+
+      Ash.Seed.seed!(Fulfilment, %{
+        expected_transaction_id: expected.id,
+        transaction_id: part.id,
+        organization_id: context.organization_id
+      })
+    end
+
+    expected
   end
 
   defp instalment!(context, amount, day, recipient) do

@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.Matching.NeverInvoiced do
   alias Firmowid.Finances
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.Matching.Party
   alias Firmowid.Invoicing.Services.CounterpartyDetection
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -21,13 +22,14 @@ defmodule Firmowid.Invoicing.Matching.NeverInvoiced do
 
   require Ash.Query
 
-  @enforce_keys [:own_accounts, :team, :expected]
-  defstruct [:own_accounts, :team, :expected]
+  @enforce_keys [:own_accounts, :team, :expected, :partly_paid]
+  defstruct [:own_accounts, :team, :expected, :partly_paid]
 
   @type t :: %__MODULE__{
           own_accounts: OwnAccounts.t(),
           team: MapSet.t({:name | :account, String.t()}),
-          expected: [Money.t()]
+          expected: [Money.t()],
+          partly_paid: [{Money.t() | :unknown, Party.t()}]
         }
 
   # As `PublicOffices.plain/1` writes a title.
@@ -47,8 +49,37 @@ defmodule Firmowid.Invoicing.Matching.NeverInvoiced do
       expected:
         %{fulfilled: false}
         |> Finances.list_expected_transactions!(query: [select: [:amount]], scope: scope)
-        |> Enum.map(& &1.amount)
+        |> Enum.map(& &1.amount),
+      partly_paid: partly_paid(scope)
     }
+  end
+
+  # What is left of the expected payments of which something came, and whose they are.
+  defp partly_paid(scope) do
+    %{fulfilled: true}
+    |> Finances.list_expected_transactions!(
+      load: [transactions: [:expected_transactions_join_assoc]],
+      scope: scope
+    )
+    |> Enum.map(fn expected ->
+      name =
+        if expected.counterparty_name in [nil, ""],
+          do: expected.description,
+          else: expected.counterparty_name
+
+      {left(expected), Party.named(name)}
+    end)
+  end
+
+  # As in `Matching.OnlyOwed`, a transfer in another currency or for several expected payments does not tell.
+  defp left(%{amount: amount, transactions: came}) do
+    if Enum.all?(
+         came,
+         &(&1.amount.currency == amount.currency and
+             match?([_only], &1.expected_transactions_join_assoc))
+       ),
+       do: Enum.reduce(came, amount, &Money.sub!(&2, &1.amount)),
+       else: :unknown
   end
 
   # The matcher may not read about the team, only which accounts are its.
@@ -87,6 +118,25 @@ defmodule Firmowid.Invoicing.Matching.NeverInvoiced do
       Enum.any?(never.expected, &Money.equal?(&1, transaction.amount)) or
       PublicOffices.plain(transaction.remittance_information_unstructured) =~ @title
   end
+
+  @doc """
+  Whether the transfers, given as all those of one group, may be these: one of them is (`may_be?/2`), or
+  one or all of them together are an expected payment or what is left of it.
+  """
+  @spec group_may_be?(t(), [Transaction.t(), ...]) :: boolean()
+  def group_may_be?(%__MODULE__{} = never, transactions) do
+    each = Enum.map(transactions, & &1.amount)
+    amounts = [Enum.reduce(each, &Money.add!/2) | each]
+    whole = Enum.map(never.expected, &{&1, nil})
+
+    Enum.any?(transactions, &may_be?(never, &1)) or
+      Enum.any?(whole ++ never.partly_paid, fn
+        {:unknown, party} -> Enum.any?(transactions, &Party.maybe_same?(party, other_party(&1)))
+        {left, _party} -> Enum.any?(amounts, &Money.equal?(&1, left))
+      end)
+  end
+
+  defp other_party(transaction), do: transaction |> other_side() |> elem(0) |> Party.named()
 
   defp other_side(%Transaction{amount: amount} = transaction) do
     if Money.positive?(amount),
