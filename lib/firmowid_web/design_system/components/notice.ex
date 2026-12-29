@@ -1,7 +1,7 @@
-defmodule FirmowidWeb.Onboarding.Components.Notice do
+defmodule FirmowidWeb.DesignSystem.Components.Notice do
   @moduledoc """
-  A message that stays in the sign-up form, between its fields (Figma "Toast" in the form). It
-  looks as the app's toasts (`FirmowidWeb.Core.Toast`), whose container classes and content it
+  A message that stays in the page, between the fields of a form or beside the button it is about
+  (Figma "Toast" in the form). It looks as the app's toasts (`FirmowidWeb.Core.Toast`), whose container classes and content it
   reuses, but sits in the page instead of floating over it.
 
   The caller keeps it in a live region that is already on the page, so a screen reader announces

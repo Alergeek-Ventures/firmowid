@@ -8,8 +8,8 @@ defmodule FirmowidWeb.Onboarding.Views.Team do
   use FirmowidWeb, :live_view
 
   import FirmowidUI.Components.Button
+  import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Onboarding.Components.Field
-  import FirmowidWeb.Onboarding.Components.Notice
   import FirmowidWeb.Onboarding.Components.StepPage
 
   alias Firmowid.Core.LegalForm

@@ -8,7 +8,7 @@ defmodule FirmowidWeb.Onboarding.Components.CodeEntry do
   use FirmowidWeb, :html
 
   import FirmowidUI.Components.Button
-  import FirmowidWeb.Onboarding.Components.Notice
+  import FirmowidWeb.DesignSystem.Components.Notice
 
   alias AshAuthentication.Info
   alias Firmowid.Core.User
