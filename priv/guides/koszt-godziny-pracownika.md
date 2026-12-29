@@ -41,7 +41,7 @@ Ten sam rachunek dla trzech pensji:
 | 8 000 zł             | 1 758,40 zł              | 9 758,40 zł      | 117 100,80 zł |
 | 12 000 zł            | 2 637,60 zł              | 14 637,60 zł     | 175 651,20 zł |
 
-Do tego dochodzą koszty, które nie wynikają z listy płac: badania lekarskie, szkolenie BHP, laptop, licencje i miejsce w biurze. Zwykle liczy się je osobno, jako koszty firmy przypadające na osobę.
+Do tego dochodzą koszty, które nie wynikają z listy płac: badania lekarskie, szkolenie BHP, laptop, licencje i miejsce w biurze. Liczy się je zwykle osobno, jako koszty firmy przypadające na osobę.
 
 ## Ile kosztuje zleceniobiorca i współpracownik na B2B?
 
@@ -55,7 +55,7 @@ Przy B2B firma dostaje fakturę od przedsiębiorcy, który sam opłaca swój ZUS
 | umowa zlecenia   | 8 000 zł brutto | do 1 758,40 zł, zero u studenta do 26 lat | nie                         |
 | B2B              | 8 000 zł netto  | 0 zł                                      | tylko gdy zapisano w umowie |
 
-Ostatnia kolumna zmienia koszt godziny bardziej niż składki. Na etacie firma płaci też za urlop i pierwsze tygodnie choroby. Zlecenie i B2B rozliczane za godziny kosztują tylko za czas faktycznie przepracowany. Faktura za 68,08 zł netto za godzinę kosztuje więc firmę tyle samo, co etat 8 000 zł brutto przeliczony na godziny obecności.
+Ostatnia kolumna zmienia koszt godziny bardziej niż składki. Na etacie firma płaci też za urlop i pierwsze tygodnie choroby. Przy zleceniu i B2B rozliczanych za godziny firma płaci tylko za czas faktycznie przepracowany. Faktura za 68,08 zł netto za godzinę kosztuje więc firmę tyle samo, co etat 8 000 zł brutto przeliczony na godziny obecności.
 
 ## Ile godzin w roku pracownik jest naprawdę dostępny?
 
@@ -72,7 +72,7 @@ Urlop wynosi 20 dni przy stażu krótszym niż 10 lat i 26 dni przy dłuższym. 
 
 Dziesięć dni choroby to przybliżenie z danych ZUS. W 2025 r. absencja chorobowa wyniosła przeciętnie 14,76 dnia na jednego ubezpieczonego. To dni kalendarzowe, a w dniach roboczych daje to około 10. Przez pierwsze 33 dni choroby w roku pracodawca wypłaca wynagrodzenie chorobowe, zwykle 80% pensji i bez składek. Przykład liczy pełną pensję także za te dni, więc lekko zawyża koszt, o mniej niż 2%.
 
-Teraz koszt godziny: 117 100,80 zł podzielone przez 1 720 godzin daje 68,08 zł. Pensja brutto podzielona przez wymiar, czyli 96 000 zł przez 2 008 godzin, daje 47,81 zł. Różnica to 42%, i właśnie o tyle zaniża wycenę rachunek „brutto przez godziny z kalendarza”.
+Teraz koszt godziny: 117 100,80 zł podzielone przez 1 720 godzin daje 68,08 zł. Pensja brutto podzielona przez wymiar, czyli 96 000 zł przez 2 008 godzin, daje 47,81 zł. Rzeczywisty koszt godziny jest więc o 42% wyższy, niż pokazuje rachunek „brutto przez godziny z kalendarza”.
 
 ## Jak wyliczyć stawkę godzinową do wyceny dla klienta?
 
@@ -97,9 +97,9 @@ Stawka z kroku 6 jest dolną granicą. Klient nie zapłaci więcej tylko dlatego
 
 ## Skąd Firmowid bierze koszt pracy w projektach?
 
-W Firmowidzie każda osoba z zespołu ma stawkę za godzinę z datą, od której obowiązuje. Podwyżka nie nadpisuje starej stawki, tylko zaczyna nowy okres, więc miesiące sprzed zmiany liczą się po dawnej kwocie. Godziny pochodzą z [czasu pracy](/funkcje/czas-pracy) mierzonego w projektach. Z tych dwóch liczb program wylicza wynagrodzenie za miesiąc: stawka razy godziny z ewidencji. W widoku projektu koszt pracy to godziny każdej osoby razy jej stawka.
+W Firmowidzie każda osoba z zespołu ma stawkę za godzinę z datą, od której obowiązuje. Podwyżka nie nadpisuje starej stawki, tylko zaczyna nowy okres, więc miesiące sprzed zmiany liczą się po dawnej kwocie. Godziny pochodzą z [czasu pracy](/funkcje/czas-pracy) mierzonego w projektach. Z tych dwóch liczb program wylicza wynagrodzenie za miesiąc: stawka obowiązująca na koniec miesiąca razy godziny z ewidencji. W widoku projektu koszt pracy to godziny każdej osoby razy jej stawka.
 
-[Analiza](/funkcje/analiza) idzie krok dalej i opiera się na pieniądzach, które wyszły z konta. Przelew wynagrodzenia dopasowany do pensji dzieli się na projekty w proporcji do godzin tej osoby w danym miesiącu, a bez zapisanych godzin zostaje w wyniku firmy. Wpłaty do ZUS i urzędu skarbowego trafiają do podatków i zostają w wyniku całej firmy, tak samo jak czynsz czy abonamenty.
+[Analiza](/funkcje/analiza) opiera się na pieniądzach, które faktycznie wyszły z konta. Przelew wynagrodzenia dopasowany do pensji dzieli się na projekty w proporcji do godzin tej osoby w danym miesiącu, a bez zapisanych godzin zostaje w wyniku firmy. Wpłaty do ZUS i urzędu skarbowego trafiają do podatków i zostają w wyniku całej firmy, tak samo jak czynsz i abonamenty.
 
 | Co                                    | Gdzie w Analizie                      |
 | ------------------------------------- | ------------------------------------- |
@@ -110,13 +110,13 @@ W Firmowidzie każda osoba z zespołu ma stawkę za godzinę z datą, od której
 
 Przy etacie i zleceniu przelew na konto pracownika to wynagrodzenie netto. Wynik projektu w Analizie pokazuje więc wypłatę, a składki i podatek od tej pensji widać w wyniku firmy. Żeby zobaczyć pełny koszt godziny w projekcie, trzeba je doliczyć według wybranego klucza.
 
-Taki rachunek robi asystent AI w ChatGPT albo Claude podłączony do Firmowida przez MCP. Dostaje te same wpisy co Analiza, z podziałem kwot na projekty. Osoba z rolą admin może też poprosić o listę wynagrodzeń miesiąca ze stawką i godzinami każdej osoby. Przykładowe polecenia:
+Taki rachunek robi asystent w aplikacji albo asystent AI w ChatGPT lub Claude podłączony do Firmowida przez MCP. Dostaje te same wpisy co Analiza, z podziałem kwot na projekty. Osoba z rolą admin może też poprosić o listę wynagrodzeń miesiąca ze stawką i godzinami każdej osoby. Przykładowe polecenia:
 
 - „Podziel listopadowe wpłaty do ZUS i urzędu skarbowego na projekty w proporcji do wynagrodzeń przypisanych projektom i podaj pełny koszt pracy każdego projektu.”
 - „Policz koszt godziny w projekcie Platforma: koszt pracy z doliczonymi składkami podzielony przez godziny zespołu w tym projekcie.”
 - „Porównaj koszt godziny z października i listopada i wskaż osoby, u których najbardziej się zmienił.”
 
-Asystent AI liczy to w rozmowie i niczego nie zapisuje w programie. W Analizie zostaje podział, który wynika z przelewów i godzin. Jak przypisać do projektów pozostałe koszty, opisuje poradnik o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai), a pytania o wynik całej firmy zbiera tekst o [rentowności w ChatGPT i Claude](/poradnik/rentownosc-firmy-chatgpt-claude).
+Asystent AI liczy to w rozmowie i takiego podziału nie zapisuje w programie. W Analizie zostaje podział, który wynika z przelewów i godzin. Jak przypisać do projektów pozostałe koszty, opisuje poradnik o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai), a pytania o wynik całej firmy zbiera tekst o [rentowności w ChatGPT i Claude](/poradnik/rentownosc-firmy-chatgpt-claude).
 
 Czas pracy, stawki i Analiza działają w każdym planie. W planie Darmowym za 0 zł mieści się 2 użytkowników i 3 aktywne projekty, a plan Firma za 149 zł netto miesięcznie nie ma limitu użytkowników.
 
@@ -151,6 +151,6 @@ Tym samym wzorem, tylko zamiast pensji wstawia się kwotę, za którą właścic
 - [Kodeks pracy](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19740240141), art. 92 (wynagrodzenie chorobowe), art. 130 (wymiar czasu pracy), art. 154 i 155 (urlop), dostęp 14.12.2026.
 - [Zielona Linia: wynagrodzenie minimalne w 2026 r.](https://zielonalinia.gov.pl/wynagrodzenie-minimalne-w-2026-1/), 4 806 zł i 31,40 zł za godzinę, dostęp 14.12.2026.
 - [ZUS: Absencja chorobowa w 2025 roku](https://www.zus.pl/documents/10182/39590/Raport+Absencja+chorobowa+w+2025+roku.pdf/b2b8893f-049d-0782-1787-415168d381b3), raport, dostęp 14.12.2026.
-- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), stawki, wynagrodzenia i moduł Analizy, stan z 14.12.2026.
+- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), stawki, wynagrodzenia i moduł Analizy, stan z 29.12.2026.
 
 _To informacja ogólna, nie porada podatkowa ani kadrowa._

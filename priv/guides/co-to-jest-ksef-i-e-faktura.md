@@ -2,13 +2,15 @@
 title: "Co to jest KSeF i czym e-faktura różni się od PDF-a"
 description: "KSeF w skrócie: czym e-faktura różni się od PDF-a, kogo i od kiedy obejmuje KSeF, co zmienia się 1 stycznia 2027 r. i czym wystawić pierwszą fakturę."
 published: 2026-10-29
-updated: 2026-12-14
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Krajowy System e-Faktur działał jako rozwiązanie dobrowolne od 2022 r., a obowiązkowy stał się 1 lutego 2026 r., kiedy faktury zaczęli w nim wystawiać najwięksi podatnicy, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierać wszystkie firmy. Pozostałe przedsiębiorstwa dołączyły 1 kwietnia 2026 r., a najmniejsze, których faktury objęte obowiązkiem nie przekraczają [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), korzystają z wyjątku do końca 2026 r., chyba że limit przekroczą, bo wtedy od faktury, która go przekroczyła, wystawiają już wszystkie w systemie. Przyjmuje on faktury ustrukturyzowane, czyli pliki XML zgodne ze wzorem Ministerstwa Finansów, a fakturę przyjętą przez system uważa się za wystawioną w dniu jej przesłania, w trybie offline w dniu z pola P_1. O przyjęciu świadczy jednak dopiero numer KSeF, więc sam komunikat o wysłaniu jeszcze o niczym nie przesądza.
+Krajowy System e-Faktur działał dobrowolnie od 2022 r. Obowiązkowy stał się 1 lutego 2026 r. Faktury zaczęli w nim wtedy wystawiać najwięksi podatnicy, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierać wszystkie firmy. Pozostałe przedsiębiorstwa dołączyły 1 kwietnia 2026 r. Najmniejsze, których faktury objęte obowiązkiem nie przekraczają [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), korzystają z wyjątku do końca 2026 r. Kto limit przekroczy, wystawia w systemie fakturę, która go przekroczyła, i wszystkie następne.
 
-![Terminy KSeF: od 2022 r. system dobrowolny. 1 lutego 2026 r. faktury w KSeF wystawiają najwięksi podatnicy ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierają wszystkie firmy. 1 kwietnia 2026 r. dołączają pozostałe firmy, z wyjątkiem do końca 2026 r. dla faktur do 10 000 zł brutto miesięcznie. 1 stycznia 2027 r. wyjątek wygasa, a w przelewach między czynnymi podatnikami VAT podaje się numer KSeF. Faktura jest przyjęta dopiero z numerem KSeF, PDF to tylko jej czytelna wersja.](/images/guides/ksef-terminy-2022-2027.webp)
+KSeF przyjmuje faktury ustrukturyzowane, czyli pliki XML zgodne ze wzorem Ministerstwa Finansów. Fakturę przyjętą przez system uważa się za wystawioną w dniu jej przesłania, a w trybie offline w dniu z pola P_1. O przyjęciu świadczy dopiero numer KSeF. Sam komunikat o wysłaniu niczego nie przesądza.
+
+![Terminy KSeF: od 2022 r. system dobrowolny. 1 lutego 2026 r. faktury w KSeF wystawiają najwięksi podatnicy ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierają wszystkie firmy. 1 kwietnia 2026 r. dołączają pozostałe firmy, z wyjątkiem do końca 2026 r. dla faktur do 10 000 zł brutto miesięcznie. 1 stycznia 2027 r. limit 10 000 zł wygasa, a czynni podatnicy VAT podają numer KSeF w tytule przelewu. Faktura jest przyjęta dopiero z numerem KSeF, PDF to tylko jej czytelna wersja.](/images/guides/ksef-terminy-2022-2027.webp)
 
 ## Co to jest KSeF i do czego służy?
 
@@ -20,7 +22,7 @@ Według MF: „To zgodny z wzorem plik XML, przesłany do systemu KSeF, któremu
 
 ## Kogo obowiązuje KSeF?
 
-Ministerstwo: „Co do zasady każdy podatnik (czynny i zwolniony), który ma obowiązek wystawienia faktury, będzie wystawiał ją w KSeF”. Osoba prywatna nie musi mieć dostępu do systemu, o czym jest tekst [faktura dla osoby prywatnej a KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef).
+Ministerstwo: „Co do zasady każdy podatnik (czynny i zwolniony), który ma obowiązek wystawienia faktury, będzie wystawiał ją w KSeF”. Osoba prywatna nie musi mieć dostępu do systemu. Opisuje to tekst [faktura dla osoby prywatnej a KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef).
 
 ## Co daje KSeF firmie?
 
@@ -36,13 +38,13 @@ Nie. Na pytanie, czy system sprawdza status kontrahenta w Wykazie Podatników VA
 
 ## E-faktura a PDF
 
-Plik PDF pełni przy e-fakturze funkcję wizualizacji, czyli czytelnej wersji danych, na której umieszcza się kod QR z numerem KSeF, ale fakturą ustrukturyzowaną nie jest.
+Plik PDF jest przy e-fakturze wizualizacją, czyli czytelną wersją danych, na której umieszcza się kod QR z numerem KSeF. Fakturą ustrukturyzowaną nie jest.
 
 Odbiorca nie musi faktury akceptować. MF: „W KSeF nie jest wymagana akceptacja faktur przez odbiorcę. Faktura jest uznana za otrzymaną w momencie, gdy system nada jej numer”.
 
 ## Czy do faktury w KSeF można dodać załącznik?
 
-Można, ale tylko jako dane w pliku XML faktury, a nie osobny PDF czy zdjęcie. Załącznik dopuszcza art. 106gba ustawy o VAT przy usługach i dostawach z dużą liczbą pozycji, na przykład z wieloma jednostkami miary, ilościami i cenami. Cenników, umów, protokołów odbioru i treści reklamowych dołączać nie wolno.
+Można, ale tylko jako dane w pliku XML faktury. Osobnego PDF-a ani zdjęcia dołączyć się nie da. Załącznik dopuszcza art. 106gba ustawy o VAT przy usługach i dostawach z dużą liczbą pozycji, na przykład z wieloma jednostkami miary, ilościami i cenami. Cenników, umów, protokołów odbioru i treści reklamowych dołączać nie wolno.
 
 | Zasada       | Szczegóły                                                                          |
 | ------------ | ---------------------------------------------------------------------------------- |
@@ -62,7 +64,7 @@ Dla sprzedaży konsumenckiej nic się nie zmienia. MF: „Wystawianie w KSeF fak
 
 ## Czym wystawić fakturę w KSeF
 
-MF wymienia dwie drogi: „programów finansowo-księgowych, o ile są zintegrowane z KSeF (integracja przez API)” oraz „bezpłatnych narzędzi Ministerstwa Finansów”. [Zakup programu](/poradnik/ksef-w-banku-aplikacja-mf-czy-program) nie jest więc warunkiem. Nasz [Firmowid](/ksef) łączy się z KSeF przez API i dopasowuje przelewy z konta firmowego do wystawionych faktur. Próbną fakturę bez skutków prawnych opisuje tekst [pierwsza faktura w KSeF](/poradnik/pierwsza-faktura-ksef).
+MF wymienia dwie drogi: „programów finansowo-księgowych, o ile są zintegrowane z KSeF (integracja przez API)” oraz „bezpłatnych narzędzi Ministerstwa Finansów”. [Zakup programu](/poradnik/ksef-w-banku-aplikacja-mf-czy-program) nie jest więc warunkiem. Nasz [Firmowid](/ksef) łączy się z KSeF przez API, wystawia faktury bez limitu także w planie Darmowym, co dwie godziny pobiera faktury kosztowe i dopasowuje przelewy z konta firmowego do faktur. Próbną fakturę bez skutków prawnych opisuje tekst [pierwsza faktura w KSeF](/poradnik/pierwsza-faktura-ksef).
 
 ## Źródła
 

@@ -3,7 +3,7 @@ title: "Jak wystawić fakturę zaliczkową w KSeF i rozliczyć ją fakturą koń
 meta_title: "Faktura zaliczkowa w KSeF i rozliczenie fakturą końcową"
 description: "Fakturę zaliczkową dla firmy wystawia się w KSeF jako rodzaj ZAL, a końcową jako ROZ z numerami KSeF zaliczek. Przy zaliczce 100% końcowej nie trzeba."
 published: 2026-11-24
-updated: 2026-12-10
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -19,7 +19,7 @@ Faktury zaliczkowe wystawia się w KSeF. Struktura e-faktury ma dla nich rodzaj 
 
 ## Czy fakturę zaliczkową trzeba wysyłać do KSeF?
 
-Trzeba, gdy nabywcą jest firma. Pytanie o faktury zaliczkowe i końcowe zadała ministerstwu jednostka budżetowa zwolniona z VAT i dostała odpowiedź, że przy sprzedaży na rzecz podmiotu prowadzącego działalność gospodarczą „będzie zobligowana wystawić tą fakturę przy użyciu KSeF”. Proformy to nie dotyczy, bo MF nie uznaje jej za fakturę. Zamówienia też nie, o czym ministerstwo pisze: „Zamówienie może pojawić się jedynie jako element danych przy fakturze zaliczkowej (zgodnie z przepisami)”.
+Trzeba, gdy nabywcą jest firma. Pytanie o faktury zaliczkowe i końcowe zadała ministerstwu jednostka budżetowa zwolniona z VAT i dostała odpowiedź, że przy sprzedaży na rzecz podmiotu prowadzącego działalność gospodarczą „będzie zobligowana wystawić tą fakturę przy użyciu KSeF”. Faktury pro forma to nie dotyczy, bo MF nie uznaje jej za fakturę. Zamówienia też nie. Ministerstwo pisze: „Zamówienie może pojawić się jedynie jako element danych przy fakturze zaliczkowej (zgodnie z przepisami)”.
 
 ## Kiedy wystawia się fakturę zaliczkową?
 
@@ -29,11 +29,11 @@ Trzeba, gdy nabywcą jest firma. Pytanie o faktury zaliczkowe i końcowe zadała
 | Faktura przed wpłatą                                | najwcześniej 60 dni przed otrzymaniem zapłaty                                                  | art. 106i ust. 7 ustawy o VAT  |
 | Zaliczka i dostawa albo usługa w tym samym miesiącu | można nie wystawiać faktury zaliczkowej, tylko jedną fakturę z datą i kwotą otrzymanej zapłaty | art. 106b ust. 1a ustawy o VAT |
 
-W tym trzecim przypadku dane o wpłacie trafiają do sekcji ZaliczkaCzesciowa zwykłej faktury.
+W trzecim przypadku dane o wpłacie trafiają do sekcji ZaliczkaCzesciowa zwykłej faktury.
 
 ## Jak wygląda faktura zaliczkowa w KSeF?
 
-Nie ma w niej pozycji sprzedaży. Podręcznik wymienia wśród jej cech „wypełniony element Zamowienie” oraz „pominięty element FaWiersz”, czyli zamiast tego, co sprzedano, opisuje się to, co zamówiono.
+Nie ma w niej pozycji sprzedaży. Podręcznik wymienia wśród jej cech „wypełniony element Zamowienie” oraz „pominięty element FaWiersz”. Faktura opisuje więc zamówienie zamiast sprzedanych towarów i usług.
 
 | Element                        | Co zawiera                                                                                            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ Podatek liczy się od otrzymanej kwoty brutto. MF podaje wzór: kwota podatku r�
 
 Faktura rozliczająca ma pełne pozycje sprzedaży, ale kwoty podsumowania i należność ogółem są według podręcznika „odnoszące się wyłącznie do kwoty pozostałej do zapłaty (czyli kwoty zapłaty końcowej)”. Musi też wskazać zaliczki: numery KSeF faktur zaliczkowych, a dla wystawionych poza systemem numery nadane przez sprzedawcę.
 
-Z tego bierze się kłopot opisany na forum jednego z programów: „Teraz w KSeF widzi jedynie ostatnią kwotę płatności tej faktury końcowej i musi ręcznie podsumowywać pozostałe zaliczki, aby obliczyć kwotę zamówienia”. Podręcznik wskazuje, gdzie szukać całej kwoty: w fakturze rozliczającej element FaWiersz zawiera „pełne wartości dotyczące przedmiotu transakcji”.
+Nabywcy zgłaszają z tym trudność. Na forum jednego z programów ktoś napisał: „Teraz w KSeF widzi jedynie ostatnią kwotę płatności tej faktury końcowej i musi ręcznie podsumowywać pozostałe zaliczki, aby obliczyć kwotę zamówienia”. Podręcznik wskazuje, gdzie szukać całej kwoty: w fakturze rozliczającej element FaWiersz zawiera „pełne wartości dotyczące przedmiotu transakcji”.
 
 ## Czy przy zaliczce 100% trzeba wystawić fakturę końcową?
 
@@ -67,21 +67,24 @@ Numery wpisuje się w części FakturaZaliczkowa. Podręcznik podaje limit: „E
 
 ## Jak skorygować albo anulować fakturę zaliczkową w KSeF?
 
-Anulować jej nie można, bo żadnej faktury z numerem KSeF nie da się anulować. Błąd albo zwrot zaliczki dokumentuje faktura korygująca z oznaczeniem KOR_ZAL. Wystawia się ją, gdy sprzedawca zwrócił całość albo część zaliczki, gdy zmieniła się kwota albo stawka i gdy w fakturze jest pomyłka.
+Anulować jej nie można, tak jak żadnej faktury z numerem KSeF. Błąd albo zwrot zaliczki dokumentuje faktura korygująca z oznaczeniem KOR_ZAL. Wystawia się ją, gdy sprzedawca zwrócił całość albo część zaliczki, gdy zmieniła się kwota albo stawka i gdy w fakturze jest pomyłka.
 
-Korekta podaje numer KSeF poprawianej faktury w polu NrKSeFFaKorygowanej. Kwotę wpisuje się jako różnicę, o czym podręcznik MF pisze: „W polu P_15 należy wówczas wskazać kwotę różnicy wartości zaliczki w stosunku do faktury pierwotnej”. Fakturę rozliczającą poprawia osobny rodzaj korekty, KOR_ROZ. Zasady korekt opisuje tekst [korekta faktury w KSeF](/poradnik/korekta-faktury-ksef), a przypadek, w którym wpłata okazała się wyższa niż cena, tekst [zaliczka wyższa niż cena końcowa](/poradnik/zaliczka-za-wysoka-faktura-rozliczeniowa).
+Korekta podaje numer KSeF poprawianej faktury w polu NrKSeFFaKorygowanej. Kwotę wpisuje się jako różnicę. Podręcznik MF: „W polu P_15 należy wówczas wskazać kwotę różnicy wartości zaliczki w stosunku do faktury pierwotnej”. Fakturę rozliczającą poprawia osobny rodzaj korekty, KOR_ROZ. Zasady korekt opisuje tekst [korekta faktury w KSeF](/poradnik/korekta-faktury-ksef), a przypadek, w którym wpłata okazała się wyższa niż cena, tekst [zaliczka wyższa niż cena końcowa](/poradnik/zaliczka-za-wysoka-faktura-rozliczeniowa).
 
 ## Faktura zaliczkowa w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), wystawia fakturę zaliczkową w prostym wariancie: na zapłatę otrzymaną z góry. W kreatorze przy tym rodzaju faktury jest podpowiedź: „Opłacone z góry: w następnym kroku podasz datę otrzymania zapłaty, bez terminu płatności”. Faktura od razu ma status opłaconej.
+Firmowid, nasz [program do KSeF](/ksef), wystawia fakturę zaliczkową w prostym wariancie: na zapłatę otrzymaną z góry. W kreatorze wybierasz rodzaj dokumentu: fakturę VAT, fakturę zaliczkową albo pro formę. Przy fakturze zaliczkowej jest podpowiedź: „Opłacone z góry: w następnym kroku podasz datę otrzymania zapłaty, bez terminu płatności”. Faktura od razu ma status „Zapłacono”.
 
 | Co                                    | W Firmowidzie                    |
 | ------------------------------------- | -------------------------------- |
 | Faktura zaliczkowa (ZAL)              | tak, na zapłatę otrzymaną z góry |
-| Faktura rozliczająca (ROZ)            | nie                              |
-| Korekta faktury zaliczkowej (KOR_ZAL) | nie                              |
+| Faktura rozliczająca (ROZ)            | nie, tylko pobranie z KSeF       |
+| Korekta faktury zaliczkowej (KOR_ZAL) | nie, tylko pobranie z KSeF       |
+| Pro forma przed zapłatą               | tak, poza KSeF                   |
 
-Przy zaliczce 100% to wystarcza, bo faktura końcowa nie jest wtedy obowiązkowa. Przy zaliczkach częściowych fakturę rozliczającą trzeba wystawić w innym narzędziu. Korekty też: program odpowiada na próbę komunikatem „Firmowid nie pozwala edytować ani korygować faktury zaliczkowej”.
+Przy zaliczce 100% to wystarcza, bo faktura końcowa nie jest wtedy obowiązkowa. Przy zaliczkach częściowych fakturę rozliczającą trzeba wystawić w innym narzędziu. Korektę też, bo na próbę program odpowiada komunikatem „Firmowid nie pozwala edytować ani korygować faktury zaliczkowej”. Dokumenty wystawione w innym narzędziu Firmowid pobiera potem z KSeF i pokazuje na liście faktur sprzedażowych.
+
+Pro forma to prośba o zapłatę wysyłana klientowi w PDF. Nie trafia do KSeF i nie liczy się do sprzedaży. Po wpłacie tworzysz z niej fakturę jednym przyciskiem na stronie pro formy.
 
 ![Faktura zaliczkowa ma w KSeF oznaczenie ZAL i dokumentuje zapłatę przed dostawą albo usługą, faktura rozliczająca, czyli końcowa, oznaczenie ROZ i powstaje po dostawie albo usłudze. Faktura końcowa zerowa przy zaliczce 100% jest dobrowolna. Korekty mają oznaczenia KOR_ZAL i KOR_ROZ. Faktura końcowa podaje numery KSeF faktur zaliczkowych.](/images/guides/faktura-zaliczkowa-ksef-zal-roz.webp)
 

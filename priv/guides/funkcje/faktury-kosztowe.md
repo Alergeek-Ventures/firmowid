@@ -2,7 +2,7 @@
 title: "Program do faktur kosztowych z KSeF, ze skanu i z PDF"
 description: "Firmowid pobiera faktury kosztowe z KSeF automatycznie, a te spoza KSeF odczytuje z PDF i ze zdjęcia. Cena, porównanie z innymi programami i ograniczenia."
 published: 2026-11-18
-updated: 2026-12-14
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · Faktury kosztowe"
   note: "przychodzą z KSeF automatycznie"
@@ -15,39 +15,41 @@ landing:
       value: "PDF i zdjęcia, do 50 naraz"
 ---
 
-Wcześniej faktury kosztowe gromadziły się na mailu. Często płaciliśmy w innym terminie, niż te maile przychodziły, więc na końcu miesiąca musieliśmy w ogóle szukać tych faktur po mailach. To było uciążliwe. Część była na papierze, musieliśmy to skanować i coś się gubiło. Teraz faktury z KSeF przychodzą same, a papierowe zazwyczaj skanujemy prosto do Firmowida. Komentarz dla biura księgowego kiedyś dopisywaliśmy ręcznie, teraz robimy to z pomocą AI, która uczy się na poprzednich fakturach i kategoriach firm. To naprawdę mocno uprzyjemnia pracę.
+Wcześniej faktury kosztowe gromadziły się na mailu. Często płaciliśmy w innym terminie, niż te maile przychodziły, więc na końcu miesiąca musieliśmy szukać tych faktur w poczcie. To było uciążliwe. Część była na papierze, trzeba było je skanować i coś się gubiło. Teraz faktury z KSeF przychodzą same, a papierowe zazwyczaj skanujemy prosto do Firmowida. Komentarz dla biura księgowego kiedyś dopisywaliśmy ręcznie, teraz robimy to z pomocą AI, która uczy się na poprzednich fakturach i kategoriach firm. To wyraźnie ułatwia pracę.
 
-![Lista faktur zakupowych z KSeF i wgranych z pliku](/images/guides/funkcje/faktury-zakupowe.webp)
+![Lista faktur kosztowych z KSeF i dodanych z pliku](/images/guides/funkcje/faktury-zakupowe.webp)
 
 ## Jak to działa
 
-Firmę łączysz z KSeF raz. Od tej chwili każda faktura zakupu, na której jesteś nabywcą, trafia na listę bez Twojego udziału. Zostaje Ci opisać koszt, zapłacić i na koniec miesiąca wysłać dokumenty do biura księgowego.
+Firmę łączysz z KSeF raz. Od tej chwili każda faktura kosztowa, na której jesteś nabywcą, trafia na listę bez Twojego udziału. Zostaje Ci opisać koszt, zapłacić i na koniec miesiąca wysłać dokumenty do biura księgowego.
 
-| Krok           | Gdzie          | Co                                                                                      | Ekran                                                                                                                         |
-| -------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Połącz KSeF    | Ustawienia     | faktury od 1 lutego 2026 r. pobierają się od razu, kolejne co 2 godziny                 | ![Ustawienia z aktywnym połączeniem z KSeF](/images/guides/pomoc/ksef-6-polaczono.webp)                                       |
-| Opisz i zapłać | strona faktury | komentarz dla biura księgowego, dane do przelewu i przelew z banku przypięty do faktury | ![Faktura kosztowa z komentarzem, danymi do przelewu i proponowanym przelewem](/images/guides/funkcje/kosztowa-sugestie.webp) |
-| Wyślij paczkę  | Faktury        | jeden plik ZIP z dokumentami za miesiąc                                                 | ![Okno „Pobierz faktury” z wyborem dokumentów do paczki](/images/guides/pomoc/paczka-okno.webp)                               |
+| Krok           | Gdzie          | Co                                                                                       | Ekran                                                                                                                         |
+| -------------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Połącz KSeF    | Ustawienia     | faktury od 1 lutego 2026 r. pobierają się od razu, kolejne co 2 godziny                  | ![Ustawienia z aktywnym połączeniem z KSeF](/images/guides/pomoc/ksef-6-polaczono.webp)                                       |
+| Opisz i zapłać | strona faktury | komentarz dla biura księgowego, dane do przelewu i przelew z banku dopasowany do faktury | ![Faktura kosztowa z komentarzem, danymi do przelewu i proponowanym przelewem](/images/guides/funkcje/kosztowa-sugestie.webp) |
+| Wyślij paczkę  | Faktury        | jeden plik ZIP z dokumentami za miesiąc                                                  | ![Okno „Pobierz faktury” z wyborem dokumentów do paczki](/images/guides/pomoc/paczka-okno.webp)                               |
 
 Krok po kroku: [Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef).
 
 ## Faktury spoza KSeF
 
-Faktury od zagranicznych dostawców i dokumenty papierowe dodajesz z pliku. Przeciągasz PDF albo zdjęcie na listę faktur, najwyżej 50 plików naraz. Na telefonie dodajesz zdjęcie zrobione aparatem.
+Faktury od zagranicznych dostawców i dokumenty papierowe dodajesz z pliku. Przeciągasz PDF albo zdjęcie (JPG, PNG, WEBP, GIF) na listę faktur, najwyżej 50 plików naraz. Na telefonie dodajesz zdjęcie zrobione aparatem.
 
 Firmowid odczytuje z pliku sprzedawcę, numer faktury, daty, kwotę, walutę i pozycje. Po chwili faktura jest na liście obok tych z KSeF.
 
 **Brakująca faktura.** Jeśli do przelewu z banku nie ma dokumentu, przelew zostaje na liście bez pary. Wiesz wtedy, której faktury poszukać u dostawcy.
 
-**Ten sam dokument dwa razy.** Plik wgrany drugi raz nie utworzy drugiej faktury. Tak samo plik z fakturą, która wcześniej przyszła z KSeF.
+**Ten sam dokument dwa razy.** Plik dodany drugi raz nie utworzy drugiej faktury. Tak samo plik z fakturą, która wcześniej przyszła z KSeF.
 
-**Błędny odczyt.** Odczytanych danych nie poprawisz ręcznie. Usuwasz fakturę i wgrywasz plik jeszcze raz.
+**Błędny odczyt.** Odczytanych danych nie poprawisz ręcznie. Administrator usuwa fakturę i dodaje plik jeszcze raz.
+
+**Plik, którego nie udało się odczytać.** Czeka w Skrzynce 14 dni. Możesz odczytać go ponownie albo dodać lepszy plik.
 
 ## Na co dzień
 
 **Opis i komentarz.** Każda faktura dostaje krótki opis tego, co kupiono, i czytelną nazwę sprzedawcy. Komentarz dla biura księgowego wpisujesz na stronie faktury, a do pliku PDF trafia on jako osobna strona.
 
-**Płatność.** Przycisk „Dane do przelewu” podaje odbiorcę, numer konta, tytuł i kwotę przelewu, a każde pole kopiujesz jednym kliknięciem. Płacisz w swoim banku. Gdy przelew pojawi się na podłączonym koncie, Firmowid przypina go do faktury. Fakturę opłaconą gotówką oznaczasz przyciskiem „Pomiń”. Więcej: [Bank i dopasowanie przelewów](/funkcje/bank).
+**Płatność.** Przycisk „Dane do przelewu” podaje odbiorcę, numer konta, tytuł i kwotę przelewu, a każde pole kopiujesz jednym kliknięciem. Płacisz w swoim banku. Tydzień przed terminem płatności faktura pojawia się w Skrzynce z tymi samymi danymi. Gdy przelew pojawi się na podłączonym koncie, Firmowid dopasowuje go do faktury. Fakturę opłaconą gotówką oznaczasz przyciskiem „Pomiń”. Więcej: [Bank i dopasowanie przelewów](/funkcje/bank).
 
 **Biuro księgowe.** Dokumenty za miesiąc pobierasz w jednej paczce ZIP: pliki PDF, faktury z KSeF i zdjęcia, razem z komentarzami. Jak ją przygotować: [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
@@ -83,9 +85,9 @@ Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturowni
 | -------------------------------- | --------------------------------------------- |
 | Faktury z KSeF                   | pobierane automatycznie, co 2 godziny         |
 | Zakres przy pierwszym połączeniu | od 1 lutego 2026 r.                           |
-| Pliki                            | PDF, JPG, PNG, do 50 naraz                    |
+| Pliki                            | PDF, JPG, PNG, WEBP, GIF, do 50 naraz         |
 | Odczyt danych z pliku            | automatyczny                                  |
-| Poprawianie odczytanych danych   | nie, usuwasz fakturę i wgrywasz plik ponownie |
+| Poprawianie odczytanych danych   | nie, usuwasz fakturę i dodajesz plik ponownie |
 | Płatność                         | okno „Dane do przelewu” do przelewu w banku   |
 | Zlecanie przelewów z Firmowida   | nie                                           |
 | Zapłacone gotówką                | przycisk „Pomiń”                              |
@@ -105,7 +107,7 @@ Nic, w każdym planie jest bez limitu. Limit dotyczy tylko odczytu z pliku. Szcz
 
 ### Skąd wziąć faktury od zagranicznych dostawców?
 
-Z maila albo z panelu dostawcy. Do Firmowida dodajesz je z pliku, tak jak opisuje sekcja [Faktury spoza KSeF](#faktury-spoza-ksef).
+Z e-maila albo z panelu dostawcy. Do Firmowida dodajesz je z pliku, tak jak opisuje sekcja [Faktury spoza KSeF](#faktury-spoza-ksef).
 
 ### Jak zdigitalizować faktury papierowe?
 
@@ -113,7 +115,7 @@ Zrób zdjęcie telefonem albo zeskanuj fakturę do PDF i przeciągnij plik na li
 
 ### Jak nie zaksięgować dwa razy tej samej faktury z KSeF i z PDF-u?
 
-Firmowid rozpoznaje plik wgrany drugi raz oraz fakturę, która wcześniej przyszła z KSeF, i nie tworzy drugiego dokumentu.
+Firmowid rozpoznaje plik dodany drugi raz oraz fakturę, która wcześniej przyszła z KSeF, i nie tworzy drugiego dokumentu.
 
 ### Czy Firmowid zapłaci fakturę?
 

@@ -3,7 +3,7 @@ title: "Program do faktur KSeF open source na własny serwer"
 meta_title: "Open source: darmowy program do faktur KSeF"
 description: "Firmowid ma otwarty kod na licencji AGPL-3.0. Uruchomisz go na własnym serwerze bez opłaty licencyjnej. Co jest w kodzie i czym różni się od firmowid.pl."
 published: 2026-11-23
-updated: 2026-12-18
+updated: 2026-12-29
 path: /open-source
 landing:
   kicker: "Open source · AGPL-3.0"
@@ -17,11 +17,11 @@ landing:
       value: "publiczny, na GitHubie"
 ---
 
-![KSeF w chmurze, na własnym serwerze i w programie desktopowym: gdzie działa, kto robi aktualizacje i kopie zapasowe i dla kogo jest każdy model](/images/guides/ksef-self-hosted-chmura-czy-wlasny-serwer.webp)
+![Chmura dostawcy, self-hosting i program desktopowy: gdzie działa program, kto robi aktualizacje i kopie zapasowe oraz dla kogo jest każdy model](/images/guides/ksef-self-hosted-chmura-czy-wlasny-serwer.webp)
 
 ## Co jest w otwartym kodzie
 
-Cały program. Faktury i KSeF, faktury kosztowe, bank z dopasowaniem przelewów, Skrzynka, analiza, czas pracy, zespół z urlopami, delegacje, asystent AI i serwer MCP dla Claude i ChatGPT.
+Cały program. Faktury i KSeF, faktury kosztowe, bank z dopasowaniem przelewów, Skrzynka, Analiza, czas pracy, zespół z urlopami, delegacje, asystent AI i serwer MCP dla Claude i ChatGPT.
 
 Na firmowid.pl działa ten sam kod. Każda zmiana na gałęzi `main` trafia na firmowid.pl, a własną instalację budujesz z tej samej gałęzi.
 
@@ -36,8 +36,8 @@ Kod leży w [repozytorium Firmowida na GitHubie](https://github.com/Alergeek-Ven
 | Aktualizacje i kopie zapasowe | robimy my                                                                                            | robisz Ty albo Twój administrator            |
 | KSeF                          | Profil Zaufany, certyfikat albo token                                                                | tak samo                                     |
 | Bank                          | w cenie planu                                                                                        | własne konto w GoCardless                    |
-| Asystent AI i opisy faktur    | opisy i kategorie od AI i asystent AI w aplikacji w każdym planie, z limitem pytań w Darmowym i Mini | własny klucz OpenAI                          |
-| Odczyt faktur ze zdjęć i PDF  | w cenie planu, dokumenty czyta OpenAI                                                                | własny klucz OpenAI                          |
+| Asystent AI i opisy faktur    | opisy i kategorie od AI i asystent AI w aplikacji w każdym planie, z limitem pytań w Darmowym i Mini | własny klucz OpenRouter                      |
+| Odczyt faktur ze zdjęć i PDF  | w cenie planu, dokumenty czyta OpenAI, które dobiera też kategorie w Analizie                        | własny klucz OpenAI                          |
 | E-maile do klientów           | w cenie planu                                                                                        | własny klucz Resend                          |
 | Limity planu                  | według wybranego planu                                                                               | ustawienie organizacji w Twojej bazie danych |
 

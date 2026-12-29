@@ -2,7 +2,7 @@
 title: "Program do ewidencji czasu pracy w projektach"
 description: "Czasośledź mierzy czas pracy w projektach. Godziny trafiają do miesięcznej ewidencji, kosztu projektu i raportu wypłat, w tym samym programie co faktury i bank."
 published: 2026-11-18
-updated: 2026-11-27
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · Czas pracy"
   note: "start, stop i gotowe"
@@ -36,7 +36,7 @@ landing:
         share: 45
 ---
 
-Korzystaliśmy z paru różnych programów do mierzenia czasu dostępnych na rynku, ale nic nie było tak proste i intuicyjne jak Czasośledź. Żaden nie dawał połączenia z kontrahentami ani analizy finansowej, a za każdy trzeba było płacić dodatkowo. Teraz licznik stoi pod projektem, a godziny same trafiają do miesięcznej ewidencji.
+Korzystaliśmy z kilku programów do mierzenia czasu, ale żaden nie był tak prosty jak Czasośledź. Żaden nie dawał połączenia z kontrahentami ani analizy finansowej, a za każdy trzeba było płacić dodatkowo. Teraz licznik jest przypisany do projektu, a godziny same trafiają do miesięcznej ewidencji.
 
 Czas mierzymy przy projektach, więc od razu wiadomo, ile go na nie spędzamy. Koszt pracy w projekcie pomaga nam wycenić kolejny projekt. Pomaga też w rozmowach z klientem, kiedy opowiadamy, ile czasu co zajęło. Dla klienta czas to koszt, więc rozmowy są dużo bardziej merytoryczne.
 
@@ -44,7 +44,7 @@ Faktury kosztowe też przypisujemy do projektów. Jeśli jakiś koszt wynikał z
 
 ## Jak to działa
 
-Wpisujesz, nad czym pracujesz, wybierasz projekt i klikasz „Start”. Licznik zatrzymujesz przyciskiem „Stop”. Zapomniany stoper program zatrzyma automatycznie po 12 godzinach, więc nie nabije doby.
+Wpisujesz, nad czym pracujesz, wybierasz projekt i klikasz „Start”. Licznik zatrzymujesz przyciskiem „Stop”. Niezatrzymany licznik program zatrzyma automatycznie po 12 godzinach, więc nie naliczy całej doby. Trwającą sesję widać też w Skrzynce, w warstwie „Ty”.
 
 | Krok                     | Gdzie            | Co                                        | Ekran                                                                                                                                          |
 | ------------------------ | ---------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,12 +61,12 @@ Każdy wpis ma tytuł, projekt i czas. Z tych trzech rzeczy program składa czte
 
 Przykład na kartach: jedna osoba, 32 godziny w miesiącu i stawka 120 zł za godzinę.
 
-| Zestawienie             | Przykład      | Opis                                                                                           |
-| ----------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
-| Ewidencja godzin        | 32 h w PDF    | Miesięczny dokument do umowy zlecenia. Podpisujesz go Profilem Zaufanym i wgrywasz z powrotem. |
-| Koszt projektu          | 32 h × 120 zł | Godziny każdej osoby razy jej stawka, z sumą za miesiąc i zmianą wobec poprzedniego.           |
-| Raport wypłat           | 3 840 zł      | Plik CSV: osoba, stawka, liczba godzin z ewidencji i kwota.                                    |
-| Zestawienie dla klienta | 14 wpisów     | Plik CSV projektu: osoba, data, czas trwania i tytuł każdego wpisu.                            |
+| Zestawienie        | Przykład      | Opis                                                                                           |
+| ------------------ | ------------- | ---------------------------------------------------------------------------------------------- |
+| Ewidencja godzin   | 32 h w PDF    | Miesięczny dokument do umowy zlecenia. Podpisujesz go Profilem Zaufanym i wgrywasz z powrotem. |
+| Koszt projektu     | 32 h × 120 zł | Godziny każdej osoby razy jej stawka, z sumą za miesiąc i zmianą wobec poprzedniego.           |
+| Raport wypłat      | 3 840 zł      | Plik CSV: osoba, stawka, liczba godzin z ewidencji i kwota.                                    |
+| Raport dla klienta | 14 wpisów     | Raport projektu za miesiąc w PDF, z podglądem, oraz plik CSV: osoba, data, czas i tytuł wpisu. |
 
 Więcej: [Ewidencja godzin: PDF i podpis](/pomoc/ewidencja-godzin).
 
@@ -88,7 +88,7 @@ Faktury i przelewy przypisujesz do projektu w [Analizie](/funkcje/analiza). Wida
 
 Każda osoba mierzy czas tylko w projektach, do których ją przypiszesz. Pracownik widzi swoje godziny, swoją ewidencję i swoje dokumenty. Faktur, przelewów ani stawek innych osób nie zobaczy.
 
-Na liście zespołu masz godziny każdej osoby w wybranym miesiącu i znaczek, czy oddała ewidencję. Czasośledź działa w przeglądarce, także na telefonie.
+Na liście zespołu masz godziny każdej osoby w wybranym miesiącu i oznaczenie, czy wysłała ewidencję. Czasośledź działa w przeglądarce, także na telefonie.
 
 ## Ile to kosztuje
 

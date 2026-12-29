@@ -2,7 +2,7 @@
 title: "Kary za KSeF dopiero od 1 stycznia 2028 r."
 description: "Kary za błędy w KSeF zaczną obowiązywać 1 stycznia 2028 r. Za co grozi kara, ile wyniesie i co mimo to zmienia się dla małych firm od 1 stycznia 2027 r."
 published: 2026-11-12
-updated: 2026-12-25
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -10,11 +10,13 @@ Kary pieniężne za błędy w KSeF zaczną obowiązywać dopiero 1 stycznia 2028
 
 ## Za co i w jakiej wysokości
 
-Przepis, o którym mowa, to art. 106ni ustawy o VAT, a kara grozi w nim za wystawienie faktury poza KSeF wtedy, gdy powinna trafić do systemu, oraz za faktury z trybu offline albo z czasu awarii, których nie dosłano na czas lub które nie odpowiadają wzorowi. Kara może wynieść do 100% kwoty podatku wykazanego na fakturze, a gdy faktura nie zawiera kwoty podatku, jak u podatnika zwolnionego z VAT, do 18,7% kwoty należności ogółem. Dla faktury na 2 000 zł netto i 460 zł VAT górna granica wynosi zatem 460 zł, a przy takiej samej kwocie bez podatku 374 zł.
+Kary przewiduje art. 106ni ustawy o VAT. Grożą za wystawienie faktury poza KSeF, gdy powinna trafić do systemu, oraz za faktury z trybu offline albo z czasu awarii, których nie dosłano na czas lub które nie odpowiadają wzorowi. Kara może wynieść do 100% kwoty podatku wykazanego na fakturze, a gdy faktura nie zawiera kwoty podatku, jak u podatnika zwolnionego z VAT, do 18,7% kwoty należności ogółem. Dla faktury na 2 000 zł netto i 460 zł VAT górna granica wynosi zatem 460 zł, a przy takiej samej kwocie bez podatku 374 zł.
 
 ## Czego odroczenie nie zmienia
 
-Odroczenie obejmuje tylko kary pieniężne, natomiast [obowiązek wystawiania faktur w KSeF](/poradnik/ksef-od-1-stycznia-2027-male-firmy) przez firmy, które w 2026 r. korzystały z [limitu 10 000 zł](/poradnik/limit-10000-ksef), rusza 1 stycznia 2027 r. Faktura spoza systemu nie dostaje numeru KSeF, którego od tego dnia nabywca będący czynnym podatnikiem VAT potrzebuje do zapłaty przelewem innemu czynnemu podatnikowi, i to on pierwszy zauważy jego brak. Czy faktura została przyjęta, widać po jej statusie w Aplikacji Podatnika KSeF albo w programie do faktur, a nasz [Firmowid](/ksef) przy nieudanej wysyłce pozwala ją powtórzyć.
+Odroczenie obejmuje tylko kary pieniężne. [Obowiązek wystawiania faktur w KSeF](/poradnik/ksef-od-1-stycznia-2027-male-firmy) przez firmy, które w 2026 r. korzystały z [limitu 10 000 zł](/poradnik/limit-10000-ksef), zaczyna się 1 stycznia 2027 r. Faktura spoza systemu nie dostaje numeru KSeF. Od tego dnia nabywca będący czynnym podatnikiem VAT potrzebuje go do zapłaty przelewem innemu czynnemu podatnikowi, więc to on pierwszy zauważy jego brak.
+
+Czy faktura została przyjęta, widać po jej statusie w Aplikacji Podatnika KSeF albo w programie do faktur. Nasz [Firmowid](/ksef) przy [odrzuconej fakturze](/poradnik/odrzucona-faktura-ksef) pokazuje powód i pozwala ją poprawić i wystawić ponownie, a fakturę z [trybu offline24](/poradnik/tryb-offline-ksef) dosyła do KSeF sam.
 
 ## Za co grozi kara w KSeF?
 
@@ -28,7 +30,7 @@ Art. 106ni ustawy o VAT wymienia trzy sytuacje, w których podatnik działa „w
 
 ## Ile wynosi kara za fakturę poza KSeF?
 
-Przepis podaje dwie górne granice: „do 100% kwoty podatku wykazanego na tej fakturze”, a przy fakturze bez podatku „do 18,7% kwoty należności ogółem wykazanej na tej fakturze”. To maksimum, a nie stała stawka.
+Przepis podaje dwie górne granice: „do 100% kwoty podatku wykazanego na tej fakturze”, a przy fakturze bez podatku „do 18,7% kwoty należności ogółem wykazanej na tej fakturze”. To górna granica. Stałej stawki przepis nie przewiduje.
 
 ## Kto nakłada karę i kiedy się ją płaci?
 

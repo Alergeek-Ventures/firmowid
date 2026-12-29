@@ -2,7 +2,7 @@
 title: "Rozliczenie delegacji: 14 dni, dieta 45 zł i dokumenty"
 description: "Delegację rozlicza się w 14 dni od powrotu. Dieta krajowa to 45 zł za dobę, przy 8–12 godzinach połowa. Stawki, noclegi i dokumenty z rozporządzenia."
 published: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-29
 category: firma-uslugowa
 ---
 
@@ -35,17 +35,17 @@ Dieta nie przysługuje, „jeżeli pracownikowi zapewniono bezpłatne całodzien
 
 ## Ile za nocleg i dojazdy?
 
-| Koszt                       | Zasada     | Kwota przy diecie 45 zł |
-| --------------------------- | ---------- | ----------------------- |
-| Nocleg z rachunkiem         | do 20 diet | 900 zł                  |
-| Nocleg bez rachunku         | 150% diety | 67,50 zł                |
-| Dojazdy po mieście, za dobę | 20% diety  | 9 zł                    |
+| Koszt                                             | Zasada     | Kwota przy diecie 45 zł |
+| ------------------------------------------------- | ---------- | ----------------------- |
+| Nocleg z rachunkiem, za dobę hotelową             | do 20 diet | 900 zł                  |
+| Ryczałt za nocleg bez rachunku                    | 150% diety | 67,50 zł                |
+| Ryczałt na dojazdy komunikacją miejscową, za dobę | 20% diety  | 9 zł                    |
 
 Ryczałt za nocleg przysługuje, „jeżeli nocleg trwa co najmniej 6 godzin pomiędzy godzinami 21 i 7”. § 8 ust. 2: „W uzasadnionych przypadkach pracodawca może wyrazić zgodę na zwrot kosztów noclegu stwierdzonych rachunkiem w wysokości przekraczającej limit”.
 
 ## Czy można rozliczyć delegację po 14 dniach?
 
-W rozporządzeniu jest tylko termin. O przedawnieniu mówi art. 291 § 1 Kodeksu pracy: „Roszczenia ze stosunku pracy ulegają przedawnieniu z upływem 3 lat od dnia, w którym roszczenie stało się wymagalne”.
+Rozporządzenie podaje termin, ale nie określa skutków jego przekroczenia. O przedawnieniu mówi art. 291 § 1 Kodeksu pracy: „Roszczenia ze stosunku pracy ulegają przedawnieniu z upływem 3 lat od dnia, w którym roszczenie stało się wymagalne”.
 
 ## Ile wynosi dieta w delegacji zagranicznej?
 
@@ -76,7 +76,7 @@ Tak, jeśli pracownik o nią wystąpi. § 11: „Na wniosek pracownika pracodawc
 
 ## Czy te stawki obowiązują w prywatnej firmie?
 
-Rozporządzenie dotyczy sfery budżetowej. Dla pozostałych pracodawców art. 77⁵ § 4 Kodeksu pracy mówi, że regulamin albo umowa „nie mogą ustalać diety za dobę podróży służbowej na obszarze kraju oraz poza granicami kraju w wysokości niższej niż dieta z tytułu podróży służbowej na obszarze kraju”. Gdy firma nie ma własnych zasad, pracownikowi, według § 5, „przysługują należności na pokrycie kosztów podróży służbowej odpowiednio według przepisów” rozporządzenia.
+Rozporządzenie dotyczy sfery budżetowej. Dla pozostałych pracodawców art. 77⁵ § 4 Kodeksu pracy mówi, że regulamin albo umowa „nie mogą ustalać diety za dobę podróży służbowej na obszarze kraju oraz poza granicami kraju w wysokości niższej niż dieta z tytułu podróży służbowej na obszarze kraju”. Gdy firma nie ma własnych zasad, pracownikowi, według art. 77⁵ § 5, „przysługują należności na pokrycie kosztów podróży służbowej odpowiednio według przepisów” rozporządzenia.
 
 | Sytuacja w firmie      | Co obowiązuje              | Przepis                    |
 | ---------------------- | -------------------------- | -------------------------- |
@@ -85,18 +85,21 @@ Rozporządzenie dotyczy sfery budżetowej. Dla pozostałych pracodawców art. 77
 
 ## Delegacje w Firmowidzie
 
-[Firmowid](/funkcje/delegacje), nasz program, prowadzi delegację od wniosku do rozliczenia. Moduł jest w planie Firma.
+[Firmowid](/funkcje/delegacje), nasz program, prowadzi delegację w pięciu krokach, od wniosku do zatwierdzonego rozliczenia. Delegacje są w planie Firma.
 
-| Krok                | Napis w programie               |
-| ------------------- | ------------------------------- |
-| Wniosek pracownika  | „Planowanie delegacji”          |
-| Dokument pracodawcy | „Polecenie wyjazdu służbowego”  |
-| Po powrocie         | „Rozliczenie delegacji”         |
-| Podpis              | „Podpisz rozliczenie delegacji” |
+| Krok              | Kto        | Napis w programie               |
+| ----------------- | ---------- | ------------------------------- |
+| Wniosek           | pracownik  | „Planowanie delegacji”          |
+| Polecenie wyjazdu | pracodawca | „Polecenie wyjazdu służbowego”  |
+| Rozliczenie       | pracownik  | „Rozliczenie delegacji”         |
+| Podpis            | pracownik  | „Podpisz rozliczenie delegacji” |
+| Akceptacja        | pracodawca | „Zatwierdź rozliczenie”         |
 
-Przy rozliczeniu program podpowiada: „Załącz bilety i rachunki. Uzupełnij potrzebne dane. Kwoty i numery faktur uzupełnimy automatycznie.” Dietę liczy sam, także zagraniczną, po kursie NBP.
+W poleceniu wyjazdu pracodawca wpisuje zaliczkę albo zaznacza jej brak. Przy rozliczeniu program podpowiada: „Załącz bilety i rachunki. Uzupełnij potrzebne dane. Kwoty i numery faktur uzupełnimy automatycznie.” Dietę i ryczałty liczy sam z godzin podróży, także za granicą, po kursie NBP, i pomniejsza dietę o zapewnione posiłki. Pracodawca zatwierdza rozliczenie albo zwraca je do poprawy z opisem, co trzeba zmienić.
 
-Podpis składa się poza programem, na podpis.gov.pl. Na ekranie jest krok „Wgraj podpisane rozliczenie delegacji.”. Zatwierdzone rozliczenie nie trafia do kosztów firmy ani do wypłat.
+Polecenie i rozliczenie podpisuje się poza programem, na podpis.gov.pl. Po wgraniu pliku Firmowid sprawdza podpis Profilem Zaufanym. Pliku z uszkodzonym podpisem albo zmienionego po podpisaniu nie da się wysłać.
+
+Termin 14 dni pokazuje Skrzynka: pracownik widzi delegację do rozliczenia z datą, a pracodawca delegacje, których termin mija w ciągu tygodnia. Przelew zaliczki i przelew rozliczenia administrator przypisuje do delegacji na stronie przelewu albo w rozmowie z asystentem AI w aplikacji. Listy płac Firmowid nie prowadzi, więc rozliczenia delegacji nie dolicza do wynagrodzenia.
 
 ![Dieta w delegacji krajowej: 45 zł za dobę, rozliczenie w 14 dni od powrotu. Mniej niż 8 godzin podróży: dieta nie przysługuje. Od 8 do 12 godzin: 50%, czyli 22,50 zł. Ponad 12 godzin do doby i każda pełna doba: 45 zł. Niepełna kolejna doba do 8 godzin: 22,50 zł, ponad 8 godzin: 45 zł.](/images/guides/rozliczenie-delegacji-termin-dieta-dieta.webp)
 
@@ -104,6 +107,6 @@ Podpis składa się poza programem, na podpis.gov.pl. Na ekranie jest krok „Wg
 
 - [Rozporządzenie Ministra Pracy i Polityki Społecznej z 29 stycznia 2013 r. w sprawie należności z tytułu podróży służbowej, tekst jednolity: Dz.U. z 2023 r. poz. 2190](https://api.sejm.gov.pl/eli/acts/DU/2023/2190/text.pdf), § 5, 7, 8, 9, 11, 12 i 13 oraz załącznik, dostęp 27.11.2026.
 - [Kodeks pracy, tekst jednolity: Dz.U. z 2025 r. poz. 277](https://api.sejm.gov.pl/eli/acts/DU/2025/277/text.pdf), art. 77⁵ i art. 291 § 1, dostęp 27.11.2026.
-- [Firmowid: cennik](https://firmowid.pl/cennik), dostęp 25.11.2026.
+- [Firmowid: cennik](/cennik), dostęp 29.12.2026.
 
-_To informacja ogólna, nie porada podatkowa._
+_To informacja ogólna, nie porada prawna ani podatkowa._

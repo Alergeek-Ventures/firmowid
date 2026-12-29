@@ -2,13 +2,13 @@
 title: "Jaki program do faktur wybrać? Porównanie 5 programów"
 description: "Porównanie programów do faktur z KSeF: ceny, bank, czas pracy i księgowość. Do tego 9 rzeczy do sprawdzenia w cenniku i test na własnych danych w 30 minut."
 published: 2026-11-02
-updated: 2026-12-25
+updated: 2026-12-29
 category: wybor-programu
 ---
 
-Jaki program wybrać? Jeśli poza fakturami z KSeF chcesz widzieć wpłaty z banku i czas pracy w projektach, zacznij od Firmowida: plan Darmowy kosztuje 0 zł, a w rankingu z grudnia 2026 r. niżej jest na pierwszym miejscu. Firmowid to nasz program i ranking układaliśmy sami, dlatego obok są kryteria i ceny pozostałych jedenastu programów.
+Jeśli poza fakturami z KSeF chcesz widzieć wpłaty z banku i czas pracy w projektach, zacznij od Firmowida: plan Darmowy kosztuje 0 zł, a w rankingu z grudnia 2026 r. niżej jest na pierwszym miejscu. Firmowid to nasz program i ranking układaliśmy sami, dlatego obok są kryteria i ceny pozostałych jedenastu programów.
 
-Kiedy porównujesz programy do faktur z KSeF, na stronach głównych wszystkie wyglądają podobnie. Różnice widać dopiero w cenniku: co liczy się do limitu, czy program sam pobiera faktury kosztowe, ile kont bankowych obejmuje plan. Co dokładnie musisz sprawdzić? Te 9 punktów pomoże Ci szybko odrzucić złe opcje, zanim przeniesiesz kontrahentów.
+Kiedy porównujesz programy do faktur z KSeF, na stronach głównych wszystkie wyglądają podobnie. Różnice widać dopiero w cenniku: co liczy się do limitu, czy program sam pobiera faktury kosztowe, ile kont bankowych obejmuje plan. Dziewięć punktów poniżej pomoże Ci odrzucić programy, które nie pasują, zanim przeniesiesz kontrahentów.
 
 Lista przyda Ci się przy wyborze dowolnego programu. Jeśli wolisz od razu zobaczyć gotowe zestawienia, przejdź do sekcji „Porównanie programów do faktur z KSeF” niżej.
 
@@ -19,8 +19,8 @@ Punkty są ułożone od najważniejszych. Pierwsze dwa dotyczą każdej firmy. K
 Napis „integracja z KSeF” na stronie mówi niewiele. Sprawdź w cenniku:
 
 - czy wysyłka do KSeF jest w planie darmowym, czy dopiero w płatnym;
-- czy program pobiera faktury kosztowe z KSeF automatycznie, czy trzeba je ściągać ręcznie;
-- czy sprawdza fakturę przed wysyłką i mówi, co jest źle.
+- czy program pobiera faktury kosztowe z KSeF automatycznie, czy trzeba je pobierać ręcznie;
+- czy sprawdza fakturę przed wysyłką i wskazuje błędy.
 
 Twoi dostawcy wysyłają faktury do KSeF, więc dobry program pobiera je za Ciebie i nie musisz ich szukać na mailu.
 
@@ -29,7 +29,7 @@ Twoi dostawcy wysyłają faktury do KSeF, więc dobry program pobiera je za Cieb
 Plany darmowe często mają limit 3 albo 10 faktur miesięcznie. Zobacz, co się do niego wlicza:
 
 - tylko faktury sprzedaży, czy też koszty;
-- czy korekty zjadają limit;
+- czy faktury korygujące wliczają się do limitu;
 - co się dzieje po przekroczeniu: blokada, dopłata za dokument czy wymuszona zmiana planu.
 
 Jeśli wystawiasz 6 faktur sprzedaży i dostajesz 5 kosztowych, przekroczysz limit „10 dokumentów łącznie”. Szczegółowe porównanie limitów w planach za 0 zł jest w poradniku [Darmowe programy do faktur KSeF](/poradnik/darmowe-programy-ksef).
@@ -46,7 +46,7 @@ Jeśli masz kilka kont albo fintech (Revolut, Wise, Stripe), sprawdź listę obs
 
 ## 4. Sprawdź waluty i obsługę klientów z zagranicy
 
-Jeśli fakturujesz klientów z UE, sprawdź, czy program sam ustawia odwrotne obciążenie po wyborze kraju i czy obsługuje waluty, w których faktycznie wystawiasz. Ręczne ustawianie stawki „np II”, adnotacji „odwrotne obciążenie” i numeru VAT-EU przy każdej fakturze to łatwe miejsce na błąd.
+Jeśli fakturujesz klientów z UE, sprawdź, czy program sam ustawia odwrotne obciążenie po wyborze kraju i czy obsługuje waluty, w których faktycznie wystawiasz. Ręczne ustawianie stawki „np II”, adnotacji „odwrotne obciążenie” i numeru VAT UE przy każdej fakturze sprzyja błędom.
 
 ## 5. Sprawdź limit użytkowników i uprawnienia
 
@@ -58,7 +58,7 @@ Policz osoby, które będą korzystać z programu: wspólnik, biuro księgowe, o
 
 ## 6. Sprawdź ewidencję czasu pracy (jeśli rozliczasz się z godzin)
 
-Jeśli wystawiasz faktury na podstawie godzin, a godziny są w innym narzędziu, co miesiąc musisz je przepisywać. Wtedy sprawdź, czy program ma ewidencję czasu per projekt i per osoba, i czy pokazuje koszt projektu.
+Jeśli wystawiasz faktury na podstawie godzin, a godziny są w innym narzędziu, co miesiąc musisz je przepisywać. Sprawdź wtedy, czy program prowadzi ewidencję czasu pracy osobno dla projektu i dla osoby i czy pokazuje koszt projektu.
 
 Jeśli wystawiasz kilka faktur miesięcznie za stałą usługę, ten punkt możesz pominąć.
 
@@ -67,9 +67,9 @@ Jeśli wystawiasz kilka faktur miesięcznie za stałą usługę, ten punkt może
 Masz dwie drogi:
 
 - program z księgowością (KPiR, ryczałt, ZUS, deklaracje) w jednym miejscu;
-- program do faktur plus biuro rachunkowe, któremu co miesiąc przekazujesz dokumenty.
+- program do faktur plus biuro księgowe, któremu co miesiąc przekazujesz dokumenty.
 
-W drugim przypadku sprawdź, jak wygląda eksport: czy jest paczka dokumentów za miesiąc, czy trzeba ściągać pliki pojedynczo. Zapytaj też biuro księgowe, w jakim formacie chce je dostawać.
+W drugim przypadku sprawdź, jak wygląda eksport: czy jest paczka dokumentów za miesiąc, czy trzeba pobierać pliki pojedynczo. Zapytaj też biuro księgowe, w jakim formacie chce je dostawać.
 
 ## 8. Sprawdź, co stanie się z danymi, gdy zrezygnujesz
 
@@ -90,7 +90,7 @@ Porównuj cenę planu, którego będziesz używać za pół roku. Zobacz:
 - czy okres próbny wymaga karty i co się dzieje po jego końcu;
 - czy dodatkowe konto bankowe, użytkownik albo OCR są płatne osobno.
 
-![Dziewięć rzeczy do sprawdzenia przed rejestracją w programie do faktur, od najważniejszych: 1. KSeF w Twoim planie, czyli wysyłka w planie darmowym i automatyczny odbiór kosztów. 2. Jak liczony jest limit: sprzedaż czy też koszty, korekty, co po przekroczeniu. 3. Połączenie z bankiem: dopasowanie przelewów, liczba kont, fintechy. 4. Waluty i klienci z UE: odwrotne obciążenie, waluty, VAT-EU. 5. Użytkownicy i uprawnienia, w tym dostęp biura księgowego. 6. Ewidencja czasu pracy, jeśli rozliczasz się z godzin. 7. Co dostanie biuro księgowe: księgowość w programie albo eksport za miesiąc. 8. Dane po rezygnacji: eksport, zamknięcie konta, własny serwer. 9. Cena po okresie próbnym: netto czy brutto, plan roczny, dopłaty.](/images/guides/jak-wybrac-program-do-faktur-9-punktow.webp)
+![Dziewięć rzeczy do sprawdzenia przed rejestracją w programie do faktur, od najważniejszych: 1. KSeF w Twoim planie, czyli wysyłka w planie darmowym i automatyczny odbiór kosztów. 2. Jak liczony jest limit: sprzedaż czy też koszty, korekty, co po przekroczeniu. 3. Połączenie z bankiem: dopasowanie przelewów, liczba kont, fintechy. 4. Waluty i klienci z UE: odwrotne obciążenie, waluty, numer VAT UE. 5. Użytkownicy i uprawnienia, w tym dostęp biura księgowego. 6. Ewidencja czasu pracy, jeśli rozliczasz się z godzin. 7. Co dostanie biuro księgowe: księgowość w programie albo eksport za miesiąc. 8. Dane po rezygnacji: eksport, zamknięcie konta, własny serwer. 9. Cena po okresie próbnym: netto czy brutto, plan roczny, dopłaty.](/images/guides/jak-wybrac-program-do-faktur-9-punktow.webp)
 
 ## Jak sprawdzić program w 30 minut
 
@@ -117,7 +117,7 @@ To, czy wystarczy jeden program, czy lepiej sprawdzi się kilka narzędzi, zale�
 | faktury wystawia jedna osoba, a zespół nie rejestruje czasu | program do faktur i KSeF                                 |
 | rozliczasz klientów według godzin                           | program z czasem przypisanym do projektu i fakturowaniem |
 | co miesiąc ręcznie szukasz wpłat                            | program z połączeniem bankowym i dopasowaniem transakcji |
-| używane narzędzia dobrze wymieniają dane                    | osobny program do faktur, czasu i banku                  |
+| używane narzędzia dobrze wymieniają dane                    | osobne programy do faktur, czasu i banku                 |
 | dane trzeba przepisywać między narzędziami                  | jeden program obejmujący te czynności                    |
 
 ![Kiedy firmie usługowej wystarczy jeden program, a kiedy kilka narzędzi do faktur, czasu pracy i banku.](/images/guides/jeden-program-czy-kilka-firma-uslugowa.webp)
@@ -128,7 +128,7 @@ Pięć programów, które najczęściej trafiają na listy kandydatów. Ceny net
 
 | Program     | Faktury z KSeF bez limitu | Przelewy z banku przy fakturach | Czas pracy w projektach           | Księgowość w programie           |
 | ----------- | ------------------------- | ------------------------------- | --------------------------------- | -------------------------------- |
-| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jedno konto            | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego |
+| Firmowid    | 0 zł, plan Darmowy        | od 0 zł, jeden bank             | od 0 zł, trzy projekty            | nie, paczka dla biura księgowego |
 | inFakt      | 9,90 zł, plan Mini        | konto firmowe inFaktu           | brak w opisie oferty              | od planu Standard, 39,90 zł      |
 | Fakturownia | 12,49 zł, plan Start      | od planu Standard, 28,46 zł     | nie                               | moduł 19,99 zł, w Pro w cenie    |
 | iFirma      | 12,50 zł, plan Faktura+   | integracja z kontami bankowymi  | cennik nie podaje                 | osobny pakiet, od 149 zł         |
@@ -164,7 +164,7 @@ O miejscu decydują dwa kryteria:
 
 ![Ranking programów z KSeF, ceny netto za miesiąc odczytane 14 grudnia 2026 r., wFirma 17 grudnia. Kolejność: najpierw łączenie przelewów z fakturami, potem cena. 1. Firmowid: faktury bez limitu 0 zł, przelewy 0 zł z jednym bankiem. 2. Fakturownia: faktury 12,49 zł, przelewy od planu Standard za 28,46 zł. 3. Fakturoza: faktury i przelewy z wyciągów MT940 za 31,99 zł. 4. wFirma: faktury 25 zł, przelewy z pakietem Księgowość za 60 zł. 5. SaldeoSMART: faktury 23,25 zł, przelewy od pakietu Specjalista firmy za 379 zł. 6. Comarch Betterfly: faktury 4,99 zł, wymiana danych z bankiem. 7. Fakturnia: faktury 8,33 zł, cennik nie podaje banku. 8. inFakt: faktury 9,90 zł, konto firmowe w aplikacji. 9. FakturaXL: faktury 9,99 zł, cennik nie podaje banku. 10. PolskaFaktura: faktury 11 zł, paczki przelewów do zapłaty. 11. iFirma: faktury 12,50 zł, bank w księgowości internetowej. 12. Faktura.pl: faktury 24,99 zł, cennik nie podaje banku.](/images/guides/jak-wybrac-program-do-faktur-ranking.webp)
 
-Kilka cen ma własne warunki. wFirma sprzedaje samo Fakturowanie i CRM za 25 zł, ale przelewy są dopiero w Księgowości za 60 zł, w której faktury są już w cenie. Fakturownia liczy 12,49 zł i 28,46 zł w planie na 12 miesięcy, a z jej kodem rabatowym Standard spada do 22,77 zł. Fakturoza bierze 31,99 zł przy opłacie za rok z góry, a przy płatności co miesiąc 39,99 zł. SaldeoSMART sprzedaje Asystenta firmy za 279 zł rocznie, a Specjalistę firmy za 379 zł miesięcznie. Fakturnia podaje ceny brutto: plan PRO to 123 zł za rok, czyli 100 zł netto. FakturaXL za plan Pełny chce 9,99 zł przy płatności za rok i 12 zł przy płatności co miesiąc. Przy PolskiejFakturze i FakturzeXL cennik nie mówi, czy w cenie jest VAT. Plan BASIC w Faktura.pl kosztuje 24,99 zł w rozliczeniu rocznym, 34,99 zł w miesięcznym i 18,99 zł w umowie na trzy lata. Betterfly w planie eFaktury Plus rozlicza się rocznie, 59,88 zł.
+Kilka cen ma własne warunki. wFirma sprzedaje samo Fakturowanie i CRM za 25 zł, ale przelewy są dopiero w Księgowości za 60 zł, w której faktury są już w cenie. Fakturownia liczy 12,49 zł i 28,46 zł w planie na 12 miesięcy, a z jej kodem rabatowym Standard spada do 22,77 zł. Fakturoza liczy 31,99 zł przy opłacie za rok z góry, a przy płatności co miesiąc 39,99 zł. SaldeoSMART sprzedaje Asystenta firmy za 279 zł rocznie, a Specjalistę firmy za 379 zł miesięcznie. Fakturnia podaje ceny brutto: plan PRO to 123 zł za rok, czyli 100 zł netto. FakturaXL za plan Pełny liczy 9,99 zł przy płatności za rok i 12 zł przy płatności co miesiąc. Przy PolskiejFakturze i FakturzeXL cennik nie mówi, czy w cenie jest VAT. Plan BASIC w Faktura.pl kosztuje 24,99 zł w rozliczeniu rocznym, 34,99 zł w miesięcznym i 18,99 zł w umowie na trzy lata. Betterfly w planie eFaktury Plus rozlicza się rocznie, 59,88 zł.
 
 Pierwsze miejsce Firmowida wynika z kryteriów, które sami wybraliśmy, więc ten ranking układa producent jednego z porównywanych programów. Każdą cenę z tabeli możesz porównać z cennikiem producenta, linki są w źródłach na końcu.
 
@@ -173,8 +173,8 @@ Pierwsze miejsce Firmowida wynika z kryteriów, które sami wybraliśmy, więc t
 Ranking pasuje do firmy, która wystawia faktury za usługi i czeka na przelewy. Inne potrzeby zmieniają kolejność:
 
 - **Sam prowadzisz KPiR albo ryczałt.** Liczy się księga w programie. Najtaniej ma ją FakturaXL w planie Pełnym za 9,99 zł, dalej inFakt od planu Standard (39,90 zł), Faktura.pl w planie PREMIUM (44,99 zł w umowie na trzy lata) i wFirma (60 zł). Fakturownia dolicza za moduł z KPiR 19,99 zł, chyba że masz plan Pro (49,99 zł), w którym jedna firma korzysta z niego za darmo. Sam plik JPK_PKPiR jest w jej cenniku zaznaczony tylko przy Pro Plus.
-- **Liczy się tylko najniższa cena.** Wtedy wygrywa Comarch Betterfly za 4,99 zł, a za nim Fakturnia i inFakt. Pełną listę najtańszych planów, także spoza tego rankingu, ma tekst o tym, [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
-- **Z programu korzysta kilka osób.** Fakturownia w planie Start ma jednego użytkownika, w Standard trzech. W Firmowidzie plan Darmowy obejmuje 2 użytkowników, a w Fakturozie plan Firma i w SaldeoSMART plan Asystent firmy nie mają limitu kont.
+- **Liczy się tylko najniższa cena.** Wtedy wśród płatnych planów wygrywa Comarch Betterfly za 4,99 zł, a za nim Fakturnia i inFakt. Pełną listę najtańszych planów, także spoza tego rankingu, ma tekst o tym, [ile kosztuje program do KSeF](/poradnik/ile-kosztuje-program-do-ksef).
+- **Z programu korzysta kilka osób.** Fakturownia w planie Start ma jednego użytkownika, w Standard trzech. W Firmowidzie plan Darmowy obejmuje 2 użytkowników, a dwie osoby z biura księgowego nie zajmują miejsca w limicie. W Fakturozie plan Firma i w SaldeoSMART plan Asystent firmy nie mają limitu kont użytkowników.
 - **Wystawiasz najwyżej kilka faktur w miesiącu.** Plany za 0 zł z limitem dokumentów porównuje poradnik o [darmowych programach do KSeF](/poradnik/darmowe-programy-ksef). Plan Darmowy Fakturozy daje 5 faktur sprzedaży miesięcznie i pobiera koszty z KSeF bez limitu.
 
 ## Gdzie znaleźć ranking programów do faktur
@@ -188,11 +188,20 @@ Firmowid jest w obu rankingach. Opisy są pisane w tym samym układzie dla każd
 
 Jeśli chcesz porównać tylko plany za 0 zł, zobacz nasz poradnik [Darmowe programy do faktur KSeF](/poradnik/darmowe-programy-ksef). Jeśli nie wiesz, czy program jest Ci w ogóle potrzebny, przeczytaj [porównanie aplikacji MF, banku i programu](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
 
-## Gdzie w tej liście jest Firmowid
+## Gdzie na tej liście jest Firmowid
 
-Firmowid łączy [faktury z KSeF](/ksef), konto bankowe z dopasowaniem przelewów i ewidencję czasu pracy w projektach. Plan Darmowy kosztuje 0 zł bez limitu czasu i nie wymaga karty. Faktury sprzedaży i KSeF są bez limitu w każdym planie. Plany płatne to Mini (9 zł netto/mies.), Przedsiębiorca (29 zł netto/mies.) i Firma (149 zł netto/mies.). Szczegóły są w [cenniku](/cennik).
+Firmowid łączy [faktury z KSeF](/ksef), bank z dopasowaniem przelewów i ewidencję czasu pracy w projektach. Plan Darmowy kosztuje 0 zł bez limitu czasu i nie wymaga karty. Faktury sprzedaży i KSeF są bez limitu w każdym planie. Plany płatne to Mini (9 zł netto/mies.), Przedsiębiorca (29 zł netto/mies.) i Firma (149 zł netto/mies.). Pierwszy płatny plan przez 60 dni kosztuje 0 zł, a kartę podajesz przy jego wyborze. Szczegóły są w [cenniku](/cennik).
 
-Jeśli z listy powyżej najważniejsze są dla Ciebie punkty 3 i 6 (bank i czas pracy), Firmowid jest wart testu. Nie pasuje, jeśli:
+Tak Firmowid wypada w dziewięciu punktach z początku tekstu:
+
+- **KSeF i limit (punkty 1 i 2).** Wysyłka do KSeF jest w planie Darmowym, bez limitu faktur. Faktury kosztowe Firmowid pobiera z KSeF sam, co 2 godziny.
+- **Bank (punkt 3).** Łączy się z 27 bankami i fintechami, w tym z Revolutem i Wise, i sam dopasowuje przelewy do faktur. Jeden bank w planie to wszystkie rachunki, które w nim masz.
+- **Zagranica (punkt 4).** Faktury w 33 walutach po kursie NBP, z odwrotnym obciążeniem dla firm z UE.
+- **Zespół i czas (punkty 5 i 6).** Pięć ról, osobna dla biura księgowego. Pracownik widzi swój czas pracy, a faktur i przelewów nie. Czas zapisuje się w projekcie, a Firmowid liczy z niego koszt projektu.
+- **Biuro księgowe (punkt 7).** Faktury z miesiąca pobierasz w jednej [paczce ZIP](/pomoc/paczka-dla-biura-ksiegowego).
+- **Dane i cena (punkty 8 i 9).** Kod jest otwarty na licencji AGPL-3.0, więc Firmowida uruchomisz też na własnym serwerze. Ceny w cenniku są netto, za firmę, a nie za osobę.
+
+Firmowid nie pasuje, jeśli:
 
 - chcesz mieć księgowość (KPiR, ryczałt, ZUS) w tym samym programie;
 - prowadzisz handel z magazynem;
@@ -200,7 +209,7 @@ Jeśli z listy powyżej najważniejsze są dla Ciebie punkty 3 i 6 (bank i czas 
 
 ## Źródła
 
-- Cennik i funkcje Firmowid: https://firmowid.pl/cennik ; https://firmowid.pl/funkcje ; dostęp 2.11.2026
+- Cennik i funkcje Firmowida: https://firmowid.pl/cennik i https://firmowid.pl/funkcje, dostęp 29.12.2026.
 - Cenniki: [inFakt](https://www.infakt.pl/cennik/), [Fakturownia](https://fakturownia.pl/cennik), [iFirma](https://www.ifirma.pl/cennik/), dostęp 9.12.2026; [wFirma](https://wfirma.pl/cennik), dostęp 17.12.2026.
 - Cenniki w rankingu: [Fakturownia](https://fakturownia.pl/cennik), [Fakturoza](https://fakturoza.pl/#cennik), [SaldeoSMART](https://www.saldeosmart.pl/cennik/firma), [Comarch Betterfly](https://www.comarchbetterfly.pl/cennik/), [Fakturnia](https://fakturnia.pl/cennik), [inFakt](https://www.infakt.pl/cennik/) i [plan Mini](https://www.infakt.pl/program-do-ksef/), [FakturaXL](https://www.fakturaxl.pl/cennik), [PolskaFaktura](https://polskafaktura.pl/cennik), [iFirma](https://www.ifirma.pl/cennik/), [Faktura.pl](https://www.faktura.pl/cennik), [Firmowid](https://firmowid.pl/cennik), dostęp 14.12.2026.
 - Programy do faktur z KSeF, ranking: https://wojciechmatula.com/programy-do-faktur-z-ksef/

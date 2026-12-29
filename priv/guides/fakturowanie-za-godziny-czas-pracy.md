@@ -2,19 +2,19 @@
 title: "Faktura za godziny pracy: jak ją wystawić w KSeF"
 description: "Faktura za godziny ma pozycję z jednostką godz., liczbą godzin i stawką. Jak wpisać niepełną godzinę, kiedy ją wystawić i co z raportem godzin w KSeF."
 published: 2026-11-12
-updated: 2026-11-26
+updated: 2026-12-29
 category: firma-uslugowa
 ---
 
-Kiedyś czas pracy zbieraliśmy w Excelu i w kilku innych narzędziach, a potem ktoś ręcznie oznaczał, w którym projekcie co się robiło. Teraz każdy pracownik ma w Firmowidzie przypisane projekty i wybiera ten, w którym zaczyna pracę: start, czas leci pod konkretnym projektem i nic więcej nie musi pamiętać, a projekt może w każdej chwili zmienić.
+Kiedyś zbieraliśmy czas pracy w Excelu i w kilku innych narzędziach, a potem ręcznie przypisywaliśmy godziny do projektów. Teraz każdy pracownik ma w Firmowidzie przypisane projekty. Wybiera projekt, klika „Start” i licznik mierzy czas w tym projekcie. Projekt można zmienić w trakcie pracy.
 
-W widoku projektu widzimy, kto ile nad nim przepracował. Z tych godzin korzystamy przy wystawianiu faktury: sami albo prosząc asystenta, który przygotowuje szkic z liczbą godzin i stawką. To samo robi Claude podłączony przez MCP. Zawsze jest miejsce na zmianę danych, a do KSeF faktura idzie dopiero po naszym potwierdzeniu.
+W widoku projektu widać, ile godzin przepracowała każda osoba. Z tych godzin korzystamy przy wystawianiu faktury. Wpisujemy je sami albo prosimy asystenta AI w aplikacji, który przygotowuje szkic z liczbą godzin i stawką. Szkic można poprawić, a do KSeF faktura trafia dopiero po naszym potwierdzeniu.
 
-Klient dostaje fakturę, a do niej łatwo wygenerować raport godzin z projektu. Klienci są zadowoleni, że tak skrupulatnie i uczciwie liczymy czas pracy nad ich projektami.
+Klient dostaje fakturę, a osobno zestawienie godzin projektu, które Firmowid generuje jako PDF. Klienci doceniają, że dokładnie rozliczamy czas pracy nad ich projektami.
 
 ## Jak wystawić fakturę za godziny pracy?
 
-Godziny wpisuje się w pozycji faktury tak jak każdą inną usługę.
+Godziny wpisuje się w pozycji faktury tak samo jak każdą inną usługę.
 
 | Co                   | Pole w FA(3) | Opis w schemacie                                                   |
 | -------------------- | ------------ | ------------------------------------------------------------------ |
@@ -48,7 +48,18 @@ Miesiąc rozliczenia ma w schemacie FA(3) własny element OkresFa, czyli „Okre
 
 ## Godziny w Firmowidzie
 
-Licznik czasu w [Firmowidzie](/funkcje/czas-pracy) działa w projekcie. Pole z tytułem sesji ma podpowiedź „Nad czym dzisiaj pracujesz?”. Raport godzin projektu pobiera się jako plik CSV. W kreatorze faktury jednostka to „szt.” albo „godz.”. Plan Darmowy obejmuje czas pracy w 3 projektach.
+Licznik czasu w [Firmowidzie](/funkcje/czas-pracy) działa w projekcie. Wpisujesz tytuł w polu „Nad czym pracujesz?”, wybierasz projekt i klikasz „Start”. Pominięte godziny dopisujesz wpisem ręcznym z datą i godzinami „od” i „do”.
+
+| Krok            | Gdzie           | Co                                                           |
+| --------------- | --------------- | ------------------------------------------------------------ |
+| Zmierz czas     | Czasośledź      | licznik albo wpis ręczny w projekcie klienta                 |
+| Sprawdź godziny | widok projektu  | godziny każdej osoby w wybranym miesiącu                     |
+| Wystaw fakturę  | kreator faktury | pozycja z jednostką „godz.”, liczbą godzin i stawką          |
+| Wyślij raport   | widok projektu  | zestawienie godzin dla klienta w PDF albo lista wpisów w CSV |
+
+Zestawienie w PDF podaje obie firmy z NIP, okres, zadania z czasem pracy i sumę, także w godzinach dziesiętnych. W kreatorze faktury jednostka to „szt.” albo „godz.”. Plan Darmowy obejmuje czas pracy w 3 projektach.
+
+Fakturę za godziny przygotuje też asystent AI w aplikacji albo Claude i ChatGPT podłączone przez MCP. Claude i ChatGPT czytają przez MCP tylko godziny osoby, która je podłączyła, więc godziny zespołu trzeba podać w rozmowie. W obu przypadkach faktura trafia do KSeF dopiero po Twoim potwierdzeniu.
 
 ## Inne programy
 
@@ -59,15 +70,14 @@ Licznik czasu w [Firmowidzie](/funkcje/czas-pracy) działa w projekcie. Pole z t
 | inFakt                | nie                     | tak  | MCP we wszystkich planach  |
 | Kadromierz, RCPonline | tak                     | nie  | nie                        |
 
-MCP jest dostępny w każdym planie, także w [Darmowym](/cennik).
+Serwer MCP Firmowida jest dostępny w każdym planie, także w [Darmowym](/cennik). Więcej o łączeniu programu z asystentem AI: [faktury w KSeF z ChatGPT i Claude](/funkcje/claude-chatgpt-mcp) oraz [plugin Firmowida w ChatGPT](/funkcje/chatgpt).
 
 ![Porównanie programów: Firmowid ma czas pracy w projektach, KSeF i fakturę przez asystenta AI po potwierdzeniu. Fakturownia ma KSeF i czas pracy w module Zadania, inFakt ma KSeF i MCP, ale nie czas pracy w projektach. Kadromierz i RCPonline mają czas pracy, ale nie KSeF.](/images/guides/faktura-za-godziny-czas-pracy-programy.webp)
 
 ## Źródła
 
-- Firmowid: kod źródłowy (AGPL-3.0), moduły czasu pracy, faktur i MCP, stan 11.11.2026.
+- [Firmowid: kod źródłowy](https://github.com/Alergeek-Ventures/firmowid) (AGPL-3.0), moduły czasu pracy, faktur i MCP, stan 29.12.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 24.11.2026.
 - Struktura logiczna FA(3), opisy pól P_7, P_8A, P_8B, P_9A i elementu OkresFa (schemat MF).
 - [Biznes.gov.pl: Jak wystawiać faktury VAT](https://www.biznes.gov.pl/pl/portal/00239) (aktualizacja 01.07.2026), dostęp 24.11.2026.
 - Cenniki i opisy funkcji Fakturowni, inFaktu, Kadromierza i RCPonline, stan na listopad 2026.
-- Więcej o łączeniu programu z asystentem AI: [faktury w KSeF z ChatGPT i Claude](/funkcje/claude-chatgpt-mcp) oraz [plugin Firmowida w ChatGPT](/funkcje/chatgpt).

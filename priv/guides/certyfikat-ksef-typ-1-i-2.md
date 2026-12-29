@@ -2,17 +2,17 @@
 title: "Certyfikat KSeF: jak pobrać, typ 1 i 2, ważność"
 description: "Certyfikat KSeF pobiera się w Aplikacji Podatnika KSeF 2.0. Typ 1 loguje program do systemu, typ 2 podpisuje faktury offline, oba są ważne do 2 lat."
 published: 2026-11-12
-updated: 2026-12-27
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Certyfikaty KSeF są dwa. Typ 1 służy do logowania, typ 2 do drugiego kodu QR z napisem „CERTYFIKAT” na fakturze offline. O oba wnioskuje się w Aplikacji Podatnika KSeF 2.0 i oba są ważne najwyżej 2 lata.
+KSeF wydaje dwa typy certyfikatów. Typ 1 służy do logowania, typ 2 do drugiego kodu QR z napisem „CERTYFIKAT” na fakturze offline. O oba wnioskuje się w Aplikacji Podatnika KSeF 2.0 i oba są ważne najwyżej 2 lata.
 
 |                                  | Certyfikat typu 1                                         | Certyfikat typu 2                                                  | Token                                                                                   |
 | -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | Do czego                         | logowanie do KSeF przez program                           | drugi kod QR na fakturze offline wręczanej przed wysłaniem do KSeF | logowanie programu do KSeF                                                              |
 | Gdzie powstaje                   | Aplikacja Podatnika KSeF 2.0 albo program połączony z API | Aplikacja Podatnika KSeF 2.0 albo program połączony z API          | Aplikacja Podatnika KSeF 2.0 albo program połączony z API                               |
-| Ważność                          | do 2 lat                                                  | do 2 lat                                                           | sprzed 1.01.2027 r.: do 30.11.2027 r.; późniejszy: 90 dni albo wybrany okres do 365 dni |
+| Ważność                          | do 2 lat                                                  | do 2 lat                                                           | sprzed 1.01.2027 r.: do 30.11.2027 r., późniejszy: 90 dni albo wybrany okres do 365 dni |
 | Zawiera uprawnienia              | nie                                                       | nie                                                                | tak, wybrane przy generowaniu                                                           |
 | Działa dla kilku firm            | tak                                                       | tak                                                                | nie                                                                                     |
 | Można przekazać biuru księgowemu | nie, biuru księgowemu nadaje się uprawnienia              | nie                                                                | nie, tokenem posługuje się ten, kto go wygenerował                                      |
@@ -33,7 +33,7 @@ Samym certyfikatem do Aplikacji Podatnika zalogować się nie da. Ministerstwo z
 
 Nie dłużej niż 2 lata. Okres liczy się od daty wskazanej we wniosku, a gdy jej nie podano, od dnia wydania certyfikatu. MF podaje przykład: wniosek z 10 listopada 2025 r. z datą początkową 1 lutego 2026 r. daje certyfikat ważny przez 2 lata od 1 lutego. Przed tą datą nie da się nim uwierzytelnić.
 
-Kolejny certyfikat „na zapas” system wyda najwcześniej na miesiąc przed końcem ważności najstarszego aktywnego.
+Kolejny certyfikat system wyda najwcześniej na miesiąc przed końcem ważności najstarszego aktywnego.
 
 ## Ile certyfikatów KSeF można mieć?
 
@@ -50,14 +50,14 @@ Limit wniosków liczy się niezależnie od unieważnień. W przykładzie z podr�
 
 Ministerstwo nie wymaga certyfikatu od każdego podatnika, a w podręczniku nazywa typ 1 jedną z dopuszczalnych metod uwierzytelnienia, obok Węzła krajowego, podpisu kwalifikowanego, pieczęci i tokenu. W bezpłatnych narzędziach MF, w tym w Aplikacji Podatnika, certyfikatem zalogować się nie można, więc przedsiębiorca, który wystawia tam faktury po zalogowaniu Profilem Zaufanym, typu 1 nie używa wcale.
 
-| Sposób pracy                                                  | Typ 1 | Typ 2                    |
-| ------------------------------------------------------------- | ----- | ------------------------ |
-| Aplikacja Podatnika KSeF 2.0, logowanie Profilem Zaufanym     | nie   | nie                      |
-| Program do faktur połączony tokenem                           | nie   | tylko dla faktur offline |
-| Program do faktur połączony certyfikatem                      | tak   | tylko dla faktur offline |
-| Faktury w trybie offline24, przy niedostępności i awarii KSeF | -     | tak                      |
+| Sposób pracy                                                  | Typ 1       | Typ 2                    |
+| ------------------------------------------------------------- | ----------- | ------------------------ |
+| Aplikacja Podatnika KSeF 2.0, logowanie Profilem Zaufanym     | nie         | nie                      |
+| Program do faktur połączony tokenem                           | nie         | tylko dla faktur offline |
+| Program do faktur połączony certyfikatem                      | tak         | tylko dla faktur offline |
+| Faktury w trybie offline24, przy niedostępności i awarii KSeF | nie dotyczy | tak                      |
 
-Typem 2 oznacza się fakturę offline kodem, który według MF pozwala nabywcy potwierdzić tożsamość wystawcy, gdy dostaje on dokument poza systemem. Same tryby opisuje tekst [tryb offline w KSeF](/poradnik/tryb-offline-ksef).
+Certyfikat typu 2 służy do wygenerowania kodu QR, który według MF pozwala nabywcy potwierdzić tożsamość wystawcy faktury otrzymanej poza systemem. Tryby offline opisuje poradnik [tryb offline w KSeF](/poradnik/tryb-offline-ksef).
 
 ## Czy certyfikat KSeF jest nośnikiem uprawnień?
 
@@ -69,7 +69,7 @@ O tokenie ten sam rozdział mówi, że „zawiera w sobie uprawnienia podatnika,
 
 ## Czy certyfikat KSeF można unieważnić?
 
-Można, i robi to wyłącznie właściciel. W podręczniku czytamy: „Nie jest możliwe wykonywanie jakichkolwiek operacji na certyfikatach należących do innych osób fizycznych lub podmiotów”. Żądanie unieważnienia wymaga uwierzytelnienia jedną z metod: Węzeł krajowy, podpis kwalifikowany, pieczęć kwalifikowana albo certyfikat KSeF. Jeżeli unieważniany jest certyfikat typu 1, którym ktoś jest w tej chwili zalogowany, następuje przerwanie sesji.
+Tak, i robi to wyłącznie właściciel certyfikatu. Podręcznik: „Nie jest możliwe wykonywanie jakichkolwiek operacji na certyfikatach należących do innych osób fizycznych lub podmiotów”. Żądanie unieważnienia wymaga uwierzytelnienia jedną z metod: Węzeł krajowy, podpis kwalifikowany, pieczęć kwalifikowana albo certyfikat KSeF. Unieważnienie certyfikatu typu 1, którym ktoś jest właśnie zalogowany, przerywa sesję.
 
 Na liście swoich certyfikatów użytkownik widzi numer seryjny, nazwę własną, typ, status oraz okres ważności. Statusy są cztery: A (aktywny), Z (zablokowany), U (unieważniony) i W (wygasły).
 
@@ -98,17 +98,19 @@ To samo rozporządzenie wprowadza od 1 stycznia 2027 r. nowy token KSeF, którem
 | Moduł KSeF w banku, np. Księgowość z Żubrem w Pekao | certyfikat pobrany z aplikacji MF i wgrany w banku        |
 | Faktura offline wręczana klientowi przed wysłaniem  | certyfikat typu 2 wygenerowany wcześniej                  |
 
-Według MF certyfikat jest osobistym poświadczeniem tożsamości. Nie pożycza się go. O nadawaniu uprawnień jest osobny tekst: [dostęp do KSeF w JDG i dla biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa).
+Według MF certyfikat jest osobistym poświadczeniem tożsamości i nie przekazuje się go innym osobom. Nadawanie uprawnień opisuje poradnik [dostęp do KSeF w JDG i dla biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa).
 
 ## Certyfikat w Firmowidzie
 
-Firmowid, nasz [program do KSeF](/ksef), przyjmuje token albo certyfikat i pokazuje w ustawieniach, kiedy wygasa.
+Firmowid, nasz [program do KSeF](/ksef), łączy się z KSeF na trzy sposoby: Profilem Zaufanym, certyfikatem KSeF albo tokenem. Połączenie ustawia administrator, a w ustawieniach KSeF widać typ autoryzacji i datę wygaśnięcia.
 
-Najprościej połączyć go Profilem Zaufanym, bo wtedy Firmowid sam zamawia certyfikat w KSeF. Kto ma już własny certyfikat typu 1, wgrywa dwa pliki, `.crt` i `.key`, i podaje hasło do klucza prywatnego. Certyfikat Firmowid odnawia sam, a tokena nie.
+Najprościej połączyć go Profilem Zaufanym, bo wtedy Firmowid sam zamawia certyfikat w KSeF. Kto ma już własny certyfikat typu 1, wgrywa dwa pliki, `.crt` i `.key`, i podaje hasło do klucza prywatnego. Certyfikat Firmowid odnawia sam, gdy do końca ważności zostaje najwyżej 30 dni. Tokenu nie odnawia.
+
+Certyfikatu typu 2 nie trzeba wgrywać. Gdy firma jest połączona certyfikatem, administrator włącza w ustawieniach KSeF tryb offline24, a Firmowid sam pobiera z KSeF certyfikat do faktur offline i sam go odnawia. Przy połączeniu tokenem tryb offline24 nie jest dostępny.
 
 Zrzuty ekranu każdego kroku: [jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef).
 
-![Certyfikat typu 1 służy do logowania do KSeF, certyfikat typu 2 do drugiego kodu QR z napisem CERTYFIKAT na fakturze offline, a token do logowania programu; wytworzony przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r. Certyfikatu nie przekazuje się biuru księgowemu, tylko nadaje mu uprawnienia.](/images/guides/certyfikat-ksef-typ-1-typ-2-token.webp)
+![Certyfikat typu 1 służy do logowania do KSeF, certyfikat typu 2 do drugiego kodu QR z napisem CERTYFIKAT na fakturze offline, a token do logowania programu. Oba certyfikaty są ważne do 2 lat, a token wytworzony przed 1 stycznia 2027 r. do 30 listopada 2027 r. Certyfikatu nie przekazuje się biuru księgowemu. Właściciel nadaje biuru uprawnienia.](/images/guides/certyfikat-ksef-typ-1-typ-2-token.webp)
 
 ## Źródła
 

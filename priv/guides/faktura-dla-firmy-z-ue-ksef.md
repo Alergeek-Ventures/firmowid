@@ -2,11 +2,11 @@
 title: "Faktura dla klienta z UE w KSeF: np II, np I i adnotacja"
 description: "Usługa dla firmy z UE z numerem VAT-UE: w KSeF stawka np II i adnotacja „odwrotne obciążenie”, bez polskiego VAT. Wcześniej rejestracja VAT-UE i VIES."
 published: 2026-11-12
-updated: 2026-12-25
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
-Na pytanie, czy fakturę dla kontrahenta z Niemiec też trzeba wystawić w KSeF, Ministerstwo Finansów odpowiada, że tak, jeśli sprzedawca ma siedzibę w Polsce, a nabywcy, który do systemu nie ma dostępu, przekazuje się ją w uzgodniony sposób, z kodem QR.
+Fakturę dla kontrahenta z Niemiec też wystawia się w KSeF, jeśli sprzedawca ma siedzibę w Polsce. Tak odpowiada Ministerstwo Finansów. Nabywca nie ma dostępu do systemu, więc sprzedawca przekazuje mu fakturę w uzgodniony sposób, z kodem QR.
 
 | Klient                      | Stawka            | Adnotacja           |
 | --------------------------- | ----------------- | ------------------- |
@@ -15,7 +15,7 @@ Na pytanie, czy fakturę dla kontrahenta z Niemiec też trzeba wystawić w KSeF,
 | Firma spoza UE              | np I              | zależy od usługi    |
 | Krajowe odwrotne obciążenie | oo                | odwrotne obciążenie |
 
-Stawka np II dotyczy usług z art. 28b ustawy o VAT. Remont nieruchomości w Polsce to art. 28e i polski VAT. Serwis Biznes.gov.pl podaje przykład usług dla spółki z Belgii: „Usługi nie podlegają opodatkowaniu VAT w Polsce, lecz w Belgii”.
+Stawka np II dotyczy usług z art. 28b ustawy o VAT. Remont nieruchomości w Polsce podlega art. 28e i polskiemu VAT. Serwis Biznes.gov.pl podaje przykład usług dla spółki z Belgii: „Usługi nie podlegają opodatkowaniu VAT w Polsce, lecz w Belgii”.
 
 ## VAT-UE i informacja podsumowująca
 
@@ -27,7 +27,7 @@ O numerze nabywcy: „Zawsze sprawdź status kontrahenta z zagranicy. Jeżeli ni
 
 ## Faktura w euro
 
-Fakturę można wystawić w euro. O kursie Biznes.gov.pl: „Jeśli kwoty stosowane do określenia podstawy opodatkowania są wyrażone w walucie obcej, przeliczasz je na złote według średniego kursu NBP z ostatniego dnia roboczego poprzedzającego dzień powstania obowiązku podatkowego”. Gdy faktura powstała wcześniej, liczy się dzień przed jej wystawieniem (art. 31a ust. 2 ustawy).
+Fakturę można wystawić w euro. Biznes.gov.pl o kursie: „Jeśli kwoty stosowane do określenia podstawy opodatkowania są wyrażone w walucie obcej, przeliczasz je na złote według średniego kursu NBP z ostatniego dnia roboczego poprzedzającego dzień powstania obowiązku podatkowego”. Gdy faktura powstała wcześniej, liczy się dzień przed jej wystawieniem (art. 31a ust. 2 ustawy).
 
 ## Czy freelancer wystawia fakturę dla klienta z UE w KSeF?
 
@@ -58,7 +58,9 @@ Nie, KSeF jest polskim systemem. O unijnym pakiecie VIDA ministerstwo pisze: „
 
 ## Program do faktur dla freelancera z klientami z UE
 
-Firmowid, nasz [program do KSeF](/ksef), przy nabywcy z numerem VAT-UE ustawia walutę EUR i włącza przełącznik „Reverse charge”. Podpowiedź przy nim brzmi: „Reverse charge (odwrotne obciążenie) to mechanizm, w którym obowiązek rozliczenia podatku VAT spoczywa na nabywcy usługi”. Włączony przełącznik wpisuje na pozycjach stawkę np II, a na fakturze adnotację „Odwrotne obciążenie / Reverse charge”. Po jego wyłączeniu stawka np II zostaje, ale faktura nie ma adnotacji, więc przy usłudze z art. 28b przełącznik powinien być włączony. Numer VAT-UE kontrahenta program sprawdza w VIES, a dokument jest dwujęzyczny.
+Firmowid, nasz [program do KSeF](/ksef), przy nabywcy z numerem VAT-UE ustawia walutę EUR i włącza przełącznik „Reverse charge”. Podpowiedź przy nim brzmi: „Reverse charge (odwrotne obciążenie) to mechanizm, w którym obowiązek rozliczenia podatku VAT spoczywa na nabywcy usługi”. Pozycje mają wtedy stałą stawkę np II, a faktura adnotację „Odwrotne obciążenie / Reverse charge”. Po wyłączeniu przełącznika stawka np II zostaje, ale faktura nie ma adnotacji, więc przy usłudze z art. 28b przełącznik powinien być włączony. Nabywca z UE bez numeru VAT-UE dostaje polskie stawki, a nabywca spoza UE stawkę np I.
+
+Numer VAT-UE kontrahenta program sprawdza w VIES. Faktura jest dwujęzyczna, po polsku i angielsku. Dla firmy z innego kraju UE okno pobierania oferuje obok PDF plik XML e-faktury w europejskim standardzie EN 16931, który klient wczyta do swojego programu księgowego. Firmowid dołącza ten plik także do e-maila z fakturą.
 
 ![Usługa z art. 28b dla firmy z UE z numerem VAT-UE: stawka np II i adnotacja odwrotne obciążenie. Osoba prywatna z UE: polska stawka VAT. Firma spoza UE: np I. Krajowe odwrotne obciążenie: oo. Przed pierwszą usługą dla firmy z UE trzeba zarejestrować się jako podatnik VAT-UE.](/images/guides/faktura-ue-ksef-stawka-np-ii.webp)
 
@@ -75,7 +77,7 @@ Cudzysłowy to zapisy z cenników. Ceny netto za miesiąc.
 
 ## Źródła
 
-- Cenniki: [Firmowid](https://firmowid.pl/cennik), dostęp 25.11.2026; [Fakturownia](https://fakturownia.pl/cennik), [wFirma](https://wfirma.pl/cennik) i [iFirma](https://www.ifirma.pl/cennik/), dostęp 27.11.2026.
+- Cenniki: [Firmowid](https://firmowid.pl/cennik), dostęp 25.11.2026, oraz [Fakturownia](https://fakturownia.pl/cennik), [wFirma](https://wfirma.pl/cennik) i [iFirma](https://www.ifirma.pl/cennik/), dostęp 27.11.2026.
 - Art. 19a, art. 28b, art. 28e, art. 31a, art. 100, art. 97 ust. 3 i art. 106e ust. 1 pkt 18 ustawy z 11 marca 2004 r. o podatku od towarów i usług.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026 i 24.11.2026.
 - [MF: Podręcznik KSeF 2.0, cz. II, rozdział 2.1.3](https://ksef.podatki.gov.pl/media/rronoxyt/podrecznik-ksef-20-cz-ii-wystawianie-i-otrzymywanie-faktur-w-ksef-06082026.pdf) (wersja z sierpnia 2026 r.), dostęp 23.11.2026.

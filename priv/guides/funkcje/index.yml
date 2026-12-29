@@ -73,7 +73,7 @@ hub:
           href: "/pomoc/polaczenie-z-ksef"
           icon: hero-key
         - name: "Korekty"
-          text: "Korekta stoi pod fakturą pierwotną, z tabelami przed i po."
+          text: "Korekta jest powiązana z fakturą pierwotną, z tabelami przed i po."
           href: "/ksef"
           icon: hero-pencil-square
         - name: "Waluty i klienci z zagranicy"
@@ -97,6 +97,10 @@ hub:
           href: "/ksef"
           icon: hero-arrow-path
           feature: expected_invoices
+        - name: "Faktura dla osoby prywatnej"
+          text: "Dla klienta bez NIP-u, z imieniem i nazwiskiem. Możesz ją wystawić w KSeF albo poza nim."
+          href: "/poradnik/faktura-dla-osoby-prywatnej-ksef"
+          icon: hero-user
         - name: "Tryb offline24"
           text: "Faktura wystawiona poza KSeF, a Firmowid pilnuje terminu, do którego trzeba ją dosłać."
           href: "/poradnik/tryb-offline-ksef"
@@ -145,7 +149,7 @@ hub:
       text: "Przelewy same trafiają do faktur, a prognoza mówi, ile podatku i ZUS zapłacisz."
       items:
         - name: "Dopasowanie przelewów do faktur"
-          text: "Firmowid przypina przelew do faktury sam, Ty sprawdzasz tylko niepewne."
+          text: "Firmowid sam dopasowuje przelew do faktury, Ty sprawdzasz tylko niepewne."
           href: "/funkcje/bank"
           icon: hero-arrows-right-left
         - name: "Połączenie z bankiem"
@@ -156,12 +160,20 @@ hub:
           text: "VAT, zaliczka na PIT albo CIT i ZUS z kwotą i terminem. Ustawienia podatkowe Firmowid odczytuje z Twoich przelewów."
           href: "/poradnik/prognoza-podatkow-jdg-spolka"
           icon: hero-receipt-percent
-        - name: "Faktury po terminie"
-          text: "Lista faktur bez dopasowanej płatności w Skrzynce."
+        - name: "Faktury do zapłaty i po terminie"
+          text: "Skrzynka pokazuje fakturę kosztową tydzień przed terminem, z danymi do przelewu, a sprzedażową po terminie, z gotowym przypomnieniem dla klienta."
           href: "/funkcje/skrzynka"
           icon: hero-exclamation-triangle
+        - name: "Faktury opłacone częściowo"
+          text: "Wpłata części kwoty zmienia status faktury na „Częściowo”, a Firmowid pokazuje, ile zostało do zapłaty."
+          href: "/funkcje/bank"
+          icon: hero-chart-pie
+        - name: "Brakujące faktury"
+          text: "Przelew bez faktury kosztowej i spóźniona faktura od stałego dostawcy trafiają do Skrzynki."
+          href: "/funkcje/skrzynka"
+          icon: hero-document-magnifying-glass
         - name: "Spodziewane płatności"
-          text: "Płatność, która ma wpłynąć, stoi na liście transakcji jako prognoza, a Skrzynka powie, gdy nie wpłynęła."
+          text: "Płatność, która ma wpłynąć, jest na liście transakcji jako prognoza, a Skrzynka pokaże, gdy nie wpłynęła."
           href: "/funkcje/bank"
           icon: hero-calendar-days
         - name: "Historia i nowe przelewy"
@@ -175,7 +187,7 @@ hub:
       text: "Licznik czasu, koszt projektu i Analiza: ile zostaje ze 100 zł przychodu."
       items:
         - name: "Licznik czasu pracy"
-          text: "Start i stop pod projektem albo godziny wpisane ręcznie. Liczba projektów zależy od planu."
+          text: "Start i stop w projekcie albo godziny wpisane ręcznie. Liczba projektów zależy od planu."
           href: "/funkcje/czas-pracy"
           icon: hero-clock
         - name: "Analiza"
@@ -186,6 +198,10 @@ hub:
           text: "Godziny zespołu zamienione na koszt projektu, z raportem wypłat."
           href: "/funkcje/czas-pracy"
           icon: hero-calculator
+        - name: "Raport dla klienta"
+          text: "Godziny projektu za miesiąc w PDF albo w pliku CSV."
+          href: "/funkcje/czas-pracy"
+          icon: hero-document-chart-bar
         - name: "Kategorie kosztów"
           text: "Koszty w kategoriach, a Analiza pokazuje, która kosztowała w tym miesiącu więcej niż zwykle."
           href: "/pomoc/analiza-podsumowanie-i-trendy"
@@ -213,13 +229,17 @@ hub:
           href: "/funkcje/zespol"
           icon: hero-user-group
         - name: "Wypłaty"
-          text: "Wypłata to godziny razy stawka, a przelew wynagrodzenia z banku przypinasz do wypłaty. Stawki widzi tylko admin."
+          text: "Wypłata to godziny razy stawka, a przelew wynagrodzenia z banku łączysz z wypłatą. Stawki widzi tylko admin."
           href: "/funkcje/zespol"
           icon: hero-wallet
         - name: "Dziś w firmie"
           text: "Kto pracuje w biurze, kto zdalnie, a kto ma wolne. Widzi to cały zespół."
           href: "/funkcje/zespol"
           icon: hero-map-pin
+        - name: "Kalendarz firmy"
+          text: "Nieobecności, urodziny oraz terminy podatków i ZUS w jednym widoku dla admina."
+          href: "/funkcje/skrzynka"
+          icon: hero-calendar
         - name: "Wnioski urlopowe"
           text: "Pracownik składa wniosek, Ty akceptujesz go w Skrzynce."
           href: "/funkcje/zespol"

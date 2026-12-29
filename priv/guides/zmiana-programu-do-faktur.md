@@ -2,11 +2,11 @@
 title: "Zmiana programu do faktur przed 2027: KSeF, numeracja, dane"
 description: "Program do faktur można zmienić w każdej chwili, bo faktury z numerem KSeF zostają w systemie 10 lat. Przenosisz kontrahentów, numerację i połączenie."
 published: 2026-11-26
-updated: 2026-12-27
+updated: 2026-12-29
 category: wybor-programu
 ---
 
-Fakturownię zamieniliśmy na Firmowida, bo na początku firmy była dla nas zbyt przytłaczająca i brakowało nam niektórych funkcji. Nie mieliśmy przy tym żadnego kłopotu. Dziś jest jeszcze prościej: można mieć parę programów do faktur podłączonych do jednego konta w KSeF, co oznacza, że przenoszenie firmy może być stopniowe. W trakcie przenoszenia wystarczy korzystać z dwóch naraz.
+Sami zamieniliśmy Fakturownię na Firmowida, bo na początku działalności miała dla nas zbyt wiele opcji, a kilku funkcji nam w niej brakowało. Przejście nie sprawiło nam kłopotu. Dziś jest jeszcze prościej: do jednego konta w KSeF można podłączyć kilka programów do faktur, więc firmę da się przenosić stopniowo i przez pewien czas korzystać z dwóch programów naraz.
 
 Same faktury zostają tam, gdzie były. Podręcznik KSeF 2.0 podaje, że w systemie ministerstwa „faktury są przechowywane przez okres 10 lat od końca roku, w którym zostały wystawione”, a „W każdej bowiem chwili sprzedawca lub nabywca mogą uwierzytelnić się w systemie i pobrać daną fakturę”.
 
@@ -26,7 +26,7 @@ Na forum jednego z programów użytkownik opisał w kwietniu 2026 r. sytuację o
 
 ## Co z numeracją faktur po zmianie programu?
 
-Art. 106e ust. 1 pkt 2 ustawy o VAT wymaga, żeby faktura zawierała, jak streszcza to podręcznik, „kolejny numer faktury nadany w ramach jednej lub więcej serii, który w sposób jednoznaczny identyfikuje fakturę”. Przepis mówi o serii, nie o programie, więc po zmianie narzędzia stosuje się albo dalszy ciąg dotychczasowej serii, albo nową serię.
+Art. 106e ust. 1 pkt 2 ustawy o VAT wymaga, żeby faktura zawierała, jak streszcza to podręcznik, „kolejny numer faktury nadany w ramach jednej lub więcej serii, który w sposób jednoznaczny identyfikuje fakturę”. Przepis mówi o serii i nie wspomina o programie, więc po zmianie narzędzia kontynuuje się dotychczasową serię albo zaczyna nową.
 
 Kolejności numerów KSeF nie sprawdza. O fakturach przesłanych nie po kolei podręcznik pisze, że „nie będzie to przesłanką odrzucenia faktury przez system”.
 
@@ -50,7 +50,7 @@ Tokenem albo certyfikatem KSeF. Token wytworzony przed 1 stycznia 2027 r. jest w
 | Dokument                         | W KSeF |
 | -------------------------------- | ------ |
 | Faktura wystawiona poza KSeF     | nie    |
-| Proforma                         | nie    |
+| Faktura pro forma                | nie    |
 | Załącznik PDF albo zdjęcie       | nie    |
 | Nota obciążeniowa albo uznaniowa | nie    |
 
@@ -58,21 +58,27 @@ Podręcznik wymienia je wprost: „w KSeF nie jest możliwe wystawienie faktury 
 
 ## Zmiana programu na Firmowida
 
-[Firmowid](/ksef), nasz program, pobiera z KSeF faktury zapisane tam od 1 lutego 2026 r. Starszych nie pobiera.
+[Firmowid](/ksef), nasz program, po połączeniu z KSeF sam pobiera faktury kosztowe i sprzedażowe zapisane tam od 1 lutego 2026 r. Starszych nie pobiera. Zakres opisuje instrukcja [pobierania faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef).
 
-| Co                          | W Firmowidzie                           |
-| --------------------------- | --------------------------------------- |
-| Faktury z KSeF              | od 1 lutego 2026 r., potem co 2 godziny |
-| Faktury ze starego programu | do wglądu                               |
-| Import kontrahentów z pliku | nie                                     |
-| Kontrahent po NIP           | tak, „Pobierz dane”                     |
-| Numeracja                   | dowolna seria                           |
+| Co                                      | W Firmowidzie                                     |
+| --------------------------------------- | ------------------------------------------------- |
+| Połączenie z KSeF                       | Profilem Zaufanym, certyfikatem KSeF albo tokenem |
+| Faktury z KSeF                          | od 1 lutego 2026 r., potem co 2 godziny           |
+| Faktury sprzedażowe ze starego programu | pobrane z KSeF, do wglądu, bez edycji             |
+| Starsze faktury kosztowe                | dodajesz z PDF albo ze zdjęcia                    |
+| Przelewy z banku                        | do 90 dni wstecz przy pierwszym połączeniu        |
+| Import kontrahentów z pliku             | nie                                               |
+| Kontrahent po NIP                       | tak, „Pobierz dane”                               |
+| Numeracja                               | dowolna seria                                     |
+| Faktury pro forma i cykliczne           | wystawiasz od nowa, cykliczne od planu Mini       |
 
-Przy pierwszej fakturze wpisz kolejny numer ze starego programu, na przykład FV 8/12/2026, a Firmowid podpowie następne w tym samym formacie. Ostrzeżenia są dwa: „Numer tworzy lukę w numeracji” i „Numer faktury już istnieje”.
+Osobnego importu z innych programów Firmowid nie ma. Faktury i tak wracają z KSeF, a kontrahenta dodajesz po NIP-ie przy pierwszej fakturze.
+
+Przy pierwszej fakturze wpisz kolejny numer ze starego programu, na przykład FV 8/12/2026, a Firmowid podpowie następne w tym samym formacie. Format możesz też ustawić w danych firmy, w sekcji „Numery faktur”. Ostrzeżenia są dwa: „Numer tworzy lukę w numeracji.” i „Numer faktury już istnieje.”
 
 ## Co sprawdzić przed wyborem nowego programu
 
-Z naszego doświadczenia jedno: sprawdź, czy dany program nie będzie Cię ograniczał w przyszłości ani nie generował zbyt dużych kosztów wraz z rozwojem firmy.
+Z naszego doświadczenia najważniejsze jest jedno: sprawdź, czy program nie ograniczy Cię w przyszłości i czy jego cena nie wzrośnie znacznie razem z firmą. Sprawdź też, jak pobierzesz z niego swoje dane. W Firmowidzie faktury są bez limitu w każdym planie, cena jest za firmę, a faktury z miesiąca pobierasz w [paczce ZIP](/pomoc/paczka-dla-biura-ksiegowego).
 
 Porównanie planów bez opłat jest w tekście [darmowe programy do KSeF](/poradnik/darmowe-programy-ksef), a lista kryteriów w tekście [jak wybrać program do faktur](/poradnik/jak-wybrac-program-do-faktur).
 

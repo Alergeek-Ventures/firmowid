@@ -3,7 +3,7 @@ title: "Zespół: role, wnioski urlopowe online i dokumenty pracowników"
 meta_title: "Zespół: wnioski urlopowe online i dokumenty pracowników"
 description: "Firmowid dla małego zespołu: pięć ról, w tym dla biura księgowego, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie."
 published: 2026-11-18
-updated: 2026-12-25
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · Zespół"
   note: "każdy widzi swoje"
@@ -16,23 +16,23 @@ landing:
       value: "urlop, delegacja, zmiana ewidencji"
 ---
 
-Onboarding nowej osoby jest kluczowy. Nowy pracownik od razu dostaje projekty, do których go przypisujemy, i od pierwszego dnia mierzy w nich czas. Dzięki Firmowidowi możemy prowadzić firmę bez wielkich ról poza właścicielami, bo mamy wszystko poukładane.
+Wdrożenie nowej osoby jest dla nas kluczowe. Nowy pracownik od razu dostaje projekty, do których go przypisujemy, i od pierwszego dnia mierzy w nich czas. Dzięki Firmowidowi możemy prowadzić firmę bez rozbudowanej struktury poza właścicielami, bo wszystko mamy uporządkowane.
 
 Pracownicy widzą, kto jest w danym momencie w pracy. Mogą składać wnioski urlopowe, rozliczać delegacje i widzą swoje umowy i dokumenty. Mają to uporządkowane w jednym miejscu, więc poza Firmowidem i Slackiem nie potrzebują innych narzędzi.
 
-Wcześniej urlopy zgłaszało się praktycznie każdemu po kolei, osobno. Teraz mamy to w Firmowidzie: wszystko jest wpisane i od razu widać, kto kiedy jest nieobecny.
+Wcześniej urlop zgłaszało się każdemu z osobna. Teraz mamy to w Firmowidzie: wszystko jest wpisane i od razu widać, kto kiedy jest nieobecny.
 
 ![Lista zespołu z rolami, godzinami i stanem ewidencji](/images/guides/funkcje/zespol.webp)
 
 ## Jak to działa
 
-Osobę dodajesz z listy zespołu: klikasz „Dodaj pracownika”, wybierasz rolę i przekazujesz kod zaproszenia. Po zalogowaniu pracownik widzi tylko swoje sprawy.
+Osobę dodajesz z listy zespołu: klikasz „Dodaj pracownika”, wybierasz rolę i przekazujesz kod zaproszenia, ważny przez tydzień. Po zalogowaniu pracownik widzi tylko swoje sprawy.
 
-| Krok                    | Kto       | Co                                                | Ekran                                                                                                                  |
-| ----------------------- | --------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Czas od pierwszego dnia | pracownik | licznik w projektach, do których go przypisano    | ![Czasośledź z włączonym licznikiem i listą ostatnich wpisów](/images/guides/funkcje/czas-formularz.webp)              |
-| Wniosek                 | pracownik | urlop z datami, powodem, notatką i załącznikiem   | ![Formularz wniosku o nieobecność: daty, powód, notatka i załącznik](/images/guides/funkcje/nieobecnosci-wniosek.webp) |
-| Akceptacja              | admin     | wniosek czeka w Skrzynce z przyciskiem „Akceptuj” | ![Skrzynka z wnioskiem urlopowym do akceptacji i listą „Dziś w firmie”](/images/guides/funkcje/skrzynka.webp)          |
+| Krok                    | Kto       | Co                                                | Ekran                                                                                                                     |
+| ----------------------- | --------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Czas od pierwszego dnia | pracownik | licznik w projektach, do których go przypisano    | ![Czasośledź z włączonym licznikiem i listą ostatnich wpisów](/images/guides/funkcje/czas-formularz.webp)                 |
+| Wniosek                 | pracownik | urlop z datami, rodzajem, notatką i załącznikiem  | ![Formularz zgłoszenia nieobecności: rodzaj, daty, notatka i załącznik](/images/guides/funkcje/nieobecnosci-wniosek.webp) |
+| Akceptacja              | admin     | wniosek czeka w Skrzynce z przyciskiem „Akceptuj” | ![Skrzynka z wnioskiem urlopowym do akceptacji i listą „Dziś w firmie”](/images/guides/funkcje/skrzynka.webp)             |
 
 ## Role
 
@@ -49,15 +49,15 @@ Rola decyduje o tym, co dana osoba widzi i co może zmienić. Nie zależy od rod
 | Stawki, wynagrodzenia               | nie       | nie                | nie          | nie        | tak   |
 | Bank, połączenie z KSeF             | nie       | nie                | nie          | nie        | tak   |
 
-Biuro księgowe dostaje rolę księgowość: widzi faktury i przelewy, wystawia faktury i paruje wpłaty, ale nie łączy banku i nie zaprasza ludzi. Osoba od sprzedaży z rolą wystawianie faktur dodaje kontrahentów i wysyła faktury do KSeF, nie widząc kosztów, przelewów ani statusu płatności.
+Biuro księgowe dostaje rolę księgowość: widzi faktury i przelewy, wystawia faktury i dopasowuje wpłaty, ale nie łączy banku i nie zaprasza ludzi. Osoba od sprzedaży z rolą wystawianie faktur dodaje kontrahentów i wysyła faktury do KSeF, nie widząc kosztów, przelewów ani statusu płatności.
 
 ## Urlopy i nieobecności
 
-Pracownik składa wniosek w zakładce „Nieobecności” swojego profilu. Podaje daty, powód (wypoczynek, niedyspozycja albo inny), notatkę i w razie potrzeby załącznik, na przykład zwolnienie.
+Pracownik składa wniosek na stronie „Nieobecności”, przyciskiem „Złóż wniosek”. Podaje rodzaj nieobecności (niedyspozycja, wypoczynek albo inne), daty, notatkę i w razie potrzeby załącznik, na przykład zwolnienie.
 
-**Akceptacja.** Wniosek trafia do Skrzynki administratora. Jedno kliknięcie go akceptuje, a pracownik widzi decyzję przy swoim wniosku.
+**Akceptacja.** Wniosek trafia do Skrzynki administratora. Admin akceptuje go albo odrzuca jednym kliknięciem, a pracownik widzi decyzję przy swoim wniosku i w swojej Skrzynce.
 
-**Kto dziś pracuje.** Lista „Dziś w firmie” pokazuje, kto jest w biurze, kto pracuje zdalnie, a kto ma wolne. Widzi ją cały zespół.
+**Kto dziś pracuje.** Lista „Dziś w firmie” pokazuje, kto jest w biurze, kto pracuje zdalnie, a kto ma wolne. Widzi ją cały zespół. Admin ma też w Skrzynce kalendarz z nieobecnościami i urodzinami.
 
 **Licznik.** Przy wnioskach jest liczba dni wykorzystanych w roku. Puli dni urlopowych Firmowid nie liczy i nie rozróżnia rodzajów urlopu z Kodeksu pracy.
 
@@ -86,7 +86,7 @@ Cena jest za firmę, a nie za osobę. Do 2 osób z rolą „księgowość” nie
 
 ## Porównanie z innymi programami
 
-Programy do faktur zwykle kończą się na dodatkowych użytkownikach, a programy kadrowe nie wystawiają faktur i liczą cenę od osoby. Firmowid łączy jedno z drugim w stałej cenie.
+Programy do faktur zwykle ograniczają się do dodatkowych kont użytkowników, a programy kadrowe nie wystawiają faktur i liczą cenę od osoby. Firmowid łączy jedno z drugim w stałej cenie.
 
 | Program     | Role           | Panel pracownika               | Bez finansów dla pracownika |
 | ----------- | -------------- | ------------------------------ | --------------------------- |
@@ -118,7 +118,7 @@ Stan na 18.11.2026, według stron producentów: [Fakturownia](https://fakturowni
 | ------------------------------ | -------------------------------------------------------------- |
 | Role                           | pracownik, wystawianie faktur, fakturowanie, księgowość, admin |
 | Dodanie osoby                  | kod zaproszenia z listy zespołu                                |
-| Wniosek urlopowy               | daty, powód, notatka, załącznik                                |
+| Wniosek urlopowy               | rodzaj nieobecności, daty, notatka, załącznik                  |
 | Akceptacja wniosków            | admin, w Skrzynce                                              |
 | Licznik urlopu                 | dni wykorzystane w roku                                        |
 | Pula dni urlopowych            | nie jest liczona                                               |

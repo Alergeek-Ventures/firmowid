@@ -27,11 +27,11 @@ Każdy model odpowiada inaczej na pytanie, co się dzieje, gdy praca zajmie wię
 | retainer                 | stała kwota co miesiąc za pakiet godzin albo zadań       | dzielone: pakiet ogranicza obie strony | utrzymanie, rozwój po wdrożeniu, stała obsługa            |
 | model mieszany           | T&M za analizę, cena stała za budowę, retainer potem     | rozłożone na etapy                     | nowy klient i nowy produkt                                |
 
-Model mieszany odpowiada na najczęstszy problem ceny stałej: brak specyfikacji. Płatna analiza przedwdrożeniowa (discovery) rozliczana godzinowo daje opis zakresu, a dopiero od niego liczy się cenę budowy. Klient nie kupuje wtedy kota w worku, a wykonawca nie zgaduje.
+Model mieszany odpowiada na najczęstszy problem ceny stałej: brak specyfikacji. Płatna analiza przedwdrożeniowa (discovery) rozliczana godzinowo daje opis zakresu, a dopiero od niego liczy się cenę budowy. Klient wie wtedy, za co płaci, a wykonawca wycenia opisany zakres.
 
-W umowie cenę stałą nazywa się zwykle wynagrodzeniem ryczałtowym. Kodeks cywilny przy umowie o dzieło stawia sprawę ostro: przyjmujący zamówienie „nie może żądać podwyższenia wynagrodzenia, chociażby w czasie zawarcia umowy nie można było przewidzieć rozmiaru lub kosztów prac” (art. 632 § 1). Wyjątek z § 2 dotyczy tylko rażącej straty po zmianie stosunków, której nie dało się przewidzieć, i wymaga sądu.
+W umowie cenę stałą nazywa się zwykle wynagrodzeniem ryczałtowym. Kodeks cywilny przy umowie o dzieło jest tu jednoznaczny: przyjmujący zamówienie „nie może żądać podwyższenia wynagrodzenia, chociażby w czasie zawarcia umowy nie można było przewidzieć rozmiaru lub kosztów prac” (art. 632 § 1). Wyjątek z § 2 dotyczy tylko rażącej straty po zmianie stosunków, której nie dało się przewidzieć, i wymaga sądu.
 
-Inaczej działa wynagrodzenie kosztorysowe, liczone z zestawienia planowanych prac. Gdy zestawienie przygotował wykonawca, o dopłatę za prace dodatkowe może wystąpić tylko wtedy, gdy mimo należytej staranności nie mógł ich przewidzieć (art. 630 § 1). Prace dodatkowe wykonane bez zgody zamawiającego nie dają prawa do podwyżki (art. 630 § 2). Wniosek dla wyceny jest prosty: każda zmiana zakresu w projekcie z ceną stałą potrzebuje pisemnej zgody klienta, zanim zespół zacznie nad nią pracować.
+Inaczej działa wynagrodzenie kosztorysowe, liczone z zestawienia planowanych prac. Gdy zestawienie przygotował wykonawca, o dopłatę za prace dodatkowe może wystąpić tylko wtedy, gdy mimo należytej staranności nie mógł ich przewidzieć (art. 630 § 1). Prace dodatkowe wykonane bez zgody zamawiającego nie dają prawa do podwyżki (art. 630 § 2). Wniosek dla wyceny: każda zmiana zakresu w projekcie z ceną stałą potrzebuje pisemnej zgody klienta, zanim zespół zacznie nad nią pracować.
 
 Umowa rozliczana godzinowo za samą pracę, bez oddania dzieła, jest zwykle umową o świadczenie usług, do której stosuje się przepisy o zleceniu (art. 750). Kwalifikację konkretnej umowy ocenia prawnik, bo zależy od jej treści, a nie od nazwy.
 
@@ -73,9 +73,9 @@ Bufor to zapas godzin ponad wartość oczekiwaną, dobrany do tego, jak duże ry
 | bufor 1,645 σ      | E + 1,645 × σ | 445 h         | ok. 95%              |
 | suma pesymistyczna | suma P        | 638 h         | prawie pewne         |
 
-Przy cenie stałej rozsądny punkt wyjścia to E + σ: w przykładzie 423 godziny, czyli 35 godzin bufora ponad wartość oczekiwaną i 63 godziny ponad sumę kolumny M. Wycenianie według sumy wariantów pesymistycznych przegrywa przetargi, bo zakłada, że wszystko pójdzie źle naraz.
+Przy cenie stałej rozsądny punkt wyjścia to E + σ: w przykładzie 423 godziny, czyli 35 godzin bufora ponad wartość oczekiwaną i 63 godziny ponad sumę kolumny M. Oferta wyceniona według sumy wariantów pesymistycznych zwykle przegrywa z konkurencyjnymi, bo zakłada, że wszystkie zadania pójdą źle jednocześnie.
 
-W modelu T&M bufor nie trafia do ceny, tylko do budżetu, który klient zatwierdza. Uczciwa oferta podaje wtedy przedział, na przykład od 388 do 445 godzin, i zasadę, że po przekroczeniu górnej granicy zespół zatrzymuje się i pyta o zgodę.
+W modelu T&M bufor nie trafia do ceny, tylko do budżetu, który klient zatwierdza. Rzetelna oferta podaje wtedy przedział, na przykład od 388 do 445 godzin, i zasadę, że po przekroczeniu górnej granicy zespół zatrzymuje się i pyta o zgodę.
 
 Bufor nie zastępuje rezerwy na zmiany zakresu. Nowe funkcje zamówione w trakcie projektu wycenia się osobno, jako aneks albo zlecenie zmiany.
 
@@ -83,9 +83,9 @@ Bufor nie zastępuje rezerwy na zmiany zakresu. Nowe funkcje zamówione w trakci
 
 Godziny z szacunku mnoży się przez pełny koszt godziny, a nie przez stawkę z cennika konkurencji. Pełny koszt obejmuje wynagrodzenie z narzutami pracodawcy, podzielone przez godziny, które da się zafakturować, oraz udział kosztów firmy. Szczegółowo ten rachunek opisuje poradnik o [rentowności projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa). Tu wystarczy wersja skrócona.
 
-W przykładzie programista ma umowę o pracę z wynagrodzeniem 11 000 zł brutto. Składki po stronie pracodawcy w 2026 r. to 9,76% emerytalnej, 6,50% rentowej, 1,67% wypadkowej (stopa płatnika zgłaszającego do 9 ubezpieczonych) i 2,45% na Fundusz Pracy z Funduszem Solidarnościowym. Z wpłatą podstawową do PPK, 1,50%, miesięczny koszt rośnie do 13 406,80 zł, a roczny do 160 881,60 zł. Przy 1 300 godzinach zafakturowanych w roku daje to 123,76 zł za godzinę. Po doliczeniu 10% na koszty firmy, czyli biuro, programy i sprzedaż, pełny koszt godziny wynosi 136,13 zł, w zaokrągleniu 136 zł.
+W przykładzie programista ma umowę o pracę z wynagrodzeniem 11 000 zł brutto. Składki po stronie pracodawcy w 2026 r. to 9,76% emerytalnej, 6,50% rentowej, 1,67% wypadkowej (stopa płatnika zgłaszającego do 9 ubezpieczonych), 2,45% na Fundusz Pracy z Funduszem Solidarnościowym i 0,10% na FGŚP. Z wpłatą podstawową do PPK, 1,50%, miesięczny koszt rośnie do 13 417,80 zł, a roczny do 161 013,60 zł. Przy 1 300 godzinach zafakturowanych w roku daje to 123,86 zł za godzinę. Po doliczeniu 10% na koszty firmy, czyli biuro, programy i sprzedaż, pełny koszt godziny wynosi 136,24 zł, w zaokrągleniu 136 zł.
 
-Marżę dolicza się do pełnego kosztu i tu pojawia się najczęstszy błąd. Marża to udział zysku w cenie, a narzut to procent dodany do kosztu:
+Marżę dolicza się do pełnego kosztu i tu najłatwiej o błąd. Marża to udział zysku w cenie, a narzut to procent dodany do kosztu:
 
 **cena = koszt / (1 − marża)**
 
@@ -114,7 +114,7 @@ Wynik wykonawcy zależy od tego, ile godzin projekt naprawdę zajmie:
 | 423 (z buforem)   | 57 528 zł   | 24 672 zł              | 30,0%             | 24 957 zł  | 30,3%     |
 | 638 (suma P)      | 86 768 zł   | −4 568 zł              | −5,6%             | 37 642 zł  | 30,3%     |
 
-Tabela pokazuje istotę wyboru. Cena stała nagradza zespół, który szacuje trafnie i pracuje sprawnie, ale w najgorszym wariancie przynosi stratę. T&M daje stałą marżę na godzinie, a cały rozrzut kosztów przenosi na klienta, który przy 638 godzinach zapłaciłby 124 410 zł zamiast 75 660 zł.
+Cena stała nagradza zespół, który szacuje trafnie i pracuje sprawnie, ale w najgorszym wariancie przynosi stratę. T&M daje stałą marżę na godzinie, a cały rozrzut kosztów przenosi na klienta, który przy 638 godzinach zapłaciłby 124 410 zł zamiast 75 660 zł.
 
 **Retainer po wdrożeniu.** Utrzymanie i drobny rozwój w pakiecie 20 godzin miesięcznie za 3 700 zł, czyli 185 zł za godzinę. To mniej niż w T&M, bo stały pakiet zapewnia przychód także w miesiącach, w których klient zgłasza mniej pracy. Godziny ponad pakiet kosztują 195 zł, a niewykorzystane nie przechodzą na kolejny miesiąc.
 
@@ -132,20 +132,20 @@ Zasada przenoszenia godzin to część ceny retainera. Gdy niewykorzystane godzi
 
 Wycena poprawia się tylko wtedy, gdy po projekcie ktoś porówna ją z wykonaniem: godziny z szacunkiem zadanie po zadaniu i koszt pracy z ceną. Bez tego zespół powtarza te same błędy, bo nie wie, które zadania niedoszacowuje.
 
-W Firmowidzie godziny zbiera [czas pracy w projektach](/funkcje/czas-pracy). Wpis licznika zapisuje tytuł, projekt i czas trwania, a projekt ma kontrahenta i listę osób, które mogą w nim mierzyć czas. Tytuły wpisów nazwane tak jak zadania z wyceny, na przykład „Backend i API”, pozwalają po projekcie zsumować godziny w tym samym podziale, w jakim powstał szacunek. Plik CSV projektu ma osobę, datę, czas trwania i tytuł każdego wpisu.
+W Firmowidzie godziny zbiera [czas pracy w projektach](/funkcje/czas-pracy). Sesja czasu pracy ma tytuł, projekt i czas trwania, a projekt ma klienta i listę osób, które mogą w nim mierzyć czas. Sesje zatytułowane tak jak zadania z wyceny, na przykład „Backend i API”, pozwalają po projekcie zsumować godziny w tym samym podziale, w jakim powstał szacunek. Plik CSV projektu ma osobę, datę, czas trwania i tytuł każdej sesji. Przy rozliczeniu godzinowym przydaje się też raport dla klienta: jedna strona z zadaniami i godzinami miesiąca, bez osób, stawek i kosztów, do wydruku albo zapisania jako PDF.
 
 Stawka godzinowa każdej osoby jest zapisana z datą, od której obowiązuje, więc podwyżka w trakcie projektu nie zmienia kosztu godzin przepracowanych wcześniej. Koszt pracy w projekcie to godziny każdej osoby razy jej stawka.
 
-Wynik projektu pokazuje [Analiza](/funkcje/analiza). Zakładka „Trendy” zawężona do jednego projektu zestawia:
+Wynik projektu pokazuje [Analiza](/funkcje/analiza). Po zawężeniu do jednego projektu zestawia:
 
-| Pozycja                | Skąd w wyniku projektu                                                            |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| przychód               | opłacone faktury sprzedaży przypisane do projektu                                 |
-| koszty bezpośrednie    | faktury kosztowe i wydatki przypisane do projektu, np. podwykonawca albo licencja |
-| wynagrodzenia          | przelewy wynagrodzeń podzielone według godzin z czasu pracy                       |
-| koszty firmy i podatki | poza wynikiem projektu, w wyniku całej firmy                                      |
+| Pozycja                | Skąd w wyniku projektu                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| przychód               | opłacone faktury sprzedaży przypisane do projektu, przy częściowej zapłacie wpłacona część |
+| koszty bezpośrednie    | faktury kosztowe i wydatki przypisane do projektu, np. podwykonawca albo licencja          |
+| wynagrodzenia          | przelewy wynagrodzeń podzielone według godzin z czasu pracy                                |
+| koszty firmy i podatki | poza wynikiem projektu, w wyniku całej firmy                                               |
 
-Analiza pokazuje kwoty brutto, a wycena jest zwykle netto, więc przed porównaniem trzeba odjąć VAT. Ostatni wiersz tabeli ma znaczenie przy porównaniu z wyceną. Stawka 195 zł zawierała 10% na koszty firmy, a ekran projektu ich nie odejmuje. Wynik projektu musi więc pokryć marżę razem z udziałem kosztów firmy. W przykładzie to 10% z 123,76 zł, czyli 12,38 zł na każdej godzinie i ok. 4 800 zł przy 388 godzinach. Dopiero nadwyżka ponad tę kwotę jest zyskiem.
+Analiza pokazuje kwoty brutto, a wycena jest zwykle netto, więc przed porównaniem trzeba odjąć VAT. Ostatni wiersz tabeli ma znaczenie przy porównaniu z wyceną. Stawka 195 zł zawierała 10% na koszty firmy, a wynik projektu w Analizie ich nie odejmuje. Wynik projektu musi więc pokryć marżę razem z udziałem kosztów firmy. W przykładzie to 10% z 123,86 zł, czyli 12,39 zł na każdej godzinie i ok. 4 800 zł przy 388 godzinach. Dopiero nadwyżka ponad tę kwotę jest zyskiem.
 
 Pensja pracownika, który nie zapisał godzin w danym miesiącu, nie trafia do żadnego projektu i zostaje w wyniku firmy. Gdy zespół nie mierzy czasu rzetelnie, koszt pracy w projekcie przestaje odpowiadać rzeczywistości, a porównanie z wyceną traci sens.
 
@@ -155,7 +155,7 @@ Faktura kosztowa przypisana do kilku projektów dzieli się na równe części a
 - „Rozłóż koszty firmy z tego okresu na projekty proporcjonalnie do wynagrodzeń i podaj wynik Platformy po tym podziale.”
 - „Która kategoria kosztów projektu Platforma była najwyższa i od których kontrahentów pochodzi?”
 
-Asystent AI widzi wynagrodzenia już podzielone na projekty, ale nie widzi godzin innych osób. Godziny całego zespołu w projekcie są w aplikacji, w widoku projektów i w pliku CSV. Czas pracy jest w planie Darmowym w 3 projektach, a bez limitu projektów od planu Przedsiębiorca za 29 zł netto miesięcznie. Jak poukładać koszty, żeby wynik projektu był wiarygodny, opisuje poradnik o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai).
+Przez MCP asystent AI widzi wynagrodzenia już podzielone na projekty, ale sesje czasu pracy tylko zalogowanej osoby. Godziny całego zespołu w projekcie są w widoku projektu i w pliku CSV, a administrator zapyta o nie także asystenta w aplikacji. Plan Darmowy obejmuje 3 aktywne projekty, Mini za 9 zł netto miesięcznie 10, a plany od Przedsiębiorcy za 29 zł netto miesięcznie nie mają limitu projektów. Jak poukładać koszty, żeby wynik projektu był wiarygodny, opisuje poradnik o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai).
 
 ## Najczęstsze pytania
 
@@ -188,8 +188,9 @@ Podobnie wygląda na fakturze, ale różni się zobowiązaniem. Abonament to zwy
 - [Kodeks cywilny, t.j. Dz. U. z 2026 r. poz. 795](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19640160093), art. 628 do 632 i 750, dostęp 14.12.2026.
 - [ZUS: finansowanie składek na ubezpieczenia społeczne](https://www.zus.pl/pl/pracujacy/system-ubezpieczen-spolecznych-w-polsce/finansowanie-skladek-na-ubezpieczenia-spoleczne), podział składek między pracownika i płatnika, dostęp 14.12.2026.
 - [ZUS: wysokość składek na ubezpieczenia społeczne](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), stopy na 2026 r., w tym wypadkowa 1,67% i Fundusz Pracy z Funduszem Solidarnościowym 2,45%, dostęp 14.12.2026.
+- [ZUS: składki na FP, FS i FGŚP](https://www.zus.pl/firmy/rozliczenia-z-zus/skladki-na-ubezpieczenia/fp-fs-i-fgsp), składka na FGŚP 0,10%, dostęp 14.12.2026.
 - [ZUS: PPK od 1 lipca 2019 r.](https://www.zus.pl/-/ppk-od-1-lipca-2019-r-), wpłata podstawowa pracodawcy 1,5% wynagrodzenia, dostęp 14.12.2026.
 - [Malcolm, Roseboom, Clark, Fazar: Application of a Technique for Research and Development Program Evaluation, Operations Research 7(5), 1959, s. 646 do 669](https://doi.org/10.1287/opre.7.5.646), dostęp 14.12.2026.
-- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid) (AGPL-3.0): czas pracy, stawki godzinowe i Analiza, stan z 14.12.2026.
+- [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid) (AGPL-3.0): czas pracy, raport dla klienta, stawki godzinowe i Analiza, stan z 29.12.2026.
 
 _Przykłady liczbowe służą do nauki metody. Przed podpisaniem umowy z klientem jej postanowienia o wynagrodzeniu ocenia prawnik._

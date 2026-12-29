@@ -3,22 +3,22 @@ title: "Jak przekazać faktury biuru księgowemu: paczka dokumentów za miesiąc
 meta_title: "Jak przekazać faktury biuru księgowemu: paczka za miesiąc"
 description: "Jeden plik ZIP z fakturami sprzedażowymi i kosztowymi za wybrany miesiąc. Co zawiera, jak nazywają się pliki i co ustawić przed pobraniem."
 published: 2026-11-18
-updated: 2026-12-28
+updated: 2026-12-29
 category: bank-i-platnosci
 ---
 
-W Firmowidzie pobierasz wszystkie faktury z danego miesiąca jako jeden plik ZIP i wysyłasz go do biura rachunkowego. W środku są osobne katalogi na faktury sprzedażowe i kosztowe, a pliki mają nazwy z datą albo numerem i kontrahentem.
+W Firmowidzie pobierasz wszystkie faktury z danego miesiąca jako jeden plik ZIP i wysyłasz go do biura księgowego. W środku są osobne katalogi na faktury sprzedażowe i kosztowe, a pliki mają nazwy z datą albo numerem i kontrahentem.
 
 ## Co trzeba mieć
 
-- Rolę z dostępem do faktur: „fakturowanie”, „księgowość” albo administratora.
+- Rolę z dostępem do faktur: „fakturowanie”, „księgowość” albo administratora. Rola „wystawianie faktur” pobierze tylko faktury sprzedażowe.
 - Komputer. Na telefonie paczki nie pobierzesz.
 
 ## Kroki
 
-1. Otwórz „Faktury” w pasku bocznym.
-2. Przewiń listę do miesiąca, który chcesz przekazać. Paczka dotyczy miesiąca widocznego na ekranie.
-3. Kliknij trzy kropki nad listą faktur, potem „Pobierz faktury za listopad” (w menu jest nazwa miesiąca z ekranu). Otworzy się okno z wyborem zawartości.
+1. W menu, w części „Firma”, otwórz „Faktury”.
+2. Wybierz miesiąc, który chcesz przekazać, w polu miesiąca nad listą albo przewijając listę. Paczka dotyczy miesiąca widocznego na ekranie.
+3. Kliknij trzy kropki nad listą faktur, potem „Pobierz faktury za listopad” (w menu jest nazwa miesiąca z ekranu). Otworzy się okno „Pobierz faktury” z wyborem zawartości.
 
 ![Okno „Pobierz faktury” z wyborem zawartości paczki](/images/guides/pomoc/paczka-okno.webp)
 
@@ -36,7 +36,7 @@ W Firmowidzie pobierasz wszystkie faktury z danego miesiąca jako jeden plik ZIP
 
 ## Co jest w paczce
 
-Do paczki trafiają dokumenty, których data wystawienia albo data sprzedaży przypada w wybranym miesiącu.
+Do paczki trafiają dokumenty, których data wystawienia albo data sprzedaży przypada w wybranym miesiącu. Plik nazywa się według wzoru `RRRR-MM-dokumenty.zip`.
 
 | Katalog        | Zawartość                                                       | Wzór nazwy pliku                                |
 | -------------- | --------------------------------------------------------------- | ----------------------------------------------- |
@@ -47,11 +47,11 @@ Nazwy są zapisane małymi literami, bez polskich znaków, ze znakiem podkreśle
 
 ## Na co uważać przed wysłaniem
 
-**Komentarze wewnętrzne.** Jeśli przy fakturach zapisujesz uwagi tylko dla siebie, wyłącz przełącznik komentarzy. Przy włączonym trafią one na generowane PDF-y i zobaczy je każdy, kto otworzy paczkę. Z drugiej strony to wygodny sposób, żeby przekazać biuru księgowemu opis wydatku, na przykład „laptop dla nowej osoby”.
+**Komentarze wewnętrzne.** Jeśli przy fakturach zapisujesz uwagi tylko dla siebie, wyłącz przełącznik komentarzy. Przy włączonym trafią one na generowane PDF-y i zobaczy je każdy, kto otworzy paczkę. Włączony przełącznik pozwala za to przekazać biuru księgowemu opis wydatku, na przykład „laptop dla nowej osoby”.
 
 **Faktury kosztowe z KSeF.** Ta opcja jest domyślnie odznaczona, bo biuro księgowe z uprawnieniami w KSeF pobiera je samo. Zaznacz ją, gdy biuro księgowe woli dostać komplet w jednym miejscu.
 
-**Zdjęcia i skany.** Też są domyślnie odznaczone. Jeżeli paragony i faktury papierowe fotografujesz telefonem, włącz tę opcję, inaczej ich w paczce zabraknie.
+**Zdjęcia i skany.** Też są domyślnie odznaczone. Jeżeli paragony i faktury papierowe fotografujesz telefonem, włącz tę opcję. Bez niej w paczce ich zabraknie.
 
 **Faktura na przełomie miesięcy.** Dokument wystawiony 2 grudnia z datą sprzedaży 30 listopada znajdzie się w paczce listopadowej i w grudniowej. Uprzedź o tym biuro księgowe albo ustalcie, według której daty pracujecie.
 
@@ -59,8 +59,9 @@ Nazwy są zapisane małymi literami, bez polskich znaków, ze znakiem podkreśle
 
 - Paczka zawiera pliki PDF i obrazy. Nie ma w niej pliku JPK ani faktur w formacie XML.
 - Nie ma w niej wyciągu bankowego ani listy przelewów.
-- Faktura kosztowa, do której program nie ma jeszcze pliku, nie trafi do paczki. Zdarza się to przy fakturze z KSeF pobranej chwilę wcześniej. Pobierz paczkę ponownie po kilku minutach i porównaj liczbę plików z listą faktur.
-- Firmowid nie wysyła paczki do biura. Plik przekazujesz samodzielnie, tak jak dotąd.
+- Nie ma w niej pro form ani korekt zbiorczych.
+- Faktura kosztowa, do której Firmowid nie ma jeszcze pliku, nie trafi do paczki. Zdarza się to przy fakturze z KSeF pobranej chwilę wcześniej. Pobierz paczkę ponownie po kilku minutach i porównaj liczbę plików z listą faktur.
+- Firmowid nie wysyła paczki do biura. Plik przekazujesz samodzielnie.
 
 ## Gdy biuro księgowe chce mieć dostęp na bieżąco
 

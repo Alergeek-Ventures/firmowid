@@ -2,7 +2,7 @@
 title: "Najem a KSeF: kto wystawia fakturę za czynsz i od kiedy"
 description: "Najem dla osoby prywatnej zostaje poza KSeF, a firma może żądać faktury. Odpowiedź MF na zapytanie nr 3433, media, NIP i faktura za czynsz co miesiąc."
 published: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-29
 category: ksef-w-praktyce
 ---
 
@@ -11,9 +11,9 @@ category: ksef-w-praktyce
 > - Najemca prywatny nie ma prawa żądać faktury za czynsz, a jeśli ją dostaje, to dobrowolnie i poza obowiązkowym KSeF.
 > - Najemca firma może zażądać faktury także od wynajmującego zwolnionego z VAT, a taka faktura trafia do KSeF od 1 kwietnia 2026 r. albo, przy fakturach do 10 000 zł brutto w miesiącu, od 1 stycznia 2027 r.
 > - Refaktura mediów dla firmy to zwykła faktura sprzedaży: idzie do KSeF i wlicza się do limitu 10 000 zł.
-> - Fakturę za kolejny miesiąc najszybciej robi się z kopii poprzedniej, a dzień jej wysyłki do KSeF wyznacza moment powstania VAT.
+> - Stały czynsz Firmowid powtarza co miesiąc jako fakturę cykliczną, a dzień wysyłki faktury do KSeF wyznacza moment powstania obowiązku podatkowego w VAT.
 
-Czy najem wymaga faktury w KSeF? Zależy od tego, kto jest najemcą. Gdy mieszkanie wynajmuje osoba prywatna, faktury w ogóle nie ma. Gdy płaci firma, faktura powstaje na jej żądanie albo zawsze, jeśli wynajmujący jest czynnym podatnikiem VAT. Każda taka faktura dla firmy przechodzi przez KSeF, najpóźniej od 1 stycznia 2027 r.
+To, czy najem wymaga faktury w KSeF, zależy od tego, kto jest najemcą. Gdy mieszkanie wynajmuje osoba prywatna, faktury nie ma. Gdy najemcą jest firma, faktura powstaje na jej żądanie albo zawsze, jeśli wynajmujący jest czynnym podatnikiem VAT. Każda taka faktura dla firmy przechodzi przez KSeF, najpóźniej od 1 stycznia 2027 r.
 
 ## Kto przy najmie wystawia faktury w KSeF?
 
@@ -25,11 +25,11 @@ Czy najem wymaga faktury w KSeF? Zależy od tego, kto jest najemcą. Gdy mieszka
 | czynny podatnik VAT, np. lokal użytkowy z 23% VAT | firma                         | zawsze                | od 1.04.2026, do końca 2026 r. z limitem 10 000 zł                  |
 | każdy                                             | osoba prywatna                | nie musi              | nigdy obowiązkowo                                                   |
 
-„Najem prywatny” to pojęcie z podatku dochodowego. W VAT go nie ma: odpłatny najem trwający w czasie jest działalnością gospodarczą z art. 15 ust. 2 ustawy o VAT, więc wynajmujący bez firmy też jest podatnikiem. Krajowa Informacja Skarbowa potwierdziła to w interpretacji z 10 lipca 2026 r. (0113-KDIPT1-3.4012.429.2026.2.MJ). Ryczałt od przychodów z najmu nic tu nie zmienia.
+„Najem prywatny” to pojęcie z podatku dochodowego. Ustawa o VAT go nie zna: odpłatny najem o charakterze ciągłym jest działalnością gospodarczą z art. 15 ust. 2 ustawy o VAT, więc wynajmujący bez firmy też jest podatnikiem. Krajowa Informacja Skarbowa potwierdziła to w interpretacji z 10 lipca 2026 r. (0113-KDIPT1-3.4012.429.2026.2.MJ). Ryczałt od przychodów z najmu niczego tu nie zmienia.
 
 Osoba prywatna jako najemca nie może skutecznie żądać faktury. Art. 106b ust. 3 pkt 1 lit. a ustawy o VAT wyłącza z faktur na żądanie usługi z art. 19a ust. 5 pkt 4, a najem jest na tej liście. Fakturę dla konsumenta wolno wystawić dobrowolnie, a art. 106ga ust. 2 pkt 4 zwalnia ją z KSeF. Szczegóły: [faktura dla osoby prywatnej a KSeF](/poradnik/faktura-dla-osoby-prywatnej-ksef).
 
-![Tabela: osoba prywatna wynajmująca mieszkanie osobie prywatnej nie wystawia faktury. Wynajmujący zwolniony z VAT wystawia fakturę firmie na jej żądanie, w KSeF od 1 kwietnia 2026 r. albo od 1 stycznia 2027 r. przy fakturach do 10 000 zł brutto w miesiącu. Czynny podatnik VAT fakturuje firmę zawsze. Faktura dla osoby prywatnej nigdy nie musi iść do KSeF.](/images/guides/najem-ksef.webp)
+![Tabela: osoba prywatna wynajmująca mieszkanie osobie prywatnej nie wystawia faktury. Wynajmujący zwolniony z VAT wystawia fakturę firmie na jej żądanie, w KSeF od 1 kwietnia 2026 r. albo od 1 stycznia 2027 r. przy fakturach do 10 000 zł brutto w miesiącu. Czynny podatnik VAT wystawia firmie fakturę zawsze, w KSeF od 1 kwietnia 2026 r. z tym samym limitem do końca 2026 r. Faktura dla osoby prywatnej nigdy nie musi trafić do KSeF.](/images/guides/najem-ksef.webp)
 
 ## Co MF odpisało na zapytanie poselskie nr 3433?
 
@@ -45,16 +45,23 @@ O 2027 r. ministerstwo pisało w maju krótko: „analizujemy postulaty rynku”
 
 ## Jak wystawiać fakturę za czynsz co miesiąc w Firmowidzie?
 
-Najkrótsza droga to kopia faktury z poprzedniego miesiąca. Firmowid daje do niej dwa wejścia:
+Stały czynsz najwygodniej ustawić jako fakturę cykliczną. W kreatorze faktury, w kroku „Termin i forma płatności”, część „Powtarzanie” pozwala powtarzać fakturę co miesiąc, kwartał albo rok. Kolejne faktury Firmowid wystawia na dwa sposoby:
+
+- **„Najpierw mi pokaż”**, ustawienie domyślne. W dniu wystawienia i tydzień przed nim faktura czeka w Skrzynce jako „Faktura do wystawienia”. Przycisk „Wystaw” wystawia ją z dzisiejszą datą i kolejnym numerem i wysyła do KSeF.
+- **„Wystawiaj automatycznie”**. Firmowid sam wystawia fakturę w nocy na początku jej dnia i wysyła do KSeF, a Skrzynka o tym informuje.
+
+Miesiąc w nazwie pozycji, na przykład „Czynsz za styczeń 2027”, może zmieniać się w każdej kolejnej fakturze. Kwotę, dzień wystawienia i datę końca zmienia się w „Ustawieniach cyklu”. Tam też cykl można wstrzymać. Gdy najemca dostał przez trzy kolejne miesiące po jednej fakturze na tę samą kwotę, Skrzynka sama proponuje cykl. Faktury cykliczne są dostępne od planu Mini.
+
+Gdy kwota zmienia się co miesiąc, na przykład przez media, wygodniejsza jest kopia poprzedniej faktury. Prowadzą do niej dwie drogi:
 
 1. Na stronie wystawionej faktury polecenie „Wystaw podobną” w menu „Więcej akcji” otwiera kreator z jej danymi.
-2. W kreatorze, w pierwszym kroku wyboru kontrahenta, zakładka „Ostatnie faktury” leży obok „Ostatnio wybierani”. Przycisk „Skopiuj” przy fakturze robi to samo.
+2. W pierwszym kroku kreatora, nad wyszukiwarką kontrahentów, są kafelki z fakturami z dwóch poprzednich miesięcy. Kliknięcie kafelka wypełnia kreator danymi tej faktury.
 
 Kopia przenosi nabywcę, pozycje, walutę, sposób płatności, zwolnienie z VAT, uwagi na fakturze i komentarz wewnętrzny. Rachunek do wpłaty bierze się z domyślnego konta dla waluty. Gdy adres najemcy w bazie kontrahentów różni się od adresu z poprzedniej faktury, kreator pyta, którego użyć.
 
 Daty kopia zostawia puste. „Data sprzedaży” ma szybkie przyciski „dzisiaj” i „ostatni dzień ubiegłego miesiąca”, „Termin płatności” ma „3 dni”, „7 dni”, „14 dni”, „21 dni”, „30 dni” i „koniec obecnego miesiąca”, a na początku „jak ostatnio” z terminem poprzedniej faktury dla tego najemcy. Nazwę pozycji, na przykład „Czynsz za styczeń 2027”, zmienia się ręcznie przy każdej kopii.
 
-Dlaczego daty są tu tak ważne? Przy najmie obowiązek podatkowy powstaje z chwilą wystawienia faktury (art. 19a ust. 5 pkt 4 lit. b), a art. 106na ust. 1 dodaje: „Fakturę ustrukturyzowaną uznaje się za wystawioną w dniu jej przesłania do Krajowego Systemu e-Faktur”. Faktura z Firmowida trafia do systemu przy wystawieniu, więc data wystawienia i data wysyłki się pokrywają. Fakturę wystawia się najpóźniej z upływem terminu płatności (art. 106i ust. 3 pkt 4). Spóźniona faktura nie przesuwa VAT, bo wtedy obowiązek powstaje z upływem tego terminu (art. 19a ust. 7).
+Daty mają przy najmie znaczenie podatkowe. Obowiązek podatkowy powstaje z chwilą wystawienia faktury (art. 19a ust. 5 pkt 4 lit. b), a art. 106na ust. 1 dodaje: „Fakturę ustrukturyzowaną uznaje się za wystawioną w dniu jej przesłania do Krajowego Systemu e-Faktur”. Faktura z Firmowida trafia do systemu przy wystawieniu, więc data wystawienia i data wysyłki się pokrywają. Fakturę wystawia się najpóźniej z upływem terminu płatności (art. 106i ust. 3 pkt 4). Spóźniona faktura nie przesuwa obowiązku podatkowego, bo powstaje on wtedy z upływem tego terminu (art. 19a ust. 7).
 
 Fakturę za cały okres rozliczeniowy wolno wystawić z wyprzedzeniem, także wcześniej niż 60 dni przed usługą, jeśli podaje ona, jakiego okresu dotyczy (art. 106i ust. 8).
 
@@ -62,15 +69,15 @@ Faktury zwolnionej z VAT dotyczy jeszcze jedno ustawienie. Przy pozycji ze stawk
 
 ## Media i refaktura
 
-Prąd, woda czy internet opłacane przez wynajmującego i przenoszone na najemcę firmę to w świetle art. 8 ust. 2a ustawy o VAT usługa, którą wynajmujący sam nabył i sam wyświadczył. MF w odpowiedzi na zapytanie nr 3433 wyciąga z tego dwa wnioski: refaktura podlega KSeF i wlicza się do limitu 10 000 zł.
+Prąd, woda czy internet opłacane przez wynajmującego i przenoszone na najemcę firmę to w świetle art. 8 ust. 2a ustawy o VAT usługa, którą wynajmujący sam nabył i sam wyświadczył. MF w odpowiedzi na zapytanie nr 3433 wyprowadza z tego dwa wnioski: refaktura podlega KSeF i wlicza się do limitu 10 000 zł.
 
-Osobna faktura za media? Można, ale nie trzeba. W Firmowidzie czynsz i prąd stoją na jednej fakturze jako dwie pozycje, każda z własną stawką VAT. W lutym kopiujesz fakturę styczniową i zmieniasz tylko kwotę za prąd, bo przyszedł nowy rachunek od dostawcy.
+Media nie wymagają osobnej faktury. W Firmowidzie czynsz i prąd mogą być dwiema pozycjami jednej faktury, każda z własną stawką VAT. W lutym wystarczy skopiować fakturę styczniową i zmienić kwotę za prąd według nowego rachunku od dostawcy.
 
 ## Czynsz na koncie: dopasowanie przelewu
 
-Najemca przelał czynsz za marzec. Firmowid widzi wpływ na koncie i, jeśli jest pewny, sam przypina go do marcowej faktury z plakietką „Komplet”. Jeśli pewny nie jest, wpłata czeka przy fakturze w panelu „Dopasuj wpłatę”, z przyciskiem „Dopasuj”. Czynsz, który nie przyszedł, zostaje pod filtrem „Niedopasowane”.
+Gdy najemca przeleje czynsz za marzec, Firmowid widzi wpływ na podłączonym koncie. Pewne dopasowanie łączy sam, a marcowa faktura dostaje status „Komplet”. Niepewna wpłata czeka przy fakturze w panelu „Dopasuj wpłatę”, z przyciskiem „Dopasuj”. Gdy najemca zapłaci część czynszu, faktura jest oznaczona jako częściowo opłacona i pokazuje, ile zostało do zapłaty. Faktura bez wpłaty zostaje pod filtrem „Niedopasowane”.
 
-Kłopot z najmem jest jeden: co miesiąc ta sama kwota od tej samej firmy. Marzec od kwietnia odróżni wtedy tylko numer w tytule przelewu. Od 2027 r. sprawa częściowo załatwia się sama, bo gdy obie strony są czynnymi podatnikami VAT, najemca według art. 108g ust. 1 „jest obowiązany do podania numeru identyfikującego te faktury w Krajowym Systemie e-Faktur”. Progi i przyciski opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
+Najem ma jedną trudność: co miesiąc ta sama kwota od tej samej firmy. Marzec od kwietnia odróżnia wtedy tylko numer w tytule przelewu. Od 2027 r. pomaga w tym ustawa, bo gdy obie strony są czynnymi podatnikami VAT, najemca według art. 108g ust. 1 „jest obowiązany do podania numeru identyfikującego te faktury w Krajowym Systemie e-Faktur”. E-mail z fakturą z Firmowida podaje najemcy z polskim NIP gotowy tytuł przelewu: numer KSeF i numer faktury. Zasady dopasowania opisuje instrukcja [dopasowania przelewów](/pomoc/dopasowanie-przelewow).
 
 ## Najczęstsze pytania
 
@@ -80,7 +87,7 @@ Fakturę może, ale w KSeF dopiero wtedy, gdy wynajmujący już tam jest, bo jeg
 
 ### Jaką stawkę VAT ma mieszkanie wynajęte firmie?
 
-Zwykle 23%, choć nie wszyscy się z tym zgadzają. Zwolnienie z art. 43 ust. 1 pkt 36 obejmuje najem „na własny rachunek, wyłącznie na cele mieszkaniowe”, a interpretacje KIS uznają, że spółka na cele mieszkaniowe nie wynajmuje, nawet gdy mieszka tam jej pracownik. Część wyroków patrzy jednak na to, do czego lokal faktycznie służy. Dla KSeF to bez różnicy.
+Zwykle 23%, choć orzecznictwo nie jest jednolite. Zwolnienie z art. 43 ust. 1 pkt 36 obejmuje najem „na własny rachunek, wyłącznie na cele mieszkaniowe”, a interpretacje KIS uznają, że spółka na cele mieszkaniowe nie wynajmuje, nawet gdy mieszka tam jej pracownik. Część wyroków patrzy jednak na to, do czego lokal faktycznie służy. Dla obowiązku KSeF stawka nie ma znaczenia.
 
 ### Czy zamiast faktury wystarczy rachunek?
 

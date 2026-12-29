@@ -2,7 +2,7 @@
 title: "Faktury KSeF w ChatGPT"
 description: "Fakturę przygotowujesz w rozmowie z ChatGPT, a do KSeF wysyłasz ją kliknięciem w oknie Firmowida. Plugin działa w darmowym ChatGPT i w planie Darmowym."
 published: 2026-12-03
-updated: 2026-12-14
+updated: 2026-12-29
 landing:
   kicker: "Funkcje · ChatGPT"
   note: "Ty klikasz, nie czat"
@@ -31,7 +31,7 @@ landing:
       value: "dopiero po Twoim kliknięciu"
 ---
 
-Wystawianie faktur i analiza rentowności jeszcze nigdy nie były tak wygodne i dostępne.
+Fakturę do KSeF wystawisz, a rentowność firmy sprawdzisz w rozmowie z ChatGPT.
 
 ![Karta pluginu Firmowid w ChatGPT z trzema gotowymi poleceniami](/images/guides/funkcje/chatgpt-karta.webp)
 
@@ -79,13 +79,14 @@ Drugie kliknięcie nie wystawi drugiej faktury. Jeśli po podglądzie zmienisz d
 | ------------------------------------ | ---------------------------------------- |
 | Czyta faktury sprzedażowe i kosztowe | tak                                      |
 | Wystawia fakturę i korektę dla firmy | tak, po kliknięciu w oknie               |
+| Wystawia pro formę dla firmy         | tak, po kliknięciu w oknie               |
 | Łączy przelewy z fakturami           | tak                                      |
 | Analizuje przychody i koszty         | tak                                      |
 | Mierzy czas pracy                    | tak, tylko Twój                          |
 | Składa wniosek o urlop               | tak, tylko Twój, od planu Przedsiębiorca |
 | Łączy konto z KSeF albo bankiem      | nie, to robisz w aplikacji               |
 
-ChatGPT widzi tyle, na ile pozwala Twoja rola w firmie. Hasła do KSeF ani do banku nie dostaje.
+ChatGPT widzi tyle, na ile pozwala Twoja rola w firmie. Hasła do KSeF ani do banku nie dostaje. Połączenie możesz w aplikacji przełączyć na „Tylko odczyt”.
 
 ## Jak dodać Firmowida do ChatGPT
 
@@ -96,7 +97,7 @@ ChatGPT widzi tyle, na ile pozwala Twoja rola w firmie. Hasła do KSeF ani do ba
 | Połącz z kontem  | okno pluginu              | kliknij „Połącz aplikację Firmowid”, zaloguj się kontem Firmowida albo załóż nowe, wybierz firmę i kliknij „Zezwól”                                | ![Krok 3: przyciski „Połącz aplikację Firmowid” i „Anuluj” w oknie pluginu](/images/guides/funkcje/chatgpt-krok-3-polacz.webp)                  |
 | Napisz polecenie | rozmowa w ChatGPT         | wpisz @Firmowid i pytanie, na przykład o faktury po terminie                                                                                       | ![Krok 4: pole rozmowy w ChatGPT z oznaczeniem Firmowid i pytaniem o faktury po terminie](/images/guides/funkcje/chatgpt-krok-4-polecenie.webp) |
 
-Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj do ChatGPT”. Wszystkie ekrany po kolei opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
+Tę samą kartę otworzysz z aplikacji: strona „Integracje”, przycisk „Dodaj do ChatGPT”. Wszystkie ekrany po kolei opisuje instrukcja [Jak podłączyć Firmowid do Claude i ChatGPT](/pomoc/podlaczenie-claude-chatgpt).
 
 ## Ile to kosztuje
 
@@ -106,7 +107,7 @@ Tę samą kartę otworzysz z aplikacji: Ustawienia → Integracje → „Dodaj d
 | ChatGPT, plan Free        | 0 zł            |
 | Faktury i wysyłka do KSeF | bez limitu      |
 
-Płatne plany Firmowida dodają między innymi więcej banków i asystenta AI w aplikacji. Szczegóły są w [cenniku](/cennik).
+Płatne plany Firmowida dodają między innymi więcej banków i wyższy limit pytań do asystenta AI w aplikacji. Szczegóły są w [cenniku](/cennik).
 
 ## Firmowid a inne programy w ChatGPT
 
@@ -190,4 +191,4 @@ Nie. Widzi swój czas pracy, urlopy i projekty.
 
 ### Jak odłączyć plugin?
 
-Zmiana albo reset hasła w Firmowidzie odwołuje wszystkie połączenia, także to z ChatGPT.
+Na stronie „Integracje” w Firmowidzie klikasz „Rozłącz” przy połączeniu. Zmiana albo reset hasła odwołuje wszystkie połączenia naraz, także to z ChatGPT.

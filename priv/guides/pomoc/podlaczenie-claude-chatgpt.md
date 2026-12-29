@@ -2,7 +2,7 @@
 title: "Jak podłączyć Firmowid do Claude i ChatGPT: krok po kroku"
 description: "W ChatGPT instalujesz plugin Firmowid, w Claude dodajesz serwer MCP firmowid.pl/mcp. Logujesz się kontem Firmowida i na ekranie zgody wybierasz firmę."
 published: 2026-12-01
-updated: 2026-12-14
+updated: 2026-12-29
 category: claude-i-chatgpt
 ---
 
@@ -12,7 +12,7 @@ Firmowid podłączasz do ChatGPT jako plugin z katalogu, a do Claude, Cursora i 
 
 ## Krok 1. Dodaj Firmowid w swoim programie
 
-**ChatGPT.** Firmowid jest tam oficjalnym pluginem. Otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) i kliknij „Zainstaluj wtyczkę”. Do tej karty prowadzi też przycisk „Dodaj do ChatGPT” w Firmowidzie: Ustawienia → Integracje. Zrzuty z każdego ekranu ChatGPT są na stronie [Faktury KSeF w ChatGPT](/funkcje/chatgpt).
+**ChatGPT.** Firmowid jest tam oficjalnym pluginem. Otwórz [kartę pluginu Firmowid](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a) i kliknij „Zainstaluj wtyczkę”. Do tej karty prowadzi też przycisk „Dodaj do ChatGPT” w Firmowidzie, na stronie Integracje → Asystenci AI (MCP). Zrzuty z każdego ekranu ChatGPT są na stronie [Faktury KSeF w ChatGPT](/funkcje/chatgpt).
 
 **Claude, Cursor i inne programy.** W ustawieniach programu znajdź miejsce na własny serwer MCP. W Claude otwórz Ustawienia, potem Konektory, i kliknij „Dodaj niestandardowy konektor”. Działa to w Claude w przeglądarce i w aplikacji Claude na komputerze. Wklej adres:
 
@@ -32,11 +32,15 @@ Pod spodem jest lista tego, co program dostanie:
 
 | Napis na ekranie zgody                                                                                                                                     | Rodzaj dostępu         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| „Czyta faktury, kontrahentów, przelewy, wynagrodzenia, czas pracy, urlopy i miejsca pracy zespołu”                                                         | odczyt                 |
+| „Czyta sprawy ze skrzynki, faktury, pro formy, kontrahentów, przelewy, wynagrodzenia, czas pracy, urlopy i miejsca pracy zespołu”                          | odczyt                 |
 | „Zapisuje czas pracy, urlopy i miejsce pracy, dodaje notatki i kategorie, poprawia spodziewane płatności oraz dopasowuje przelewy do faktur i wynagrodzeń” | zapis                  |
+| „Pomija koszty zapłacone poza podłączonymi kontami bankowymi”                                                                                              | zapis                  |
 | „Prosi podłączone banki o nowe przelewy, gdy tego chcesz”                                                                                                  | zapis                  |
 | „Zmienia Twój profil, w tym numer konta do wypłaty”                                                                                                        | zapis                  |
+| „Dodaje faktury kosztowe z plików, które udostępniasz w rozmowie”                                                                                          | zapis                  |
 | „Zapisuje szkice faktur, które trafiają do KSeF dopiero po Twoim potwierdzeniu”                                                                            | zapis po potwierdzeniu |
+| „Przygotowuje pro formy, które wystawia dopiero po Twoim potwierdzeniu”                                                                                    | zapis po potwierdzeniu |
+| „Zgłasza zespołowi Firmowid problemy z narzędziami Firmowid”                                                                                               | zapis                  |
 | „Nie dostaje danych logowania do KSeF ani do banku”                                                                                                        | brak dostępu           |
 
 Kliknij **Zezwól**. Przycisk „Odrzuć” przerywa połączenie. Stopka mówi, dokąd wrócisz po decyzji.
@@ -64,12 +68,16 @@ Okno potwierdzenia działa w standardzie MCP Apps, który obsługują Claude i C
 
 ## Co warto wiedzieć po podłączeniu
 
-| Sprawa                                   | Jak jest                                        |
-| ---------------------------------------- | ----------------------------------------------- |
-| Faktura i korekta                        | trafiają do KSeF po kliknięciu w oknie podglądu |
-| Pozostałe zapisy, na przykład czas pracy | wykonują się od razu po poleceniu               |
-| Ponowne logowanie                        | po 30 dniach bez użycia                         |
-| Zmiana albo reset hasła                  | odwołuje wszystkie połączenia                   |
-| Druga firma                              | osobne połączenie i osobna zgoda                |
+| Sprawa                                   | Jak jest                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| Faktura i korekta                        | trafiają do KSeF po kliknięciu w oknie podglądu                           |
+| Pozostałe zapisy, na przykład czas pracy | wykonują się od razu po poleceniu                                         |
+| Ponowne logowanie                        | po 30 dniach bez użycia                                                   |
+| Zmiana albo reset hasła                  | odwołuje wszystkie połączenia                                             |
+| Druga firma                              | osobne połączenie i osobna zgoda                                          |
+| Sam odczyt                               | przełącznik „Tylko odczyt” przy aplikacji na liście „Połączone aplikacje” |
+| Odłączenie                               | przycisk „Odłącz” na tej samej liście, dostęp kończy się od razu          |
+
+Listę „Połączone aplikacje” znajdziesz na stronie Integracje → Asystenci AI (MCP). Widzisz na niej tylko własne połączenia. Aplikacja z włączonym ustawieniem „Tylko odczyt” czyta te same dane, ale niczego nie zapisze i nie otworzy okna potwierdzenia faktury.
 
 Połączenie z Claude i ChatGPT jest w każdym planie, także Darmowym. Gdy z Firmowidem ma się łączyć program, przy którym nikt nie siedzi, na przykład sklep internetowy, użyj [publicznego API](/funkcje/api). Pełną listę narzędzi z rolami znajdziesz na stronie [Narzędzia MCP Firmowida](/pomoc/narzedzia-mcp), a przykłady użycia na stronie [asystent AI w aplikacji, w Claude i w ChatGPT](/funkcje/claude-chatgpt-mcp).
