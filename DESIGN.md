@@ -311,6 +311,13 @@ when those screens are next worked on.
 
 **The Slate for Meta Rule.** Meta text is `grey-600`, not `grey-500`. `grey-500` stays for placeholders, disabled states and decorative icons (chevrons, arrows, close crosses). A translucent grey (such as `grey-700/50`) is no better for text that has to be read. The black sidebar and top bar are the exception: their labels (such as the section label above the menu) keep their own greys.
 
+**The Pale Idle Exception.** By the designer's decision two things stay as pale as they are today,
+below the 4.5:1 contrast that text needs: the idle timers at 00:00:00, in Skrzynka (`grey-400`, its
+seconds `grey-200`) and in Czasośledź (`grey-300` until the session can start), and the placeholders
+of fields and search fields (today `grey-500`, `grey-400` or `grey-300`, by the field). It is
+deliberate: do not darken them. Text that has to be read stays darker in the same places too:
+labels, entered values, a running timer.
+
 **The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`, `amber`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
 
 **The Even Ramp Rule.** The light greys follow an even lightness ramp: step sizes grow steadily from white to `grey-500` (OKLCH L 100 / 98.5 / 97.0 / 91.9 / 86.1 / 77.9 / 66.7). Do not add in-between steps (no `grey-150`); use the nearest step.
@@ -880,7 +887,7 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Older screens only. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
 | Label with value or control | `field_row` | `stacked` for forms, `inline` for detail and settings panels. |
-| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, its own lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); 1px grey-200 border, 4px corners, 14px grey-700 text, 8px between icon and text; 6px before the icon in small and 8px in the others; the placeholder is grey-400 (its own, by Figma; other fields use grey-500), grey-500 on hover, and nothing else changes on hover. A 2px teal-300 border while focused, on every page whatever the side (Figma "Search bar", see the Two Sides rule). On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
+| Search | `search_field` | Grey field with a leading magnifier (`search_icon`, its own lens, not Lucide's `search`); small 32px (20px icon), medium 36px (20px icon, beside big buttons) or big 40px (24px icon); 1px grey-200 border, 4px corners, 14px grey-700 text, 8px between icon and text; 6px before the icon in small and 8px in the others; the placeholder is grey-400 (by Figma, see The Pale Idle Exception), grey-500 on hover, and nothing else changes on hover. A 2px teal-300 border while focused, on every page whatever the side (Figma "Search bar", see the Two Sides rule). On a page it narrows that page's list; when nothing matches, the list shows `empty_state`. A short list may hide it behind a square tertiary button that widens (300ms) into a 240px medium field with focus, and narrows back when left empty. In a page toolbar use medium (or the square button that widens into it); small only inside a panel header. |
 | Supplementary hint | `tooltip` | Tippy: the first waits 300ms, the next opens at once (see Motion); never the only place for essential information. A list goes one item per line (a newline in `text`). Brick text that opens one has a solid 1px `brick-300` underline, offset 4px, where there is a pointer; on hover it takes the text's colour (100ms). |
 | One self-contained record | `card` + `card_header` | The flat-by-default exception; never nested. |
 | Dialog or confirmation | `modal` + `modal_heading` + `modal_footer` | `size="large"`, see Modals. |
