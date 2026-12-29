@@ -166,11 +166,11 @@ jobs:
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           # shellcheck disable=SC2016 # The inner shell expands its own positional parameters.
           nohup sh -c '
-            docker run -d --name db -p 5432:5432 \
+            docker run -d --name db -p 127.0.0.1:5432:5432 \
               -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=firmowid_test \
               --health-cmd "pg_isready -U postgres -d firmowid_test" --health-interval 2s \
               --health-timeout 5s --health-retries 30 "$1" &&
-            docker run -d --name seaweedfs -p 8333:8333 \
+            docker run -d --name seaweedfs -p 127.0.0.1:8333:8333 \
               -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test "$2"
           ' services "$paradedb_image" "$seaweedfs_image" > "$RUNNER_TEMP/services.log" 2>&1 &
 
