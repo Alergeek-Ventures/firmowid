@@ -139,7 +139,13 @@ defmodule Firmowid.Seeds.Bytecraft do
     maren = register.("marek@biurocyfrowe.pl")
     wiki = register.("wiktoria@biurocyfrowe.pl")
 
-    kira = Ash.Seed.update!(kira, %{system_role: :superuser})
+    # The assistant and the AI texts work only for a company whose owner accepted the legal texts.
+    kira =
+      Ash.Seed.update!(kira, %{
+        system_role: :superuser,
+        terms_accepted_at: DateTime.utc_now(:second),
+        terms_accepted_version: Firmowid.Core.Terms.version()
+      })
 
     tomek = Ash.Seed.update!(tomek, %{system_role: :user})
 

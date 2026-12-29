@@ -14,7 +14,6 @@ defmodule Firmowid.AssistantTest do
   alias Firmowid.Assistant.ToolPolicy
   alias Firmowid.Core
   alias Firmowid.Core.Member
-  alias Firmowid.Core.Terms
   alias Firmowid.Finances
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.Transaction
@@ -687,26 +686,19 @@ defmodule Firmowid.AssistantTest do
 
   # The LLM is stubbed nowhere in these tests (no turn runs here), so this asserts the seam
   # `Respond` builds its model and request options from, fed by the job path's fresh scope.
-  test "the assistant model follows the company's acceptance of the legal texts" do
-    pin_terms_today(Date.add(Terms.effective_on(), -1))
-
+  test "the assistant asks no model for a company that has not accepted the legal texts" do
     owner = without_terms_acceptance(admin_fixture(%{plan: :przedsiebiorca}))
     organization_id = owner.member.organization_id
     owner = Core.load_member(owner, organization_id)
     identity = %{user_id: owner.id, organization_id: organization_id}
 
     assert {:ok, scope} = ToolPolicy.fresh_scope(identity)
-    refute scope.actor.member.organization.terms_accepted?
-
-    assert {"openai:gpt-6-luna", [provider_options: [store: false]]} =
-             LLM.assistant_choice(scope)
+    assert_raise MatchError, fn -> LLM.assistant_choice(scope) end
 
     assert {:ok, _decision} =
              Core.decide_terms(:accepted, "203.0.113.7", "x", scope: Scope.new!(owner, organization_id))
 
     assert {:ok, scope} = ToolPolicy.fresh_scope(identity)
-    assert scope.actor.member.organization.terms_accepted?
-
     assert {"openrouter:anthropic/claude-opus-5.5", llm_opts} = LLM.assistant_choice(scope)
 
     assert hd(llm_opts[:provider_options][:openrouter_models]) == "anthropic/claude-opus-5.5"
