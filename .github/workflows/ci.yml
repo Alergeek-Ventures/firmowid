@@ -708,10 +708,6 @@ jobs:
         run: mix deps.unlock --check-unused
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
-      - name: Check Hex dependency licenses
-        run: mix depscheck
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-
       - name: Check npm dependency licenses
         run: mix assets.licenses
         if: ${{ !cancelled() && steps.setup.outcome == 'success' && steps.npm.outcome == 'success' }}
@@ -735,6 +731,10 @@ jobs:
         run: |
           git ls-files --error-unmatch assets/css/primitives.css > /dev/null || (echo "::error::assets/css/primitives.css is not committed: run mix compile and commit it" && exit 1)
           git diff --exit-code assets/css/primitives.css || (echo "::error::assets/css/primitives.css is stale: run mix compile and commit it" && exit 1)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+
+      - name: Check Hex dependency licenses
+        run: mix deps.licenses
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
       - name: Check the design tokens are current
