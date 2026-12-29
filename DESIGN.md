@@ -893,7 +893,12 @@ employee and project pages, settings, and the user's own area except Czasośled�
   (see Buttons) is a separate control; how the two divide the work is not decided.
 - **Text link with an icon** (`Link.link kind="text"`, see the table above): the main way on from a
   card or section, and the action of a toast (see Toasts).
-- **Underlined only on hover** (names in lists and similar): a separate thing, not decided.
+- **Underlined only on hover** (names in lists, conversation titles, "Wróć" and similar, where the
+  place itself says it can be opened): the text keeps its own role and colour, and on hover it gets
+  the browser's default underline and nothing else changes. A link inside a sentence is not one of
+  these: it is always underlined (above), so "Dodaj sesję ręcznie" in Czasośledź is a departure.
+  Today there are eight looks; they change when their screens are next worked on. Invoice screens
+  are outside these rules.
 
 Today's always underlined links have over thirty looks and change when their screens are next worked
 on. Invoice screens are outside these rules.
