@@ -987,9 +987,11 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   defp missing_name(_fact), do: pgettext("missing detail", "other details")
 
   # Where each gap can be filled in. The admin fills the account number on the profile tab, and
-  # there too the contract's fields and the declarations, both only once there is a contract.
-  # Monthly payroll facts come only from an uploaded document, which also brings the contract.
-  # Anything else, such as the date of birth or the name, only the person can give.
+  # there too the declarations, once there is a contract, and what that contract itself lacks:
+  # its type, its payment schedule, or a status that is not yet active. A contract gap with
+  # nothing lacking there, such as a December payout date, needs a document. Monthly payroll facts
+  # come only from an uploaded document, which also brings the contract. Anything else, such as
+  # the date of birth or the name, only the person can give.
   @contract_gaps [:contract_type, :employment_active, :payout_date]
   @declaration_gaps [
     :applicable_declaration,
@@ -1027,7 +1029,11 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   ]
 
   defp filled_by(:account, _contract), do: :profile
-  defp filled_by(gap, %{}) when gap in @contract_gaps, do: :profile
+  defp filled_by(:contract_type, %{contract_type: nil}), do: :profile
+  defp filled_by(:employment_active, %{status: status}) when status != :active, do: :profile
+
+  defp filled_by(:payout_date, %{payout_day: day, payout_month_offset: offset}) when is_nil(day) or is_nil(offset),
+    do: :profile
 
   defp filled_by(gap, %{contract_type: type}) when gap in @declaration_gaps and type in [:uop, :uz, :uod], do: :profile
 
