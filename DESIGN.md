@@ -670,7 +670,8 @@ curve and origin, and look at it again the next day before calling it done.
 
 ### Inventory
 - **Colour change** (100ms): hover and press states of buttons and of every
-  navigation row (sidebar links, layer switch, collapse button, account menu items).
+  navigation row (sidebar links, layer switch, collapse button, account menu items), and
+  menu and dropdown items, with the neutral badge of an item fading in step with its fill.
 - **Press** (100ms): button primitives scale to 97% while held.
 - **Dropdown entrance** (in `dropdown_panel_styles/0` and the menu; the session
   edit popover uses `dropdown_styles/0` in `FirmowidWeb.Timetracker.Components.Session`): 150ms ease-out, scale 95% to
@@ -1150,7 +1151,7 @@ Existing messages change when their screens are redesigned; invoice screens are 
 ### Menus and Dropdowns
 One primitive (`FirmowidWeb.DesignSystem.Components.Menu`) in two variants. On phones, see "Window or
 sheet on phones" under Modals.
-- **Shared:** 1px grey-200 border, 4px radius, the overlay shadow (`shadow-small`), 4px padding. Items are 36px tall with 12px side padding and 14px text; hover fills them grey-200. Disabled: see Control states.
+- **Shared:** 1px grey-200 border, 4px radius, the overlay shadow (`shadow-small`), 4px padding. Items are 36px tall with 12px side padding and 14px text; hover fills them grey-200. Disabled: see Control states. A neutral `badge` in an item turns grey-300 while the item is hovered, focused from the keyboard or pressed, so that it stays visible on the fill.
 - **List** (`menu` + `menu_item`, actions from a button): white, at least 192px wide and wider when its content needs it, 4px under the button.
 - **Dropdown** (`dropdown_panel_styles/0` + `dropdown_option/1`, options of a select field): grey-50 like the select, 4px under its trigger. Under a full-width field it is as wide as the field (the project in the time tracker form); under a compact trigger it is as wide as its longest option. The selected option (`aria-selected`) has a check on the right.
 
