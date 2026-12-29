@@ -7,6 +7,8 @@ defmodule Storybook.Components.MenuItem do
 
   def function, do: &FirmowidWeb.DesignSystem.Components.Menu.menu_item/1
 
+  def imports, do: [{FirmowidWeb.DesignSystem.Components.Badge, [badge: 1]}]
+
   def attributes, do: [%Attr{id: :tone, type: :string}]
 
   def variations do
@@ -23,6 +25,11 @@ defmodule Storybook.Components.MenuItem do
         description: "Z opisem",
         attributes: %{description: "Zapisze fakturę jako szkic do dokończenia później."},
         slots: ["Zapisz szkic"]
+      },
+      %Variation{
+        id: :badge,
+        description: "Z etykietą, ciemniejszą na najechaniu",
+        slots: ["Paczka przelewów <.badge>BETA</.badge>"]
       }
     ]
   end

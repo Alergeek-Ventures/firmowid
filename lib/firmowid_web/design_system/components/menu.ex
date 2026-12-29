@@ -334,7 +334,11 @@ defmodule FirmowidWeb.DesignSystem.Components.Menu do
   defp menu_item_layout_styles(nil), do: "items-center gap-2 whitespace-nowrap"
   defp menu_item_layout_styles(_description), do: "flex-col gap-1 py-2"
 
-  defp menu_item_hover_styles, do: "hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none"
+  # A neutral badge is as grey as the item's fill, so it goes a step darker while the item is
+  # hovered, focused from the keyboard or pressed. The two fills fade in step.
+  defp menu_item_hover_styles,
+    do:
+      "transition-[background-color] duration-100 ease-out [&_.fw-badge[data-tone=neutral]]:transition-[background-color] [&_.fw-badge[data-tone=neutral]]:duration-100 [&_.fw-badge[data-tone=neutral]]:ease-out hover:bg-grey-200 max-md:focus-visible:bg-grey-200 max-md:focus-visible:outline-none hover:[&_.fw-badge[data-tone=neutral]]:bg-grey-300 focus-visible:[&_.fw-badge[data-tone=neutral]]:bg-grey-300 active:[&_.fw-badge[data-tone=neutral]]:bg-grey-300"
 
   # An option takes the default menu item tone, which menu_item/1 keys on data-tone.
   defp dropdown_option_tone_styles, do: "text-grey-900 " <> menu_item_hover_styles()
