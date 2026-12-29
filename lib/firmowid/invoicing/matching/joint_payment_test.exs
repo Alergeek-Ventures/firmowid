@@ -23,7 +23,13 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   # As a card terminal writes it, too unlike the seller's name to prove anything.
   @recipient "www.top-up.example Warszawa"
 
-  setup do
+  # `@tag :unnamed_groups` turns on the groups that no title names.
+  setup tags do
+    if tags[:unnamed_groups] do
+      Application.put_env(:firmowid, :unnamed_groups, true)
+      on_exit(fn -> Application.delete_env(:firmowid, :unnamed_groups) end)
+    end
+
     admin = admin_fixture()
 
     context = %{
@@ -40,7 +46,61 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     Map.put(context, :previous, previous)
   end
 
+  describe "a group no title names, unless the measurement turns it on" do
+    setup :two_invoices
+
+    test "is not linked, whichever side it is seen from", context do
+      [first, _second] = context.invoices
+      joint = transfer!(context, "-230.00", ~D[2027-02-05])
+
+      instalments =
+        for amount <- ["-150.00", "-50.00"], do: transfer!(context, amount, ~D[2027-01-20])
+
+      match!(context)
+
+      assert Enum.map(context.invoices, &linked(&1, context)) == [[], []]
+      assert ids([joint | instalments]) -- pending(context) == []
+
+      matcher = InvoiceMatching.matcher_scope(context.organization_id)
+
+      assert InvoiceMatching.judge_joint_pair(CostInvoice, first.id, joint.id, matcher) ==
+               %{invoice: {:uncertain, :not_named}, transfer: {:uncertain, :not_named}}
+    end
+
+    for {state, tags} <- [{"off", []}, {"on", [unnamed_groups: true]}] do
+      @tag tags
+      test "#{if tags == [], do: "leaves alone", else: "holds back"} a pair it competes with when #{state}",
+           context do
+        [first, second] = context.invoices
+        joint = transfer!(context, "-230.00", ~D[2027-02-05])
+
+        single =
+          transfer!(context, "-200.00", ~D[2027-02-01], %{
+            creditor_name: first.seller,
+            remittance_information_unstructured: first.invoice_identifier
+          })
+
+        matcher = InvoiceMatching.matcher_scope(context.organization_id)
+        judged = InvoiceMatching.judge_pair(CostInvoice, first.id, single.id, matcher)
+        match!(context)
+
+        if context[:unnamed_groups] do
+          assert judged == {:uncertain, :rival}
+          assert linked(first, context) == []
+        else
+          assert judged == :certain
+          assert linked(first, context) == [single.id]
+        end
+
+        assert linked(second, context) == []
+        assert joint.id in pending(context)
+      end
+    end
+  end
+
   describe "one invoice for everything paid since the previous one" do
+    @describetag :unnamed_groups
+
     setup context do
       transfers =
         for {amount, day} <- [
@@ -279,6 +339,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     end
   end
 
+  @tag :unnamed_groups
   test "an invoice without an issue date keeps no pair from being linked", context do
     undated = invoice!(context, "-70.00", ~D[2027-02-05], %{issue_date: nil})
 
@@ -289,6 +350,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     assert linked(undated, context) == []
   end
 
+  @tag :unnamed_groups
   test "a recipient no invoice was linked to yet is left for a person", context do
     invoice = invoice!(context, "-60.00", ~D[2027-02-05])
 
@@ -299,6 +361,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     assert linked(invoice, context) == []
   end
 
+  @tag :unnamed_groups
   test "transfers in another currency do not count", context do
     invoice = invoice!(context, "-60.00", ~D[2027-02-05])
     transfer!(context, "-35.00", ~D[2027-01-08])
@@ -309,11 +372,8 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
   end
 
   describe "one transfer for several invoices" do
-    setup context do
-      %{
-        invoices: for(amount <- ["-200.00", "-30.00"], do: invoice!(context, amount, ~D[2027-02-01]))
-      }
-    end
+    @describetag :unnamed_groups
+    setup :two_invoices
 
     test "is linked to all the seller's open invoices", context do
       transfer = transfer!(context, "-230.00", ~D[2027-02-05])
@@ -423,6 +483,22 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert transfer.id in pending(context)
     end
 
+    test "is left when another seller's invoice is for exactly as much", context do
+      invoice!(context, "-230.00", ~D[2027-02-01], %{
+        seller: "Other Sp. z o.o.",
+        seller_display_name: "Other"
+      })
+
+      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
+      match!(context)
+
+      assert transfer.id in pending(context)
+    end
+  end
+
+  describe "one transfer whose title names several invoices" do
+    setup :two_invoices
+
     test "is left when its title names one more, which is not here", context do
       title = Enum.map_join(context.invoices, ", ", & &1.invoice_identifier) <> ", AM/7/2"
 
@@ -506,18 +582,6 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
       assert Enum.map([first, second], &linked(&1, context)) == [[], []]
       assert ids([single, joint]) -- pending(context) == []
-    end
-
-    test "is left when another seller's invoice is for exactly as much", context do
-      invoice!(context, "-230.00", ~D[2027-02-01], %{
-        seller: "Other Sp. z o.o.",
-        seller_display_name: "Other"
-      })
-
-      transfer = transfer!(context, "-230.00", ~D[2027-02-05])
-      match!(context)
-
-      assert transfer.id in pending(context)
     end
   end
 
@@ -798,6 +862,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     end
   end
 
+  @tag :unnamed_groups
   test "payments since a sales invoice that is still paid only in part are left for a person",
        context do
     previous = sales_invoice!(context, "1000.00", %{issue_date: ~D[2027-01-05]})
@@ -822,6 +887,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
         {:advance, "an advance invoice asks for as much"},
         {:expected, "as much is left of an expected payment"}
       ] do
+    @tag :unnamed_groups
     test "a transfer that names no sales invoice is left when #{reason}", context do
       previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
       paid = incoming!(context, "61.50", "Payment", ~D[2027-01-06])
@@ -837,6 +903,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     end
   end
 
+  @tag :unnamed_groups
   test "a partly paid sales invoice is left when no title names it", context do
     # A person linked the client's previous invoice, so who pays for the client is known.
     previous = sales_invoice!(context, "50.00", %{issue_date: ~D[2027-01-05]})
@@ -873,6 +940,9 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     assert Enum.map(invoices, &parts(&1, context)) == [%{}, %{}]
     assert ids([collective, other]) -- pending(context) == []
   end
+
+  defp two_invoices(context),
+    do: %{invoices: for(amount <- ["-200.00", "-30.00"], do: invoice!(context, amount, ~D[2027-02-01]))}
 
   defp never_invoiced!(:team_account, transfer, context) do
     account = "PL61109010140000071219812874"

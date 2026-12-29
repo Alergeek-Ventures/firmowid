@@ -12,7 +12,13 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       top-ups or orders with one invoice a month).
 
   A transfer pays the invoices of the company that its title names or, when it names none, all that
-  are open. The largest number of sums compared for an invoice is five: a transfer booked on the very
+  are open.
+
+  Of these four only the two that a title names are linked. The other two are off until a review finds
+  nothing against them: they are not looked for, so they do not compete with a pair either. Only
+  `mix reconciliation.evaluate --unnamed-groups` turns them on, with `config :firmowid, :unnamed_groups`.
+
+  The largest number of sums compared for an invoice is five: a transfer booked on the very
   day of either invoice may belong to either of them.
 
   A bank and an invoice rarely write a company's name alike ("www.acme-mobile.example Warszawa"), and
@@ -95,6 +101,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   @typedoc "Why nothing was found, for whoever asks what kept a pair from being linked."
   @type reason ::
           :sum_differs
+          | :not_named
           | :unknown_payee
           | :no_previous_invoice
           | :invoices_of_one_day
@@ -203,9 +210,11 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       Enum.filter(candidates, &(named?(joint, invoice, &1) and recognized?(joint, invoice, &1)))
 
     found =
-      if several?(named),
-        do: exact(named, invoice),
-        else: since_previous_invoice(joint, invoice, candidates)
+      cond do
+        several?(named) -> exact(named, invoice)
+        unnamed_groups?() -> since_previous_invoice(joint, invoice, candidates)
+        true -> {:error, :not_named}
+      end
 
     with {:ok, transactions} <- found do
       if Enum.any?(transactions, &names_more?(joint, [invoice], &1)),
@@ -213,6 +222,8 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
         else: found
     end
   end
+
+  defp unnamed_groups?, do: Application.get_env(:firmowid, :unnamed_groups, false)
 
   defp exact(transactions, invoice) do
     if adds_up?(Enum.map(transactions, &left/1), amount(invoice)),
@@ -344,13 +355,10 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
       )
 
     found =
-      if named == [] do
-        open = Enum.filter(candidates, &known_payee?(joint, &1, transaction))
-
-        with {:ok, open} <- all_paid(joint, open, transaction),
-             do: unless_doubtful_transfer(joint, open, transaction)
-      else
-        all_paid(joint, named, transaction)
+      cond do
+        named != [] -> all_paid(joint, named, transaction)
+        unnamed_groups?() -> all_open(joint, candidates, transaction)
+        true -> {:error, :not_named}
       end
 
     with {:ok, invoices} <- found do
@@ -358,6 +366,13 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
         do: {:error, :title_names_another},
         else: found
     end
+  end
+
+  defp all_open(joint, candidates, transaction) do
+    open = Enum.filter(candidates, &known_payee?(joint, &1, transaction))
+
+    with {:ok, open} <- all_paid(joint, open, transaction),
+         do: unless_doubtful_transfer(joint, open, transaction)
   end
 
   defp all_paid(_joint, [], _transaction), do: {:error, :unknown_payee}

@@ -465,6 +465,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Report do
     """
     Transactions that arrived from #{options[:from] || "the first"} until #{options[:until] || "the last"}
     Late by days: payments #{options[:delay_payments] || 0}, invoices #{options[:delay_invoices] || 0}
+    Groups of payments that no title names: #{if options[:unnamed_groups], do: "on", else: "off, as in production"}
     #{passes}
     #{failures(evaluations)}
     Final state matches history: #{state}\
