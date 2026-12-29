@@ -332,8 +332,8 @@ toast (see Toasts): its teal is the kind's colour, not the sales side.
   decision). What has not begun yet stays grey.
 - **Grey** (`neutral`): draft, waiting, in progress, archived.
 
-Rust and teal (`cost`, `sales`) name the side of the ledger only, never a status (the one recorded
-exception is in the Two Sides rule). Text always names the status; colour is never the only sign. A
+Rust and teal (`cost`, `sales`) name the side of the ledger only, never a status (the recorded
+exceptions are in the Two Sides rule). Text always names the status; colour is never the only sign. A
 departure needs the designer's consent and is then added here. Screens waiting for a redesign take
 these colours when they are redesigned; invoice screens are not covered (see Scope).
 
@@ -453,8 +453,8 @@ Spacing is in multiples of 4px. One deliberate exception: a field's label sits 6
   today and changes when next worked on. Invoice screens are outside this.
 - **Between sections of a page**, from 768px: 32px above a section with a small heading (14/20 500,
   the size of `role-card-title-dense`, such as "Dziś i po terminie" in Skrzynka) and 40px above one
-  with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź keeps its
-  40px between days. Skrzynka has 28px today and changes when next worked on. Invoice screens are
+  with a large heading (`role-section`, 20/28 600, such as "Koszty" in Analiza). Czasośledź is an
+  exception and keeps 40px between days. Skrzynka has 28px today and changes when next worked on. Invoice screens are
   outside this.
 - **Cards:** 24px inside; 24px between cards from 768px, and on phones 16px between cards that stand one
   under another, as on a single transaction and in Analiza (invoice screens are outside this). A card
@@ -999,11 +999,12 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 
 - **Info's fill** is the opposite of what it lies on: `grey-100` on a white background, white on the
   grey page, for toasts and page messages alike. For a toast the
-  page's background counts, not the tiles it happens to cover: it is `grey-100` on the white pages
-  (settings, Czasośledź on desktop) and white on all others, also over the black panel of the log-in
-  and sign-up pages.
+  page's background counts, not the tiles it happens to cover: it is `grey-100` on a white page,
+  such as the user's own settings (the company's settings are on grey) or Czasośledź and its
+  timesheet on desktop, and white on the grey page, also over the black panel of the log-in and
+  sign-up pages.
   The other kinds keep their fills on any background.
-- **Right end:** the action or the close button (a 16px cross), never both.
+- **Right end:** the action or the close button (a 16px cross, at the top right), never both.
 - **Action:** a small text link (Geist Medium 14/20 with a 16px icon, `grey-700`, `grey-900` on hover, `brick-700` and `brick-800` on error) on the line of a short message, under a longer one: "Undo" with the return arrow (`Toast.undo_action/1`) after a step that can be undone, "View" with a chevron (`Toast.view_action/1`) for a record the toast reports, or with its own `label` for the next step of a series, such as "Next cost".
 - **Lost connection:** the toast has neither a cross nor an action; it goes when the connection is back.
 - **Time:** 6 seconds; 20 for an error or a toast with an action. `assets/js/hooks/live_toast.js` decides it, so a sender passes no `duration`. The time stops while the toast is hovered or focused and while the tab is hidden.
@@ -1014,7 +1015,8 @@ Existing texts change when their screens are redesigned. Invoices and e-mails ar
 ### Page messages
 A message that stays on the page has one look, whether it is an `alert`, the sign-up form's
 `FirmowidWeb.Onboarding.Components.Notice` or made by hand: a toast (see Toasts for layout, kinds and
-icons) without the cross and without a shadow. The Notice kind is not used for page messages.
+icons) without the cross and without a shadow. The teal Notice kind (see Toasts) is not used for page
+messages.
 
 - **Width:** that of the form or card it concerns, never of the whole page.
 - **Action:** it may hold a link or a button. A link is underlined, Geist Medium 14/20, black on
@@ -1023,7 +1025,8 @@ icons) without the cross and without a shadow. The Notice kind is not used for p
 - **Info:** its fill follows what it lies on (see Toasts), so the sign-up's bank and NIP steps show it
   in white.
 - **Warnings** have no kind of their own: a warning before something that cannot be undone takes the
-  Error look, and something to check takes Info, with its "i" icon rather than a triangle.
+  Error look, and something to check takes Info, with its "i" icon rather than a triangle. The amber
+  note on the Assistant's approval card (see Colors) is a recorded exception and stays.
 - **Small messages** may be text only, with no fill or border, such as the red text under a field (see
   Error under Inputs / Fields).
 
