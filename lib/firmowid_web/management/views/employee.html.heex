@@ -7,34 +7,34 @@
   <div class="col-start-2 flex items-end justify-between gap-4 max-md:order-1 max-md:col-start-1">
     <div class="-mb-2 flex gap-6 px-6 max-md:min-w-0 max-md:overflow-x-auto">
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@member.id}"}
+        patch={Navigation.employee_action_path(:projects, @member.id, @tab_params)}
         active={@live_action == :projects}
       >
         {gettext("Projects and timesheet")}
       </.tab>
 
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/profil"}
+        patch={Navigation.employee_action_path(:profile, @member.id, @tab_params)}
         active={@live_action == :profile}
       >
         {gettext("Employee profile")}
       </.tab>
 
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/dokumenty"}
+        patch={Navigation.employee_action_path(:documents, @member.id, @tab_params)}
         active={@live_action == :documents}
       >
         {pgettext("employee tab", "Documents")}
       </.tab>
       <.tab
-        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/urlopy"}
+        patch={Navigation.employee_action_path(:leaves, @member.id, @tab_params)}
         active={@live_action == :leaves}
       >
         {pgettext("employee tab", "Leave")}
       </.tab>
       <.tab
         :if={@member.delegations != []}
-        patch={~p"/zarzadzanie/pracownicy/#{@member.id}/delegacje"}
+        patch={Navigation.employee_action_path(:delegations, @member.id, @tab_params)}
         active={@live_action == :delegations}
       >
         {gettext("Business trips")}
