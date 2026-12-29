@@ -5,7 +5,7 @@ defmodule Storybook.Components.Tooltip do
   alias PhoenixStorybook.Stories.Variation
 
   @trigger [
-    ~s(<span class="text-sm text-grey-700 underline decoration-dotted underline-offset-4">Kasowy PIT</span>)
+    ~s(<span class="text-sm text-brick-800 underline decoration-brick-300 decoration-1 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-brick-800">Kasowy PIT</span>)
   ]
 
   def function, do: &FirmowidWeb.DesignSystem.Components.Tooltip.tooltip/1
