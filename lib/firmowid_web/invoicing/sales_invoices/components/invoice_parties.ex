@@ -1120,18 +1120,26 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
       >
         <%!-- Three sections, further from each other than anything inside them. --%>
         <div class="flex flex-col gap-12">
-          <section aria-label={gettext("Parties on the invoice")} class="flex flex-col gap-3">
+          <section
+            aria-label={gettext("Parties on the invoice")}
+            class="@container flex flex-col gap-3"
+          >
             <p :if={@copied_invoice && @copied_invoice.number} class="text-sm/snug text-grey-600">
               {gettext("Copied from invoice %{number}.", number: @copied_invoice.number)}
             </p>
+            <%!-- Columns only where the name has room beside them; the sidebar takes a share of the
+            window, so the room of the section decides, not the window. Without it the role and the
+            identifier go under the name, as in the list of counterparties on phones.
+            TODO(design-review): provisional: the role and the identifier on lines of their own;
+            alternative: both on one line. --%>
             <div
               id="parties"
-              class="grid grid-cols-[minmax(0,1fr)_10rem_11rem_max-content] gap-x-6 gap-y-2"
+              class="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-2 @xl:grid-cols-[minmax(0,1fr)_10rem_11rem_max-content] @xl:gap-x-6"
             >
               <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-600">
                 <p>{gettext("Party")}</p>
-                <p>{gettext("Role")}</p>
-                <p>{pgettext("sales invoice creator", "Identifier")}</p>
+                <p class="hidden @xl:block">{gettext("Role")}</p>
+                <p class="hidden @xl:block">{pgettext("sales invoice creator", "Identifier")}</p>
               </div>
 
               <.party_row
@@ -1541,7 +1549,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
     >
       <Lucideicons.lightbulb class="size-5 shrink-0 text-teal-700" />
       <div class="flex min-w-0 flex-1 flex-col gap-2.5">
-        <p>{render_slot(@inner_block)}</p>
+        <p class="wrap-anywhere">{render_slot(@inner_block)}</p>
         <div class="flex flex-row flex-wrap gap-2">
           <.button
             :for={action <- @action}
@@ -1555,8 +1563,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
             phx-target={@target}
             title={action[:title]}
             aria-pressed={if is_boolean(action[:chosen?]), do: to_string(action[:chosen?])}
+            class="max-w-full"
           >
-            <Lucideicons.plus :if={action[:plus?]} /> {render_slot(action)}
+            <Lucideicons.plus :if={action[:plus?]} />
+            <%!-- A name cut here stands whole in the sentence above. --%>
+            <span class="truncate">{render_slot(action)}</span>
           </.button>
         </div>
       </div>
@@ -1596,22 +1607,38 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         @open? && "rounded-b-none"
       ]}>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <div class="flex min-w-0 flex-row items-center gap-2">
-            <Lucideicons.user :if={@person?} class="size-4 shrink-0 text-grey-500" />
-            <Lucideicons.building_2 :if={not @person?} class="size-4 shrink-0 text-grey-500" />
-            <span class="truncate font-medium text-grey-900">{@name}</span>
+          <div class="flex min-w-0 flex-row items-start gap-2 @xl:items-center">
+            <Lucideicons.user
+              :if={@person?}
+              class="mt-0.5 size-4 shrink-0 text-grey-500 @xl:mt-0"
+            />
+            <Lucideicons.building_2
+              :if={not @person?}
+              class="mt-0.5 size-4 shrink-0 text-grey-500 @xl:mt-0"
+            />
+            <span class="min-w-0 font-medium wrap-anywhere text-grey-900 @xl:truncate">{@name}</span>
           </div>
           <p :if={@recorded?} class="pl-6 text-xs text-grey-600">
             {gettext("also saved to the counterparty")}
           </p>
         </div>
-        <p class="truncate text-grey-600">{@role}</p>
-        <p :if={not @invalid?} class="truncate text-grey-600 tabular-nums">{@identifier}</p>
-        <p :if={@invalid?} class="flex items-center gap-1.5 font-medium text-brick-700">
+        <p class="col-span-full pl-6 wrap-anywhere text-grey-600 @xl:col-span-1 @xl:truncate @xl:pl-0">
+          {@role}
+        </p>
+        <p
+          :if={not @invalid?}
+          class="col-span-full pl-6 wrap-anywhere text-grey-600 tabular-nums @xl:col-span-1 @xl:truncate @xl:pl-0"
+        >
+          {@identifier}
+        </p>
+        <p
+          :if={@invalid?}
+          class="col-span-full flex items-center gap-1.5 pl-6 font-medium text-brick-700 @xl:col-span-1 @xl:pl-0"
+        >
           <Lucideicons.triangle_alert class="size-4 shrink-0" /> {gettext("Needs correcting")}
         </p>
         <%!-- Icons with a hint, as on the rows of the time register: the label names the action. --%>
-        <div class="-my-1.5 flex flex-row items-center justify-end gap-1">
+        <div class="col-start-2 row-start-1 -my-1.5 flex flex-row items-center justify-end gap-1 self-start @xl:col-start-auto @xl:row-start-auto @xl:self-auto">
           <.tooltip
             id={"party-#{@id}-edit-hint"}
             text={gettext("Change")}
