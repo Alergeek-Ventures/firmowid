@@ -675,7 +675,7 @@ def manual(root):
         report("nixpkgs", locked["rev"], revision)
 
     builder = re.search(r"hexpm/elixir:(\S+-alpine-)([\d.]+)@", (root / "deployment/Containerfile.app").read_text())
-    paradedb = re.search(r"paradedb/paradedb:()([\d.]+)(-pg\d+)@", (root / "local/compose.yml").read_text())
+    paradedb = re.search(r"paradedb/paradedb:v?()([\d.]+)(-pg\d+)@", (root / "local/compose.yml").read_text())
     for repository, prefix, version, suffix in (("hexpm/elixir", *builder.groups(), ""), ("paradedb/paradedb", *paradedb.groups())):
         tags = docker_tags(repository, prefix + suffix)
         versions = {n[len(prefix) :].removesuffix(suffix): t["last_updated"] for n, t in tags.items() if n.startswith(prefix)}
