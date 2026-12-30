@@ -29,19 +29,27 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
   def calculate(records, _opts, context) do
     month = Date.beginning_of_month(context.arguments.month)
     member_ids = records |> Enum.map(& &1.member_id) |> Enum.uniq()
-    scope = Scope.new!(context.actor, context.tenant)
-    month_start = DateTime.new!(month, ~T[00:00:00], "Etc/UTC")
+    facts = load_facts(member_ids, month, Scope.new!(context.actor, context.tenant))
 
-    next_month_start =
-      DateTime.new!(Date.add(Date.end_of_month(month), 1), ~T[00:00:00], "Etc/UTC")
+    Enum.map(records, fn salary ->
+      evaluate(
+        facts,
+        salary.member_id,
+        salary,
+        salary.member.birthday,
+        Map.get(facts.inputs, salary.member_id)
+      )
+    end)
+  end
 
+  @doc "Reads what the payouts of `month` are calculated from, for the given members."
+  @spec load_facts([Ash.UUID.t()], Date.t(), Scope.t()) :: map()
+  def load_facts(member_ids, month, scope) do
     monthly_inputs =
       MemberPayrollInput.list!(%{salary_month: month},
         query: [filter: [member_id: [in: member_ids]]],
         scope: scope
       )
-
-    inputs_by_member = Map.new(monthly_inputs, &{&1.member_id, &1})
 
     declarations =
       %{}
@@ -63,10 +71,9 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
         scope: scope
       )
 
-    contracts_by_id = Map.new(contracts, &{&1.id, &1})
-    contracts_by_member = Enum.group_by(contracts, & &1.member_id)
+    next_month_start = month_start(Date.add(Date.end_of_month(month), 1))
 
-    rates_by_member =
+    rates =
       %{}
       |> Payroll.list_salaries!(
         query: [
@@ -77,7 +84,7 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
       )
       |> Enum.group_by(& &1.member_id)
 
-    hours_by_member =
+    hours =
       %{month: month.month, year: month.year}
       |> Timetracker.list_hours_records!(
         query: [filter: [member_id: [in: member_ids]]],
@@ -85,61 +92,101 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.MonthlyPayout do
       )
       |> Enum.group_by(& &1.member_id)
 
-    Enum.map(records, fn salary ->
-      monthly_input = Map.get(inputs_by_member, salary.member_id)
-      contract = contracts_by_member |> Map.get(salary.member_id, []) |> List.first()
-      {payout_date, payout_date_basis} = payout_date(monthly_input, contract, month)
-
-      declaration =
-        effective_declaration(
-          Map.get(declarations, salary.member_id, []),
-          payout_date
-        )
-
-      {gross, gross_missing, gross_unsupported} =
-        resolve_gross(
-          field(monthly_input, :gross),
-          salary,
-          Map.get(rates_by_member, salary.member_id, []),
-          Map.get(contracts_by_id, field(salary, :employment_contract_id)),
-          Map.get(hours_by_member, salary.member_id, []),
-          month_start,
-          next_month_start
-        )
-
-      inputs = %{
-        contract_type: field(contract, :contract_type),
-        payout_date: payout_date,
-        gross: decimal_amount(gross),
-        employment_active: employment_active(contract, payout_date),
-        single_payment: field(monthly_input, :single_payment),
-        standard_pay: field(monthly_input, :standard_pay),
-        insurance_unchanged: field(monthly_input, :insurance_unchanged),
-        employer_ppk_date: field(monthly_input, :employer_ppk_date),
-        employer_ppk_income: field(monthly_input, :employer_ppk_income),
-        birthday: salary.member.birthday
-      }
-
-      inputs = Map.merge(inputs, prior_balances(monthly_input, payout_date))
-
-      outcome =
-        declaration
-        |> PayoutCalculation.calculate(inputs)
-        |> add_source_reasons(
-          gross_missing ++ payout_date_missing(payout_date, payout_date_basis),
-          gross_unsupported
-        )
-        |> ask_for_payout_date(monthly_input, payout_date)
-
-      Map.merge(outcome, %{
-        month: month,
-        payout_date: payout_date,
-        payout_date_basis: payout_date_basis,
-        gross: gross,
-        gross_source: gross_source(monthly_input, gross)
-      })
-    end)
+    %{
+      month: month,
+      inputs: Map.new(monthly_inputs, &{&1.member_id, &1}),
+      declarations: declarations,
+      contracts_by_id: Map.new(contracts, &{&1.id, &1}),
+      contracts: Enum.group_by(contracts, & &1.member_id),
+      rates: rates,
+      hours: hours
+    }
   end
+
+  @doc """
+  The contract, payout date and declaration a member's payout of the month rests on, when
+  `monthly_input` holds its monthly facts.
+  """
+  @spec basis(map(), Ash.UUID.t(), struct() | nil) :: map()
+  def basis(facts, member_id, monthly_input) do
+    contract = facts.contracts |> Map.get(member_id, []) |> List.first()
+    {payout_date, payout_date_basis} = payout_date(monthly_input, contract, facts.month)
+
+    declaration =
+      effective_declaration(
+        Map.get(facts.declarations, member_id, []),
+        payout_date
+      )
+
+    %{
+      contract: contract,
+      payout_date: payout_date,
+      payout_date_basis: payout_date_basis,
+      declaration: declaration
+    }
+  end
+
+  @doc """
+  Calculates a member's payout of the month from `monthly_input`, stored or not yet saved.
+  `salary` is the rate in force at the end of the month, if the member has one.
+  """
+  @spec evaluate(map(), Ash.UUID.t(), struct() | nil, Date.t() | nil, struct() | nil) :: map()
+  def evaluate(facts, member_id, salary, birthday, monthly_input) do
+    month = facts.month
+
+    %{
+      contract: contract,
+      payout_date: payout_date,
+      payout_date_basis: payout_date_basis,
+      declaration: declaration
+    } =
+      basis(facts, member_id, monthly_input)
+
+    {gross, gross_missing, gross_unsupported} =
+      resolve_gross(
+        field(monthly_input, :gross),
+        salary,
+        Map.get(facts.rates, member_id, []),
+        Map.get(facts.contracts_by_id, field(salary, :employment_contract_id)),
+        Map.get(facts.hours, member_id, []),
+        month_start(month),
+        month_start(Date.add(Date.end_of_month(month), 1))
+      )
+
+    inputs = %{
+      contract_type: field(contract, :contract_type),
+      payout_date: payout_date,
+      gross: decimal_amount(gross),
+      employment_active: employment_active(contract, payout_date),
+      single_payment: field(monthly_input, :single_payment),
+      standard_pay: field(monthly_input, :standard_pay),
+      insurance_unchanged: field(monthly_input, :insurance_unchanged),
+      employer_ppk_date: field(monthly_input, :employer_ppk_date),
+      employer_ppk_income: field(monthly_input, :employer_ppk_income),
+      birthday: birthday
+    }
+
+    inputs = Map.merge(inputs, prior_balances(monthly_input, payout_date))
+
+    outcome =
+      declaration
+      |> PayoutCalculation.calculate(inputs)
+      |> add_source_reasons(
+        gross_missing ++ payout_date_missing(payout_date, payout_date_basis),
+        gross_unsupported
+      )
+      |> ask_for_payout_date(monthly_input, payout_date)
+
+    Map.merge(outcome, %{
+      month: month,
+      payout_date: payout_date,
+      payout_date_basis: payout_date_basis,
+      gross: gross,
+      gross_source: gross_source(monthly_input, gross)
+    })
+  end
+
+  defp month_start(date), do: DateTime.new!(date, ~T[00:00:00], "Etc/UTC")
 
   defp effective_declaration(_declarations, nil), do: nil
 

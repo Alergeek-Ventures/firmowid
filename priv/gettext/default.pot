@@ -523,6 +523,13 @@ msgid_plural "%{count} people are not working"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} piece of information is missing"
+msgid_plural "%{count} pieces of information are missing"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #: lib/firmowid_web/management/views/counterparty_merge.ex
 #, elixir-autogen, elixir-format
@@ -641,6 +648,16 @@ msgstr[1] ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "%{date}, %{from}–%{to} · %{title}"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "%{date}, actual"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "%{date}, planned"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invoice.ex
@@ -1197,6 +1214,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "A complaint should contain: the Account's e-mail address, the name of the Organization, a description of the problem and what the Customer expects."
+msgstr ""
+
+#: lib/firmowid/payroll/user_employment_contract.ex
+#, elixir-autogen, elixir-format
+msgid "A contract with this start date already exists."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/integrations.ex
@@ -1817,6 +1839,11 @@ msgctxt "superadmin tabs"
 msgid "Accounts"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Across all employers."
+msgstr ""
+
 #: lib/firmowid_web/admin/views/accounts.ex
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #, elixir-autogen, elixir-format
@@ -1920,6 +1947,12 @@ msgstr ""
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "Activity"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "payout date"
+msgid "Actual"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/regular_invoices.ex
@@ -2060,6 +2093,11 @@ msgstr ""
 msgid "Add bank account"
 msgstr ""
 
+#: lib/firmowid_web/management/components/profile_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Add contract"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/shortcuts.ex
 #: lib/firmowid_web/management/views/counterparties.html.heex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
@@ -2077,12 +2115,6 @@ msgstr ""
 #: lib/firmowid_web/delegations/components/settlement/trips.ex
 #, elixir-autogen, elixir-format
 msgid "Add description"
-msgstr ""
-
-#: lib/firmowid_web/transfers/views/batch.ex
-#, elixir-autogen, elixir-format
-msgctxt "transfer batch"
-msgid "Add document"
 msgstr ""
 
 #: lib/firmowid_web/management/views/employees.ex
@@ -3015,6 +3047,11 @@ msgstr ""
 msgid "Anyone with this link can see the invoice and download the PDF without logging in. The same link goes into the email with the invoice."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Applies to this month only. The details in the cards below carry over to the next months."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
@@ -3163,6 +3200,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "projects archive"
 msgid "Archived projects"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Are there any benefits, sick pay or additional deductions?"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -3821,6 +3863,11 @@ msgstr ""
 msgid "Below you will find the details of the business trip submitted by the employee. Use them to decide whether they are entitled to an advance, then generate the order."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Benefits and deductions"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Benefits, sick pay and other deductions require a full payroll calculation."
@@ -4092,7 +4139,7 @@ msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #: lib/firmowid_web/billing/utilities/plan_offer.ex
-#: lib/firmowid_web/management/views/employee.html.heex
+#: lib/firmowid_web/management/views/employee.ex
 #: lib/firmowid_web/settings/utilities/navigation.ex
 #, elixir-autogen, elixir-format
 msgid "Business trips"
@@ -4290,6 +4337,8 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/components/roles.ex
 #: lib/firmowid_web/management/views/counterparty.ex
 #: lib/firmowid_web/management/views/counterparty_form.html.heex
@@ -5585,6 +5634,11 @@ msgctxt "registration"
 msgid "Company NIP"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Company PPK contribution"
+msgstr ""
+
 #: lib/firmowid_web/onboarding/components/card_drawer.ex
 #: lib/firmowid_web/organization/components/mobile_card_sheet.ex
 #, elixir-autogen, elixir-format
@@ -6187,7 +6241,6 @@ msgstr ""
 msgid "Contact and support."
 msgstr ""
 
-#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Contact details"
@@ -6316,6 +6369,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "hours report"
 msgid "Contractor"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Contribution amount"
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/transcript.ex
@@ -7142,6 +7200,11 @@ msgstr ""
 msgid "Could not save the invoice."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Could not save the payout details. Try again."
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_payout_details.ex
 #, elixir-autogen, elixir-format
 msgid "Could not save the rate. Try again."
@@ -7647,14 +7710,26 @@ msgstr ""
 msgid "Date missing"
 msgstr ""
 
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Date of birth"
 msgstr ""
 
+#: lib/firmowid/core/member.ex
+#, elixir-autogen, elixir-format
+msgid "Date of birth cannot be in the future."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #, elixir-autogen, elixir-format
 msgid "Date payment received"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "payout date"
+msgid "Date status"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -7734,6 +7809,11 @@ msgstr ""
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Declaration received on"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_tax_details.ex
+#, elixir-autogen, elixir-format
+msgid "Declarations depend on the type of contract."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
@@ -8058,6 +8138,16 @@ msgstr ""
 msgid "Did the client pay in cash or to an account outside Firmowid? Skip searching for the payment and the invoice will be settled outside the system."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Did the company transfer a PPK contribution this month?"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Did the insurance change during the work period?"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Did the link reach the wrong person?"
@@ -8308,7 +8398,7 @@ msgstr ""
 msgid "Document submitted on %{date}"
 msgstr ""
 
-#: lib/firmowid_web/management/views/employee.html.heex
+#: lib/firmowid_web/management/views/employee.ex
 #, elixir-autogen, elixir-format
 msgctxt "employee tab"
 msgid "Documents"
@@ -8833,6 +8923,11 @@ msgstr ""
 
 #: lib/firmowid_web/management/components/profile_tab.ex
 #, elixir-autogen, elixir-format
+msgid "Edit employee details"
+msgstr ""
+
+#: lib/firmowid_web/management/components/profile_tab.ex
+#, elixir-autogen, elixir-format
 msgid "Edit employment details"
 msgstr ""
 
@@ -8850,6 +8945,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Edit invoice"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Edit payout details"
 msgstr ""
 
 #: lib/firmowid_web/settings/components/account_tab.ex
@@ -9024,9 +9124,19 @@ msgstr ""
 msgid "Employee date of birth"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_tax_details.ex
+#, elixir-autogen, elixir-format
+msgid "Employee declarations"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Employee declarations covering the payout date"
+msgstr ""
+
+#: lib/firmowid_web/management/components/profile_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Employee details"
 msgstr ""
 
 #: lib/firmowid_web/infrastructure/components/blob_processing_toasts.ex
@@ -9040,7 +9150,7 @@ msgid "Employee management"
 msgstr ""
 
 #: lib/firmowid_web/management/views/delegation.ex
-#: lib/firmowid_web/management/views/employee.html.heex
+#: lib/firmowid_web/management/views/employee.ex
 #, elixir-autogen, elixir-format
 msgid "Employee profile"
 msgstr ""
@@ -9095,7 +9205,6 @@ msgstr ""
 msgid "Employment contracts"
 msgstr ""
 
-#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Employment information"
@@ -9273,6 +9382,11 @@ msgctxt "registration"
 msgid "Enter the company's details below or try again in a moment."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the contribution amount"
+msgstr ""
+
 #: lib/firmowid_web/development/views/modals.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_counterparty.html.heex
 #, elixir-autogen, elixir-format
@@ -9287,6 +9401,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Enter the details manually"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the gross amount."
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/validate_internal_id.ex
@@ -10279,6 +10398,11 @@ msgstr ""
 msgid "Firmowid: frequently asked questions"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "First add a contract. The questions about the payout depend on its type."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/ksef.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -10700,6 +10824,7 @@ msgstr ""
 #: lib/firmowid_web/delegations/views/delegation_form.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/views/delegation.ex
 #: lib/firmowid_web/management/views/project.html.heex
 #: lib/firmowid_web/organization/views/index.ex
@@ -10929,6 +11054,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/mcp_integration.ex
 #, elixir-autogen, elixir-format
 msgid "Gross"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Gross amount"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -11404,6 +11534,11 @@ msgstr ""
 msgid "If any provision of the Terms of Service proves invalid, the remaining provisions remain in force."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "If left empty, we will calculate it from the timesheet."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "If no attempt succeeds, the payment operator cancels the Subscription and the Organization moves to the Free Plan. If the Organization exceeds the Free Plan's limits, §12(6) and (7) apply. Customer Data is not deleted for this reason."
@@ -11753,6 +11888,11 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_connection/changes/take_tokens.ex
 #, elixir-autogen, elixir-format
 msgid "Install the app in live mode, not in a test environment."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Insurance change"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -12377,6 +12517,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Is the right transfer not here? Firmowid will search older transactions."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Is this the only payout this month?"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
@@ -13410,7 +13555,7 @@ msgctxt "sidebar"
 msgid "Layer"
 msgstr ""
 
-#: lib/firmowid_web/management/views/employee.html.heex
+#: lib/firmowid_web/management/views/employee.ex
 #, elixir-autogen, elixir-format
 msgctxt "employee tab"
 msgid "Leave"
@@ -14112,6 +14257,7 @@ msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/team.ex
+#: lib/firmowid_web/management/components/card.ex
 #, elixir-autogen, elixir-format
 msgid "Missing"
 msgstr ""
@@ -14426,6 +14572,11 @@ msgstr ""
 msgid "Needs details"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Needs review"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Needs your choice"
@@ -14734,6 +14885,7 @@ msgid "Nights without a receipt"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "No"
@@ -14882,6 +15034,7 @@ msgid "No counterparty found for the given NIP"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_payout_details.ex
+#: lib/firmowid_web/management/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "No data"
 msgstr ""
@@ -15320,6 +15473,24 @@ msgstr ""
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
+msgid "None"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "PPK contribution"
+msgid "None"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "benefits"
+msgid "None"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "insurance change"
 msgid "None"
 msgstr ""
 
@@ -16000,6 +16171,11 @@ msgstr ""
 msgid "Only over the limit"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Only payout in the month"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Only payouts in PLN are supported."
@@ -16607,6 +16783,7 @@ msgid "PLN 84 per year (save PLN 24)"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_payout_details.ex
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #, elixir-autogen, elixir-format
 msgid "PLN/h"
@@ -17061,11 +17238,17 @@ msgstr ""
 msgid "Payments without a cost invoice"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Payout"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Payout calculated from saved details"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Payout date"
@@ -17115,6 +17298,11 @@ msgstr ""
 #: lib/firmowid_web/inbox/components/company_calendar.ex
 #, elixir-autogen, elixir-format
 msgid "Pending absence"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Pension contribution base"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -17286,6 +17474,12 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/recurring_invoices/views/settings.ex
 #, elixir-autogen, elixir-format
+msgid "Planned"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "payout date"
 msgid "Planned"
 msgstr ""
 
@@ -17700,7 +17894,7 @@ msgctxt "management navigation"
 msgid "Projects"
 msgstr ""
 
-#: lib/firmowid_web/management/views/employee.html.heex
+#: lib/firmowid_web/management/views/employee.ex
 #, elixir-autogen, elixir-format
 msgid "Projects and timesheet"
 msgstr ""
@@ -17884,6 +18078,7 @@ msgid "REST API"
 msgstr ""
 
 #: lib/firmowid_web/management/components/employee_payout_details.ex
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/management/views/project.html.heex
 #, elixir-autogen, elixir-format
@@ -18950,6 +19145,8 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/card.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/settings/components/account_tab.ex
 #: lib/firmowid_web/settings/components/company_tab.ex
@@ -19769,11 +19966,6 @@ msgstr ""
 msgid "Set the category of all the counterparty's entries, also future ones"
 msgstr ""
 
-#: lib/firmowid_web/management/components/employee_tax_details.ex
-#, elixir-autogen, elixir-format
-msgid "Set the contract in the employee profile."
-msgstr ""
-
 #: lib/firmowid_web/organization/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Set up your company"
@@ -20286,6 +20478,31 @@ msgstr ""
 msgid "Since %{time}"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Since the start of %{year}, before this payout"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Since the start of %{year}: pension contribution base"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Since the start of %{year}: tax-exempt income"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Since the start of %{year}: taxable income"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Since the start of the year, before this payout"
+msgstr ""
+
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Single parent — own income above PLN 120,000"
@@ -20418,6 +20635,12 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/first_review.ex
 #, elixir-autogen, elixir-format
 msgid "Solid: confirmed or certain"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "benefits"
+msgid "Some"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
@@ -21125,9 +21348,19 @@ msgstr ""
 msgid "Tax-deductible costs"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Tax-exempt income"
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "Tax-exempt income before this payout"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "Taxable income"
 msgstr ""
 
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
@@ -23503,6 +23736,11 @@ msgstr ""
 msgid "The purchase was not completed."
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "The rate changed during the month, so enter the gross amount."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/integrations.ex
 #, elixir-autogen, elixir-format
 msgid "The recipient's address, the message and its attachments, such as an invoice PDF or a file attached to a leave request. The recipients include your buyers. Resend only sends e-mail and receives none for us. The data is in the USA under the standard contractual clauses."
@@ -23966,6 +24204,12 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "There is nothing to pay on it."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "insurance change"
+msgid "There was one"
 msgstr ""
 
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
@@ -24959,6 +25203,12 @@ msgstr ""
 msgid "To be issued"
 msgstr ""
 
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "net payout"
+msgid "To be paid"
+msgstr ""
+
 #: lib/firmowid_web/transfers/views/batch.ex
 #, elixir-autogen, elixir-format
 msgid "To be paid in the bank"
@@ -25294,6 +25544,12 @@ msgstr ""
 
 #: lib/firmowid_web/transfers/views/batch.ex
 #, elixir-autogen, elixir-format
+msgid "Transfer date"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgctxt "PPK contribution"
 msgid "Transfer date"
 msgstr ""
 
@@ -25869,7 +26125,6 @@ msgstr ""
 msgid "Unsettled business trip"
 msgstr ""
 
-#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Unspecified"
@@ -25900,6 +26155,12 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Update your profile"
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#: lib/firmowid_web/management/components/employee_payout_details.ex
+#, elixir-autogen, elixir-format
+msgid "Updated from a document on %{date}"
 msgstr ""
 
 #: lib/firmowid_web/landing/views/guides.ex
@@ -26268,6 +26529,7 @@ msgstr ""
 msgid "Valid for"
 msgstr ""
 
+#: lib/firmowid_web/management/components/profile_tab.ex
 #: lib/firmowid_web/settings/components/profile_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Valid from"
@@ -26463,6 +26725,21 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We are the processor of the data that a company using Firmowid enters into the application: data of its counterparties, employees, collaborators and people shown in documents and transfers. That company is the controller of this data. We process it only on its instructions, on the basis of the Data Processing Terms, which are an annex to the Terms of Service."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "We can't calculate the amount yet when the insurance changed during the work period."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "We can't calculate the amount yet when there are several payouts in a month."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "We can't calculate the amount yet with benefits, sick pay or additional deductions."
 msgstr ""
 
 #: lib/firmowid_web/core/toast.ex
@@ -26686,6 +26963,11 @@ msgstr ""
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We may also share data with our advisers (accounting, lawyer), who are bound by confidentiality, and with state authorities when the law requires it."
+msgstr ""
+
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
+#, elixir-autogen, elixir-format
+msgid "We only calculate a contribution transferred in the payout month, on or before the payout date."
 msgstr ""
 
 #: lib/firmowid_web/transfers/views/batch.ex
@@ -27643,6 +27925,7 @@ msgid "Yearly"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
+#: lib/firmowid_web/management/components/employee_monthly_payout.ex
 #: lib/firmowid_web/management/components/employee_tax_details.ex
 #, elixir-autogen, elixir-format
 msgid "Yes"

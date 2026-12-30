@@ -205,6 +205,7 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
        when type in ["employment_contract", "signed_employment_contract"] do
     with :ok <- ensure_employment_contract_document(metadata),
          :ok <- validate_salary_metadata(metadata),
+         :ok <- ensure_member(blob),
          {:ok, :ok} <-
            Ash.transact(
              [UserEmploymentContract, MemberTaxDeclaration, MemberPayrollInput],
@@ -238,6 +239,11 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
     end
   end
 
+  # Without a member the contract list is not narrowed, and the document could join anyone's.
+  defp ensure_member(blob) do
+    if is_binary(trusted_member_id(blob)), do: :ok, else: {:error, :invalid_document}
+  end
+
   defp create_employment_contract(extracted_metadata, blob, opts) do
     signed_at = parse_date(extracted_metadata["signed_at"])
 
@@ -262,10 +268,39 @@ defmodule Firmowid.Blobs.Utils.ProcessEmploymentContractBlob do
       |> Map.put("member_id", trusted_member_id(blob))
       |> Map.put("bank_account_number", extracted_metadata["bank_account_number"])
 
-    case Payroll.create_employment_contract(attrs, opts) do
+    case save_employment_contract(attrs, opts) do
       {:ok, _contract} -> :ok
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  # A contract added by hand with the same start date is this one: it gets the document, and
+  # what the document states replaces what was typed. Its status stays.
+  defp save_employment_contract(attrs, opts) do
+    with {:ok, contracts} <-
+           Payroll.list_employment_contracts(%{member_id: attrs["member_id"]}, opts) do
+      starts_at = attrs["starts_at"]
+
+      case Enum.find(
+             contracts,
+             &(is_nil(&1.blob_id) and Date.to_iso8601(&1.starts_at) == starts_at)
+           ) do
+        nil ->
+          Payroll.create_employment_contract(attrs, opts)
+
+        contract ->
+          Payroll.attach_employment_contract_document(contract, stated_values(attrs), opts)
+      end
+    end
+  end
+
+  # Whether the rate is confirmed belongs to the document's salary, so it replaces the typed
+  # contract's answer also when the document leaves it open.
+  defp stated_values(attrs) do
+    attrs
+    |> Map.drop(["member_id", "starts_at", "status"])
+    |> Map.reject(fn {_field, value} -> is_nil(value) end)
+    |> Map.put("hourly_rate_confirmed", attrs["hourly_rate_confirmed"])
   end
 
   defp import_supporting_documents(metadata, blob, opts) do

@@ -18,6 +18,13 @@ defmodule FirmowidWeb.Management.Components.Card do
     """
   end
 
+  @doc "A value the payout needs and nobody has entered."
+  def missing_value(assigns) do
+    ~H"""
+    <span class="text-brick-700">{gettext("Missing")}</span>
+    """
+  end
+
   attr :editing, :boolean, required: true
   attr :form, :string, default: nil
   attr :toggle_event, :string, required: true
@@ -30,9 +37,8 @@ defmodule FirmowidWeb.Management.Components.Card do
       <.button
         form={@form}
         type="submit"
-        variant="tertiary"
+        variant="special"
         size="small"
-        accent="rust"
         class="ml-2"
       >
         {gettext("Save")}

@@ -126,6 +126,49 @@ defmodule Firmowid.Payroll.UserEmploymentContractTest do
     end
   end
 
+  describe "add_by_hand" do
+    test "takes effect without an email, keeps the bank account and adds no second rate", %{
+      employee: employee,
+      admin_scope: admin_scope,
+      employee_scope: employee_scope
+    } do
+      account = "PL61109010140000071219812874"
+      Ash.Seed.update!(employee.member, %{bank_account_number: account})
+
+      attrs = %{
+        member_id: employee.member.id,
+        contract_type: :uz,
+        hourly_rate: 80,
+        starts_at: Date.utc_today()
+      }
+
+      assert {:error, %Forbidden{}} =
+               Payroll.add_employment_contract_by_hand(attrs, scope: employee_scope)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        current = Payroll.add_employment_contract_by_hand!(attrs, scope: admin_scope)
+        assert current.status == :active
+        assert current.blob_id == nil
+
+        upcoming =
+          Payroll.add_employment_contract_by_hand!(
+            %{attrs | hourly_rate: 90, starts_at: Date.add(Date.utc_today(), 30)},
+            scope: admin_scope
+          )
+
+        assert upcoming.status == :signed
+        refute_enqueued(worker: EmploymentContractEmailWorker)
+      end)
+
+      assert Ash.reload!(employee.member, scope: admin_scope).bank_account_number == account
+
+      assert [%{hourly_rate: rate}] =
+               Payroll.list_salaries!(%{member_id: employee.member.id}, scope: admin_scope)
+
+      assert Decimal.equal?(rate, 80)
+    end
+  end
+
   describe "submit_signed/3 activation" do
     test "activates contract when starts_at is today or in the past", %{
       employee: employee,

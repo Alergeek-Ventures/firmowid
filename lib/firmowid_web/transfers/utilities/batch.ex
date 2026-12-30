@@ -9,7 +9,6 @@ defmodule FirmowidWeb.Transfers.Utilities.Batch do
   alias Firmowid.Finances.BatchTransfer
   alias Firmowid.Finances.ElixirFile
   alias Firmowid.Invoicing.CostInvoiceTransfers
-  alias Firmowid.Payroll
   alias Firmowid.Payroll.PayoutTransfers
   alias Firmowid.Scope
 
@@ -20,28 +19,7 @@ defmodule FirmowidWeb.Transfers.Utilities.Batch do
   @spec entries(kind(), Date.t(), Scope.t()) :: [map()]
   def entries(:cost_invoices, _month, scope), do: scope |> CostInvoiceTransfers.list() |> Enum.map(&pay_once/1)
 
-  def entries(:payouts, month, scope), do: month |> PayoutTransfers.list(scope) |> with_contracts(scope)
-
-  # Each with the contract the employee's profile shows, or nil: without one its fields and the
-  # declarations cannot be edited there. Picked as `load_current_contract` picks it.
-  defp with_contracts(entries, scope) do
-    contracts =
-      Payroll.list_employment_contracts!(%{},
-        query: [
-          filter: [
-            member_id: [in: Enum.map(entries, & &1.member_id)],
-            status: [in: [:pending_signature, :signed, :active]],
-            starts_at: [less_than_or_equal: Date.utc_today()]
-          ],
-          sort: [starts_at: :desc]
-        ],
-        scope: scope
-      )
-
-    Enum.map(entries, fn entry ->
-      Map.put(entry, :contract, Enum.find(contracts, &(&1.member_id == entry.member_id)))
-    end)
-  end
+  def entries(:payouts, month, scope), do: PayoutTransfers.list(month, scope)
 
   # Of an invoice Firmowid has twice only the best copy may be paid. This comes before the other
   # reasons, some of which tell to pay it in another way.

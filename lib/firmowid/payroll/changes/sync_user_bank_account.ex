@@ -1,7 +1,8 @@
 defmodule Firmowid.Payroll.Changes.SyncUserBankAccount do
   @moduledoc """
-  After creating an employment contract, syncs the employee bank account number
-  extracted from the document onto the member profile.
+  After an employment contract document is recorded, syncs the employee bank account number
+  extracted from it onto the member profile, with the date it came in. A contract older than
+  the one in force leaves the account alone.
 
   The contract is already saved, so a number the profile refuses is left out and
   reported (`Degradation`): the payroll transfer would otherwise go to the old account
@@ -12,6 +13,7 @@ defmodule Firmowid.Payroll.Changes.SyncUserBankAccount do
 
   alias Firmowid.Core
   alias Firmowid.Degradation
+  alias Firmowid.Payroll.Changes.RecordContractRate
 
   @impl true
   def change(changeset, _opts, context) do
@@ -26,19 +28,23 @@ defmodule Firmowid.Payroll.Changes.SyncUserBankAccount do
   end
 
   defp sync_bank_account(contract, extracted, context) do
-    if blank?(extracted) do
+    opts = update_opts(context, contract)
+
+    if blank?(extracted) or RecordContractRate.newer_start(contract, opts) do
       contract
     else
-      write_bank_account(contract, extracted, context)
+      write_bank_account(contract, extracted, opts)
     end
   end
 
-  defp write_bank_account(contract, bank_account_number, context) do
-    opts = update_opts(context, contract)
-
+  defp write_bank_account(contract, bank_account_number, opts) do
     with {:ok, %{member: member}} <- Ash.load(contract, :member, opts),
          {:ok, _member} <-
-           Core.update_member_profile(member, %{bank_account_number: bank_account_number}, opts) do
+           Core.update_member_profile(
+             member,
+             %{bank_account_number: bank_account_number},
+             Keyword.put(opts, :private_arguments, %{bank_account_document_on: Date.utc_today()})
+           ) do
       contract
     else
       {:error, reason} ->

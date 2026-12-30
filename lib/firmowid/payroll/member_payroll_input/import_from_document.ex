@@ -4,6 +4,7 @@ defmodule Firmowid.Payroll.MemberPayrollInput.ImportFromDocument do
   use Ash.Resource.Actions.Implementation
 
   alias Firmowid.Payroll.MemberPayrollInput
+  alias Firmowid.Payroll.MemberPayrollInput.DropOtherYearBalances
   alias Firmowid.Scope
 
   @impl true
@@ -33,10 +34,21 @@ defmodule Firmowid.Payroll.MemberPayrollInput.ImportFromDocument do
         MemberPayrollInput.create(Map.merge(identity, incoming), scope: scope)
 
       {:ok, [existing]} ->
-        MemberPayrollInput.update(existing, incoming, scope: scope)
+        MemberPayrollInput.update(existing, without_other_year_balances(incoming, existing), scope: scope)
 
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  # A document without a payout date states balances of its salary month's year, which is not
+  # known in December. They must not join a stored date of another year.
+  defp without_other_year_balances(%{payout_date: _date} = incoming, _existing), do: incoming
+  defp without_other_year_balances(incoming, %{payout_date: nil}), do: incoming
+
+  defp without_other_year_balances(incoming, existing) do
+    if DropOtherYearBalances.year(nil, existing.salary_month) == existing.payout_date.year,
+      do: incoming,
+      else: Map.drop(incoming, [:prior_taxable_income, :prior_social_base, :prior_exempt_income])
   end
 end

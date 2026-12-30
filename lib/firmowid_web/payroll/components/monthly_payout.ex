@@ -120,80 +120,82 @@ defmodule FirmowidWeb.Payroll.Components.MonthlyPayout do
 
   defp missing_label(:employer_ppk_date), do: gettext("Employer PPK transfer date")
 
-  defp unsupported_label(:b2b_taxation), do: gettext("B2B contractor taxes are not employee payroll deductions.")
+  @doc "Why a payout cannot be calculated, as a sentence."
+  @spec unsupported_label(atom()) :: String.t()
+  def unsupported_label(:b2b_taxation), do: gettext("B2B contractor taxes are not employee payroll deductions.")
 
-  defp unsupported_label(:contract_type), do: gettext("This contract type is not supported.")
+  def unsupported_label(:contract_type), do: gettext("This contract type is not supported.")
 
-  defp unsupported_label(:tax_year), do: gettext("Rates for the payout year are not available.")
+  def unsupported_label(:tax_year), do: gettext("Rates for the payout year are not available.")
 
-  defp unsupported_label(:inactive_contract), do: gettext("The contract is not active on the payout date.")
+  def unsupported_label(:inactive_contract), do: gettext("The contract is not active on the payout date.")
 
-  defp unsupported_label(:multiple_payments),
+  def unsupported_label(:multiple_payments),
     do: gettext("Multiple payouts in one month require shared monthly tax costs and reductions.")
 
-  defp unsupported_label(:nonstandard_pay),
+  def unsupported_label(:nonstandard_pay),
     do: gettext("Benefits, sick pay and other deductions require a full payroll calculation.")
 
-  defp unsupported_label(:negative_inputs), do: gettext("Pay and prior balances cannot be negative.")
+  def unsupported_label(:negative_inputs), do: gettext("Pay and prior balances cannot be negative.")
 
-  defp unsupported_label(:foreign_tax_residency),
+  def unsupported_label(:foreign_tax_residency),
     do: gettext("Foreign tax residency requires individual tax and insurance assessment.")
 
-  defp unsupported_label(:pit0), do: gettext("PIT-0 exemptions other than youth relief are recorded but not calculated.")
+  def unsupported_label(:pit0), do: gettext("PIT-0 exemptions other than youth relief are recorded but not calculated.")
 
-  defp unsupported_label(:preferential), do: gettext("Preferential advance declarations are recorded but not calculated.")
+  def unsupported_label(:preferential), do: gettext("Preferential advance declarations are recorded but not calculated.")
 
-  defp unsupported_label(:copyright_costs),
+  def unsupported_label(:copyright_costs),
     do: gettext("Copyright remuneration requires separate eligibility and cost allocation.")
 
-  defp unsupported_label(:no_advance),
+  def unsupported_label(:no_advance),
     do: gettext("The annual request not to withhold advances is recorded but not calculated.")
 
-  defp unsupported_label(:own_employer),
+  def unsupported_label(:own_employer),
     do: gettext("A civil contract with or for the employee's employer must be combined with employment payroll.")
 
-  defp unsupported_label(:other_employment),
+  def unsupported_label(:other_employment),
     do: gettext("This insurance title requires an individual contribution assessment.")
 
-  defp unsupported_label(:small_civil_contract),
+  def unsupported_label(:small_civil_contract),
     do:
       gettext(
         "For civil-contract payments up to PLN 200, the total contractual amount is needed to determine the tax regime."
       )
 
-  defp unsupported_label(:student_status_change), do: unsupported_label(:insurance_status_change)
+  def unsupported_label(:student_status_change), do: unsupported_label(:insurance_status_change)
 
-  defp unsupported_label(:ppk_eligibility),
+  def unsupported_label(:ppk_eligibility),
     do: gettext("PPK participation or employer PPK income is inconsistent with this contract's insurance status.")
 
-  defp unsupported_label(:ppk_employee_rate),
+  def unsupported_label(:ppk_employee_rate),
     do: gettext("The employee PPK contribution rate is outside the supported range.")
 
-  defp unsupported_label(:reduced_ppk_rate),
+  def unsupported_label(:reduced_ppk_rate),
     do: gettext("PPK rates below 2% require monthly earnings from all sources; reduced rates are not calculated.")
 
-  defp unsupported_label(:exempt_social_allocation),
+  def unsupported_label(:exempt_social_allocation),
     do: gettext("Partial youth relief combined with PPK or contribution limits requires more detailed income allocation.")
 
-  defp unsupported_label(:health_contribution_cap),
+  def unsupported_label(:health_contribution_cap),
     do: gettext("A health contribution reduction under the 2021 rules may apply; this case is not calculated.")
 
-  defp unsupported_label(:negative_payout),
+  def unsupported_label(:negative_payout),
     do: gettext("Deductions exceed the payout. Tax collection requires an individual payroll calculation.")
 
-  defp unsupported_label(:insurance_status_change),
+  def unsupported_label(:insurance_status_change),
     do: gettext("Changes in mandate insurance status require separate calculations for each work period.")
 
-  defp unsupported_label(:birthday), do: gettext("The employee's date of birth must not be after the payout date.")
+  def unsupported_label(:birthday), do: gettext("The employee's date of birth must not be after the payout date.")
 
-  defp unsupported_label(:ppk_transfer_timing),
+  def unsupported_label(:ppk_transfer_timing),
     do:
       gettext(
         "Only employer PPK transfers made in the payout month on or before payout can be included. Other transfers require separate tax collection."
       )
 
-  defp unsupported_label(:rate_change),
+  def unsupported_label(:rate_change),
     do: gettext("The hourly rate changed during this month. Add a document confirming the gross pay.")
 
-  defp unsupported_label(:currency), do: gettext("Only payouts in PLN are supported.")
+  def unsupported_label(:currency), do: gettext("Only payouts in PLN are supported.")
 end

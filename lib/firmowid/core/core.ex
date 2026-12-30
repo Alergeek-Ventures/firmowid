@@ -502,6 +502,7 @@ defmodule Firmowid.Core do
     resource Member do
       define :update_member_role, action: :update_role
       define :update_member_profile, action: :update_profile
+      define :update_member_identity, action: :update_identity
       define :update_member_tax_profile, action: :update_tax_profile
       define :update_member_avatar, action: :update_avatar
       define :archive_member, action: :archive

@@ -688,7 +688,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         action: action,
         path:
           if(action,
-            do: fix_path(action, assigns.entry, assigns.month),
+            do: fix_path(assigns.entry, assigns.month),
             else: source_path(assigns.entry)
           )
       )
@@ -807,14 +807,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
   defp source_path(%{transfer: %{id: invoice_id}}), do: InvoicingNavigation.cost_invoice_show_path(invoice_id)
 
-  # Where the button of a payout leads. A payout that needs checking has its reasons in the
-  # month's summary on the first tab; the month also follows to the other tabs.
-  defp fix_path(:check, %{member_id: member_id}, month), do: Navigation.employee_path(member_id, %{miesiac: month})
-
-  defp fix_path(:add_document, %{member_id: member_id}, month),
-    do: Navigation.employee_action_path(:documents, member_id, %{miesiac: month})
-
-  defp fix_path(_on_profile, %{member_id: member_id}, month),
+  # Where the button of a payout leads: the payout card on the profile, which also says why a
+  # payout needs checking. The month follows.
+  defp fix_path(%{member_id: member_id}, month),
     do: Navigation.employee_action_path(:profile, member_id, %{miesiac: month})
 
   defp back_path(:payouts, month), do: Navigation.employees_path(:index, %{miesiac: month})
@@ -1015,85 +1010,14 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # A fact the calculation asks for later still counts, until it gets words of its own.
   defp missing_name(_fact), do: pgettext("missing detail", "other details")
 
-  # Where each gap can be filled in. The admin fills the account number on the profile tab, and
-  # there too the declarations, once there is a contract, and what that contract itself lacks:
-  # its type, its payment schedule, or a status that is not yet active. A contract gap with
-  # nothing lacking there, such as a December payout date, needs a document. Monthly payroll facts
-  # come only from an uploaded document, which also brings the contract. Anything else, such as
-  # the date of birth or the name, only the person can give.
-  @contract_gaps [:contract_type, :employment_active, :payout_date]
-  @declaration_gaps [
-    :applicable_declaration,
-    :received_on,
-    :applies_from,
-    :tax_residency,
-    :pit2,
-    :pit0,
-    :tax_mode,
-    :preferential,
-    :copyright_costs,
-    :ppk,
-    :ppk_employee_rate,
-    :employee_costs,
-    :youth_relief,
-    :student,
-    :student_until,
-    :other_employment,
-    :own_employer,
-    :sickness,
-    :request_year
-  ]
-  @document_gaps [
-    :payout_date_basis,
-    :gross,
-    :hours_or_gross,
-    :single_payment,
-    :standard_pay,
-    :insurance_unchanged,
-    :prior_taxable_income,
-    :prior_social_base,
-    :prior_exempt_income,
-    :employer_ppk_income,
-    :employer_ppk_date
-  ]
-
-  defp filled_by(:account, _contract), do: :profile
-  defp filled_by(:contract_type, %{contract_type: nil}), do: :profile
-  defp filled_by(:employment_active, %{status: status}) when status != :active, do: :profile
-
-  defp filled_by(:payout_date, %{payout_day: day, payout_month_offset: offset}) when is_nil(day) or is_nil(offset),
-    do: :profile
-
-  defp filled_by(gap, %{contract_type: type}) when gap in @declaration_gaps and type in [:uop, :uz, :uod], do: :profile
-
-  defp filled_by(gap, _contract) when gap in @contract_gaps or gap in @declaration_gaps or gap in @document_gaps,
-    do: :document
-
-  defp filled_by(_gap, _contract), do: :person
-
-  # The button follows the first of these that any gap allows: the admin fills it in on the
-  # profile, adds a document, or can only look at the profile.
+  # Every gap can be filled in on the profile, so the button says to complete it there. An archived
+  # person's profile is read-only until restored there, so for them it only shows the profile.
   defp fix_action(%{transfer: %{skip_reason: reason}}) when reason in @to_check, do: :check
-
-  defp fix_action(entry) do
-    filled_by = Enum.map(gaps(entry), &filled_by(&1, entry.contract))
-
-    cond do
-      :profile in filled_by -> :complete
-      :document in filled_by -> :add_document
-      true -> :see_profile
-    end
-  end
-
-  # A payout that is calculated but cannot be sent has one gap, which its reason names.
-  defp gaps(%{transfer: %{skip_reason: reason}}) when reason in [:no_account, :invalid_account], do: [:account]
-
-  defp gaps(%{transfer: %{skip_reason: :no_recipient}}), do: [:recipient]
-  defp gaps(entry), do: missing_details(entry)
+  defp fix_action(%{archived?: true}), do: :see_profile
+  defp fix_action(_entry), do: :complete
 
   defp action_text(:check), do: pgettext("transfer batch", "Check")
   defp action_text(:complete), do: pgettext("transfer batch", "Complete")
-  defp action_text(:add_document), do: pgettext("transfer batch", "Add document")
   defp action_text(:see_profile), do: pgettext("transfer batch", "View profile")
 
   # Says whose details, as a list of equal buttons does not.

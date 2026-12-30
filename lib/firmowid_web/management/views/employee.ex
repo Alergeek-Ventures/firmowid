@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Management.Views.Employee do
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Documents.Components.DocumentsSection, as: DocumentsTab
   alias FirmowidWeb.Infrastructure.Components.BlobProcessingToasts
+  alias FirmowidWeb.Management.Components.EmployeePayoutDetails
   alias FirmowidWeb.Management.Components.LeavesTab
   alias FirmowidWeb.Management.Components.ProfileTab
   alias FirmowidWeb.Management.Components.ProjectsTab
@@ -92,6 +93,21 @@ defmodule FirmowidWeb.Management.Views.Employee do
     {:noreply, socket}
   end
 
+  defp employee_tabs(member) do
+    [
+      %{action: :projects, label: gettext("Projects and timesheet")},
+      %{action: :profile, label: gettext("Employee profile")},
+      %{action: :documents, label: pgettext("employee tab", "Documents")},
+      %{action: :leaves, label: pgettext("employee tab", "Leave")}
+    ] ++
+      if member.delegations == [],
+        do: [],
+        else: [%{action: :delegations, label: gettext("Business trips")}]
+  end
+
+  # These tabs scroll inside a page of a bounded height; the others scroll with the page.
+  defp inner_scroll?(action), do: action in [:projects, :documents, :leaves]
+
   def format_shared_birthday(%{day: day, month: month, year: year}) do
     {:ok, date} = Date.new(year, month, day)
     TimeFormatter.format_date(date, "d MMMM yyyy")
@@ -107,10 +123,11 @@ defmodule FirmowidWeb.Management.Views.Employee do
 
   @impl true
   def handle_event("change-month", %{"month" => month}, socket) do
-    %{member: member, projects_view: view} = socket.assigns
-    params = %{miesiac: month, widok: Navigation.encode_employee_projects_view(view)}
+    %{member: member, projects_view: view, live_action: action} = socket.assigns
+    widok = if action == :projects, do: Navigation.encode_employee_projects_view(view)
+    params = %{miesiac: month, widok: widok}
 
-    {:noreply, push_patch(socket, to: Navigation.employee_path(member.id, params))}
+    {:noreply, push_patch(socket, to: Navigation.employee_action_path(action, member.id, params))}
   end
 
   def handle_event("change-year", %{"year" => year}, socket) do
@@ -246,15 +263,29 @@ defmodule FirmowidWeb.Management.Views.Employee do
         :ok
     end
 
+    # The document may have brought an account number, a contract and a rate.
+    socket = assign_reloaded_employee(socket)
+    scope = socket.assigns.ash_scope
+
+    {:ok, current_contract} =
+      Payroll.load_current_contract(socket.assigns.member.id, scope: scope)
+
+    socket = assign(socket, :current_contract, current_contract)
+
     send_update(DocumentsTab,
       id: "documents-tab",
       refetch: true
     )
 
-    send_update(ProfileTab,
-      id: "profile-tab",
-      refetch: true
-    )
+    if socket.assigns.live_action == :profile do
+      send_update(ProfileTab,
+        id: ProfileTab.dom_id(socket.assigns.member.id),
+        member: socket.assigns.member,
+        refetch: true
+      )
+
+      EmployeePayoutDetails.refetch(socket.assigns.member, scope)
+    end
 
     send_update(ProjectsTab,
       id: "projects-tab",
@@ -349,11 +380,6 @@ defmodule FirmowidWeb.Management.Views.Employee do
   end
 
   def handle_info({:employee_updated, member}, socket) do
-    {:noreply,
-     assign(
-       socket,
-       :member,
-       Core.get_member!(member.id, scope: socket.assigns.ash_scope, load: @member_load)
-     )}
+    {:noreply, assign_reloaded_employee(socket, member)}
   end
 end

@@ -3,6 +3,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
   use Firmowid.DataCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.PayrollFixtures
 
   alias Firmowid.Blobs.Blob
   alias Firmowid.Payroll
@@ -44,7 +45,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
       payout_month_offset: 1
     })
 
-    declaration_fixture!(employee, scope, %{
+    declaration_fixture!(employee.member.id, scope, %{
       received_on: ~D[2026-01-01],
       applies_from: ~D[2026-01-01],
       pit2: :one_twelfth
@@ -94,7 +95,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     month = ~D[2026-12-01]
 
     contract_fixture!(employee, organization_id, %{})
-    declaration_fixture!(employee, scope, %{})
+    declaration_fixture!(employee.member.id, scope, %{})
 
     # A prior base equal to the whole 2026 limit is artificial for January. It shows
     # which limit applies: 2026 leaves no pension base, 2027 leaves 18,390 PLN.
@@ -195,7 +196,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
   } do
     month = ~D[2026-12-01]
     contract_fixture!(employee, organization_id, %{payout_day: 10, payout_month_offset: 1})
-    declaration_fixture!(employee, scope, %{})
+    declaration_fixture!(employee.member.id, scope, %{})
 
     # This base leaves 2,990 PLN below the 2027 limit.
     monthly_input =
@@ -259,7 +260,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
       contract_type: :uop
     })
 
-    declaration_fixture!(employee, scope, %{
+    declaration_fixture!(employee.member.id, scope, %{
       received_on: ~D[2026-01-01],
       applies_from: ~D[2026-01-01],
       pit2: :one_twelfth
@@ -370,7 +371,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
        } do
     month = ~D[2027-01-01]
     contract_fixture!(employee, organization_id, %{payout_day: 1, payout_month_offset: 0})
-    declaration_fixture!(employee, scope, %{})
+    declaration_fixture!(employee.member.id, scope, %{})
 
     # Without a payout date the balances of a January row are those of 2027, so they must not
     # count towards the limits of 2026.
@@ -508,7 +509,7 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     month = ~D[2026-01-01]
     salary = contract_fixture!(employee, organization_id, %{})
     Ash.Seed.update!(salary, %{hourly_rate: Decimal.new("100.0001")})
-    declaration_fixture!(employee, scope, %{})
+    declaration_fixture!(employee.member.id, scope, %{})
 
     MemberPayrollInput.create!(Map.put(monthly_facts(month, employee.member.id), :gross, nil),
       scope: scope
@@ -567,29 +568,6 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
       single_payment: true,
       standard_pay: true
     }
-  end
-
-  defp declaration_fixture!(employee, scope, attrs) do
-    Payroll.create_tax_declaration!(
-      Map.merge(
-        %{
-          member_id: employee.member.id,
-          received_on: ~D[2026-01-01],
-          applies_from: ~D[2026-01-01],
-          tax_residency: :poland,
-          pit2: :one_twelfth,
-          employee_costs: :standard,
-          youth_relief: :waived,
-          pit0: :none,
-          tax_mode: :standard,
-          preferential: :none,
-          copyright_costs: false,
-          ppk: :none
-        },
-        attrs
-      ),
-      scope: scope
-    )
   end
 
   defp contract_fixture!(employee, organization_id, attrs) do

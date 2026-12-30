@@ -294,6 +294,8 @@ defmodule FirmowidWeb.Management.Views.EmployeesTest do
   test "a refused rate keeps the transfer details unsaved and open for correction", %{conn: conn} do
     admin = admin_fixture()
     employee = user_in_org_fixture(admin.member.organization_id, %{role: :employee})
+    # With no rate yet, an empty rate field is no rate to refuse: the account alone is saved.
+    user_salary_fixture(%{user_id: employee.id, organization_id: admin.member.organization_id})
 
     {:ok, lv, _html} =
       live(log_in_user(conn, admin), ~p"/zarzadzanie/pracownicy/#{employee.member.id}/profil")

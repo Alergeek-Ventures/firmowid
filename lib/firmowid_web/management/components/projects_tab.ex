@@ -38,8 +38,8 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="flex h-full min-h-0 flex-col gap-6">
-      <div class="flex min-h-0 flex-1 gap-6 max-md:flex-col">
+    <div class="@container flex h-full min-h-0 flex-col gap-6">
+      <div class="flex min-h-0 flex-1 flex-col gap-6 @2xl:flex-row">
         <.card class="flex min-h-0 grow flex-col">
           <div class="flex shrink-0 items-end justify-between gap-4">
             <.tabs label={gettext("Employee projects view")}>
@@ -67,7 +67,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
           </div>
 
           <div class="relative w-full flex-1">
-            <div class="absolute inset-0 scrollbar-card divide-y divide-grey-100 overflow-y-auto pr-4 max-md:static max-md:overflow-visible">
+            <div class="scrollbar-card divide-y divide-grey-100 pr-4 @min-[69rem]/employee:absolute @min-[69rem]/employee:inset-0 @min-[69rem]/employee:overflow-y-auto">
               <%= cond do %>
                 <% @view == :distribution -> %>
                   <WorkDistribution.work_distribution
@@ -89,7 +89,7 @@ defmodule FirmowidWeb.Management.Components.ProjectsTab do
           </div>
         </.card>
 
-        <div class="flex min-h-0 w-80 max-w-full shrink-0 flex-col gap-4 overflow-y-auto max-md:w-full">
+        <div class="flex min-h-0 w-full shrink-0 flex-col gap-4 overflow-y-auto @2xl:w-80">
           <.card :if={@hours_record} gap_size="4" class="shrink-0">
             <.card_header>
               Ewidencja
