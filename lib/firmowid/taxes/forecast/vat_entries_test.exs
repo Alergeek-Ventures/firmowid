@@ -75,6 +75,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
           advance_invoice: %SalesInvoice{
             id: "advance",
             corrections: [],
+            collective_correction_shares: [],
             currency: "PLN",
             net_value: Decimal.new("100.00"),
             vat_value: Decimal.new("23.00"),
@@ -110,6 +111,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
           advance_invoice: %SalesInvoice{
             id: "advance",
             corrections: [],
+            collective_correction_shares: [],
             currency: "EUR",
             gross_value: Decimal.new("123.00"),
             vat_value: Decimal.new("23.00"),

@@ -1175,6 +1175,76 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
              []
   end
 
+  # A collective correction states no part of its differences per invoice and rate, so each advance
+  # it corrects takes a share of its totals.
+  test "settles an advance a collective correction changed", %{organization_id: organization_id} do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-COL-#{suffix}"
+    other_ksef_number = "KSEF-ZAL-COL-OTHER-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-COL-#{suffix}"
+
+    collective = fn number, stored_at ->
+      %{
+        ksef_number: "KSEF-#{number}-#{suffix}",
+        xml:
+          sales_invoice_xml("#{number}/#{suffix}",
+            kind: "KOR_ZAL",
+            corrects: [advance_ksef_number, other_ksef_number],
+            rows: "",
+            totals: {"-20.00", "-4.60"},
+            gross_total: "-24.60"
+          ),
+        permanent_storage_date: stored_at
+      }
+    end
+
+    # Each of the two advances of 80.00 takes 12.30 of each correction. KSeF stored the second one
+    # after the settlement, which deducts the 67.70 the first one leaves.
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml("ZAL-COL/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: other_ksef_number,
+                   xml: settlement_advance_xml("ZAL-COL-OTHER/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T10:00:00Z"
+                 },
+                 collective.("KOR-COL-BEFORE", "2026-03-08T09:00:00Z"),
+                 collective.("KOR-COL-AFTER", "2026-03-10T09:00:00Z")
+               ],
+               organization_id
+             )
+
+    settlement = fn net, vat, gross ->
+      %{
+        ksef_number: settlement_ksef_number,
+        xml:
+          sales_invoice_xml("ROZ-COL/#{suffix}",
+            kind: "ROZ",
+            totals: {Decimal.new(net), Decimal.new(vat)},
+            gross_total: Decimal.new(gross),
+            advances_xml: advances_xml(advance_ksef_number)
+          ),
+        permanent_storage_date: "2026-03-09T09:00:00Z"
+      }
+    end
+
+    # Its totals are still compared: the same gross with 0.02 moved from net to VAT is skipped.
+    assert {:error, error} =
+             import_sales_package!([settlement.("44.94", "10.36", "55.30")], organization_id)
+
+    assert skipped_ksef_numbers({:error, error}) == [settlement_ksef_number]
+
+    assert :ok = import_sales_package!([settlement.("44.96", "10.34", "55.30")], organization_id)
+
+    assert_settles(settlement_ksef_number, organization_id, deducted: "67.70", due: "55.30")
+    assert_forecast(settlement_ksef_number, organization_id, net: "44.96", vat: "10.34")
+  end
+
   # An issuer rounding the VAT of each line states 2.30 twice where Firmowid has 4.61 for the group,
   # so what is left to pay after the advance of 12.30 is a grosz lower in the document.
   test "imports a settlement invoice whose issuer rounds the VAT of each line", %{

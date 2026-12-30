@@ -10,8 +10,8 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
 
   alias Firmowid.Core.Organization
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Invoicing.VatExemption
-  alias Firmowid.Taxes.Forecast.SettledAdvances
 
   @limit Decimal.new(240_000)
   # From 90% of the limit the next invoice can already be the one that exceeds it.
@@ -102,8 +102,12 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
 
   # The exempt domestic sales in PLN: the draft, and each invoice as its latest correction leaves
   # it, without the advances it settles as it settled them, which are invoices of their own.
+  # A collective correction is left out of both, as it states no invoice's part per exemption.
   defp total(invoices, draft) do
-    advances = Enum.flat_map(invoices, &SettledAdvances.linked/1)
+    advances =
+      for %{settlement_entries: entries} = invoice <- invoices,
+          %{advance_invoice: advance} when not is_nil(advance) <- entries,
+          do: SalesInvoiceChain.settled_state(advance, invoice)
 
     [draft | Enum.map(invoices, &current/1)]
     |> exempt_sales()
