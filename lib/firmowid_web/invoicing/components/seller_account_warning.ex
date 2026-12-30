@@ -52,7 +52,7 @@ defmodule FirmowidWeb.Invoicing.Components.SellerAccountWarning do
             {gettext("Compare the number with the invoice, because we may have misread it.")}
           <% end %>
           {gettext(
-            "Before you pay, contact the seller and ask about the change of the account number. Use a phone number or e-mail address you already know."
+            "Before you pay, call the seller and ask about the change of account number. Do not call a number from this invoice or from the email it came in."
           )}
         </p>
       </div>
