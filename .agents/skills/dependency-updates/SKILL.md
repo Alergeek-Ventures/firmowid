@@ -169,8 +169,11 @@ without it is another major version of PostgreSQL.
    Anything but `PASSED`: hand over, also when it says that a REINDEX is needed.
 3. Set the image with its digest in `local/compose.yml` and open the pull request
    with the label `merge scheduled`; its description opens with the night, the
-   reason and that this run merges it. CI then runs all tests on the new version.
-4. When CI is green, send the session for the
+   reason and that this run merges it. CI then runs all tests on the new version and
+   repeats the rehearsal ("ParadeDB upgrade on old data"). That check is not a required
+   one: do not merge while it is red. The same holds for a pull request from Dependabot,
+   which moves only the pin and never production's database: leave it for this procedure.
+4. When CI is green, the rehearsal included, send the session for the
    database named in your prompt (`session_send` with `awaitReply`): the version, the
    digest, the version you started from, the output of the rehearsal, whether a
    REINDEX is needed and the pull request. The version may reach its 7 days only

@@ -5,12 +5,16 @@
 #   mix dev.up
 #   NEW=docker.io/paradedb/paradedb:<version>-pg18@sha256:<digest> bash scripts/paradedb_rehearsal.sh
 #
+# CI runs it on a pull request that moves the image (.github/workflows/paradedb-rehearsal.yml), with
+# Docker and the seeds in the test database.
+#
 # It exits with 0 and prints PASSED, or prints each FAILED step. A search must find the same rows
 # before and after; scores may differ by 1 %. "REINDEX needed" means that only a reindex brings the
 # same rows back: production then needs a longer break, which is not part of the usual upgrade.
 set -u
 NEW=${NEW:?set NEW to the image with its digest}
-OLD=$(podman inspect firmowid-main-postgres --format '{{.ImageName}}') || exit 1
+DATABASE=${DATABASE:-firmowid}
+OLD=$(podman inspect firmowid-main-postgres --format '{{.Config.Image}}') || exit 1
 W=$(mktemp -d)
 failed=0
 fail() { echo "FAILED: $1"; failed=1; }
@@ -34,8 +38,10 @@ start() { # container volume image
   C=$1
   podman run -d --name "$1" --shm-size 256m -v "$2:/var/lib/postgresql" -e POSTGRES_USER=postgres \
     -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=postgres "$3" > /dev/null || { fail "start $3"; exit 1; }
-  for _ in $(seq 90); do podman exec "$1" pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
-  sleep 2
+  for _ in $(seq 90); do podman exec "$1" pg_isready -q -h 127.0.0.1 -U postgres 2> /dev/null && sleep 2 && return; sleep 1; done
+  podman logs --tail 20 "$1"
+  fail "$3 does not start on the volume $2"
+  exit 1
 }
 # Into an empty database, as after a disaster: the image fills its own with extensions, and
 # pg_restore --clean cannot drop those that depend on each other.
@@ -88,7 +94,7 @@ start rehearsal rehearsal "$OLD"
 for database in postgres paradedb template1; do
   sql -d $database -tc "select 1 from pg_extension where extname = 'pg_search'" | grep -q 1 && echo $database
 done > "$W/databases"
-podman exec firmowid-main-postgres pg_dump -U postgres -d firmowid -Fc > "$W/seeds.dump" || fail "pg_dump of the seeds"
+podman exec firmowid-main-postgres pg_dump -U postgres -d "$DATABASE" -Fc > "$W/seeds.dump" || fail "pg_dump of the seeds"
 restore rehearsal "$W/seeds.dump" "the seeds"
 sql -d postgres -q << 'SQL'
 create table bulk (id uuid primary key, a text, b text, c text);
@@ -112,7 +118,11 @@ podman run --rm --entrypoint sh -u 0 -v rehearsal:/from:ro -v rehearsal-copy:/to
 start rehearsal rehearsal "$NEW"
 for database in $(cat "$W/databases"); do
   sql -d "$database" -c 'alter extension pg_search update' > /dev/null || fail "ALTER EXTENSION in $database"
-  echo "$database: pg_search $(sql -d "$database" -c "select extversion from pg_extension where extname = 'pg_search'")"
+  # Without ALTER EXTENSION every search below still answers right: only these versions show it.
+  catalog=$(sql -d "$database" -c "select extversion from pg_extension where extname = 'pg_search'")
+  library=$(sql -d "$database" -c 'select version from pdb.version_info()')
+  echo "$database: pg_search $catalog in the catalog, $library in the library"
+  [ -n "$catalog" ] && [ "$catalog" = "$library" ] || fail "pg_search in $database: $catalog in the catalog, $library in the library"
 done
 echo "seconds: $(($(date +%s) - began))"
 search upgraded
