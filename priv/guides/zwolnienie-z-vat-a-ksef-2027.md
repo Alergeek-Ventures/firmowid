@@ -2,23 +2,23 @@
 title: "Zwolnienie z VAT a KSeF od 2027 r."
 description: "Podatnik zwolniony z VAT też wystawia faktury w KSeF. Co od stycznia 2027 r. dotyczy firm na zwolnieniu podmiotowym, a co ich nie obejmuje."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
-Część podatników zwolnionych z VAT zakłada, że KSeF dotyczy wyłącznie firm rozliczających podatek. Ministerstwo Finansów wyjaśnia, że fakturę w KSeF wystawia każdy podatnik, czynny i zwolniony, jeżeli ma obowiązek ją wystawić, a forma prawna firmy nie ma przy tym znaczenia. W 2026 r. wielu zwolnionych korzysta jeszcze z wyjątku dla sprzedaży udokumentowanej fakturami do 10 000 zł brutto w miesiącu. Wyjątek wygasa 31 grudnia, więc [od 1 stycznia 2027 r. ich faktury dla innych firm będą wystawiane już w systemie](/poradnik/ksef-od-1-stycznia-2027-male-firmy), poza wyjątkami opisanymi niżej.
+Część podatników zwolnionych z VAT zakłada, że KSeF dotyczy wyłącznie firm rozliczających podatek. Ministerstwo Finansów wyjaśnia, że fakturę w KSeF wystawia każdy podatnik, czynny i zwolniony, jeżeli ma obowiązek ją wystawić, a forma prawna firmy nie ma przy tym znaczenia. W 2026 r. wielu zwolnionych korzystało z wyjątku dla faktur do 10 000 zł brutto w miesiącu. Obowiązywał on do 31 grudnia, więc [od 1 stycznia 2027 r. faktury dla innych firm wystawiają w KSeF](/poradnik/ksef-od-1-stycznia-2027-male-firmy), poza przypadkami opisanymi niżej.
 
 ## Kto i od kiedy
 
 | Sytuacja zwolnionego                            | Do 31 grudnia 2026 r.        | Od 1 stycznia 2027 r. |
 | ----------------------------------------------- | ---------------------------- | --------------------- |
-| faktury dla firm do 10 000 zł brutto w miesiącu | mogą być poza KSeF           | tylko w KSeF          |
+| faktury dla firm do 10 000 zł brutto w miesiącu | mogły być poza KSeF          | tylko w KSeF          |
 | faktury dla firm powyżej tego limitu            | w KSeF od 1 kwietnia 2026 r. | w KSeF                |
 | faktura dla konsumenta                          | poza KSeF albo w KSeF        | poza KSeF albo w KSeF |
-| faktura z kasy fiskalnej                        | może być poza KSeF           | w KSeF                |
+| faktura z kasy fiskalnej                        | mogła być poza KSeF          | w KSeF                |
 | faktury kosztowe od dostawców                   | w KSeF od 1 lutego 2026 r.   | w KSeF                |
 
-Przykład: korepetytor z matematyki, zwolniony na podstawie art. 113 ustawy o VAT od 2024 r. Lekcje opłacają głównie rodzice, którzy faktur nie potrzebują. Faktury co miesiąc wymagają natomiast dwie szkoły językowe, w których prowadzi zajęcia, łącznie na około 4 000 zł. Do końca grudnia może je wystawiać jak dotąd, w edytorze tekstu, i wysyłać e-mailem jako PDF. Od stycznia każdą z nich wystawia w KSeF, gdzie dostaje ona numer KSeF.
+Przykład: korepetytor z matematyki, zwolniony na podstawie art. 113 ustawy o VAT od 2024 r. Lekcje opłacają głównie rodzice, którzy faktur nie potrzebują. Faktury co miesiąc wymagają natomiast dwie szkoły językowe, w których prowadzi zajęcia, łącznie na około 4 000 zł. Do końca 2026 r. mógł je pisać w edytorze tekstu i wysyłać e-mailem jako PDF. Od stycznia 2027 r. każdą z nich wystawia w KSeF, gdzie dostaje ona numer KSeF.
 
 Z fakturami kosztowymi jest prościej. Operator internetu czy właściciel sali wystawia je w KSeF od 2026 r., więc są już w systemie. Wystarczy je odebrać w Aplikacji Podatnika KSeF albo w programie do faktur. Firmowid pobiera je z KSeF co dwie godziny.
 

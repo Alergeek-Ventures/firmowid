@@ -2,7 +2,7 @@
 title: "Faktura odrzucona przez KSeF: numer, poprawka i UPO"
 description: "Odrzucona faktura nie jest wystawiona, nie ma numeru KSeF ani UPO. Poprawiasz plik i wysyłasz go ponownie, z tym samym numerem faktury i bez korekty."
 published: 2026-12-10
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -38,7 +38,7 @@ Typowa sytuacja: połączenie zerwało się w trakcie wysyłki, program wysłał
 
 Nie. Faktura z numerem KSeF jest przechowywana w systemie przez 10 lat i nabywca pobiera ją stamtąd tyle razy, ile potrzebuje. Gdy klient zgubi wydruk albo PDF z kodem QR, art. 106l ust. 1 ustawy o VAT każe udostępnić mu tę samą fakturę ponownie, z kodem QR, a nie wystawiać nowy dokument.
 
-Duplikat w dotychczasowym rozumieniu zostaje dla faktur spoza KSeF. Fakturę papierową wystawia się ponownie na podstawie egzemplarza sprzedawcy albo nabywcy, a elektroniczną spoza systemu można przesłać jeszcze raz. Tak samo traktuje się faktury z 2025 r. i inne wystawione przed obowiązkiem KSeF. Ponownie wystawiona faktura może mieć napis „DUPLIKAT” i datę ponownego wystawienia (art. 106l ust. 5).
+Duplikat w dotychczasowym rozumieniu zostaje dla faktur spoza KSeF. Fakturę papierową wystawia się ponownie na podstawie egzemplarza sprzedawcy albo nabywcy, a elektroniczną spoza systemu można przesłać jeszcze raz. Tak samo traktuje się faktury z 2025 r. i inne wystawione przed obowiązkiem KSeF. Ponownie wystawiona faktura ma datę ponownego wystawienia i może mieć napis „DUPLIKAT” (art. 106l ust. 5).
 
 W Firmowidzie PDF faktury sprzedażowej z numerem KSeF i kodem QR pobierzesz ponownie przyciskiem „Pobierz” na stronie faktury. Możesz też przekazać klientowi link do faktury: „Więcej akcji”, a potem „Link dla klienta…”.
 

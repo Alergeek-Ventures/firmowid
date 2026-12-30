@@ -2,11 +2,11 @@
 title: "Certyfikat KSeF: jak pobrać, typ 1 i 2, ważność"
 description: "Certyfikat KSeF pobiera się w Aplikacji Podatnika KSeF 2.0. Typ 1 loguje program do systemu, typ 2 podpisuje faktury offline, oba są ważne do 2 lat."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
-KSeF wydaje dwa typy certyfikatów. Typ 1 służy do logowania, typ 2 do drugiego kodu QR z napisem „CERTYFIKAT” na fakturze offline. O oba wnioskuje się w Aplikacji Podatnika KSeF 2.0 i oba są ważne najwyżej 2 lata.
+KSeF wydaje dwa typy certyfikatów. Typ 1 służy do logowania, typ 2 do drugiego kodu QR z napisem „CERTYFIKAT” na fakturze offline. O oba wnioskuje się w Aplikacji Podatnika KSeF 2.0, a od 1 stycznia 2027 r. także w [Nowej Aplikacji Podatnika KSeF](https://ksef.podatki.gov.pl/nowa-aplikacja-podatnika-ksef/). Oba są ważne najwyżej 2 lata.
 
 |                                  | Certyfikat typu 1                                         | Certyfikat typu 2                                                  | Token                                                                                   |
 | -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |

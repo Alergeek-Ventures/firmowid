@@ -2,7 +2,7 @@
 title: "Numeracja faktur w KSeF: własny numer, serie i kolejność"
 description: "Numeracja faktur w KSeF: czym numer faktury z pola P_2 różni się od numeru KSeF, czy można mieć kilka serii i czy faktury muszą trafić do systemu po kolei."
 published: 2026-12-22
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -65,7 +65,7 @@ Numer można też wpisać ręcznie. Program sprawdza go wtedy na bieżąco i pok
 - „Numer faktury już istnieje.”, gdy firma wystawiła już fakturę z tym numerem,
 - „Numer tworzy lukę w numeracji.”, gdy numer wyprzedza następny wolny w swojej serii.
 
-Obok ostrzeżenia jest przycisk „Użyj …” z numerem, który pasuje. Ostrzeżenie nie blokuje wystawienia faktury. Przydaje się to, gdy firma przechodzi z innego programu i chce kontynuować dotychczasową numerację. Na stronie wystawionej faktury widać oba numery: numer faktury i numer KSeF.
+Obok ostrzeżenia jest przycisk „Użyj …” z numerem, który pasuje. Zajętego numeru Firmowid nie przyjmie, więc dwie faktury nie dostaną tego samego. Lukę i nietypowy format możesz zostawić. Przydaje się to, gdy firma przechodzi z innego programu i chce kontynuować dotychczasową numerację. Na stronie wystawionej faktury widać oba numery: numer faktury i numer KSeF.
 
 ## Najczęstsze pytania
 

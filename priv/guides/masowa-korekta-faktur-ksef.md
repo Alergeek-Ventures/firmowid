@@ -2,11 +2,11 @@
 title: "Masowa korekta faktur w KSeF"
 description: "Sprawdź, jak przygotować serię korekt po znalezieniu tego samego błędu na wielu fakturach i jak kontrolować wysyłkę do KSeF."
 published: 2026-11-06
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
-Faktury wysłanej do KSeF nie można edytować. Ministerstwo Finansów potwierdziło to w odpowiedzi z 18 września 2025 r. Przyjęta faktura staje się dokumentem prawnym, a błąd poprawia się fakturą korygującą. Od 1 lutego 2026 r. nie ma już not korygujących, dlatego nie wystawia się ich ani w systemie, ani poza nim. W większości programów do faktur, w tym w naszym [Firmowidzie](/ksef), korektę można wystawić i ponowić jej wysyłkę.
+Faktury wysłanej do KSeF nie można edytować. Ministerstwo Finansów potwierdziło to w odpowiedzi z 18 września 2025 r. Przyjęta faktura staje się dokumentem prawnym, a błąd poprawia się fakturą korygującą. Od 1 lutego 2026 r. nie ma już not korygujących, dlatego nie wystawia się ich ani w systemie, ani poza nim. W naszym [Firmowidzie](/ksef) nie przepisujesz danych do każdej korekty: program bierze je z faktury pierwotnej, a Ty zmieniasz tylko to, co było błędne.
 
 ## Najpierw przygotuj listę dokumentów
 

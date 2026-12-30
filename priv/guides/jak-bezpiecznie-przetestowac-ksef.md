@@ -2,7 +2,7 @@
 title: "Jak przetestować KSeF przed pierwszą prawdziwą fakturą"
 description: "KSeF ma środowisko testowe, Demo i produkcyjne. W testowym wszystko jest fikcyjne, w Demo logujesz się prawdziwymi danymi. Jak przejść próbę bez skutków."
 published: 2026-10-28
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -30,15 +30,18 @@ O środowisku testowym ministerstwo pisze: „W środowisku testowym użytkownik
 
 ## Od kiedy można testować KSeF 2.0?
 
-| Data                    | Co ruszyło                        |
-| ----------------------- | --------------------------------- |
-| 30 września 2025 r.     | środowisko testowe API            |
-| 15 października 2025 r. | środowisko Demo API               |
-| 3 listopada 2025 r.     | testowa Aplikacja Podatnika       |
-| 15 listopada 2025 r.    | Aplikacja Podatnika w wersji Demo |
-| 1 lutego 2026 r.        | środowisko produkcyjne            |
+| Data                    | Co ruszyło                                   |
+| ----------------------- | -------------------------------------------- |
+| 30 września 2025 r.     | środowisko testowe API                       |
+| 15 października 2025 r. | środowisko Demo API                          |
+| 3 listopada 2025 r.     | testowa Aplikacja Podatnika                  |
+| 15 listopada 2025 r.    | Aplikacja Podatnika w wersji Demo            |
+| 1 lutego 2026 r.        | środowisko produkcyjne                       |
+| 16 grudnia 2026 r.      | Nowa Aplikacja Podatnika, wersja testowa     |
+| 30 grudnia 2026 r.      | Nowa Aplikacja Podatnika, wersja Demo        |
+| 1 stycznia 2027 r.      | Nowa Aplikacja Podatnika, wersja produkcyjna |
 
-Obie wersje próbne działają dalej obok produkcyjnej. Strona Aplikacji Podatnika KSeF 2.0 ma do nich osobne wejścia, opisane jako wersja testowa i wersja przedprodukcyjna (Demo).
+Wersje próbne działają obok produkcyjnej. [Nową Aplikację Podatnika KSeF](https://ksef.podatki.gov.pl/nowa-aplikacja-podatnika-ksef/) też można najpierw sprawdzić w wersji testowej albo Demo. Strona Aplikacji Podatnika KSeF 2.0 ma do nich osobne wejścia, opisane jako wersja testowa i wersja przedprodukcyjna (Demo).
 
 ## Jak zalogować się do KSeF Demo?
 

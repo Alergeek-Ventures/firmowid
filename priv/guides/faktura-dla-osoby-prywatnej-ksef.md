@@ -2,7 +2,7 @@
 title: "Faktura dla osoby prywatnej a KSeF: czy trzeba ją wysłać?"
 description: "Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Kiedy warto zrobić to dobrowolnie, jak ją wystawić bez NIP i jak klient dostaje PDF z kodem QR."
 published: 2026-11-23
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -53,19 +53,18 @@ Faktura konsumencka może też powstać w trybie offline24. Wydana klientowi prz
 
 Na jej żądanie. Art. 106b ust. 3 ustawy o VAT daje nabywcy 3 miesiące na zgłoszenie żądania, licząc od końca miesiąca, w którym dostarczono towar, wykonano usługę albo otrzymano zapłatę. KSeF tych terminów nie zmienił, co MF potwierdza w odpowiedzi dla jednostki zwolnionej z VAT: wystawianie faktur B2C odbywa się „na żądanie konsumenta”.
 
-## Czy faktury dla osób prywatnych liczą się do limitu 10 000 zł?
+## Czy faktury dla osób prywatnych liczyły się do limitu 10 000 zł?
 
-Nie. Do końca 2026 r. najmniejsze firmy wystawiają faktury poza KSeF, dopóki sprzedaż na fakturach nie przekroczy 10 000 zł brutto w miesiącu. Ministerstwo wyjaśnia, że do limitu wlicza się wyłącznie faktury, które podatnik musiałby wystawić w systemie, i dodaje: „Faktury konsumenckie nie są objęte obowiązkowym KSeF”. Poza limitem zostaje też sprzedaż dla osób prywatnych zarejestrowana tylko na kasie. Jak liczyć próg, opisuje tekst [limit 10 000 zł w KSeF](/poradnik/limit-10000-ksef).
+Nie. Limit 10 000 zł brutto miesięcznie, który obowiązywał do 31 grudnia 2026 r., obejmował wyłącznie faktury wymagające wystawienia w systemie. Ministerstwo wyjaśnia: „Faktury konsumenckie nie są objęte obowiązkowym KSeF”. Nie wliczała się do niego też sprzedaż dla osób prywatnych zarejestrowana tylko na kasie. Jak liczyło się próg, opisuje tekst [limit 10 000 zł w KSeF](/poradnik/limit-10000-ksef).
 
 ## Jak wystawić fakturę jako działalność nierejestrowana?
 
-Tu są trzy różne sytuacje.
+Tu są dwie różne sytuacje.
 
 | Sytuacja                                                            | Co mówi MF                                                                                             |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Kupuje osoba na działalności nierejestrowanej, bez NIP              | faktura w KSeF, bo „nabywca ten jest podatnikiem w rozumieniu ustawy o VAT”, a w danych nabywcy BrakID |
 | Sprzedaje osoba bez NIP, która ma obowiązek wystawić fakturę w KSeF | potrzebny NIP sprzedawcy, a MF wskazuje zgłoszenie NIP-7 i VAT-R w urzędzie skarbowym                  |
-| Sprzedaż na fakturach do 10 000 zł brutto w miesiącu                | do końca 2026 r. bez obowiązku KSeF                                                                    |
 
 Sprzedawca musi sam ustalić, kim jest nabywca. Jeden ze sprzedawców napisał na forum swojego programu do faktur: „Powodzenia w odróżnianiu (po imieniu i nazwisku?), kiedy kupuje rolnik/osoba na działalność niezarejestrowaną, a kiedy osoba na użytek prywatny”. Odpowiedzi MF tego nie rozstrzygają.
 

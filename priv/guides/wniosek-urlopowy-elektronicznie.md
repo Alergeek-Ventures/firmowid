@@ -2,7 +2,7 @@
 title: "Wniosek urlopowy elektronicznie: czy wystarczy i co zawiera"
 description: "Wniosek urlopowy może być elektroniczny: Kodeks pracy pozwala prowadzić dokumentację pracowniczą na papierze albo elektronicznie. Wymiar i terminy urlopu."
 published: 2026-12-01
-updated: 2026-12-29
+updated: 2026-12-30
 category: firma-uslugowa
 ---
 
@@ -18,6 +18,8 @@ Kodeks pracy nie podaje wzoru wniosku. Mówi o nim przy planie urlopów, w art. 
 | ------------------ | ------------- | ------------------ |
 | krócej niż 10 lat  | 20 dni        | art. 154 § 1 pkt 1 |
 | co najmniej 10 lat | 26 dni        | art. 154 § 1 pkt 2 |
+
+Do stażu wlicza się też szkołę, a studia dają 8 lat. Od 1 maja 2026 r. także w firmach prywatnych liczą się okresy umowy zlecenia i własnej działalności, za które opłacano składki. Pracownik dokumentuje je zaświadczeniem z ZUS, na co ma 24 miesiące. Dla części osób oznacza to 26 dni urlopu zamiast 20.
 
 Przy niepełnym etacie wymiar jest proporcjonalny, a „niepełny dzień urlopu zaokrągla się w górę do pełnego dnia”.
 
@@ -39,7 +41,7 @@ Tylko w jednym przypadku. Art. 167 § 1: „gdy jego obecności w zakładzie wym
 
 ## Co z urlopem przy odejściu z pracy?
 
-Art. 171 § 1: gdy urlop nie został wykorzystany „z powodu rozwiązania lub wygaśnięcia stosunku pracy pracownikowi przysługuje ekwiwalent pieniężny”.
+Art. 171 § 1: gdy urlop nie został wykorzystany „z powodu rozwiązania lub wygaśnięcia stosunku pracy pracownikowi przysługuje ekwiwalent pieniężny”. Firma wypłaca go w zwykłym terminie wypłaty, a gdy ten termin przypada przed końcem umowy, w ciągu 10 dni od jej zakończenia (art. 171 § 4 i 5).
 
 ## Jak długo przechowywać wnioski urlopowe?
 
@@ -76,7 +78,8 @@ W cenniku wiersz „Wnioski urlopowe z akceptacją” jest od planu Przedsiębio
 
 ## Źródła
 
-- [Kodeks pracy, tekst jednolity: Dz.U. z 2025 r. poz. 277](https://api.sejm.gov.pl/eli/acts/DU/2025/277/text.pdf), art. 94 pkt 9a i 9b, art. 153, 154, 162, 163, 167, 167², 168 i 171, dostęp 27.11.2026.
+- [Kodeks pracy, tekst jednolity: Dz.U. z 2026 r. poz. 1245](https://api.sejm.gov.pl/eli/acts/DU/2026/1245/text.pdf), art. 94 pkt 9a i 9b, art. 153, 154, 155, 162, 163, 167, 167², 168, 171 i 302¹, dostęp 30.12.2026.
+- [Zielona Linia: działalność i umowa zlecenia w stażu pracy](https://zielonalinia.gov.pl/nowosc-w-prawie-pracy-dzialalnosc-gospodarcza-i-umowa-zlecenia-wliczone-do-stazu-pracy/), dostęp 30.12.2026.
 - [Rozporządzenie w sprawie dokumentacji pracowniczej, tekst jednolity: Dz.U. z 2026 r. poz. 474](https://api.sejm.gov.pl/eli/acts/DU/2026/474/text.pdf), § 6 pkt 2 i § 9, dostęp 27.11.2026.
 - [ZUS: e-akta, okres przechowywania akt pracowniczych](https://www.zus.pl/firmy/przedsiebiorco-przeczytaj-wazne/e-akta), dostęp 29.12.2026.
 - [Firmowid: cennik](/cennik), dostęp 29.12.2026.

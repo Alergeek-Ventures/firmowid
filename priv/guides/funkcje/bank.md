@@ -1,9 +1,9 @@
 ---
 title: "Program do faktur z integracją bankową i dopasowaniem przelewów"
 meta_title: "Program do faktur z integracją bankową"
-description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Jak to wygląda u nas na co dzień, co obsługuje i czego nie robi."
+description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Od razu widzisz, kto zapłacił, kto się spóźnia i co masz do opłacenia."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2026-12-30
 landing:
   kicker: "Funkcje · Bank"
   note: "przelew sam trafia do faktury"
@@ -43,7 +43,7 @@ Wcześniej braliśmy wyciąg z banku i długopisem skreślaliśmy każdy przelew
 
 ## Jak to działa
 
-Bank podłączasz raz i trwa to kilkanaście sekund. Wybierasz go z listy, logujesz się na stronie banku i tam dajesz zgodę. Od tej chwili Firmowid sam pobiera przelewy i szuka do nich faktur.
+Podłączasz bank i nie musisz już sprawdzać wyciągu, żeby wiedzieć, kto zapłacił. Wybierasz bank z listy, logujesz się na jego stronie i tam dajesz zgodę na 90 dni. Od tej chwili Firmowid sam pobiera przelewy i szuka do nich faktur.
 
 | Krok                     | Gdzie          | Co                                                            | Ekran                                                                                                               |
 | ------------------------ | -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -170,4 +170,4 @@ Tak, na stronie faktury albo przelewu.
 
 ### Co z jedną wpłatą za kilka faktur?
 
-Gdy w tytule są numery faktur, numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Inne wpłaty zbiorcze i raty rozpisuje asystent. Przy fakturze opłaconej w części widać, ile zostało.
+Gdy w tytule są numery faktur, numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Raty też rozliczają się same, gdy mają w tytule numer faktury i razem dają jej kwotę. W pozostałych przypadkach pomoże asystent. Przy fakturze opłaconej w części widać, ile zostało.

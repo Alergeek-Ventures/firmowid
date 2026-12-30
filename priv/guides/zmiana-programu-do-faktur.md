@@ -2,7 +2,7 @@
 title: "Zmiana programu do faktur przed 2027: KSeF, numeracja, dane"
 description: "Program do faktur można zmienić w każdej chwili, bo faktury z numerem KSeF zostają w systemie 10 lat. Przenosisz kontrahentów, numerację i połączenie."
 published: 2026-11-26
-updated: 2026-12-29
+updated: 2026-12-30
 category: wybor-programu
 ---
 
@@ -60,19 +60,19 @@ Podręcznik wymienia je wprost: „w KSeF nie jest możliwe wystawienie faktury 
 
 [Firmowid](/ksef), nasz program, po połączeniu z KSeF sam pobiera faktury kosztowe i sprzedażowe zapisane tam od 1 lutego 2026 r. Starszych nie pobiera. Zakres opisuje instrukcja [pobierania faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef).
 
-| Co                                      | W Firmowidzie                                     |
-| --------------------------------------- | ------------------------------------------------- |
-| Połączenie z KSeF                       | Profilem Zaufanym, certyfikatem KSeF albo tokenem |
-| Faktury z KSeF                          | od 1 lutego 2026 r., potem co 2 godziny           |
-| Faktury sprzedażowe ze starego programu | pobrane z KSeF, do wglądu, bez edycji             |
-| Starsze faktury kosztowe                | dodajesz z PDF albo ze zdjęcia                    |
-| Przelewy z banku                        | do 90 dni wstecz przy pierwszym połączeniu        |
-| Import kontrahentów z pliku             | nie                                               |
-| Kontrahent po NIP                       | tak, „Pobierz dane”                               |
-| Numeracja                               | dowolna seria                                     |
-| Faktury pro forma i cykliczne           | wystawiasz od nowa, cykliczne od planu Mini       |
+| Co                                      | W Firmowidzie                                               |
+| --------------------------------------- | ----------------------------------------------------------- |
+| Połączenie z KSeF                       | Profilem Zaufanym, certyfikatem KSeF albo tokenem           |
+| Faktury z KSeF                          | od 1 lutego 2026 r., potem co 2 godziny                     |
+| Faktury sprzedażowe ze starego programu | pobrane z KSeF, do wglądu, bez edycji                       |
+| Starsze faktury kosztowe                | dodajesz z PDF albo ze zdjęcia                              |
+| Przelewy z banku                        | do 90 dni wstecz przy pierwszym połączeniu                  |
+| Kontrahenci                             | propozycje z faktur pobranych z KSeF, bez wczytywania pliku |
+| Kontrahent po NIP                       | tak, „Pobierz dane”                                         |
+| Numeracja                               | dowolna seria                                               |
+| Faktury pro forma i cykliczne           | wystawiasz od nowa, cykliczne od planu Mini                 |
 
-Osobnego importu z innych programów Firmowid nie ma. Faktury i tak wracają z KSeF, a kontrahenta dodajesz po NIP-ie przy pierwszej fakturze.
+Kontrahentów nie musisz przepisywać. Firmowid znajduje ich na fakturach pobranych z KSeF, uzupełnia dane z publicznych rejestrów i podsuwa gotowe karty do zatwierdzenia. Nowego klienta dodasz po NIP-ie. Pliku z listą kontrahentów ani bazy innego programu Firmowid nie wczytuje.
 
 Przy pierwszej fakturze wpisz kolejny numer ze starego programu, na przykład FV 8/12/2026, a Firmowid podpowie następne w tym samym formacie. Format możesz też ustawić w danych firmy, w sekcji „Numery faktur”. Ostrzeżenia są dwa: „Numer tworzy lukę w numeracji.” i „Numer faktury już istnieje.”
 

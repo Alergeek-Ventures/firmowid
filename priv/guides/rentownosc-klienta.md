@@ -42,7 +42,7 @@ Rozstrzyga jedno pytanie: czy ten koszt zniknie, jeśli klient odejdzie jutro? J
 | czynsz, biuro księgowe, sprzęt, marketing     | nie, to koszty stałe                | kluczem w drugim kroku: według godzin albo przychodu |
 | podatek dochodowy                             | nie                                 | zostaje w wyniku firmy                               |
 
-Najczęstszy błąd dotyczy kosztu godziny. Pensja brutto to nie cały koszt pracownika, bo pracodawca płaci od niej jeszcze swoje składki. Według ustawy i tabel ZUS na 2026 r. są to: emerytalne 9,76%, rentowe 6,5%, wypadkowe w małej firmie zwykle 1,67%, Fundusz Pracy i Fundusz Solidarnościowy razem 2,45% oraz FGŚP 0,10%. Razem 20,48% wynagrodzenia brutto, a w firmie z PPK dochodzi wpłata podstawowa pracodawcy, 1,5%.
+Najczęstszy błąd dotyczy kosztu godziny. Pensja brutto to nie cały koszt pracownika, bo pracodawca płaci od niej jeszcze swoje składki. W 2026 i 2027 r. są to: emerytalne 9,76%, rentowe 6,5%, wypadkowe w małej firmie zwykle 1,67%, Fundusz Pracy i Fundusz Solidarnościowy razem 2,45% oraz FGŚP 0,10%. Razem 20,48% wynagrodzenia brutto, a w firmie z PPK dochodzi wpłata podstawowa pracodawcy, 1,5%.
 
 Przykład: pensja 9 000 zł brutto kosztuje pracodawcę 10 843,20 zł miesięcznie, a z PPK 10 978,20 zł. Jeśli ta osoba sprzedaje klientom 135 godzin w miesiącu, jej godzina kosztuje firmę około 80 zł. Skąd wziąć liczbę godzin sprzedawalnych i jak doliczyć urlopy, opisuje [tekst o liczeniu rentowności projektu](/poradnik/rentownosc-projektu-firma-uslugowa).
 
@@ -129,6 +129,8 @@ Polecenia, które odtwarzają przykład z tego tekstu:
 - „Rozłóż koszty firmy z III kwartału na klientów według zapisanych godzin i podaj wynik każdego klienta.”
 - „Ile wynosi przychód na godzinę u każdego klienta i który płaci poniżej średniej firmy?”
 - „Policz, jak zmieni się wynik kwartału, jeśli klient C odejdzie, a pensje zostaną.”
+
+Polecenia z godzinami zespołu administrator zadaje asystentowi w aplikacji. ChatGPT i Claude widzą tylko godziny osoby, która je podłączyła, więc sumy godzin trzeba im podać albo wybrać klucz według wynagrodzeń.
 
 Przy kilkuset wpisach model może pomylić się w dodawaniu, dlatego sumy lepiej zlecić narzędziu do analizy danych i porównać jedną z nich z ekranem „Trendy”. Kolejne klucze podziału kosztów firmy, po równo i według przychodu, opisuje tekst o [kosztach firmy w projektach](/poradnik/koszty-firmy-w-projektach-ai).
 

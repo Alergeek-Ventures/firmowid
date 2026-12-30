@@ -2,7 +2,7 @@
 title: "Faktura dla klienta z UE w KSeF: np II, np I i adnotacja"
 description: "Usługa dla firmy z UE z numerem VAT-UE: w KSeF stawka np II i adnotacja „odwrotne obciążenie”, bez polskiego VAT. Wcześniej rejestracja VAT-UE i VIES."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -31,7 +31,7 @@ Fakturę można wystawić w euro. Biznes.gov.pl o kursie: „Jeśli kwoty stosow
 
 ## Czy freelancer wystawia fakturę dla klienta z UE w KSeF?
 
-Tak. Ministerstwo pisze o jednoosobowych działalnościach: „Forma prawna nie ma znaczenia”. Sam system jest według MF „przeznaczony do wystawiania faktur w rozumieniu polskich przepisów (w tym na rzecz zagranicznych kontrahentów)”. Do końca 2026 r. najmniejsze firmy korzystają jeszcze z progu opisanego w tekście [limit 10 000 zł w KSeF](/poradnik/limit-10000-ksef).
+Tak. Ministerstwo pisze o jednoosobowych działalnościach: „Forma prawna nie ma znaczenia”. Sam system jest według MF „przeznaczony do wystawiania faktur w rozumieniu polskich przepisów (w tym na rzecz zagranicznych kontrahentów)”. Od 1 stycznia 2027 r. dotyczy to także najmniejszych firm, które wcześniej korzystały z [limitu 10 000 zł](/poradnik/limit-10000-ksef).
 
 ## Jak wystawić fakturę w KSeF dla firmy niemieckiej?
 

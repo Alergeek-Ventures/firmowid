@@ -3,7 +3,7 @@ title: "Faktura w ChatGPT: które programy wystawiają ją do KSeF przez AI"
 meta_title: "Faktura w ChatGPT: które programy wysyłają ją do KSeF"
 description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobilna Faktura obok darmowego pluginu Firmowida. Do tego przelewy, czas pracy i zysk z projektu."
 published: 2026-12-04
-updated: 2026-12-29
+updated: 2026-12-30
 category: ai-api-i-open-source
 ---
 
@@ -25,7 +25,7 @@ Fakturę z rozmowy wystawi już kilka programów. Różnią się tym, co jeszcze
 | Mobilna Faktura | tylko szkic                     | w panelu programu                          | propozycje rozliczenia wpływów | nie        | nie             | 0 zł                    |
 | Fakturownia     | nie, tylko odczyt               | nie dotyczy                                | nie                            | nie        | nie             | 0 zł, tylko odczyt      |
 
-Trzy ostatnie kolumny pokazują, jakie dane program oddaje ChatGPT, a nie co ma w samej aplikacji.
+Kolumny „Przelewy z banku”, „Czas pracy” i „Zysk z projektu” pokazują, jakie dane program oddaje ChatGPT, a nie co ma w samej aplikacji.
 
 „Przycisk pod podglądem” oznacza, że w rozmowie otwiera się okno Firmowida z gotową fakturą: numer, nabywca, pozycje i kwoty wyglądają tak jak w programie, a pod spodem jest przycisk wysyłki do KSeF. W programach bez takiego okna ChatGPT opisuje fakturę tekstem i czeka na odpowiedź, np. „tak, wystaw”.
 
@@ -39,15 +39,15 @@ Konektor dodajesz ręcznie: wklejasz adres serwera, a ChatGPT musi być w trybie
 
 Serwer MCP to adres, pod którym program do faktur udostępnia swoje dane asystentowi AI. Jeden serwer obsługuje Claude, ChatGPT, Cursor i inne programy zgodne z MCP. Stan na 14 grudnia 2026 r., według stron producentów:
 
-| Program         | Własny serwer MCP | Adres serwera                              | Co AI może zapisać                                                                    | Opłata za MCP           |
-| --------------- | ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------- |
-| Firmowid        | tak               | `https://firmowid.pl/mcp`                  | fakturę, korektę i pro formę po kliknięciu w oknie, czas pracy, dopasowanie przelewów | 0 zł, każdy plan        |
-| inFakt          | tak               | `https://mcp.infakt.pl/mcp`                | dane po potwierdzeniu, sposobu potwierdzania strona nie opisuje                       | bez opłaty dla klientów |
-| Fakturnia       | tak               | podany w Integracjach w Fakturni           | fakturę po „tak” w rozmowie, wysyłkę do KSeF po drugim „tak”                          | brak danych             |
-| Mobilna Faktura | tak               | `https://mobilna-faktura.pl/panel/api/mcp` | wersje robocze, które zatwierdzasz w panelu                                           | 0 zł w każdym pakiecie  |
-| Fakturownia     | tak               | osobny dla każdego konta                   | nic, tylko odczyt                                                                     | w cenie planu           |
-| wFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                  | zależy od pośrednika    |
-| iFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                  | zależy od pośrednika    |
+| Program         | Własny serwer MCP | Adres serwera                              | Co AI może zapisać                                                                    | Opłata za MCP          |
+| --------------- | ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------- | ---------------------- |
+| Firmowid        | tak               | `https://firmowid.pl/mcp`                  | fakturę, korektę i pro formę po kliknięciu w oknie, czas pracy, dopasowanie przelewów | 0 zł, każdy plan       |
+| inFakt          | tak               | `https://mcp.infakt.pl/mcp`                | dane po potwierdzeniu, sposobu potwierdzania strona nie opisuje                       | wymaga płatnego planu  |
+| Fakturnia       | tak               | podany w Integracjach w Fakturni           | fakturę po „tak” w rozmowie, wysyłkę do KSeF po drugim „tak”                          | brak danych            |
+| Mobilna Faktura | tak               | `https://mobilna-faktura.pl/panel/api/mcp` | wersje robocze, które zatwierdzasz w panelu                                           | 0 zł w każdym pakiecie |
+| Fakturownia     | tak               | osobny dla każdego konta                   | nic, tylko odczyt                                                                     | w cenie planu          |
+| wFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                  | zależy od pośrednika   |
+| iFirma          | nie               | serwery innych firm                        | zależy od pośrednika                                                                  | zależy od pośrednika   |
 
 Każdy z pięciu własnych serwerów podłączysz w Claude jako konektor. W ChatGPT plugin z katalogu mają Firmowid i inFakt, a pozostałe programy dodaje się ręcznie jako konektor.
 

@@ -3,7 +3,7 @@ title: "KSeF w banku, aplikacja Ministerstwa Finansów czy program do faktur?"
 meta_title: "KSeF w banku, aplikacja MF czy program do faktur?"
 description: "Bezpłatne narzędzia MF, moduł KSeF w banku i osobny program do faktur: co potrafi każde z nich i komu wystarczy przy kilku fakturach w miesiącu."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: wybor-programu
 ---
 
@@ -20,7 +20,7 @@ Ministerstwo Finansów udostępnia do KSeF Aplikację Podatnika w przeglądarce,
 | **Aplikacja Mobilna KSeF (MF)**   | wystawianie faktur i korekt, tryb offline           | bezpłatna                                                | mObywatel, mojeID, e-dowód albo Profil Zaufany  | nie                                                                     |
 | **e-mikrofirma (MF)**             | wystawianie, odbiór, przeniesienie do ewidencji VAT | bezpłatna                                                | login.gov.pl albo mObywatel                     | nie                                                                     |
 | **Pekao, Księgowość z Żubrem**    | wystawianie, wysyłka i pobieranie                   | pakiet Self Service w promocji za 0 zł nawet do 24 mies. | certyfikat KSeF z portalu MF                    | automatyczne rozliczanie wpłat na rachunek w Pekao, zależnie od pakietu |
-| **PKO BP, e-Księgowość**          | zapowiedź: pobieranie, wystawianie i przesyłanie    | brak na stronie                                          | certyfikat KSeF                                 | brak informacji                                                         |
+| **PKO BP, e-Księgowość**          | wystawianie, wysyłka i pobieranie                   | pakiet Podstawowy 0 zł, wyższe 10 i 45 zł miesięcznie    | certyfikat KSeF                                 | monitoring płatności od pakietu Standardowego                           |
 
 ## Czy trzeba kupować program do KSeF?
 
@@ -92,7 +92,7 @@ Tak. Na stronie ministerstwa: „Aplikacja e-mikrofirma została zintegrowana z 
 
 ## Moduły KSeF w bankach
 
-10 listopada 2026 r. strony dwóch dużych banków opisywały obsługę KSeF na różnych etapach. W Pekao24 można włączyć moduł Księgowość z Żubrem. Po wgraniu certyfikatu pobranego z portalu ministerstwa wysyła on faktury do KSeF i odbiera te wystawione na firmę. Pakiet Self Service bank daje w promocji za 0 zł nawet przez 24 miesiące i nie podaje ceny po tym okresie. PKO BP na stronie serwisu e-Księgowość pisze w czasie przyszłym, że serwis zostanie dostosowany do KSeF. Ze strony nie wynika, czy ta funkcja już działa. O tym, czy moduł bankowy widzi rachunki w innych bankach, żadna z tych stron nie wspomina.
+KSeF obsługują moduły dużych banków, na przykład Pekao i PKO BP. W Pekao24 można włączyć moduł Księgowość z Żubrem. Po wgraniu certyfikatu pobranego z portalu ministerstwa wysyła on faktury do KSeF i odbiera te wystawione na firmę. Pakiet Self Service bank daje w promocji za 0 zł nawet przez 24 miesiące i nie podaje ceny po tym okresie. Serwis e-Księgowość w PKO BP wystawia faktury w KSeF bez limitu za 0 zł i sam pobiera faktury kosztowe, a monitoring płatności ma od pakietu za 10 zł miesięcznie. O tym, czy moduł bankowy widzi rachunki w innych bankach, żadna z tych stron nie wspomina.
 
 ## Czy do KSeF można zalogować się przez bankowość elektroniczną?
 
@@ -108,14 +108,12 @@ O nowej fakturze kosztowej system sam nie zawiadomi. Podręcznik: „KSeF nie wy
 
 Osobny program do faktur działa niezależnie od banku i bywa płatny. Łączy KSeF z tym, czego brakuje narzędziom ministerstwa: z przypomnieniami o płatnościach, kontami dla biura rachunkowego albo wspólnika i dopasowaniem przelewów. U części producentów darmowy plan kończy się po trzech fakturach w miesiącu, jak w planie Micro Fakturowni, a w inFakcie najtańszy plan z KSeF kosztował na początku listopada 9,90 zł miesięcznie przy płatności rocznej. Nasz Firmowid w planie za 0 zł wysyła faktury do KSeF bez limitu, pobiera faktury kosztowe i [dopasowuje przelewy](/funkcje/bank) z jednego banku podłączonego przez Open Banking. Księgowości nie prowadzi. Przy dwóch fakturach w miesiącu i klientach, którzy płacą na czas, zmiana aplikacji ministerstwa na inny program niewiele da.
 
-![Porównanie: Aplikacja Podatnika KSeF, aplikacja mobilna i e-mikrofirma są bezpłatne, ale nie widzą wpłat od klientów. Moduł Pekao jest w promocji za 0 zł do 24 miesięcy i zależnie od pakietu rozlicza wpłaty na rachunek w Pekao, PKO BP nie podaje ceny. Firmowid w planie Darmowym kosztuje 0 zł i dopasowuje wpłaty z jednego banku przez Open Banking.](/images/guides/ksef-bank-aplikacja-mf-program-porownanie.webp)
-
 ## Źródła
 
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 10.11.2026 i 23.11.2026.
 - [MF: Aplikacja mobilna KSeF](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/aplikacja-mobilna-ksef/), dostęp 10.11.2026.
 - [Bank Pekao: KSeF](https://www.pekao.com.pl/przedsiebiorcy/uslugi-dodatkowe/ksef.html), dostęp 10.11.2026.
-- [PKO Bank Polski: Faktury elektroniczne KSeF](https://www.pkobp.pl/firmy/uslugi-dla-firm/e-ksiegowosc/faktury-elektroniczne), dostęp 10.11.2026.
+- [PKO Bank Polski: e-Księgowość](https://www.pkobp.pl/firmy/uslugi-dla-firm/e-ksiegowosc), dostęp 30.12.2026.
 - Fakturownia, plan Micro: cennik fakturownia.pl, stan 26.10.2026. inFakt: cennik infakt.pl, stan 3.11.2026.
 - [MF: Jak uzyskać dostęp do KSeF](https://ksef.podatki.gov.pl/krok-po-kroku-jdg-i-msp/), dostęp 11.11.2026.
 - [MF: Pytania i odpowiedzi KSeF 2.0](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 11.11.2026 i 23.11.2026.

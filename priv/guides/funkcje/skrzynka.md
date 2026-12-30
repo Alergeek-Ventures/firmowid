@@ -2,7 +2,7 @@
 title: "Skrzynka: wszystko, co czeka na Ciebie, na jednej liście"
 description: "Skrzynka zbiera na jednej liście faktury po terminie, przelewy do potwierdzenia, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku. W każdym planie."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2026-12-30
 landing:
   kicker: "Funkcje · Skrzynka"
   note: "wszystko na jednej liście"
@@ -57,7 +57,7 @@ Sprawy są ułożone według terminu, zawsze w tej samej kolejności: „Do napr
 
 Przy fakturze widać kwotę i termin, a po terminie liczbę dni zwłoki. Faktura kosztowa pojawia się tydzień przed terminem płatności. Po rozwinięciu wiersza skopiujesz odbiorcę, numer rachunku, kwotę i tytuł przelewu. Firmowid nie zleca przelewów, więc płacisz w swoim banku. Sekcja zamknięcia miesiąca przez pierwsze dziesięć dni nowego miesiąca dotyczy jeszcze poprzedniego.
 
-Podobne sprawy są zebrane w jednym wierszu, na przykład przelewy pasujące do faktur, przelewy bez faktur i stare faktury kosztowe, które dotarły długo po terminie. W każdej sekcji widać dziesięć spraw, a resztę rozwija przycisk „Pokaż jeszcze”. Pole „Szukaj w skrzynce” przeszukuje sprawy na liście.
+Podobne sprawy są zebrane w jednym wierszu, na przykład przelewy pasujące do faktur, przelewy bez faktur i stare faktury kosztowe, które dotarły długo po terminie. W każdej sekcji widać dziesięć spraw, a resztę rozwija przycisk „Pokaż jeszcze”. Pole „Szukaj w skrzynce” przeszukuje sprawy na liście. Fakturę, przelew albo kontrahenta znajdziesz z każdego ekranu skrótem ⌘K albo Ctrl K.
 
 ## Firma i Ty
 
@@ -122,14 +122,14 @@ Stan na 18.11.2026, strony producentów, m.in. [wFirma](https://pomoc.wfirma.pl/
 
 ## Najważniejsze dane
 
-|                            |                                                      |
-| -------------------------- | ---------------------------------------------------- |
-| Gdzie                      | pierwszy ekran po zalogowaniu                        |
-| Odkładanie                 | tydzień, miesiąc albo 3 miesiące, dla całej firmy    |
-| Szukanie                   | w sprawach na liście, nie w fakturach ani przelewach |
-| Licznik w menu             | wszystkie czekające sprawy poza sekcją „Informacje”  |
-| Oznaczanie jako załatwione | nie, sprawa znika automatycznie                      |
-| Skróty klawiaturowe        | nie                                                  |
+|                            |                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| Gdzie                      | pierwszy ekran po zalogowaniu                                                                 |
+| Odkładanie                 | tydzień, miesiąc albo 3 miesiące, dla całej firmy                                             |
+| Szukanie                   | sprawy w polu nad listą, a faktury, przelewy, kontrahenci i projekty we wspólnej wyszukiwarce |
+| Licznik w menu             | wszystkie czekające sprawy poza sekcją „Informacje”                                           |
+| Oznaczanie jako załatwione | nie, sprawa znika automatycznie                                                               |
+| Skrót klawiaturowy         | ⌘K albo Ctrl K otwiera wyszukiwarkę całej firmy                                               |
 
 Zobacz też: [Bank](/funkcje/bank) · [Faktury i KSeF](/ksef) · [Zespół](/funkcje/zespol) · [Delegacje](/funkcje/delegacje) · [Obca faktura w KSeF: co zrobić przed zapłatą](/poradnik/obca-faktura-w-ksef)
 

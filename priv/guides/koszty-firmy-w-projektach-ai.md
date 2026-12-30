@@ -2,7 +2,7 @@
 title: "Koszty firmy w projektach: jak przypisuje je asystent AI"
 description: "Jak asystent AI przypisuje koszty firmy do projektów i kategorii: pensje według godzin, faktury poleceniem w ChatGPT, koszty stałe i kontrola wyniku."
 published: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 category: ai-api-i-open-source
 ---
 
@@ -70,7 +70,7 @@ Te polecenia wykonują cztery narzędzia.
 
 | Narzędzie                         | Co robi                                                                                                                       | Najniższa rola |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `list_analysis_entries`           | zwraca wpisy z pełnych miesięcy, najwyżej z 12, z kategorią i podziałem kwoty                                                 | fakturowanie   |
+| `list_analysis_entries`           | zwraca wpisy z całych miesięcy, także bieżącego, najwyżej z 12, z kategorią i podziałem kwoty                                 | fakturowanie   |
 | `list_analysis_tags`              | podaje listę projektów i funkcji firmy, do których można przypisywać                                                          | pracownik      |
 | `set_analysis_entry_project_tags` | przypisuje wpis do wybranych projektów i dzieli kwotę po równo albo według podanych proporcji, a pusta lista cofa przypisanie | księgowość     |
 | `set_analysis_entry_category`     | oznacza wpis jako koszt firmy, podatki albo pomija go w sumach                                                                | księgowość     |
