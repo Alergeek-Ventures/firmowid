@@ -110,7 +110,7 @@
           field={@counterparty_form[:buyer_id]}
           lookup={@buyer_lookup}
           hint={buyer_country == "PL"}
-          class="min-h-12 pbs-2"
+          class="min-h-12 pbs-1"
         />
         <FirmowidWeb.Invoicing.Components.EuVatSuggestions.eu_vat_suggestions
           :if={to_string(@counterparty_form[:buyer_type].value) == "company"}
@@ -179,7 +179,7 @@
           show_error={false}
           input_class="block resize-none min-h-[6rem]"
         />
-        <.error_slot field={@counterparty_form[:buyer_address]} class="min-h-10 pbs-1.5">
+        <.error_slot field={@counterparty_form[:buyer_address]} class="min-h-10 pbs-1">
           <.address_country_note form={@counterparty_form} />
         </.error_slot>
 

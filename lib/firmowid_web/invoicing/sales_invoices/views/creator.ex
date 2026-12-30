@@ -673,7 +673,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
       )
 
     ~H"""
-    <p :if={@country} id="counterparty-address-country" class="text-xs/5 text-grey-600">
+    <p :if={@country} id="counterparty-address-country" class="mbs-0.5 text-xs/5 text-grey-600">
       {gettext("Address country: %{country} (recognized from the address)",
         country: "#{CountryCodes.flag(@country)} #{CountryCodes.country_name(@country)}"
       )}

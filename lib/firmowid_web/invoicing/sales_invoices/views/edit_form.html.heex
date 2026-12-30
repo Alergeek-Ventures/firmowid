@@ -24,7 +24,7 @@
       field={@form[:original_invoice_id]}
     />
 
-    <.error :for={{error, _} <- Keyword.get_values(@form.errors, :base)}>
+    <.error :for={{error, _} <- Keyword.get_values(@form.errors, :base)} class="mbs-3">
       {error}
     </.error>
 

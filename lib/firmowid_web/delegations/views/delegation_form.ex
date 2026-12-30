@@ -140,7 +140,7 @@ defmodule FirmowidWeb.Delegations.Views.DelegationForm do
           phx-submit="save"
           class="mt-10 sm:mt-19"
         >
-          <fieldset class="contents">
+          <fieldset class="contents max-sm:**:data-field-error:pbe-1">
             <legend class="sr-only">{gettext("Business trip details")}</legend>
             <div class="grid max-w-216 grid-cols-1 gap-y-2 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-5 sm:gap-y-4">
               <.form_row label={gettext("Billing month")} for="delegation_billing_month">

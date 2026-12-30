@@ -40,9 +40,13 @@ defmodule FirmowidUI.Components.Inputs do
     doc:
       "when set to false, error messages will not be displayed, but the input will still be marked as invalid (useful for custom error message)"
 
+  attr :invalid, :boolean,
+    default: false,
+    doc: "marks a select invalid when its message shows although the field alone would not, as for a choice nobody made"
+
   attr :reserve_error, :boolean,
     default: false,
-    doc: "keeps room for the error of a text field or textarea (`error_slot/1`), so that showing it moves nothing"
+    doc: "keeps one line for the error of a text field or textarea (`error_slot/1`), so that showing it moves little"
 
   attr :rest, :global, include: ~w(accept autocomplete capture cols disabled form list max maxlength min minlength
                 multiple pattern placeholder readonly required rows size step)
@@ -117,8 +121,9 @@ defmodule FirmowidUI.Components.Inputs do
           phx-hook={@selected_labels != %{} && "SelectLabelOverride"}
           data-prompt={@prompt}
           data-selected-labels={Jason.encode!(@selected_labels)}
+          aria-invalid={to_string(@invalid or not Enum.empty?(@errors))}
           class={[
-            "peer w-full rounded-lg border border-grey-200 bg-grey-50 bg-none px-3 py-1.5 pr-10 text-base/tight focus:border-grey-700 focus:ring-0",
+            "peer w-full rounded-lg border border-grey-200 bg-grey-50 bg-none px-3 py-1.5 pr-10 text-base/tight focus:border-grey-700 focus:ring-0 aria-invalid:border-brick-700",
             if(@selected_labels != %{},
               do: "text-transparent",
               else: if(@prompt && @value in [nil, ""], do: "text-grey-300", else: "text-grey-900")
@@ -245,6 +250,11 @@ defmodule FirmowidUI.Components.Inputs do
   @spec error(map()) :: Rendered.t()
   attr :target, :string, default: nil, doc: "ID of an element that error will bind to"
   attr :is_tooltip, :boolean, default: false
+
+  attr :class, :any,
+    default: "mbs-1",
+    doc: "the distance above; a message that is not under a field sets its own"
+
   slot :inner_block, required: true
 
   def error(%{is_tooltip: true} = assigns) do
@@ -272,17 +282,33 @@ defmodule FirmowidUI.Components.Inputs do
 
   def error(assigns) do
     ~H"""
-    <p class="mt-3 flex gap-3 text-sm text-brick-600 in-data-invoice-screen:leading-6">
-      <.icon name="hero-exclamation-circle-mini" class="mt-0.5 size-5 flex-none" />
+    <.error_line class={["text-sm in-data-invoice-screen:leading-5", @class]}>
       {render_slot(@inner_block)}
+    </.error_line>
+    """
+  end
+
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  # A field's error as it shows under the field, with the icon of the Error toast centred on the
+  # first line of the text, whatever the line height.
+  defp error_line(assigns) do
+    ~H"""
+    <p data-field-error class={["flex gap-1.5 text-brick-600", @class]}>
+      <span class="flex h-lh shrink-0 items-center">
+        <Lucideicons.circle_alert class="size-4" aria-hidden="true" />
+      </span>
+      <span class="min-w-0">{render_slot(@inner_block)}</span>
     </p>
     """
   end
 
   @doc """
   Renders a field's first error in room that is kept for it under the field, so that an
-  error coming and going does not move the rest of the form. Without an error it shows the
-  inner block.
+  error coming and going moves the rest of the form little or not at all. A shown error keeps
+  12px below itself, so what follows moves down when the room is smaller than that. Without
+  an error it shows the inner block.
   """
   @spec error_slot(map()) :: Rendered.t()
   attr :field, FormField, doc: "the field, when its input has `show_error={false}`"
@@ -304,11 +330,8 @@ defmodule FirmowidUI.Components.Inputs do
 
   def error_slot(assigns) do
     ~H"""
-    <div class={["text-sm in-data-invoice-screen:leading-5", @class]}>
-      <p :if={@errors != []} class="flex gap-1.5 text-brick-600">
-        <.icon name="hero-exclamation-circle-mini" class="size-5 flex-none" />
-        {hd(@errors)}
-      </p>
+    <div class={["text-sm in-data-invoice-screen:leading-5", @errors != [] && "pbe-3", @class]}>
+      <.error_line :if={@errors != []}>{hd(@errors)}</.error_line>
       {if @errors == [], do: render_slot(@inner_block)}
     </div>
     """

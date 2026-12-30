@@ -91,7 +91,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         <form phx-submit="save" class="space-y-4">
           <input type="hidden" name="user[name]" value={@member_form[:name].value || ""} />
 
-          <div class="space-y-2">
+          <div class="space-y-2 **:data-field-error:pbe-1">
             <Helpers.settings_field label={gettext("First name")} layout={:row} for="user_first_name">
               <.input
                 type="text"
@@ -211,7 +211,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         phx-submit="change_email"
         class="space-y-4"
       >
-        <div class="space-y-2">
+        <div class="space-y-2 **:data-field-error:pbe-1">
           <Helpers.settings_display_field
             label={gettext("Changing your email:")}
             label_class="text-grey-900"
@@ -267,7 +267,7 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         phx-submit="update_password"
         class="space-y-4"
       >
-        <div class="space-y-2">
+        <div class="space-y-2 **:data-field-error:pbe-1">
           <Helpers.settings_display_field
             label={gettext("Changing your password:")}
             label_class="text-grey-900"

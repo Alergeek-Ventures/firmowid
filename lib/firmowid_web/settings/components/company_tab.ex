@@ -399,7 +399,7 @@ defmodule FirmowidWeb.Settings.Components.CompanyTab do
   defp register_problem(assigns) do
     ~H"""
     <div :if={@register.problem && @register.field == @field} id="rejestry" class={@class}>
-      <Inputs.error>{@register.problem}</Inputs.error>
+      <Inputs.error class="mbs-3">{@register.problem}</Inputs.error>
     </div>
     """
   end
