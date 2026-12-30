@@ -215,6 +215,22 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert linked(context.invoice, context) == ids(transfers)
     end
 
+    test "are left when their recipient takes payments for another company too", context do
+      other =
+        invoice!(context, "-20.00", ~D[2027-01-06], %{
+          seller: "Other Sp. z o.o.",
+          seller_display_name: "Other"
+        })
+
+      paid = transfer!(context, "-20.00", ~D[2027-01-06])
+      Invoicing.connect_cost_invoice_transactions!(other, [paid.id], scope: context.scope)
+
+      for amount <- ["-600.00", "-300.00"],
+          do: instalment!(context, amount, ~D[2027-02-10], @recipient)
+
+      assert_left(context)
+    end
+
     test "are linked all or none when one of them was settled meanwhile", context do
       transfers =
         [first, second] =
@@ -318,6 +334,22 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
       assert_left(context)
     end
 
+    for {kind, reason} <- [
+          {:team_account, "goes to the account of someone of the team"},
+          {:paid_salary, "goes to whom a salary was paid before"},
+          {:own_account, "goes to the company's own account"},
+          {:zus, "goes to a ZUS account"}
+        ] do
+      test "are left when one of them #{reason}", context do
+        [first, _second] =
+          for amount <- ["-600.00", "-300.00"],
+              do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+        never_invoiced!(unquote(kind), first, context)
+        assert_left(context)
+      end
+    end
+
     for {reason, amount, paid} <- [
           {"together they are an expected payment", Money.new!(:PLN, "-900.00"), nil},
           {"together they are what is left of an expected payment", Money.new!(:PLN, "-1000.00"), "-100.00"},
@@ -332,6 +364,18 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
         expected!(context, unquote(Macro.escape(amount)), unquote(paid))
         assert_left(context)
       end
+    end
+
+    test "are left when a cost without a due date has that number too", context do
+      for amount <- ["-600.00", "-300.00"],
+          do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+      invoice!(context, "-75.00", ~D[2027-02-05], %{
+        due_date: nil,
+        invoice_identifier: "FV 7/02/2027"
+      })
+
+      assert_left(context)
     end
 
     test "are not completed by a payment of another seller's invoice of that number", context do
@@ -739,6 +783,23 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
   defp two_invoices(context),
     do: %{invoices: for(amount <- ["-200.00", "-30.00"], do: invoice!(context, amount, ~D[2027-02-01]))}
+
+  defp never_invoiced!(:team_account, transfer, context) do
+    account = "PL61109010140000071219812874"
+    Ash.Seed.update!(context.scope.actor.member, %{bank_account_number: account})
+    Ash.Seed.update!(transfer, %{creditor_account: account})
+  end
+
+  defp never_invoiced!(:paid_salary, _transfer, context) do
+    salary = transfer!(context, "-20.00", ~D[2026-12-10], %{creditor_name: "Acme Mobile"})
+    Ash.Seed.update!(salary, %{salary_month: ~D[2026-11-01]})
+  end
+
+  defp never_invoiced!(:own_account, transfer, context),
+    do: Ash.Seed.update!(transfer, %{creditor_account: context.account.iban})
+
+  defp never_invoiced!(:zus, transfer, _context),
+    do: Ash.Seed.update!(transfer, %{creditor_account: "12600000020261234567890123"})
 
   # An expected payment to the seller, and a transfer that paid a part of it.
   defp expected!(context, amount, paid) do
