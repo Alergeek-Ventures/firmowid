@@ -110,7 +110,16 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
     assert {:ok, nil} =
              SalesInvoice.by_id(correction.id, scope: scope_for(admin), not_found_error?: false)
 
-    assert [%{outcome: :rejected, error_code: 450, sales_invoice_id: nil}] =
+    correction_id = correction.id
+
+    assert [
+             %{
+               outcome: :rejected,
+               error_code: 450,
+               sales_invoice_id: nil,
+               submitted_invoice_id: ^correction_id
+             }
+           ] =
              Ash.load!(original, :deleted_correction_ksef_submissions, scope: scope_for(admin)).deleted_correction_ksef_submissions
   end
 

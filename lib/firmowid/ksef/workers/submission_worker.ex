@@ -556,6 +556,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   defp record_attempt(invoice, attempt, job, scope) do
     attempt =
       Map.merge(attempt, %{
+        submitted_invoice_id: invoice.id,
         sales_invoice_id: invoice.id,
         corrected_invoice_id: invoice.corrected_invoice_id,
         invoice_number: invoice.invoice_number,
