@@ -61,6 +61,13 @@ lower-case letter, no line is longer than 100 characters, and merge commits are
 blocked. The `pre-push` hook in `.githooks` refuses a push that breaks these
 rules; CI would reject it after starting a full run.
 
+Describe a pull request with the
+[template](.github/pull_request_template.md), in Polish and briefly; the title
+stays in English, in the commit format above. `gh pr create` does not load the
+template by itself: copy it, fill it in and pass it with `--body-file`. A
+versions-only dependency update and a security fix follow their skills instead;
+for a security fix that also limits what may be said in public.
+
 Do not rebase a green pull request only because it is behind main: the merge
 queue tests it on top of main anyway, and the push starts another full run.
 Rebase to resolve a conflict or to get a fix from main that you need.
