@@ -316,7 +316,8 @@ below the 4.5:1 contrast that text needs: the idle timers at 00:00:00, in Skrzyn
 seconds `grey-200`) and in Czasośledź (`grey-300` until the session can start), and the placeholders
 of fields and search fields (today `grey-500`, `grey-400` or `grey-300`, by the field). It is
 deliberate: do not darken them. Text that has to be read stays darker in the same places too:
-labels, entered values, a running timer.
+labels, entered values, a running timer. A new field's placeholder is `grey-500` (Pebble), a search
+field's `grey-400`; what a `grey-300` one takes when its screen is redesigned is not decided.
 
 **The Anchored Accent Ramp Rule.** Each accent ramp (`rust`, `teal`, `moss`, `brick`, `amber`) keeps its most-used steps (100, 200, 700 and any step in wide use) as fixed anchors. The steps between anchors are spaced so lightness changes evenly, with no sudden jumps. New colours come from the ramp, never from a raw hex.
 
@@ -533,9 +534,10 @@ has a 1px `grey-200` border. None has a shadow, the card with one record include
 decision this replaces the card shadow, also where their Figma Foundations still give one ("Cień
 Card tylko dla karty z jednym rekordem"). Skrzynka's own lines stay: the two around its calendar on
 phones, and the border of an opened or pointed-at row of the company inbox (see Lists). Departures
-today: the person page, the counterparty page and the merging of counterparties, the delegation
-pages and the admin settlement panels (shadow), and the tiles of the hours record, "Moja ewidencja"
-(`grey-100` border). The company card of onboarding is a drawing of a sheet of paper
+today, among others: the person page, the counterparty page and the merging of counterparties, the
+delegation pages and the admin settlement panels (shadow), the first-steps panels of onboarding and
+the plan-limit page (a border on the grey canvas), and the tiles of the hours record, "Moja
+ewidencja" (`grey-100` border). The company card of onboarding is a drawing of a sheet of paper
 (`shadow-paper`); whether this covers it is not decided. Existing screens change when next worked
 on; invoice screens are outside this.
 
@@ -544,8 +546,8 @@ No shadow is the default. Each name below is a token in `assets/css/theme.css`; 
 shadows, and write the token, not its value.
 
 - **Card** (`shadow-card`): for nothing new, as no tile or card has a shadow. Only the departures
-  above and the token's storybook sample use it today, no invoice screen does; the token can go when
-  the last of them is redone.
+  above and the storybook samples of the token and the card use it today, no invoice screen does;
+  the token can go when the last of them is redone.
 - **Overlay** (`shadow-small`, `0 1px 6px` black at 2%, with a 1px `grey-200` border): menus,
   dropdowns, small popovers, the chart bubble, project suggestions, the expense
   menu, "back to top". Modals in the old default size and toasts have a faint border (`grey-700` at
@@ -777,13 +779,15 @@ coloured by side.
   screens are outside this.
 - **Chip** (24px, `h-6`): badges and compact toggles.
 - **Text fields and selects** are 34px tall, and 48px below 768px, by the designer's Figma
-  ("Formularze", "Text input and select (48px) / mobile"): 12px side padding, 16px text on a 24px
-  line, 4px corners, a 16px icon, a 1px border and 2px while typing. At 48px a field already meets
-  the 44px touch target. Phone fields of 34px (log-in, company details) and of 44 to 46px (the new
-  session form in Czasośledź) are departures today; they change when next worked on, and invoice
-  screens are outside this. `search_field` is a separate component and is not covered. From 768px a
-  field in a row with buttons matches the button size explicitly; on phones it stays 48px, and how
-  tall a button beside it is drawn is not decided.
+  ("Formularze", "Text input and select (48px) / mobile"). The 48px field has 12px side padding,
+  16px text on a 24px line, 4px corners, a 16px icon, a 1px border and 2px while typing. At 48px a
+  field already meets the 44px touch target. Departures today: the shared field, select and
+  `searchable_select` have no phone height, so the forms built on them are 34px on phones, log-in
+  and the onboarding company details among them; fields of 44 to 46px (the new session form in
+  Czasośledź) are departures too; they change when next worked on, and invoice screens are outside
+  this. `search_field` is a separate component and is not covered. From 768px a field in a row with
+  buttons matches the button size explicitly; on phones it stays 48px, and how tall a button beside
+  it is drawn is not decided.
 
 ## Shapes
 
@@ -950,8 +954,9 @@ stay as they are. Project tags, the category selector's own chips, look like a b
 4px corners, a `grey-200` fill and 12px medium `grey-700` text.
 
 ### Counts in bars
-A number beside a name in `segment_bar`, `toggle_bar` and `scope_switch` has one look everywhere,
-whether one item has it or all of them: a light grey pill 18px high (`h-4.5`), at least 18px wide,
+A number beside a name in `segment_bar`, `toggle_bar` and `scope_switch` (the switch above Zespół,
+Projekty and Kontrahenci, in `Management.Components.ListToolbar`) has one look everywhere, whether
+one item has it or all of them: a light grey pill 18px high (`h-4.5`), at least 18px wide,
 `rounded-full`, `grey-200` with `grey-900` text in 11px Medium (`text-caps-sm/none font-medium`),
 5px at the sides (`px-1.25`), tabular figures, 6px after the name. In a chosen segment, whose fill
 is `grey-200`, the pill is white, and so it is in a cell under the pointer where the cell fills
@@ -1209,8 +1214,9 @@ through its `--adp-*` variables plus a few overrides.
 - **Year cells** (`year_picker`): as the month cells: three columns of 80×42, 4px corners, 14px `grey-700` text, hover `grey-200`, the chosen year filled `teal-700` with white text, years that cannot be opened `grey-400` without transparency, the current year `grey-900` Medium. Today they are four columns of 56px cells with unavailable ones at 30% opacity.
 - **Selection:** `teal-700` with white Medium text (hover `teal-800`). A range is a `teal-100` band with `teal-900` text (hover `teal-200`). Each row is its own segment, like a text selection: the start rounds its left side, the end its right, and a band cell in the first or last column rounds that side too. While a range is being chosen, the previewed end is `teal-100` with a 1px `teal-600` border.
 - **Footer action:** "Ten rok", a full-width text button in `grey-700` Medium, hover `grey-200`, which selects this whole year.
-- **Below 768px:** the picker opens as a centred window over a black/30 scrim, 320px wide, with
-  48px month cells and 16px text, and closes once a month (or both ends of a range) is picked.
+- **Below 768px:** the picker opens as a centred window over a black/30 scrim, 320px wide, with 48px
+  cells (months and years) and 16px text, and closes once a month (or both ends of a range) is
+  picked.
 - **Behaviour:** the trigger names each click at once, worded like the server's label ("Marzec
   2026", then "Marzec – Czerwiec 2026"), and eases to the new label's width in 200ms ease-out as the
   text fades in (the `AirDatepicker` hook). The picker stays open; "Ten rok" selects January to
@@ -1220,15 +1226,16 @@ through its `--adp-*` variables plus a few overrides.
 This is for the pickers that browse a page's data. A year or month with no data at all cannot be
 opened. The current year and the current month can always be opened, also when empty. Once that year
 or month has ended and nothing was added to it, it becomes unavailable, as there is nothing to come
-back to. So a chosen period never looks unavailable.
+back to. So a chosen period never looks unavailable (the open case at the end of this section
+aside).
 
 An empty current period shows `empty_state` (words: see Messages): the title names the period and
 what is missing, with "jeszcze" ("W 2027 roku nie ma jeszcze żadnych urlopów"), and the action that
 fills it is there only where the person can add such a thing on that page.
 
 Departures today: the leaves on a person's page, where the current year is chosen but unavailable
-while it has no decided request, and the list says "Brak innych wniosków" in a plain grey box; the
-month pickers of Zespół, Projekty, a person's page, a project's page and the payouts' transfer
+while it has no decided request, and the list says "Brak pozostałych wniosków." in a plain grey box;
+the month pickers of Zespół, Projekty, a person's page, a project's page and the payouts' transfer
 batch, where the current month is unavailable until a session is in it; and Analiza's range picker,
 where every month opens, an empty past one too. They change when next worked on.
 
@@ -1237,7 +1244,8 @@ form and on a delegation's page, and date fields. Invoice screens are outside th
 
 Not decided: what the picker and the page show when an empty past period is open anyway, which a
 link can do, and so can the year that the leaves tab takes from the month of the person's projects;
-and how a range treats an empty month at its end.
+how a range treats an empty month at its end, such as the December that "Ten rok" ends on; and how
+the year view draws the years of the neighbouring decades.
 
 ### Search window
 A `dialog` over a black/60 scrim: up to 768px wide, at most 608px or 76% of the screen high, 12% from
