@@ -67,6 +67,14 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   # The quiet text button beside a heading or under a list.
   @quiet_button "cursor-pointer text-sm font-medium whitespace-nowrap text-grey-700 transition-colors duration-100 hover:text-grey-900 active:text-rust-700"
 
+  # On phones a control takes touch on 44px while it looks the same: an invisible layer grows past
+  # it. Each use says how far, towards the side with no text or other control.
+  @touch "max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:content-['']"
+  # A 20px link or button with free room only above it.
+  @touch_up "#{@touch} max-md:after:-top-6 max-md:after:bottom-0 max-md:after:min-w-11"
+  # A 30px button with a border (the layer starts inside it), or the 36px download.
+  @touch_button "#{@touch} max-md:after:-inset-y-2"
+
   @impl true
   def mount(params, session, %{assigns: %{live_action: :payouts}} = socket) do
     case RequireAdmin.on_mount(:default, params, session, socket) do
@@ -283,6 +291,9 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             Enum.any?(listed, &to_fill_in?(&1.transfer.skip_reason)),
         chosen: chosen,
         quiet_button: @quiet_button,
+        touch: @touch,
+        touch_up: @touch_up,
+        touch_button: @touch_button,
         older_count: length(assigns.entries) - length(listed),
         total: chosen |> Enum.map(& &1.transfer) |> BatchTransfer.total(),
         downloadable?: encoded != nil and limit == nil,
@@ -326,6 +337,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
             type="button"
             variant="outline"
             size="small"
+            class={@touch_button}
             phx-click={JS.push_focus() |> show_modal("transfer-feedback-modal")}
           >
             {gettext("Tell us how it went")}
@@ -369,6 +381,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               {if @live_action == :payouts,
                 do: gettext("People with a salary set will appear here."),
                 else: gettext("Unpaid invoices with payment by bank transfer will appear here.")}
+              <%!-- The touch area grows up only as far as the sentence above. --%>
               <.link
                 kind="unstyled"
                 navigate={
@@ -381,7 +394,10 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
                         subfilter: :zakupowe
                       })
                 }
-                class="mt-2 block text-xs font-medium text-grey-600 underline hover:text-grey-700"
+                class={[
+                  "mt-2 block text-xs font-medium text-grey-600 underline hover:text-grey-700 max-md:after:-top-2 max-md:after:-bottom-5",
+                  @touch
+                ]}
               >
                 {if @live_action == :payouts,
                   do: gettext("Go to the team"),
@@ -404,7 +420,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
                 id="transfers-select-all"
                 type="button"
                 variant="unstyled"
-                class={["ml-auto", @quiet_button]}
+                class={["ml-auto", @quiet_button, @touch_up]}
                 phx-click={if(@chosen == [], do: "select_all", else: "select_none")}
               >
                 {if @chosen == [], do: gettext("Select all"), else: gettext("Clear selection")}
@@ -504,7 +520,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
               variant="special"
               disabled={not @downloadable?}
               aria-describedby={@limit_message && "transfers-too-large"}
-              class="w-full"
+              class={["w-full", @touch_button]}
             >
               <.figma_icon name="download" class="size-5" />
               {gettext("Download the file")}
@@ -581,32 +597,38 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
   attr :selected?, :boolean, required: true
 
   defp payable_row(assigns) do
+    assigns = assign(assigns, :touch_up, @touch_up)
+
     ~H"""
     <div class="flex flex-col gap-3 rounded-sm bg-white px-4 py-3">
       <div class="flex items-start gap-4">
-        <input
-          type="checkbox"
-          id={"transfer-choice-#{@entry.transfer.id}"}
-          name="wybrane[]"
-          value={@entry.transfer.id}
-          checked={@selected?}
-          aria-label={
-            gettext("Transfer to %{recipient}: %{title}",
-              recipient: @entry.transfer.recipient,
-              title: @entry.transfer.title
-            )
-          }
-          class="mt-1 size-4 shrink-0 cursor-pointer rounded-sm border border-grey-700 text-grey-700 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
-        />
+        <%!-- On phones the label takes touch around the 16px box without moving it. --%>
+        <label class="flex shrink-0 cursor-pointer max-md:-m-3.5 max-md:p-3.5">
+          <input
+            type="checkbox"
+            id={"transfer-choice-#{@entry.transfer.id}"}
+            name="wybrane[]"
+            value={@entry.transfer.id}
+            checked={@selected?}
+            aria-label={
+              gettext("Transfer to %{recipient}: %{title}",
+                recipient: @entry.transfer.recipient,
+                title: @entry.transfer.title
+              )
+            }
+            class="mt-1 size-4 shrink-0 cursor-pointer rounded-sm border border-grey-700 text-grey-700 focus:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring)"
+          />
+        </label>
         <%!-- Columns only where the account number has its own line. --%>
         <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1 @[40rem]:grid-cols-[minmax(16.5rem,1.2fr)_minmax(0,1fr)_8rem]">
           <div class="flex min-w-0 flex-col">
             <.source_link
               entry={@entry}
               title={@entry.transfer.recipient}
-              class="max-w-full self-start role-card-title-dense wrap-anywhere @[40rem]:truncate"
+              class={["max-w-full self-start role-card-title-dense wrap-anywhere", @touch_up]}
             >
-              {@entry.transfer.recipient}
+              <%!-- Cut off inside the link, or it would cut the link's touch area too. --%>
+              <span class="block @[40rem]:truncate">{@entry.transfer.recipient}</span>
             </.source_link>
             <span class={[
               "text-sm tabular-nums",
@@ -658,6 +680,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
 
     assigns =
       assign(assigns,
+        touch_up: @touch_up,
+        touch_button: @touch_button,
         amount: assigns.entry.transfer.amount,
         left_out?: section(assigns.entry) == :left_out,
         missing: missing_details(assigns.entry),
@@ -682,7 +706,11 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         "col-start-1 row-start-1 flex min-w-0 flex-col self-start @xl:row-span-4 @xl:self-center",
         !@fixable? && @amount && "row-span-2"
       ]}>
-        <.source_link entry={@entry} to={@path} class="self-start role-card-title-dense wrap-anywhere">
+        <.source_link
+          entry={@entry}
+          to={@path}
+          class={["self-start role-card-title-dense wrap-anywhere", @touch_up]}
+        >
           {@entry.transfer.recipient || gettext("No name")}
         </.source_link>
         <%!-- A payout's title only repeats the month chosen above. --%>
@@ -731,7 +759,8 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
         aria-label={action_label(@action, @entry)}
         class={[
           "col-start-2 w-36 justify-self-end @xl:col-start-3 @xl:row-span-4 @xl:row-start-1",
-          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1")
+          if(@amount, do: "row-start-2", else: "row-span-2 row-start-1"),
+          @touch_button
         ]}
       >
         {action_text(@action)}
@@ -888,7 +917,7 @@ defmodule FirmowidWeb.Transfers.Views.Batch do
       <span
         tabindex="0"
         aria-describedby={"missing-#{@entry.member_id}-list"}
-        class="rounded-xs decoration-brick-300 decoration-1 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-brick-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) pointer-fine:underline"
+        class="rounded-xs decoration-brick-300 decoration-1 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-brick-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) max-md:relative max-md:inline-block max-md:after:absolute max-md:after:inset-x-0 max-md:after:content-[''] @max-xl:max-md:after:top-0 @max-xl:max-md:after:-bottom-2 @xl:max-md:after:-top-2 @xl:max-md:after:bottom-0 pointer-fine:underline"
       >
         {missing_count(@missing)}
       </span>
