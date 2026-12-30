@@ -1451,15 +1451,15 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
     InvoiceRenderer.render_fa3(invoice, scope: scope_for(user))
   end
 
-  describe "toggle_skip_invoicing/1" do
-    test "allows toggling skip_invoicing on locked invoices" do
+  describe "skip_sales_invoice/1" do
+    test "allows skipping locked invoices" do
       user = admin_fixture()
       invoice = locked_sales_invoice_fixture(user.member.organization_id)
       scope = scope_for(user)
 
       assert invoice.skip_invoicing == false
 
-      updated_invoice = Invoicing.toggle_sales_invoice_skip!(invoice, scope: scope)
+      updated_invoice = Invoicing.skip_sales_invoice!(invoice, scope: scope)
 
       assert updated_invoice.skip_invoicing == true
 
@@ -1476,7 +1476,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
 
     assert Ash.can?({invoice, :record_ksef_submission}, actor, opts)
     assert Ash.can?({invoice, :generate_share_token}, actor, opts)
-    refute Ash.can?({invoice, :toggle_skip}, actor, opts)
+    refute Ash.can?({invoice, :skip_for_matching}, actor, opts)
     refute Ash.can?({invoice, :update_internal_note}, actor, opts)
     refute Ash.can?({SalesInvoice, :draft, %{}}, actor, opts)
   end
@@ -1764,7 +1764,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       refute Ash.can?({numbered, :destroy}, user, opts)
       refute Ash.can?({SalesInvoice, :correct, %{}}, user, opts)
       refute Ash.can?({SalesInvoice, :cancel, %{}}, user, opts)
-      refute Ash.can?({numbered, :toggle_skip}, user, opts)
+      refute Ash.can?({numbered, :skip_for_matching}, user, opts)
       refute Ash.can?({numbered, :connect_transactions}, user, opts)
       refute Ash.can?({SalesInvoice, :transaction_suggestions, %{}}, user, opts)
 

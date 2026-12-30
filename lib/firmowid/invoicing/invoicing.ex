@@ -2030,7 +2030,6 @@ defmodule Firmowid.Invoicing do
 
       define :destroy_sales_invoice, action: :destroy
       define :discard_sales_invoice_draft, action: :discard_draft
-      define :toggle_sales_invoice_skip, action: :toggle_skip
       define :skip_sales_invoice, action: :skip_for_matching
       define :restore_sales_invoice, action: :restore_for_matching
       define :copy_sales_invoice_to_draft, action: :copy_to_draft
