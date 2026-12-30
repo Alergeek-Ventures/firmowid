@@ -94,23 +94,25 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceBasePdf.Ksef do
     sanitized_html =
       String.replace(transformed_html, ~r/<link[^>]*fonts\.googleapis\.com[^>]*\/?>/, "")
 
-    qr_overlay =
-      if qrcode_data_uri, do: qr_code_overlay(qrcode_data_uri, invoice.ksef_number), else: ""
+    qr_block =
+      if qrcode_data_uri, do: qr_code_block(qrcode_data_uri, invoice.ksef_number), else: ""
 
-    String.replace(sanitized_html, "<body>", "<body>#{@padding_style}#{qr_overlay}", global: false)
+    sanitized_html
+    |> String.replace("<body>", "<body>#{@padding_style}", global: false)
+    |> String.replace("</body>", "#{qr_block}</body>", global: false)
   end
 
-  defp qr_code_overlay(qrcode_data_uri, ksef_number) do
+  # Follows the invoice in the normal flow, so it cannot cover the invoice whatever its length.
+  # The stylesheet floats its sections, hence `clear`, and sets fonts only on its own classes.
+  defp qr_code_block(qrcode_data_uri, ksef_number) do
     """
-    <div style="position:fixed;bottom:4px;right:4px;z-index:1000;width:120px;\
-    background:white;padding:8px;border:1px solid rgba(0,0,0,0.12);\
-    border-radius:12px;text-align:center;">\
-    <div style="font-size:10px;font-weight:600;line-height:1.3;margin-bottom:6px;">\
-    Sprawdź w KSeF</div>\
-    <img src="#{qrcode_data_uri}" alt="KSeF QR" \
-    style="width:96px;height:96px;margin:0 auto;display:block;"/>\
-    <div style="font-size:10px;line-height:1.3;margin-top:6px;word-break:break-word;">\
-    #{ksef_number}</div>\
+    <div style="clear:both;break-inside:avoid;padding-top:16px;">\
+    <div style="display:inline-flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;\
+    border:1px solid rgba(0,0,0,0.12);border-radius:12px;\
+    font-family:'Open Sans';font-size:10px;line-height:1.5;color:#343a40;">\
+    <img src="#{qrcode_data_uri}" alt="KSeF QR" style="width:96px;height:96px;"/>\
+    <div><div style="font-weight:600;">Sprawdź w KSeF</div>#{ksef_number}</div>\
+    </div>\
     </div>
     """
   end
