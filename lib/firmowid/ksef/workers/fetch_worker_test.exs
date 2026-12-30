@@ -402,13 +402,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       session_actor = %SystemActor{org_id: organization_id, role: :ksef_session}
       session_scope = %{scope | actor: session_actor}
 
-      Cachex.put(
-        :ksef,
-        {:public_key, "SymmetricKeyEncryption"},
-        X509.Certificate.self_signed(X509.PrivateKey.new_rsa(2048), "/CN=KSeF Encryption")
-      )
-
-      on_exit(fn -> Cachex.del(:ksef, {:public_key, "SymmetricKeyEncryption"}) end)
+      put_ksef_encryption_certificate()
 
       failing_number = "KSEF-FAILING-#{System.unique_integer([:positive])}"
       newer_number = "KSEF-NEWER-#{System.unique_integer([:positive])}"
@@ -461,69 +455,206 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     end
   end
 
-  # Runs a whole fetch as the dispatcher starts it, against a KSeF that holds `invoices` and
-  # exports those stored from the requested date on. Returns the finished poll job.
+  # The job queues the next page before it saves this one, so the next page is saved also when this
+  # job never gets past the crash.
+  test "a later fetch imports the cost invoices a job that crashed on every attempt never saved",
+       %{
+         organization_id: organization_id,
+         scope: scope
+       } do
+    put_ksef_encryption_certificate()
+
+    suffix = System.unique_integer([:positive])
+    now = DateTime.utc_now(:second)
+    stored_at = fn days_ago -> now |> DateTime.shift(day: -days_ago) |> DateTime.to_iso8601() end
+
+    invoices =
+      for number <- 1..4 do
+        %{
+          ksef_number: "KSEF-PAGE-#{number}-#{suffix}",
+          xml: invoice_xml(invoice_identifier: "FV/2026/#{number}", total_amount: "10.00"),
+          permanent_storage_date: stored_at.(6 - number)
+        }
+      end
+
+    [first, second, third, next_page] = Enum.map(invoices, & &1.ksef_number)
+
+    saved = fn ->
+      [first, second, third, next_page]
+      |> cost_invoices_by_ksef_number(scope)
+      |> Enum.map(& &1.ksef_number)
+      |> Enum.sort()
+    end
+
+    # An invoice imported earlier, so the fetch starts there and not at the start of the history.
+    organization_id
+    |> insert_existing_cost_invoice!("KSEF-EARLIER-#{suffix}")
+    |> Ecto.Changeset.change(ksef_permanent_storage_date: now |> DateTime.shift(day: -10) |> DateTime.to_naive())
+    |> Repo.update!()
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      start_cost_fetch!(scope, invoices, 3)
+      restore_storage = break_storage_after_next_cost_invoice()
+
+      # The export, then the three attempts of its first page.
+      with_log(fn ->
+        for _drain <- 1..4, do: Oban.drain_queue(queue: :ksef_fetch, with_scheduled: true)
+      end)
+
+      assert [%{state: "discarded", errors: [_, _, _]}, _next_page] = cost_fetch_pages(scope)
+      assert saved.() == [first]
+
+      restore_storage.()
+      # A page starts at the last invoice of the one before it, so that one arrives again.
+      assert [_crashed, %{state: "completed"}] = finish_cost_fetch!(scope)
+      assert saved.() == [first, third, next_page]
+
+      # The next fetch goes back to the crashed page, no further, and saves what is missing.
+      start_cost_fetch!(scope, invoices, 3)
+      assert [%{state: "completed", args: args} | _] = finish_cost_fetch!(scope)
+
+      assert saved.() == [first, second, third, next_page],
+             "not fetched again: the export started from #{args["date_from"]}"
+
+      assert args["date_from"] == stored_at.(5)
+      assert SkippedKsefCostInvoice.read!(scope: scope) == []
+
+      # Nothing is missing any more, so the one after it starts from the newest invoice.
+      start_cost_fetch!(scope, invoices, 3)
+      assert [%{args: args}] = finish_cost_fetch!(scope)
+      assert args["date_from"] == stored_at.(2)
+    end)
+  end
+
+  # Runs a whole fetch as the dispatcher starts it, against a KSeF that holds `invoices`.
+  # Returns the finished poll job.
   defp run_cost_fetch!(scope, invoices) do
-    reference = "export-ref-#{System.unique_integer([:positive])}"
+    start_cost_fetch!(scope, invoices, length(invoices))
+    [poll] = finish_cost_fetch!(scope)
+    poll
+  end
+
+  # Queues a fetch as the dispatcher does. KSeF exports the invoices stored from the requested date
+  # on, at most `page_size` at a time, encrypted with the key of the job that polls for them.
+  defp start_cost_fetch!(scope, invoices, page_size) do
+    {:ok, packages} = Agent.start_link(fn -> %{} end)
 
     Req.Test.stub(:ksef_api, fn conn ->
-      Req.Test.json(Plug.Conn.put_status(conn, 201), %{"referenceNumber" => reference})
+      case {conn.method, conn.path_info} do
+        {"POST", ["invoices", "exports"]} ->
+          reference = "export-ref-#{System.unique_integer([:positive])}"
+          Req.Test.json(Plug.Conn.put_status(conn, 201), %{"referenceNumber" => reference})
+
+        {"GET", ["invoices", "exports", reference]} ->
+          {package, encrypted_package} = export_page(reference, invoices, page_size)
+          Agent.update(packages, &Map.put(&1, reference, encrypted_package))
+          Req.Test.json(conn, %{"status" => %{"code" => 200}, "package" => package})
+
+        {"GET", ["downloads", reference]} ->
+          Plug.Conn.send_resp(conn, 200, Agent.get(packages, &Map.fetch!(&1, reference)))
+      end
     end)
 
+    Repo.delete_all(Oban.Job, oban_jobs: true)
     assert :ok = Ksef.fetch_new_invoices(scope)
 
-    [initiate] =
-      all_enqueued(
-        worker: FetchWorker,
-        args: %{
-          "action" => "initiate_export",
-          "subject_type" => "Subject2",
-          "organization_id" => scope.tenant
-        }
+    Repo.delete_all(
+      from(j in Oban.Job, where: fragment("?->>'subject_type'", j.args) == "Subject1"),
+      oban_jobs: true
+    )
+  end
+
+  defp export_page(reference, invoices, page_size) do
+    [%{args: args}] =
+      Repo.all(
+        from(j in Oban.Job, where: fragment("?->>'reference_number'", j.args) == ^reference),
+        oban_jobs: true
       )
-
-    assert {:ok, %{args: args} = poll} = FetchWorker.perform(initiate)
-
-    Repo.update_all(from(j in Oban.Job, where: j.id != ^poll.id), [set: [state: "completed"]], prefix: "oban")
 
     {:ok, from, _offset} = DateTime.from_iso8601(args["date_from"])
 
-    exported =
-      Enum.filter(invoices, fn %{permanent_storage_date: date} ->
+    {page, rest} =
+      invoices
+      |> Enum.reject(fn %{permanent_storage_date: date} ->
         {:ok, date, _offset} = DateTime.from_iso8601(date)
-        DateTime.compare(date, from) != :lt
+        DateTime.before?(date, from)
       end)
+      |> Enum.split(page_size)
 
     encryption_data = %{
       key: args["export_key"] |> Base.decode64!() |> Firmowid.Vault.decrypt!(),
       iv: Base.decode64!(args["encryption_iv"])
     }
 
-    {zip_binary, encrypted_package} = build_encrypted_package(exported, encryption_data)
+    {zip_binary, encrypted_package} = build_encrypted_package(page, encryption_data)
 
-    part =
-      package_part(zip_binary, encrypted_package, "https://ksef.example/downloads/#{reference}")
+    package = %{
+      "parts" => [
+        package_part(zip_binary, encrypted_package, "https://ksef.example/downloads/#{reference}")
+      ],
+      "isTruncated" => rest != [],
+      "lastPermanentStorageDate" => List.last(page).permanent_storage_date,
+      "permanentStorageHwmDate" => DateTime.to_iso8601(DateTime.utc_now())
+    }
 
-    Req.Test.stub(:ksef_api, fn conn ->
-      if conn.request_path == "/downloads/#{reference}" do
-        Plug.Conn.send_resp(conn, 200, encrypted_package)
-      else
-        Req.Test.json(conn, %{
-          "status" => %{"code" => 200},
-          "package" => %{
-            "parts" => [part],
-            "isTruncated" => false,
-            "permanentStorageHwmDate" => DateTime.to_iso8601(DateTime.utc_now())
-          }
-        })
-      end
-    end)
+    {package, encrypted_package}
+  end
 
+  # Runs the queued jobs of a fetch with all their attempts. Returns its poll jobs, one per page.
+  defp finish_cost_fetch!(scope) do
     with_log(fn ->
-      for _attempt <- 1..3, do: Oban.drain_queue(queue: :ksef_fetch, with_scheduled: true)
+      Oban.drain_queue(queue: :ksef_fetch, with_scheduled: true, with_recursion: true)
     end)
 
-    Repo.get!(Oban.Job, poll.id, prefix: "oban")
+    cost_fetch_pages(scope)
+  end
+
+  defp cost_fetch_pages(scope) do
+    Repo.all(
+      from(j in Oban.Job,
+        where:
+          fragment("?->>'action'", j.args) == "poll_export" and
+            fragment("?->>'organization_id'", j.args) == ^scope.tenant,
+        order_by: j.id
+      ),
+      oban_jobs: true
+    )
+  end
+
+  # Uploading an invoice's file raises while the storage does not answer. Returns a function that
+  # brings the storage back.
+  defp break_storage_after_next_cost_invoice do
+    s3_config = Application.fetch_env!(:firmowid, :s3)
+    handler = "break-storage-#{System.unique_integer([:positive])}"
+
+    :telemetry.attach(
+      handler,
+      [:firmowid, :repo, :query],
+      fn _event, _measurements, %{query: query}, _config ->
+        if query =~ ~r/^INSERT INTO ("public"\.)?"cost_invoices"/ do
+          Application.put_env(:firmowid, :s3, Keyword.put(s3_config, :port, 1))
+        end
+      end,
+      nil
+    )
+
+    restore = fn ->
+      :telemetry.detach(handler)
+      Application.put_env(:firmowid, :s3, s3_config)
+    end
+
+    on_exit(restore)
+    restore
+  end
+
+  defp put_ksef_encryption_certificate do
+    Cachex.put(
+      :ksef,
+      {:public_key, "SymmetricKeyEncryption"},
+      X509.Certificate.self_signed(X509.PrivateKey.new_rsa(2048), "/CN=KSeF Encryption")
+    )
+
+    on_exit(fn -> Cachex.del(:ksef, {:public_key, "SymmetricKeyEncryption"}) end)
   end
 
   test "skips already imported KSeF invoices while importing new ones from a mocked export", %{

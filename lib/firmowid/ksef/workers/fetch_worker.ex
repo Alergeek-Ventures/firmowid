@@ -24,17 +24,18 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     continues from `lastPermanentStorageDate` inside the same window, and a bounded window
     that completed before the present continues from its `permanentStorageHwmDate`: the
     organization's history imports without waiting for the dispatcher.
-  - For truncated cost-invoice exports, the next-page fetch is scheduled **before**
-    processing invoices, so a mid-processing crash won't lose the continuation point.
+  - Each new cost invoice of a package is recorded as `SkippedKsefCostInvoice` before anything
+    else, and its record is removed once the package's invoices are saved. A later fetch starts
+    no later than the oldest record left, so an invoice a crashed job never saved is fetched
+    again, also when newer ones are saved meanwhile.
+  - For truncated cost-invoice exports, the next-page fetch is scheduled **after** that and
+    **before** saving invoices, so a crash while saving won't lose the continuation point.
     Sales-invoice pages schedule it **after** they are saved, so a correction on the next
     page finds its original; a page that crashes is retried and schedules it then.
   - If any cost invoice in a batch fails to parse or create, the others are saved and the
-    job fails, so the batch is retried. The failed ones are recorded as
-    `SkippedKsefCostInvoice`, and each later fetch starts from the oldest of them until it is
-    saved, so newer invoices do not move the start past it. A job that crashes records only
-    the failures it reached. Sales invoices import the documents they can represent and then
-    fail the batch with the skipped ones, or fail it right away on any other error (see
-    `SalesInvoiceImport`).
+    job fails, so the batch is retried. The records of the failed ones stay, with the reason.
+    Sales invoices import the documents they can represent and then fail the batch with the
+    skipped ones, or fail it right away on any other error (see `SalesInvoiceImport`).
   - Individual invoice failures are reported to Sentry with full context.
   - Polling is bounded to 120 snoozes (~60 minutes) to prevent indefinite polling.
   """
@@ -240,9 +241,13 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
 
     case subject_type(args) do
       "Subject2" ->
-        # Scheduled BEFORE processing, so a worker killed mid-processing keeps the continuation.
+        cost_package = read_cost_package(metadata, invoices, scope)
+
+        # Scheduled BEFORE saving, so a worker killed while saving keeps the continuation, and AFTER
+        # recording, so the next pages cannot move the start of later fetches past an unsaved invoice.
+        record_unsaved(cost_package, scope)
         schedule_following_fetch(package, args, scope.tenant)
-        create_cost_invoices_from_package(metadata, invoices, scope, job, is_truncated)
+        save_cost_invoices(cost_package, scope, job, is_truncated)
 
       "Subject1" ->
         summary =
@@ -374,7 +379,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     end
   end
 
-  defp create_cost_invoices_from_package(metadata_json, invoice_files, scope, job, is_truncated) do
+  defp read_cost_package(metadata_json, invoice_files, scope) do
     metadata_by_ksef_number = parse_metadata_json(metadata_json)
 
     ksef_numbers = Map.keys(metadata_by_ksef_number)
@@ -406,6 +411,20 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
         "already_imported_count=#{length(already_imported_invoices)}"
     )
 
+    %{
+      metadata_by_ksef_number: metadata_by_ksef_number,
+      invoice_entries: invoice_entries,
+      new_invoices: new_invoices
+    }
+  end
+
+  defp save_cost_invoices(cost_package, scope, job, is_truncated) do
+    %{
+      metadata_by_ksef_number: metadata_by_ksef_number,
+      invoice_entries: invoice_entries,
+      new_invoices: new_invoices
+    } = cost_package
+
     results =
       Enum.map(new_invoices, fn {ksef_number, xml_content} ->
         metadata = Map.fetch!(metadata_by_ksef_number, ksef_number)
@@ -435,7 +454,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     summary = %{
       total_in_package: length(invoice_entries),
       created: created_count,
-      skipped_duplicate: length(already_imported_invoices),
+      skipped_duplicate: length(invoice_entries) - length(new_invoices),
       failed: length(failed_invoices),
       failed_invoices: failed_invoices,
       newest_failed: newest_failed?(failed_numbers, saved_numbers, metadata_by_ksef_number),
@@ -466,20 +485,39 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     DateTime.after?(newest.(failed_numbers), newest.(saved_numbers))
   end
 
-  defp record_skipped(ksef_number, metadata, reason, scope) do
-    stored_at = parse_datetime!(metadata["permanentStorageDate"])
-
-    Invoicing.record_skipped_ksef_cost_invoice!(
-      %{
-        ksef_number: ksef_number,
-        reason: reason,
-        ksef_permanent_storage_date: DateTime.to_naive(stored_at)
-      },
-      scope: scope
+  # An invoice recorded earlier keeps its reason, which says more than that it is not saved yet.
+  defp record_unsaved(cost_package, scope) do
+    cost_package.new_invoices
+    |> Enum.map(fn {ksef_number, _xml_content} ->
+      skipped_attrs(
+        ksef_number,
+        Map.fetch!(cost_package.metadata_by_ksef_number, ksef_number),
+        "Not saved yet: a fetch stopped before it finished with this invoice"
+      )
+    end)
+    |> Invoicing.record_skipped_ksef_cost_invoice!(
+      scope: scope,
+      bulk_options: [upsert_fields: [:ksef_permanent_storage_date], notify?: false]
     )
   end
 
-  # Invoices an earlier fetch failed to save that are saved now, e.g. after a fix.
+  defp record_skipped(ksef_number, metadata, reason, scope) do
+    ksef_number
+    |> skipped_attrs(metadata, reason)
+    |> Invoicing.record_skipped_ksef_cost_invoice!(scope: scope)
+  end
+
+  defp skipped_attrs(ksef_number, metadata, reason) do
+    stored_at = parse_datetime!(metadata["permanentStorageDate"])
+
+    %{
+      ksef_number: ksef_number,
+      reason: reason,
+      ksef_permanent_storage_date: DateTime.to_naive(stored_at)
+    }
+  end
+
+  # The records of the invoices that are saved now, by this job or an earlier one that crashed.
   defp clear_skipped(ksef_numbers, scope) do
     SkippedKsefCostInvoice
     |> Ash.Query.filter(ksef_number in ^ksef_numbers)
