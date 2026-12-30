@@ -326,8 +326,8 @@ defmodule FirmowidUI.Invoicing.Issuance do
   end
 
   defp previous_attempt(issuance) do
-    # A withdrawn document keeps its terminal submission job. Reopening the same
-    # confirmation must not issue it a second time.
+    # A withdrawn document keeps the record of its submission, also a deleted correction.
+    # Reopening the same confirmation must not issue it a second time.
     info = SubmissionInfo.for_invoice(%{id: issuance.confirmation_id})
     {:ok, if(SubmissionInfo.attempted?(info), do: :withdrawn)}
   end

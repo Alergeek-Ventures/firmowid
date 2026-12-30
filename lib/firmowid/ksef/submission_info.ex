@@ -6,8 +6,8 @@ defmodule Firmowid.Ksef.SubmissionInfo do
   including timestamps, identifiers, and error details. `for_invoice/1` and
   `for_invoices/1` derive it from the invoice, its latest `SubmissionWorker` job, which tells
   whether it is being sent, and the recorded outcome of its last attempt
-  (`Firmowid.Invoicing.SalesInvoiceKsefSubmission`). An invoice last sent before the attempts were
-  recorded has only its job, which then also tells the outcome.
+  (`Firmowid.Invoicing.SalesInvoiceKsefSubmission`), which also tells why it failed. A finished job
+  counts only until it is pruned, for an attempt that ended without a record.
 
   ## Statuses
 
@@ -188,10 +188,11 @@ defmodule Firmowid.Ksef.SubmissionInfo do
     end)
   end
 
-  # A job added after the recorded attempt was sent sends the invoice again and tells how that goes.
+  # A job added after the recorded attempt ended sends the invoice again and tells how that goes.
+  # One added before may check the same session once more, which updates the record.
   defp sent_since?(nil, _outcome), do: false
 
-  defp sent_since?(job, outcome), do: DateTime.after?(get_job_timestamp(job, :inserted_at), outcome.submitted_at)
+  defp sent_since?(job, outcome), do: DateTime.after?(get_job_timestamp(job, :inserted_at), outcome.finished_at)
 
   defp recorded_info(%{ksef_number: ksef_number}, %{outcome: :accepted} = attempt, _job) when not is_nil(ksef_number) do
     %__MODULE__{
@@ -238,8 +239,8 @@ defmodule Firmowid.Ksef.SubmissionInfo do
           status: :failed,
           session_reference: ref,
           submitted_at: get_job_timestamp(job, :inserted_at),
-          failed_at: get_job_failed_at(job),
-          error: format_job_error(job)
+          failed_at: get_job_timestamp(job, :cancelled_at) || get_job_timestamp(job, :discarded_at),
+          error: gettext("An unexpected error occurred while sending to KSeF")
         }
 
       :pending ->
@@ -276,14 +277,15 @@ defmodule Firmowid.Ksef.SubmissionInfo do
   end
 
   # The callers read the invoices as the user, and some hold only an id, without the tenant an
-  # Ash read needs: like the jobs below, the outcomes are fetched by the ids of those invoices.
+  # Ash read needs: like the jobs below, the outcomes are fetched by the ids of those invoices,
+  # also of a correction deleted after KSeF refused it.
   defp get_last_outcomes(sales_invoice_ids) do
     SalesInvoiceKsefSubmission
-    |> where([s], s.sales_invoice_id in ^sales_invoice_ids and not s.will_retry)
-    |> distinct([s], s.sales_invoice_id)
+    |> where([s], s.submitted_invoice_id in ^sales_invoice_ids and not s.will_retry)
+    |> distinct([s], s.submitted_invoice_id)
     |> order_by([s], desc: s.submitted_at)
     |> Repo.all()
-    |> Map.new(&{&1.sales_invoice_id, &1})
+    |> Map.new(&{&1.submitted_invoice_id, &1})
   end
 
   # Oban.Job is not an Ash resource — raw Ecto query is required here.
@@ -319,87 +321,6 @@ defmodule Firmowid.Ksef.SubmissionInfo do
       %NaiveDateTime{} = dt -> DateTime.from_naive!(dt, "Etc/UTC")
       %DateTime{} = dt -> dt
       nil -> nil
-    end
-  end
-
-  defp get_job_failed_at(%Oban.Job{errors: errors}) when is_list(errors) and errors != [] do
-    case List.last(errors) do
-      %{"at" => at_string} ->
-        case DateTime.from_iso8601(at_string) do
-          {:ok, dt, _offset} -> dt
-          _ -> nil
-        end
-
-      _ ->
-        nil
-    end
-  end
-
-  defp get_job_failed_at(%Oban.Job{}), do: nil
-
-  defp format_job_error(%Oban.Job{errors: []}), do: nil
-  defp format_job_error(%Oban.Job{errors: nil}), do: nil
-
-  defp format_job_error(%Oban.Job{errors: errors}) when is_list(errors) do
-    case List.last(errors) do
-      %{"error" => error_string} -> parse_error_string(error_string)
-      _ -> gettext("An unexpected error occurred while sending to KSeF")
-    end
-  end
-
-  defp parse_error_string(error_string) when is_binary(error_string) do
-    cond do
-      String.contains?(error_string, "invoice_processing_failed") ->
-        extract_ksef_validation_error(error_string)
-
-      String.contains?(error_string, "invoice_not_found") ->
-        gettext("The invoice was not found")
-
-      String.contains?(error_string, "invoice_is_draft") ->
-        gettext("The invoice is a draft - approve it first")
-
-      String.contains?(error_string, "invoice_already_locked") ->
-        gettext("The invoice has already been sent to KSeF")
-
-      String.contains?(error_string, "not_authenticated") ->
-        gettext("No connection to KSeF")
-
-      String.contains?(error_string, "invoice_duplicate") ->
-        gettext("KSeF rejected the submission as a duplicate. Change the invoice data and send it again.")
-
-      true ->
-        gettext("An unexpected error occurred while sending to KSeF")
-    end
-  end
-
-  defp extract_ksef_validation_error(error_string) do
-    # Try to extract details from error like:
-    # {:invoice_processing_failed, 450, %{"details" => ["error message"]}}
-    case Regex.run(~r/"details"\s*=>\s*\[(.*?)\]/, error_string) do
-      [_, details_content] ->
-        # Extract quoted strings from the details array
-        details =
-          ~r/"([^"]+)"/
-          |> Regex.scan(details_content)
-          |> Enum.map(fn [_, detail] -> detail end)
-          |> Enum.reject(&(&1 == "details"))
-
-        if details == [] do
-          extract_ksef_description(error_string)
-        else
-          gettext("KSeF validation error: %{details}", details: Enum.join(details, "; "))
-        end
-
-      nil ->
-        extract_ksef_description(error_string)
-    end
-  end
-
-  defp extract_ksef_description(error_string) do
-    # Try to extract description field
-    case Regex.run(~r/"description"\s*=>\s*"([^"]+)"/, error_string) do
-      [_, description] -> gettext("KSeF error: %{description}", description: description)
-      nil -> gettext("KSeF document validation error")
     end
   end
 end
