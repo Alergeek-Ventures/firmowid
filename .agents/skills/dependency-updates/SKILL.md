@@ -122,10 +122,22 @@ below in place of the script in step 2, on a branch `deps/<kind>-<version>`. One
 that also changes code gets a review with `sol-loop`.
 
 - **nixpkgs** carries Erlang, Elixir, Node.js and Rust. Lock the reported revision,
-  not the newest one:
-  `devenv update nixpkgs --override-input nixpkgs github:NixOS/nixpkgs/<revision>`,
-  then make sure that only `locked` changed in `devenv.lock`: `original` stays
-  `ref: nixos-unstable`, or the next `devenv shell` locks again. Then bring in line
+  not the newest one, on a copy:
+
+  ```bash
+  i=nixpkgs url="github:NixOS/nixpkgs/<revision>"
+  t=$(mktemp -d) && cp devenv.nix devenv.yaml devenv.lock beam-packages.nix "$t" &&
+    (cd "$t" && devenv update $i --override-input $i "$url") &&
+    jq -e --arg i $i --slurpfile old devenv.lock '.nodes[$i].original = $old[0].nodes[$i].original' \
+      "$t/devenv.lock" > .devenv/new.lock &&
+    mv .devenv/new.lock devenv.lock && git diff devenv.lock
+  ```
+
+  The override also writes the revision into `original`, and any `devenv` command that
+  reads such a lock, also one of another process, replaces it with the newest revision, of
+  any age. So never run the override in the checkout, and check that only `locked`
+  changed, to the reported revision, now and again after the first `devenv shell`. If it
+  moved to another one, stop using `devenv` there and hand over. Then bring in line
   `.tool-versions`, the builder and Rust images in `deployment/Containerfile.app`
   and `rust-version` in `native/script/Cargo.toml`. The CI job "Lint commits,
   versions and secrets" compares only Elixir, Erlang, Hex and the Alpine releases of the
@@ -133,9 +145,9 @@ that also changes code gets a review with `sol-loop`.
   with `node --version` and `rustc --version` in `devenv shell`, and the image in
   `.github/actions/secret-scan` with `betterleaks version`: it needs the same version,
   by digest from `ghcr.io/betterleaks/betterleaks`.
-- **devenv:** the same with
-  `devenv update devenv --override-input devenv "github:cachix/devenv/<revision>?dir=src/modules"`;
-  `original` stays as it was. Then `devenv shell -- mix check`.
+- **devenv:** the same commands and checks of `devenv.lock`, with
+  `i=devenv url="github:cachix/devenv/<revision>?dir=src/modules"`. The other versions
+  named under nixpkgs stay. Then `devenv shell -- mix check`.
 - **hexpm/elixir**, the builder image, for a new Alpine: move the `alpine` runner
   image in the same file to the same version.
 - **impeccable:** the steps are in README.md, under "Impeccable (skill UI)". Take
