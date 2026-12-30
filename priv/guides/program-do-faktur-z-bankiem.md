@@ -8,7 +8,7 @@ category: bank-i-platnosci
 
 > **Najważniejsze wnioski**
 >
-> - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Łączenie wpłat z fakturami wymienia Erste (dawniej Santander) w pakiecie za 55 zł netto miesięcznie, a Millennium je zapowiada.
+> - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Łączenie wpłat z fakturami wymienia Erste (dawniej Santander) w pakiecie za 55 zł netto miesięcznie, Pekao podaje „automatyczne rozrachunki” bez opisu zasad, a Millennium je zapowiada.
 > - Firmowid tylko czyta konto przez Open Banking. Gdy przelew i faktura (sprzedaży albo kosztowa) pasują prawie na pewno, łączy je sam.
 > - Przelew za kilka faktur Firmowid rozlicza sam, gdy tytuł wymienia faktury, a kwoty się zgadzają. Pozostałe rozpisuje asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
 > - Jeden bank jest w planie Darmowym. Zgodę odnawia się co 90 dni na stronie kont bankowych, a Skrzynka o tym przypomina.
@@ -19,18 +19,20 @@ Faktury z KSeF da się dziś wystawiać prosto z bankowości: w mBanku, PKO, ING
 
 Moduł w bankowości to najczęściej program partnera banku, osadzony w serwisie transakcyjnym. mBank, Erste, Millennium i Credit Agricole korzystają z CashDirector, Alior z Comarch Betterfly.
 
-| Bank i moduł                                                                                                                      | Cena                                                                         | Wpłata za fakturę sprzedaży                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [mBank, mOrganizer finansów](https://www.mbank.pl/firmy/ksiegowosc/fakturowanie/)                                                 | fakturowanie 0 zł, pakiety 10, 45 i 99 zł netto miesięcznie                  | strona banku tego nie opisuje                                                        |
-| [PKO BP, e-Księgowość](https://www.pkobp.pl/firmy/konta/eksiegowosc/)                                                             | pakiet Podstawowy 0 zł, Standardowy 10 zł, Rozszerzony 45 zł miesięcznie     | monitoring płatności od pakietu Standardowego, automatycznego oznaczania nie opisuje |
-| [ING, ING Księgowość i płatności za faktury z KSeF](https://www.ingksiegowosc.pl/uslugi-dodatkowe/krajowy-system-e-faktur)        | fakturowanie 0 zł dla klientów ING, samodzielna księgowość 20 zł miesięcznie | status „opłacona” zmienia się sam przy fakturach kosztowych zapłaconych w ING        |
-| [Pekao, Księgowość z Żubrem](https://www.pekao.com.pl/przedsiebiorcy/uslugi-dodatkowe/ksef.html)                                  | fakturowanie 0 zł, Self Service 9 zł, Biznes 45 zł netto miesięcznie         | strona banku tego nie opisuje                                                        |
-| [Erste (dawniej Santander), eKsięgowanie](https://www.erste.pl/firmy/uslugi-dla-firm/eksiegowanie)                                | fakturowanie 0 zł, pakiety 25, 55 i 95 zł netto miesięcznie                  | „Automatyczne łączenie płatności” od pakietu Optymalny za 55 zł, bez opisu zasad     |
-| [Millennium, Millennium Księgowość](https://bankmillennium.pl/biznes/produkty/ksiegowosc)                                         | fakturowanie 0 zł, samodzielna księgowość 30 zł miesięcznie                  | powiązanie faktury z płatnością bank zapowiada jako przyszłą funkcję                 |
-| [Alior, Comarch Betterfly](https://bank.pl/?p=540622)                                                                             | eFaktury 0 zł do 10 faktur miesięcznie, eFaktury Plus od 47,90 zł rocznie    | status płatności przy fakturach kosztowych                                           |
-| [Credit Agricole, Księgowość dla Biznesu](https://bank.pl/rozliczanie-podatkow-i-faktur-online-z-credit-agricole-i-cashdirector/) | fakturowanie 0 zł, pakiety 10, 45 i 200 zł miesięcznie                       | strona banku tego nie opisuje                                                        |
+| Bank i moduł                                                                                                                      | Cena                                                                         | Wpłata za fakturę sprzedaży                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [mBank, mOrganizer finansów](https://www.mbank.pl/firmy/ksiegowosc/fakturowanie/)                                                 | fakturowanie 0 zł, pakiety 10, 45 i 99 zł netto miesięcznie                  | strona banku tego nie opisuje                                                                         |
+| [PKO BP, e-Księgowość](https://www.pkobp.pl/firmy/konta/eksiegowosc/)                                                             | pakiet Podstawowy 0 zł, Standardowy 10 zł, Rozszerzony 45 zł miesięcznie     | monitoring płatności od pakietu Standardowego, automatycznego oznaczania nie opisuje                  |
+| [ING, ING Księgowość i płatności za faktury z KSeF](https://www.ingksiegowosc.pl/uslugi-dodatkowe/krajowy-system-e-faktur)        | fakturowanie 0 zł dla klientów ING, samodzielna księgowość 20 zł miesięcznie | status „opłacona” zmienia się sam przy fakturach kosztowych zapłaconych w ING                         |
+| [Pekao, Księgowość z Żubrem](https://ksiegowosczzubrem.pl)                                                                        | fakturowanie 0 zł, Self Service 9 zł, Biznes 45 zł netto miesięcznie         | monitoring płatności w pakiecie Biznes, planer „wraz z automatycznymi rozrachunkami”, bez opisu zasad |
+| [Erste (dawniej Santander), eKsięgowanie](https://www.erste.pl/firmy/uslugi-dla-firm/eksiegowanie)                                | fakturowanie 0 zł, pakiety 25, 55 i 95 zł netto miesięcznie                  | „Automatyczne łączenie płatności” od pakietu Optymalny za 55 zł, bez opisu zasad                      |
+| [Millennium, Millennium Księgowość](https://bankmillennium.pl/biznes/produkty/ksiegowosc)                                         | fakturowanie 0 zł, samodzielna księgowość 30 zł miesięcznie                  | powiązanie faktury z płatnością bank zapowiada jako przyszłą funkcję                                  |
+| [Alior, Comarch Betterfly](https://bank.pl/?p=540622)                                                                             | eFaktury 0 zł do 10 faktur miesięcznie, eFaktury Plus od 47,90 zł rocznie    | status płatności przy fakturach kosztowych                                                            |
+| [Credit Agricole, Księgowość dla Biznesu](https://bank.pl/rozliczanie-podatkow-i-faktur-online-z-credit-agricole-i-cashdirector/) | fakturowanie 0 zł, pakiety 10, 45 i 200 zł miesięcznie                       | strona banku tego nie opisuje                                                                         |
 
-Stan na 9.12.2026, Erste na 30.12.2026. Ceny pakietów według stron banków i zestawienia moneteo.com.
+Stan na 9.12.2026, Erste i Pekao na 30.12.2026. Ceny pakietów według stron banków i zestawienia moneteo.com.
+
+![Porównanie: Firmowid wystawia faktury z KSeF za 0 zł i sam łączy wpłaty z fakturami, z jednym bankiem za 0 zł. Moduły ośmiu banków mają fakturowanie za 0 zł, w Aliorze do 10 faktur. PKO BP ma monitoring płatności od pakietu za 10 zł, Pekao w pakiecie za 45 zł, Erste (dawniej Santander) łączenie płatności od pakietu za 55 zł, Millennium je zapowiada, a mBank, ING, Alior i Credit Agricole nie opisują go dla faktur sprzedaży.](/images/guides/program-do-faktur-z-bankiem.webp)
 
 PKO BP, Pekao i Millennium kierują swoje moduły przede wszystkim do jednoosobowych działalności, a e-Księgowość PKO wymaga rachunku w PKO. O samym KSeF w bankowości i o bezpłatnych aplikacjach ministerstwa więcej mówi tekst [KSeF w banku, aplikacja MF czy program](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
 
@@ -135,7 +137,7 @@ Tak. Faktury wystawione w module banku trafiają do KSeF, a Firmowid pobiera z K
 
 ## Źródła
 
-- Strony banków podane w tabeli, dostęp 9.12.2026, Erste 30.12.2026.
+- Strony banków podane w tabeli, dostęp 9.12.2026, Erste i Pekao 30.12.2026.
 - [moneteo.com: KSeF a konto firmowe, zmiany w bankach](https://moneteo.com/artykuly/ksef-konto-firmowe-zmiany-w-bankach), dostęp 9.12.2026.
 - [bank.pl: mBank i CashDirector](https://bank.pl/?p=538139), [ING](https://bank.pl/?p=539026), dostęp 9.12.2026.
 - [Komisja Nadzoru Finansowego: działalność AISP](https://www.knf.gov.pl/dla_rynku/procesy_licencyjne/platniczy/AISP/Informacje_Ogolne_Dzialalnosc_AISP), dostęp 9.12.2026.
