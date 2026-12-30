@@ -112,7 +112,9 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
     ~H"""
     <.detail_row label={gettext("Contract")}>
       <div class="flex w-full min-w-0 items-center gap-2">
+        <span :if={is_nil(@current_contract.blob_id)} class="flex-1">—</span>
         <.link
+          :if={@current_contract.blob_id}
           kind="button"
           variant="outline"
           class="min-w-0 flex-1 justify-start overflow-hidden"
@@ -233,6 +235,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
           <li>
             <span class="pr-2">{gettext("Read the document")}</span>
             <.link
+              :if={@pending_contract.blob_id}
               kind="button"
               variant="outline"
               size="small"

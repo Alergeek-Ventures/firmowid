@@ -51,7 +51,7 @@ defmodule Firmowid.Core.Member.FieldAccess do
       authorize_if {SystemActorRole, roles: @personal_field_readers}
     end
 
-    field_policy :bank_account_number do
+    field_policy [:bank_account_number, :bank_account_imported_on] do
       authorize_if expr(user_id == ^actor(:id))
       authorize_if OrganizationAdmin
       authorize_if actor_attribute_equals(:system_role, :superuser)

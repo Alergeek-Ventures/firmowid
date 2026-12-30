@@ -278,6 +278,10 @@ defmodule Firmowid.Core.Member do
     attribute :phone, :string, public?: true
     attribute :slack_url, :string, public?: true
     attribute :bank_account_number, :string, public?: true
+
+    attribute :bank_account_imported_on, :date,
+      description: "When the account number last came from a document; empty once a person saves it."
+
     attribute :birthday, :date, public?: false
     attribute :tax_profile, Firmowid.Core.Member.Types.TaxProfile, public?: true
 
