@@ -26,7 +26,7 @@ and Hex and tunnel-client at their versions in devenv.nix through their GitHub s
 Every CVE is marked exploited when it is in CISA's Known Exploited Vulnerabilities catalogue,
 cached for 6 hours and loaded first so image findings can be kept by it;
 FIRMOWID_WATCH_KEV_URL overrides its address. Native libraries bundled in precompiled Hex
-packages, such as libvips in vix, are not seen. An OS release unknown to the locked Trivy looks clean.
+packages, such as lexbor in lazy_html, are not seen. An OS release unknown to the locked Trivy looks clean.
 The application's SBOM assumes a deploy on the day it is built; on days without one, production still
 runs the previous day's packages.
 """

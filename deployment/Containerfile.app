@@ -14,8 +14,9 @@ RUN cargo build --release --locked
 
 FROM ${BUILDER_IMAGE} AS compiled
 
-# github-cli verifies the provenance of the published translation snapshot.
-RUN apk add --no-cache build-base git nodejs npm curl github-cli
+# github-cli verifies the provenance of the published translation snapshot. vips-dev is for vix,
+# see VIX_COMPILATION_MODE below.
+RUN apk add --no-cache build-base git nodejs npm curl github-cli vips-dev
 
 WORKDIR /app
 
@@ -43,14 +44,16 @@ RUN fetch() { mkdir -p "$1" && curl -fsSL --retry 3 -o "$1/$3" "$2/$3"; } && \
     arch=$(uname -m) && \
     mdex=$(latest "libmdex_native_nif-v[0-9.]*-nif-2.15-${arch}-unknown-linux-musl.so.tar.gz" \
       deps/mdex_native/checksum-Elixir.MDExNative.Native.exs) && \
-    vix=$(latest "vix-nif-[0-9.]*-${arch}-linux-musl-[0-9.]*.tar.gz" deps/vix/checksum.exs) && \
     lazy_html=$(latest "lazy_html-nif-[0-9.]*-${arch}-linux-musl-[0-9.]*.tar.gz" deps/lazy_html/checksum.exs) && \
     fetch "$RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH" \
       "https://github.com/leandrocp/mdex_native/releases/download/v$(echo "$mdex" | cut -d- -f2 | cut -c2-)" "$mdex" && \
     fetch "$ELIXIR_MAKE_CACHE_DIR" \
-      "https://github.com/akash-akya/vix/releases/download/v$(basename "${vix##*-}" .tar.gz)" "$vix" && \
-    fetch "$ELIXIR_MAKE_CACHE_DIR" \
       "https://github.com/dashbitco/lazy_html/releases/download/v$(basename "${lazy_html##*-}" .tar.gz)" "$lazy_html"
+
+# vix's precompiled NIF brings its own libvips and image decoders, which no scanner sees and which
+# get fixes only with a new vix. Users' images are decoded with Alpine's libvips instead: apk
+# upgrades it in the runtime image, and scripts/advisories_watch.py reports its vulnerabilities.
+ENV VIX_COMPILATION_MODE="PLATFORM_PROVIDED_LIBVIPS"
 
 # Keep expensive dependency compilation independent of npm and asset changes.
 RUN export HALF_CORES=$(($(nproc) / 2)) && \
@@ -122,6 +125,11 @@ WORKDIR "/app"
 RUN chown nobody /app
 
 ENV MIX_ENV="prod"
+
+# libvips picks a decoder by a file's content, not its name, and Alpine's build has decoders that
+# vix's own did not have, such as OpenEXR, FITS and JPEG 2000. This turns off those that libvips
+# marks as not safe for untrusted files, SVG included; JPEG, PNG, WebP, GIF and TIFF stay.
+ENV VIPS_BLOCK_UNTRUSTED="1"
 
 COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/firmowid ./
 
