@@ -1,11 +1,12 @@
 defmodule Firmowid.Invoicing.SkippedKsefCostInvoice do
   @moduledoc """
-  A cost invoice stored in KSeF that a fetch could not save yet.
+  A cost invoice stored in KSeF that a fetch has not saved yet.
 
   A fetch starts after the newest saved invoice, so it would pass over an older one it failed to
-  save. The fetch worker records one for each such invoice, the next fetch starts from the oldest
-  of them, and the worker removes it once the invoice is saved. `reason` is the technical cause,
-  for engineers; the organization does not see these records.
+  save. The fetch worker records every new invoice of a package before saving any and removes the
+  records of the saved ones at the end, so a crash leaves them behind too. The next fetch starts
+  no later than the oldest record. `reason` is the technical cause, for engineers; the organization
+  does not see these records.
   """
 
   use Ash.Resource,

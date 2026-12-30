@@ -315,8 +315,8 @@ defmodule Firmowid.Ksef do
     )
   end
 
-  # A page of cost invoices is fetched even when the one before it crashed, so until one is saved
-  # a skipped invoice does not prove that the earlier pages were read.
+  # Until a cost invoice is saved, a skipped one does not prove that the earlier pages were read:
+  # the worker used to queue the next page before it recorded the invoices of a page.
   defp fetch_start(CostInvoice, nil, _skipped), do: nil
   defp fetch_start(_resource, nil, skipped), do: skipped
   defp fetch_start(_resource, last, nil), do: last
