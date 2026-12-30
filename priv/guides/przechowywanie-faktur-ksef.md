@@ -4,6 +4,10 @@ description: "KSeF trzyma faktury 10 lat od końca roku wystawienia. Kiedy to za
 published: 2026-12-16
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - biuro-ksiegowe-po-ksef
+  - ksef-self-hosted
+  - numer-ksef-w-jpk
 ---
 
 > **Najważniejsze wnioski**

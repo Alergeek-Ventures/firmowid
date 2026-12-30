@@ -5,6 +5,10 @@ description: "Fakturę zaliczkową dla firmy wystawia się w KSeF jako rodzaj ZA
 published: 2026-11-24
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - zaliczka-za-wysoka-faktura-rozliczeniowa
+  - korekta-faktury-ksef
+  - termin-platnosci-ksef
 ---
 
 Faktury zaliczkowe wystawia się w KSeF. Struktura e-faktury ma dla nich rodzaj ZAL, a dla faktury po dostawie albo usłudze, którą MF nazywa rozliczającą, rodzaj ROZ. Ta druga musi według ministerstwa zawierać „numery KSeF faktur wystawionych przed wydaniem towaru lub wykonaniem usługi (tj. numer KSeF faktur zaliczkowych)”.

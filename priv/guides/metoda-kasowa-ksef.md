@@ -4,6 +4,10 @@ description: "Metoda kasowa w KSeF to pole P_16 z wartością 1 i adnotacja na f
 published: 2026-12-20
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - termin-platnosci-ksef
+  - prognoza-podatkow-jdg-spolka
+  - faktura-bez-vat-ksef
 ---
 
 > **Najważniejsze wnioski**

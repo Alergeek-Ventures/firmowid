@@ -4,6 +4,10 @@ description: "Termin płatności faktury z KSeF: od kiedy go liczyć, pola Termi
 published: 2026-12-19
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - nieoplacone-faktury-asystent-ai
+  - jeden-przelew-za-kilka-faktur
+  - metoda-kasowa-ksef
 ---
 
 > **Najważniejsze wnioski**

@@ -5,6 +5,10 @@ description: "Bezpłatne narzędzia MF, moduł KSeF w banku i osobny program do 
 published: 2026-11-12
 updated: 2026-12-30
 category: wybor-programu
+read_next:
+  - darmowe-programy-ksef
+  - program-do-faktur-dla-jdg
+  - program-do-faktur-z-bankiem
 ---
 
 Do KSeF z podglądem wpłat od klientów wystarczy Firmowid w planie Darmowym: za 0 zł wysyła i pobiera faktury bez limitu, a przelewy z jednego banku dopasowuje do nich automatycznie.

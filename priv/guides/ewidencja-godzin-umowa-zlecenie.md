@@ -4,6 +4,11 @@ description: "Przy umowie zlecenia liczbę godzin potwierdza się tak, jak zapis
 published: 2026-12-01
 updated: 2026-12-29
 category: firma-uslugowa
+read_next:
+  - ewidencja-czasu-pracy-pracownikow
+  - fakturowanie-za-godziny-czas-pracy
+  - koszt-godziny-pracownika
+  - wniosek-urlopowy-elektronicznie
 ---
 
 Przy umowie zlecenia nie prowadzi się ewidencji czasu pracy z Kodeksu pracy. Potwierdza się liczbę godzin. Ustawa o minimalnym wynagrodzeniu za pracę mówi o tym w art. 8b: „strony określają w umowie sposób potwierdzania liczby godzin wykonania zlecenia lub świadczenia usług”.

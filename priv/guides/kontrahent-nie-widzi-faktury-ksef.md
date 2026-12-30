@@ -4,6 +4,10 @@ description: "Najczęściej to błędny NIP nabywcy: KSeF go nie sprawdza i fakt
 published: 2026-11-12
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - odrzucona-faktura-ksef
+  - kod-qr-na-fakturze-ksef
+  - termin-platnosci-ksef
 ---
 
 Ministerstwo Finansów podaje w odpowiedziach na pytania podatników, że KSeF nie sprawdza danych kontrahenta. Faktura z błędnym NIP nabywcy zostaje więc przyjęta i trafia do firmy, do której ten numer należy, a właściwy klient jej nie widzi.

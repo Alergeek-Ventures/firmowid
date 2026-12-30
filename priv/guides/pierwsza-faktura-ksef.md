@@ -4,6 +4,10 @@ description: "Jak wystawić pierwszą fakturę w KSeF, sprawdzić status, numer 
 published: 2026-10-29
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - jak-bezpiecznie-przetestowac-ksef
+  - numeracja-faktur-ksef
+  - odrzucona-faktura-ksef
 ---
 
 Pierwszą fakturę wystawisz w bezpłatnej Aplikacji Podatnika KSeF 2.0 albo w programie zintegrowanym z KSeF. Faktura jest przyjęta dopiero wtedy, gdy KSeF nada jej numer. Potwierdza to UPO (Urzędowe Poświadczenie Odbioru).

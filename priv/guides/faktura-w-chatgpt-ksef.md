@@ -5,6 +5,10 @@ description: "Faktura z ChatGPT do KSeF: inFakt, Fakturownia, Fakturnia i Mobiln
 published: 2026-12-04
 updated: 2026-12-30
 category: ai-api-i-open-source
+read_next:
+  - chatgpt-faktury-bank-bezpieczenstwo
+  - nieoplacone-faktury-asystent-ai
+  - rentownosc-firmy-chatgpt-claude
 ---
 
 Fakturę do KSeF można wystawić, pisząc do ChatGPT, na przykład przez darmowy [plugin Firmowida z katalogu ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ad767e3962081918299eef00fc0533a). Sam ChatGPT tego nie zrobi, bo nie ma dostępu do Krajowego Systemu e-Faktur. Potrzebny jest program połączony z KSeF i podłączony do ChatGPT, najprościej właśnie jako plugin.

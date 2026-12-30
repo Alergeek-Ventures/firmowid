@@ -5,6 +5,10 @@ description: "Jak automatycznie sprawdzać, które faktury są opłacone: import
 published: 2026-11-06
 updated: 2026-12-30
 category: bank-i-platnosci
+read_next:
+  - program-do-faktur-z-bankiem
+  - jeden-przelew-za-kilka-faktur
+  - nieoplacone-faktury-asystent-ai
 ---
 
 Przelewy do faktur dopasowuje automatycznie Firmowid: sam pobiera historię rachunku przez Open Banking i przypina wpłaty do faktur, w planie Darmowym z jednego banku. Część programów działa podobnie, a pozostałe czekają, aż wgrasz wyciąg z banku. Nadanie numeru KSeF potwierdza przyjęcie dokumentu przez system, lecz nie oznacza, że nabywca zapłacił należność. Informacja o wpłacie nadal znajduje się w banku i stamtąd trzeba ją dostarczyć do programu do faktur.

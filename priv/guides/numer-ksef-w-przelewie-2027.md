@@ -4,6 +4,10 @@ description: "Od 1 stycznia 2027 r. przelew za e-fakturę między czynnymi podat
 published: 2026-11-12
 updated: 2026-12-30
 category: bank-i-platnosci
+read_next:
+  - jeden-przelew-za-kilka-faktur
+  - numer-ksef-w-jpk
+  - numeracja-faktur-ksef
 ---
 
 Od 1 stycznia 2027 r. obowiązuje nowy art. 108g ustawy o VAT. W tytule przelewu za fakturę podaje się numer KSeF tej faktury albo, gdy przelew obejmuje kilka faktur jednego sprzedawcy, identyfikator zbiorczy. Przy poleceniu zapłaty ten obowiązek ma wystawca faktury.

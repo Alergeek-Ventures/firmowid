@@ -4,6 +4,10 @@ description: "KSeF w skrócie: czym e-faktura różni się od PDF-a, kogo i od k
 published: 2026-10-29
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - pierwsza-faktura-ksef
+  - ksef-od-1-stycznia-2027-male-firmy
+  - limit-10000-ksef
 ---
 
 Krajowy System e-Faktur działał dobrowolnie od 2022 r. Obowiązkowy stał się 1 lutego 2026 r. Faktury zaczęli w nim wtedy wystawiać najwięksi podatnicy, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierać wszystkie firmy. Pozostałe przedsiębiorstwa dołączyły 1 kwietnia 2026 r. Najmniejsze, których faktury objęte obowiązkiem nie przekraczały [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), miały wyjątek do końca 2026 r. Od 1 stycznia 2027 r. fakturę dla innej firmy wystawia w KSeF każdy przedsiębiorca.

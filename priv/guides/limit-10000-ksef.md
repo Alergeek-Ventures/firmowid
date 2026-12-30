@@ -5,6 +5,10 @@ description: "Limit 10 000 zł brutto miesięcznie obowiązywał do 31 grudnia 2
 published: 2026-10-30
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - ksef-od-1-stycznia-2027-male-firmy
+  - zwolnienie-z-vat-a-ksef-2027
+  - faktura-dla-osoby-prywatnej-ksef
 ---
 
 Limit 10 000 zł brutto miesięcznie obowiązywał do 31 grudnia 2026 r. Najmniejsze firmy mogły do tej kwoty wystawiać faktury poza KSeF. Od 1 stycznia 2027 r. każdą fakturę dla innej firmy wystawia się w KSeF, bez względu na kwotę. Poniższe zasady przydają się, gdy sprawdzasz, czy faktury z 2026 r. słusznie zostały poza systemem.

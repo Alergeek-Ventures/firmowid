@@ -4,6 +4,10 @@ description: "Najprostszy program do faktur dla nowej JDG: konto bez karty, poł
 published: 2026-11-06
 updated: 2026-12-30
 category: wybor-programu
+read_next:
+  - darmowe-programy-ksef
+  - ksef-w-banku-aplikacja-mf-czy-program
+  - pierwsza-faktura-ksef
 ---
 
 Najprostszy program do faktur dla nowej JDG to taki, w którym zakładasz konto bez karty, łączysz się z KSeF w kilka minut i wystawiasz fakturę w jednym formularzu. Tak działa Firmowid w planie Darmowym: kosztuje 0 zł, nie ma limitu faktur, a do tego pokazuje wpłaty z banku i czas pracy w projektach. Same faktury wystawisz też w bezpłatnej Aplikacji Podatnika KSeF, ale wpłat od klientów w niej nie zobaczysz. Jeśli księgi prowadzisz samodzielnie, potrzebujesz programu z KPiR, na przykład wFirmy z porównania niżej.

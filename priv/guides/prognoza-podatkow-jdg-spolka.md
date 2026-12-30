@@ -4,6 +4,10 @@ description: "Jak Firmowid prognozuje VAT, zaliczki PIT i CIT oraz ZUS w JDG, sp
 published: 2026-12-14
 updated: 2026-12-29
 category: bank-i-platnosci
+read_next:
+  - metoda-kasowa-ksef
+  - rentownosc-firmy-chatgpt-claude
+  - program-do-faktur-z-bankiem
 ---
 
 > **Najważniejsze wnioski**

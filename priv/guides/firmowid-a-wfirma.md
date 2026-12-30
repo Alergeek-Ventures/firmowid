@@ -4,6 +4,10 @@ description: "wFirma czy Firmowid? Ceny pakietów ze stanu na 17.12.2026, KSeF, 
 published: 2026-12-23
 updated: 2026-12-29
 category: wybor-programu
+read_next:
+  - firmowid-a-fakturownia
+  - firmowid-a-infakt
+  - jak-wybrac-program-do-faktur
 ---
 
 > **Najważniejsze wnioski**

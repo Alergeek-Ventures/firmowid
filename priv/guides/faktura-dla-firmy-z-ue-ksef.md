@@ -4,6 +4,10 @@ description: "Usługa dla firmy z UE z numerem VAT-UE: w KSeF stawka np II i adn
 published: 2026-11-12
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - faktura-w-walucie-ksef
+  - faktura-bez-vat-ksef
+  - revolut-wise-program-do-faktur
 ---
 
 Fakturę dla kontrahenta z Niemiec też wystawia się w KSeF, jeśli sprzedawca ma siedzibę w Polsce. Tak odpowiada Ministerstwo Finansów. Nabywca nie ma dostępu do systemu, więc sprzedawca przekazuje mu fakturę w uzgodniony sposób, z kodem QR.

@@ -4,6 +4,10 @@ description: "Konto Revolut albo Wise w programie do faktur: połączenie przez 
 published: 2026-11-12
 updated: 2026-12-29
 category: bank-i-platnosci
+read_next:
+  - program-do-faktur-z-bankiem
+  - faktura-w-walucie-ksef
+  - faktura-dla-firmy-z-ue-ksef
 ---
 
 GoCardless, przez który [Firmowid](/funkcje/bank) łączy się z bankami, ma na liście Revolut i Wise obok PKO BP, Pekao, mBanku i ING. Konto w euro z Wise podłącza się więc tak samo jak konto firmowe w polskim banku, przez Open Banking.

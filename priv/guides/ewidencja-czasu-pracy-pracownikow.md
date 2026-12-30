@@ -4,6 +4,10 @@ description: "Pracodawca prowadzi ewidencję czasu pracy każdego pracownika. Co
 published: 2026-12-01
 updated: 2026-12-30
 category: firma-uslugowa
+read_next:
+  - ewidencja-godzin-umowa-zlecenie
+  - wniosek-urlopowy-elektronicznie
+  - rozliczenie-delegacji-termin-dieta
 ---
 
 Ewidencję czasu pracy prowadzi pracodawca, osobno dla każdego pracownika. Art. 149 § 1 Kodeksu pracy: „Pracodawca prowadzi ewidencję czasu pracy pracownika do celów prawidłowego ustalenia jego wynagrodzenia i innych świadczeń związanych z pracą”.

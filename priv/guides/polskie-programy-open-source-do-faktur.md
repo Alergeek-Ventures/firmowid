@@ -5,6 +5,10 @@ description: "Porównanie aktywnych programów open source do faktur i KSeF: lic
 published: 2026-11-05
 updated: 2026-12-30
 category: ai-api-i-open-source
+read_next:
+  - ksef-self-hosted
+  - darmowe-programy-ksef
+  - jak-wybrac-program-do-faktur
 ---
 
 Firmowid, nasz program, łączy na własnym serwerze faktury z KSeF, wpłaty z banku i czas pracy w projektach, więc widać w nim, kto zapłacił i ile zostaje ze zlecenia. Porównujemy go tu z innymi polskimi programami do faktur i KSeF, których kod można pobrać z GitHuba i uruchomić u siebie. Repozytoria MyCompany, Firmowida i JDG Księgowego zawierają pliki LICENSE, odpowiednio na licencjach Apache-2.0, AGPL-3.0 i MIT. ProFak ma własne warunki ograniczające modyfikację i rozpowszechnianie, toudi/ksef nie ma pliku z licencją, a KsefInvoice autor opisuje jako freeware, dlatego projekty te pokazujemy w osobnej tabeli. Najwięcej gwiazdek na GitHubie ma MyCompany: 370, przy 31 Firmowida i 11 JDG Księgowego (stan na 5 listopada 2026 r.). Według gwiazdek układamy ranking.

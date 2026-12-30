@@ -4,6 +4,10 @@ description: "Co ChatGPT i Claude widzą po podłączeniu do faktur i banku, co 
 published: 2026-12-29
 updated: 2026-12-30
 category: ai-api-i-open-source
+read_next:
+  - faktura-w-chatgpt-ksef
+  - nieoplacone-faktury-asystent-ai
+  - ksef-self-hosted
 ---
 
 > **Najważniejsze wnioski**

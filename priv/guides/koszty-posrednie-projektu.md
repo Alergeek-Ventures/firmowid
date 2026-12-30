@@ -4,6 +4,12 @@ description: "Koszty pośrednie projektu dzieli się kluczem: godzinami, przycho
 published: 2026-12-30
 updated: 2026-12-30
 category: firma-uslugowa
+read_next:
+  - koszt-godziny-pracownika
+  - budzet-projektu
+  - rentownosc-projektu-firma-uslugowa
+  - koszty-firmy-w-projektach-ai
+  - koszt-osobnych-programow-firma-uslugowa
 ---
 
 > **Najważniejsze wnioski**

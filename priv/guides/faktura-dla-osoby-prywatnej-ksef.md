@@ -4,6 +4,10 @@ description: "Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Kiedy wa
 published: 2026-11-23
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - kasa-fiskalna-paragon-z-nip-po-2026
+  - limit-10000-ksef
+  - najem-ksef
 ---
 
 Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Ministerstwo Finansów odpowiada: „Wystawianie w KSeF faktur na rzecz konsumentów nie jest obowiązkowe”. Sprzedawca może taką fakturę wystawić w systemie dobrowolnie, bez NIP nabywcy, i wtedy sam przekazuje ją klientowi.

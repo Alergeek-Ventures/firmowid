@@ -5,6 +5,10 @@ description: "Jak wycenić projekt usługowy: estymacja godzin metodą trzech pu
 published: 2027-01-03
 updated: 2027-01-03
 category: firma-uslugowa
+read_next:
+  - budzet-projektu
+  - koszt-godziny-pracownika
+  - fakturowanie-za-godziny-czas-pracy
 ---
 
 > **Najważniejsze wnioski**

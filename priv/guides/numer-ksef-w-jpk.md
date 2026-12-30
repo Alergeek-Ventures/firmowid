@@ -4,6 +4,10 @@ description: "Faktura offline24 bez numeru KSeF? W JPK_VAT wpisz DI, a po nadani
 published: 2026-12-01
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - numer-ksef-w-przelewie-2027
+  - tryb-offline-ksef
+  - biuro-ksiegowe-po-ksef
 ---
 
 Numer KSeF wpisuje się w JPK_VAT od rozliczenia za luty 2026 r. Dotyczy to faktur sprzedażowych i kosztowych. Podręcznik Ministerstwa Finansów ujmuje to tak: podatnik „ma obowiązek podawać numery KSeF wystawionych faktur sprzedażowych i otrzymywanych faktur zakupowych, a w przypadku braku nr KSeF ma obowiązek stosowania odpowiednich oznaczeń”.

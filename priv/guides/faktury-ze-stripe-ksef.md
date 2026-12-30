@@ -5,6 +5,10 @@ description: "Stripe nie wysyła faktur do KSeF. Jak wystawiać faktury do płat
 published: 2026-12-05
 updated: 2026-12-30
 category: bank-i-platnosci
+read_next:
+  - revolut-wise-program-do-faktur
+  - faktura-w-walucie-ksef
+  - dopasowanie-przelewow-do-faktur
 ---
 
 Stripe nie wysyła faktur do KSeF. Integrację Firmowida ze Stripe zbudowaliśmy na prośbę użytkowników. Jest dla firm, które sprzedają przez Stripe i chcą, żeby faktura w KSeF powstawała zaraz po płatności.

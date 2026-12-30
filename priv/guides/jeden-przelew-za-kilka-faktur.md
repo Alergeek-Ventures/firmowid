@@ -4,6 +4,10 @@ description: "Kilka faktur można opłacić jednym przelewem. Od 2027 r. czynni 
 published: 2026-11-30
 updated: 2026-12-30
 category: bank-i-platnosci
+read_next:
+  - dopasowanie-przelewow-do-faktur
+  - numer-ksef-w-przelewie-2027
+  - nieoplacone-faktury-asystent-ai
 ---
 
 Kilka faktur można opłacić jednym przelewem. KSeF tego nie reguluje, bo według Ministerstwa Finansów „nie jest systemem służącym do dokonywania płatności za faktury”. Od 1 stycznia 2027 r. zmienia się tylko tytuł takiego przelewu między czynnymi podatnikami VAT.

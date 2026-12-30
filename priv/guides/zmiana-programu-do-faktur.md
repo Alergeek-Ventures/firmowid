@@ -4,6 +4,10 @@ description: "Program do faktur można zmienić w każdej chwili, bo faktury z n
 published: 2026-11-26
 updated: 2026-12-30
 category: wybor-programu
+read_next:
+  - jak-wybrac-program-do-faktur
+  - numeracja-faktur-ksef
+  - przechowywanie-faktur-ksef
 ---
 
 Sami zamieniliśmy Fakturownię na Firmowida, bo na początku działalności miała dla nas zbyt wiele opcji, a kilku funkcji nam w niej brakowało. Przejście nie sprawiło nam kłopotu. Dziś jest jeszcze prościej: do jednego konta w KSeF można podłączyć kilka programów do faktur, więc firmę da się przenosić stopniowo i przez pewien czas korzystać z dwóch programów naraz.

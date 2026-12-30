@@ -4,6 +4,10 @@ description: "Od 1 stycznia 2027 r. klient firmowy dostaje fakturę w KSeF, a ni
 published: 2026-11-12
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - faktura-dla-osoby-prywatnej-ksef
+  - ksef-od-1-stycznia-2027-male-firmy
+  - limit-10000-ksef
 ---
 
 Od 1 stycznia 2027 r. klient firmowy dostaje [fakturę w KSeF](/poradnik/ksef-od-1-stycznia-2027-male-firmy), także wtedy, gdy sprzedaż przeszła przez kasę fiskalną. Do 31 grudnia 2026 r. fakturę dla firmy można było wystawić z kasy, a paragon z NIP nabywcy do 450 zł brutto wystarczał jako faktura uproszczona. Żaden z tych dokumentów nie musiał wtedy trafić do KSeF.
