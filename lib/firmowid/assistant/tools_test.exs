@@ -23,6 +23,7 @@ defmodule Firmowid.Assistant.ToolsTest do
   alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.Invoicing.StripePayment.Worker.IssueInvoice
   alias Firmowid.LocalDate
@@ -480,6 +481,32 @@ defmodule Firmowid.Assistant.ToolsTest do
       assert {:error, _reason} = run(scope, :skip_sales_invoice, %{"id" => refused.id})
       refute Invoicing.get_sales_invoice!(refused.id, scope: scope).skip_invoicing
     end
+  end
+
+  test "an invoice whose correction holds a transfer is refused like a paid one, until the transfer is unlinked",
+       %{owner: owner, scope: scope} do
+    invoice = seed_sales_invoice(scope)
+
+    correction =
+      seed_sales_invoice(scope, %{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+    transfer = seed_transaction(owner)
+
+    # Transfers are no longer linked to a correction, but older links stay.
+    Ash.Seed.seed!(SalesInvoiceTransaction, %{
+      sales_invoice_id: correction.id,
+      transaction_id: transfer.id,
+      organization_id: scope.tenant
+    })
+
+    assert {:error, reason} = run(scope, :skip_sales_invoice, %{"id" => invoice.id})
+    assert inspect(reason) =~ "already matched with a payment"
+    refute Invoicing.get_sales_invoice!(invoice.id, scope: scope).skip_invoicing
+
+    Invoicing.disconnect_sales_invoice_transactions!(correction, [transfer.id], scope: scope)
+
+    assert {:ok, _result} = run(scope, :skip_sales_invoice, %{"id" => invoice.id})
+    assert sales_status(invoice, scope) == :skipped
   end
 
   test "a stated part leaves the invoice waiting for the rest, hidden from who only issues invoices",

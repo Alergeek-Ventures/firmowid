@@ -2,6 +2,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   @moduledoc false
   use FirmowidWeb, :live_view
 
+  alias Ash.Error.Invalid
   alias Ash.Notifier.Notification
   alias Firmowid.Analysis.EntityTag
   alias Firmowid.Invoicing
@@ -15,6 +16,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   alias FirmowidUI.Components.Inputs
   alias FirmowidWeb.Analysis.Components.EntryCategories
   alias FirmowidWeb.Core.Endpoint
+  alias FirmowidWeb.Invoicing.FormHelpers
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias Phoenix.Socket.Broadcast
 
@@ -138,10 +140,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
   @impl true
   def handle_event("toggle-invoicing", _params, socket) do
-    SalesInvoice.toggle_skip!(socket.assigns.invoice, scope: socket.assigns.ash_scope)
-    invoice = refresh_invoice(socket)
+    %{invoice: invoice, ash_scope: scope} = socket.assigns
 
-    {:noreply, assign(socket, :invoice, invoice)}
+    result =
+      if invoice.skip_invoicing,
+        do: Invoicing.restore_sales_invoice(invoice, scope: scope),
+        else: Invoicing.skip_sales_invoice(invoice, scope: scope)
+
+    socket = assign(socket, :invoice, refresh_invoice(socket))
+
+    case result do
+      {:ok, _invoice} ->
+        {:noreply, socket}
+
+      {:error, %Invalid{} = error} ->
+        {:noreply, put_flash(socket, :error, FormHelpers.error_text(error))}
+
+      {:error, error} ->
+        raise error
+    end
   end
 
   @impl true
@@ -195,7 +212,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
              )
          )}
 
-      {:error, %Ash.Error.Invalid{errors: [%{message: message} = error | _rest]} = invalid}
+      {:error, %Invalid{errors: [%{message: message} = error | _rest]} = invalid}
       when is_binary(message) ->
         FailureReporter.report(
           invalid,

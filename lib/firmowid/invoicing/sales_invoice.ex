@@ -34,7 +34,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     * `:return_to_draft` — withdraw an invoice KSeF did not accept back to a draft
     * `:destroy` — delete invoice (only if not KSeF-submitted)
     * `:discard_draft` — delete a draft
-    * `:toggle_skip` — toggle skip_invoicing flag
     * `:skip_for_matching` / `:restore_for_matching` — set or clear skip_invoicing
     * `:release_overpaid_amount` — free what the linked transfers pay above the amount due
     * `:generate_share_token` — generate or return existing share token
@@ -277,7 +276,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       :reconciliation_status,
       :skip_invoicing,
       :transferred_amount,
-      :outstanding_amount
+      :outstanding_amount,
+      :has_payment_on_correction
     ] do
       forbid_if {ActorRole, role: :sales_invoicing}
       authorize_if always()
@@ -332,7 +332,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     define :wait_for_ksef_submissions, args: [:invoice_ids]
     define :destroy, action: :destroy
     define :cancel, args: [:invoice_id], action: :cancel
-    define :toggle_skip, action: :toggle_skip
     define :release_overpaid_amount, action: :release_overpaid_amount
     define :update_internal_note, args: [:internal_note], action: :update_internal_note
     define :generate_share_token, action: :generate_share_token
@@ -514,7 +513,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                       skip_invoicing == false and
                       awaiting_history_reconciliation == false and
                       not exists(expected_transactions, true) and
-                      not exists(corrections, exists(transactions, true))
+                      not has_payment_on_correction
                   )
               ) do
         where present(:overdue_on)
@@ -1060,17 +1059,6 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change set_attribute(:skip_invoicing, true), where: [argument_equals(:skip, true)]
     end
 
-    update :toggle_skip do
-      description "Toggle whether this sales invoice is skipped during matching workflows."
-      require_atomic? false
-      accept []
-
-      change fn changeset, _context ->
-        current = Ash.Changeset.get_data(changeset, :skip_invoicing)
-        Ash.Changeset.force_change_attribute(changeset, :skip_invoicing, !current)
-      end
-    end
-
     update :skip_for_matching do
       description "Settle an issued, unpaid invoice outside the bank; a skipped one stays unchanged."
       accept []
@@ -1084,13 +1072,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         message gettext_noop("A correction is settled with the invoice it corrects. Choose that invoice instead.")
       end
 
-      validate Validations.NotMatched
+      validate {Validations.NotMatched, paid_elsewhere: :has_payment_on_correction}
       change set_attribute(:skip_invoicing, true)
 
       change filter(
                expr(
                  is_confirmed and is_nil(corrected_invoice_id) and
-                   reconciliation_status != :matched
+                   reconciliation_status != :matched and not has_payment_on_correction
                )
              )
     end
@@ -2597,6 +2585,14 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                     "the skip flag, `is_paid_advance_correction` and `is_settled_by_advances`."
 
       constraints one_of: [:pending, :matched, :skipped]
+    end
+
+    # A new transfer cannot be linked to a correction, but links made before that rule stay.
+    calculate :has_payment_on_correction,
+              :boolean,
+              expr(exists(corrections, exists(transactions, true))) do
+      description "A bank transaction is linked to one of its corrections, so money for the invoice is " <>
+                    "in the books, though `reconciliation_status` and `outstanding_amount` do not count it."
     end
 
     calculate :buyer_id_type, :atom, {TaxIdType, other_tax_id: :buyer_other_tax_id} do

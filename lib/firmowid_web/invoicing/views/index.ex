@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
   import Phoenix.Component, except: [link: 1]
 
+  alias Ash.Error.Invalid
   alias Ash.Notifier.Notification
   alias Firmowid.Analysis
   alias Firmowid.Analysis.EntityTag
@@ -43,6 +44,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Invoicing.Components.CostInvoiceUpload
   alias FirmowidWeb.Invoicing.Components.EntriesTable
+  alias FirmowidWeb.Invoicing.FormHelpers
   alias FirmowidWeb.Invoicing.Utilities.Navigation
   alias FirmowidWeb.Search.Utilities.SearchIndex
   alias Phoenix.LiveView.JS
@@ -846,10 +848,27 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     scope = socket.assigns.ash_scope
     invoice = SalesInvoice.by_id!(id, scope: scope)
 
-    updated_invoice =
-      SalesInvoice.toggle_skip!(invoice, scope: scope, load: [:reconciliation_status])
+    opts = [scope: scope, load: [:reconciliation_status]]
 
-    update_entry(socket, id, Map.take(updated_invoice, [:skip_invoicing, :reconciliation_status]))
+    result =
+      if invoice.skip_invoicing,
+        do: Invoicing.restore_sales_invoice(invoice, opts),
+        else: Invoicing.skip_sales_invoice(invoice, opts)
+
+    case result do
+      {:ok, updated_invoice} ->
+        update_entry(
+          socket,
+          id,
+          Map.take(updated_invoice, [:skip_invoicing, :reconciliation_status])
+        )
+
+      {:error, %Invalid{} = error} ->
+        put_flash(socket, :error, FormHelpers.error_text(error))
+
+      {:error, error} ->
+        raise error
+    end
   end
 
   defp skip_transaction(socket, id) do

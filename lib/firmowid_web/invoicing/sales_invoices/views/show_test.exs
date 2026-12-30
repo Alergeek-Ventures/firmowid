@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef.Credential
@@ -290,6 +291,36 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
 
     assert_push_event(view, "copy-to-clipboard", %{text: url})
     assert url =~ shared_invoice.share_token
+  end
+
+  test "skips an invoice and restores it, but says why it cannot skip one whose correction holds a transfer",
+       %{conn: conn} do
+    admin = admin_fixture()
+    invoice = sales_invoice_fixture!(admin)
+    transfer = matching_transaction_fixture!(admin, invoice)
+    {:ok, view, _html} = live(log_in_user(conn, admin), ~p"/sprzedazowe/#{invoice.id}")
+
+    for skipped? <- [true, false] do
+      view |> element("[phx-click='toggle-invoicing']") |> render_click()
+      assert has_element?(view, "#invoice-payment[data-state='skipped']") == skipped?
+    end
+
+    correction =
+      seed_correction!(admin, invoice, %{
+        invoice_number: "KOR/#{System.unique_integer([:positive])}"
+      })
+
+    Ash.Seed.seed!(SalesInvoiceTransaction, %{
+      sales_invoice_id: correction.id,
+      transaction_id: transfer.id,
+      organization_id: invoice.organization_id
+    })
+
+    html = view |> element("[phx-click='toggle-invoicing']") |> render_click()
+
+    assert html =~ "Ta faktura jest już dopasowana do płatności."
+    refute has_element?(view, "#invoice-payment[data-state='skipped']")
+    refute Invoicing.get_sales_invoice!(invoice.id, scope: scope_for(admin)).skip_invoicing
   end
 
   test "sales invoicing role sees neither the matching nor a correction of an issued invoice", %{
