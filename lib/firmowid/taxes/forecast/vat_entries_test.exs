@@ -5,6 +5,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
 
   use ExUnit.Case, async: true
 
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Taxes.Forecast.VatEntries
 
   # 100.00 EUR at 23% is 23.00 EUR of VAT, 92.00 PLN at 4.00, while the document states 92.01 PLN.
@@ -71,8 +72,9 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
         %{
           kind: :deduction,
           amount: Decimal.new("123.00"),
-          advance_invoice: %{
+          advance_invoice: %SalesInvoice{
             id: "advance",
+            corrections: [],
             currency: "PLN",
             net_value: Decimal.new("100.00"),
             vat_value: Decimal.new("23.00"),
@@ -105,8 +107,9 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
         %{
           kind: :deduction,
           amount: Decimal.new("123.00"),
-          advance_invoice: %{
+          advance_invoice: %SalesInvoice{
             id: "advance",
+            corrections: [],
             currency: "EUR",
             gross_value: Decimal.new("123.00"),
             vat_value: Decimal.new("23.00"),

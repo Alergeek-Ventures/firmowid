@@ -61,7 +61,7 @@ defmodule Firmowid.Taxes.Forecast.Documents do
                 :gross_value,
                 :stated_vat_pln,
                 sales_invoice_items: [:vat_value],
-                latest_correction: [
+                corrections: [
                   :net_value,
                   :vat_value,
                   :gross_value,

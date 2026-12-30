@@ -17,6 +17,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias Firmowid.Taxes.Forecast.Documents
+  alias Firmowid.Taxes.Forecast.IncomeEntries
+  alias Firmowid.Taxes.Forecast.VatEntries
 
   require Ash.Query
 
@@ -1118,6 +1121,58 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     assert Decimal.equal?(deduction, Decimal.new("60.00"))
     assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # KSeF stored the settlement before the correction, but it reaches Firmowid after it, as one
+  # skipped at first does. Its document deducts the advance as it stood when KSeF stored it.
+  test "settles an advance as it was before a correction KSeF stored later", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-BEFORE-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-BEFORE-#{suffix}"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml("ZAL-BEFORE/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: "KSEF-KOR-ZAL-BEFORE-#{suffix}",
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-BEFORE/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       lines: [{"Zaliczka", "65.04", true}, {"Zaliczka", "48.78", false}],
+                       amount_before: "80.00"
+                     ),
+                   permanent_storage_date: "2026-03-09T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: settlement_ksef_number,
+                   xml: settlement_xml("ROZ-BEFORE/#{suffix}", advance_ksef_number),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    assert_settles(settlement_ksef_number, organization_id, deducted: "80.00", due: "43.00")
+
+    assert_forecast(settlement_ksef_number, organization_id, net: "34.96", vat: "8.04")
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id)) ==
+             []
   end
 
   # An issuer rounding the VAT of each line states 2.30 twice where Firmowid has 4.61 for the group,
@@ -3735,6 +3790,23 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert [%{kind: :deduction, amount: amount}] = settlement.settlement_entries
     assert Decimal.equal?(amount, deducted)
     assert Decimal.equal?(Money.to_decimal(settlement.amount_due), due)
+  end
+
+  # The revenue and VAT the tax forecast counts for a settlement invoice.
+  defp assert_forecast(ksef_number, organization_id, net: net, vat: vat) do
+    actor = %SystemActor{org_id: organization_id, role: :tax_forecaster}
+    documents = Documents.read(2026, actor: actor, tenant: organization_id)
+    settlements = Enum.filter(documents.sales_invoices, &(&1.ksef_number == ksef_number))
+
+    assert [%{side: :output, amount: output_vat}] = VatEntries.build(settlements, [], false)
+    assert Decimal.equal?(output_vat, vat)
+
+    assert [%{side: :revenue, amount: revenue}] =
+             documents
+             |> Map.merge(%{sales_invoices: settlements, categories: %{}})
+             |> IncomeEntries.build(%{is_vat_payer: true, legal_form: nil}, nil)
+
+    assert Decimal.equal?(revenue, net)
   end
 
   defp lines(invoice) do

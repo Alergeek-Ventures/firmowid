@@ -101,7 +101,7 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
   defp exceeded?(total), do: Decimal.gt?(total, @limit)
 
   # The exempt domestic sales in PLN: the draft, and each invoice as its latest correction leaves
-  # it, without the advances it settles, which are invoices of their own.
+  # it, without the advances it settles as it settled them, which are invoices of their own.
   defp total(invoices, draft) do
     advances = Enum.flat_map(invoices, &SettledAdvances.linked/1)
 
@@ -148,6 +148,7 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
   defp issued_invoices(year, scope) do
     items = [sales_invoice_items: [:net_value]]
     current = items ++ [latest_correction: items]
+    settled = items ++ [corrections: items]
 
     Invoicing.list_sales_invoices!(
       %{
@@ -157,7 +158,7 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
         submission: :confirmed
       },
       scope: scope,
-      load: current ++ [settlement_entries: [advance_invoice: current]]
+      load: current ++ [settlement_entries: [advance_invoice: settled]]
     )
   end
 end

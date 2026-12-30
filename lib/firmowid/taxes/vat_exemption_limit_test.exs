@@ -1,6 +1,7 @@
 defmodule Firmowid.Taxes.VatExemptionLimitTest do
   use ExUnit.Case, async: true
 
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Taxes.VatExemptionLimit
 
   test "the status follows the total: 90% is near the limit, exactly the limit is not over it" do
@@ -137,7 +138,9 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
     }
   end
 
-  defp entry(advance), do: %{advance_invoice: advance}
+  defp entry(nil), do: %{advance_invoice: nil}
+
+  defp entry(advance), do: %{advance_invoice: struct!(SalesInvoice, Map.put(advance, :corrections, []))}
 
   defp invoice(net, attrs \\ []) do
     {item, invoice} = Keyword.split(attrs, [:vat_rate, :currency_rate])
