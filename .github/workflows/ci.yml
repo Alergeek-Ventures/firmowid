@@ -532,6 +532,31 @@ jobs:
           echo ""
           echo "✅ Hex versions in sync"
 
+      # ── Alpine: the release is built on one image and runs on another ──
+      # The release carries the builder's ERTS and NIFs, linked against the builder's musl, OpenSSL
+      # and libstdc++, and the two images are separate pins: from 2026-06-18 to 2026-11-16 main
+      # built on Alpine 3.23 and ran on 3.22.
+      - name: Compare Alpine releases of the builder and runtime images
+        run: |
+          echo "=== Alpine ==="
+          echo ""
+
+          BUILDER_ALPINE=$(sed -n 's/^ARG BUILDER_IMAGE="hexpm\/elixir:[^"@]*-alpine-\([0-9]*\.[0-9]*\)[^"]*"$/\1/p' deployment/Containerfile.app)
+          RUNNER_ALPINE=$(sed -n 's/^ARG RUNNER_IMAGE="alpine:\([0-9]*\.[0-9]*\)[^"]*"$/\1/p' deployment/Containerfile.app)
+
+          echo "  builder (BUILDER_IMAGE): ${BUILDER_ALPINE:-not found}"
+          echo "  runtime (RUNNER_IMAGE):  ${RUNNER_ALPINE:-not found}"
+          echo ""
+
+          if [ -z "$BUILDER_ALPINE" ] || [ "$BUILDER_ALPINE" != "$RUNNER_ALPINE" ]; then
+            echo "❌ Alpine release mismatch!"
+            echo "   BUILDER_IMAGE (hexpm/elixir:...-alpine-<release>) and RUNNER_IMAGE (alpine:<release>)"
+            echo "   in deployment/Containerfile.app must name the same Alpine release."
+            exit 1
+          fi
+
+          echo "✅ Alpine releases in sync: $RUNNER_ALPINE"
+
       # ── ParadeDB: compose.yml owns the image, CI derives from it ───
       - name: Validate ParadeDB image ownership
         run: |
@@ -569,7 +594,34 @@ jobs:
             exit 1
           fi
 
+          # A tag without the suffix follows ParadeDB's default PostgreSQL, which moved from 18 to 19
+          # between v0.27.2 and v0.28.0. PostgreSQL 19 cannot open the data of production's 18.
+          if ! grep -Eq 'paradedb/paradedb:v?[0-9.]+-pg[0-9]+@sha256:' <<< "$COMPOSE_PARADEDB"; then
+            echo ""
+            echo "❌ ParadeDB image tag does not name its PostgreSQL major!"
+            echo "   Pin a tag <version>-pg<major> with its digest, such as 0.28.2-pg18@sha256:..."
+            exit 1
+          fi
+
           echo "✅ ParadeDB image ownership is correct"
+
+      # A warning, not a failure: the pin itself is right to move. But production's database is not
+      # deployed from this repository, so moving the pin alone leaves CI testing a version that
+      # production does not run.
+      - name: Warn when the database image changes
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          image_at() { git show "$1:local/compose.yml" | sed -n 's/^ *image: *\(.*paradedb\/paradedb.*\)$/\1/p'; }
+          before=$(image_at "$(git merge-base "$BASE_SHA" "$HEAD_SHA")")
+          after=$(image_at "$HEAD_SHA")
+
+          if [ "$before" != "$after" ]; then
+            echo "::warning file=local/compose.yml,title=Production's database does not follow this pin::From ${before%@*} to ${after%@*}. This changes development and CI only. Production needs the new image and ALTER EXTENSION pg_search UPDATE, at night and before this merges: see ParadeDB in .agents/skills/dependency-updates/SKILL.md."
+          fi
 
       # ── SeaweedFS: Containerfile owns the upstream image ───────────
       - name: Validate SeaweedFS image ownership
