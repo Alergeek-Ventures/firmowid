@@ -147,8 +147,13 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
 
   defp gross_after_advances(%{gross_value: nil}), do: nil
 
+  # The deductions leave the amount due the document states, to the grosz.
   defp gross_after_advances(invoice) do
-    subtract_advances(invoice.gross_value, invoice, &(&1.gross_value || Decimal.new(0)))
+    for %{advance_invoice: advance, amount: amount} <- Map.get(invoice, :settlement_entries, []),
+        not is_nil(advance),
+        reduce: invoice.gross_value do
+      gross -> Decimal.sub(gross, amount)
+    end
   end
 
   defp subtract_advances(amount, invoice, advance_amount) do

@@ -1120,6 +1120,61 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
   end
 
+  # An issuer rounding the VAT of each line states 2.30 twice where Firmowid has 4.61 for the group,
+  # so what is left to pay after the advance of 12.30 is a grosz lower in the document.
+  test "imports a settlement invoice whose issuer rounds the VAT of each line", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-GROSZ-#{suffix}"
+    settlement_ksef_number = "KSEF-ROZ-GROSZ-#{suffix}"
+
+    settlement = fn gross ->
+      %{
+        ksef_number: settlement_ksef_number,
+        xml:
+          sales_invoice_xml("ROZ-GROSZ/#{suffix}",
+            kind: "ROZ",
+            lines: [{"Usługa", "10.02", false}, {"Dostawa", "10.02", false}],
+            totals: {Decimal.new("10.04"), Decimal.new("2.30")},
+            gross_total: Decimal.new(gross),
+            advances_xml: advances_xml(advance_ksef_number)
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    end
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml:
+                     sales_invoice_xml("ZAL-GROSZ/#{suffix}",
+                       kind: "ZAL",
+                       lines: [{"Zaliczka", "10.00", false}]
+                     ),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    scope = sales_invoice_scope(organization_id)
+
+    # Two grosze off is more than the rounding of its one rate group explains.
+    assert {:error, _error} = import_sales_package!([settlement.("12.33")], organization_id)
+
+    assert [%{reason: "ksef_gross_total: " <> _}] =
+             Invoicing.list_skipped_ksef_sales_invoices!(scope: scope)
+
+    assert :ok = import_sales_package!([settlement.("12.34")], organization_id)
+
+    # The lines stay as the document states them, and the deduction takes the grosz.
+    assert_settles(settlement_ksef_number, organization_id, deducted: "12.31", due: "12.34")
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
   test "imports a settlement invoice once the advance it settles is saved", %{
     organization_id: organization_id
   } do
@@ -3668,6 +3723,20 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     |> Enum.find(&(&1.ksef_number == ksef_number))
   end
 
+  # The one advance a settlement invoice deducts, and what it leaves to pay.
+  defp assert_settles(ksef_number, organization_id, deducted: deducted, due: due) do
+    settlement =
+      ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:amount_due, :settlement_entries],
+        scope: sales_invoice_scope(organization_id)
+      )
+
+    assert [%{kind: :deduction, amount: amount}] = settlement.settlement_entries
+    assert Decimal.equal?(amount, deducted)
+    assert Decimal.equal?(Money.to_decimal(settlement.amount_due), due)
+  end
+
   defp lines(invoice) do
     invoice.sales_invoice_items
     |> Enum.sort_by(& &1.index)
@@ -4069,9 +4138,12 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       kind: "ROZ",
       totals: {Decimal.new("34.96"), Decimal.new("8.04")},
       gross_total: Decimal.new("43.00"),
-      advances_xml:
-        "<FakturaZaliczkowa><NrKSeFFaZaliczkowej>#{advance_ksef_number}</NrKSeFFaZaliczkowej></FakturaZaliczkowa>"
+      advances_xml: advances_xml(advance_ksef_number)
     )
+  end
+
+  defp advances_xml(ksef_number) do
+    "<FakturaZaliczkowa><NrKSeFFaZaliczkowej>#{ksef_number}</NrKSeFFaZaliczkowej></FakturaZaliczkowa>"
   end
 
   defp sales_invoice_xml(invoice_number, opts) do

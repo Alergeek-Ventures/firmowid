@@ -894,6 +894,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       change Changes.ExpectPayment
       # Last, to compare the saved invoice and its items with the KSeF document.
       change Changes.VerifyImportedDocument
+      # After the check, which bounds the difference it settles.
+      change Changes.MatchStatedAmountDue
 
       validate {Validations.CompleteInvoice, as_in_ksef?: true}
 
