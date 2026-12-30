@@ -15,6 +15,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
   alias Firmowid.Invoicing.SalesInvoice.Numbering
   alias Firmowid.Invoicing.SalesInvoiceEmailDelivery
   alias Firmowid.Invoicing.SalesInvoiceItem
+  alias Firmowid.Invoicing.Services.SalesInvoiceSharing
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
@@ -1133,6 +1134,41 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
         assert Enum.map(invoices, & &1.id) == [invoice.id]
       end
     end
+  end
+
+  # Both requests read the invoice before either made a link, as two at the same moment do.
+  test "simultaneous first requests for the client link get the same link, also through a correction" do
+    user = admin_fixture()
+    scope = scope_for(user)
+    invoice = locked_sales_invoice_fixture(user.member.organization_id)
+
+    correction =
+      Ash.Seed.seed!(SalesInvoice, %{
+        invoice_number: "KOR/01/2026",
+        ksef_invoice_kind: :kor,
+        corrected_invoice_id: invoice.id,
+        currency: "PLN",
+        seller_display_name: "Test Seller",
+        organization_id: user.member.organization_id
+      })
+
+    correction = %{correction | corrected_invoice: invoice}
+
+    assert {:ok, link} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
+    assert {:ok, ^link} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
+    assert {:ok, ^link} = SalesInvoiceSharing.get_share_url_for_sales_invoice(correction, scope)
+
+    assert String.ends_with?(
+             link,
+             "/" <> Invoicing.get_sales_invoice!(invoice.id, scope: scope).share_token
+           )
+
+    # A revoked link stays dead: the next request makes a new one.
+    assert {:ok, _invoice} =
+             SalesInvoiceSharing.revoke_share_url_for_sales_invoice(invoice, scope)
+
+    assert {:ok, new_link} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
+    assert new_link != link
   end
 
   describe "by_share_token/2" do
