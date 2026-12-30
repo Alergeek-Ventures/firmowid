@@ -16,7 +16,8 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   `:terms`, mounted right after `:default`, holds every member of an organization
   suspended until its owner accepts the new legal texts on the amendment's page (see
   `Firmowid.Core.terms_suspended?/2`); `UserAuth.require_accepted_terms/2` does the
-  same for requests. The steps below leave that page alone.
+  same for requests. A page opened before the texts took effect is held at its next
+  event or patch. The steps below leave that page alone.
 
   `:first_steps` sends the admin of a company still before its first steps back
   to its setup (see `UserAuth.first_steps_pending?/2`).
@@ -35,6 +36,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
 
   alias Firmowid.Billing.PlanLimits
   alias Firmowid.Core
+  alias Firmowid.Core.Terms
   alias FirmowidWeb.Billing.Utilities.Navigation, as: BillingNavigation
   alias FirmowidWeb.Billing.Views.PlanLimit
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -59,10 +61,10 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   def on_mount(:terms, _params, _session, socket) do
     %{current_user: user} = socket.assigns
 
-    if socket.view != Amendment and Core.terms_suspended?(user, user.member.organization) do
+    if terms_hold?(socket, user) do
       {:halt, redirect(socket, to: TermsNavigation.amendment_path())}
     else
-      {:cont, socket}
+      {:cont, attach_terms_hook(socket)}
     end
   end
 
@@ -116,7 +118,24 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
     end
   end
 
-  @doc "Checks the current organization and role before LiveView or LiveComponent events."
+  # A patch within the page is not an event, so it is checked here. New texts take effect
+  # at midnight, so only a page left open past it is checked again.
+  defp attach_terms_hook(socket) do
+    opened_on = Terms.today()
+
+    attach_hook(socket, :terms, :handle_params, fn _params, _uri, socket ->
+      if Terms.today() == opened_on,
+        do: {:cont, socket},
+        else: ensure_organization_access(socket, socket.assigns.ash_scope)
+    end)
+  end
+
+  defp terms_hold?(socket, user), do: socket.view != Amendment and Core.terms_suspended?(user, user.member.organization)
+
+  @doc """
+  Checks the current organization, the role and the acceptance of the legal texts
+  before LiveView or LiveComponent events.
+  """
   @spec attach_access_hook(Socket.t(), atom()) :: Socket.t()
   def attach_access_hook(socket, scope_assign) do
     attach_hook(socket, :organization_access, :handle_event, fn _event, _params, socket ->
@@ -177,18 +196,22 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
             id: ^member_id,
             role: ^role,
             organization_id: ^tenant,
-            organization: %{billing_plan: ^plan}
+            organization: organization
           }
-        } ->
-          {:cont, socket}
+        } = user ->
+          cond do
+            terms_hold?(socket, user) ->
+              {:halt, redirect(socket, to: TermsNavigation.amendment_path())}
 
-        # The plan changed under an open page, whose actor still carries the old one:
-        # start again from the inbox with what the plan includes now. The plan limit
-        # page notices the change itself and tells the admin.
-        %{member: %{id: ^member_id, role: ^role, organization_id: ^tenant}} ->
-          if socket.view == PlanLimit,
-            do: {:cont, socket},
-            else: {:halt, redirect(socket, to: ~p"/skrzynka")}
+            # The plan changed under an open page, whose actor still carries the old one:
+            # start again from the inbox with what the plan includes now. The plan limit
+            # page notices the change itself and tells the admin.
+            organization.billing_plan != plan and socket.view != PlanLimit ->
+              {:halt, redirect(socket, to: ~p"/skrzynka")}
+
+            true ->
+              {:cont, socket}
+          end
 
         _ ->
           {:halt, redirect(socket, to: OrganizationNavigation.onboarding_path())}

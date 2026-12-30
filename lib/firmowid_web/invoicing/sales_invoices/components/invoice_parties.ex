@@ -27,6 +27,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
+  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import FirmowidWeb.Invoicing.Components.CounterpartyList
   import Phoenix.Component, except: [link: 1]
 
@@ -117,7 +118,9 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
   @impl true
   def mount(socket) do
     {:ok,
-     assign(socket,
+     socket
+     |> attach_access_hook(:scope)
+     |> assign(
        query: "",
        results: [],
        # The slot a role opened, its picker shown: nil or `%{field, description}`.
