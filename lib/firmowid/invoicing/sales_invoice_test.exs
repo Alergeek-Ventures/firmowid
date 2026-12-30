@@ -350,6 +350,36 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
       assert xml =~ "<P_15>24.94</P_15>"
     end
 
+    test "the preview of a saved draft's unsaved changes asks for the new total, not the saved one" do
+      user = invoicing_admin_fixture()
+      scope = scope_for(user)
+      deduction = %{index: 0, kind: "deduction", amount: "23.00", reason: "Prepaid"}
+
+      draft =
+        create_draft!(
+          user,
+          Map.merge(draft_attrs(), %{
+            sales_invoice_items: [base_item_attrs(%{})],
+            settlement_entries: [deduction]
+          })
+        )
+
+      preview = fn changes ->
+        Invoicing.preview_sales_invoice!(%{invoice_id: draft.id, invoice: changes}, scope: scope)
+      end
+
+      unchanged = preview.(%{})
+      assert Money.equal?(unchanged.amount, Money.new!(:EUR, "123.00"))
+      assert Money.equal?(unchanged.amount_due, Money.new!(:EUR, "100.00"))
+
+      changed =
+        preview.(%{sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new("200.00")})]})
+
+      assert Decimal.equal?(changed.gross_value, Decimal.new("246.00"))
+      assert Money.equal?(changed.amount, Money.new!(:EUR, "246.00"))
+      assert Money.equal?(changed.amount_due, Money.new!(:EUR, "223.00"))
+    end
+
     test "an invoice priced in gross totals the gross its lines state" do
       user = admin_fixture()
 

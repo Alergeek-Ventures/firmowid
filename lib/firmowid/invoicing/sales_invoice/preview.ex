@@ -30,8 +30,6 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
     :buyer_other_tax_id
   ]
   @invoice_calculations [
-    :amount,
-    :amount_due,
     :buyer_id_type,
     :buyer_display_name_label,
     :is_draft,
@@ -114,6 +112,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
         |> Map.put(:sales_invoice_items, items)
         |> Map.put(:reference_invoice, reference)
         |> Map.put(:corrected_invoice, corrected_invoice(changeset, invoice))
+        |> put_amounts()
 
       # Edited records can carry stale calculations. Keep the assembled relation
       # totals, but let Ash recalculate document fields from the prepared values.
@@ -201,6 +200,23 @@ defmodule Firmowid.Invoicing.SalesInvoice.Preview do
           %Ash.NotLoaded{} -> []
         end
     end
+  end
+
+  # The same rule as `SalesInvoice`'s `:amount` and `:amount_due`. Loading them would read an edited
+  # draft's saved items: Ash evaluates an expression in memory only when the record carries all it
+  # depends on, down to the VAT rate group aggregates.
+  defp put_amounts(invoice) do
+    gross = Decimal.round(invoice.gross_value, 2)
+
+    due =
+      gross
+      |> Decimal.add(invoice.settlement_charges)
+      |> Decimal.sub(invoice.settlement_deductions)
+
+    Map.merge(invoice, %{
+      amount: Money.new!(invoice.currency, gross),
+      amount_due: Money.new!(invoice.currency, due)
+    })
   end
 
   defp settlement_sum(entries, kind) do
