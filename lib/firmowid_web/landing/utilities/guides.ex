@@ -17,7 +17,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   the help index heading, introduction and categories are in
   `priv/guides/pomoc/index.yml`. Images in the body get their dimensions
   and lazy loading. The Markdown steps (Firmowid
-  rows, FAQ) live in `FirmowidWeb.Landing.Utilities.GuideMarkdown`.
+  rows, charts, FAQ) live in `FirmowidWeb.Landing.Utilities.GuideMarkdown`.
 
   A page appears on its `published` date in Poland, without a new deploy: until then
   it is missing from the lists and the sitemap, and its address returns 404. In
@@ -282,6 +282,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                 end)
               )
               |> GuideMarkdown.mark_firmowid_rows()
+              |> GuideMarkdown.charts()
 
             title = Map.fetch!(meta, "title")
 

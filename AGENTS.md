@@ -428,6 +428,8 @@ deploy.
   every check, so keep code changes in a separate PR. In the merge queue such a
   pull request runs every check while a code change is queued ahead of it: its
   green run merges that change too.
+- A chart is a `wykres` code block with its data in YAML; `GuideMarkdown.charts/1`
+  documents the keys.
 - Format the Markdown with `oxfmt priv/guides`; CI and `mix check` reject
   unformatted guides.
 

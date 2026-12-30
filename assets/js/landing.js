@@ -7,6 +7,7 @@
 import { LiveToast } from "./hooks/live_toast";
 import Popover from "./hooks/popover";
 import { CopyToClipboard } from "./hooks/copy_to_clipboard";
+import { GuideChart } from "./hooks/guide_chart";
 import { CookieConsent } from "./hooks/cookie_consent";
 import { LandingNavbarTheme } from "./hooks/landing_navbar_theme";
 import { LandingHero } from "./hooks/landing_hero";
@@ -21,6 +22,7 @@ startLiveSocket({
   LiveToast,
   Popover,
   CopyToClipboard,
+  GuideChart,
   CookieConsent,
   LandingNavbarTheme,
   LandingHero,

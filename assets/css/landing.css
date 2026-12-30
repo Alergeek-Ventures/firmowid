@@ -132,3 +132,25 @@
 @keyframes feature-step-4 { 0%, 25% { border-color: var(--color-rust-500); background-color: var(--color-rust-50); box-shadow: 0 10px 24px -16px rgba(87, 54, 35, .5); } 25.1%, 100% { border-color: var(--color-grey-200); box-shadow: none; } }
 @keyframes feature-step-5 { 0%, 20% { border-color: var(--color-rust-500); background-color: var(--color-rust-50); box-shadow: 0 10px 24px -16px rgba(87, 54, 35, .5); } 20.1%, 100% { border-color: var(--color-grey-200); box-shadow: none; } }
 @keyframes feature-step-6 { 0%, 16.6% { border-color: var(--color-rust-500); background-color: var(--color-rust-50); box-shadow: 0 10px 24px -16px rgba(87, 54, 35, .5); } 16.7%, 100% { border-color: var(--color-grey-200); box-shadow: none; } }
+
+/* Guides: charts drawn by the GuideChart hook. Until it runs, the box holds the description of
+   the chart and the height it will take, so the text below does not jump. */
+.guide-chart { position: relative; min-height: 280px; font-family: var(--font-sans); font-size: 14px; line-height: 1.5; touch-action: pan-y; }
+.guide-chart--lines { min-height: 320px; }
+.guide-chart svg { display: block; overflow: visible; }
+.guide-chart text { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; font-size: 12.5px; }
+.guide-chart__axis { fill: var(--color-grey-600); }
+.guide-chart__label { fill: #0f0f0f; font-weight: 600; }
+.guide-chart__line { stroke: var(--color-grey-300); }
+.guide-chart__teal { --chart: var(--color-teal-700); }
+.guide-chart__teal-light { --chart: var(--color-teal-300); }
+.guide-chart__rust { --chart: var(--color-rust-700); }
+.guide-chart__rust-light { --chart: var(--color-rust-400); }
+.guide-chart__grey { --chart: var(--color-grey-600); }
+.guide-chart rect { fill: var(--chart); }
+.guide-chart__stroke { fill: none; stroke: var(--chart); stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; }
+.guide-chart__dot { fill: var(--chart); stroke: #fff; stroke-width: 2px; }
+.guide-chart__ring { fill: #fff; stroke: var(--chart); stroke-width: 2.5px; }
+.guide-chart__tip { position: fixed; z-index: 50; max-width: 280px; border-radius: 4px; background: #0f0f0f; color: #fff; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; pointer-events: none; }
+.guide-chart__tip > * { display: block; color: inherit; }
+@media (max-width: 639px) { .guide-chart { min-height: 230px; } .guide-chart--lines { min-height: 260px; } }
