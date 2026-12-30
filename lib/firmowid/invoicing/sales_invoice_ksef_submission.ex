@@ -10,7 +10,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
   the worker's error and words it for the user.
 
   A correction KSeF did not accept is deleted, but its attempts stay with the invoice it
-  corrected, without a `sales_invoice_id`.
+  corrected, without a `sales_invoice_id`. `submitted_invoice_id` still tells which one it was.
   """
 
   use Ash.Resource,
@@ -37,6 +37,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
 
     custom_indexes do
       index [:corrected_invoice_id], all_tenants?: true
+      index [:submitted_invoice_id], all_tenants?: true
     end
   end
 
@@ -59,6 +60,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
       description "Record how an attempt ended. Checking the same KSeF session again updates its record."
 
       accept [
+        :submitted_invoice_id,
         :sales_invoice_id,
         :corrected_invoice_id,
         :invoice_number,
@@ -127,6 +129,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
 
   attributes do
     uuid_v7_primary_key :id
+
+    # The invoice's id without a reference to it, so it outlives a deleted correction.
+    attribute :submitted_invoice_id, :uuid
 
     # The number the invoice was sent under; KSeF's refusal takes it away from the invoice.
     attribute :invoice_number, :string, public?: true
