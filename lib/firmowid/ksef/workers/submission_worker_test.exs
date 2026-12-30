@@ -121,6 +121,9 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
              }
            ] =
              Ash.load!(original, :deleted_correction_ksef_submissions, scope: scope_for(admin)).deleted_correction_ksef_submissions
+
+    # Its confirmation in the assistant must not issue it again, also without its jobs.
+    assert SubmissionInfo.attempted?(SubmissionInfo.for_invoice(%{id: correction_id}))
   end
 
   test "records the KSeF number of an invoice KSeF reports as a duplicate of itself" do

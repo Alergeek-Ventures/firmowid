@@ -12869,13 +12869,11 @@ msgid "KSeF did not accept the invoice. Send it again: the codes already handed 
 msgstr ""
 
 #: lib/firmowid/ksef/submission_failure.ex
-#: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF document validation error"
 msgstr ""
 
 #: lib/firmowid/ksef/submission_failure.ex
-#: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF error: %{description}"
 msgstr ""
@@ -12979,7 +12977,6 @@ msgid "KSeF rejected the file."
 msgstr ""
 
 #: lib/firmowid/ksef/submission_failure.ex
-#: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF rejected the submission as a duplicate. Change the invoice data and send it again."
 msgstr ""
@@ -12995,7 +12992,6 @@ msgid "KSeF synchronization"
 msgstr ""
 
 #: lib/firmowid/ksef/submission_failure.ex
-#: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF validation error: %{details}"
 msgstr ""
@@ -14597,7 +14593,6 @@ msgstr ""
 msgid "No connected apps yet"
 msgstr ""
 
-#: lib/firmowid/ksef/submission_info.ex
 #: lib/firmowid_web/admin/components/settlement_components.ex
 #, elixir-autogen, elixir-format
 msgid "No connection to KSeF"
@@ -22548,11 +22543,6 @@ msgstr ""
 msgid "The invoice has a third party."
 msgstr ""
 
-#: lib/firmowid/ksef/submission_info.ex
-#, elixir-autogen, elixir-format
-msgid "The invoice has already been sent to KSeF"
-msgstr ""
-
 #: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
 #, elixir-autogen, elixir-format
@@ -22567,11 +22557,6 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice in PDF and the client link"
-msgstr ""
-
-#: lib/firmowid/ksef/submission_info.ex
-#, elixir-autogen, elixir-format
-msgid "The invoice is a draft - approve it first"
 msgstr ""
 
 #: lib/firmowid/invoicing/validations/not_matched.ex
@@ -22713,11 +22698,6 @@ msgstr ""
 #: lib/firmowid/ksef/submission_info.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice was issued offline. You can correct it once KSeF receives it."
-msgstr ""
-
-#: lib/firmowid/ksef/submission_info.ex
-#, elixir-autogen, elixir-format
-msgid "The invoice was not found"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex

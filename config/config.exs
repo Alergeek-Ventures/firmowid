@@ -195,7 +195,7 @@ config :firmowid, Oban,
   ],
   plugins: [
     {Oban.Plugins.Lifeline, rescue_after: to_timeout(minute: 30)},
-    {Firmowid.Ksef.KsefAwarePruner, max_age: 60 * 60 * 24 * 30},
+    {Oban.Pruner, max_age: {30, :days}},
     {Oban.Plugins.Cron,
      timezone: "Europe/Warsaw",
      crontab: [
