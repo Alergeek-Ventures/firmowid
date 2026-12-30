@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
   require Ash.Query
 
@@ -29,7 +30,17 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
     if Ash.Changeset.get_attribute(changeset, :ksef_invoice_kind) == :settlement and numbers != [] do
       case advances(numbers, Ash.Context.to_opts(context)) do
         {:ok, advances} ->
-          Ash.Changeset.set_argument(changeset, :settlement_entries, entries(advances))
+          settlement = %{
+            id: nil,
+            locked_at: Ash.Changeset.get_attribute(changeset, :locked_at),
+            inserted_at: nil
+          }
+
+          Ash.Changeset.set_argument(
+            changeset,
+            :settlement_entries,
+            entries(advances, settlement)
+          )
 
         {:missing, message} ->
           Ash.Changeset.add_error(changeset,
@@ -49,7 +60,11 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
     query =
       SalesInvoice
       |> Ash.Query.filter(ksef_number in ^numbers)
-      |> Ash.Query.load([:effective_amount])
+      |> Ash.Query.load([
+        :gross_value,
+        corrections: [:gross_value],
+        collective_correction_shares: [:correction]
+      ])
 
     case list(query, opts) do
       {:ok, found} -> in_document_order(numbers, found)
@@ -74,19 +89,28 @@ defmodule Firmowid.Invoicing.Changes.LinkSettledKsefAdvances do
   end
 
   # The settlement's own entries are none: its document states no charges or deductions. A corrected
-  # advance is deducted at its current amount, what its latest correction leaves of it.
-  defp entries(advances) do
+  # advance is deducted at the amount its corrections left when KSeF stored the settlement.
+  defp entries(advances, settlement) do
     advances
     |> Enum.with_index()
     |> Enum.map(fn {advance, index} ->
       %{
         index: index,
         kind: :deduction,
-        amount: Decimal.round(advance.effective_amount.amount, 2),
+        amount: settled_amount(advance, settlement),
         reason: "Zaliczka nr #{advance.invoice_number}",
         advance_invoice_id: advance.id
       }
     end)
+  end
+
+  defp settled_amount(advance, settlement) do
+    state = SalesInvoiceChain.settled_state(advance, settlement)
+
+    for share <- SalesInvoiceChain.settled_shares(advance, settlement),
+        reduce: Decimal.round(state.gross_value, 2) do
+      amount -> Decimal.add(amount, share.gross)
+    end
   end
 
   defp list(query, opts), do: SalesInvoice.list(%{documents: true}, Keyword.put(opts, :query, query))

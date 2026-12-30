@@ -1,22 +1,20 @@
 defmodule Firmowid.Taxes.Forecast.SettledAdvances do
   @moduledoc """
-  The advance invoices a settlement invoice settles, each at its current state: the one
-  its latest correction leaves rather than the amount it first stated.
+  The advance invoices a settlement invoice settles, each at the state its deduction has: the one
+  KSeF held when it stored the settlement. A later correction counts as a document of its own.
   """
 
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
 
   @doc """
-  Returns the advances of the invoice's settlement entries, each at its current state.
-  The advances need latest_correction loaded.
+  Returns the advances of the invoice's settlement entries, each at the state the invoice settles.
+  The advances need corrections loaded.
   """
   @spec linked(struct()) :: [SalesInvoice.t()]
   def linked(invoice) do
     for %{advance_invoice: advance} <- Map.get(invoice, :settlement_entries, []),
         not is_nil(advance),
-        do: current(advance)
+        do: SalesInvoiceChain.settled_state(advance, invoice)
   end
-
-  defp current(%SalesInvoice{latest_correction: %SalesInvoice{} = correction}), do: correction
-  defp current(invoice), do: invoice
 end

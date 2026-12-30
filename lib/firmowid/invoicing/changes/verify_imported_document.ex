@@ -8,8 +8,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   net and VAT must match its `P_13_x` and `P_14_x`, and its VAT in PLN must be `P_14_xW`
   converted from its lines in one of the lawful ways (`conversions/0`). What the document leaves
   out is subtracted first: a correction's change between the rounded states after and before it,
-  and a settlement invoice's advances at their current state, which its lines include and its
-  totals do not.
+  and a settlement invoice's advances at their state when KSeF stored it, which its lines include
+  and its totals do not.
   A correction of an advance invoice or of a settlement invoice also states the amount due before
   it (P_15ZK), which must be the advance paid or, after the settlement's charges and deductions,
   what was left to pay.
@@ -29,6 +29,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Ksef.VatRate
 
   require Logger
@@ -58,7 +59,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
                 :gross_value,
                 :stated_vat_pln,
                 sales_invoice_items: [:net_value, :vat_value],
-                latest_correction: [
+                corrections: [
                   :gross_value,
                   :stated_vat_pln,
                   sales_invoice_items: [:net_value, :vat_value]
@@ -146,14 +147,11 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   defp amount_before(_invoice, _reference), do: nil
 
   # A settlement invoice's lines are the whole order, while its totals leave out the advances it
-  # settles and each deduction names one. A corrected advance is settled at its current state, which
-  # its latest correction states.
-  defp settled_advances(%{settlement_entries: entries}) do
-    for %{advance_invoice: %SalesInvoice{} = advance} <- entries, do: current(advance)
+  # settles and each deduction names one.
+  defp settled_advances(%{settlement_entries: entries} = invoice) do
+    for %{advance_invoice: %SalesInvoice{} = advance} <- entries,
+        do: SalesInvoiceChain.settled_state(advance, invoice)
   end
-
-  defp current(%SalesInvoice{latest_correction: %SalesInvoice{} = correction}), do: correction
-  defp current(%SalesInvoice{} = advance), do: advance
 
   # A correction states the change it makes, and KSeF rounds the gross of each state before
   # subtracting them, so each side is rounded first.
@@ -313,8 +311,8 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   end
 
   # An advance states its VAT in PLN itself when it converts one, and its lines convert like the
-  # invoice's otherwise. A correction states only its change, so a corrected advance converts its
-  # current lines.
+  # invoice's otherwise. A correction states only its change, so a corrected advance converts the
+  # lines of its state.
   defp advance_pln(advance, group, conversion) do
     stated =
       if SalesInvoice.correction?(advance),

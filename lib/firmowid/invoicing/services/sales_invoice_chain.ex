@@ -17,6 +17,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
   import Firmowid.Invoicing.SalesInvoice, only: [is_correction_kind: 1]
 
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
 
   @spec root_invoice(SalesInvoice.t(), keyword()) :: SalesInvoice.t()
   def root_invoice(%SalesInvoice{ksef_invoice_kind: kind, corrected_invoice: %SalesInvoice{} = root}, _opts)
@@ -74,6 +75,27 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceChain do
     |> Enum.filter(&(&1.id != correction.id and precedes?(&1, correction)))
     |> List.last(invoice)
   end
+
+  @doc """
+  Returns the state of an advance invoice that `settlement` (ROZ) deducts: the one KSeF held when it
+  stored the settlement, which is the latest of `advance`'s loaded corrections stored before it, or
+  `advance` itself. A later correction leaves the settlement as it is. `settlement` may be one not
+  saved yet, without `inserted_at`.
+  """
+  @spec settled_state(SalesInvoice.t(), map()) :: SalesInvoice.t()
+  def settled_state(%SalesInvoice{corrections: corrections} = advance, settlement) when is_list(corrections) do
+    stored = Enum.reject(corrections, &is_nil(&1.ksef_number))
+    state_before(%{advance | corrections: stored}, settlement)
+  end
+
+  @doc """
+  Returns the shares of the collective corrections KSeF stored before `settlement`, which
+  `settled_state/2` leaves out. `advance` needs `collective_correction_shares` loaded, each with its
+  `correction`.
+  """
+  @spec settled_shares(SalesInvoice.t(), map()) :: [SalesInvoiceCorrectionShare.t()]
+  def settled_shares(%SalesInvoice{collective_correction_shares: shares}, settlement) when is_list(shares),
+    do: Enum.filter(shares, &precedes?(&1.correction, settlement))
 
   @doc """
   Returns `invoice`'s loaded corrections, each with the state it corrects as its
