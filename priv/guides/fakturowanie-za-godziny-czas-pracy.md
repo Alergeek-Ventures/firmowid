@@ -4,6 +4,11 @@ description: "Faktura za godziny ma pozycję z jednostką godz., liczbą godzin 
 published: 2026-11-12
 updated: 2026-12-30
 category: firma-uslugowa
+read_next:
+  - wycena-projektu-uslugowego
+  - rentownosc-projektu-firma-uslugowa
+  - ewidencja-godzin-umowa-zlecenie
+  - koszty-posrednie-projektu
 ---
 
 Kiedyś zbieraliśmy czas pracy w Excelu i w kilku innych narzędziach, a potem ręcznie przypisywaliśmy godziny do projektów. Teraz każdy pracownik ma w Firmowidzie przypisane projekty. Wybiera projekt, klika „Start” i licznik mierzy czas w tym projekcie. Projekt można zmienić w trakcie pracy.

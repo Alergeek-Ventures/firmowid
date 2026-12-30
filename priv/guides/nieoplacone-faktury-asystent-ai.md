@@ -4,6 +4,10 @@ description: "Asystent AI wskaże klientów z fakturami po terminie, gdy widzi f
 published: 2026-12-23
 updated: 2026-12-29
 category: ai-api-i-open-source
+read_next:
+  - termin-platnosci-ksef
+  - dopasowanie-przelewow-do-faktur
+  - rentownosc-firmy-chatgpt-claude
 ---
 
 > **Najważniejsze wnioski**

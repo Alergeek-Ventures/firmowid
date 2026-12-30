@@ -4,6 +4,11 @@ description: "Delegację rozlicza się w 14 dni od powrotu. Dieta krajowa to 45 
 published: 2026-12-01
 updated: 2026-12-30
 category: firma-uslugowa
+read_next:
+  - ewidencja-czasu-pracy-pracownikow
+  - wniosek-urlopowy-elektronicznie
+  - koszt-godziny-pracownika
+  - ewidencja-godzin-umowa-zlecenie
 ---
 
 Delegację rozlicza się w 14 dni od powrotu. Rozporządzenie o podróżach służbowych mówi: „Pracownik dokonuje rozliczenia kosztów podróży krajowej lub podróży zagranicznej nie później niż w terminie 14 dni od dnia zakończenia tej podróży”. Dieta krajowa „wynosi 45 zł za dobę podróży”.

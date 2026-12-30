@@ -4,6 +4,12 @@ description: "Rentowność projektu to wynik podzielony przez przychód. Jak prz
 published: 2026-11-12
 updated: 2026-12-29
 category: firma-uslugowa
+read_next:
+  - rentownosc-klienta
+  - koszty-posrednie-projektu
+  - budzet-projektu
+  - fakturowanie-za-godziny-czas-pracy
+  - koszt-osobnych-programow-firma-uslugowa
 ---
 
 Wcześniej nie wiedzieliśmy dokładnie, czy projekt się opłaca. Szacowaliśmy czas pracy i niektóre koszty, na przykład wyjazdy. Teraz każdy koszt przypisujemy do konkretnego projektu. Może to za nas zrobić asystent w aplikacji, Claude albo ChatGPT, który kieruje się opisami podobnych faktur z poprzednich miesięcy.

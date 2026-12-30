@@ -4,6 +4,10 @@ description: "Odrzucona faktura nie jest wystawiona, nie ma numeru KSeF ani UPO.
 published: 2026-12-10
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - korekta-faktury-ksef
+  - numeracja-faktur-ksef
+  - tryb-offline-ksef
 ---
 
 Odrzucona faktura nie ma numeru KSeF ani UPO. Według MF nie została wystawiona, więc nie wystawiasz do niej faktury korygującej. Poprawiasz plik i wysyłasz go jeszcze raz, także pod tym samym numerem.

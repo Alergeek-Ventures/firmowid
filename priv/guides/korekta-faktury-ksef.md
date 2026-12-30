@@ -4,6 +4,10 @@ description: "Faktury z numerem KSeF nie da się edytować ani anulować. Błąd
 published: 2026-11-12
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - masowa-korekta-faktur-ksef
+  - zaliczka-za-wysoka-faktura-rozliczeniowa
+  - odrzucona-faktura-ksef
 ---
 
 Faktury, której KSeF nadał numer, nie da się w systemie zmienić ani usunąć. Każdą pomyłkę poprawia faktura korygująca wystawiona przez sprzedawcę. Ministerstwo Finansów przypomina, że w obowiązkowym KSeF nabywca nie wystawia już not korygujących. Błąd w danych nabywcy, który zauważył klient, też poprawia więc sprzedawca. Liczba korekt do jednej faktury nie jest ograniczona, a skorygować można również fakturę z poprzedniego roku.

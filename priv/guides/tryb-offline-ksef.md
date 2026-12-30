@@ -5,6 +5,10 @@ description: "Tryb offline24, niedostępność i awaria KSeF: kiedy wolno wystaw
 published: 2026-11-06
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - certyfikat-ksef-typ-1-i-2
+  - kod-qr-na-fakturze-ksef
+  - kary-ksef-2027
 ---
 
 KSeF działa wyłącznie online, więc ustawa o VAT przewiduje, co zrobić, gdy w biurze nie ma internetu, zawiedzie program do faktur albo nie działa sam system. Faktury odbiera się przez KSeF od 1 lutego 2026 r., a większość przedsiębiorców wystawia je w nim od 1 kwietnia 2026 r. Najmniejsze firmy, z fakturami do [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), robią to od 1 stycznia 2027 r. Wszystkie terminy podaje poradnik [co to jest KSeF i e-faktura](/poradnik/co-to-jest-ksef-i-e-faktura).

@@ -4,6 +4,10 @@ description: "Zaliczka przewyższa cenę końcową? Sprawdź, którą fakturę s
 published: 2026-11-06
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - faktura-zaliczkowa-ksef
+  - korekta-faktury-ksef
+  - masowa-korekta-faktur-ksef
 ---
 
 Jeżeli zafakturowana zaliczka jest wyższa niż ostateczna cena, różnicę zwracasz klientowi, a fakturę zaliczkową zmniejszasz fakturą korygującą. Art. 106f ust. 3 ustawy o VAT przewiduje fakturę końcową wtedy, gdy wcześniejsze faktury nie objęły całej zapłaty. W tym przypadku wpłata przewyższa cenę towaru albo usługi. Korekta wystawiona w KSeF musi wskazywać fakturę pierwotną, w tym jej numer KSeF.

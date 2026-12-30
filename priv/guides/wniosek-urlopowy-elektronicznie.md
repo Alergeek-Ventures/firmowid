@@ -4,6 +4,10 @@ description: "Wniosek urlopowy może być elektroniczny: Kodeks pracy pozwala pr
 published: 2026-12-01
 updated: 2026-12-30
 category: firma-uslugowa
+read_next:
+  - ewidencja-czasu-pracy-pracownikow
+  - rozliczenie-delegacji-termin-dieta
+  - ewidencja-godzin-umowa-zlecenie
 ---
 
 Wniosek urlopowy może być elektroniczny. Art. 94 pkt 9a Kodeksu pracy zobowiązuje pracodawcę, by „prowadzić i przechowywać w postaci papierowej lub elektronicznej dokumentację w sprawach związanych ze stosunkiem pracy”. Rozporządzenie o dokumentacji pracowniczej zalicza do niej „dokumenty związane z ubieganiem się i korzystaniem z urlopu wypoczynkowego”.

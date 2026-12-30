@@ -4,6 +4,10 @@ description: "Kod QR jest wymagany, gdy fakturę z KSeF przekazujesz albo pokazu
 published: 2026-11-25
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - certyfikat-ksef-typ-1-i-2
+  - tryb-offline-ksef
+  - kontrahent-nie-widzi-faktury-ksef
 ---
 
 Kod QR nie jest częścią faktury w KSeF. Pojawia się dopiero na wydruku albo w pliku PDF. Podręcznik Ministerstwa Finansów ujmuje to tak: „Posługiwanie się fakturą ustrukturyzowaną poza KSeF wymaga również opatrzenia jej kodem QR (z oznaczeniem numeru KSeF faktury)”.

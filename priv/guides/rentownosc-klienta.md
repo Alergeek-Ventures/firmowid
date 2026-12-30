@@ -5,6 +5,10 @@ description: "Jak obliczyć rentowność klienta w firmie usługowej: wzór, kt�
 published: 2027-01-01
 updated: 2027-01-01
 category: firma-uslugowa
+read_next:
+  - rentownosc-projektu-firma-uslugowa
+  - koszty-posrednie-projektu
+  - nieoplacone-faktury-asystent-ai
 ---
 
 > **Najważniejsze wnioski**

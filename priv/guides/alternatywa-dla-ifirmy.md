@@ -4,6 +4,10 @@ description: "iFirma jest darmowa do trzech faktur miesięcznie, potem kosztuje 
 published: 2026-12-01
 updated: 2026-12-30
 category: wybor-programu
+read_next:
+  - darmowe-programy-ksef
+  - ile-kosztuje-program-do-ksef
+  - zmiana-programu-do-faktur
 ---
 
 Alternatywą dla iFirmy bez limitu faktur jest Firmowid: w planie Darmowym faktury sprzedaży i KSeF kosztują 0 zł, ile by ich nie było, a do tego dochodzą połączenie z bankiem, czas pracy i AI. iFirma daje program do faktur za 0 zł, ale z limitem. Cennik z 23 listopada 2026 r.: „Dla użytkowników wystawiających do trzech faktur miesięcznie program do faktur jest darmowy”. Czwarta faktura wymaga pakietu Faktura+ za 12,50 zł netto miesięcznie przy płatności za 12 miesięcy.

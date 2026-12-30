@@ -4,6 +4,10 @@ description: "Numeracja faktur w KSeF: czym numer faktury z pola P_2 różni si�
 published: 2026-12-22
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - odrzucona-faktura-ksef
+  - numer-ksef-w-przelewie-2027
+  - zmiana-programu-do-faktur
 ---
 
 > **Najważniejsze wnioski**

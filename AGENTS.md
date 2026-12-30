@@ -441,6 +441,10 @@ deploy.
   every check, so keep code changes in a separate PR. In the merge queue such a
   pull request runs every check while a code change is queued ahead of it: its
   green run merges that change too.
+- A guide sets `read_next`: three slugs of the guides on the closest topics, the
+  closest first, from any category. They are the list under the guide; add a
+  fourth when one of them is not published yet. Add a new guide to the lists of
+  the guides it belongs with, because a test requires a link to every guide.
 - Format the Markdown with `oxfmt priv/guides`; CI and `mix check` reject
   unformatted guides.
 

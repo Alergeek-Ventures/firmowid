@@ -4,6 +4,11 @@ description: "Całkowity koszt pracownika na etacie, zleceniu i B2B w 2027 r. or
 published: 2026-12-31
 updated: 2026-12-31
 category: firma-uslugowa
+read_next:
+  - koszty-posrednie-projektu
+  - wycena-projektu-uslugowego
+  - rentownosc-projektu-firma-uslugowa
+  - ewidencja-czasu-pracy-pracownikow
 ---
 
 > **Najważniejsze wnioski**

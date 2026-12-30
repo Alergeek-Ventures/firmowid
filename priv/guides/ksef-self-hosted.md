@@ -4,6 +4,10 @@ description: "Porównaj KSeF self-hosted z chmurą i programem desktopowym. Spra
 published: 2026-11-07
 updated: 2026-12-29
 category: ai-api-i-open-source
+read_next:
+  - polskie-programy-open-source-do-faktur
+  - chatgpt-faktury-bank-bezpieczenstwo
+  - przechowywanie-faktur-ksef
 ---
 
 Własny serwer nie jest z założenia bezpieczniejszy od chmury dostawcy. Daje kontrolę nad tym, gdzie leżą dane, ale aktualizacje aplikacji, certyfikat TLS, konta użytkowników i kopie zapasowe obsługuje wtedy administrator firmy. CISA zaleca przechowywanie kopii oddzielnie od systemu, którego dotyczą. Dotyczy to również naszego Firmowida, którego [kod na licencji AGPL-3.0](/open-source) można uruchomić na własnym serwerze. Przed przeniesieniem prawdziwych faktur zrób próbę opisaną w poradniku [Jak bezpiecznie przetestować KSeF](/poradnik/jak-bezpiecznie-przetestowac-ksef) i dodaj do niej odtworzenie bazy z kopii na innym serwerze.

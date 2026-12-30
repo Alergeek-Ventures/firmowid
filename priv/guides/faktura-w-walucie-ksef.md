@@ -4,6 +4,10 @@ description: "W KSeF można wystawić fakturę w euro i w innej walucie, także 
 published: 2026-12-01
 updated: 2026-12-29
 category: ksef-w-praktyce
+read_next:
+  - faktura-dla-firmy-z-ue-ksef
+  - revolut-wise-program-do-faktur
+  - faktury-ze-stripe-ksef
 ---
 
 Fakturę w euro, dolarach albo innej walucie wystawia się w KSeF tak jak złotową. Rozdział podręcznika KSeF 2.0 o fakturze walutowej zaczyna się od zdania: „Struktura logiczna FA(3) umożliwia podatnikom wystawianie faktur w walucie obcej”. W złotych musi być podana tylko kwota podatku.

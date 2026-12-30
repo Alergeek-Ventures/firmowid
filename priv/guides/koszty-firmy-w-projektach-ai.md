@@ -4,6 +4,10 @@ description: "Jak asystent AI przypisuje koszty firmy do projektów i kategorii:
 published: 2026-12-28
 updated: 2026-12-30
 category: ai-api-i-open-source
+read_next:
+  - rentownosc-firmy-chatgpt-claude
+  - koszty-posrednie-projektu
+  - rentownosc-projektu-firma-uslugowa
 ---
 
 > **Najważniejsze wnioski**

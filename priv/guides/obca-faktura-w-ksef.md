@@ -4,6 +4,10 @@ description: "Sprawdź, co zrobić z fakturą od nieznanej firmy w KSeF, kiedy p
 published: 2026-11-06
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - kontrahent-nie-widzi-faktury-ksef
+  - dostep-do-ksef-jdg-i-ksiegowa
+  - korekta-faktury-ksef
 ---
 
 Fakturę od nieznanej firmy najpierw sprawdź, a dopiero potem zapłać albo przekaż do zaksięgowania. Gdy wygląda na próbę oszustwa, zgłoś ją administracji skarbowej. Od 24 kwietnia 2026 r. służy do tego opcja „Zgłoszenie nadużycia” w Aplikacji Podatnika KSeF 2.0. Znajdziesz ją w szczegółach faktury na liście dokumentów. Podajesz powód i uzasadnienie, potwierdzasz oświadczenie i wybierasz przycisk „Zgłoś”.

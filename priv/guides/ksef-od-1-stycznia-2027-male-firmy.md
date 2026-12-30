@@ -4,6 +4,10 @@ description: "Wyjątek do 10 000 zł brutto miesięcznie skończył się z 2026 
 published: 2026-11-12
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - limit-10000-ksef
+  - kary-ksef-2027
+  - zwolnienie-z-vat-a-ksef-2027
 ---
 
 Ostatni etap wdrożenia KSeF Ministerstwo Finansów wyznaczyło na 1 stycznia 2027 r. Od tego dnia fakturę dla innej firmy wystawia w systemie każdy przedsiębiorca, także ten, który przez cały 2026 r. mieścił się w limicie 10 000 zł brutto miesięcznie, i także podatnik zwolniony z VAT. Poza obowiązkiem zostają faktury dla osób prywatnych, a w odbieraniu faktur od dostawców nie zmienia się nic.

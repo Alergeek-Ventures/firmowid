@@ -4,6 +4,10 @@ description: "Sprawdź, jak przygotować serię korekt po znalezieniu tego sameg
 published: 2026-11-06
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - korekta-faktury-ksef
+  - odrzucona-faktura-ksef
+  - numeracja-faktur-ksef
 ---
 
 Faktury wysłanej do KSeF nie można edytować. Ministerstwo Finansów potwierdziło to w odpowiedzi z 18 września 2025 r. Przyjęta faktura staje się dokumentem prawnym, a błąd poprawia się fakturą korygującą. Od 1 lutego 2026 r. nie ma już not korygujących, dlatego nie wystawia się ich ani w systemie, ani poza nim. W naszym [Firmowidzie](/ksef) nie przepisujesz danych do każdej korekty: program bierze je z faktury pierwotnej, a Ty zmieniasz tylko to, co było błędne.

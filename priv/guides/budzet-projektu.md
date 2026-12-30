@@ -4,6 +4,11 @@ description: "Budżet projektu w firmie usługowej: godziny razy koszt godziny, 
 published: 2027-01-02
 updated: 2027-01-02
 category: firma-uslugowa
+read_next:
+  - wycena-projektu-uslugowego
+  - koszty-posrednie-projektu
+  - rentownosc-projektu-firma-uslugowa
+  - koszt-godziny-pracownika
 ---
 
 > **Najważniejsze wnioski**

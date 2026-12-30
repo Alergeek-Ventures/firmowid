@@ -4,6 +4,10 @@ description: "Jak wystawić fakturę bez VAT w KSeF: stawka zw, podstawa zwolnie
 published: 2026-12-12
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - zwolnienie-z-vat-a-ksef-2027
+  - faktura-dla-osoby-prywatnej-ksef
+  - faktura-dla-firmy-z-ue-ksef
 ---
 
 Faktura bez VAT ma w KSeF stawkę „zw” i podstawę prawną zwolnienia w polu P_19A, na przykład „art. 113 ust. 1 ustawy o VAT”. Wystawia ją podatnik zwolniony z VAT, a limit zwolnienia podmiotowego wynosi 240 000 zł sprzedaży netto w roku.

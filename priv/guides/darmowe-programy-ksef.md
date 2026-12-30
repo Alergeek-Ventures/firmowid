@@ -4,6 +4,10 @@ description: "Program do faktur z KSeF bez abonamentu: narzędzia MF, plany za 0
 published: 2026-10-30
 updated: 2026-12-29
 category: wybor-programu
+read_next:
+  - ile-kosztuje-program-do-ksef
+  - ksef-w-banku-aplikacja-mf-czy-program
+  - program-do-faktur-dla-jdg
 ---
 
 Od 1 kwietnia 2026 r., gdy KSeF objął większość firm, do wystawiania e-faktur wystarczają bezpłatne narzędzia Ministerstwa Finansów, a darmowe plany programów w chmurze mają zwykle limit od 3 do 10 dokumentów miesięcznie. Bez limitu faktur działa za 0 zł tylko kilka ofert, które w zamian ograniczają liczbę użytkowników, banków albo funkcji. Jedną z nich jest plan Darmowy Firmowida, naszego programu: faktury i KSeF bez limitu, jeden bank z dopasowaniem przelewów do faktur i ewidencja czasu pracy w trzech projektach. Księgowości Firmowid nie prowadzi. Poniżej zestawienie czternastu ofert sprawdzonych 11 listopada 2026 r.

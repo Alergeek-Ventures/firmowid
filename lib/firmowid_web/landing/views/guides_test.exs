@@ -26,18 +26,26 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     assert html =~ ~s("@type":"FAQPage")
   end
 
-  test "a guide ends with three other guides to read next, its category first", %{conn: conn} do
+  test "a guide ends with the first three published guides from its read_next", %{conn: conn} do
     {:ok, guide} = Guides.fetch("revolut-wise-program-do-faktur")
     read_next = Guides.read_next(guide)
 
     assert length(read_next) == 3
-    refute guide in read_next
-    assert hd(read_next).category == guide.category
+    assert Enum.map(read_next, & &1.slug) == Enum.take(guide.read_next, 3)
 
     html = conn |> get(guide.path) |> html_response(200)
 
     assert html =~ Guides.index_page().read_next
     for next <- read_next, do: assert(html =~ ~s(href="#{next.path}"))
+  end
+
+  test "a guide without enough read_next gets other guides, its category first" do
+    {:ok, guide} = Guides.fetch("revolut-wise-program-do-faktur")
+    [first | rest] = Guides.read_next(%{guide | read_next: ["faktura-w-walucie-ksef"]})
+
+    assert first.slug == "faktura-w-walucie-ksef"
+    assert length(rest) == 2
+    for next <- rest, do: assert(next.category == guide.category and next.slug != guide.slug)
   end
 
   test "every guide is on the read-next list of another guide" do

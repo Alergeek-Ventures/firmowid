@@ -4,6 +4,9 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   files in `priv/guides` (`/poradnik`), `priv/guides/funkcje` (`/funkcje`) and
   `priv/guides/pomoc` (`/pomoc`).
 
+  A guide lists in `read_next` the slugs of the guides on the closest topics, the
+  closest first, for the list under it (see `read_next/2`).
+
   Each file starts with YAML front matter (`title`, `description`, `published`,
   `updated` and, for guides and help articles, `category`; feature pages may add
   `landing` with `kicker`, `note`, `facts`, `cta`, a `label` and an `href` for a
@@ -56,6 +59,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           published: Date.t(),
           updated: Date.t(),
           category: category() | nil,
+          read_next: [String.t()],
           html: String.t(),
           faq: [GuideMarkdown.faq_entry()],
           layout: GuideMarkdown.feature_layout() | nil,
@@ -402,6 +406,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
               published: Date.from_iso8601!(Map.fetch!(meta, "published")),
               updated: Date.from_iso8601!(Map.fetch!(meta, "updated")),
               category: category,
+              read_next: Map.get(meta, "read_next", []),
               # Feature pages wrap their tables in `feature_layout/1`.
               html:
                 if(section == :feature,
@@ -426,6 +431,12 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   end
 
   @guides Enum.map(@guides, &Map.delete(&1, :resources))
+
+  guide_slugs = for guide <- @guides, guide.section == :guide, do: guide.slug
+
+  for guide <- @guides, slug <- guide.read_next, slug == guide.slug or slug not in guide_slugs do
+    raise "#{guide.path}: read_next must name another guide, got #{inspect(slug)}"
+  end
 
   @doc "Lists the published guides of `/poradnik`, newest first."
   @spec all() :: [guide()]
@@ -503,22 +514,17 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   end
 
   @doc """
-  Lists `count` other guides to read after `guide`: the ones published after it
-  in its category, starting again from the oldest when the category ends, so
-  every guide of a category is linked from other guides. If the category has
-  too few, the most recently updated guides from the other categories follow.
+  Lists `count` other guides to read after `guide`: the published ones from its
+  `read_next`, in that order. If they are too few, the newest guides of its
+  category follow, then the newest from the other categories.
   """
   @spec read_next(guide(), pos_integer()) :: [guide()]
   def read_next(guide, count \\ 3) do
-    {same, other} =
-      :guide
-      |> in_section()
-      |> Enum.sort_by(&{Date.to_gregorian_days(&1.published), &1.slug})
-      |> Enum.split_with(&(&1.category.slug == guide.category.slug))
+    guides = Enum.reject(all(), &(&1.slug == guide.slug))
+    chosen = for slug <- guide.read_next, next = Enum.find(guides, &(&1.slug == slug)), do: next
+    {same, other} = Enum.split_with(guides, &(&1.category.slug == guide.category.slug))
 
-    {before, [_guide | later]} = Enum.split_while(same, &(&1.slug != guide.slug))
-
-    Enum.take(later ++ before ++ Enum.sort_by(other, & &1.updated, {:desc, Date}), count)
+    (chosen ++ same ++ other) |> Enum.uniq_by(& &1.slug) |> Enum.take(count)
   end
 
   @doc "Finds a published page of a section by its slug."

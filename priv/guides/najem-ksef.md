@@ -4,6 +4,10 @@ description: "Najem dla osoby prywatnej zostaje poza KSeF, a firma może żąda�
 published: 2026-12-18
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - faktura-dla-osoby-prywatnej-ksef
+  - faktura-bez-vat-ksef
+  - zwolnienie-z-vat-a-ksef-2027
 ---
 
 > **Najważniejsze wnioski**

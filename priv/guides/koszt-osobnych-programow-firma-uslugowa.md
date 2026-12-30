@@ -4,6 +4,10 @@ description: "Firma na 40 osób płaci za osobne programy do czasu pracy, urlop�
 published: 2026-12-26
 updated: 2026-12-29
 category: firma-uslugowa
+read_next:
+  - ile-kosztuje-program-do-ksef
+  - jak-wybrac-program-do-faktur
+  - rentownosc-projektu-firma-uslugowa
 ---
 
 Firma usługowa na 40 osób płaci za osobne programy do czasu pracy, urlopów i faktur kosztowych od 5 172 zł do 25 026 zł netto rocznie. Jeden program z tymi funkcjami, Firmowid w planie Firma, kosztuje 1 428 zł rocznie bez limitu użytkowników. Dolna kwota to najtańsze programy z ceną za firmę, górna to programy z ceną za osobę. Tak wychodzi z 16 cenników: programów do faktur kosztowych z 14 grudnia 2026 r., pozostałych z 25 listopada 2026 r.

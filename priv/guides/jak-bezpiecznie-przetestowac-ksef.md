@@ -4,6 +4,10 @@ description: "KSeF ma środowisko testowe, Demo i produkcyjne. W testowym wszyst
 published: 2026-10-28
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - pierwsza-faktura-ksef
+  - co-to-jest-ksef-i-e-faktura
+  - odrzucona-faktura-ksef
 ---
 
 KSeF ma trzy środowiska: testowe, przedprodukcyjne Demo i produkcyjne. Do nauki używaj dwóch pierwszych.

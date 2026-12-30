@@ -4,6 +4,11 @@ description: "Jak Firmowid przekazuje ChatGPT i Claude przychody, koszty, katego
 published: 2026-12-15
 updated: 2026-12-30
 category: ai-api-i-open-source
+read_next:
+  - rentownosc-klienta
+  - koszty-firmy-w-projektach-ai
+  - prognoza-podatkow-jdg-spolka
+  - rentownosc-projektu-firma-uslugowa
 ---
 
 > **Najważniejsze wnioski**

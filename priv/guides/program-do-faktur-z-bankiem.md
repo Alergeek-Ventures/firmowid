@@ -4,6 +4,10 @@ description: "Moduły faktur w mBanku, PKO, ING, Pekao i czterech innych bankach
 published: 2026-12-21
 updated: 2026-12-30
 category: bank-i-platnosci
+read_next:
+  - dopasowanie-przelewow-do-faktur
+  - revolut-wise-program-do-faktur
+  - ksef-w-banku-aplikacja-mf-czy-program
 ---
 
 > **Najważniejsze wnioski**

@@ -4,6 +4,10 @@ description: "Właściciel JDG ma uprawnienia w KSeF automatycznie i sam nadaje 
 published: 2026-11-12
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - certyfikat-ksef-typ-1-i-2
+  - biuro-ksiegowe-po-ksef
+  - obca-faktura-w-ksef
 ---
 
 Osoba fizyczna z NIP, która prowadzi jednoosobową działalność, otrzymuje w KSeF uprawnienia właścicielskie automatycznie i nie składa w tej sprawie żadnego zgłoszenia. Według Ministerstwa Finansów loguje się Profilem Zaufanym albo kwalifikowanym podpisem elektronicznym. Podpis, który nie zawiera ani NIP, ani PESEL, trzeba najpierw powiązać z podatnikiem na formularzu ZAW-FA. Spółka bez pieczęci kwalifikowanej z NIP również składa ZAW-FA i wskazuje w nim osobę, która będzie obsługiwać KSeF.

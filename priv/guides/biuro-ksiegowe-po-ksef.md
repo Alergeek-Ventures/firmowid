@@ -4,6 +4,10 @@ description: "Biuro księgowe z uprawnieniem samo pobiera faktury z KSeF. Co nad
 published: 2026-12-17
 updated: 2026-12-30
 category: ksef-w-praktyce
+read_next:
+  - dostep-do-ksef-jdg-i-ksiegowa
+  - przechowywanie-faktur-ksef
+  - numer-ksef-w-jpk
 ---
 
 > **Najważniejsze wnioski**
