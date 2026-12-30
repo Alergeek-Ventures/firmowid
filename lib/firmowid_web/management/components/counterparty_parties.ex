@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
   import FirmowidUI.Components.Button
   import FirmowidUI.Components.Link
   import FirmowidWeb.DesignSystem.Components.Badge
+  import FirmowidWeb.Infrastructure.Hooks.RequireOrganization, only: [attach_access_hook: 2]
   import Phoenix.Component, except: [link: 1]
 
   alias Firmowid.Invoicing
@@ -19,6 +20,9 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
   alias FirmowidWeb.Invoicing.Utilities.ThirdPartyRoles
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
+
+  @impl true
+  def mount(socket), do: {:ok, attach_access_hook(socket, :scope)}
 
   @impl true
   def update(%{counterparty: counterparty, scope: scope} = assigns, socket) do
