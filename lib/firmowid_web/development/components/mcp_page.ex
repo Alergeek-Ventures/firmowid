@@ -46,7 +46,7 @@ defmodule FirmowidWeb.Development.Components.McpPage do
             </figcaption>
             <iframe
               title={"#{scenario.title} (#{mode})"}
-              class="block max-w-full rounded-xl border border-grey-300 bg-white"
+              class="box-content block max-w-full rounded-xl border border-grey-300 bg-white"
             ></iframe>
           </figure>
         </div>
