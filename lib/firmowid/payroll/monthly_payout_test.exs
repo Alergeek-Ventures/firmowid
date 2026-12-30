@@ -209,7 +209,8 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
       |> MemberPayrollInput.create!(scope: scope)
 
     planned = monthly_payout!(employee, scope, month)
-    assert planned.payout_date == ~D[2027-01-10]
+    # 10 January 2027 is a Sunday.
+    assert planned.payout_date == ~D[2027-01-08]
     assert planned.result == nil
     assert Enum.sort(planned.missing) == [:payout_date, :prior_social_base, :prior_taxable_income]
 
@@ -304,11 +305,12 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
     [contract] = Payroll.list_employment_contracts!(%{}, scope: scope)
 
     # {salary month, offset, planned dates for payout days 29, 30 and 31}
+    # 28 February, 30 and 31 January 2027 fall on a weekend, so the Friday before them.
     for {month, offset, dates} <- [
-          {~D[2027-01-01], 1, [~D[2027-02-28], ~D[2027-02-28], ~D[2027-02-28]]},
+          {~D[2027-01-01], 1, [~D[2027-02-26], ~D[2027-02-26], ~D[2027-02-26]]},
           {~D[2028-01-01], 1, [~D[2028-02-29], ~D[2028-02-29], ~D[2028-02-29]]},
           {~D[2027-04-01], 0, [~D[2027-04-29], ~D[2027-04-30], ~D[2027-04-30]]},
-          {~D[2026-12-01], 1, [~D[2027-01-29], ~D[2027-01-30], ~D[2027-01-31]]}
+          {~D[2026-12-01], 1, [~D[2027-01-29], ~D[2027-01-29], ~D[2027-01-29]]}
         ],
         {day, date} <- Enum.zip([29, 30, 31], dates) do
       Ash.Seed.update!(contract, %{payout_day: day, payout_month_offset: offset})
@@ -316,6 +318,96 @@ defmodule Firmowid.Payroll.MonthlyPayoutTest do
 
       assert {day, payout.payout_date, payout.payout_date_basis} == {day, date, :planned}
     end
+  end
+
+  test "plans an employment contract's payout due on a day off for the working day before", %{
+    employee: employee,
+    organization_id: organization_id,
+    scope: scope
+  } do
+    contract_fixture!(employee, organization_id, %{})
+
+    planned = fn type, month, offset, day ->
+      # Read again: an update of a stale record skips a value equal to the one it holds.
+      [contract] = Payroll.list_employment_contracts!(%{}, scope: scope)
+
+      Ash.Seed.update!(contract, %{
+        contract_type: type,
+        payout_day: day,
+        payout_month_offset: offset
+      })
+
+      payout = monthly_payout!(employee, scope, month)
+      assert payout.payout_date_basis == :planned
+      payout.payout_date
+    end
+
+    # {salary month, offset, payout day, due date, planned date}
+    for {month, offset, day, due, date} <- [
+          # A public holiday on a Friday, then a weekend.
+          {~D[2027-01-01], 0, 1, ~D[2027-01-01], ~D[2026-12-31]},
+          {~D[2027-01-01], 0, 2, ~D[2027-01-02], ~D[2026-12-31]},
+          {~D[2026-12-01], 1, 3, ~D[2027-01-03], ~D[2026-12-31]},
+          {~D[2026-12-01], 1, 4, ~D[2027-01-04], ~D[2027-01-04]},
+          # Corpus Christi, a Thursday.
+          {~D[2027-05-01], 0, 27, ~D[2027-05-27], ~D[2027-05-26]},
+          # Christmas Eve to a Sunday.
+          {~D[2026-12-01], 0, 27, ~D[2026-12-27], ~D[2026-12-23]}
+        ] do
+      assert {due, planned.(:uop, month, offset, day)} == {due, date}
+
+      # The Labour Code does not cover the other contracts.
+      for type <- [:uz, :uod, :b2b],
+          do: assert({type, planned.(type, month, offset, day)} == {type, due})
+    end
+  end
+
+  test "counts a January payout moved to 31 December towards the limits of the year it is paid in",
+       %{
+         employee: employee,
+         organization_id: organization_id,
+         scope: scope
+       } do
+    month = ~D[2027-01-01]
+    contract_fixture!(employee, organization_id, %{payout_day: 1, payout_month_offset: 0})
+    declaration_fixture!(employee, scope, %{})
+
+    # Without a payout date the balances of a January row are those of 2027, so they must not
+    # count towards the limits of 2026.
+    monthly_input =
+      month
+      |> monthly_facts(employee.member.id)
+      |> Map.merge(%{payout_date: nil, payout_date_basis: nil, gross: Decimal.new("10000")})
+      |> MemberPayrollInput.create!(scope: scope)
+
+    planned = monthly_payout!(employee, scope, month)
+    assert planned.payout_date == ~D[2026-12-31]
+    assert planned.result == nil
+    assert Enum.sort(planned.missing) == [:payout_date, :prior_social_base, :prior_taxable_income]
+
+    # A base equal to the whole 2026 limit leaves no pension base; 2027 would leave 18,390 PLN.
+    monthly_input =
+      MemberPayrollInput.update!(
+        monthly_input,
+        %{
+          payout_date: planned.payout_date,
+          payout_date_basis: :planned,
+          prior_taxable_income: Decimal.new(0),
+          prior_social_base: Decimal.new("282600")
+        },
+        scope: scope
+      )
+
+    assert Money.equal?(
+             monthly_payout!(employee, scope, month).result.amount,
+             Money.new!(:PLN, "8036.05")
+           )
+
+    # A date someone entered stays, also on a day off.
+    MemberPayrollInput.update!(monthly_input, %{payout_date: month, payout_date_basis: :actual}, scope: scope)
+
+    entered = monthly_payout!(employee, scope, month)
+    assert {entered.payout_date, entered.payout_date_basis} == {month, :actual}
   end
 
   test "document imports preserve known values and retain explicit zero and false", %{
