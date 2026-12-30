@@ -128,10 +128,11 @@ that also changes code gets a review with `sol-loop`.
   `ref: nixos-unstable`, or the next `devenv shell` locks again. Then bring in line
   `.tool-versions`, the builder and Rust images in `deployment/Containerfile.app`
   and `rust-version` in `native/script/Cargo.toml`. The CI job "Lint commits,
-  versions and secrets" compares only Elixir, Erlang and Hex; compare Node.js and
-  Rust yourself with `node --version` and `rustc --version` in `devenv shell`, and
-  the image in `.github/actions/secret-scan` with `betterleaks version`: it needs
-  the same version, by digest from `ghcr.io/betterleaks/betterleaks`.
+  versions and secrets" compares only Elixir, Erlang, Hex and the Alpine releases of the
+  builder and runner images, which move together; compare Node.js and Rust yourself
+  with `node --version` and `rustc --version` in `devenv shell`, and the image in
+  `.github/actions/secret-scan` with `betterleaks version`: it needs the same version,
+  by digest from `ghcr.io/betterleaks/betterleaks`.
 - **devenv:** the same with
   `devenv update devenv --override-input devenv "github:cachix/devenv/<revision>?dir=src/modules"`;
   `original` stays as it was. Then `devenv shell -- mix check`.
