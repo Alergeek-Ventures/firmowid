@@ -49,6 +49,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 
 ## Poradnik
 
+- [Gdzie się podziały nowe firmy?](https://firmowid.pl/poradnik/barometr-jdg-2026): Raport z dziennych danych CEIDG od 2013 r.: nowe i zamykane działalności na 1000 firm, porównanie z Unią, kalendarz zamknięć i prognoza na 2026 r.
 - [KSeF self-hosted: czy własny serwer jest bezpieczniejszy?](https://firmowid.pl/poradnik/ksef-self-hosted): Własny serwer nie jest automatycznie bezpieczniejszy od chmury; firma przejmuje aktualizacje, kopie, kontrolę dostępu i reakcję na awarie.
 - [Numer KSeF w JPK: od kiedy i co wpisać, gdy go nie ma](https://firmowid.pl/poradnik/numer-ksef-w-jpk): Numer KSeF w JPK_VAT od rozliczenia za luty 2026 r., oznaczenia OFF, BFK i DI, faktura dla konsumenta, korekta błędnego wpisu.
 - [Program do faktur dla JDG: jak wybrać po wejściu KSeF](https://firmowid.pl/poradnik/program-do-faktur-dla-jdg): Program do faktur dla JDG warto dobrać do powtarzalnych czynności poza KSeF: księgowości, sprawdzania wpłat i ewidencji czasu projektów.

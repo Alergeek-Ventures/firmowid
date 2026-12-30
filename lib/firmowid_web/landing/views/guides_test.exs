@@ -40,8 +40,13 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     for next <- read_next, do: assert(html =~ ~s(href="#{next.path}"))
   end
 
+  # A guide alone in its category has no neighbour to link it; it is linked from the index.
   test "every guide is on the read-next list of another guide" do
-    guides = Enum.flat_map(Guides.by_category(), fn {_category, guides} -> guides end)
+    guides =
+      Enum.flat_map(Guides.by_category(), fn {_category, guides} ->
+        if match?([_], guides), do: [], else: guides
+      end)
+
     linked = guides |> Enum.flat_map(&Guides.read_next/1) |> MapSet.new(& &1.slug)
 
     for guide <- guides, do: assert(guide.slug in linked)
@@ -70,6 +75,30 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     help = build_conn() |> get(~p"/pomoc/polaczenie-z-ksef") |> html_response(200)
 
     refute help =~ ~s(id="guide-product")
+  end
+
+  test "a report draws its charts from the data in its Markdown", %{conn: conn} do
+    charts =
+      conn
+      |> get(~p"/poradnik/barometr-jdg-2026")
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query(~s([phx-hook="GuideChart"]))
+
+    ids = LazyHTML.attribute(charts, "id")
+    assert ids != []
+    assert ids == Enum.uniq(ids)
+
+    for data <- LazyHTML.attribute(charts, "data-chart") do
+      assert %{"type" => type, "alt" => _, "min" => min, "max" => max, "points" => points} =
+               Jason.decode!(data)
+
+      assert type in ["lines", "bars", "rows"]
+
+      for %{"y" => y, "tip" => tip} <- points, value <- List.wrap(y) do
+        assert value >= min and value <= max, "#{tip} is off the scale"
+      end
+    end
   end
 
   test "the help index has its own search title and description", %{conn: conn} do

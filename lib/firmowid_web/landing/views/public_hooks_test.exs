@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Landing.Views.PublicHooksTest do
     "/open-source",
     "/poradnik",
     "/poradnik/tryb-offline-ksef",
+    "/poradnik/barometr-jdg-2026",
     "/regulamin",
     "/polityka-prywatnosci"
   ]
