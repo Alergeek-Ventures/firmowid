@@ -291,7 +291,7 @@ and 50 and 950 extend each scale (an OKLCH extrapolation) for washes and deepest
   and values are not black but `grey-900` (the Three Greys Rule).
 - **Charcoal** (`grey-900`): headings, names of records and values on light surfaces (the Three Greys Rule).
 - **Graphite** (`grey-700`): running text and descriptions (the Three Greys Rule), neutral secondary buttons, active filter chips and icon buttons.
-- **Slate** (`grey-600`): labels, column headers and meta text (the Three Greys Rule): captions, counters, help text and the date or detail that only annotates a row (4.95:1 on white). The blank stamp fields' names and step captions on the onboarding company card use it too; the field's ring stays as pale as print.
+- **Slate** (`grey-600`): labels, column headers and meta text (the Three Greys Rule): captions, counters (the number pill in bars has its own colours, see Counts in bars), help text and the date or detail that only annotates a row (4.95:1 on white). The blank stamp fields' names and step captions on the onboarding company card use it too; the field's ring stays as pale as print.
 - **Pebble** (`grey-500`): placeholders, disabled states and decorative icons only. Never the colour of text that has to be read.
 - **Stone Line** (`grey-200`): the default 1px border on inputs, outline buttons, and tiles and cards on a white page, the neutral tertiary fill, and outline-button hover.
 - **Field Paper** (`grey-50`): select backgrounds only, so a select reads as slightly recessed paper on a white card. Text inputs stay white.
@@ -402,7 +402,7 @@ takes is in the "Text roles" table.
 - **Not the page title:** invoice pages are the exception and keep their own title (`text-3xl/tight font-bold`, 27px below 1024px). The log-in form's title and the sign-up form's first step (`FirmowidWeb.Auth.Components.AuthPage`) are not this role: they are `text-2xl` (27/32, 600) in `black`. The screens of the sign-up flow's account step (email and password) use the page title.
 - **Everything below the page title** takes its size, line height and weight from one role in the "Text roles" table; that table is the only place that states them.
 - **Sizes without a role:** `text-base` (16px) for form controls (text fields set it tight) and big buttons, `text-sm` (14/20) for small buttons, `text-xs` (12/16) for meta and tooltip text, and modal titles (see Modals).
-- **Caps** (`text-caps-sm`, 11px, 500): on new screens, uppercase only for small section labels, the kind the app has today in the tiles beside the Skrzynka queue (such as "This month" and "Today at the company"), in the day headings in Czasośledź and as the sidebar's layer heading. Column headers, field labels, statuses and buttons are in sentence case. So are the queue's own section headings (see Lists). Other places that use capitals today change when they are redesigned. Invoice screens keep their own headers.
+- **Caps** (`text-caps-sm`, 11px, 500): on new screens, uppercase only for small section labels, the kind the app has today in the tiles beside the Skrzynka queue (such as "This month" and "Today at the company"), in the day headings in Czasośledź and as the sidebar's layer heading. The same size, not in capitals, also sets the digits of the count pill in bars (see Counts in bars). Column headers, field labels, statuses and buttons are in sentence case. So are the queue's own section headings (see Lists). Other places that use capitals today change when they are redesigned. Invoice screens keep their own headers.
 - `text-xl` (23px) and `text-3xl` (40px) are larger steps. Page titles use the `page-title` style (600), not a bare `text-3xl`; big figures at 40px are set in 700.
 
 One exception to the scale: the counter in the collapsed menu and the organization initials are 10px.
@@ -898,8 +898,8 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Message in a form | `notice` | A toast that sits in the page: between the fields, or above the button it blocks (the transfer batch over the bank's limit). Full width of its container. Without `dismiss` or an action it stays as long as its reason does. The caller keeps it in a live region that is already on the page. |
 | Nothing to show | `empty_state` | Dashed placeholder: icon, title, one sentence, the action that fills it; `small` (24px icon, 14px text) inside panels and lists. Every empty list or panel uses it, never a bare sentence, a grey box or a hand-made dashed frame. Also a section that fails to load (see Loading and failure). Text: see Messages. |
 | Sibling views of a page | `tabs` | Underline links; the selected view lives in the URL. No raised card tabs in redesigned views. |
-| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name. One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
-| Several filters on at once | `toggle_bar` | Looks like `segment_bar`, but any number can be on, each a `grey-200` cell with an X that a second click turns off, so nothing slides; none on means everything. An optional count follows the name. It scrolls sideways when it does not fit. The categories above Skrzynka and the kinds of results in the shared search. On phones it is 48px tall (`segment_bar` stays 36px). "Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list stay on `filter_pills` for now. |
+| View or filter of a list | `segment_bar` | The bar above the invoices and the transactions: 36px, a 1px `grey-200` border with 4px corners, 14px medium names, and a `grey-200` highlight that slides under the chosen one in 300ms. Links when the choice lives in the URL, else buttons; it fills the row on phones, and with `fill` everywhere, as in the window that chooses an invoice. It scrolls sideways when it does not fit. An optional `count` follows the name (see Counts in bars). One choice out of a few. It is the only look for switching the view or filter of a list; no pills and no small raised switches in redesigned views. |
+| Several filters on at once | `toggle_bar` | Looks like `segment_bar`, but any number can be on, each a `grey-200` cell with an X that a second click turns off, so nothing slides; none on means everything. An optional count follows the name (see Counts in bars). It scrolls sideways when it does not fit. The categories above Skrzynka and the kinds of results in the shared search. On phones it is 48px tall (`segment_bar` stays 36px). "Osoby prywatne" and "Firmy i organizacje" on the Kontrahenci list stay on `filter_pills` for now. |
 | Search across the app | `SearchButton`, `Search.Views.Palette` | "Szukaj" in the side menu (Ctrl K, ⌘K) searches the whole app, in one window over the page with every kind of record; a search on a page narrows that page's list instead (`search_field`). The window appears at once, without motion. |
 | Settings of the older screens | `segmented_control` | Dark pills, one active. Older screens only. |
 | One of a few options that shape a form | `radio_group` | Names side by side, `grey-600`, the chosen one black with a 2px `grey-900` underline; `medium` (20px) in forms, `big` (27px) for the invoice's type. An optional icon (20px or 24px) 8px before the name. |
@@ -948,6 +948,22 @@ on. Invoice screens are outside these rules.
 invoice ones. The badges those share with the rest of the app (invoice source, bank, project tags)
 stay as they are. Project tags, the category selector's own chips, look like a badge: 24px high,
 4px corners, a `grey-200` fill and 12px medium `grey-700` text.
+
+### Counts in bars
+A number beside a name in `segment_bar`, `toggle_bar` and `scope_switch` has one look everywhere,
+whether one item has it or all of them: a light grey pill 18px high (`h-4.5`), at least 18px wide,
+`rounded-full`, `grey-200` with `grey-900` text in 11px Medium (`text-caps-sm/none font-medium`),
+5px at the sides (`px-1.25`), tabular figures, 6px after the name. In a chosen segment, whose fill
+is `grey-200`, the pill is white, and so it is in a cell under the pointer where the cell fills
+`grey-200` (in `toggle_bar`).
+
+Departures today: the dark pill in Kontrahenci and Transakcje, and the plain grey number in Skrzynka
+and the search window; they change when next worked on. The invoice list keeps its dark pill,
+because invoice styling is not changed; it shares its bar with Transakcje, so the code has to tell
+the two apart.
+
+Open: on a 390px phone these pills make Skrzynka's bar end right after its third item, so nothing
+shows that it scrolls. How to show it is not decided.
 
 ### Status buttons
 On one screen every status is equally wide: 164px when "Mark as paid" is among them, 128px
