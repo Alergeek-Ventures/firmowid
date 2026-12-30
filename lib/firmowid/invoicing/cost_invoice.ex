@@ -130,7 +130,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
         read_action :read_global
         # Without the accepted legal texts the action leaves the invoice as it is
         # (`Firmowid.LLM.allowed?/1`), so every run would pick it up again.
-        where expr(description == "" and organization.terms_accepted?)
+        where expr(description == "" and organization.binding_terms_accepted?)
         scheduler_cron "0 * * * *"
         max_attempts 2
         queue :cost_invoices
@@ -144,7 +144,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
         action :refresh_seller_display_name
         read_action :read_global
         # Waits for the accepted legal texts, like the description above.
-        where expr(is_nil(seller_display_name) and organization.terms_accepted?)
+        where expr(is_nil(seller_display_name) and organization.binding_terms_accepted?)
         # Retries names OpenAI could not generate once it answers again.
         scheduler_cron "30 * * * *"
         # The generator reads earlier invoices of the record's tenant for naming hints.

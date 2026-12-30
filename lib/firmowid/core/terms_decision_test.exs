@@ -5,12 +5,15 @@ defmodule Firmowid.Core.TermsDecisionTest do
 
   alias Firmowid.Assistant.Memory
   alias Firmowid.Core
+  alias Firmowid.Core.Organization
   alias Firmowid.Core.Terms
   alias Firmowid.Core.TermsDecision
   alias Firmowid.LLM
   alias Firmowid.Scope
   alias FirmowidMcp.Utilities.Authenticate
   alias FirmowidWeb.Infrastructure.Plugs.ApiKeyAuthentication
+
+  require Ash.Query
 
   test "one organization's acceptance does not accept another, and its owner cannot read the other's decisions" do
     owner_a = without_terms_acceptance(admin_fixture())
@@ -144,18 +147,25 @@ defmodule Firmowid.Core.TermsDecisionTest do
     end
   end
 
-  # The assistant's model, its memory, and the features that background jobs run.
+  # The assistant's model, its memory, the features that background jobs run, and the filter
+  # of the triggers that queue such jobs.
   defp ai_features(owner, day) do
     pin_terms_today(day)
     organization_id = owner.member.organization_id
     owner = Core.load_member(owner, organization_id)
     scope = Scope.new!(owner, organization_id)
 
-    case {assistant_model?(scope), Memory.available?(owner), LLM.allowed?(organization_id)} do
-      {true, true, true} -> :works
-      {false, false, false} -> :held
+    case {assistant_model?(scope), Memory.available?(owner), LLM.allowed?(organization_id), in_filter?(organization_id)} do
+      {true, true, true, true} -> :works
+      {false, false, false, false} -> :held
       mixed -> mixed
     end
+  end
+
+  defp in_filter?(organization_id) do
+    Organization
+    |> Ash.Query.filter(id == ^organization_id and binding_terms_accepted?)
+    |> Ash.exists?(authorize?: false)
   end
 
   defp assistant_model?(scope) do

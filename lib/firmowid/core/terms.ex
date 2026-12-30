@@ -54,6 +54,7 @@ defmodule Firmowid.Core.Terms do
   Whether the organization's owner has accepted the texts that bind it: the current
   version, or until it takes effect the previous one (the Organization
   `:terms_accepted?` and `:previous_terms_accepted?` calculations, which must be loaded).
+  A filter uses the Organization `:binding_terms_accepted?` calculation, the same rule.
   """
   @spec accepted?(
           %{
