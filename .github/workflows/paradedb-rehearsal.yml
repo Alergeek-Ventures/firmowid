@@ -1,0 +1,117 @@
+# The tests of CI create their database under the new ParadeDB image. Production's takes another path:
+# the new image starts on the data the old one wrote, and then someone runs ALTER EXTENSION pg_search
+# UPDATE. When a pull request moves the image in local/compose.yml, this workflow takes that path with
+# the seeds and compares what the searches find before and after.
+#
+# It is not a required check, because it does not run on other pull requests. Do not merge a new image
+# while it is red (dependency-updates skill, "ParadeDB").
+name: ParadeDB upgrade rehearsal
+
+on:
+  pull_request:
+    paths:
+      - local/compose.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paradedb-rehearsal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rehearsal:
+    name: ParadeDB upgrade on old data
+    runs-on: linux-secure-big-any
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    env:
+      MIX_ENV: test
+      KSEF_ENV: test
+      MCP_RESOURCE_URL: http://localhost:4002/mcp
+      POSTGRES_HOST: localhost
+      S3_HOST: localhost
+      S3_SCHEME: "http://"
+      S3_BUCKET: firmowid-uploads
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      # The pull request's merge commit and its first parent, the base branch.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Read the image before and after
+        id: images
+        run: |
+          set -euo pipefail
+          image() { sed -n 's/^ *image: *\(.*paradedb\/paradedb.*\)$/\1/p'; }
+          old=$(git show HEAD^1:local/compose.yml | image)
+          new=$(image < local/compose.yml)
+          echo "before: $old"
+          echo "after:  $new"
+          if [ "$old" != "$new" ]; then
+            printf '%s\n' "old=$old" "new=$new" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The rehearsal copies the seeds from a container of this name, as mix dev.up starts it.
+      - name: Start the old image and SeaweedFS
+        if: steps.images.outputs.new
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLD: ${{ steps.images.outputs.old }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker run -d --name firmowid-main-postgres -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=firmowid_test "$OLD"
+          docker run -d --name seaweedfs -p 127.0.0.1:8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY \
+            ghcr.io/alergeek-ventures/firmowid-new/seaweedfs-s3:main
+
+      - name: Generate isolated test keys
+        if: steps.images.outputs.new
+        run: |
+          secret_key_base="$(openssl rand -base64 48)"
+          cloak_vault_key="$(openssl rand -base64 32)"
+          oauth2_signing_secret="$(openssl rand -base64 48)"
+          printf '%s\n' "SECRET_KEY_BASE=$secret_key_base" "CLOAK_VAULT_KEY=$cloak_vault_key" "OAUTH2_SIGNING_SECRET=$oauth2_signing_secret" >> "$GITHUB_ENV"
+
+      - name: Setup Elixir Project
+        if: steps.images.outputs.new
+        uses: ./.github/actions/elixir-setup
+
+      - name: Migrate and seed the old database
+        if: steps.images.outputs.new
+        run: |
+          timeout 120 bash -c '
+            until docker exec firmowid-main-postgres pg_isready -q -h 127.0.0.1 -U postgres &&
+              (exec 3<> /dev/tcp/127.0.0.1/8333) 2> /dev/null; do sleep 1; done'
+          mix ash.setup
+          mix run priv/repo/seeds.exs
+
+      - name: Rehearse the upgrade
+        id: rehearsal
+        if: steps.images.outputs.new
+        env:
+          NEW: ${{ steps.images.outputs.new }}
+          DATABASE: firmowid_test
+        run: |
+          set -o pipefail
+          # The script speaks podman, as mix dev.up does; the runners have Docker.
+          podman() { docker "$@"; }
+          export -f podman
+          bash scripts/paradedb_rehearsal.sh 2>&1 | tee "$RUNNER_TEMP/rehearsal.txt"
+
+      - name: Show the result in the run's summary
+        if: ${{ !cancelled() && steps.rehearsal.outcome != 'skipped' }}
+        run: |
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/rehearsal.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
