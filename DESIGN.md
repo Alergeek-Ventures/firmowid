@@ -347,7 +347,7 @@ with `grey-700`. The list of generated invites still shows accounting in moss an
 Exceptions:
 
 - The selection in the month and range picker is teal whatever the side, by the designer's Figma (see
-  Period Picker). The year picker shares these colours today; whether it is covered is not decided.
+  Period Picker), the year picker included.
 - A search field's focused border is `teal-300` on every page, the cost side too, by the designer's
   Figma (see `search_field`).
 - On the superadmin panel's step icons rust marks an expired connection, next to brick for a
@@ -911,8 +911,8 @@ employee and project pages, settings, and the user's own area except Czasośled�
 | Transient feedback | `FirmowidWeb.Core.Toast` | See Toasts. |
 | On or off | `switch` | `rust`, `teal` or `black`, see Inputs. |
 | Ticking a box | `input type="checkbox"` | See Inputs. |
-| Month or range | `month_picker`, `month_range_picker` | See Period Picker. |
-| Year | `year_picker` | Small outline button by default, with the calendar library of the period picker. |
+| Month or range | `month_picker`, `month_range_picker` | See Period Picker, also for which periods can be opened. |
+| Year | `year_picker` | Small outline button by default, with the calendar library of the period picker. Cells and which years can be opened: see Period Picker. |
 | A long list of options to type into | `searchable_select` | A select field that narrows its options as the user types. |
 | Files | `file_upload`, `upload_badge`, `upload_error_messages` | A dashed drop area (its frame and text are rust today); the pulsing badge on a control while files are sent or read; the errors of an upload. |
 | A page's primary actions | `page_actions` | A row on wide screens; on phones a 56px round button in the bottom corner, a "+" that opens the actions when there are several. |
@@ -1022,8 +1022,8 @@ Disabled, beyond the table:
 - A button without a fill (`plain` aside) has `grey-500` text and icon and no fill, also when it is
   an icon only.
 - The grey button in a Skrzynka row keeps its `grey-100` fill, with `grey-500` text.
-- A month without data in the period picker is `grey-400`, without transparency; years in
-  `year_picker` are not decided.
+- A month or year that cannot be opened in a period picker is `grey-400`, without transparency
+  (which ones: see Period Picker).
 - A menu option has grey-500 text and icon and no fill.
 - A text field and a select have a `grey-100` fill, keep their `grey-200` border and show the value in
   `grey-600`, so it can still be read.
@@ -1201,7 +1201,12 @@ through its `--adp-*` variables plus a few overrides.
 - **Trigger:** `month_picker` as is: a `tertiary` (grey fill) big button, 36px, with a calendar icon before the month. `size="small"` only in a row of small buttons.
 - **Shape:** a popover: white, 1px `grey-200` border, 4px radius, the overlay shadow (`shadow-small`). 248px content width and 4px padding; the header and footer are separated by 1px `grey-200` lines.
 - **Navigation:** 32px arrow buttons with a `grey-500` chevron and the year in Geist Medium 14, `grey-700`. Hover `grey-200`, pressed `grey-300`.
-- **Month cells:** three columns of 80×40 with 14px `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month is `grey-900` Medium, never an accent colour; disabled months are `grey-400` without transparency, see Control states (today at 30% opacity). Cells have a 4px radius.
+- **Month cells:** three columns of 80×42, by the designer's assembled picker in Figma, with 14px
+  `grey-700` text, 4px between rows and no gap between columns. Hover `grey-200`. The current month
+  is `grey-900` Medium, never an accent colour; months that cannot be opened are `grey-400` without
+  transparency, see Control states. Cells have a 4px radius. Today they are 40px high and
+  unavailable ones are at 30% opacity.
+- **Year cells** (`year_picker`): as the month cells: three columns of 80×42, 4px corners, 14px `grey-700` text, hover `grey-200`, the chosen year filled `teal-700` with white text, years that cannot be opened `grey-400` without transparency, the current year `grey-900` Medium. Today they are four columns of 56px cells with unavailable ones at 30% opacity.
 - **Selection:** `teal-700` with white Medium text (hover `teal-800`). A range is a `teal-100` band with `teal-900` text (hover `teal-200`). Each row is its own segment, like a text selection: the start rounds its left side, the end its right, and a band cell in the first or last column rounds that side too. While a range is being chosen, the previewed end is `teal-100` with a 1px `teal-600` border.
 - **Footer action:** "Ten rok", a full-width text button in `grey-700` Medium, hover `grey-200`, which selects this whole year.
 - **Below 768px:** the picker opens as a centred window over a black/30 scrim, 320px wide, with
@@ -1210,6 +1215,29 @@ through its `--adp-*` variables plus a few overrides.
   2026", then "Marzec – Czerwiec 2026"), and eases to the new label's width in 200ms ease-out as the
   text fades in (the `AirDatepicker` hook). The picker stays open; "Ten rok" selects January to
   December the same way, and closing the picker on a half-chosen range returns to the period in use.
+
+#### Which periods can be opened
+This is for the pickers that browse a page's data. A year or month with no data at all cannot be
+opened. The current year and the current month can always be opened, also when empty. Once that year
+or month has ended and nothing was added to it, it becomes unavailable, as there is nothing to come
+back to. So a chosen period never looks unavailable.
+
+An empty current period shows `empty_state` (words: see Messages): the title names the period and
+what is missing, with "jeszcze" ("W 2027 roku nie ma jeszcze żadnych urlopów"), and the action that
+fills it is there only where the person can add such a thing on that page.
+
+Departures today: the leaves on a person's page, where the current year is chosen but unavailable
+while it has no decided request, and the list says "Brak innych wniosków" in a plain grey box; the
+month pickers of Zespół, Projekty, a person's page, a project's page and the payouts' transfer
+batch, where the current month is unavailable until a session is in it; and Analiza's range picker,
+where every month opens, an empty past one too. They change when next worked on.
+
+Not covered: a picker that enters a value in a form, such as the billing month in the delegation
+form and on a delegation's page, and date fields. Invoice screens are outside this.
+
+Not decided: what the picker and the page show when an empty past period is open anyway, which a
+link can do, and so can the year that the leaves tab takes from the month of the person's projects;
+and how a range treats an empty month at its end.
 
 ### Search window
 A `dialog` over a black/60 scrim: up to 768px wide, at most 608px or 76% of the screen high, 12% from
