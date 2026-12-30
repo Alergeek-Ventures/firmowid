@@ -1,8 +1,8 @@
 ---
 title: "KSeF 2027: co się zmienia od 1 stycznia dla małych firm"
-description: "Z końcem 2026 r. znika wyjątek do 10 000 zł brutto miesięcznie. Kogo od stycznia obejmie KSeF, co z numerem KSeF w przelewach i jak się przygotować."
+description: "Wyjątek do 10 000 zł brutto miesięcznie skończył się z 2026 r. Kogo od 1 stycznia obejmuje KSeF, co z numerem KSeF w przelewach i jak się przygotować."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -17,19 +17,17 @@ Zmiany są cztery i każda dotyczy sprzedaży dla firm:
 3. Paragon z NIP na kwotę do 450 zł przestaje być fakturą uproszczoną.
 4. Czynny podatnik VAT, płacąc za fakturę z KSeF, wpisuje jej numer w tytule przelewu.
 
-Kary za błędy w KSeF, w tym za fakturę poza systemem, zaczną obowiązywać dopiero 1 stycznia 2028 r. (Dz.U. z 2026 r. poz. 1745).
-
 Faktury kosztowe odbiera się przez KSeF tak jak w 2026 r. Szczegóły każdej zmiany są w sekcjach poniżej.
 
 ## Od kiedy KSeF dla małych firm i czy termin przesunięto?
 
-Dla małej firmy KSeF zaczął się 1 lutego 2026 r. Od tego dnia każdy przedsiębiorca odbiera w nim faktury od dostawców. Wystawiać musieli w nim wtedy tylko najwięksi, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a pozostali od 1 kwietnia 2026 r. Wyjątkiem była sprzedaż do 10 000 zł brutto miesięcznie. Ten wyjątek wygasa 31 grudnia 2026 r. i nikt go nie przedłużył.
+Dla małej firmy KSeF zaczął się 1 lutego 2026 r. Od tego dnia każdy przedsiębiorca odbiera w nim faktury od dostawców. Wystawiać musieli w nim wtedy tylko najwięksi, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a pozostali od 1 kwietnia 2026 r. Wyjątkiem była sprzedaż do 10 000 zł brutto miesięcznie. Ten wyjątek obowiązywał do 31 grudnia 2026 r. i nie został przedłużony.
 
 Przesunięto tylko kary: zaczną obowiązywać dopiero 1 stycznia 2028 r. (Dz.U. z 2026 r. poz. 1745). Obowiązku wystawiania faktur w KSeF ustawa odraczająca kary nie zmienia.
 
-## Kogo obejmie KSeF od 1 stycznia 2027 r.?
+## Kogo obejmuje KSeF od 1 stycznia 2027 r.?
 
-Z końcem 2026 r. kończy się okres, w którym najmniejsze firmy mogły wystawiać faktury poza KSeF, o ile suma faktur objętych obowiązkiem nie przekraczała w danym miesiącu [10 000 zł brutto](/poradnik/limit-10000-ksef). Kończy się też okres, w którym faktury można było wystawiać przy użyciu kas rejestrujących, a paragon z NIP nabywcy do 450 zł brutto uznawano za fakturę uproszczoną. Od 1 stycznia 2027 r. fakturę dla przedsiębiorcy wystawia się więc w KSeF bez względu na wysokość sprzedaży i formę prawną firmy. Poza systemem zostają tylko wyjątki z rozporządzenia, takie jak bilety jednorazowe na przejazd czy faktury za płatną autostradę. Dotyczy to również podatników zwolnionych z VAT, bo według MF w systemie wystawia fakturę każdy podatnik, czynny i zwolniony, który ma obowiązek jej wystawienia. Faktury dla osób prywatnych, które nie prowadzą działalności, można nadal wystawiać poza KSeF. Ministerstwo podaje przykład kwiaciarki, która wystawia trzy faktury w miesiącu, każdą na kwotę od 1 500 do 2 500 zł. KSeF obejmie ją właśnie od 1 stycznia 2027 r.
+Z końcem 2026 r. skończył się okres, w którym najmniejsze firmy mogły wystawiać faktury poza KSeF, o ile suma faktur objętych obowiązkiem nie przekraczała w danym miesiącu [10 000 zł brutto](/poradnik/limit-10000-ksef). Skończył się też okres, w którym faktury można było wystawiać przy użyciu kas rejestrujących, a paragon z NIP nabywcy do 450 zł brutto uznawano za fakturę uproszczoną. Od 1 stycznia 2027 r. fakturę dla przedsiębiorcy wystawia się więc w KSeF bez względu na wysokość sprzedaży i formę prawną firmy. Poza systemem zostają tylko wyjątki z rozporządzenia, takie jak bilety jednorazowe na przejazd czy faktury za płatną autostradę. Dotyczy to również podatników zwolnionych z VAT, bo według MF w systemie wystawia fakturę każdy podatnik, czynny i zwolniony, który ma obowiązek jej wystawienia. Faktury dla osób prywatnych, które nie prowadzą działalności, można nadal wystawiać poza KSeF. Ministerstwo podaje przykład kwiaciarki, która wystawia trzy faktury w miesiącu, każdą na kwotę od 1 500 do 2 500 zł. KSeF obejmuje ją właśnie od 1 stycznia 2027 r.
 
 |                                                                | Do 31 grudnia 2026 r.          | Od 1 stycznia 2027 r.                 |
 | -------------------------------------------------------------- | ------------------------------ | ------------------------------------- |
@@ -70,9 +68,9 @@ Firma zarejestrowana po 1 stycznia nie ma już okresu przejściowego, więc pier
 
 W pierwszym roku limit zwolnienia z VAT, 240 000 zł, liczy się proporcjonalnie do okresu działalności, ale z KSeF on nie zwalnia.
 
-## Jak przygotować małą firmę do KSeF przed 1 stycznia?
+## Jak zacząć wystawiać faktury w KSeF?
 
-Odbierania faktur kosztowych styczeń nie zmienia, bo przez KSeF odbiera się je od 1 lutego 2026 r., a gdy w biurze zabraknie internetu, nadal można skorzystać z [trybu offline24](/poradnik/tryb-offline-ksef) i dosłać fakturę najpóźniej w następnym dniu roboczym. Bezpłatnie MF udostępnia Aplikację Podatnika KSeF w przeglądarce, aplikację mobilną oraz e-mikrofirmę w e-Urzędzie Skarbowym, która odebrane faktury przenosi od razu do ewidencji VAT. Na jednoosobowej działalności wejście do nich umożliwia Profil Zaufany albo podpis kwalifikowany. Program do faktur wymaga zwykle tokenu lub certyfikatu KSeF, który generuje się w Aplikacji Podatnika KSeF. Firmowid [łączy się z KSeF](/pomoc/polaczenie-z-ksef) także na podstawie wniosku podpisanego Profilem Zaufanym.
+Najpierw wybierz narzędzie. Bezpłatnie MF udostępnia Aplikację Podatnika KSeF w przeglądarce, aplikację mobilną oraz e-mikrofirmę w e-Urzędzie Skarbowym, która odebrane faktury przenosi od razu do ewidencji VAT. Na jednoosobowej działalności wejście do nich umożliwia Profil Zaufany albo podpis kwalifikowany. Program do faktur wymaga zwykle tokenu lub certyfikatu KSeF, który generuje się w Aplikacji Podatnika KSeF. Firmowid [łączy się z KSeF](/pomoc/polaczenie-z-ksef) także na podstawie wniosku podpisanego Profilem Zaufanym. Gdy w biurze zabraknie internetu, fakturę można wystawić w [trybie offline24](/poradnik/tryb-offline-ksef) i dosłać najpóźniej w następnym dniu roboczym.
 
 W instrukcji dla jednoosobowych działalności i małych firm ministerstwo rozkłada przygotowania na osiem kroków, od sprawdzenia terminu po śledzenie komunikatów. Jest wśród nich wybór między darmowymi narzędziami MF a programem połączonym z KSeF oraz dostęp, który spółka bez pieczęci kwalifikowanej uzyskuje dopiero po złożeniu w urzędzie skarbowym zawiadomienia ZAW-FA. Są też [uprawnienia dla pracowników i biura księgowego](/poradnik/dostep-do-ksef-jdg-i-ksiegowa) i faktura próbna w wersji testowej albo demo, po której widać, czy dokument przechodzi weryfikację i dostaje UPO, czyli urzędowe poświadczenie odbioru.
 
@@ -88,9 +86,9 @@ Nie. Obowiązek obejmuje faktury wystawiane innym firmom. Nie obejmuje faktur dl
 
 Nie trzeba, co MF potwierdza wprost w odpowiedziach dla firm poniżej limitu. Czym narzędzia ministerstwa różnią się od płatnych i darmowych programów, zestawiliśmy w tekście [KSeF w banku, aplikacja MF czy program](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
 
-### Czy w 2026 r. można wystawiać faktury w KSeF mimo limitu?
+### Jak wystawić pierwszą fakturę w KSeF?
 
-Można. Limit pozwala wystawiać faktury poza systemem, ale nie zakazuje z niego korzystać, a ministerstwo zachęca, żeby przygotować firmę wcześniej. Przebieg pierwszego wystawienia opisuje tekst [Pierwsza faktura w KSeF krok po kroku](/poradnik/pierwsza-faktura-ksef).
+Od wyboru narzędzia po sprawdzenie numeru KSeF prowadzi poradnik [Pierwsza faktura w KSeF krok po kroku](/poradnik/pierwsza-faktura-ksef).
 
 ### Czy biuro księgowe może wystawiać faktury w imieniu firmy?
 

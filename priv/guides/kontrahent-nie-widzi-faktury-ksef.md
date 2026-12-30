@@ -2,7 +2,7 @@
 title: "Kontrahent nie widzi faktury w KSeF? 6 przyczyn i co zrobić"
 description: "Najczęściej to błędny NIP nabywcy: KSeF go nie sprawdza i faktura trafia do innej firmy. Inne przyczyny: plik odrzucony, offline24, brak uprawnień biura."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -29,13 +29,13 @@ Od 2017 r. VAT w samorządach rozlicza gmina, więc szkoła czy przedszkole są 
 
 ## Kiedy faktury w KSeF nie ma i nie musi być
 
-Faktury może nie być w KSeF także dlatego, że nie musi tam trafić. Do końca 2026 r. firmy, których faktury nie przekraczają 10 000 zł brutto miesięcznie, mogą wystawiać je poza KSeF ([jak liczyć ten limit](/poradnik/limit-10000-ksef)). Poza KSeF wolno też wystawiać faktury z kasy rejestrującej ([paragon z NIP i faktura z kasy](/poradnik/kasa-fiskalna-paragon-z-nip-po-2026)). Klient ma PDF albo wydruk i to wystarcza. Od 1 stycznia 2027 r. te wyjątki przestają obowiązywać.
+Jeśli faktura jest z 2026 r., mogła zgodnie z prawem powstać poza KSeF: w ramach [limitu 10 000 zł miesięcznie](/poradnik/limit-10000-ksef) albo z [kasy rejestrującej](/poradnik/kasa-fiskalna-paragon-z-nip-po-2026). Klient ma wtedy PDF albo wydruk i to wystarcza. Od 1 stycznia 2027 r. tych wyjątków już nie ma.
 
 ## Numer KSeF
 
 Faktura, która ma numer KSeF, jest w systemie. Według art. 106na ustawy o VAT za datę jej otrzymania przez nabywcę uznaje się dzień nadania tego numeru, niezależnie od tego, czy klient zalogował się do KSeF. Osoba prywatna albo firma z zagranicy, która dostaje fakturę poza systemem, otrzymuje ją w dniu, w którym faktura faktycznie do niej dotrze.
 
-Firmowid, nasz [program do KSeF](/ksef), pokazuje przy każdej fakturze stan wysyłki i numer KSeF. Odrzuconą fakturę poprawisz i wystawisz ponownie, a wystawioną w trybie offline24 wyślesz jeszcze raz jednym przyciskiem. E-mail z fakturą wychodzi do klienta dopiero po nadaniu numeru KSeF. Klientowi bez dostępu do KSeF przekażesz PDF z kodem QR albo link do faktury, który otwiera ją bez logowania.
+Firmowid, nasz [program do KSeF](/ksef), pokazuje przy każdej fakturze stan wysyłki i numer KSeF. Odrzuconą fakturę poprawisz i wystawisz ponownie, a wystawioną w trybie offline24 wyślesz jeszcze raz jednym przyciskiem. Fakturę z trybu offline24 klient dostaje e-mailem od razu, a pozostałe, gdy KSeF nada im numer. Klientowi bez dostępu do KSeF przekażesz PDF z kodem QR albo link do faktury, który otwiera ją bez logowania.
 
 ![Sześć przyczyn, dla których klient nie widzi faktury w KSeF: błędny NIP nabywcy (korekta do zera i nowa faktura), plik odrzucony (wysłać ponownie), niewysłana faktura offline24, nabywca bez dostępu do KSeF (PDF z kodem QR), biuro rachunkowe bez uprawnienia i brak powiadomień z KSeF.](/images/guides/kontrahent-nie-widzi-faktury-ksef-przyczyny.webp)
 

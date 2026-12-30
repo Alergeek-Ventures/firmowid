@@ -3,11 +3,11 @@ title: "Tryb offline w KSeF: co zrobić, gdy nie możesz wysłać faktury"
 meta_title: "Tryb offline w KSeF: co robić, gdy nie wyślesz faktury"
 description: "Tryb offline24, niedostępność i awaria KSeF: kiedy wolno wystawić fakturę poza systemem, do kiedy ją dosłać i jak robi to Firmowid. Stan na grudzień 2026."
 published: 2026-11-06
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
-KSeF działa wyłącznie online, więc ustawa o VAT przewiduje, co zrobić, gdy w biurze nie ma internetu, zawiedzie program do faktur albo nie działa sam system. Faktury odbiera się przez KSeF od 1 lutego 2026 r., a większość przedsiębiorców wystawia je w nim od 1 kwietnia 2026 r. Najmniejsze firmy, z fakturami do [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), mają czas do końca 2026 r. Wszystkie terminy podaje poradnik [co to jest KSeF i e-faktura](/poradnik/co-to-jest-ksef-i-e-faktura).
+KSeF działa wyłącznie online, więc ustawa o VAT przewiduje, co zrobić, gdy w biurze nie ma internetu, zawiedzie program do faktur albo nie działa sam system. Faktury odbiera się przez KSeF od 1 lutego 2026 r., a większość przedsiębiorców wystawia je w nim od 1 kwietnia 2026 r. Najmniejsze firmy, z fakturami do [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), robią to od 1 stycznia 2027 r. Wszystkie terminy podaje poradnik [co to jest KSeF i e-faktura](/poradnik/co-to-jest-ksef-i-e-faktura).
 
 ## Tryb offline24
 
@@ -15,7 +15,7 @@ Tryb offline24 opisuje art. 106nda ustawy o VAT. Fakturę wystawia się poza KSe
 
 ## Gdy nie działa sam KSeF
 
-Inne terminy obowiązują, gdy nie działa sam KSeF, a Ministerstwo Finansów ogłosi niedostępność systemu w Biuletynie Informacji Publicznej. Faktury wystawione w czasie przerwy trzeba dosłać do KSeF w następnym dniu roboczym po jej zakończeniu. Jeśli w tym czasie MF ogłosi jeszcze awarię KSeF, termin wydłuża się do 7 dni roboczych od jej zakończenia. Przy awarii całkowitej, o której ministerstwo informuje w radiu, telewizji i prasie, faktur do KSeF się nie dosyła.
+Inne terminy obowiązują, gdy nie działa sam KSeF, a Ministerstwo Finansów ogłosi niedostępność systemu w Biuletynie Informacji Publicznej. Faktury wystawione w czasie przerwy trzeba dosłać do KSeF najpóźniej w następnym dniu roboczym po jej zakończeniu. Jeśli w tym czasie MF ogłosi jeszcze awarię KSeF, termin wydłuża się do 7 dni roboczych od jej zakończenia. Przy awarii całkowitej, o której ministerstwo informuje w radiu, telewizji i prasie, faktur do KSeF się nie dosyła.
 
 ![Cztery sytuacje i terminy dosłania faktury do KSeF. Tryb offline24: następny dzień roboczy po dniu wystawienia. Niedostępność ogłoszona w BIP: następny dzień roboczy po zakończeniu przerwy. Awaria KSeF: 7 dni roboczych od zakończenia. Awaria całkowita: faktur się nie dosyła.](/images/guides/tryb-offline-ksef-terminy-dosylania-faktur.webp)
 _Terminy według Ministerstwa Finansów, stan na listopad 2026._

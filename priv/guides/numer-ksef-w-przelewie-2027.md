@@ -48,16 +48,16 @@ Numer KSeF ma 35 znaków, a pole tytułu w banku zwykle 140. Ministerstwo wylicz
 
 ## Jak wygenerować identyfikator zbiorczy KSeF?
 
-W Aplikacji Podatnika KSeF albo w programie, który ma tę funkcję przez API. MF zapowiada: „funkcjonalności związane z identyfikatorem zbiorczym będą dostępne w Aplikacji Podatnika KSeF”.
+W [Nowej Aplikacji Podatnika KSeF](https://ksef.podatki.gov.pl/nowa-aplikacja-podatnika-ksef/), którą MF udostępnia od 1 stycznia 2027 r., albo w programie, który ma tę funkcję przez API. W aplikacji jeden identyfikator obejmie najwyżej 50 faktur, a przez API do 500.
 
-| Cecha                                     | Wartość        |
-| ----------------------------------------- | -------------- |
-| Najmniej faktur                           | 2              |
-| Najwięcej faktur                          | 500            |
-| Jeden numer KSeF w wielu identyfikatorach | do 132         |
-| Sprzedawca                                | zawsze ten sam |
-| Edycja i usunięcie                        | nie            |
-| Kwota częściowa, waluta, opis faktury     | można dodać    |
+| Cecha                                     | Wartość                            |
+| ----------------------------------------- | ---------------------------------- |
+| Najmniej faktur                           | 2                                  |
+| Najwięcej faktur                          | 500, w Aplikacji Podatnika KSeF 50 |
+| Jeden numer KSeF w wielu identyfikatorach | do 132                             |
+| Sprzedawca                                | zawsze ten sam                     |
+| Edycja i usunięcie                        | nie                                |
+| Kwota częściowa, waluta, opis faktury     | można dodać                        |
 
 Gdy w dniu płatności KSeF ma awarię i identyfikatora nie da się wygenerować, ministerstwo każe podać numery KSeF faktur albo zapłacić po przywróceniu tej funkcji, jeśli termin na to pozwala.
 
@@ -121,7 +121,7 @@ Numer nadaje KSeF po przyjęciu faktury, dlatego w pliku FA(3) nie ma na niego p
 
 Firmowid, nasz program do faktur, przelewów nie wysyła. Przy fakturze kosztowej, która czeka na zapłatę, jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem przy fakturze z KSeF jest tam numer KSeF i numer nadany przez sprzedawcę, a przy pozostałych sam numer sprzedawcy. Numer KSeF można też skopiować osobno. Listę faktur do zapłaty z gotowymi tytułami przelewów poda też asystent. Identyfikatorów zbiorczych program nie generuje.
 
-Przy fakturze płatnej przelewem klient z polskim NIP-em dostaje od Ciebie taki sam tytuł, czyli numer KSeF i numer faktury: w e-mailu z fakturą i w przypomnieniu o płatności. Ten sam tytuł pokazuje okno „Dane do wpłaty” na stronie faktury sprzedażowej. Osoby prywatne i firmy bez polskiego NIP-u widzą sam numer faktury. Tak samo jest przy fakturze, która nie ma jeszcze numeru KSeF, i przy skorygowanej, bo w odpowiedziach MF nie ma informacji, który numer podać po korekcie. E-mail z fakturą wychodzi do klienta dopiero po nadaniu numeru KSeF.
+Przy fakturze płatnej przelewem klient z polskim NIP-em dostaje od Ciebie taki sam tytuł, czyli numer KSeF i numer faktury: w e-mailu z fakturą i w przypomnieniu o płatności. Ten sam tytuł pokazuje okno „Dane do wpłaty” na stronie faktury sprzedażowej. Osoby prywatne i firmy bez polskiego NIP-u widzą sam numer faktury. Tak samo jest przy fakturze, która nie ma jeszcze numeru KSeF, i przy skorygowanej, bo w odpowiedziach MF nie ma informacji, który numer podać po korekcie. E-mail z fakturą wysłaną do KSeF wychodzi, gdy faktura ma już numer. Fakturę z trybu offline24 klient dostaje od razu, więc numeru KSeF jeszcze na niej nie ma.
 
 Wpłaty od klientów Firmowid pobiera z banku i [sam łączy z fakturami](/funkcje/bank). Numer KSeF w tytule przelewu rozpoznaje tak samo jak numer faktury. Przelew z kilkoma numerami KSeF albo z identyfikatorem zbiorczym traktuje jako zapłatę za kilka faktur, a listę faktur pod identyfikatorem pobiera z KSeF. Gdy kwota przelewu pokrywa te faktury w całości albo płacący podał w identyfikatorze podział kwot, Firmowid rozlicza je sam. W pozostałych przypadkach pokazuje proponowany podział na stronie przelewu i zostawia decyzję Tobie.
 

@@ -2,11 +2,11 @@
 title: "Kary za KSeF dopiero od 1 stycznia 2028 r."
 description: "Kary za błędy w KSeF zaczną obowiązywać 1 stycznia 2028 r. Za co grozi kara, ile wyniesie i co mimo to zmienia się dla małych firm od 1 stycznia 2027 r."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
-Kary pieniężne za błędy w KSeF zaczną obowiązywać dopiero 1 stycznia 2028 r., ale obowiązek wystawiania faktur w KSeF obejmie najmniejsze firmy już 1 stycznia 2027 r. Termin kar przesunęła ustawa z 6 listopada 2026 r., podpisana 16 grudnia i ogłoszona 18 grudnia (Dz.U. z 2026 r. poz. 1745). Wchodzi ona w życie 31 grudnia 2026 r.
+Kary pieniężne za błędy w KSeF zaczną obowiązywać dopiero 1 stycznia 2028 r., ale obowiązek wystawiania faktur w KSeF obejmuje najmniejsze firmy już od 1 stycznia 2027 r. Termin kar przesunęła ustawa z 6 listopada 2026 r., podpisana 16 grudnia i ogłoszona 18 grudnia (Dz.U. z 2026 r. poz. 1745). Weszła w życie 31 grudnia 2026 r.
 
 ## Za co i w jakiej wysokości
 

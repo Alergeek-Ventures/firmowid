@@ -2,7 +2,7 @@
 title: "Faktura bez VAT w KSeF: zwolnienie, ryczałt i pole P_19"
 description: "Jak wystawić fakturę bez VAT w KSeF: stawka zw, podstawa zwolnienia w polach P_19A–P_19C, limit 240 000 zł. Ryczałt nie zmienia wyglądu faktury."
 published: 2026-12-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -54,7 +54,7 @@ Od kiedy zwolnieni wystawiają faktury dla firm w KSeF i kiedy faktura dla konsu
 
 Art. 113 ust. 5: zwolnienie „traci moc począwszy od czynności, którą przekroczono tę kwotę”. Faktura za tę sprzedaż ma już stawkę VAT zamiast „zw” i P_19N równe 1.
 
-Przykład: grafik na ryczałcie ma od stycznia 228 000 zł sprzedaży. W listopadzie wystawia fakturę na 15 000 zł. Ta faktura przekracza limit, więc ma już VAT 23%, a grafik rejestruje się jako czynny podatnik VAT.
+Przykład: grafik na ryczałcie ma od stycznia 228 000 zł sprzedaży. W listopadzie wystawia fakturę na 15 000 zł. Ta sprzedaż przekracza limit, więc faktura ma już VAT 23%, a zgłoszenie VAT-R grafik składa najpóźniej dzień wcześniej.
 
 ## Jaki program do faktur bez VAT wybrać?
 

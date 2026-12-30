@@ -2,11 +2,11 @@
 title: "Co to jest KSeF i czym e-faktura różni się od PDF-a"
 description: "KSeF w skrócie: czym e-faktura różni się od PDF-a, kogo i od kiedy obejmuje KSeF, co zmienia się 1 stycznia 2027 r. i czym wystawić pierwszą fakturę."
 published: 2026-10-29
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
-Krajowy System e-Faktur działał dobrowolnie od 2022 r. Obowiązkowy stał się 1 lutego 2026 r. Faktury zaczęli w nim wtedy wystawiać najwięksi podatnicy, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierać wszystkie firmy. Pozostałe przedsiębiorstwa dołączyły 1 kwietnia 2026 r. Najmniejsze, których faktury objęte obowiązkiem nie przekraczają [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), korzystają z wyjątku do końca 2026 r. Kto limit przekroczy, wystawia w systemie fakturę, która go przekroczyła, i wszystkie następne.
+Krajowy System e-Faktur działał dobrowolnie od 2022 r. Obowiązkowy stał się 1 lutego 2026 r. Faktury zaczęli w nim wtedy wystawiać najwięksi podatnicy, ze sprzedażą powyżej 200 mln zł brutto w 2024 r., a odbierać wszystkie firmy. Pozostałe przedsiębiorstwa dołączyły 1 kwietnia 2026 r. Najmniejsze, których faktury objęte obowiązkiem nie przekraczały [10 000 zł brutto miesięcznie](/poradnik/limit-10000-ksef), miały wyjątek do końca 2026 r. Od 1 stycznia 2027 r. fakturę dla innej firmy wystawia w KSeF każdy przedsiębiorca.
 
 KSeF przyjmuje faktury ustrukturyzowane, czyli pliki XML zgodne ze wzorem Ministerstwa Finansów. Fakturę przyjętą przez system uważa się za wystawioną w dniu jej przesłania, a w trybie offline w dniu z pola P_1. O przyjęciu świadczy dopiero numer KSeF. Sam komunikat o wysłaniu niczego nie przesądza.
 

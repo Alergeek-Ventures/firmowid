@@ -2,7 +2,7 @@
 title: "Czy podłączenie ChatGPT do faktur i banku jest bezpieczne?"
 description: "Co ChatGPT i Claude widzą po podłączeniu do faktur i banku, co mogą zmienić, dokąd trafiają dane, jak ograniczyć ryzyko i jak odłączyć AI od firmy."
 published: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 category: ai-api-i-open-source
 ---
 
@@ -51,13 +51,13 @@ Przepustka ma krótki termin ważności. Token dostępu wygasa po godzinie i jes
 
 Serwer MCP Firmowida udostępnia 77 narzędzi, czyli pojedynczych operacji, które AI może wykonać: 42 czytają dane, 35 je zapisuje. Dzielą się na trzy poziomy.
 
-| Poziom              | Przykłady                                                                                                                  | Co chroni przed pomyłką                                                            |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| odczyt              | lista faktur, przelewy, zaległości, prognoza podatków, wpisy Analizy                                                       | rola użytkownika. Odczyt niczego nie zmienia                                       |
-| zapis od razu       | własny czas pracy, wniosek urlopowy, szkic faktury, notatka, połączenie przelewu z fakturą, przypisanie kosztu do projektu | rola użytkownika, przełącznik „Tylko odczyt” i potwierdzenia w ChatGPT albo Claude |
-| zapis po kliknięciu | wystawienie faktury i korekty do KSeF oraz pro formy                                                                       | przycisk w podglądzie dokumentu, którego model nie naciśnie                        |
+| Poziom              | Przykłady                                                                                                                                                                                      | Co chroni przed pomyłką                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| odczyt              | lista faktur, przelewy, zaległości, prognoza podatków, wpisy Analizy                                                                                                                           | rola użytkownika. Odczyt niczego nie zmienia                                       |
+| zapis od razu       | własny czas pracy, wniosek urlopowy, własny profil z numerem konta do wypłaty, szkic faktury, faktura kosztowa z pliku, notatka, połączenie przelewu z fakturą, przypisanie kosztu do projektu | rola użytkownika, przełącznik „Tylko odczyt” i potwierdzenia w ChatGPT albo Claude |
+| zapis po kliknięciu | wystawienie faktury i korekty do KSeF oraz pro formy                                                                                                                                           | przycisk w podglądzie dokumentu, którego model nie naciśnie                        |
 
-Na środkowym poziomie Firmowid nie pokazuje własnego okna potwierdzenia, więc zmiana zapisuje się od razu. Czy wcześniej padnie pytanie o zgodę, zależy od programu AI. ChatGPT domyślnie czyta dane bez pytania, a przed operacjami, które coś zmieniają, pokazuje kartę z opisem. Claude pozwala ustawić dla każdego narzędzia osobno, czy ma pytać przed użyciem. Zmiany z tego poziomu da się cofnąć albo poprawić: przelew odłączyć, przypisanie zmienić, szkic poprawić.
+Na środkowym poziomie Firmowid nie pokazuje własnego okna potwierdzenia, więc zmiana zapisuje się od razu. Czy wcześniej padnie pytanie o zgodę, zależy od programu AI. ChatGPT domyślnie czyta dane bez pytania, a przed operacjami, które coś zmieniają, pokazuje kartę z opisem. Claude pozwala ustawić dla każdego narzędzia osobno, czy ma pytać przed użyciem. Większość tych zmian łatwo odwrócić: przelew odłączyć, przypisanie zmienić, szkic poprawić. Po zmianie numeru konta w profilu sprawdź go jeszcze raz w aplikacji.
 
 Zapis można wyłączyć całkiem. Przy każdej połączonej aplikacji jest przełącznik „Tylko odczyt”. Po jego włączeniu ChatGPT albo Claude nadal czyta te same dane, ale niczego nie doda ani nie zmieni, także faktury w oknie podglądu. Przełącznik działa od razu, również w trwającej rozmowie, i dotyczy tylko tej jednej aplikacji. Nowe połączenie zaczyna bez tego ograniczenia.
 

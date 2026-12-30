@@ -3,7 +3,7 @@ title: "Faktury ze Stripe w KSeF: płatności, zwroty i korekty automatycznie"
 meta_title: "Faktury ze Stripe w KSeF: płatności, zwroty i korekty"
 description: "Stripe nie wysyła faktur do KSeF. Jak wystawiać faktury do płatności Stripe i co ze zwrotami, osobami prywatnymi i kasą fiskalną. Porównanie integracji."
 published: 2026-12-05
-updated: 2026-12-29
+updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
@@ -24,7 +24,7 @@ Zależy od nabywcy.
 | Osoba prywatna z Polski   | na żądanie, do 3 mies. | dobrowolnie                     |
 | Osoba prywatna z UE (OSS) | według OSS             | nie                             |
 
-Fakturę dla firmy wystawia się zawsze, zgodnie z art. 106b ust. 1 ustawy o VAT. Największe firmy wystawiają w KSeF od 1 lutego 2026 r., pozostałe od 1 kwietnia. Kto ma faktury do 10 000 zł brutto miesięcznie, może do końca 2026 r. zostać poza systemem. Więcej w tekście o [limicie 10 000 zł](/poradnik/limit-10000-ksef). Od stycznia 2027 r. ten wyjątek znika.
+Fakturę dla firmy wystawia się zawsze, zgodnie z art. 106b ust. 1 ustawy o VAT. Największe firmy wystawiają w KSeF od 1 lutego 2026 r., pozostałe od 1 kwietnia. Najmniejsze firmy, które korzystały z [limitu 10 000 zł](/poradnik/limit-10000-ksef) miesięcznie, robią to od 1 stycznia 2027 r.
 
 ## Czy Stripe Invoicing wystarczy do KSeF?
 

@@ -1,6 +1,6 @@
 ---
-title: "Koszt godziny pracownika: jak policzyć stawkę w 2026 r."
-description: "Całkowity koszt pracownika na etacie, zleceniu i B2B w 2026 r. oraz koszt jego godziny: składki pracodawcy, PPK, urlop, choroba i stawka do wyceny."
+title: "Koszt godziny pracownika: jak policzyć stawkę w 2027 r."
+description: "Całkowity koszt pracownika na etacie, zleceniu i B2B w 2027 r. oraz koszt jego godziny: składki pracodawcy, PPK, urlop, choroba i stawka do wyceny."
 published: 2026-12-31
 updated: 2026-12-31
 category: firma-uslugowa
@@ -8,9 +8,9 @@ category: firma-uslugowa
 
 > **Najważniejsze wnioski**
 >
-> - Pracodawca dopłaca w 2026 r. do pensji brutto 20,48% składek przy stopie wypadkowej 1,67%, a z wpłatą do PPK 21,98%.
+> - Pracodawca dopłaca w 2027 r. do pensji brutto 20,48% składek przy stopie wypadkowej 1,67%, a z wpłatą do PPK 21,98%.
 > - Pensja 8 000 zł brutto kosztuje firmę 9 758,40 zł miesięcznie i 117 100,80 zł rocznie.
-> - Z 2 008 godzin wymiaru w 2026 r. po urlopie i chorobie zostaje około 1 720 godzin, więc godzina takiej osoby kosztuje 68,08 zł, a nie 47,81 zł.
+> - Z 2 008 godzin wymiaru w 2027 r. po urlopie i chorobie zostaje około 1 720 godzin, więc godzina takiej osoby kosztuje 68,08 zł, a nie 47,81 zł.
 > - Do wyceny liczy się koszt godziny fakturowanej, powiększony o koszty firmy i marżę.
 
 Jak wyliczyć stawkę godzinową pracownika? Roczny koszt zatrudnienia trzeba podzielić przez godziny, w których ta osoba naprawdę pracuje, a nie przez wymiar z kalendarza. Roczny koszt to pensja brutto razy dwanaście plus składki pracodawcy, Fundusz Pracy, FGŚP i wpłata do PPK. Godziny to wymiar czasu pracy pomniejszony o urlop i zwolnienia lekarskie. Przy etacie za 8 000 zł brutto w firmie do 9 osób wychodzi 68,08 zł za godzinę obecności w pracy.
@@ -19,10 +19,10 @@ Jak wyliczyć stawkę godzinową pracownika? Roczny koszt zatrudnienia trzeba po
 
 Wzór na miesiąc jest krótki: **koszt pracodawcy = wynagrodzenie brutto + składki płacone przez pracodawcę**. Składki pracownika i zaliczka na PIT są już w kwocie brutto, więc nie dodaje się ich drugi raz.
 
-| Składnik                        | Stawka w 2026 r. | Od 8 000 zł brutto | Kiedy się nie płaci                         |
+| Składnik                        | Stawka w 2027 r. | Od 8 000 zł brutto | Kiedy się nie płaci                         |
 | ------------------------------- | ---------------- | ------------------ | ------------------------------------------- |
-| emerytalna, część pracodawcy    | 9,76%            | 780,80 zł          | po przekroczeniu 282 600 zł podstawy w roku |
-| rentowa, część pracodawcy       | 6,50%            | 520,00 zł          | po przekroczeniu 282 600 zł podstawy w roku |
+| emerytalna, część pracodawcy    | 9,76%            | 780,80 zł          | po przekroczeniu 300 990 zł podstawy w roku |
+| rentowa, część pracodawcy       | 6,50%            | 520,00 zł          | po przekroczeniu 300 990 zł podstawy w roku |
 | wypadkowa                       | 1,67%            | 133,60 zł          | stopa inna w firmach od 10 ubezpieczonych   |
 | Fundusz Pracy i Solidarnościowy | 2,45%            | 196,00 zł          | kobiety od 55 lat, mężczyźni od 60 lat      |
 | FGŚP                            | 0,10%            | 8,00 zł            |                                             |
@@ -31,13 +31,13 @@ Wzór na miesiąc jest krótki: **koszt pracodawcy = wynagrodzenie brutto + skł
 
 Całkowity koszt tej osoby to 9 758,40 zł w miesiącu i 117 100,80 zł w roku. Bez PPK miesiąc kosztuje 9 638,40 zł.
 
-Stopa wypadkowa 1,67% dotyczy płatników, którzy zgłaszają do ubezpieczenia najwyżej 9 osób. Większe firmy płacą stopę przypisaną do grupy działalności albo wyliczoną indywidualnie przez ZUS i dostają ją w zawiadomieniu na rok składkowy, który zaczyna się 1 kwietnia.
+Stopa wypadkowa 1,67% obowiązuje do 31 marca 2027 r. i dotyczy płatników, którzy zgłaszają do ubezpieczenia najwyżej 9 osób. Większe firmy płacą stopę przypisaną do grupy działalności albo wyliczoną indywidualnie przez ZUS i dostają ją w zawiadomieniu na rok składkowy, który zaczyna się 1 kwietnia.
 
 Ten sam rachunek dla trzech pensji:
 
 | Wynagrodzenie brutto | Składki i PPK pracodawcy | Koszt miesięczny | Koszt roczny  |
 | -------------------- | ------------------------ | ---------------- | ------------- |
-| 4 806 zł (minimalne) | 1 056,37 zł              | 5 862,37 zł      | 70 348,44 zł  |
+| 4 950 zł (minimalne) | 1 088,02 zł              | 6 038,02 zł      | 72 456,24 zł  |
 | 8 000 zł             | 1 758,40 zł              | 9 758,40 zł      | 117 100,80 zł |
 | 12 000 zł            | 2 637,60 zł              | 14 637,60 zł     | 175 651,20 zł |
 
@@ -45,7 +45,7 @@ Do tego dochodzą koszty, które nie wynikają z listy płac: badania lekarskie,
 
 ## Ile kosztuje zleceniobiorca i współpracownik na B2B?
 
-Umowa zlecenia w podstawowym przypadku ma te same składki pracodawcy co etat. Różnice są trzy. Wypadkowa jest obowiązkowa tylko wtedy, gdy zleceniobiorca pracuje w siedzibie albo miejscu działalności zleceniodawcy. Student przed 26. urodzinami nie podlega składkom, więc firma płaci samą kwotę z umowy. Za każdą godzinę zlecenia przysługuje w 2026 r. co najmniej 31,40 zł brutto.
+Umowa zlecenia w podstawowym przypadku ma te same składki pracodawcy co etat. Różnice są dwie. Student przed 26. urodzinami nie podlega składkom, więc firma płaci samą kwotę z umowy. Za każdą godzinę zlecenia przysługuje w 2027 r. co najmniej 32,30 zł brutto.
 
 Przy B2B firma dostaje fakturę od przedsiębiorcy, który sam opłaca swój ZUS. Kosztem jest kwota netto, a VAT czynny podatnik odliczy.
 
@@ -59,11 +59,11 @@ Ostatnia kolumna zmienia koszt godziny bardziej niż składki. Na etacie firma p
 
 ## Ile godzin w roku pracownik jest naprawdę dostępny?
 
-Wymiar czasu pracy na 2026 r. to 2 008 godzin, czyli 251 dni po 8 godzin. Wynika z 261 dni od poniedziałku do piątku, z których 8 to święta. Dwa święta, 15 sierpnia i 26 grudnia, wypadają w sobotę, a każde takie święto obniża wymiar o kolejne 8 godzin.
+Wymiar czasu pracy na 2027 r. to 2 008 godzin, czyli 251 dni po 8 godzin. Wynika z 261 dni od poniedziałku do piątku, z których 8 to święta. Dwa święta, 1 maja i 25 grudnia, wypadają w sobotę, a każde takie święto obniża wymiar o kolejne 8 godzin.
 
 | Pozycja                       | Dni | Godziny   |
 | ----------------------------- | --- | --------- |
-| wymiar czasu pracy w 2026 r.  | 251 | 2 008     |
+| wymiar czasu pracy w 2027 r.  | 251 | 2 008     |
 | urlop wypoczynkowy, 26 dni    | 26  | minus 208 |
 | choroba, np. 10 dni roboczych | 10  | minus 80  |
 | **godziny obecności w pracy** | 215 | **1 720** |
@@ -110,7 +110,7 @@ W Firmowidzie każda osoba z zespołu ma stawkę za godzinę z datą, od której
 
 Przy etacie i zleceniu przelew na konto pracownika to wynagrodzenie netto. Wynik projektu w Analizie pokazuje więc wypłatę, a składki i podatek od tej pensji widać w wyniku firmy. Żeby zobaczyć pełny koszt godziny w projekcie, trzeba je doliczyć według wybranego klucza.
 
-Taki rachunek robi asystent w aplikacji albo asystent AI w ChatGPT lub Claude podłączony do Firmowida przez MCP. Dostaje te same wpisy co Analiza, z podziałem kwot na projekty. Osoba z rolą admin może też poprosić o listę wynagrodzeń miesiąca ze stawką i godzinami każdej osoby. Przykładowe polecenia:
+Taki rachunek robi asystent w aplikacji albo asystent AI w ChatGPT lub Claude podłączony do Firmowida przez MCP. Pytania o godziny całego zespołu w projekcie zadaj temu pierwszemu, bo ChatGPT i Claude widzą tylko godziny osoby, która je podłączyła. Dostaje te same wpisy co Analiza, z podziałem kwot na projekty. Osoba z rolą admin może też poprosić o listę wynagrodzeń miesiąca ze stawką i godzinami każdej osoby. Przykładowe polecenia:
 
 - „Podziel listopadowe wpłaty do ZUS i urzędu skarbowego na projekty w proporcji do wynagrodzeń przypisanych projektom i podaj pełny koszt pracy każdego projektu.”
 - „Policz koszt godziny w projekcie Platforma: koszt pracy z doliczonymi składkami podzielony przez godziny zespołu w tym projekcie.”
@@ -122,17 +122,17 @@ Czas pracy, stawki i Analiza działają w każdym planie. W planie Darmowym za 0
 
 ## Najczęstsze pytania
 
-### Ile procent do pensji brutto dopłaca pracodawca w 2026 r.?
+### Ile procent do pensji brutto dopłaca pracodawca w 2027 r.?
 
 Od 20,48% do 21,98% w firmie do 9 osób, zależnie od tego, czy pracownik jest w PPK. W większych firmach wynik przesuwa się razem ze stopą wypadkową. U osób po 55. roku życia (kobiety) i 60. (mężczyźni) odpada 2,45% na Fundusz Pracy i Fundusz Solidarnościowy.
 
 ### Co się dzieje z kosztem przy wysokich pensjach?
 
-Składki emerytalna i rentowa przestają być naliczane, gdy podstawa w roku przekroczy 282 600 zł. Przy pensji 25 000 zł brutto ten próg mija w dwunastym miesiącu, więc ostatnia wypłata w roku jest dla firmy nieco tańsza.
+Składki emerytalna i rentowa przestają być naliczane, gdy podstawa w roku przekroczy 300 990 zł. Przy pensji 26 000 zł brutto ten próg mija w dwunastym miesiącu, więc ostatnia wypłata w roku jest dla firmy nieco tańsza.
 
 ### Czy koszt godziny liczyć z miesiąca czy z roku?
 
-Z roku. Wymiar godzin w miesiącach waha się od 160 do 184, a pensja zostaje ta sama, więc koszt godziny z jednego miesiąca skacze bez żadnej zmiany w firmie. Roczna suma kosztów przez roczne godziny wyrównuje te różnice.
+Z roku. Wymiar godzin w miesiącach waha się w 2027 r. od 144 do 176, a pensja zostaje ta sama, więc koszt godziny z jednego miesiąca skacze bez żadnej zmiany w firmie. Roczna suma kosztów przez roczne godziny wyrównuje te różnice.
 
 ### Czy B2B jest zawsze tańsze od etatu?
 
@@ -144,12 +144,12 @@ Tym samym wzorem, tylko zamiast pensji wstawia się kwotę, za którą właścic
 
 ## Źródła
 
-- [ZUS: wysokość składek na ubezpieczenia społeczne w 2026 r.](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), stopy, limit 282 600 zł i stopa wypadkowa 1,67%, dostęp 14.12.2026.
-- [Ustawa o systemie ubezpieczeń społecznych](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19981370887), art. 12 ust. 3 i art. 16: podział składek między pracownika a płatnika, dostęp 14.12.2026.
+- [ZUS: wysokość składek na ubezpieczenia społeczne w 2026 r.](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), stopy i stopa wypadkowa 1,67%, dostęp 14.12.2026. Limit podstawy na 2027 r.: 300 990 zł.
+- [Ustawa o systemie ubezpieczeń społecznych](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19981370887), art. 16: podział składek między pracownika a płatnika, dostęp 14.12.2026.
 - [Ustawa o ochronie roszczeń pracowniczych w razie niewypłacalności pracodawcy](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20061580121), składka na FGŚP, dostęp 14.12.2026.
 - [Ustawa o pracowniczych planach kapitałowych](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20180002215), art. 26: wpłata podstawowa pracodawcy 1,5%, dostęp 14.12.2026.
 - [Kodeks pracy](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19740240141), art. 92 (wynagrodzenie chorobowe), art. 130 (wymiar czasu pracy), art. 154 i 155 (urlop), dostęp 14.12.2026.
-- [Zielona Linia: wynagrodzenie minimalne w 2026 r.](https://zielonalinia.gov.pl/wynagrodzenie-minimalne-w-2026-1/), 4 806 zł i 31,40 zł za godzinę, dostęp 14.12.2026.
+- [Rozporządzenie o minimalnym wynagrodzeniu w 2027 r. (Dz.U. 2026 poz. 1213)](https://api.sejm.gov.pl/eli/acts/DU/2026/1213/text.pdf), 4 950 zł i 32,30 zł za godzinę, dostęp 30.12.2026.
 - [ZUS: Absencja chorobowa w 2025 roku](https://www.zus.pl/documents/10182/39590/Raport+Absencja+chorobowa+w+2025+roku.pdf/b2b8893f-049d-0782-1787-415168d381b3), raport, dostęp 14.12.2026.
 - [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), stawki, wynagrodzenia i moduł Analizy, stan z 29.12.2026.
 

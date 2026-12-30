@@ -3,7 +3,7 @@ title: "Które programy dopasowują przelewy do faktur: import to nie Open Banki
 meta_title: "Które programy same dopasowują przelewy do faktur"
 description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, programy, które łączą przelewy z fakturami, i ich darmowe plany."
 published: 2026-11-06
-updated: 2026-12-29
+updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
@@ -66,9 +66,9 @@ Konto w banku spoza listy dodaje się ręcznie, po numerze IBAN. Taki rachunek m
 
 O zaległości można też zapytać w ChatGPT albo Claude. Po podłączeniu [pluginu Firmowida w ChatGPT](/funkcje/chatgpt) lub [serwera MCP](/funkcje/claude-chatgpt-mcp) wystarczy napisać na przykład „pokaż faktury sprzedażowe po terminie, których nikt jeszcze nie zapłacił”. Asystent filtruje faktury po statusie płatności i terminie, a przelew przypina dopiero wtedy, gdy się na to zgodzisz. W planie Darmowym działa to z jednym bankiem.
 
-## Czy numer KSeF w tytule przelewu ułatwi dopasowanie?
+## Czy numer KSeF w tytule przelewu ułatwia dopasowanie?
 
-Tak, od 2027 r. Czynni podatnicy VAT, którzy płacą sobie nawzajem, zaczną podawać w tytule numer KSeF faktury. Ten numer nie powtarza się w całym systemie, więc program nie musi zgadywać, czy „FV 12/11” to faktura z tego roku, czy z ubiegłego. Firmowid rozpoznaje w tytule przelewu zarówno numer faktury, jak i numer KSeF. Kogo obowiązek omija i jak wygląda tytuł przelewu zbiorczego, wyjaśnia tekst o [numerze KSeF w przelewie od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
+Tak. Od 1 stycznia 2027 r. czynni podatnicy VAT, którzy płacą sobie nawzajem, podają w tytule numer KSeF faktury. Ten numer nie powtarza się w całym systemie, więc program nie musi zgadywać, czy „FV 12/11” to faktura z tego roku, czy z ubiegłego. Firmowid rozpoznaje w tytule przelewu zarówno numer faktury, jak i numer KSeF. Kogo obowiązek omija i jak wygląda tytuł przelewu zbiorczego, wyjaśnia tekst o [numerze KSeF w przelewie od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
 
 ## Źródła
 

@@ -89,16 +89,16 @@ Problem pojawia się w miesiącu z mniejszą liczbą zleceń. Gdy zespół zapis
 
 Dlatego narzut liczy się od normalnej liczby godzin, tak jak art. 28 ust. 3 ustawy o rachunkowości każe liczyć koszty stałe przy normalnym wykorzystaniu zdolności produkcyjnych. W miesiącu z 600 godzinami projekty dostają 13 500 zł, czyli 600 razy 22,50 zł. Pozostałe 4 500 zł to koszt niewykorzystanych godzin i zostaje w wyniku całej firmy, gdzie nie zaburza porównania projektów.
 
-Pełny koszt godziny to koszt pracy osoby i narzut. Koszt pracy obejmuje wynagrodzenie brutto i składki finansowane przez pracodawcę, które w 2026 r. wynoszą:
+Pełny koszt godziny to koszt pracy osoby i narzut. Koszt pracy obejmuje wynagrodzenie brutto i składki finansowane przez pracodawcę, które w 2027 r. są takie same jak w 2026 r.:
 
 | Składka po stronie pracodawcy | Stopa  | Źródło                                                                                   |
 | ----------------------------- | ------ | ---------------------------------------------------------------------------------------- |
 | emerytalna                    | 9,76%  | połowa 19,52%, art. 16 ust. 1 i art. 22 ust. 1 ustawy o systemie ubezpieczeń społecznych |
 | rentowa                       | 6,50%  | art. 16 ust. 1b tej samej ustawy                                                         |
-| wypadkowa                     | 1,67%  | stopa przyjęta w wyliczeniach ZUS na 2026 r.                                             |
-| Fundusz Pracy                 | 1,00%  | art. 25 ustawy budżetowej na 2026 r.                                                     |
-| Fundusz Solidarnościowy       | 1,45%  | art. 26 ustawy budżetowej na 2026 r.                                                     |
-| FGŚP                          | 0,10%  | art. 27 ustawy budżetowej na 2026 r.                                                     |
+| wypadkowa                     | 1,67%  | stopa z wyliczeń ZUS, do 31 marca 2027 r.                                                |
+| Fundusz Pracy                 | 1,00%  | art. 25 ustaw budżetowych na 2026 i 2027 r.                                              |
+| Fundusz Solidarnościowy       | 1,45%  | art. 26 ustaw budżetowych na 2026 i 2027 r.                                              |
+| FGŚP                          | 0,10%  | art. 27 ustaw budżetowych na 2026 i 2027 r.                                              |
 | PPK, wpłata podstawowa        | 1,50%  | art. 26 ust. 1 ustawy o PPK                                                              |
 | razem                         | 21,98% |                                                                                          |
 
@@ -166,7 +166,8 @@ Przy kluczu godzinowym nie dostanie kosztów pośrednich, co zawyża jego wynik.
 - [Ustawa o rachunkowości, art. 28 ust. 3 (Dz.U. 2026 poz. 522)](https://api.sejm.gov.pl/eli/acts/DU/2026/522/text.pdf), dostęp 14.12.2026.
 - [Ustawa o systemie ubezpieczeń społecznych, art. 16 i art. 22 (Dz.U. 2026 poz. 1474)](https://api.sejm.gov.pl/eli/acts/DU/2026/1474/text.pdf), dostęp 14.12.2026.
 - [Ustawa budżetowa na rok 2026, art. 25 do 27 (Dz.U. 2026 poz. 62)](https://api.sejm.gov.pl/eli/acts/DU/2026/62/text.pdf), dostęp 14.12.2026.
-- [Ustawa o pracowniczych planach kapitałowych, art. 26 (Dz.U. 2024 poz. 427)](https://eli.gov.pl/api/acts/DU/2024/427/text.html), dostęp 14.12.2026.
+- [Ustawa budżetowa na rok 2027, art. 25 do 27](https://api.sejm.gov.pl/sejm/term10/processes/3150/attachment/3150_u3.pdf), dostęp 30.12.2026.
+- [Ustawa o pracowniczych planach kapitałowych, art. 26 (Dz.U. 2026 poz. 192)](https://api.sejm.gov.pl/eli/acts/DU/2026/192/text.pdf), dostęp 30.12.2026.
 - [ZUS: wysokość składek na ubezpieczenia społeczne w 2026 r.](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), dostęp 14.12.2026.
 - [Kod źródłowy Firmowida](https://github.com/Alergeek-Ventures/firmowid), moduł Analizy: wynik projektu i podział wynagrodzeń według godzin, stan z 29.12.2026.
 

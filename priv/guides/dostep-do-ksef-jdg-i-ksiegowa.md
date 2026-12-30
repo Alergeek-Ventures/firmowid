@@ -2,7 +2,7 @@
 title: "Uprawnienia w KSeF: dostęp dla biura księgowego i pracownika"
 description: "Właściciel JDG ma uprawnienia w KSeF automatycznie i sam nadaje je biuru księgowemu lub pracownikowi. Spółka bez pieczęci zaczyna od zawiadomienia ZAW-FA."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -22,13 +22,14 @@ Zgłoszenie podpisu bez NIP i PESEL to jedyny przypadek, w którym osoba fizyczn
 
 ## Co oznaczają poszczególne uprawnienia w KSeF?
 
-| Uprawnienie                 | Na co pozwala                                                     |
-| --------------------------- | ----------------------------------------------------------------- |
-| Zarządzanie uprawnieniami   | nadawanie i odbieranie uprawnień innym, razem z ich przeglądaniem |
-| Wystawianie faktur          | faktury online i w trybach offline                                |
-| Dostęp do faktur            | lista faktur podatnika i ich pobieranie                           |
-| Przeglądanie uprawnień      | podgląd uprawnień nadanych w firmie                               |
-| Przeglądanie historii sesji | m.in. pobieranie UPO                                              |
+| Uprawnienie                        | Na co pozwala                                                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Zarządzanie uprawnieniami          | nadawanie i odbieranie uprawnień innym, razem z ich przeglądaniem                                          |
+| Wystawianie faktur                 | faktury online i w trybach offline                                                                         |
+| Dostęp do faktur                   | lista faktur podatnika i ich pobieranie                                                                    |
+| Przeglądanie uprawnień             | podgląd uprawnień nadanych w firmie                                                                        |
+| Przeglądanie historii sesji        | m.in. pobieranie UPO                                                                                       |
+| Obsługa identyfikatorów zbiorczych | od 1.01.2027 r. generowanie i odczytywanie; ma ją każdy, kto może wystawiać faktury albo ma do nich dostęp |
 
 Podręcznik robi dwa zastrzeżenia. Pierwsze: „Uprawnienie do wystawiania faktur oraz uprawnienie do dostępu do faktur w KSeF to dwa odrębne uprawnienia od strony systemowej”, więc można nadać jedno bez drugiego. Drugie dotyczy zakresu: „Uprawnienie do dostępu do faktur w KSeF obejmuje dostęp do wszystkich faktur danego podatnika, w tym jego faktur sprzedażowych jak i faktur zakupowych”. Nie da się pokazać komuś samej sprzedaży.
 
@@ -95,7 +96,7 @@ Uprawnienie nadane elektronicznie działa zwykle od razu po przetworzeniu. Przy 
 
 Firmowid, nasz [program do KSeF](/ksef), łączy się z KSeF raz, przy zakładaniu firmy albo później w ustawieniach KSeF, i robi to administrator firmy ([jak połączyć Firmowid z KSeF](/pomoc/polaczenie-z-ksef)). Do wyboru jest Profil Zaufany, certyfikat KSeF albo token (token tylko w ustawieniach). Token musi mieć uprawnienia do wystawiania faktur i dostępu do faktur, inaczej KSeF odrzuci wysyłkę. Uprawnień w KSeF w Firmowidzie się nie nadaje, do tego służy Aplikacja Podatnika. Gdy [zarejestrujesz](/rejestracja) firmę i pierwszy raz kupisz płatny plan, przez 60 dni nic za niego nie zapłacisz.
 
-Kto co widzi w samym programie, ustawia się osobno, rolami. Biuro księgowe może dostać własne konto z [rolą „księgowość”](/funkcje/zespol), której opis w aplikacji brzmi: „Pełny dostęp do fakturowania (przeglądanie, dodawanie i edycja), z wyjątkiem dodawania faktur spoza KSeF”. Do 2 osób z tą rolą nie zajmuje miejsca w planie. Rola „fakturowanie” daje sam podgląd faktur. Pracownik, który ma tylko wystawiać faktury sprzedażowe, dostaje rolę „wystawianie faktur” i nie widzi faktur kosztowych, przelewów ani statusu płatności.
+Kto co widzi w samym programie, ustawia się osobno, rolami. Biuro księgowe może dostać własne konto z [rolą „księgowość”](/funkcje/zespol). Widzi wtedy faktury i przelewy, łączy je ze sobą, wystawia faktury i dodaje koszty spoza KSeF. Do 2 osób z tą rolą nie zajmuje miejsca w planie. Rola „fakturowanie” daje sam podgląd faktur. Pracownik, który ma tylko wystawiać faktury sprzedażowe, dostaje rolę „wystawianie faktur” i nie widzi faktur kosztowych, przelewów ani statusu płatności.
 
 ![Właściciel JDG ma uprawnienia w KSeF automatycznie i loguje się Profilem Zaufanym albo podpisem kwalifikowanym. Program do faktur łączy się tokenem albo certyfikatem z Aplikacji Podatnika KSeF. Biuru księgowemu właściciel nadaje uprawnienia i nie przekazuje mu certyfikatu.](/images/guides/dostep-do-ksef-wlasciciel-program-ksiegowa.webp)
 

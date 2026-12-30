@@ -2,7 +2,7 @@
 title: "Najem a KSeF: kto wystawia fakturę za czynsz i od kiedy"
 description: "Najem dla osoby prywatnej zostaje poza KSeF, a firma może żądać faktury. Odpowiedź MF na zapytanie nr 3433, media, NIP i faktura za czynsz co miesiąc."
 published: 2026-12-18
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -10,7 +10,7 @@ category: ksef-w-praktyce
 >
 > - Najemca prywatny nie ma prawa żądać faktury za czynsz, a jeśli ją dostaje, to dobrowolnie i poza obowiązkowym KSeF.
 > - Najemca firma może zażądać faktury także od wynajmującego zwolnionego z VAT, a taka faktura trafia do KSeF od 1 kwietnia 2026 r. albo, przy fakturach do 10 000 zł brutto w miesiącu, od 1 stycznia 2027 r.
-> - Refaktura mediów dla firmy to zwykła faktura sprzedaży: idzie do KSeF i wlicza się do limitu 10 000 zł.
+> - Refaktura mediów dla firmy to zwykła faktura sprzedaży, więc też idzie do KSeF.
 > - Stały czynsz Firmowid powtarza co miesiąc jako fakturę cykliczną, a dzień wysyłki faktury do KSeF wyznacza moment powstania obowiązku podatkowego w VAT.
 
 To, czy najem wymaga faktury w KSeF, zależy od tego, kto jest najemcą. Gdy mieszkanie wynajmuje osoba prywatna, faktury nie ma. Gdy najemcą jest firma, faktura powstaje na jej żądanie albo zawsze, jeśli wynajmujący jest czynnym podatnikiem VAT. Każda taka faktura dla firmy przechodzi przez KSeF, najpóźniej od 1 stycznia 2027 r.
@@ -22,7 +22,7 @@ To, czy najem wymaga faktury w KSeF, zależy od tego, kto jest najemcą. Gdy mie
 | osoba prywatna, mieszkanie na cele mieszkaniowe   | osoba prywatna                | nie, także na żądanie | nie, wolno dobrowolnie                                              |
 | osoba prywatna zwolniona z VAT (art. 113 lub 43)  | firma, która żąda faktury     | tak                   | od 1.04.2026, przy fakturach do 10 000 zł brutto w miesiącu od 2027 |
 | osoba prywatna zwolniona z VAT                    | firma, która faktury nie chce | nie                   | nie dotyczy                                                         |
-| czynny podatnik VAT, np. lokal użytkowy z 23% VAT | firma                         | zawsze                | od 1.04.2026, do końca 2026 r. z limitem 10 000 zł                  |
+| czynny podatnik VAT, np. lokal użytkowy z 23% VAT | firma                         | zawsze                | od 1.04.2026, przy fakturach do 10 000 zł brutto w miesiącu od 2027 |
 | każdy                                             | osoba prywatna                | nie musi              | nigdy obowiązkowo                                                   |
 
 „Najem prywatny” to pojęcie z podatku dochodowego. Ustawa o VAT go nie zna: odpłatny najem o charakterze ciągłym jest działalnością gospodarczą z art. 15 ust. 2 ustawy o VAT, więc wynajmujący bez firmy też jest podatnikiem. Krajowa Informacja Skarbowa potwierdziła to w interpretacji z 10 lipca 2026 r. (0113-KDIPT1-3.4012.429.2026.2.MJ). Ryczałt od przychodów z najmu niczego tu nie zmienia.
@@ -41,7 +41,7 @@ Odpowiedź z 25 maja 2026 r. rozstrzyga pięć pytań o najem prywatny na rzecz 
 - **Co liczy się do limitu.** Wyłącznie faktury dla firm, a nie cały przychód z najmu i nie czynsz od osób prywatnych.
 - **Żądanie faktury w KSeF.** Jeśli wynajmujący w okresie przejściowym nie musi jeszcze korzystać z KSeF, najemca nie ma podstawy domagać się faktury ustrukturyzowanej.
 
-O 2027 r. ministerstwo pisało w maju krótko: „analizujemy postulaty rynku”. Komunikat MF z 16 listopada 2026 r. nie zostawia już wątpliwości: od 1 stycznia 2027 r. wszystkie faktury, bez względu na wartość sprzedaży, powstają w KSeF. Jak liczyć limit do końca 2026 r., wyjaśnia tekst o [limicie 10 000 zł w KSeF](/poradnik/limit-10000-ksef). Zwolnionym z VAT poświęcony jest poradnik [zwolnienie z VAT a KSeF od 2027 r.](/poradnik/zwolnienie-z-vat-a-ksef-2027)
+O 2027 r. ministerstwo pisało w maju krótko: „analizujemy postulaty rynku”. Komunikat MF z 16 listopada 2026 r. nie zostawia już wątpliwości: od 1 stycznia 2027 r. wszystkie faktury, bez względu na wartość sprzedaży, powstają w KSeF. Jak liczył się limit w 2026 r., wyjaśnia tekst o [limicie 10 000 zł w KSeF](/poradnik/limit-10000-ksef). Zwolnionym z VAT poświęcony jest poradnik [zwolnienie z VAT a KSeF od 2027 r.](/poradnik/zwolnienie-z-vat-a-ksef-2027)
 
 ## Jak wystawiać fakturę za czynsz co miesiąc w Firmowidzie?
 
@@ -81,9 +81,9 @@ Najem ma jedną trudność: co miesiąc ta sama kwota od tej samej firmy. Marzec
 
 ## Najczęstsze pytania
 
-### Czy najemca firma może żądać faktury z KSeF w 2026 r.?
+### Czy najemca firma może żądać faktury z KSeF?
 
-Fakturę może, ale w KSeF dopiero wtedy, gdy wynajmujący już tam jest, bo jego faktury w którymś miesiącu przekroczyły 10 000 zł brutto. MF zaczyna odpowiedź od zdania: „Osoba fizyczna uzyskująca przychody z najmu prywatnego na rzecz przedsiębiorców, co do zasady, nie jest wyłączona z obowiązku wystawiania faktur w KSeF”.
+Tak. Od 1 stycznia 2027 r. fakturę dla firmy wynajmujący wystawia w KSeF bez względu na kwotę. MF zaczyna odpowiedź od zdania: „Osoba fizyczna uzyskująca przychody z najmu prywatnego na rzecz przedsiębiorców, co do zasady, nie jest wyłączona z obowiązku wystawiania faktur w KSeF”.
 
 ### Jaką stawkę VAT ma mieszkanie wynajęte firmie?
 

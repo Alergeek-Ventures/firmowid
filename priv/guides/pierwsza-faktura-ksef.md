@@ -2,7 +2,7 @@
 title: "Pierwsza faktura w KSeF krok po kroku"
 description: "Jak wystawić pierwszą fakturę w KSeF, sprawdzić status, numer KSeF i UPO, i nie wysłać testu na produkcję."
 published: 2026-10-29
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -14,7 +14,7 @@ Pierwszą fakturę wystawisz w bezpłatnej Aplikacji Podatnika KSeF 2.0 albo w p
 
 ## 1. Sprawdź, czy obowiązek już Cię obejmuje
 
-Od 1 kwietnia 2026 r. KSeF 2.0 obowiązuje przedsiębiorców z drugiego etapu wdrożenia. Najmniejsze firmy mogą do końca 2026 r. wystawiać faktury poza KSeF, dopóki miesięczna wartość brutto faktur, które bez tego wyjątku podlegałyby obowiązkowemu KSeF, nie przekroczy 10 000 zł ([szczegóły limitu](/poradnik/limit-10000-ksef)). Od 1 stycznia 2027 r. [obowiązek obejmie także je](/poradnik/ksef-od-1-stycznia-2027-male-firmy). Terminy podaje [harmonogram MF](https://ksef.podatki.gov.pl/etapy-wdrozenia-ksef/).
+Od 1 kwietnia 2026 r. KSeF 2.0 obowiązuje przedsiębiorców z drugiego etapu wdrożenia. Od 1 stycznia 2027 r. [obowiązek obejmuje także najmniejsze firmy](/poradnik/ksef-od-1-stycznia-2027-male-firmy). Wcześniej mogły wystawiać faktury poza KSeF, jeśli ich suma nie przekraczała 10 000 zł brutto miesięcznie ([szczegóły limitu](/poradnik/limit-10000-ksef)). Terminy podaje [harmonogram MF](https://ksef.podatki.gov.pl/etapy-wdrozenia-ksef/).
 
 Jednoosobowa działalność gospodarcza nie jest zwolniona z KSeF. Jeśli nie wiesz, czy Twoja sprzedaż podlega obowiązkowi, zajrzyj do [pytań MF dla JDG i MŚP](https://ksef.podatki.gov.pl/jdg-i-msp/) albo zapytaj biuro rachunkowe.
 
@@ -60,11 +60,11 @@ Przy przyjętej fakturze zapisz:
 
 UPO możesz pobrać, ale nie musisz go archiwizować. Według MF nadanie numeru KSeF oznacza, że faktura została prawidłowo przetworzona ([więcej o UPO](/poradnik/odrzucona-faktura-ksef)).
 
-Odrzucona faktura nie dostaje numeru KSeF. Przeczytaj komunikat o błędzie, popraw dane albo uprawnienia i wyślij ją ponownie. Faktury korygującej do odrzuconej faktury się nie wystawia. Statusy, odrzucenia i UPO opisuje [Podręcznik KSeF 2.0, część II](https://ksef.podatki.gov.pl/media/1njlqugh/podrecznik-ksef-20_-cz-ii_-wystawianie-i-otrzymywanie-faktur-w-ksef-20251121.pdf), a skutki odrzucenia art. 106nda [ustawy o VAT](https://eli.gov.pl/eli/DU/2026/1263/ogl).
+Odrzucona faktura nie dostaje numeru KSeF. Przeczytaj komunikat o błędzie, popraw dane albo uprawnienia i wyślij ją ponownie. Faktury korygującej do odrzuconej faktury się nie wystawia. Statusy, odrzucenia i UPO opisuje [Podręcznik KSeF 2.0, część II](https://ksef.podatki.gov.pl/media/1njlqugh/podrecznik-ksef-20_-cz-ii_-wystawianie-i-otrzymywanie-faktur-w-ksef-20251121.pdf), a zasadę, że faktura jest otrzymana dopiero z numerem KSeF, art. 106na ust. 3 [ustawy o VAT](https://eli.gov.pl/eli/DU/2026/1263/ogl).
 
 KSeF sprawdza tylko zgodność techniczną. Za kwoty, stawki i dane nabywcy odpowiadasz Ty.
 
-W Firmowidzie fakturę wystawiasz w kreatorze, który otwiera przycisk „Wystaw fakturę” na stronie „Fakturowanie”. Po wystawieniu strona podsumowania pokazuje „Faktura w trakcie wysyłania”, a po przyjęciu „Faktura wysłana do KSeF” i numer KSeF. E-mail z fakturą wychodzi do nabywcy dopiero po nadaniu numeru. UPO Firmowid nie pobiera.
+W Firmowidzie fakturę wystawiasz w kreatorze, który otwiera przycisk „Wystaw fakturę” na stronie „Fakturowanie”. Po wystawieniu strona podsumowania pokazuje „Faktura w trakcie wysyłania”, a po przyjęciu „Faktura wysłana do KSeF” i numer KSeF. E-mail z fakturą wychodzi do klienta sam, gdy KSeF nada numer, a w trybie offline24 od razu po wystawieniu. UPO Firmowid nie pobiera.
 
 ## Lista kontrolna
 
@@ -83,7 +83,7 @@ W Firmowidzie fakturę wystawiasz w kreatorze, który otwiera przycisk „Wystaw
 - [MF: Etapy wdrożenia KSeF 2.0](https://ksef.podatki.gov.pl/etapy-wdrozenia-ksef/), dostęp 16.10.2026.
 - [MF: Aplikacja Podatnika KSeF i inne narzędzia](https://ksef.podatki.gov.pl/aplikacja-podatnika-ksef-i-inne-narzedzia/), dostęp 16.10.2026.
 - [MF: pytania dla JDG i MŚP](https://ksef.podatki.gov.pl/jdg-i-msp/), dostęp 16.10.2026.
-- [ELI: ustawa o VAT, Dz.U. 2026 poz. 1263](https://eli.gov.pl/eli/DU/2026/1263/ogl), art. 106nda, dostęp 16.10.2026.
+- [ELI: ustawa o VAT, Dz.U. 2026 poz. 1263](https://eli.gov.pl/eli/DU/2026/1263/ogl), art. 106na ust. 3, dostęp 30.12.2026.
 - [MF: Podręcznik KSeF 2.0, część II](https://ksef.podatki.gov.pl/media/1njlqugh/podrecznik-ksef-20_-cz-ii_-wystawianie-i-otrzymywanie-faktur-w-ksef-20251121.pdf), dostęp 16.10.2026.
 
 _To informacja ogólna, nie porada podatkowa._

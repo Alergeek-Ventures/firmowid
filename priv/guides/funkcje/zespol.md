@@ -3,7 +3,7 @@ title: "Zespół: role, wnioski urlopowe online i dokumenty pracowników"
 meta_title: "Zespół: wnioski urlopowe online i dokumenty pracowników"
 description: "Firmowid dla małego zespołu: pięć ról, w tym dla biura księgowego, wnioski urlopowe z akceptacją w Skrzynce, umowy i dokumenty pracowników. Cena i porównanie."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2026-12-30
 landing:
   kicker: "Funkcje · Zespół"
   note: "każdy widzi swoje"
@@ -65,7 +65,7 @@ Pracownik składa wniosek na stronie „Nieobecności”, przyciskiem „Złóż
 
 Umowa czeka na pracownika w Skrzynce, gotowa do podpisu. Swoje umowy i dokumenty każdy ma potem w profilu.
 
-Wynagrodzenie to godziny razy stawka. Stawki i kwoty widzi tylko admin. Paski, listy płac i deklaracje ZUS zostają w biurze księgowym.
+Firmowid liczy, ile komu wypłacić: z godzin i stawki kwotę brutto, a z umowy i oświadczeń pracownika kwotę do wypłaty. Gdy brakuje danych, pokazuje, co uzupełnić. Stawki i kwoty widzi tylko admin. Paski, listy płac i deklaracje ZUS zostają w biurze księgowym.
 
 Godziny za miesiąc pracownik pobiera jako ewidencję w PDF, podpisuje i wysyła: [Ewidencja godzin w Firmowidzie](/pomoc/ewidencja-godzin).
 
@@ -139,7 +139,7 @@ Dwie osoby mieszczą się w planie za 0 zł. Plan Przedsiębiorca za 29 zł nett
 
 ### Czy Firmowid robi listy płac?
 
-Nie. Liczy wynagrodzenie jako godziny razy stawka. Listy płac i ZUS robi biuro księgowe.
+Nie. Firmowid podaje kwotę brutto i kwotę do wypłaty dla każdej osoby, a listy płac i deklaracje ZUS przygotowuje biuro księgowe.
 
 ### Czy pracownik widzi stawki innych osób?
 

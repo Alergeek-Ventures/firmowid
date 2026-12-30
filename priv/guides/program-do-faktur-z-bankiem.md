@@ -2,13 +2,13 @@
 title: "Program do faktur z mBank, PKO, ING, Pekao: wpłata a faktura"
 description: "Moduły faktur w mBanku, PKO, ING, Pekao i czterech innych bankach: ceny oraz to, jak Firmowid sam łączy przelew z fakturą sprzedaży i kosztową."
 published: 2026-12-21
-updated: 2026-12-29
+updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
 > **Najważniejsze wnioski**
 >
-> - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Automatyczne oznaczanie faktury sprzedaży jako opłaconej po wpłacie klienta opisuje tylko Santander przez inFakt, a Millennium je zapowiada.
+> - Osiem dużych banków ma moduł do faktur z KSeF z fakturowaniem za 0 zł. Łączenie wpłat z fakturami wymienia Erste (dawniej Santander) w pakiecie za 55 zł netto miesięcznie, a Millennium je zapowiada.
 > - Firmowid tylko czyta konto przez Open Banking. Gdy przelew i faktura (sprzedaży albo kosztowa) pasują prawie na pewno, łączy je sam.
 > - Przelew za kilka faktur Firmowid rozlicza sam, gdy tytuł wymienia faktury, a kwoty się zgadzają. Pozostałe rozpisuje asystent AI w aplikacji, plugin w ChatGPT albo Claude przez MCP.
 > - Jeden bank jest w planie Darmowym. Zgodę odnawia się co 90 dni na stronie kont bankowych, a Skrzynka o tym przypomina.
@@ -17,7 +17,7 @@ Faktury z KSeF da się dziś wystawiać prosto z bankowości: w mBanku, PKO, ING
 
 ## Co banki oferują same?
 
-Moduł w bankowości to najczęściej program partnera banku, osadzony w serwisie transakcyjnym. mBank, Millennium i Credit Agricole korzystają z CashDirector, Santander z inFaktu, Alior z Comarch Betterfly.
+Moduł w bankowości to najczęściej program partnera banku, osadzony w serwisie transakcyjnym. mBank, Erste, Millennium i Credit Agricole korzystają z CashDirector, Alior z Comarch Betterfly.
 
 | Bank i moduł                                                                                                                      | Cena                                                                         | Wpłata za fakturę sprzedaży                                                          |
 | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -25,14 +25,12 @@ Moduł w bankowości to najczęściej program partnera banku, osadzony w serwisi
 | [PKO BP, e-Księgowość](https://www.pkobp.pl/firmy/konta/eksiegowosc/)                                                             | pakiet Podstawowy 0 zł, Standardowy 10 zł, Rozszerzony 45 zł miesięcznie     | monitoring płatności od pakietu Standardowego, automatycznego oznaczania nie opisuje |
 | [ING, ING Księgowość i płatności za faktury z KSeF](https://www.ingksiegowosc.pl/uslugi-dodatkowe/krajowy-system-e-faktur)        | fakturowanie 0 zł dla klientów ING, samodzielna księgowość 20 zł miesięcznie | status „opłacona” zmienia się sam przy fakturach kosztowych zapłaconych w ING        |
 | [Pekao, Księgowość z Żubrem](https://www.pekao.com.pl/przedsiebiorcy/uslugi-dodatkowe/ksef.html)                                  | fakturowanie 0 zł, Self Service 9 zł, Biznes 45 zł netto miesięcznie         | strona banku tego nie opisuje                                                        |
-| [Santander, eKsięgowość inFakt](https://www.infakt.pl/eksiegowosc-santander/)                                                     | inFakt KSeF 0 zł, Faktury 4,99 zł, Samodzielna Księgowość 39,99 zł           | inFakt oznacza fakturę jako opłaconą, gdy tytuł ma jej numer, a kwota brutto pasuje  |
+| [Erste (dawniej Santander), eKsięgowanie](https://www.erste.pl/firmy/uslugi-dla-firm/eksiegowanie)                                | fakturowanie 0 zł, pakiety 25, 55 i 95 zł netto miesięcznie                  | „Automatyczne łączenie płatności” od pakietu Optymalny za 55 zł, bez opisu zasad     |
 | [Millennium, Millennium Księgowość](https://bankmillennium.pl/biznes/produkty/ksiegowosc)                                         | fakturowanie 0 zł, samodzielna księgowość 30 zł miesięcznie                  | powiązanie faktury z płatnością bank zapowiada jako przyszłą funkcję                 |
 | [Alior, Comarch Betterfly](https://bank.pl/?p=540622)                                                                             | eFaktury 0 zł do 10 faktur miesięcznie, eFaktury Plus od 47,90 zł rocznie    | status płatności przy fakturach kosztowych                                           |
 | [Credit Agricole, Księgowość dla Biznesu](https://bank.pl/rozliczanie-podatkow-i-faktur-online-z-credit-agricole-i-cashdirector/) | fakturowanie 0 zł, pakiety 10, 45 i 200 zł miesięcznie                       | strona banku tego nie opisuje                                                        |
 
-Stan na 9.12.2026. Ceny pakietów według stron banków i zestawienia moneteo.com.
-
-![Tabela ośmiu banków: mBank, PKO BP, ING, Pekao, Santander, Millennium, Alior i Credit Agricole mają moduł do faktur z KSeF z fakturowaniem za 0 zł, a o automatycznym oznaczaniu faktury sprzedaży jako opłaconej po wpłacie klienta piszą tylko Santander przez inFakt i Millennium jako zapowiedź.](/images/guides/program-do-faktur-z-bankiem.webp)
+Stan na 9.12.2026, Erste na 30.12.2026. Ceny pakietów według stron banków i zestawienia moneteo.com.
 
 PKO BP, Pekao i Millennium kierują swoje moduły przede wszystkim do jednoosobowych działalności, a e-Księgowość PKO wymaga rachunku w PKO. O samym KSeF w bankowości i o bezpłatnych aplikacjach ministerstwa więcej mówi tekst [KSeF w banku, aplikacja MF czy program](/poradnik/ksef-w-banku-aplikacja-mf-czy-program).
 
@@ -92,7 +90,7 @@ Gdy tytuł przelewu wymienia faktury, Firmowid rozlicza go sam. Tak jest przy nu
 
 Asystent AI w aplikacji jest w każdym planie, w Darmowym na 5 pytań miesięcznie. Bez limitu pytań ten sam efekt daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 
-Od stycznia 2027 r. zgadywania będzie mniej. Art. 108g ustawy o VAT każe czynnemu podatnikowi płacącemu innemu czynnemu podatnikowi podać w przelewie numer faktury w KSeF „lub identyfikatora zbiorczego nadanego przez Krajowy System e-Faktur”. Obowiązek startuje 1 stycznia 2027 r. Zasady opisuje tekst o [numerze KSeF w przelewie](/poradnik/numer-ksef-w-przelewie-2027), a tytuł przelewu zbiorczego poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
+Od 1 stycznia 2027 r. zgadywania jest mniej. Art. 108g ustawy o VAT każe czynnemu podatnikowi płacącemu innemu czynnemu podatnikowi podać w przelewie numer faktury w KSeF „lub identyfikatora zbiorczego nadanego przez Krajowy System e-Faktur”. Zasady opisuje tekst o [numerze KSeF w przelewie](/poradnik/numer-ksef-w-przelewie-2027), a tytuł przelewu zbiorczego poradnik [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
 
 ## Ile banków można podłączyć w każdym planie?
 
@@ -137,7 +135,7 @@ Tak. Faktury wystawione w module banku trafiają do KSeF, a Firmowid pobiera z K
 
 ## Źródła
 
-- Strony banków podane w tabeli, dostęp 9.12.2026.
+- Strony banków podane w tabeli, dostęp 9.12.2026, Erste 30.12.2026.
 - [moneteo.com: KSeF a konto firmowe, zmiany w bankach](https://moneteo.com/artykuly/ksef-konto-firmowe-zmiany-w-bankach), dostęp 9.12.2026.
 - [bank.pl: mBank i CashDirector](https://bank.pl/?p=538139), [ING](https://bank.pl/?p=539026), dostęp 9.12.2026.
 - [Komisja Nadzoru Finansowego: działalność AISP](https://www.knf.gov.pl/dla_rynku/procesy_licencyjne/platniczy/AISP/Informacje_Ogolne_Dzialalnosc_AISP), dostęp 9.12.2026.

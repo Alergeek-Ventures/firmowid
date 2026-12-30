@@ -2,7 +2,7 @@
 title: "Obca faktura w KSeF: co zrobić przed zapłatą"
 description: "Sprawdź, co zrobić z fakturą od nieznanej firmy w KSeF, kiedy poprosić o korektę i jak zgłosić podejrzenie nadużycia."
 published: 2026-11-06
-updated: 2026-12-29
+updated: 2026-12-30
 category: ksef-w-praktyce
 ---
 
@@ -19,7 +19,7 @@ Fakturę od nieznanej firmy najpierw sprawdź, a dopiero potem zapłać albo prz
 
 Do czasu wyjaśnienia nie płać takiej faktury i nie przekazuj jej biuru rachunkowemu do zaksięgowania.
 
-W [Firmowidzie](/funkcje/faktury-kosztowe), naszym programie, faktury kosztowe z KSeF pojawiają się co 2 godziny. O nowych fakturach administrator dostaje e-mail w dni robocze o 9:00 i 15:00 (od planu Mini, a przez pierwsze 60 dni w każdym planie), więc obcą fakturę widać szybko. Faktury pobranej z KSeF nie da się w Firmowidzie usunąć. Przycisk „Pomiń” na jej stronie wyłącza szukanie przelewu i usuwa ją ze Skrzynki, ale pominięta faktura nadal liczy się w kosztach w Analizie.
+W [Firmowidzie](/funkcje/faktury-kosztowe), naszym programie, faktury kosztowe z KSeF pojawiają się co 2 godziny. O nowych fakturach administrator dostaje e-mail w dni robocze o 9:00 i 15:00 (od planu Mini, a przez pierwsze 60 dni w każdym planie), więc obcą fakturę widać szybko. Gdy znany sprzedawca poda na fakturze inny numer konta niż wcześniej, Firmowid ostrzeże Cię, zanim skopiujesz dane do przelewu, i pokaże oba numery. Faktury pobranej z KSeF nie da się w Firmowidzie usunąć. Przycisk „Pomiń” na jej stronie wyłącza szukanie przelewu i usuwa ją ze Skrzynki, ale pominięta faktura nadal liczy się w kosztach w Analizie.
 
 ![Cztery rzeczy do sprawdzenia przy nieznanej fakturze w KSeF: NIP nabywcy, nazwa wystawcy, opis i kwota, dane w rejestrach.](/images/guides/obca-faktura-ksef-co-sprawdzic.webp)
 

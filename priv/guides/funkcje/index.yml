@@ -229,7 +229,7 @@ hub:
           href: "/funkcje/zespol"
           icon: hero-user-group
         - name: "Wypłaty"
-          text: "Wypłata to godziny razy stawka, a przelew wynagrodzenia z banku łączysz z wypłatą. Stawki widzi tylko admin."
+          text: "Kwota brutto i kwota do wypłaty dla każdej osoby, a przelew wynagrodzenia z banku łączysz z wypłatą. Stawki widzi tylko admin."
           href: "/funkcje/zespol"
           icon: hero-wallet
         - name: "Dziś w firmie"

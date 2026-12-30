@@ -2,7 +2,7 @@
 title: "Program do faktur kosztowych z KSeF, ze skanu i z PDF"
 description: "Firmowid pobiera faktury kosztowe z KSeF automatycznie, a te spoza KSeF odczytuje z PDF i ze zdjęcia. Cena, porównanie z innymi programami i ograniczenia."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2026-12-30
 landing:
   kicker: "Funkcje · Faktury kosztowe"
   note: "przychodzą z KSeF automatycznie"
@@ -39,7 +39,7 @@ Firmowid odczytuje z pliku sprzedawcę, numer faktury, daty, kwotę, walutę i p
 
 **Brakująca faktura.** Jeśli do przelewu z banku nie ma dokumentu, przelew zostaje na liście bez pary. Wiesz wtedy, której faktury poszukać u dostawcy.
 
-**Ten sam dokument dwa razy.** Plik dodany drugi raz nie utworzy drugiej faktury. Tak samo plik z fakturą, która wcześniej przyszła z KSeF.
+**Ten sam dokument dwa razy.** Plik dodany drugi raz nie utworzy drugiej faktury. Tak samo plik z numerem KSeF faktury, która jest już na liście.
 
 **Błędny odczyt.** Odczytanych danych nie poprawisz ręcznie. Administrator usuwa fakturę i dodaje plik jeszcze raz.
 
@@ -115,7 +115,7 @@ Zrób zdjęcie telefonem albo zeskanuj fakturę do PDF i przeciągnij plik na li
 
 ### Jak nie zaksięgować dwa razy tej samej faktury z KSeF i z PDF-u?
 
-Firmowid rozpoznaje plik dodany drugi raz oraz fakturę, która wcześniej przyszła z KSeF, i nie tworzy drugiego dokumentu.
+Firmowid nie doda drugi raz tego samego pliku ani faktury, która przyszła z KSeF, jeśli na PDF-ie jest jej numer KSeF. PDF bez tego numeru porównaj z listą, zanim go dodasz.
 
 ### Czy Firmowid zapłaci fakturę?
 

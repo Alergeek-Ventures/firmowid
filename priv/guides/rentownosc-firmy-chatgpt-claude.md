@@ -2,13 +2,13 @@
 title: "Rentowność firmy w ChatGPT i Claude: jak zapytać AI o wynik"
 description: "Jak Firmowid przekazuje ChatGPT i Claude przychody, koszty, kategorie i projekty firmy przez MCP: jak to działa, co asystent AI policzy i czego nie zrobi."
 published: 2026-12-15
-updated: 2026-12-29
+updated: 2026-12-30
 category: ai-api-i-open-source
 ---
 
 > **Najważniejsze wnioski**
 >
-> - Przez MCP asystent AI dostaje z Firmowida wszystkie przychody i koszty firmy z pełnych miesięcy, z kategorią, kontrahentem i podziałem na projekty.
+> - Przez MCP asystent AI dostaje z Firmowida wszystkie przychody i koszty firmy z wybranych miesięcy, z kategorią, kontrahentem i podziałem na projekty.
 > - Wynik, marżę czy zysk z projektu liczy model, więc te same wpisy odpowiadają na różne pytania.
 > - Pensje są rozdzielone na projekty według godzin z czasu pracy, czego zwykłe zestawienie faktur nie pokaże.
 > - Osoba z rolą księgowość albo admin może w rozmowie poprawić kategorię albo projekt wpisu.
@@ -35,7 +35,7 @@ Miesiąc wpisu wynika z trzech zasad. Faktura trafia do miesiąca według daty s
 
 Wynik to w praktyce rentowność sprzedaży (ROS) w ujęciu kasowym: ile złotych zostaje z każdych 100 zł przychodu. Nie zgadza się z dochodem z KPiR ani z księgami, bo zawiera VAT i liczy pieniądze, które faktycznie wpłynęły i wypłynęły. Polecenie „policz wynik z kwot netto” usuwa pierwszą z tych różnic.
 
-Narzędzie zwraca tylko pełne miesiące, bo wynik miesiąca, który trwa, zmienia się z każdą zapłatą. Bieżące faktury model może sprawdzić osobno, narzędziami `list_sales_invoices` i `list_cost_invoices`.
+Narzędzie zwraca całe miesiące kalendarzowe, także bieżący. Jego wynik zmienia się jednak z każdą zapłatą, więc do porównań lepiej brać miesiące zakończone. Bieżące faktury model może sprawdzić osobno, narzędziami `list_sales_invoices` i `list_cost_invoices`.
 
 Wynik jest tak dokładny, jak przypisania. Wpisy, które czekają na przypisanie, albo kategorie nadane przez klasyfikator z niską pewnością zmieniają obraz, dlatego przed analizą warto zapytać o wpisy bez kategorii.
 
@@ -43,13 +43,13 @@ Firmowid rozkłada wynagrodzenie na projekty według godzin z czasu pracy: 120 g
 
 ## Co asystent AI może, a czego nie może zrobić?
 
-| Asystent AI może                                                 | Asystent AI nie może                                |
-| ---------------------------------------------------------------- | --------------------------------------------------- |
-| policzyć wynik, marżę i udział kosztów za dowolne pełne miesiące | policzyć wyniku bieżącego, niezakończonego miesiąca |
-| rozbić wynik na projekty, kategorie i kontrahentów               | policzyć gotówki ani wydatków spoza Firmowida       |
-| porównać okresy i wskazać kategorie, które rosną                 | odjąć od wyniku podatku dochodowego do zapłaty      |
-| dołączyć prognozę podatków i ZUS                                 | przestawić pensji podzielonych według czasu pracy   |
-| zmienić kategorię albo projekt wpisu (księgowość i admin)        | zadziałać bez logowania i zgody na dostęp do firmy  |
+| Asystent AI może                                                          | Asystent AI nie może                                       |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| policzyć wynik, marżę i udział kosztów za dowolne miesiące, także bieżący | przewidzieć, ile faktur klienci opłacą do końca miesiąca   |
+| rozbić wynik na projekty, kategorie i kontrahentów                        | policzyć gotówki ani wydatków spoza Firmowida              |
+| porównać okresy i wskazać kategorie, które rosną                          | podać ostatecznego podatku, `forecast_taxes` daje szacunek |
+| dołączyć prognozę podatków i ZUS                                          | przestawić pensji podzielonych według czasu pracy          |
+| zmienić kategorię albo projekt wpisu (księgowość i admin)                 | zadziałać bez logowania i zgody na dostęp do firmy         |
 
 ## Do czego wykorzystać analizę wyniku w ChatGPT i Claude?
 

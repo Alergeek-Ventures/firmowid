@@ -2,7 +2,7 @@
 title: "Alternatywa dla iFirmy: więcej niż 3 faktury za darmo"
 description: "iFirma jest darmowa do trzech faktur miesięcznie, potem kosztuje 12,50 zł netto. Programy z KSeF bez limitu faktur i to, co warto zostawić w iFirmie."
 published: 2026-12-01
-updated: 2026-12-29
+updated: 2026-12-30
 category: wybor-programu
 ---
 
@@ -30,7 +30,7 @@ W [Firmowidzie](/ksef), naszym programie, faktury sprzedaży i KSeF mają w cenn
 - **Biuro księgowe ma swoje konto.** Do 2 osób z rolą „księgowość” nie zajmuje miejsca w planie, a dokumenty za miesiąc pobierają jedną paczką ZIP.
 - **Kod jest otwarty.** Firmowid ma licencję AGPL-3.0 i można go uruchomić na [własnym serwerze](/open-source).
 
-iFirma nie ma czasu pracy w projektach, wniosków urlopowych, wyniku projektu ani połączenia z ChatGPT i Claude (cennik i strona główna, stan na 29.12.2026). „Integracja z kontami bankowymi” ma w jej cenniku dopisek „NOWOŚĆ”, bez dopasowania przelewów do faktur.
+iFirma nie ma czasu pracy w projektach, wniosków urlopowych ani połączenia z ChatGPT i Claude (cennik i strona główna, stan na 29.12.2026). Rentowność projektu liczy z kosztów i przychodów, które do niego przypiszesz, a wynagrodzenia dodajesz tam ręcznie. Po połączeniu z bankiem podaje propozycje dopasowania przelewów do faktur.
 
 | Plan Firmowida | Cena netto za miesiąc  | Najważniejsze limity                                                                  |
 | -------------- | ---------------------- | ------------------------------------------------------------------------------------- |
@@ -79,6 +79,7 @@ Tak. Do jednego konta w KSeF można podłączyć oba programy. Rozliczenia z biu
 
 ## Źródła
 
+- [iFirma: projekty](https://www.ifirma.pl/blog/projekty-w-ifi-do-czego-sluza/), dostęp 30.12.2026.
 - [iFirma: cennik](https://www.ifirma.pl/cennik/), dostęp 23.11.2026; cennik i [strona główna](https://www.ifirma.pl/) sprawdzone ponownie 29.12.2026.
 - [wFirma: cennik](https://wfirma.pl/cennik), dostęp 17.12.2026.
 - Fakturownia: stan 11.11.2026, za tekstem [darmowe programy do faktur z KSeF](/poradnik/darmowe-programy-ksef).

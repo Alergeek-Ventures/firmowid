@@ -2,7 +2,7 @@
 title: "Najprostszy program do faktur dla JDG: jak wybrać z KSeF"
 description: "Najprostszy program do faktur dla nowej JDG: konto bez karty, połączenie z KSeF w kilka minut i brak limitu faktur. Który program dla kogo, z cenami."
 published: 2026-11-06
-updated: 2026-12-29
+updated: 2026-12-30
 category: wybor-programu
 ---
 
@@ -76,7 +76,7 @@ Kroki pierwszej wysyłki opisuje tekst [Pierwsza faktura w KSeF krok po kroku](/
 
 ## Czy JDG musi wystawiać faktury w KSeF?
 
-Musi. Ministerstwo Finansów odpowiada na to pytanie: „Forma prawna nie ma znaczenia”. Do końca 2026 r. najmniejsze firmy mają jeszcze próg 10 000 zł. MF pokazuje go na przykładzie kwiaciarki, która wystawia trzy faktury w miesiącu: „Obowiązek stosowania KSeF obejmie kwiaciarkę od 1 stycznia 2027 r.”. Szczegóły są w tekście [KSeF od 1 stycznia 2027 r. dla małych firm](/poradnik/ksef-od-1-stycznia-2027-male-firmy).
+Musi. Ministerstwo Finansów odpowiada na to pytanie: „Forma prawna nie ma znaczenia”. Próg 10 000 zł miesięcznie, który zwalniał najmniejsze firmy z KSeF, obowiązywał tylko do końca 2026 r. MF pokazuje go na przykładzie kwiaciarki, która wystawia trzy faktury w miesiącu: „Obowiązek stosowania KSeF obejmie kwiaciarkę od 1 stycznia 2027 r.”. Szczegóły są w tekście [KSeF od 1 stycznia 2027 r. dla małych firm](/poradnik/ksef-od-1-stycznia-2027-male-firmy).
 
 Zwolnienie z VAT tego nie zmienia. Zwolniony też wystawia w KSeF faktury dla innych firm, a wyjątki zebraliśmy w tekście [Zwolnienie z VAT a KSeF od 2027 r.](/poradnik/zwolnienie-z-vat-a-ksef-2027)
 

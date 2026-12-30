@@ -2,7 +2,7 @@
 title: "Jak działa dopasowanie przelewów do faktur w Firmowidzie"
 description: "Kiedy Firmowid sam łączy przelew z fakturą, co bierze pod uwagę, skąd biorą się propozycje i jak zatwierdzić, cofnąć albo pominąć dopasowanie."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
@@ -51,7 +51,7 @@ W aplikacji ocena ma etykietę „Ocena AI: X% pewności”. Liczy ją model sta
 
 ## Automat i propozycje
 
-Automat łączy fakturę z przelewem tylko wtedy, gdy ocena przekracza bardzo wysoki próg pewności i żadna inna faktura ani przelew nie pasuje podobnie dobrze. Nie połączy przelewu, którego tytuł wskazuje inną fakturę, ani przelewu na rachunek innego sprzedawcy.
+Automat łączy fakturę z przelewem, gdy ocena przekracza bardzo wysoki próg pewności i nic innego nie pasuje podobnie dobrze. Fakturę kosztową połączy też przy niższej ocenie, gdy kwota i sprzedawca się zgadzają, zapłata wyszła zaraz po wystawieniu faktury i żadna inna para nie wchodzi w grę. Nie połączy przelewu, którego tytuł wskazuje inną fakturę, ani przelewu na rachunek innego sprzedawcy.
 
 Od końca grudnia 2026 r. automat rozlicza też płatności zbiorcze. Jeden przelew może opłacić kilka faktur tego samego kontrahenta, gdy tytuł je wymienia, a kwoty sumują się do kwoty przelewu. Kilka przelewów z numerem tej samej faktury w tytule może opłacić jedną fakturę, gdy razem dają jej kwotę.
 

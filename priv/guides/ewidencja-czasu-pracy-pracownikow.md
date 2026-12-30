@@ -2,7 +2,7 @@
 title: "Ewidencja czasu pracy: co musi zawierać i kogo dotyczy"
 description: "Pracodawca prowadzi ewidencję czasu pracy każdego pracownika. Co musi zawierać, kogo nie obejmuje, czy może być elektroniczna i ile lat się ją trzyma."
 published: 2026-12-01
-updated: 2026-12-29
+updated: 2026-12-30
 category: firma-uslugowa
 ---
 
@@ -59,7 +59,7 @@ Do dokumentacji dotyczącej ewidencjonowania czasu pracy rozporządzenie zalicza
 
 ## Co grozi za brak ewidencji czasu pracy?
 
-Ewidencja jest częścią dokumentacji pracowniczej. Art. 281 § 1 pkt 6 Kodeksu pracy obejmuje pracodawcę, który „nie prowadzi dokumentacji pracowniczej”. Taki pracodawca „podlega karze grzywny od 1000 zł do 30 000 zł”.
+Ewidencja jest częścią dokumentacji pracowniczej. Za jej brak art. 281 § 1 pkt 6 Kodeksu pracy przewiduje grzywnę od 2000 zł do 60 000 zł. Do 7 lipca 2026 r. było to od 1000 zł do 30 000 zł.
 
 ## Czy ewidencja dotyczy zleceniobiorców?
 
@@ -98,7 +98,7 @@ Ewidencji czasu pracy z art. 149 Kodeksu pracy Firmowid nie prowadzi. Nie oznacz
 
 ## Źródła
 
-- [Kodeks pracy, tekst jednolity: Dz.U. z 2025 r. poz. 277](https://api.sejm.gov.pl/eli/acts/DU/2025/277/text.pdf), art. 94 pkt 9a i 9b, art. 149 i art. 281 § 1, dostęp 27.11.2026.
+- [Kodeks pracy, tekst jednolity: Dz.U. z 2026 r. poz. 1245](https://api.sejm.gov.pl/eli/acts/DU/2026/1245/text.pdf), art. 94 pkt 9a i 9b, art. 149 i art. 281 § 1, dostęp 27.11.2026.
 - [Rozporządzenie w sprawie dokumentacji pracowniczej, tekst jednolity: Dz.U. z 2026 r. poz. 474](https://api.sejm.gov.pl/eli/acts/DU/2026/474/text.pdf), § 6 pkt 1, dostęp 27.11.2026.
 - [Ustawa z 10 października 2002 r. o minimalnym wynagrodzeniu za pracę, tekst jednolity: Dz.U. z 2024 r. poz. 1773](https://api.sejm.gov.pl/eli/acts/DU/2024/1773/text.html), art. 8b, dostęp 29.12.2026.
 - [ZUS: e-akta, okres przechowywania akt pracowniczych](https://www.zus.pl/firmy/przedsiebiorco-przeczytaj-wazne/e-akta), dostęp 29.12.2026.

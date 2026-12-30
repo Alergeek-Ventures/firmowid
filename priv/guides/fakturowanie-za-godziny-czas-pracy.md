@@ -2,7 +2,7 @@
 title: "Faktura za godziny pracy: jak ją wystawić w KSeF"
 description: "Faktura za godziny ma pozycję z jednostką godz., liczbą godzin i stawką. Jak wpisać niepełną godzinę, kiedy ją wystawić i co z raportem godzin w KSeF."
 published: 2026-11-12
-updated: 2026-12-29
+updated: 2026-12-30
 category: firma-uslugowa
 ---
 
@@ -36,7 +36,7 @@ Liczba godzin nie musi być całkowita. Schemat opisuje to pole tak: „Wartoś�
 
 ## Czy do faktury w KSeF można dołączyć raport godzin?
 
-Nie jako PDF. Ministerstwo Finansów: „Faktura w KSeF musi mieć format pliku XML. Dlatego nie można dołączyć PDF czy Worda”. O protokołach odbioru: „Protokoły odbioru nadal będą przekazywane poza KSeF”. Pliki PDF według MF „można oczywiście przekazywać kontrahentom, ale tylko poza systemem KSeF”.
+Nie jako PDF. Ministerstwo Finansów: „Faktura w KSeF musi mieć format pliku XML. Dlatego nie można dołączyć PDF czy Worda”. O protokołach odbioru: „Protokoły odbioru nadal będą przekazywane poza KSeF”. Pliki PDF według MF „można oczywiście przekazywać kontrahentom, ale tylko poza systemem KSeF”. KSeF przyjmuje jedynie załącznik zapisany w samym pliku XML, po wcześniejszym zgłoszeniu w e-Urzędzie Skarbowym. Zwykłe zestawienie godzin prościej wysłać klientowi osobno.
 
 O dopiskach na fakturze: „Dodatkowe informacje na fakturze będzie można zamieścić w polu DodatkowyOpis lub polu StopkaFaktury (zawiera ono maksymalnie 3500 znaków)”. O polu DodatkowyOpis ministerstwo pisze też: „Dane te mogą być podawane w odniesieniu do konkretnego wiersza faktury lub w odniesieniu do faktury jako całości”.
 
@@ -67,7 +67,7 @@ Fakturę za godziny przygotuje też asystent AI w aplikacji albo Claude i ChatGP
 | --------------------- | ----------------------- | ---- | -------------------------- |
 | Firmowid              | tak                     | tak  | tak, po potwierdzeniu      |
 | Fakturownia           | w module Zadania        | tak  | MCP do odczytu             |
-| inFakt                | nie                     | tak  | MCP we wszystkich planach  |
+| inFakt                | nie                     | tak  | MCP w płatnym planie       |
 | Kadromierz, RCPonline | tak                     | nie  | nie                        |
 
 Serwer MCP Firmowida jest dostępny w każdym planie, także w [Darmowym](/cennik). Więcej o łączeniu programu z asystentem AI: [faktury w KSeF z ChatGPT i Claude](/funkcje/claude-chatgpt-mcp) oraz [plugin Firmowida w ChatGPT](/funkcje/chatgpt).

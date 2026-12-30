@@ -70,12 +70,12 @@ Bufor to zapas godzin ponad wartość oczekiwaną, dobrany do tego, jak duże ry
 | ------------------ | ------------- | ------------- | -------------------- |
 | wartość oczekiwana | E             | 388 h         | ok. 50%              |
 | bufor jednego σ    | E + σ         | 423 h         | ok. 84%              |
-| bufor 1,645 σ      | E + 1,645 × σ | 445 h         | ok. 95%              |
+| bufor 1,645 σ      | E + 1,645 × σ | 446 h         | ok. 95%              |
 | suma pesymistyczna | suma P        | 638 h         | prawie pewne         |
 
 Przy cenie stałej rozsądny punkt wyjścia to E + σ: w przykładzie 423 godziny, czyli 35 godzin bufora ponad wartość oczekiwaną i 63 godziny ponad sumę kolumny M. Oferta wyceniona według sumy wariantów pesymistycznych zwykle przegrywa z konkurencyjnymi, bo zakłada, że wszystkie zadania pójdą źle jednocześnie.
 
-W modelu T&M bufor nie trafia do ceny, tylko do budżetu, który klient zatwierdza. Rzetelna oferta podaje wtedy przedział, na przykład od 388 do 445 godzin, i zasadę, że po przekroczeniu górnej granicy zespół zatrzymuje się i pyta o zgodę.
+W modelu T&M bufor nie trafia do ceny, tylko do budżetu, który klient zatwierdza. Rzetelna oferta podaje wtedy przedział, na przykład od 388 do 446 godzin, i zasadę, że po przekroczeniu górnej granicy zespół zatrzymuje się i pyta o zgodę.
 
 Bufor nie zastępuje rezerwy na zmiany zakresu. Nowe funkcje zamówione w trakcie projektu wycenia się osobno, jako aneks albo zlecenie zmiany.
 
@@ -83,7 +83,7 @@ Bufor nie zastępuje rezerwy na zmiany zakresu. Nowe funkcje zamówione w trakci
 
 Godziny z szacunku mnoży się przez pełny koszt godziny, a nie przez stawkę z cennika konkurencji. Pełny koszt obejmuje wynagrodzenie z narzutami pracodawcy, podzielone przez godziny, które da się zafakturować, oraz udział kosztów firmy. Szczegółowo ten rachunek opisuje poradnik o [rentowności projektu w firmie usługowej](/poradnik/rentownosc-projektu-firma-uslugowa). Tu wystarczy wersja skrócona.
 
-W przykładzie programista ma umowę o pracę z wynagrodzeniem 11 000 zł brutto. Składki po stronie pracodawcy w 2026 r. to 9,76% emerytalnej, 6,50% rentowej, 1,67% wypadkowej (stopa płatnika zgłaszającego do 9 ubezpieczonych), 2,45% na Fundusz Pracy z Funduszem Solidarnościowym i 0,10% na FGŚP. Z wpłatą podstawową do PPK, 1,50%, miesięczny koszt rośnie do 13 417,80 zł, a roczny do 161 013,60 zł. Przy 1 300 godzinach zafakturowanych w roku daje to 123,86 zł za godzinę. Po doliczeniu 10% na koszty firmy, czyli biuro, programy i sprzedaż, pełny koszt godziny wynosi 136,24 zł, w zaokrągleniu 136 zł.
+W przykładzie programista ma umowę o pracę z wynagrodzeniem 11 000 zł brutto. Składki po stronie pracodawcy w 2026 i 2027 r. to 9,76% emerytalnej, 6,50% rentowej, 1,67% wypadkowej (stopa płatnika zgłaszającego do 9 ubezpieczonych), 2,45% na Fundusz Pracy z Funduszem Solidarnościowym i 0,10% na FGŚP. Z wpłatą podstawową do PPK, 1,50%, miesięczny koszt rośnie do 13 417,80 zł, a roczny do 161 013,60 zł. Przy 1 300 godzinach zafakturowanych w roku daje to 123,86 zł za godzinę. Po doliczeniu 10% na koszty firmy, czyli biuro, programy i sprzedaż, pełny koszt godziny wynosi 136,24 zł, w zaokrągleniu 136 zł.
 
 Marżę dolicza się do pełnego kosztu i tu najłatwiej o błąd. Marża to udział zysku w cenie, a narzut to procent dodany do kosztu:
 
@@ -103,7 +103,7 @@ Dane wejściowe z poprzednich sekcji: wartość oczekiwana 388 godzin, bufor do 
 
 **Fixed price.** Cena to 423 h × 136 zł / 0,7 = 82 182,86 zł, w ofercie zaokrąglona do 82 200 zł netto, czyli 101 106 zł brutto z VAT 23%.
 
-**Time and materials.** Stawka 195 zł za godzinę, z szacunkiem 388 godzin i przedziałem do 445 godzin w ofercie.
+**Time and materials.** Stawka 195 zł za godzinę, z szacunkiem 388 godzin i przedziałem do 446 godzin w ofercie.
 
 Wynik wykonawcy zależy od tego, ile godzin projekt naprawdę zajmie:
 
@@ -134,7 +134,7 @@ Wycena poprawia się tylko wtedy, gdy po projekcie ktoś porówna ją z wykonani
 
 W Firmowidzie godziny zbiera [czas pracy w projektach](/funkcje/czas-pracy). Sesja czasu pracy ma tytuł, projekt i czas trwania, a projekt ma klienta i listę osób, które mogą w nim mierzyć czas. Sesje zatytułowane tak jak zadania z wyceny, na przykład „Backend i API”, pozwalają po projekcie zsumować godziny w tym samym podziale, w jakim powstał szacunek. Plik CSV projektu ma osobę, datę, czas trwania i tytuł każdej sesji. Przy rozliczeniu godzinowym przydaje się też raport dla klienta: jedna strona z zadaniami i godzinami miesiąca, bez osób, stawek i kosztów, do wydruku albo zapisania jako PDF.
 
-Stawka godzinowa każdej osoby jest zapisana z datą, od której obowiązuje, więc podwyżka w trakcie projektu nie zmienia kosztu godzin przepracowanych wcześniej. Koszt pracy w projekcie to godziny każdej osoby razy jej stawka.
+Koszt pracy w projekcie to godziny każdej osoby razy jej stawka. Stawka jest zapisana z datą, od której obowiązuje, a widok projektu bierze tę z końca danego miesiąca, więc późniejsza podwyżka nie zmienia kosztu wcześniejszych miesięcy. Koszt spisz przed archiwizacją, bo projekt w archiwum przelicza wszystkie godziny po obecnych stawkach.
 
 Wynik projektu pokazuje [Analiza](/funkcje/analiza). Po zawężeniu do jednego projektu zestawia:
 
@@ -145,7 +145,7 @@ Wynik projektu pokazuje [Analiza](/funkcje/analiza). Po zawężeniu do jednego p
 | wynagrodzenia          | przelewy wynagrodzeń podzielone według godzin z czasu pracy                                |
 | koszty firmy i podatki | poza wynikiem projektu, w wyniku całej firmy                                               |
 
-Analiza pokazuje kwoty brutto, a wycena jest zwykle netto, więc przed porównaniem trzeba odjąć VAT. Ostatni wiersz tabeli ma znaczenie przy porównaniu z wyceną. Stawka 195 zł zawierała 10% na koszty firmy, a wynik projektu w Analizie ich nie odejmuje. Wynik projektu musi więc pokryć marżę razem z udziałem kosztów firmy. W przykładzie to 10% z 123,86 zł, czyli 12,39 zł na każdej godzinie i ok. 4 800 zł przy 388 godzinach. Dopiero nadwyżka ponad tę kwotę jest zyskiem.
+Analiza pokazuje kwoty brutto, a wycena jest zwykle netto, więc przed porównaniem trzeba odjąć VAT. Ostatni wiersz tabeli ma znaczenie przy porównaniu z wyceną. Do projektu trafia przelew na konto pracownika, a ZUS i podatek od jego pensji zostają w wyniku firmy, tak samo jak biuro i programy. Wynik projektu w Analizie jest więc wyższy niż zysk z wyceny. Żeby je porównać, odejmij od niego składki i podatek od wynagrodzeń oraz udział w kosztach firmy, w przykładzie 12,39 zł na godzinie, czyli ok. 4 800 zł przy 388 godzinach.
 
 Pensja pracownika, który nie zapisał godzin w danym miesiącu, nie trafia do żadnego projektu i zostaje w wyniku firmy. Gdy zespół nie mierzy czasu rzetelnie, koszt pracy w projekcie przestaje odpowiadać rzeczywistości, a porównanie z wyceną traci sens.
 

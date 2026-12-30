@@ -2,17 +2,17 @@
 title: "Jeden przelew za kilka faktur: tytuł, raty i rozliczenie"
 description: "Kilka faktur można opłacić jednym przelewem. Od 2027 r. czynni podatnicy VAT wpisują w tytule numery KSeF albo identyfikator zbiorczy, także przy racie."
 published: 2026-11-30
-updated: 2026-12-29
+updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
 Kilka faktur można opłacić jednym przelewem. KSeF tego nie reguluje, bo według Ministerstwa Finansów „nie jest systemem służącym do dokonywania płatności za faktury”. Od 1 stycznia 2027 r. zmienia się tylko tytuł takiego przelewu między czynnymi podatnikami VAT.
 
-| Przelew                | Tytuł od 2027 r.                               |
-| ---------------------- | ---------------------------------------------- |
-| Za 2 albo 3 faktury    | numery KSeF albo identyfikator zbiorczy        |
-| Za więcej faktur       | identyfikator zbiorczy, do 500 faktur          |
-| Z ratą jednej z faktur | identyfikator zbiorczy, kwota raty opcjonalnie |
+| Przelew                | Tytuł od 2027 r.                                                         |
+| ---------------------- | ------------------------------------------------------------------------ |
+| Za 2 albo 3 faktury    | numery KSeF albo identyfikator zbiorczy                                  |
+| Za więcej faktur       | identyfikator zbiorczy, do 500 faktur (w Aplikacji Podatnika KSeF do 50) |
+| Z ratą jednej z faktur | identyfikator zbiorczy, kwota raty opcjonalnie                           |
 
 Kogo ten obowiązek obejmuje, opisuje tekst [numer KSeF w przelewie od 2027 r.](/poradnik/numer-ksef-w-przelewie-2027)
 
@@ -54,7 +54,7 @@ O faktorze ministerstwo pisze: „jeśli w imieniu nabywcy, płatności dokonuje
 
 ## Skąd sprzedawca wie, za co dostał przelew?
 
-Z tytułu. Ministerstwo: „Identyfikator zbiorczy podany przez nabywcę dokonującego płatności będzie widoczny dla sprzedawcy, który otrzyma tę płatność”. Nabywca nie musi więc wysyłać osobno listy faktur. Do końca 2026 r. w tytule są zwykle numery nadane przez sprzedawcę.
+Z tytułu. Ministerstwo: „Identyfikator zbiorczy podany przez nabywcę dokonującego płatności będzie widoczny dla sprzedawcy, który otrzyma tę płatność”. Nabywca nie musi więc wysyłać osobno listy faktur. Gdy płaci firma zwolniona z VAT albo osoba prywatna, w tytule jest zwykle numer nadany przez sprzedawcę.
 
 ## Jeden przelew za kilka faktur w Firmowidzie
 
