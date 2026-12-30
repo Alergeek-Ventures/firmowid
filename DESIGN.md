@@ -782,12 +782,12 @@ coloured by side.
   ("Formularze", "Text input and select (48px) / mobile"). The 48px field has 12px side padding,
   16px text on a 24px line, 4px corners, a 16px icon, a 1px border and 2px while typing. At 48px a
   field already meets the 44px touch target. Departures today: the shared field, select and
-  `searchable_select` have no phone height, so the forms built on them are 34px on phones, log-in
-  and the onboarding company details among them; fields of 44 to 46px (the new session form in
-  Czasośledź) are departures too; they change when next worked on, and invoice screens are outside
-  this. `search_field` is a separate component and is not covered. From 768px a field in a row with
-  buttons matches the button size explicitly; on phones it stays 48px, and how tall a button beside
-  it is drawn is not decided.
+  `searchable_select` have no phone height, so the forms built on them are 34px on phones; log-in
+  and the onboarding company details have their own 34px fields; fields of 44 to 46px (the new
+  session form in Czasośledź) are departures too; they change when next worked on, and invoice
+  screens are outside this. `search_field` is a separate component and is not covered. From 768px a
+  field in a row with buttons matches the button size explicitly; on phones it stays 48px, and how
+  tall a button beside it is drawn is not decided.
 
 ## Shapes
 
