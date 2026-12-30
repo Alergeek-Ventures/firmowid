@@ -14,7 +14,8 @@ const messages = JSON.parse(document.getElementById("mcp-messages").textContent)
 const app = new App(
   { name: "Firmowid", version: "1.0.0" },
   {},
-  { webMcpBridge: false },
+  // Own options replace the library's default object, so its autoResize must be repeated here.
+  { autoResize: true, webMcpBridge: false },
 );
 const lifetime = new AbortController();
 let liveSocket;
