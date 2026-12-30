@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
   alias Firmowid.Core
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction.Fulfilment
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -204,6 +205,16 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
                Ash.load!(context.invoice, [transaction_match: %{transaction_id: second.id}], scope: context.scope)
     end
 
+    test "are linked to the recipient of the seller's earlier invoice, however unlike its name is",
+         context do
+      transfers =
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], @recipient)
+
+      match!(context)
+      assert linked(context.invoice, context) == ids(transfers)
+    end
+
     test "are linked all or none when one of them was settled meanwhile", context do
       transfers =
         [first, second] =
@@ -292,6 +303,34 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
         match!(context)
         assert linked(invoice, context) == []
+      end
+    end
+
+    # Whoever works for the company may also issue it invoices, so naming one does not tell.
+    test "are left when the title of one of them also speaks of a salary", context do
+      instalment!(context, "-600.00", ~D[2027-02-10], "Acme Mobile")
+
+      transfer!(context, "-300.00", ~D[2027-02-11], %{
+        creditor_name: "Acme Mobile",
+        remittance_information_unstructured: "Wynagrodzenie, FV 7/02/2027"
+      })
+
+      assert_left(context)
+    end
+
+    for {reason, amount, paid} <- [
+          {"together they are an expected payment", Money.new!(:PLN, "-900.00"), nil},
+          {"together they are what is left of an expected payment", Money.new!(:PLN, "-1000.00"), "-100.00"},
+          {"one of them is what is left of an expected payment", Money.new!(:PLN, "-700.00"), "-100.00"},
+          # Paid partly in another currency, so nobody knows how much is left and the name is enough.
+          {"they may be the rest of the seller's expected payment", Money.new!(:EUR, "-100.00"), "-40.00"}
+        ] do
+      test "are left when #{reason}", context do
+        for amount <- ["-600.00", "-300.00"],
+            do: instalment!(context, amount, ~D[2027-02-10], "Acme Mobile")
+
+        expected!(context, unquote(Macro.escape(amount)), unquote(paid))
+        assert_left(context)
       end
     end
 
@@ -614,6 +653,39 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
     end
   end
 
+  # A bank on the way took its fee, so no amount is equal to the expected one: it is a little more than
+  # both transfers together, or than the first of them alone.
+  for {which, due} <- [{"both transfers together", "379.00"}, {"one of the transfers", "205.00"}] do
+    test "a sales invoice is left when #{which} may be an expected payment of the client",
+         context do
+      invoice = sales_invoice!(context, "300.00", %{currency: "EUR"})
+
+      for amount <- ["200.00", "169.00"] do
+        transfer = incoming!(context, amount, "Rata, #{invoice.invoice_number}")
+        Ash.Seed.update!(transfer, %{amount: Money.new!(:EUR, amount)})
+      end
+
+      expected =
+        Finances.create_expected_transaction!(
+          %{
+            date: ~D[2027-01-10],
+            amount: Money.new!(:EUR, unquote(due)),
+            description: "Zwrot kosztów",
+            counterparty_name: "Client Sp. z o.o."
+          },
+          scope: context.scope
+        )
+
+      match_sales!(context)
+      assert parts(invoice, context) == %{}
+
+      # Nothing else keeps them from being linked.
+      Ash.destroy!(expected, scope: context.scope)
+      match_sales!(context)
+      assert map_size(parts(invoice, context)) == 2
+    end
+  end
+
   test "an invoice that a waiting collective transfer names is left for a person", context do
     context.organization_id
     |> Core.get_organization!(scope: context.scope)
@@ -667,6 +739,30 @@ defmodule Firmowid.Invoicing.Matching.JointPaymentTest do
 
   defp two_invoices(context),
     do: %{invoices: for(amount <- ["-200.00", "-30.00"], do: invoice!(context, amount, ~D[2027-02-01]))}
+
+  # An expected payment to the seller, and a transfer that paid a part of it.
+  defp expected!(context, amount, paid) do
+    expected =
+      Finances.create_expected_transaction!(
+        %{
+          date: ~D[2027-01-10],
+          amount: amount,
+          description: "Zwrot kosztów",
+          counterparty_name: "Acme Mobile"
+        },
+        scope: context.scope
+      )
+
+    if paid do
+      part = transfer!(context, paid, ~D[2027-01-10], %{creditor_name: "Jan Kowalski"})
+
+      Ash.Seed.seed!(Fulfilment, %{
+        expected_transaction_id: expected.id,
+        transaction_id: part.id,
+        organization_id: context.organization_id
+      })
+    end
+  end
 
   defp instalment!(context, amount, day, recipient) do
     transfer!(context, amount, day, %{

@@ -8,20 +8,18 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
   asks whether that whole set adds up to the last cent. An invoice is paid by all the transfers
   whose titles name it (instalments), and a transfer pays the invoices its title names.
 
-  A bank and an invoice rarely write a company's name alike ("www.acme-mobile.example Warszawa"), and
-  a similar name is no proof. The recipient is therefore known only from links that are already there:
-  one the company's earlier invoice was paid to, and no other company's was. Only a transfer that
-  names the invoice may be recognized by a similar name.
+  A title that names an invoice is not enough, as different sellers may give their invoices the same
+  number. The transfer must also be recognized as the company's: by a similar name, or, as a bank and an
+  invoice rarely write a name alike ("www.acme-mobile.example Warszawa"), by links that are already
+  there. The invoices paid under the name on its other side and those paid under the account there count
+  together: there is at least one, and all are this company's, so neither may point to another company.
 
   A sales invoice counts with what is still owed on it, and an incoming transfer with what it has left.
-  A partly paid invoice belongs to a set only when a title names it, as in `Matching.Certainty`: its
-  rest is often small, so other payments of the client add up to it by chance.
 
   What speaks for a set must be sure, and what speaks against it need only be possible: a number that may
-  be a date, a transfer in another currency, a company under another name. So whatever may be missing
-  leaves a set to a person: another transfer that names the invoice, a title that names one more invoice,
-  an older invoice still open or paid only in part, one without an issue date or a due date. What a
-  transfer may pay instead of an invoice, such as a salary, `Matching.NeverInvoiced` tells.
+  be a date, a transfer in another currency. So whatever may be missing leaves a set to a person: another
+  transfer that may name the invoice, or a title that may name one more invoice. What a transfer may pay
+  instead of an invoice, such as a salary, `Matching.NeverInvoiced` tells.
   """
 
   alias Firmowid.Finances.AccountNumber
