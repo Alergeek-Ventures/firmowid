@@ -17,7 +17,7 @@ landing:
 
 Widzę przede wszystkim faktury, które czekają na zapłatę, i to, co sami musimy zapłacić. Do tego wnioski urlopowe, delegacje i rozliczenia, wszystko na pierwszy rzut oka. Przedsiębiorca widzi po kolei wszystkie sprawy do załatwienia.
 
-![Skrzynka: sprawy z KSeF i banku, wniosek urlopowy do akceptacji i faktura po terminie](/images/guides/funkcje/skrzynka.webp)
+![Skrzynka: nieodczytane pliki, sprawy z KSeF i banku, przelew do zatwierdzenia i wniosek urlopowy do akceptacji](/images/guides/funkcje/skrzynka.webp)
 
 ## Jak to działa
 
