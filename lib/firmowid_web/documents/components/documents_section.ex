@@ -462,7 +462,8 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
     employment_contract_docs =
       if type_filter in [nil, "employment_contract"] do
         contracts
-        |> Enum.filter(&matches_date?(&1.starts_at, parsed))
+        # A contract added by hand is no document.
+        |> Enum.filter(&(&1.blob_id && matches_date?(&1.starts_at, parsed)))
         |> Enum.map(fn doc ->
           %{
             id: doc.id,

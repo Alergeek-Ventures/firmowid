@@ -167,7 +167,7 @@ defmodule FirmowidWeb.Management.Components.ProfileTab do
                 <.user_card_info label={gettext("Contract signing date")}>
                   {present_date(@employment_contract && @employment_contract.signed_at)}
                   <.link
-                    :if={@employment_contract}
+                    :if={@employment_contract && @employment_contract.blob_id}
                     kind="button"
                     variant="outline"
                     size="small"

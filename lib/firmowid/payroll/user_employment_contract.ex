@@ -136,6 +136,8 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       argument :user_salary, :map
       argument :bank_account_number, :string
 
+      validate present([:blob_id, :salary])
+
       change fn changeset, _context ->
         salary = Ash.Changeset.get_attribute(changeset, :salary)
         member_id = Ash.Changeset.get_attribute(changeset, :member_id)
@@ -331,7 +333,8 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
   attributes do
     uuid_v7_primary_key :id
 
-    attribute :salary, AshMoney.Types.Money, allow_nil?: false
+    # Unknown for a contract added by hand without a rate.
+    attribute :salary, AshMoney.Types.Money, allow_nil?: true
     attribute :starts_at, :date, allow_nil?: false
     attribute :signed_at, :date, allow_nil?: true
     attribute :hourly_rate_confirmed, :boolean
@@ -363,7 +366,8 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
     end
 
     belongs_to :blob, Firmowid.Blobs.Blob do
-      allow_nil? false
+      description "The contract document; a contract added by hand has none."
+      allow_nil? true
       attribute_writable? true
     end
 

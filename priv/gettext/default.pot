@@ -24193,6 +24193,11 @@ msgstr ""
 msgid "This connection has already ended and gives no access to your data. The list shows the current ones."
 msgstr ""
 
+#: lib/firmowid_web/management/controllers/employment_contract.ex
+#, elixir-autogen, elixir-format
+msgid "This contract has no document."
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "This contract type is not supported."
