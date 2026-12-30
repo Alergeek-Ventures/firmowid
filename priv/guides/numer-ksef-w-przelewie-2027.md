@@ -2,7 +2,7 @@
 title: "Numer KSeF w tytule przelewu od 2027 r.: kto musi podać"
 description: "Od 1 stycznia 2027 r. przelew za e-fakturę między czynnymi podatnikami VAT zawiera numer KSeF albo identyfikator zbiorczy. Kogo to obejmuje, a kogo nie."
 published: 2026-11-12
-updated: 2026-12-26
+updated: 2026-12-30
 category: bank-i-platnosci
 ---
 
@@ -65,6 +65,56 @@ Sam identyfikator. Ministerstwo wyjaśnia: „Sprzedawca może zdekodować ten i
 
 Po co to wszystko, resort tłumaczy jednym zdaniem: „Głównym celem jest przeciwdziałanie zatorom płatniczym”.
 
+## Czy za brak numeru KSeF w przelewie grozi kara?
+
+Art. 108g ustawy o VAT kary nie przewiduje. Przepis mówi tyle, że płacący „jest obowiązany do podania numeru identyfikującego te faktury w Krajowym Systemie e-Faktur lub identyfikatora zbiorczego”. Kary z art. 106ni dotyczą wystawiania faktur, a nie tytułów przelewów, i opisuje je poradnik o [karach w KSeF](/poradnik/kary-ksef-2027). Tak samo czyta to JWW w swoim omówieniu przepisu.
+
+Obowiązek ma płacący. O bankach art. 108g nie wspomina, więc nie każe im sprawdzać tytułu ani wstrzymywać przelewu. Progu kwotowego też w nim nie ma. 15 000 zł to próg obowiązkowej podzielonej płatności, czyli innego przepisu.
+
+## Czy numer KSeF podaje się przy płatności kartą, gotówką albo kompensacie?
+
+Art. 108g obejmuje zapłatę „za pośrednictwem polecenia przelewu” albo innego instrumentu płatniczego „umożliwiającego podanie tytułu transferu środków pieniężnych”. Bez tytułu nie ma gdzie wpisać numeru.
+
+| Forma zapłaty                      | Numer KSeF                   |
+| ---------------------------------- | ---------------------------- |
+| Przelew                            | tak                          |
+| Polecenie zapłaty                  | tak, podaje wystawca faktury |
+| Karta w terminalu, bez pola tytułu | nie                          |
+| Gotówka                            | nie                          |
+| Kompensata (potrącenie)            | nie                          |
+
+O poleceniu zapłaty ustawa mówi osobno: „obowiązek, o którym mowa w ust. 1, dotyczy wystawcy faktury”.
+
+## Czy przy pro formie i zaliczce trzeba podać numer KSeF?
+
+Pro forma nie jest fakturą i numeru KSeF nie ma. Infor opisuje interpretację Dyrektora KIS z 8 lipca 2026 r. (0111-KDIB3-1.4012.306.2026.2.MG), według której art. 108g odnosi się tylko do płatności za faktury. Po wpłacie sprzedawca wystawia w KSeF [fakturę zaliczkową](/poradnik/faktura-zaliczkowa-ksef) i dopiero ona dostaje numer. Gdy faktura trafiła do KSeF przed zapłatą, numer już istnieje i wchodzi do tytułu.
+
+## Faktura bez numeru KSeF: co w tytule przelewu?
+
+Obowiązek obejmuje faktury ustrukturyzowane oraz faktury z trybu offline24 i z czasu niedostępności KSeF. Wyjątek zapisano w art. 108g ust. 4: przepisu nie stosuje się do faktur offline „niewprowadzone do Krajowego Systemu e-Faktur w związku z komunikatami” o awarii.
+
+| Faktura                                        | Numer KSeF w przelewie |
+| ---------------------------------------------- | ---------------------- |
+| Wystawiona w KSeF                              | tak                    |
+| Offline24, dosłana do KSeF                     | tak                    |
+| Offline, niedosłana z powodu ogłoszonej awarii | nie                    |
+| Z trybu awaryjnego                             | nie                    |
+| Wystawiona poza KSeF                           | nie                    |
+
+Poza KSeF powstały między innymi faktury z 2026 r. wystawione w ramach [limitu 10 000 zł](/poradnik/limit-10000-ksef). Numeru KSeF nie mają, więc opłacone w styczniu 2027 r. zostają przy numerze sprzedawcy.
+
+Faktura offline24 dostaje numer, gdy sprzedawca dośle ją do systemu, czyli najpóźniej w następnym dniu roboczym. Zapłaty sprzed tego momentu odpowiedzi MF nie opisują. Terminy dosyłania są w tekście o [trybie offline w KSeF](/poradnik/tryb-offline-ksef).
+
+## Czy firma zagraniczna podaje numer KSeF w przelewie?
+
+Tylko wtedy, gdy jest w Polsce czynnym podatnikiem VAT i płaci za fakturę z KSeF innemu czynnemu podatnikowi. Art. 108g wymaga, żeby nabywca był „zarejestrowany jako podatnik VAT czynny”, a status sprzedawcy każe sprawdzać w polskim Wykazie podatników. Przelew do kontrahenta z zagranicy, który polskiej rejestracji VAT nie ma, numeru nie wymaga.
+
+Doradcy podatkowi z MDDP opisują kłopot firm zagranicznych zarejestrowanych w Polsce wyłącznie do VAT. Faktur w KSeF wystawiać nie muszą, dostępu do systemu mogą nie mieć, a bez niego nie wygenerują identyfikatora zbiorczego.
+
+## Gdzie znaleźć numer KSeF faktury?
+
+Numer nadaje KSeF po przyjęciu faktury, dlatego w pliku FA(3) nie ma na niego pola. Jest w UPO, w Aplikacji Podatnika KSeF i w programie, który pobiera faktury z KSeF. Czym różni się od numeru nadanego przez sprzedawcę, wyjaśnia poradnik o [numeracji faktur w KSeF](/poradnik/numeracja-faktur-ksef).
+
 ## Numer KSeF w przelewie a Firmowid
 
 Firmowid przelewów nie wysyła. Przy fakturze kosztowej jest okno „Dane do przelewu”, w którym każde pole kopiuje się osobnym przyciskiem. Tytułem przy fakturze z KSeF jest tam numer KSeF i numer nadany przez sprzedawcę, a przy pozostałych sam numer sprzedawcy. Numer KSeF można też skopiować osobno. Identyfikatorów zbiorczych program nie generuje.
@@ -75,7 +125,10 @@ Przy fakturze płatnej przelewem klient z polskim NIP-em dostaje od Ciebie taki 
 
 ## Źródła
 
-- [MF: Pytania i odpowiedzi KSeF 2.0, część „Płatność z numerem KSeF/Identyfikatorem zbiorczym od 1 stycznia 2027 r.”](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/) (wersja z 10.11.2026), dostęp 23.11.2026.
-- Art. 108g i art. 108a ust. 3 pkt 3 ustawy z 11 marca 2004 r. o podatku od towarów i usług.
+- [MF: Pytania i odpowiedzi KSeF 2.0, część „Płatność z numerem KSeF/Identyfikatorem zbiorczym od 1 stycznia 2027 r.”](https://ksef.podatki.gov.pl/pytania-i-odpowiedzi-ksef-20/), dostęp 30.12.2026.
+- Art. 108g i art. 108a ust. 3 pkt 3 ustawy z 11 marca 2004 r. o podatku od towarów i usług, w brzmieniu z [ustawy z 5 sierpnia 2025 r.](https://api.sejm.gov.pl/eli/acts/DU/2025/1203/text.pdf) (Dz.U. z 2025 r. poz. 1203), dostęp 30.12.2026.
+- [Infor: Nowe zasady przelewów od 2027 roku](https://ksiegowosc.infor.pl/ksef/7728766,nowe-zasady-przelewow-od-2027-r-bez-numeru-ksef-w-tytule-ani-rusz-kogo-dotyczy-obowiazek-i-czy-groza-za-to-kary.html), dostęp 30.12.2026.
+- [MDDP: Numer KSeF w przelewie od 2027 r.](https://www.mddp.pl/numer-ksef-w-przelewie-od-2027-r-kogo-obejmie-nowy-obowiazek-i-jakie-budzi-watpliwosci/) (13.11.2026), dostęp 30.12.2026.
+- [JWW: Numer KSeF w tytule przelewu od 1 stycznia 2027 r.](https://jww.pl/numer-ksef-w-tytule-przelewu-od-1-stycznia-2027-r-obowiazek-zasady-i-wyjatki/), dostęp 30.12.2026.
 
 _To informacja ogólna, nie porada podatkowa._
