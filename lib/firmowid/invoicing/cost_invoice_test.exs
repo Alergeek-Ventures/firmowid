@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
   alias Ash.Error.Invalid
   alias Firmowid.Blobs
   alias Firmowid.Core
+  alias Firmowid.Core.Terms
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -529,6 +530,47 @@ defmodule Firmowid.Invoicing.CostInvoiceTest do
 
       assert %{seller_display_name: "Supplier Sp. z o.o.", description: description} = refresh.()
       assert description != ""
+    end
+
+    test "a company that accepted only the previous legal texts gets AI texts until the new ones take effect" do
+      owner = without_terms_acceptance(admin_fixture())
+      organization_id = owner.member.organization_id
+      scope = %Scope{actor: owner, tenant: organization_id}
+
+      create = fn number ->
+        {:ok, %{id: id}} =
+          Invoicing.create_cost_invoice_from_ksef(%{
+            organization_id: organization_id,
+            seller: "Supplier Sp. z o.o.",
+            sale_date: ~D[2026-02-01],
+            issue_date: ~D[2026-02-01],
+            items_list: [],
+            amount: Money.new!("PLN", "-100.00"),
+            invoice_identifier: number,
+            ksef_number: "KSEF-#{number}"
+          })
+
+        Invoicing.get_cost_invoice!(id, scope: scope)
+      end
+
+      pin_terms_today(Date.add(Terms.effective_on(), -1))
+
+      assert %{seller_display_name: "Supplier Sp. z o.o.", description: description} =
+               create.("ANNOUNCED")
+
+      assert description != ""
+
+      pin_terms_today(Terms.effective_on())
+      assert %{seller_display_name: nil, description: ""} = held = create.("IN-EFFECT")
+
+      # The hourly triggers follow the same day, so they do not queue a held company's invoice.
+      for trigger <- [:refresh_missing_description, :refresh_missing_seller_display_name] do
+        pin_terms_today(Date.add(Terms.effective_on(), -1))
+        AshOban.Test.assert_would_schedule(held, trigger)
+
+        pin_terms_today(Terms.effective_on())
+        AshOban.Test.refute_would_schedule(held, trigger)
+      end
     end
 
     test "rejects a positive non-correction amount" do

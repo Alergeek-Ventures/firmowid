@@ -680,6 +680,15 @@ defmodule Firmowid.Core.Organization do
               ),
               allow_nil?: false
 
+    # `Terms.accepted?/1` for filters. `lazy` reads the day before each query, not at compile time.
+    calculate :binding_terms_accepted?,
+              :boolean,
+              expr(
+                terms_accepted? or
+                  (previous_terms_accepted? and not lazy({Terms, :in_effect?, []}))
+              ),
+              allow_nil?: false
+
     calculate :welcome_period_ends_at,
               :utc_datetime_usec,
               expr(datetime_add(welcome_period_started_at, ^@welcome_period_days, :day))
