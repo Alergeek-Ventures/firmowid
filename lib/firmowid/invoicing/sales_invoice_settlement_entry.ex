@@ -37,6 +37,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
     define :read, action: :read
     define :create, action: :create
     define :update, action: :update
+    define :match_document, action: :match_document
     define :destroy, action: :destroy
   end
 
@@ -54,11 +55,20 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
       primary? true
       accept [:index, :kind, :amount, :reason]
     end
+
+    update :match_document do
+      description "Change a deduction to leave the amount due an imported document states."
+      accept [:amount]
+    end
   end
 
   policies do
     policy accessing_from(SalesInvoice, :settlement_entries) do
       authorize_if always()
+    end
+
+    policy action(:match_document) do
+      authorize_if {Firmowid.Checks.SystemActorRole, roles: [:sales_invoice_processor]}
     end
   end
 

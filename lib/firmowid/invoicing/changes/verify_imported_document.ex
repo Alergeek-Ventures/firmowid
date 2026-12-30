@@ -14,9 +14,11 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
   it (P_15ZK), which must be the advance paid or, after the settlement's charges and deductions,
   what was left to pay.
   A group's net, VAT and PLN VAT may differ by one grosz: issuers round amounts and convert
-  VAT per line or per group, and both are lawful. A correction's gross total may then differ by a
-  grosz per rate group with VAT too, as an issuer listing only the lines it changes rounds the VAT
-  of their change rather than of the states before and after it.
+  VAT per line or per group, and both are lawful. The gross total of a correction or a settlement
+  invoice may then differ by a grosz per rate group with VAT too, as the issuer rounds the VAT of
+  what it changes, or of what is left to pay, rather than of the states Firmowid subtracts.
+  `Firmowid.Invoicing.Changes.MatchStatedAmountDue` then gives a settlement invoice the amount due
+  its document states.
   Otherwise the error rolls the import back and a warning logs what differed: each rate
   group's difference and the exchange rates, not the document's totals. A difference
   equals a group's amount only when Firmowid has nothing in that group.
@@ -87,7 +89,7 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
                invoice,
                subtracted,
                gross_total,
-               total_tolerance(invoice, reference, advances, vat)
+               total_tolerance(invoice, subtracted, vat)
              ),
            :ok <- check_vat_groups(invoice, subtracted, vat),
            :ok <- check_vat_pln(invoice, reference, advances, vat),
@@ -170,17 +172,21 @@ defmodule Firmowid.Invoicing.Changes.VerifyImportedDocument do
         )
   end
 
-  # A correction listing only the lines it changes may state the VAT of their change, rounded per
-  # rate group, so its gross total may differ by the grosz each group's VAT may. A settlement
-  # invoice and an invoice standing on its own state their whole gross exactly.
-  defp total_tolerance(invoice, %SalesInvoice{} = reference, [], %{groups: groups}) do
-    rates = Enum.map(invoice.sales_invoice_items ++ reference.sales_invoice_items, & &1.vat_rate)
+  # An invoice standing on its own states its whole gross exactly. A correction listing only the
+  # lines it changes may state the VAT of their change, and a settlement invoice the VAT of its
+  # lines rounded one by one, so its gross total may differ by the grosz each group's VAT may.
+  defp total_tolerance(_invoice, [], _vat), do: Decimal.new(0)
+
+  defp total_tolerance(invoice, subtracted, %{groups: groups}) do
+    rates =
+      for document <- [invoice | subtracted],
+          item <- document.sales_invoice_items,
+          do: item.vat_rate
+
     taxed_groups = Enum.count(groups, fn group -> Enum.any?(group.rates, &(&1 in rates)) end)
 
     Decimal.mult(@rounding_tolerance, taxed_groups)
   end
-
-  defp total_tolerance(_invoice, _reference, _advances, _vat), do: Decimal.new(0)
 
   # Each P_14_x is its rate group's VAT rounded to the grosz; for a correction, the change
   # between the rounded groups after and before it. Rounding the net of each gross-priced line
