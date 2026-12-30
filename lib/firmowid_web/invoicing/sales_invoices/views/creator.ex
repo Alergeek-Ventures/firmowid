@@ -213,10 +213,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   defp create_draft_from_copy(socket, scope, invoice_id, dates) do
     org_id = scope.tenant
 
-    case SalesInvoice.by_id(invoice_id,
-           load: SalesInvoiceCopy.load(),
-           scope: scope
-         ) do
+    case SalesInvoiceCopy.source(invoice_id, scope) do
       {:error, _} ->
         {:noreply,
          socket
@@ -842,12 +839,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   def handle_event("select_base_invoice", %{"invoice_id" => invoice_id}, socket) do
     scope = socket.assigns.ash_scope
 
-    base_invoice =
-      SalesInvoice.by_id!(invoice_id,
-        load: SalesInvoiceCopy.load(),
-        scope: scope
-      )
-
+    {:ok, base_invoice} = SalesInvoiceCopy.source(invoice_id, scope)
     draft = socket.assigns.draft
     choice = SalesInvoiceCopy.buyer_address_choice(base_invoice)
 

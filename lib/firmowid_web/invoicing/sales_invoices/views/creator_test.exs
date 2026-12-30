@@ -881,6 +881,72 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert %{ksef_invoice_kind: :vat} = copied_draft!(admin)
   end
 
+  test "a copy leaves out the item a correction removed, and takes a cancelled invoice as before",
+       %{
+         conn: conn
+       } do
+    admin = admin_fixture()
+    issue_date = Date.utc_today() |> Map.put(:day, 1) |> Date.shift(month: -1, day: 14)
+    kept = base_item_attrs(%{name: "Kept"})
+    removed = base_item_attrs(%{index: 1, name: "Removed"})
+    zero = Decimal.new(0)
+
+    invoice =
+      sales_invoice_fixture!(admin, %{
+        issue_date: issue_date,
+        ksef_number: "KSEF-1",
+        sales_invoice_items: [kept, removed]
+      })
+
+    correction = %{
+      ksef_invoice_kind: :kor,
+      corrected_invoice_id: invoice.id,
+      issue_date: issue_date,
+      ksef_number: "KSEF-2",
+      locked_at: ~U[2026-01-11 10:00:00Z],
+      sales_invoice_items: [kept, %{removed | quantity: zero}]
+    }
+
+    %{id: correction_id} = sales_invoice_fixture!(admin, correction)
+    conn = log_in_user(conn, admin)
+
+    {:ok, _view, _html} = live(conn, "/sprzedazowe?skopiuj=#{correction_id}")
+    assert [%{name: "Kept"}] = copied_draft!(admin).items
+
+    # The tile of a recent invoice names the original, not its correction.
+    {:ok, draft} =
+      WizardState.create(%{organization_id: admin.member.organization_id},
+        scope: scope_for(admin)
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+
+    view
+    |> element("button[phx-click='select_base_invoice'][phx-value-invoice_id='#{invoice.id}']")
+    |> render_click()
+
+    assert [%{name: "Kept"}] =
+             Invoicing.get_wizard_state!(draft.id, load: [:items], scope: scope_for(admin)).items
+
+    cancellation =
+      sales_invoice_fixture!(admin, %{
+        correction
+        | ksef_number: "KSEF-3",
+          locked_at: ~U[2026-01-12 10:00:00Z],
+          sales_invoice_items: [%{kept | quantity: zero}, %{removed | quantity: zero}]
+      })
+
+    Enum.each(
+      Invoicing.list_wizard_states!(scope: scope_for(admin)),
+      &Ash.destroy!(&1, scope: scope_for(admin))
+    )
+
+    {:ok, _view, _html} = live(conn, "/sprzedazowe?skopiuj=#{cancellation.id}")
+
+    assert [%{name: "Kept", quantity: quantity}] = copied_draft!(admin).items
+    assert Decimal.equal?(quantity, 1)
+  end
+
   test "a VAT payer's copy of an invoice from its former exemption leaves the exemption behind",
        %{conn: conn} do
     admin = admin_fixture()
