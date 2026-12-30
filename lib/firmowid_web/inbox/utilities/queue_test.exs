@@ -666,8 +666,16 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
       regular_invoice!(scope, ~D[2026-10-05], ~D[2026-11-04],
         ksef_invoice_kind: :kor,
         corrected_invoice_id: last.id,
-        quantity: 2,
-        name: "Hosting i domena"
+        sales_invoice_items:
+          for {name, index, quantity} <- [{"Usunięta", 0, 0}, {"Hosting i domena", 1, 2}] do
+            %{
+              index: index,
+              name: name,
+              quantity: quantity,
+              unit: "szt.",
+              unit_price: Decimal.new(100)
+            }
+          end
       )
 
     # Due for November, on the 5th; the last invoice's own issue date is a month later than the rest.
@@ -699,7 +707,6 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
 
   defp regular_invoice!(scope, sale_date, issue_date, attributes \\ []) do
     {quantity, attributes} = Keyword.pop(attributes, :quantity, 1)
-    {name, attributes} = Keyword.pop(attributes, :name, "Hosting")
 
     seed_sales_invoice!(
       Map.merge(
@@ -716,7 +723,7 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
           skip_invoicing: true,
           sales_invoice_items: [
             %{
-              name: name,
+              name: "Hosting",
               quantity: quantity,
               unit: "szt.",
               unit_price: Decimal.new("100.00")

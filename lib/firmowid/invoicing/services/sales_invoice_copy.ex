@@ -9,6 +9,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.Types.ThirdPartyInput
   alias Firmowid.Invoicing.VatExemption
@@ -51,40 +52,43 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
           invoice_country: String.t() | nil
         }
 
-  @doc "The relationships `fields/2` and `buyer_address_choice/1` read."
-  @spec load() :: [atom()]
-  def load, do: @load
-
   @doc """
-  The complete input of a draft copied from the invoice's current state, so after its corrections,
-  with the dates of the new sale. A cancelled invoice is copied as it was before the cancellation.
+  The state of the invoice a copy starts from, loaded for `fields/2` and `buyer_address_choice/1`:
+  the current one, so after its corrections. A cancelled invoice is copied as it was before the
+  cancellation.
   """
-  @spec draft_input(String.t(), %{sale_date: Date.t(), due_date: Date.t() | nil}, Scope.t()) ::
-          {:ok, map()} | {:error, term()}
-  def draft_input(invoice_id, dates, scope) do
+  @spec source(String.t(), Scope.t()) :: {:ok, SalesInvoice.t()} | {:error, term()}
+  def source(invoice_id, scope) do
     with {:ok, invoice} <-
            SalesInvoice.by_id(invoice_id,
              load: [:effective_snapshot],
              scope: scope,
              not_found_error?: true
            ),
-         {:ok, current} <- copied(invoice.effective_snapshot, scope),
-         {:ok, source} <- before_cancellation(current, scope),
+         {:ok, current} <- copied(invoice.effective_snapshot, scope) do
+      before_cancellation(current, scope)
+    end
+  end
+
+  @doc "The complete input of a draft copied from the invoice's `source/2`, with the dates of the new sale."
+  @spec draft_input(String.t(), %{sale_date: Date.t(), due_date: Date.t() | nil}, Scope.t()) ::
+          {:ok, map()} | {:error, term()}
+  def draft_input(invoice_id, dates, scope) do
+    with {:ok, source} <- source(invoice_id, scope),
          {:ok, organization} <- Core.get_organization(scope.tenant, scope: scope) do
-      {:ok,
-       source
-       |> fields(organization)
-       |> Map.update!(:sales_invoice_items, fn items -> Enum.reject(items, &removed?/1) end)
-       |> Map.merge(dates)}
+      {:ok, source |> fields(organization) |> Map.merge(dates)}
     end
   end
 
   defp copied(invoice, scope),
     do: SalesInvoice.by_id(invoice.id, load: [:reference_invoice | @load], scope: scope, not_found_error?: true)
 
-  # A correction keeps a removed item with a zero quantity, which no draft may have, and the one
-  # that cancels the invoice keeps every item so.
-  defp removed?(item), do: Decimal.equal?(item.quantity, 0)
+  @doc """
+  Whether a correction removed the item. It keeps such an item with a zero quantity, which no draft
+  may have, and the correction that cancels the invoice keeps every item so.
+  """
+  @spec removed?(SalesInvoiceItem.t()) :: boolean()
+  def removed?(item), do: Decimal.equal?(item.quantity, 0)
 
   defp before_cancellation(%{reference_invoice: %SalesInvoice{} = previous} = current, scope) do
     if Enum.all?(current.sales_invoice_items, &removed?/1) do
@@ -97,8 +101,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
   defp before_cancellation(current, _scope), do: {:ok, current}
 
   @doc """
-  The copied fields, items, settlement entries and third parties of an invoice loaded with
-  `load/0`.
+  The copied fields, items, settlement entries and third parties of an invoice from `source/2`,
+  without the items a correction removed.
 
   The seller's account is left out: the new invoice takes the default one for its currency.
   """
@@ -130,7 +134,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
           Map.take(party, ThirdPartyInput.fields())
         end,
       sales_invoice_items:
-        for item <- invoice.sales_invoice_items do
+        for item <- invoice.sales_invoice_items, not removed?(item) do
           item
           |> Map.take(@item_fields)
           |> Map.update!(:vat_rate, &if(&1 == "zw", do: zw_rate, else: &1))

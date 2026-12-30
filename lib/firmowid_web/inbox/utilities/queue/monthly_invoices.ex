@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MonthlyInvoices do
   alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Invoicing.StripePayment
   alias Firmowid.TimeFormatter
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
@@ -242,7 +243,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MonthlyInvoices do
         :effective_amount_due,
         :effective_buyer_display_name_label,
         :effective_sale_date,
-        effective_snapshot: {%{}, [sales_invoice_items: [:name]]}
+        effective_snapshot: {%{}, [sales_invoice_items: [:name, :quantity]]}
       ]
     )
   end
@@ -255,9 +256,10 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MonthlyInvoices do
   end
 
   defp item(last, month, today) do
-    # The copy starts from the state after corrections, so the item shows its lines.
+    # The copy starts from the state after corrections, so the item shows the lines it takes.
     copied = last.effective_snapshot
-    sheet = Books.invoice_sheet(%{last | sales_invoice_items: copied.sales_invoice_items}, nil)
+    lines = Enum.reject(copied.sales_invoice_items, &SalesInvoiceCopy.removed?/1)
+    sheet = Books.invoice_sheet(%{last | sales_invoice_items: lines}, nil)
     sale_date = next_sale_date(last.effective_sale_date)
 
     %{
