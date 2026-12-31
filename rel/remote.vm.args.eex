@@ -1,0 +1,2 @@
+## The console node (remote, rpc) also accepts no connections from outside, see env.sh.eex.
+-kernel inet_dist_use_interface {127,0,0,1}
