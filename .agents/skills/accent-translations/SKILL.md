@@ -20,8 +20,10 @@ For how to *write* source msgids, contexts, and placeholders, see
    `accent sync --add-translations`.** It maps translations onto the English
    single-plural shape and permanently destroys Polish's third form, which
    Accent cannot recreate, and it removes every key missing from the uploaded
-   file. New keys are added only through the peeked passive sync in step 3;
-   the other exception is the repair below.
+   file, also with `sync_type=passive`. The only way to add a key is
+   `scripts/accent_add.exs` (step 3): never call `/sync` or `/add-translations`
+   yourself, because two agents who upload the same export delete each other's
+   keys. The one exception is the repair below.
 2. **Models write the translations; the user's own copy wins.** English
    (msgids), Polish and Ukrainian are written by you or your subagents. When the
    user supplies wording (e.g. in the task or a design), use it verbatim. Do not
@@ -30,9 +32,9 @@ For how to *write* source msgids, contexts, and placeholders, see
 3. **Always write all three Polish plural slots**, non-empty, even when slot 1
    and slot 2 hold the same value, which is correct for nouns like `%{count}
    dni`. A two-slot entry is always wrong.
-4. **Write values with `correctTranslation`, then verify** by re-reading the
-   record and exporting. Import endpoints accept uploads and leave records
-   empty.
+4. **Change an existing value with `correctTranslation`, then verify** by
+   re-reading the record and exporting. Import endpoints accept uploads and leave
+   records empty.
 5. **Write the values before CI needs them.** Every CI run exports the current
    Accent catalog and fails when a POT entry lacks a Polish or Ukrainian value.
    A published `main` snapshot is immutable: it never changes for its commit.
@@ -107,16 +109,48 @@ its placeholders, and whether it is plural.
   `user-facing-text`).
 - Write all three plural forms for counts 1, 2–4 and 5+ in both languages.
 
-### 3. Write the Polish values into Accent
+### 3. Add the new keys to Accent
 
-CI only exports the `gettext/landing-native` catalog.
+List the new entries in a JSON file outside the repository, each with both
+languages. Plural values are the forms for slots 0, 1 and 2:
 
-1. Read the catalog's records (read-only GraphQL query) and resolve the exact
-   stored keys. Accent normalizes keys — contexts appear as
-   `msgid.__CONTEXT__<context>` — and a stored key can differ from the Gettext
-   source. If any key is ambiguous, stop and resolve it before writing
-   anything; a partial batch is worse than none.
-2. Write each Polish value:
+```json
+[
+  { "msgid": "Yearly", "msgctxt": "billing period", "pl": "Rocznie", "uk": "Щороку" },
+  {
+    "msgid": "%{count} bank account",
+    "msgid_plural": "%{count} bank accounts",
+    "pl": ["%{count} konto bankowe", "%{count} konta bankowe", "%{count} kont bankowych"],
+    "uk": ["%{count} рахунок", "%{count} рахунки", "%{count} рахунків"]
+  }
+]
+```
+
+```sh
+elixir scripts/accent_add.exs /tmp/entries.json
+```
+
+- The script takes the write key from Infisical itself (see Credential) or from
+  `ACCENT_API_KEY`. In a sandbox run it inside `devenv shell --`.
+- It checks the entries against `priv/gettext/default.pot` and CI's rules, takes
+  the lock, adds the missing keys to Accent's own English export, checks with
+  `/sync/peek` that nothing but the new keys would change, syncs, and checks that
+  no earlier key disappeared. Then, without the lock, it writes the values and
+  checks them in a fresh export.
+- It is done only when it prints `Accent holds N entries in pl and uk.` After any
+  error, fix the cause and run it again with the same file: it adds only what is
+  missing.
+- The lock is the ref `refs/locks/accent` in the repository, so it works between
+  machines; you need push access. While another run holds it, the script waits up
+  to 15 minutes, so give the command a timeout of 20. A run that was killed, or got
+  no answer to its sync, leaves the lock behind; the next run takes it over once
+  it is 10 minutes old. Do not delete the ref yourself.
+- It refuses a key that already has another value. When that value really should
+  change, change it as below.
+
+To change the value of an existing key, find its record (read-only GraphQL query;
+contexts appear in the key as `msgid.__CONTEXT__<context>`, plural slots as
+`msgid.[0]`) and write the new text:
 
 ```graphql
 mutation {
@@ -130,24 +164,10 @@ mutation {
 }
 ```
 
-   `correctTranslation` sets the final text; `updateTranslation` only proposes.
-   Always pass the wording from step 2.
-3. Re-read the records. `correctedText` must be non-empty; `isTranslated: true`
-   with empty `correctedText` counts as untranslated.
-4. A brand-new identity has no record yet. Create it through the API, then
-   re-run steps 1–3:
-   - Export the current English master of `gettext/landing-native` (`GET
-     /export` with `language=en`, no `version`) and append the new msgids with
-     empty `msgstr`. Building on Accent's own export keeps every existing key
-     and plural shape; the extracted POT does not.
-   - `POST /sync/peek` with `language=en`, `document_format=gettext`,
-     `document_path=gettext/landing-native`, `sync_type=passive` and that file.
-     Continue only when every operation is `new` (or `renew` for a key Accent
-     removed earlier). Any `remove`, `update` or `conflict` means the file is
-     wrong: stop.
-   - Re-export right before syncing and confirm the master did not change, then
-     `POST /sync` with the same parameters. Passive sync still removes keys
-     absent from the file, so never send anything but this union.
+`correctTranslation` sets the final text; `updateTranslation` only proposes. A key
+that may not write gets `correctTranslation: null` without an error. Re-read the
+record: `correctedText` must be non-empty; `isTranslated: true` with empty
+`correctedText` counts as untranslated.
 
 Do not use the panel's PO import, `/add-translations`, or `--add-translations`.
 Uploading a patched file with the panel's sync button is a different operation
@@ -178,10 +198,10 @@ export and validation.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `POT/PO identity mismatch ... missing from PO: N` or `missing Ukrainian translation` in the CI translation job | Accent has no value for a new source string | Write Polish and Ukrainian (step 3), then **Re-run all jobs** |
+| `POT/PO identity mismatch ... missing from PO: N` or `missing Ukrainian translation` in the CI translation job | Accent has no value for a new source string | Add it with `scripts/accent_add.exs` (step 3), then **Re-run all jobs** |
 | `No published translation snapshot for <sha>` in a deployment build or `mix translations.fetch` | The commit is not on `main`, or its CI did not publish (e.g. a Dependabot push) | Use `mix translations.fetch --latest` locally; production deploys with the next `main` commit |
 | `Gettext.PluralFormError: plural form 2 is required for locale "pl"` during compile, extraction, or tests | Accent holds only two forms for that string | See [Damaged plural forms](references/damaged-plurals.md) |
-| `missing Polish translation in default: "<msgid>"` | The Accent record exists but is empty; PO import left it empty | Write it with `correctTranslation` and verify |
+| `missing Polish translation in default: "<msgid>"` | The Accent record exists but is empty, for example after an interrupted run | Run `scripts/accent_add.exs` with that key (step 3) |
 | HTTP 401 on a write | A read-only credential was used | Use the Infisical `dev` `/dev` credential |
 
 ## Damaged plural forms
