@@ -27,7 +27,7 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
   @typedoc """
   What the e-mail is about. `place` is where the document is now: a draft, an offline24 invoice
   with its number, a deleted correction, or on its way through KSeF. `attempt` is empty while the
-  invoice waits, and `invoice_id` when a deleted correction had no single original.
+  invoice waits, and `invoice_id` is the corrected invoice's for a deleted correction.
   """
   @type notice :: %{
           cause: SubmissionFailure.cause() | :waiting,
@@ -39,12 +39,15 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
           buyer: String.t() | nil,
           connected?: boolean(),
           sent_at: DateTime.t(),
-          invoice_id: Ash.UUID.t() | nil,
+          invoice_id: Ash.UUID.t(),
           assistant?: boolean(),
           issuer?: boolean()
         }
 
-  @doc "Sends each recipient the e-mail in their language."
+  @doc """
+  Sends each recipient the e-mail in their language. Resend sends one e-mail per idempotency key
+  within 24 hours, so a repeated delivery reaches only those the first one did not.
+  """
   @spec deliver([User.t()], Organization.t(), notice()) ::
           {:ok, [Swoosh.Email.t()]} | {:error, term()}
   def deliver(recipients, organization, notice) do
@@ -70,8 +73,12 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
       |> subject(subject_line(notice.cause, organization.display_name))
       |> html_body(html(assigns))
       |> text_body(text(assigns))
+      |> put_provider_option(:idempotency_key, "#{delivery_id(notice)}-#{address}")
     end)
   end
+
+  defp delivery_id(%{attempt: nil, invoice_id: id}), do: "waiting-invoice-#{id}"
+  defp delivery_id(%{attempt: attempt}), do: "unsent-invoice-#{attempt.id}"
 
   defp html(assigns) do
     to_html(~H"""
@@ -182,13 +189,17 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
         {if(notice.correction?, do: gettext("Correction"), else: gettext("Invoice")), notice.number},
         {gettext("Corrected invoice"), notice.corrected_number},
         {gettext("Buyer"), notice.buyer},
-        {gettext("Sent to KSeF"), local_time(notice.sent_at)},
+        {sending_label(notice.place), local_time(notice.sent_at)},
         {gettext("What stopped it"), stopped_by(notice)},
         {gettext("Where it is now"), place(notice.place)}
       ],
       fn {_label, value} -> value in [nil, ""] end
     )
   end
+
+  # A failed attempt may have ended before the invoice left Firmowid.
+  defp sending_label(:ksef), do: gettext("Sent to KSeF")
+  defp sending_label(_place), do: gettext("Attempt to send to KSeF")
 
   defp stopped_by(%{cause: :waiting}), do: nil
 
@@ -223,7 +234,7 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
 
   defp place(:draft), do: gettext("In drafts, without a number. It gets one when you issue it again.")
 
-  defp place(:offline), do: gettext("Issued offline: it keeps its number and the codes already handed to the buyer.")
+  defp place(:offline), do: gettext("Issued offline: it keeps its number and codes.")
 
   defp place(:deleted), do: gettext("The correction was removed. The invoice it corrected is valid unchanged.")
 
@@ -242,9 +253,6 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
 
   defp closing(%{place: :deleted}), do: gettext("The correction is not issued in KSeF yet.")
   defp closing(_notice), do: gettext("The invoice is not issued in KSeF yet.")
-
-  defp button(%{invoice_id: nil}, _organization_id),
-    do: {gettext("Open the invoices in Firmowid"), url(~p"/fakturowanie")}
 
   defp button(%{cause: cause, assistant?: assistant?, invoice_id: id}, organization_id)
        when cause == :waiting or not assistant?,
