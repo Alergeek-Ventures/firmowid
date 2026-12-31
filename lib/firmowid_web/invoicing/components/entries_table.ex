@@ -2183,6 +2183,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp income_for_entry(%SalesInvoice{effective_amount: %Money{} = amount}), do: Money.positive?(amount)
 
+  # A draft without a currency has no amount yet; its row looks like any other sales draft.
+  defp income_for_entry(%SalesInvoice{amount: nil}), do: true
+
   defp income_for_entry(%SalesInvoice{amount: amount}), do: Money.positive?(amount)
 
   defp income_for_entry(%{amount: amount}), do: Money.positive?(amount)
