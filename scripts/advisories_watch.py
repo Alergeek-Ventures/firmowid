@@ -18,6 +18,9 @@ after 00:00 UTC, when the build cache is cleared, so a day's packages are that f
 the GitHub security
 advisories of erlang/otp and elixir-lang/elixir at the .tool-versions versions, compared only
 within our own OTP major (the patched versions of an OTP application such as ssl are separate);
+Node.js at its .tool-versions version through the CVEs that its CNA, the OpenJS Foundation, has in
+NVD: OSV has no version ranges for Node.js, and CVE-2026-143945 was missing from the list of
+vulnerabilities that the Node.js project keeps, its fix not marked there as a security release;
 the GitHub Actions pinned in .github at the version in their trailing comment, through OSV's
 "GitHub Actions" ecosystem; the GitHub security advisories of gotenberg/gotenberg and
 seaweedfs/seaweedfs, checked against their pinned image tags with the same comparison; the npm
@@ -48,6 +51,7 @@ from pathlib import Path
 LOCKFILES = ("mix.lock", "native/script/Cargo.lock", "assets/package-lock.json", "e2e/package-lock.json", "raycast/package-lock.json")
 KEV_URL = os.environ.get("FIRMOWID_WATCH_KEV_URL", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
 KEV_MIRROR = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
+NODE_CVES_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000&sourceIdentifier=ce714d77-add3-4f53-aff5-83d477b104bb"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "firmowid-watch"
 SEVERITY_RANK = {"UNKNOWN": 0, "LOW": 1, "MEDIUM": 2, "MODERATE": 2, "HIGH": 3, "CRITICAL": 4}
 local_bin = Path.home() / ".local/bin"
@@ -417,6 +421,44 @@ def runtime_entries(root):
     return found
 
 
+def nvd_severity(cve):
+    metrics = cve.get("metrics") or {}
+    for kind in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30"):
+        for metric in metrics.get(kind) or []:
+            return str(metric["cvssData"].get("baseSeverity") or "UNKNOWN").upper()
+    return "UNKNOWN"
+
+
+def node_entries(root):
+    current = re.search(r"^nodejs\s+(\S+)", (root / ".tool-versions").read_text(), re.M).group(1)
+    page = fetch(NODE_CVES_URL)
+    cves = [item["cve"] for item in page["vulnerabilities"]]
+    if len(cves) < page["totalResults"]:
+        raise RuntimeError(f"NVD returned {len(cves)} of {page['totalResults']} CVEs")
+    found, known = [], False
+    for cve in cves:
+        products = [p for block in cve.get("affected") or [] for p in block.get("affectedData") or []
+                    if (p.get("vendor"), p.get("product")) == ("nodejs", "node")]
+        known = known or bool(products)
+        if cve.get("vulnStatus") == "Rejected":
+            continue
+        ranges = [v for p in products for v in p.get("versions") or [] if v.get("status") == "affected"]
+        if any(not p.get("versions") or p.get("defaultStatus") == "affected" for p in products):
+            ranges.append({"version": "unknown"})
+        for range_ in ranges:
+            start, fixed, last = range_["version"], range_.get("lessThan"), range_.get("lessThanOrEqual")
+            unclear = not all(re.fullmatch(r"v?\d+(\.\d+)*", v) for v in (start, fixed, last) if v)
+            if not unclear and (compare(current, start) < 0 or (compare(current, fixed) >= 0 if fixed else compare(current, last or start) > 0)):
+                continue
+            summary = next((d["value"] for d in cve["descriptions"] if d["lang"] == "en"), cve["id"])
+            found.append(entry("nodejs", "node", current, [cve["id"]], nvd_severity(cve), None if unclear else fixed,
+                               cve.get("published"), summary, unclear=unclear))
+            break
+    if not known:
+        raise RuntimeError("NVD has no CVE of nodejs/node from its CNA")
+    return found
+
+
 def tag_version(reference):
     match = re.search(r":([^@]+)@", reference)
     core = match and re.match(r"v?(\d+(?:\.\d+)*)", match.group(1))
@@ -644,6 +686,7 @@ def main():
     for name, fn in image_tasks(root, exploited):
         collect(name, fn)
     collect("erlang-otp-elixir", lambda: runtime_entries(root))
+    collect("nodejs", lambda: node_entries(root))
     collect("gotenberg", lambda: gotenberg_entries(root))
     collect("seaweedfs", lambda: seaweed_entries(root))
     collect("github-actions", lambda: action_entries(root))
