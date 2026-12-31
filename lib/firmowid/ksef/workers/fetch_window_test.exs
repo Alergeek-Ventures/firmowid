@@ -6,7 +6,10 @@ defmodule Firmowid.Ksef.Workers.FetchWindowTest do
   use Firmowid.DataCase, async: false
 
   import Firmowid.AccountsFixtures
+  import Firmowid.SentryReports
 
+  # credo:disable-for-next-line Checks.RejectDirectSentrySdk
+  alias Elixir.Sentry.Integrations.Oban.ErrorReporter
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.Encryption
   alias Firmowid.Ksef.Workers.FetchWorker
@@ -237,6 +240,75 @@ defmodule Firmowid.Ksef.Workers.FetchWindowTest do
 
       refute_enqueued(worker: FetchWorker, args: %{"action" => "initiate_export"})
     end)
+  end
+
+  test "gives up on an export that keeps expiring, so that the next fetch may start", %{
+    organization_id: organization_id
+  } do
+    receive_sentry_reports()
+    report_failed_jobs()
+
+    Cachex.put(
+      :ksef,
+      {:public_key, "SymmetricKeyEncryption"},
+      X509.Certificate.self_signed(X509.PrivateKey.new_rsa(2048), "/CN=KSeF Encryption")
+    )
+
+    on_exit(fn -> Cachex.del(:ksef, {:public_key, "SymmetricKeyEncryption"}) end)
+    test_pid = self()
+
+    Req.Test.stub(:ksef_api, fn
+      %{method: "POST"} = conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:export_range, Jason.decode!(body)["filters"]["dateRange"]})
+
+        Req.Test.json(Plug.Conn.put_status(conn, 201), %{
+          "referenceNumber" => "export-ref-expired"
+        })
+
+      conn ->
+        Req.Test.json(conn, %{"status" => %{"code" => 210}})
+    end)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      scope = ksef_scope(organization_id)
+
+      %{
+        "action" => "initiate_export",
+        "organization_id" => organization_id,
+        "date_from" => @history_start
+      }
+      |> FetchWorker.new()
+      |> Oban.insert!()
+
+      # The request, the three polls that repeat it, and the attempts of the fourth one.
+      assert %{success: 4, failure: 2, discard: 1} =
+               Oban.drain_queue(queue: :ksef_fetch, with_scheduled: true, with_recursion: true)
+
+      refute Ksef.fetching_invoices?(scope)
+    end)
+
+    # Every repeated export asks for the same window.
+    for _export <- 1..4 do
+      assert_received {:export_range, %{"from" => @history_start, "to" => @first_window_end}}
+    end
+
+    refute_received {:export_range, _range}
+
+    assert_received {:sentry_report,
+                     %{
+                       tags: %{
+                         error_kind: "export_keeps_expiring",
+                         oban_worker: "Firmowid.Ksef.Workers.FetchWorker",
+                         organization_id: ^organization_id
+                       }
+                     }}
+  end
+
+  # Production turns this integration on (config/prod.exs).
+  defp report_failed_jobs do
+    ErrorReporter.attach(oban_tags_to_sentry_tags: &Firmowid.JobTelemetry.context/1)
+    on_exit(fn -> :telemetry.detach(ErrorReporter) end)
   end
 
   defp ksef_scope(organization_id) do

@@ -38,6 +38,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     ones not skipped before, or fail it right away on any other error (see `SalesInvoiceImport`).
   - Individual invoice failures are reported to Sentry with full context.
   - Polling is bounded to 120 snoozes (~60 minutes) to prevent indefinite polling.
+  - An export that expires before its download is requested again at most 3 times in a row, then
+    the job fails: while it goes on, no other fetch of the organization's invoices may start.
   """
   use Oban.Worker,
     queue: :ksef_fetch,
@@ -81,6 +83,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
 
   @snooze_seconds 30
   @max_snooze_count 120
+  @max_expired_exports 3
 
   # KSeF refuses an export whose date range spans more than 100 days (counted in UTC), so a
   # history import walks forward through shorter windows instead of asking for it all at once.
@@ -102,7 +105,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
   end
 
   defp initiate_export(args, organization_id) do
-    export = export_window(args)
+    export = args |> export_window() |> Map.merge(Map.take(args, ["expired_exports"]))
     encryption_data = Encryption.generate_encryption_data()
 
     case perform_initiate_export(export, encryption_data, organization_id) do
@@ -168,17 +171,25 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     end
   end
 
+  # The count travels in the args, because every new export is polled by a new job.
   defp handle_expired_export(args, scope) do
-    Logger.warning("KSeF export expired, re-initiating from #{args["date_from"]}")
+    expired_exports = Map.get(args, "expired_exports", 0) + 1
 
-    # Re-initiate the export for the same window instead of retrying the expired reference.
-    %{
-      "date_from" => args["date_from"],
-      "organization_id" => scope.tenant,
-      "subject_type" => subject_type(args)
-    }
-    |> Map.merge(Map.take(args, ["date_to"]))
-    |> initiate_export(scope.tenant)
+    if expired_exports > @max_expired_exports do
+      {:error, :export_keeps_expiring}
+    else
+      Logger.warning("KSeF export expired, re-initiating from #{args["date_from"]}")
+
+      # Re-initiate the export for the same window instead of retrying the expired reference.
+      %{
+        "date_from" => args["date_from"],
+        "organization_id" => scope.tenant,
+        "subject_type" => subject_type(args),
+        "expired_exports" => expired_exports
+      }
+      |> Map.merge(Map.take(args, ["date_to"]))
+      |> initiate_export(scope.tenant)
+    end
   end
 
   # Jobs queued before sales invoice imports carry no subject type and fetch cost invoices.
@@ -619,7 +630,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
       "encryption_iv" => Base.encode64(encryption_data.iv),
       "date_from" => export["date_from"]
     }
-    |> Map.merge(Map.take(export, ["date_to"]))
+    |> Map.merge(Map.take(export, ["date_to", "expired_exports"]))
     |> new(schedule_in: 15)
     |> Firmowid.Oban.insert(skip_organization_id: true)
   end

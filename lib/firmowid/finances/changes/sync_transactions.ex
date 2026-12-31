@@ -14,6 +14,10 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   so expiration persists without recording a successful sync. Sync must run
   outside an existing transaction so the expiration can commit independently.
 
+  A connection that ends before the owner's consent does is reported to Sentry: Oban's
+  integration skips cancelled jobs, and the bank or GoCardless may be failing for others too.
+  A consent that ended on time is not, since the owner sees it in the inbox and renews it.
+
   ## Daily limit
 
   Banks let an account be fetched only a few times a day. The change stores on the account
@@ -26,9 +30,11 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
   alias AshOban.Errors.CancelJob
   alias AshOban.Errors.SnoozeJob
+  alias Firmowid.Degradation
   alias Firmowid.ErrorKind
   alias Firmowid.Events
   alias Firmowid.Finances
+  alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.DuplicateTransactionMatcher
   alias Firmowid.Finances.GoCardless.ApiClient
   alias Firmowid.Finances.GoCardless.TransactionParser
@@ -199,7 +205,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
     case Requisition.expire(requisition, actor: scope.actor, tenant: scope.tenant) do
       {:ok, _} ->
         Logger.info("Expired requisition #{requisition_id} during sync")
-        :ok
+        report_early_expiration(requisition)
 
       {:error, reason} ->
         Logger.warning(
@@ -218,6 +224,22 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
       Logger.warning("Could not load requisition #{requisition_id} during sync: error_kind=#{ErrorKind.classify(reason)}")
 
       {:error, reason}
+    end
+  end
+
+  # Without a date nobody knows whether the consent ended on time.
+  defp report_early_expiration(%Requisition{access_expires_at: nil}), do: :ok
+
+  defp report_early_expiration(%Requisition{} = requisition) do
+    if DateTime.before?(DateTime.utc_now(), requisition.access_expires_at) do
+      Degradation.report(:connection_ended_before_consent, :bank_sync,
+        tags: %{
+          oban_worker: inspect(BankAccount.Worker.SyncTransactions),
+          organization_id: requisition.organization_id
+        }
+      )
+    else
+      :ok
     end
   end
 
