@@ -157,7 +157,7 @@ defmodule Firmowid.Taxes do
                     "vat details margin_scheme_invoices counts the sales invoices under the VAT margin scheme whose VAT " <>
                     "on the margin is not in the amount, as they do not state it; for a period projected from the " <>
                     "last three months also theirs. Above zero say that the forecast leaves that VAT out, so the VAT " <>
-                    "due will differ, unless typical_payment replaced it. Income taxes count these invoices gross. " <>
+                    "due may differ, unless typical_payment replaced it. Income taxes count these invoices gross. " <>
                     "Simplifications: revenue is issued invoices net of VAT plus incoming transfers without an invoice " <>
                     "that the analysis put into a revenue category (not from a tax office or ZUS, between own " <>
                     "accounts, unclassified or other_income), at their gross amount: a VAT payer's revenue " <>

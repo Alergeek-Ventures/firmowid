@@ -196,26 +196,25 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
   end
 
   test "keeps the VAT of other lines on the same invoice", %{scope: scope, model: model} do
+    exempt = &"<P_9B>#{&1}</P_9B><P_11A>#{&1}</P_11A><P_12>zw</P_12>"
+    rated = "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>"
+
     xml =
       invoice_xml("P_PMarzy_2",
         totals: "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1><P_13_11>1000.00</P_13_11>",
         gross: "1123.00",
-        rows:
-          row("<P_9B>1000.00</P_9B><P_11A>1000.00</P_11A><P_12>zw</P_12>") <>
-            row("<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>")
+        rows: row(exempt.("1000.00")) <> row(rated)
       )
-
-    rated = "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>"
 
     # It changes the sale under the scheme alone and repeats the other one.
     correction =
       invoice_xml("P_PMarzy_2",
         corrects: @original,
-        totals: "<P_13_1>0.00</P_13_1><P_14_1>0.00</P_14_1><P_13_11>-100.00</P_13_11>",
+        totals: "<P_13_7>0.00</P_13_7><P_13_11>-100.00</P_13_11>",
         gross: "-100.00",
         rows:
-          gross_row("1000.00", before?: true) <>
-            row(rated, "<StanPrzed>1</StanPrzed>") <> gross_row("900.00") <> row(rated)
+          row(exempt.("1000.00"), "<StanPrzed>1</StanPrzed>") <>
+            row(rated, "<StanPrzed>1</StanPrzed>") <> row(exempt.("900.00")) <> row(rated)
       )
 
     for document <- [xml, correction], do: assert(:ok = validate_xml(document, model))
