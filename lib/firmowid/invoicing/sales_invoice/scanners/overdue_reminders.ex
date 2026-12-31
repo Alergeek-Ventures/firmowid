@@ -119,8 +119,9 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
     )
   end
 
-  # The reminder goes for the document holding the invoice's current state, unless a payment, even
-  # of a part, is linked to any document of its chain: the original invoice or one of its corrections.
+  # The reminder goes for the document holding the invoice's current state, unless any document of its
+  # chain, the original invoice or one of its corrections, is skipped or has a payment linked, even of
+  # a part.
   defp latest_unpaid_invoice_ids_for_batch(invoices, scope) do
     root_ids = Enum.uniq(Enum.map(invoices, &(&1.corrected_invoice_id || &1.id)))
 
@@ -138,7 +139,7 @@ defmodule Firmowid.Invoicing.SalesInvoice.Scanners.OverdueReminders do
       root.is_cancelled or
         Enum.any?(
           [root | root.corrections],
-          &(&1.reconciliation_status == :matched or &1.transferred_amount != nil)
+          &(&1.reconciliation_status in [:matched, :skipped] or &1.transferred_amount != nil)
         )
     end)
     |> MapSet.new(&root_latest_id/1)
