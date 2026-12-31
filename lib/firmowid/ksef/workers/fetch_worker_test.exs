@@ -1670,6 +1670,50 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     end
   end
 
+  test "imports a correction of a group advance invoice that changes only its VAT", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-VAT-#{suffix}"
+    correction_ksef_number = "KSEF-KOR-ZAL-VAT-#{suffix}"
+
+    # The 8% group states zeros, so it changes nothing and adds no line.
+    groups_xml =
+      "<P_13_1>0.00</P_13_1><P_14_1>-0.90</P_14_1><P_13_2>0.00</P_13_2><P_14_2>0.00</P_14_2>"
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: group_advance_xml("ZAL-VAT/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: correction_ksef_number,
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-VAT/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       groups_xml: groups_xml,
+                       gross_total: "-0.90",
+                       amount_before: "36.90"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ],
+               organization_id
+             )
+
+    correction = imported_invoice(correction_ksef_number, organization_id)
+
+    assert line_amounts(correction, organization_id) ==
+             [{"Zaliczka (stawka 23)", "1", "30.00", "30.00", "6.00", "36.00"}]
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id)) == []
+  end
+
   # A correction of a settlement invoice (KOR_ROZ) states the order it corrects, and the settlement
   # keeps the advances it settled.
   test "imports a correction of a settlement invoice", %{organization_id: organization_id} do
@@ -4403,8 +4447,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         <KodWaluty>#{Keyword.get(opts, :currency, "PLN")}</KodWaluty>
         <P_1>#{Keyword.get(opts, :issue_date, "2026-03-06")}</P_1>
         <P_2>#{invoice_number}</P_2>
-        <P_13_1>#{net_total}</P_13_1>
-        <P_14_1>#{vat_total}</P_14_1>
+        #{Keyword.get(opts, :groups_xml, "<P_13_1>#{net_total}</P_13_1><P_14_1>#{vat_total}</P_14_1>")}
         #{if vat_pln = opts[:vat_pln], do: "<P_14_1W>#{vat_pln}</P_14_1W>"}
         <P_15>#{gross_total}</P_15>
         #{if opts[:split_payment], do: "<Adnotacje><P_18A>1</P_18A></Adnotacje>"}
