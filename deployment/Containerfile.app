@@ -139,7 +139,12 @@ COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/firmowid ./
 USER nobody
 
 # The health endpoint checks the database, every Oban queue and Gotenberg.
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=9s \
+# Coolify reads these options from this file. During a deploy it asks Docker for the health of the
+# new container at once and then every --interval, so one ready in seconds still waits for the
+# second question.
+# In the start period (a start is slow when it runs migrations) Docker probes every
+# --start-interval and failed probes do not count; the first probe that passes ends it.
+HEALTHCHECK --interval=10s --timeout=10s --retries=3 --start-period=60s --start-interval=2s \
   CMD curl --fail --silent --show-error http://127.0.0.1:4000/health || exit 1
 
 CMD ["/app/bin/server"]
