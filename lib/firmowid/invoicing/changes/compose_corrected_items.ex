@@ -44,6 +44,8 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   # The last of the 8 decimals a unit price has.
   @price_unit Decimal.new("0.00000001")
 
+  @grosz Decimal.new("0.01")
+
   # The attributes of a line of the state before that the correction copies. The exchange rate is
   # copied only when the document states one for its own lines; otherwise `SetCurrencyRates` gives
   # the whole correction the rates of the invoice it corrects, which are the copied lines' too.
@@ -281,7 +283,7 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
       name: candidate.name,
       unit: candidate.unit,
       quantity: quantity,
-      unit_price: unit_price(candidate.unit_price, net, discount, quantity),
+      unit_price: changed_price(candidate.unit_price, line, net, discount, quantity),
       discount: discount,
       vat_rate: candidate.vat_rate,
       gtu: candidate.gtu,
@@ -340,6 +342,25 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
     }
   end
 
+  # A difference that states the line's own price does not change it, though the values of both, each
+  # rounded to the grosz, may no longer give it: 1.5 x 33.33 is 50.00, and twice that is 3 x 33.33333333.
+  defp changed_price(price, line, net, discount, quantity) do
+    if states_price?(line, price) and
+         covers_discount?(price, quantity, discount || Decimal.new(0)),
+       do: price,
+       else: unit_price(price, net, discount, quantity)
+  end
+
+  # Whether the difference states this net price (P_9A) and a value less than a grosz off it.
+  defp states_price?(%{stated_unit_price: %Decimal{} = stated} = line, price) do
+    value = stated |> Decimal.mult(line.quantity) |> Decimal.sub(line.discount || Decimal.new(0))
+
+    Decimal.equal?(stated, price) and
+      value |> Decimal.sub(line.net) |> Decimal.abs() |> Decimal.lt?(@grosz)
+  end
+
+  defp states_price?(_line, _price), do: false
+
   # The line keeps the price it had while that still gives its value before the discount, and takes
   # the one that value gives otherwise. A price is off by less than a unit of its last decimal, so
   # its value by less than that times the quantity, and a net discount by the remainder above.
@@ -362,8 +383,16 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
     if covers_discount?(price, quantity, discount), do: price, else: Decimal.round(exact, 8, :up)
   end
 
-  defp covers_discount?(price, quantity, discount),
-    do: not (price |> Decimal.mult(quantity) |> Decimal.abs() |> Decimal.lt?(Decimal.abs(discount)))
+  # A discount has the sign of the line's value before it and does not exceed it.
+  defp covers_discount?(price, quantity, discount) do
+    value = Decimal.mult(price, quantity)
+
+    case Decimal.compare(discount, 0) do
+      :gt -> not Decimal.lt?(value, discount)
+      :lt -> not Decimal.gt?(value, discount)
+      :eq -> true
+    end
+  end
 
   defp new_line(line) do
     %{

@@ -3765,7 +3765,31 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
          {"<P_8B>10</P_8B><P_9B>12.30</P_9B><P_10>0.60</P_10><P_11A>122.40</P_11A>", "99.51", "22.89"},
          {"<P_8B>0</P_8B><P_10>0.60</P_10><P_11A>-0.60</P_11A>", "-0.49", "-0.11"},
          {"<P_8B>0</P_8B><P_10>-1.20</P_10><P_11A>1.20</P_11A>", "0.98", "0.22"}
-       ], "10.00000000", "0"}
+       ], "10.00000000", "0"},
+      # 1.5 x 33.33 is 49.995, stated as 50.00: the same line again states the price it keeps, and
+      # one that states a value alone, or another price, moves it.
+      {"SAME-PRICE",
+       List.duplicate(
+         {"<P_8B>1.5</P_8B><P_9A>33.33</P_9A><P_11>50.00</P_11>", "50.00", "11.50"},
+         3
+       ), "33.33", ""},
+      {"VALUE-ALONE",
+       [
+         {"<P_8B>1.5</P_8B><P_9A>33.33</P_9A><P_11>50.00</P_11>", "50.00", "11.50"},
+         {"<P_8B>1.5</P_8B><P_11>50.00</P_11>", "50.00", "11.50"}
+       ], "33.33333333", ""},
+      # The price it states does not give its value, so the value decides.
+      {"OTHER-VALUE",
+       [
+         {"<P_8B>1.5</P_8B><P_9A>33.33</P_9A><P_11>50.00</P_11>", "50.00", "11.50"},
+         {"<P_8B>1.5</P_8B><P_9A>33.33</P_9A><P_11>40.00</P_11>", "40.00", "9.20"}
+       ], "30.00000000", ""},
+      # A larger discount taken back than the line had leaves a negative one, which 0.001 x 1.00 cannot hold.
+      {"SIGN",
+       [
+         {"<P_8B>1.004</P_8B><P_9A>1.00</P_9A><P_10>0.010</P_10><P_11>0.99</P_11>", "0.99", "0.23"},
+         {"<P_8B>-1.003</P_8B><P_9A>1.00</P_9A><P_10>-0.011</P_10><P_11>-0.99</P_11>", "-0.99", "-0.23"}
+       ], "-1.00000000", "-0.001"}
     ]
 
     for {name, documents, _unit_price, _discount} <- cases do
