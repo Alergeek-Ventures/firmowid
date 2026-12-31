@@ -57,7 +57,7 @@ sources:
 
 - Aplikacja synchronizuje konta zwykle co dwa dni o 12:00 czasu polskiego, do pięciu prób. Banki ograniczają synchronizacje w ciągu doby, niektóre do czterech; po godzinie końca limitu aplikacja ponawia sama.
 - Transakcja, której bank jeszcze nie zaksięgował, jest na liście jako oczekiwana płatność z odznaką „Niezaksięgowana”. Po zaksięgowaniu albo wycofaniu znika przy następnej synchronizacji, a zaksięgowana jest zwykłą transakcją.
-- Niezaksięgowana transakcja nie płaci faktury i nie wchodzi do Analizy. Podają je mBank, Nest Bank, Erste (Santander) i Millennium, a PKO BP nie.
+- Niezaksięgowana transakcja nie płaci faktury i nie wchodzi do Analizy. Podają je np. mBank i Millennium, a PKO BP nie.
 - Ponowne pobranie nie tworzy duplikatów i zachowuje połączenia, wynagrodzenie i notatkę.
 - Automat łączy pewne pary, słabsze pokazuje jako propozycje. Zwrot od sprzedawcy, także do zapłaconej faktury kosztowej, tylko proponuje (plik szukanie-platnosci).
 - Poza zwrotem kandydatami są tylko nierozliczone faktury i transakcje zgodne kierunkiem ze stroną faktury.
@@ -68,7 +68,7 @@ sources:
 - Pominięcie, przywrócenie, podłączenie i odłączenie wynagrodzenia oraz synchronizacja przeliczają prognozę podatkową.
 - Oczekiwana płatność z prognozy (jedna na rodzaj, okres i płatnika) powstaje dla kwot dodatnich z okresem rozpoczynającym się najpóźniej na koniec drugiego miesiąca po dziś i z terminem nieprzeterminowanym; niespełniona podąża za prognozą także po terminie, chyba że ktoś zmienił jej kwotę lub datę — poprawionej automatyzacja nie rusza, a `restore_expected_transaction` przywraca wartości automatyzacji.
 - Gdy fakturę zaliczkową się skoryguje, oczekiwany przelew przesuwa się na kwotę pozostałą po korektach; gdy kwota ta spada do zera, oczekiwany przelew znika, a spełniony zostaje. Po ręcznej zmianie kwoty albo daty korekta już jej nie rusza, chyba że zeruje fakturę.
-- Gdy prognoza znika albo spada do zera, znika też jej niespełniona oczekiwana płatność. Płatność po wycofanej fakturze zapłaconej przy wystawieniu znika także po poprawce człowieka.
+- Gdy prognoza znika albo spada do zera, znika też jej niespełniona i niepoprawiona oczekiwana, ale tylko z lat poprzedniego, bieżącego i horyzontu. Płatność po wycofanej fakturze zapłaconej przy wystawieniu znika także po poprawce człowieka.
 - Podatki rozpoznaje się na mikrorachunku po symbolu i okresie z tytułu, rozliczenia roczne bez okresu w tytule są pomijane, a przelew ZUS zaksięgowany w miesiącu M płaci miesiąc M−1.
 - Przelew między własnymi rachunkami aplikacja pomija w analizie oraz w przychodach i kosztach prognozy podatków.
 - Gdy dostawca odrzuca nowe połączenia z powodu wspólnego limitu Firmowida, ekrany podłączania mówią, żeby spróbować na początku następnego miesiąca.
@@ -87,7 +87,7 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o pełny obraz transakcji: w skrypcie użyj `list_transaction_records`, bo `list_transactions` jest pomijane w skryptach i zwraca okrojony zestaw pól.
+- Pytanie o pełny obraz transakcji: w skrypcie użyj `list_transaction_records` (`list_transactions` jest tam pomijane), a niezaksięgowane dodaj z `list_expected_transaction_records` z `pending_at_bank: true`.
 - Pytanie o kwotę i kierunek: `amount` jest importowana, a `signed_amount` ma znak z `direction`. `direction` najpierw określa przynależność rachunku strony do konta, bo `creditor_account` równy własnemu IBAN to wpływ, a `debtor_account` równy własnemu IBAN to wydatek.
 - Pytanie o kontrahenta: `counterparty_name` wybiera `debtor_name` przy wpływie i `creditor_name` przy wydatku, a `counterparty_display_name` podstawia „Transakcja bankowa”, gdy nazwa jest pusta albo ma wartość „N/A”.
 - Pytanie o stan rozliczenia: `reconciliation_status` jest `matched` przy połączeniu z fakturą, wynagrodzeniem, delegacją, oczekiwaną płatnością albo zwrotem nadpłaty, `skipped` przy `skip_invoicing` bez połączenia, a inaczej `pending`. `delegation_id` łączy z delegacją, a `delegation_payment` mówi, czy przelew płaci zaliczkę czy rozliczenie. `has_salary?` to prawda, gdy `salary_month` nie jest puste.
@@ -108,7 +108,7 @@ sources:
 - Przy stanie `bank_limit` podaj czas ostatniego pobrania i godzinę z `sync_again_after`, po której synchronizacja będzie możliwa, zamiast proponować ją ponownie.
 - `sync_bank_accounts` tylko zaczyna synchronizację w tle. Gdy użytkownik wróci do tematu, sprawdź `get_bank_sync_status` i dopiero potem szukaj przelewów.
 - Czas synchronizacji konta albo podłączenia faktury podaje w skrypcie `list_events` polami `record_id`, `resource`, `action` i `occurred_at` (synchronizacje widzi tylko „admin”). Nie mówi, kto wykonał czynność; pusty wynik nie oznacza, że nic się nie zmieniło.
-- Czy przelew powinien już występować: porównaj jego datę z `latest_successful_sync_at` konta; późniejszy nie został jeszcze pobrany.
+- Czy przelew powinien już występować: porównaj jego datę z `latest_successful_sync_at` konta; późniejszego jeszcze nie pobrano.
 - Pytanie o oczekiwane płatności: w skrypcie użyj `list_expected_transaction_records`, bo `list_expected_transactions` jest pomijane w skryptach.
 - Pytanie o spełnienie oczekiwanej płatności: `is_fulfilled` jest prawdą przy co najmniej jednej połączonej transakcji (`transactions_join_assoc` zawiera ich `id`, `sales_invoices_join_assoc` — faktury zapłacone przy wystawieniu, niepuste `forecast_key` — wyłącznie prognozę podatków, a prawda w `is_pending_at_bank` — transakcję niezaksięgowaną w banku); łączy ją `connect_expected_transaction_transactions`, odłącza `disconnect_expected_transaction_transactions`.
 - Pytanie o wynagrodzenie: użyj `suggest_transaction_salaries` w skrypcie albo jako narzędzia bezpośredniego. Pusty wynik ma pole `reason` z przyczyną.

@@ -121,7 +121,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       argument :counterparty_name, :string
 
       validate absent(:bank_account_id), message: @kept_by_bank
-      validate __MODULE__.Validations.EditOfAutomatic
+      validate __MODULE__.Validations.EditOfAutomatic, only_when_valid?: true
       change set_attribute(:date, arg(:date), set_when_nil?: false)
       change set_attribute(:amount, arg(:amount), set_when_nil?: false)
       change set_attribute(:description, arg(:description), set_when_nil?: false)
@@ -375,7 +375,9 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       description "Whether a bank transaction fulfils the expectation."
     end
 
-    calculate :is_automatic, :boolean, expr(not is_nil(forecast_key) or is_invoice_payment or is_pending_at_bank) do
+    calculate :is_automatic,
+              :boolean,
+              expr(not is_nil(forecast_key) or is_invoice_payment or is_pending_at_bank) do
       description "Whether an automation keeps the expectation, not a person."
     end
 
@@ -397,6 +399,10 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   identities do
     identity :unique_forecast_key, [:forecast_key]
   end
+
+  @doc "Why nobody edits, deletes or fulfils a transfer the bank has not booked yet; a msgid."
+  @spec kept_by_bank() :: String.t()
+  def kept_by_bank, do: @kept_by_bank
 
   @doc "Whether a person gave another amount than the automation had, so it is exact and not an estimate."
   @spec amount_entered_by_hand?(t()) :: boolean()

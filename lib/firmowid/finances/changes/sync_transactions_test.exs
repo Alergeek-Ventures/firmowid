@@ -17,7 +17,9 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
   alias Firmowid.Finances.DuplicateTransactionMatcher
   alias Firmowid.Finances.Requisition
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Scope
   alias Firmowid.SystemActor
+  alias FirmowidWeb.Assistant.Utilities.PaymentSteps
 
   require Ash.Query
 
@@ -625,14 +627,18 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
   end
 
   describe "transfers the bank has not booked yet" do
-    test "one is expected until the bank books it, and the booked one is left to be matched", ctx do
+    test "one is expected until the bank books it, and the booked one is left to be matched",
+         ctx do
       stub_transactions([], [api_pending("-369.00", %{"creditorName" => "Acme Sp. z o.o."})])
       sync!(ctx, ctx.bank_account_1)
 
       today = Date.utc_today()
 
       assert [expected] = expected_transactions(ctx)
-      assert %{date: ^today, description: "FV 1/2026", counterparty_name: "Acme Sp. z o.o."} = expected
+
+      assert %{date: ^today, description: "FV 1/2026", counterparty_name: "Acme Sp. z o.o."} =
+               expected
+
       assert Money.equal?(expected.amount, Money.new!(:PLN, "-369.00"))
       assert account_transactions(ctx, ctx.bank_account_1) == []
 
@@ -653,7 +659,8 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
                )
     end
 
-    test "one the bank withdrew disappears, and those of another account and of a person stay", ctx do
+    test "one the bank withdrew disappears, and those of another account and of a person stay",
+         ctx do
       Finances.create_manual_expected_transaction!(
         %{date: Date.utc_today(), amount: Money.new!(:PLN, "-50.00"), description: "Czynsz"},
         actor: ctx.user,
@@ -673,7 +680,8 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
                Enum.sort([nil, ctx.bank_account_2.id])
     end
 
-    test "two equal ones stay two, also when synchronized again and once one of them is booked", ctx do
+    test "two equal ones stay two, also when synchronized again and once one of them is booked",
+         ctx do
       today = Date.utc_today()
       twin = api_pending("-100.00")
 
@@ -688,23 +696,37 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
       assert length(account_transactions(ctx, ctx.bank_account_1)) == 1
     end
 
-    test "one the bank sends as booked too is not listed twice", ctx do
+    test "one the bank sends as booked too is not listed twice, unlike another amount under its id",
+         ctx do
       stub_transactions(
         [api_booking("booked-1", "bank-1")],
-        [api_pending("-100.00", %{"transactionId" => "bank-1"})]
+        [
+          api_pending("100.00", %{"transactionId" => "bank-1"}),
+          api_pending("-2.50", %{"transactionId" => "bank-1"})
+        ]
       )
 
       sync!(ctx, ctx.bank_account_1)
 
-      assert expected_transactions(ctx) == []
+      assert [fee] = expected_transactions(ctx)
+      assert Money.equal?(fee.amount, Money.new!(:PLN, "-2.50"))
       assert length(account_transactions(ctx, ctx.bank_account_1)) == 1
     end
 
     test "one without a title, party and date is listed too", ctx do
-      stub_transactions([], [%{"transactionAmount" => %{"amount" => "25.00", "currency" => "PLN"}}])
+      stub_transactions([], [
+        %{"transactionAmount" => %{"amount" => "25.00", "currency" => "PLN"}}
+      ])
+
       sync!(ctx, ctx.bank_account_1)
 
-      assert [%{description: "Bez tytułu", counterparty_name: "Transakcja bankowa", date: %Date{}} = expected] =
+      assert [
+               %{
+                 description: "Bez tytułu",
+                 counterparty_name: "Transakcja bankowa",
+                 date: %Date{}
+               } = expected
+             ] =
                expected_transactions(ctx)
 
       assert Money.equal?(expected.amount, Money.new!(:PLN, "25.00"))
@@ -731,12 +753,28 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
 
       for result <- [
             Finances.update_manual_expected_transaction(expected, %{date: ~D[2026-01-01]}, opts),
+            Finances.update_manual_expected_transaction(
+              expected,
+              %{description: "Inny opis"},
+              opts
+            ),
             Finances.destroy_manual_expected_transaction(expected, opts),
             Finances.connect_expected_transaction_transactions(expected, [transaction.id], opts)
           ] do
         assert {:error, %Ash.Error.Invalid{} = error} = result
-        assert Exception.message(error) =~ "The bank has not booked this transaction yet"
+
+        assert [%{message: "The bank has not booked this transaction yet" <> _rest}] =
+                 error.errors
       end
+
+      # The assistant's card says so before anyone approves it.
+      call = %{
+        name: "connect_expected_transaction_transactions",
+        arguments: %{"id" => expected.id, "input" => %{"transaction_ids" => [transaction.id]}}
+      }
+
+      assert [%{step: {:error, "The bank has not booked this transaction yet" <> _rest}}] =
+               PaymentSteps.follow([call], Scope.new!(ctx.user, ctx.org_id))
     end
   end
 

@@ -32,7 +32,7 @@ defmodule FirmowidMcp.Reconciliation do
     Present the proposed matches and connect only the ones the user approves, with connect_sales_invoice_transactions,
     connect_cost_invoice_transactions or connect_transaction_salary. Several transactions may pay one invoice and
     one transaction may pay several invoices. Expected transactions stand in for money the company expects, as listed
-    by list_expected_transactions with fulfilled: false; when the money arrives, often in a payment gateway's payout
+    by list_expected_transactions with fulfilled: false and pending_at_bank: false; when the money arrives, often in a payment gateway's payout
     for many orders minus its fee, connect that transaction to each expected transaction it covers with
     connect_expected_transaction_transactions instead of skipping it. When the user gives the amount or date their
     accountant sent for a tax or ZUS, save it with update_expected_transaction; the forecast then leaves it alone, and

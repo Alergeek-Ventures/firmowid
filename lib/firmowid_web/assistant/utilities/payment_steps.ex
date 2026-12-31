@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   alias Firmowid.Delegations
   alias Firmowid.ErrorKind
   alias Firmowid.Finances
+  alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Actions.PaymentMatchRefusal
@@ -372,23 +373,28 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   defp link(:expected, id, ids, _amount, records) do
     case transfers(ids, records) do
       {:ok, transfers} ->
-        if Enum.any?(transfers, &(matched?(&1) and &1.expected_transactions == [])) do
-          {{:error, gettext_noop("Could not link this transaction to the expected transaction.")}, records}
-        else
-          records =
-            change_expected(
-              records,
-              id,
-              &Enum.uniq_by(&1 ++ transfers, fn transfer -> transfer.id end)
-            )
+        cond do
+          match?(%{bank_account_id: account} when account != nil, records.expected[id]) ->
+            {{:error, ExpectedTransaction.kept_by_bank()}, records}
 
-          {{:ok, nil},
-           change_transfers(records, transfers, fn transfer ->
-             %{
-               transfer
-               | expected_transactions: Enum.uniq_by([%{id: id} | transfer.expected_transactions], & &1.id)
-             }
-           end)}
+          Enum.any?(transfers, &(matched?(&1) and &1.expected_transactions == [])) ->
+            {{:error, gettext_noop("Could not link this transaction to the expected transaction.")}, records}
+
+          true ->
+            records =
+              change_expected(
+                records,
+                id,
+                &Enum.uniq_by(&1 ++ transfers, fn transfer -> transfer.id end)
+              )
+
+            {{:ok, nil},
+             change_transfers(records, transfers, fn transfer ->
+               %{
+                 transfer
+                 | expected_transactions: Enum.uniq_by([%{id: id} | transfer.expected_transactions], & &1.id)
+               }
+             end)}
         end
 
       failure ->
