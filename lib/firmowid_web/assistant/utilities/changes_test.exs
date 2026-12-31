@@ -123,7 +123,7 @@ defmodule FirmowidWeb.Assistant.Utilities.ChangesTest do
           {[connect_cost, {"a_tool_added_later", %{"input" => %{"ids" => [second]}}}], false}
         ] do
       calls = for {name, arguments} <- calls, do: %{name: name, arguments: arguments}
-      assert [{:ok, nil}, step] = calls |> PaymentSteps.follow(scope) |> Enum.map(& &1.step)
+      assert [{:ok, _done}, step] = calls |> PaymentSteps.follow(scope) |> Enum.map(& &1.step)
       assert match?({:error, _reason}, step) == refused?
     end
   end

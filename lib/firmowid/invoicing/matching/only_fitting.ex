@@ -109,8 +109,12 @@ defmodule Firmowid.Invoicing.Matching.OnlyFitting do
   # Ways an invoice may say it is paid: the money of the others does not come from the bank account.
   @bank_payment_methods [nil, :card, :bank_transfer]
 
-  # What `paid_before_issue/1` reads.
-  @paid_loads [:effective_amount, correction_invoices: [:amount, :paid_before_issue]]
+  # What `paid_otherwise?/1` and `paid_before_issue/1` read.
+  @paid_loads [
+    :effective_amount,
+    :unpaid_rest,
+    correction_invoices: [:amount, :paid_before_issue]
+  ]
 
   @doc """
   Reads what the pairs of these records are judged by, once for a whole pass and again before each
@@ -302,9 +306,12 @@ defmodule Firmowid.Invoicing.Matching.OnlyFitting do
 
   defp other_purpose?(title), do: (title || "") =~ @other_purpose
 
-  # A part paid before the issue was another payment, and the rest is less than this one.
-  defp paid_otherwise?(invoice),
-    do: invoice.effective_payment_method not in @bank_payment_methods or paid_before_issue(invoice) == :part
+  # A part paid before the issue, or by the transfers linked already, was another payment, and the rest
+  # is less than this one.
+  defp paid_otherwise?(invoice) do
+    invoice.effective_payment_method not in @bank_payment_methods or
+      paid_before_issue(invoice) == :part or invoice.unpaid_rest != nil
+  end
 
   defp in_time?(%{issue_date: nil}, _transaction), do: false
 

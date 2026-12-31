@@ -176,6 +176,7 @@ defmodule Firmowid.Invoicing.Matching.Refund do
           %{
             invoice
             | effective_amount: Money.negate!(amount),
+              unpaid_rest: nil,
               issue_date: document.issue_date,
               due_date: due_date,
               effective_due_date: due_date,

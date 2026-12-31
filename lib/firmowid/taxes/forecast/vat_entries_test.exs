@@ -177,6 +177,35 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
     assert Decimal.equal?(amount, Decimal.new("23.00"))
   end
 
+  test "under cash accounting a transfer for several costs counts only with the part of each" do
+    shared = %{
+      id: "shared",
+      amount: Money.new(:PLN, "-1000.00"),
+      booking_date: ~D[2026-03-05],
+      cost_invoices_join_assoc: [
+        %{cost_invoice_id: "invoice", amount: Money.new(:PLN, "123.00")},
+        %{cost_invoice_id: "other", amount: Money.new(:PLN, "877.00")}
+      ]
+    }
+
+    invoice = %{
+      id: "invoice",
+      invoice_type: :vat,
+      amount: Money.new(:PLN, "-246.00"),
+      vat_amount: Decimal.new("46.00"),
+      original_invoice: nil,
+      transactions: [shared],
+      sale_date: ~D[2026-02-10],
+      issue_date: ~D[2026-02-10],
+      ksef_permanent_storage_date: nil
+    }
+
+    assert [%{side: :input, date: ~D[2026-03-05], amount: amount}] =
+             VatEntries.build([], [invoice], true)
+
+    assert Decimal.equal?(amount, Decimal.new("23.00"))
+  end
+
   test "a correction to zero of an imported invoice leaves no VAT" do
     invoice = imported_invoice()
     entries = VatEntries.build([invoice, cancellation(invoice)], [], false)

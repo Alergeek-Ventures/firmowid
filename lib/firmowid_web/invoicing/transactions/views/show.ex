@@ -42,6 +42,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   @cost_invoice_loads [
     :invoice_source,
     :effective_amount,
+    :effective_paid_before_issue,
+    :outstanding_amount,
+    :unpaid_rest,
+    :transactions_join_assoc,
     :effective_seller_display_name,
     :issue_date,
     :invoice_identifier

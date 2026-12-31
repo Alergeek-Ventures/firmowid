@@ -60,6 +60,8 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     :invoice_source,
     :transactions,
     :effective_amount,
+    :outstanding_amount,
+    :reconciliation_status,
     :effective_due_date,
     :effective_seller_display_name,
     correction_invoices: :invoice_source
@@ -1538,13 +1540,12 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
   defp entry_date(%ExpectedTransaction{date: date}), do: date
   defp entry_date(%TransactionGroup{date: date}), do: date
 
-  # A sales invoice may be paid by an expected transaction, which its status already counts.
-  defp entry_matched?(%SalesInvoice{} = invoice), do: invoice.reconciliation_status in [:matched, :skipped]
+  # An invoice may be paid in part, and a sales one by an expected transaction: its status counts both.
+  defp entry_matched?(%struct{} = invoice) when struct in [CostInvoice, SalesInvoice],
+    do: invoice.reconciliation_status in [:matched, :skipped]
 
   # Listed only until an invoice is made from it.
   defp entry_matched?(%struct{}) when struct in [ProFormaInvoice, ExpectedInvoice], do: false
-
-  defp entry_matched?(%CostInvoice{} = invoice), do: invoice.transactions != [] or invoice.skip_invoicing
 
   defp entry_matched?(%Transaction{} = tx), do: tx.reconciliation_status in [:matched, :skipped]
 

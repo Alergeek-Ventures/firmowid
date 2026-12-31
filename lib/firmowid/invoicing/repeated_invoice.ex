@@ -18,11 +18,12 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
 
   @typedoc """
   What to do with an unpaid invoice that has copies: `:settled` has one that is already paid,
-  `:copy` yields to a better one (that from KSeF, or the first added), and `:first` is the best one.
+  `:copy` yields to a better one (that already paid in part, that from KSeF, or the first added), and
+  `:first` is the best one.
   """
   @type role :: :settled | :copy | :first
 
-  @doc "Returns the role of each invoice that has a copy, by its id. Needs `effective_amount` loaded."
+  @doc "Returns the role of each invoice that has a copy, by its id. Needs `effective_amount` and `unpaid_rest` loaded."
   @spec roles([CostInvoice.t()], Scope.t()) :: %{Ash.UUID.t() => role()}
   def roles(invoices, scope) do
     keyed = for invoice <- invoices, key = key(invoice), do: {invoice, key}
@@ -43,7 +44,8 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
     end
   end
 
-  defp rank(invoice), do: {is_nil(invoice.ksef_number), invoice.id}
+  # What was paid on one copy counts only there, so the rest is to be paid on it.
+  defp rank(invoice), do: {is_nil(invoice.unpaid_rest), is_nil(invoice.ksef_number), invoice.id}
 
   defp same?(other, invoice) do
     other.id != invoice.id and (is_nil(other.ksef_number) or is_nil(invoice.ksef_number)) and
@@ -72,8 +74,9 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
   defp known([], _scope), do: %{}
 
   # A person skips the copy they will not pay, and one that waits for the check of the history is not
-  # listed: unless paid, neither may hide the invoice left. A correction from KSeF counts too: its amount
-  # is already in the invoice it corrects, so the same one added as a file must not be paid again.
+  # listed: unless paid, neither may hide the invoice left. A skipped copy paid in part is settled, the rest
+  # elsewhere. A correction from KSeF counts too: its amount is already in the invoice it
+  # corrects, so the same one added as a file must not be paid again.
   defp known(keyed, scope) do
     numbers = keyed |> Enum.map(fn {_invoice, {_nip, number}} -> number end) |> Enum.uniq()
 
@@ -81,7 +84,8 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
     |> CostInvoice.query_to_list(scope: scope)
     |> Ash.Query.filter(
       ((skip_invoicing == false and awaiting_history_reconciliation == false) or
-         exists(transactions, true)) and
+         reconciliation_status == :matched or
+         (skip_invoicing == true and exists(transactions, true))) and
         fragment("upper(regexp_replace(?, '\\s', '', 'g'))", invoice_identifier) in ^numbers
     )
     |> Ash.Query.select([
@@ -95,8 +99,13 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
     |> Ash.Query.calculate(
       :matched?,
       :boolean,
-      expr(exists(transactions, true) or exists(correction_invoices, exists(transactions, true)))
+      expr(
+        reconciliation_status == :matched or
+          (skip_invoicing == true and exists(transactions, true)) or
+          exists(correction_invoices, exists(transactions, true))
+      )
     )
+    |> Ash.Query.load(:unpaid_rest)
     |> then(&CostInvoice.list!(query: &1, scope: scope))
     |> Enum.filter(&key/1)
     |> Enum.group_by(&key/1)

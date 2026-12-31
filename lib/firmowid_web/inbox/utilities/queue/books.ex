@@ -17,6 +17,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.Matching.Agreement
+  alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.Refusals
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
@@ -159,6 +160,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   @cost_loads [
     :effective_due_date,
     :effective_amount,
+    :unpaid_rest,
     :effective_seller_display_name,
     :effective_seller,
     :effective_seller_nip,
@@ -413,11 +415,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   defp side(%SalesInvoice{}), do: :sales
 
   defp invoice_total(%SalesInvoice{} = invoice), do: invoice.effective_amount_due
-  defp invoice_total(%CostInvoice{} = invoice), do: invoice.effective_amount
+  defp invoice_total(%CostInvoice{} = invoice), do: invoice_amount(invoice)
 
-  # What the buyer still owes: earlier transfers may have paid a part.
+  # What is still owed: earlier transfers may have paid a part.
   defp invoice_amount(%SalesInvoice{} = invoice), do: invoice.outstanding_amount
-  defp invoice_amount(%CostInvoice{} = invoice), do: invoice.effective_amount
+  defp invoice_amount(%CostInvoice{} = invoice), do: ParametrizedResult.invoice_amount(invoice)
 
   defp invoice_number(%SalesInvoice{} = invoice), do: invoice.invoice_number
   defp invoice_number(%CostInvoice{} = invoice), do: invoice.invoice_identifier || invoice.id

@@ -26,7 +26,8 @@ defmodule Firmowid.Finances.Transaction.Types.InvoiceSuggestion do
         ],
         outstanding_amount: [
           type: AshMoney.Types.Money,
-          description: "What is left to pay of a sales invoice after the transfers already linked; empty for costs."
+          description:
+            "What is left to pay after the transfers already linked, without a minus also for costs; empty for a refund."
         ],
         score: [
           type: :float,

@@ -187,12 +187,25 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
       input_entries(invoice, false)
     else
       currency = Atom.to_string(Money.to_currency_code(amount))
-      paid_entries(:input, invoice.vat_amount, gross, currency, invoice.transactions)
+      paid_entries(:input, invoice.vat_amount, gross, currency, paid_cost_parts(invoice))
     end
   end
 
   defp input_entries(invoice, _cash_accounting?),
     do: [%{side: :input, amount: invoice.vat_amount, date: cost_date(invoice)}]
+
+  # A transfer that pays several invoices counts here with this one's part only. One for this invoice alone
+  # counts whole, though its link may state less: `gross` also holds what was paid before the issue.
+  defp paid_cost_parts(invoice) do
+    for transaction <- invoice.transactions do
+      with [_first, _second | _others] = links <- transaction.cost_invoices_join_assoc,
+           %{amount: %Money{} = part} <- Enum.find(links, &(&1.cost_invoice_id == invoice.id)) do
+        %{transaction | amount: part}
+      else
+        _whole -> transaction
+      end
+    end
+  end
 
   # A transfer in another currency cannot be compared with the amount, so it pays all that is left.
   defp paid_entries(side, vat, gross, currency, transactions) do

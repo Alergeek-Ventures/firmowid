@@ -35,7 +35,7 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
           digest,
           [
             organization: [:ksef_invoice_emails?],
-            cost_invoices: [:effective_amount, :transactions]
+            cost_invoices: [:effective_amount, :unpaid_rest, :reconciliation_status]
           ],
           tenant: digest.organization_id,
           actor: actor
@@ -179,7 +179,7 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
       {invoice.id,
        %{
          top_suggestions: top_suggestions(suggestions),
-         matched?: matched_invoice?(invoice)
+         matched?: invoice.reconciliation_status == :matched
        }}
     end)
   end
@@ -224,12 +224,6 @@ defmodule Firmowid.Invoicing.Changes.SendKsefInvoiceDigest do
       days when days > 1 -> "#{days} dni temu"
       _ -> Date.to_iso8601(booking_date)
     end
-  end
-
-  defp matched_invoice?(invoice) do
-    invoice
-    |> Map.get(:transactions, [])
-    |> Enum.any?()
   end
 
   defp format_failure({admin_id, reason_kind}), do: "admin_id=#{admin_id}: error_kind=#{reason_kind}"

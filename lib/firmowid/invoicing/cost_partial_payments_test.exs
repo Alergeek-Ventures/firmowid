@@ -8,8 +8,12 @@ defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
+  alias Firmowid.Invoicing.CostInvoiceTransfers
+  alias Firmowid.Invoicing.InboxCosts
+  alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.LocalDate
   alias Firmowid.Scope
+  alias Firmowid.SystemActor
 
   setup do
     admin = admin_fixture()
@@ -18,6 +22,86 @@ defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
       scope: %Scope{actor: admin, tenant: admin.member.organization_id},
       account: bank_account_fixture!(admin)
     }
+  end
+
+  describe "a cost invoice paid in parts" do
+    test "waits for the rest and is paid once it comes", context do
+      invoice = invoice!("-1230.00", context)
+      first = transfer!("-1000.00", context)
+      assert to_pay(context) == %{invoice.id => pln("1230.00")}
+
+      connect!(invoice, first, context)
+      assert status(invoice, context) == :pending
+      assert listed(:pending, context) == [invoice.id]
+      assert listed(:matched, context) == []
+      assert to_pay(context) == %{invoice.id => pln("230.00")}
+      assert overdue(context) == [invoice.id]
+      assert [%{amount: "230,00" <> _}] = InboxCosts.list(:waiting, context.scope)
+
+      # The jobs that read invoices see the parts too.
+      for role <- [:analysis_reader, :ksef_digest, :tax_forecaster] do
+        tenant = context.scope.tenant
+        reader = %Scope{actor: %SystemActor{org_id: tenant, role: role}, tenant: tenant}
+        assert status(invoice, %{scope: reader}) == :pending
+        assert left(invoice, %{scope: reader}) == pln("230.00")
+      end
+
+      connect!(invoice, transfer!("-230.00", context), context)
+      assert status(invoice, context) == :matched
+      assert listed(:pending, context) == []
+      assert listed(:matched, context) == [invoice.id]
+      assert to_pay(context) == %{}
+      assert overdue(context) == []
+
+      Invoicing.disconnect_cost_invoice_transactions!(invoice, [first.id], scope: context.scope)
+      assert status(invoice, context) == :pending
+      assert to_pay(context) == %{invoice.id => pln("1000.00")}
+    end
+
+    test "stays paid when it was linked before amounts were kept", context do
+      invoice = invoice!("-1230.00", context)
+      seed_link!(invoice, transfer!("-1000.00", context), context)
+
+      assert status(invoice, context) == :matched
+      assert to_pay(context) == %{}
+    end
+
+    test "waits again when a correction raises it", context do
+      number = "1234563218-20270107-62EAFD400000-C1"
+      invoice = invoice!("-1230.00", context, %{ksef_number: number})
+      connect!(invoice, transfer!("-1230.00", context), context)
+      assert status(invoice, context) == :matched
+
+      invoice!("-123.00", context, %{invoice_type: :kor, original_invoice_ksef_number: number})
+      assert status(invoice, context) == :pending
+      assert left(invoice, context) == pln("123.00")
+    end
+
+    test "is skipped when the rest was settled elsewhere", context do
+      invoice = invoice!("-1230.00", context)
+      invoice = connect!(invoice, transfer!("-1000.00", context), context)
+      Invoicing.skip_cost_invoice!(invoice, scope: context.scope)
+
+      assert status(invoice, context) == :skipped
+      assert to_pay(context) == %{}
+    end
+
+    test "is closed by itself only by a transfer that names it and pays exactly the rest",
+         context do
+      invoice = invoice!("-1230.00", context)
+      title = %{remittance_information_unstructured: invoice.invoice_identifier}
+      connect!(invoice, transfer!("-1000.00", context, title), context)
+
+      transfer!("-229.00", context, title)
+      unnamed = transfer!("-230.00", context)
+      match!(context)
+      assert status(invoice, context) == :pending
+
+      Ash.Seed.update!(unnamed, title)
+      match!(context)
+      assert status(invoice, context) == :matched
+      assert parts(invoice, context)[unnamed.id] == pln("230.00")
+    end
   end
 
   describe "the part of a cost invoice a transfer pays" do
@@ -168,6 +252,23 @@ defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
 
   defp connect(invoice, transfer, %{scope: scope}),
     do: Invoicing.connect_cost_invoice_transactions(invoice, [transfer.id], scope: scope)
+
+  defp status(invoice, %{scope: scope}),
+    do: Ash.load!(invoice, [:reconciliation_status], scope: scope).reconciliation_status
+
+  defp listed(status, context), do: list(%{reconciliation: status}, context)
+  defp overdue(context), do: list(%{overdue_on: LocalDate.today()}, context)
+
+  defp list(arguments, %{scope: scope}), do: arguments |> Invoicing.list_cost_invoices!(scope: scope) |> Enum.map(& &1.id)
+
+  defp to_pay(%{scope: scope}) do
+    for %{transfer: transfer} <- CostInvoiceTransfers.list(scope),
+        into: %{},
+        do: {transfer.id, Money.round(transfer.amount)}
+  end
+
+  defp match!(%{scope: scope}),
+    do: scope.tenant |> InvoiceMatching.matcher_scope() |> InvoiceMatching.match_cost_invoices()
 
   defp left(invoice, %{scope: scope}),
     do: Money.round(Ash.load!(invoice, [:outstanding_amount], scope: scope).outstanding_amount)

@@ -6,6 +6,7 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   not overlook. A pair with such a contradiction is only proposed.
   """
 
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Matching.InvoiceNumber
   alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.RegressionPredictor
@@ -53,12 +54,19 @@ defmodule Firmowid.Invoicing.Matching.Certainty do
   # look like it. Only one that names the invoice and pays exactly the rest is sure.
   defp closes_rest?(%SalesInvoice{outstanding_amount: left, effective_amount_due: due} = invoice, transaction) do
     Money.zero?(left) or Money.equal?(left, due) or
-      (Money.equal?(left, transaction.amount) and
-         ParametrizedResult.generate_parametrized_result(invoice, transaction).invoice_identifier_present_in_remittance_information_unstructured ==
-           1)
+      names_and_pays?(invoice, left, transaction.amount, transaction)
   end
 
+  defp closes_rest?(%CostInvoice{unpaid_rest: %Money{} = rest} = invoice, transaction),
+    do: names_and_pays?(invoice, rest, Money.negate!(transaction.amount), transaction)
+
   defp closes_rest?(_cost_invoice, _transaction), do: true
+
+  defp names_and_pays?(invoice, rest, paid, transaction) do
+    Money.equal?(rest, paid) and
+      ParametrizedResult.generate_parametrized_result(invoice, transaction).invoice_identifier_present_in_remittance_information_unstructured ==
+        1
+  end
 
   defp names_another_invoice?(invoice, transaction) do
     InvoiceNumber.another_named?(

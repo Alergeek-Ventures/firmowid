@@ -28,7 +28,10 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
   alias FirmowidWeb.Invoicing.Utilities.BankBadges
 
   attr :invoice, :map, required: true
-  attr :amount, :any, default: nil, doc: "the amount due of a sales invoice's latest version"
+
+  attr :amount, :any,
+    default: nil,
+    doc: "the amount due of a sales invoice's latest version, or what is left of an invoice paid in part"
 
   attr :account_change, :any,
     default: nil,
@@ -290,9 +293,9 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
     }
   end
 
-  defp details(invoice, _amount) do
+  defp details(invoice, amount) do
     %{
-      amount: invoice.effective_amount,
+      amount: amount || invoice.effective_amount,
       title: CostInvoice.transfer_title(invoice),
       account: invoice.effective_account_number,
       swift: invoice.effective_account_swift,

@@ -40,7 +40,7 @@ sources:
 
 ## Koszty w skrzynce
 
-- Nieopłacona faktura kosztowa z płatnością przelewem trafia do skrzynki na tydzień przed terminem i zostaje tam po terminie, dopóki Firmowid nie dopasuje do niej przelewu.
+- Nieopłacona faktura kosztowa z płatnością przelewem trafia do skrzynki na tydzień przed terminem i zostaje tam po terminie, dopóki dopasowane do niej przelewy nie pokryją całej kwoty.
 - Firmowid uznaje fakturę za opłaconą dopiero wtedy, gdy ma połączony z nią przelew z podłączonego konta. Faktura opłacona gotówką albo z niepodłączonego konta nie ma takiego przelewu, więc zostaje w skrzynce. Tak samo opłacona wcześniej, niż sięga historia pobrana z banku: przy podłączeniu konta to najwyżej 90 dni wstecz.
 - Stare koszty pojawiają się zwykle razem, gdy firma połączy KSeF i pobierze wcześniejsze faktury.
 - Koszty, które trafiły do Firmowida ponad dwa tygodnie po terminie, skrzynka zwija w jeden wiersz z przyciskiem „Zapytaj”, gdy są co najmniej dwa. Kliknięcie wiersza rozwija te koszty.

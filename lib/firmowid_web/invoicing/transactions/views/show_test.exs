@@ -915,18 +915,18 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     refute has_element?(view, "#transaction-show", "Brak propozycji")
     assert has_element?(view, "#invoice-suggestion-#{invoice.id} button[data-variant=primary]")
 
-    # Linking a part would mark the whole invoice paid.
-    part =
+    # A transfer above the invoice may pay another one too.
+    above =
       transaction_fixture!(admin, %{
-        amount: Money.new!("PLN", "-89.00"),
+        amount: Money.new!("PLN", "-111.00"),
         booking_date: invoice.due_date,
         remittance_information_unstructured: invoice.invoice_identifier
       })
 
-    {:ok, part_view, _html} = live(conn, ~p"/transakcje/#{part.id}")
+    {:ok, above_view, _html} = live(conn, ~p"/transakcje/#{above.id}")
 
     assert has_element?(
-             part_view,
+             above_view,
              "#invoice-suggestion-#{invoice.id} button[data-variant=outline]"
            )
 
@@ -1253,12 +1253,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
         })
       )
 
+    paid = cost_invoice_fixture!(admin, Map.put(seller, :amount, Money.new!("PLN", "-90.00")))
+    payment = transaction_fixture!(admin, %{amount: Money.new!("PLN", "-90.00")})
     foreign = cost_invoice_fixture!(admin_fixture(), seller)
     scope = Scope.new!(admin, admin.member.organization_id)
     Invoicing.connect_cost_invoice_transactions!(paid_in_part, [first_part.id], scope: scope)
+    Invoicing.connect_cost_invoice_transactions!(paid, [payment.id], scope: scope)
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
-    assert has_element?(view, "#no-proposals")
+    assert has_element?(view, "#invoice-suggestion-#{paid_in_part.id}", "250,00")
     assert has_element?(view, "#find-invoice")
 
     # The browser opens the window and tells the server.
@@ -1275,12 +1278,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
     render_async(search)
     assert has_element?(search, "#app-search-transaction", "Supplier Sp. z o.o.")
     assert has_element?(search, "#app-search-option-#{unmatched.id}", "Acme Hosting")
-    refute has_element?(search, "#app-search-option-#{paid_in_part.id}")
-    assert has_element?(search, "#app-search-matching button", ~r/Niedopasowane\s+1/)
-    assert has_element?(search, "#app-search-matching button", ~r/Wszystkie\s+2/)
+    assert has_element?(search, "#app-search-option-#{paid_in_part.id}")
+    refute has_element?(search, "#app-search-option-#{paid.id}")
+    assert has_element?(search, "#app-search-matching button", ~r/Niedopasowane\s+2/)
+    assert has_element?(search, "#app-search-matching button", ~r/Wszystkie\s+3/)
 
     search |> element("#app-search-matching button", "Wszystkie") |> render_click()
-    assert has_element?(search, "#app-search-option-#{paid_in_part.id}", "Dopasowana")
+    assert has_element?(search, "#app-search-option-#{paid.id}", "Dopasowana")
     refute has_element?(search, "#app-search-option-#{foreign.id}")
     refute has_element?(search, "#app-search-option-#{overpaid.id}")
 

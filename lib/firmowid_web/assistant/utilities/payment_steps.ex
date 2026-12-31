@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Actions.PaymentMatchRefusal
   alias Firmowid.Invoicing.Changes.AssignTransferAmounts
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
@@ -66,7 +67,7 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
                  copy_sales_invoice_to_draft send_sales_invoice_email)
 
   @typedoc """
-  What a step meets: the split of the money for a link to a sales invoice, a refusal as a Gettext message
+  What a step meets: the split of the money for a link to an invoice, a refusal as a Gettext message
   id, or `:error` when a record cannot be read.
   """
   @type step ::
@@ -74,7 +75,7 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
            %{
              parts: [{Transaction.t(), Money.t() | nil}],
              left: Money.t() | nil,
-             invoice: SalesInvoice.t()
+             invoice: CostInvoice.t() | SalesInvoice.t()
            }
            | nil}
           | {:error, String.t()}
@@ -361,8 +362,8 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
 
   defp link(:cost, id, ids, _amount, records) do
     with {:ok, invoice, transfers} <- linkable(:cost, id, ids, records),
-         {:ok, parts, _left} <- AssignTransferAmounts.parts(transfers, invoice, nil) do
-      {{:ok, nil}, link_cost(records, invoice, parts)}
+         {:ok, parts, left} <- AssignTransferAmounts.parts(transfers, invoice, nil) do
+      {{:ok, %{parts: parts, left: left, invoice: invoice}}, link_cost(records, invoice, parts)}
     else
       failure -> {failure, records}
     end
@@ -446,13 +447,12 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   defp linked?(transfer, :expected, id), do: Enum.any?(transfer.expected_transactions, &(&1.id == id))
 
   defp settled?(_kind, nil), do: false
-  defp settled?(:cost, invoice), do: invoice.transactions != []
 
   # A draft without a currency tells no amount, so it is not settled.
-  defp settled?(:sales, %{outstanding_amount: %Money{} = left} = invoice),
+  defp settled?(_kind, %{outstanding_amount: %Money{} = left} = invoice),
     do: invoice.transactions != [] and not Money.positive?(left)
 
-  defp settled?(:sales, _invoice), do: false
+  defp settled?(_kind, _invoice), do: false
 
   defp link_sale(records, %{id: id} = invoice, parts) do
     transfers = Enum.map(parts, fn {transfer, _part} -> transfer end)

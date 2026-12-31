@@ -2725,14 +2725,15 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       }
     end
 
-    test "warns when the transfers do not add up to a cost", %{conn: conn} = context do
+    test "warns when a transfer is above a cost, and says what a smaller one leaves to pay",
+         %{conn: conn} = context do
       cost = seed_cost(context, "-100.00")
       part = seed_payment(context, "-60.00")
 
       for {transfer, warned?} <- [
             {seed_payment(context, "-100.00"), false},
             {seed_payment(context, "-150.00"), true},
-            {part, true}
+            {part, false}
           ] do
         plan = open_plan(conn, context.owner, [connect_cost(cost, transfer)])
         assert has_element?(plan.view, "#{plan.id} [data-warning]") == warned?
@@ -2740,8 +2741,8 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
       end
 
       smaller = open_plan(conn, context.owner, [connect_cost(cost, part)])
-      assert has_element?(smaller.view, "#{smaller.id} [data-warning]", "60,00")
-      assert has_element?(smaller.view, "#{smaller.id} [data-warning]", "100,00")
+      assert has_element?(smaller.view, smaller.id, translated("Amount left to pay"))
+      assert has_element?(smaller.view, smaller.id, "40,00")
 
       # The rest of the installments pays it whole.
       Invoicing.connect_cost_invoice_transactions!(cost, [part.id], scope: context.scope)
@@ -2750,6 +2751,39 @@ defmodule FirmowidWeb.Assistant.Views.FloatingTest do
         open_plan(conn, context.owner, [connect_cost(cost, seed_payment(context, "-40.00"))])
 
       refute has_element?(rest.view, "#{rest.id} [data-warning]")
+
+      # A prepayment pays none of the rest, but the transfers are above the cost together.
+      prepaid =
+        Ash.Seed.update!(seed_cost(context, "-100.00"), %{paid_before_issue: Decimal.new("40.00")})
+
+      earlier = seed_payment(context, "-40.00")
+      Ash.Seed.update!(earlier, %{booking_date: Date.add(prepaid.issue_date, -3)})
+      Invoicing.connect_cost_invoice_transactions!(prepaid, [earlier.id], scope: context.scope)
+
+      twice =
+        open_plan(conn, context.owner, [connect_cost(prepaid, seed_payment(context, "-70.00"))])
+
+      assert has_element?(twice.view, "#{twice.id} [data-warning]")
+
+      # An earlier transfer paid 50.00 of this cost, and another cost with the rest until that was unlinked.
+      shared = seed_payment(context, "-150.00")
+      [first, second] = costs = for _ <- 1..2, do: seed_cost(context, "-100.00")
+
+      for paid <- costs,
+          do: Invoicing.connect_cost_invoice_transactions!(paid, [shared.id], scope: context.scope)
+
+      above =
+        open_plan(conn, context.owner, [connect_cost(second, seed_payment(context, "-60.00"))])
+
+      assert has_element?(above.view, "#{above.id} [data-warning]")
+
+      Invoicing.disconnect_cost_invoice_transactions!(first, [shared.id], scope: context.scope)
+
+      next =
+        open_plan(conn, context.owner, [connect_cost(second, seed_payment(context, "-20.00"))])
+
+      refute has_element?(next.view, "#{next.id} [data-warning]")
+      assert has_element?(next.view, next.id, "30,00")
     end
 
     test "takes one transfer for two costs as it is", %{conn: conn} = context do

@@ -193,6 +193,22 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
     invoice!(org_id, "FV 4/2026", due: ~D[2026-12-13], paid_before_issue: Decimal.new("100"))
     invoice!(org_id, "FV 4/2026", due: ~D[2026-12-13], ksef_number: "KSEF-4")
 
+    # The rest of the first was settled elsewhere.
+    part_paid = invoice!(org_id, "FV 7/2026", due: ~D[2026-12-17], skip_invoicing: true)
+    pay!(scope, part_paid, "-60")
+    invoice!(org_id, "FV 7/2026", due: ~D[2026-12-17], ksef_number: "KSEF-7")
+
+    # A copy that waits for the check of the history is not listed, so it does not hide the other one.
+    imported =
+      invoice!(org_id, "FV 8/2026",
+        due: ~D[2026-12-17],
+        ksef_number: "KSEF-8",
+        awaiting_history_reconciliation: true
+      )
+
+    pay!(scope, imported, "-60")
+    invoice!(org_id, "FV 8/2026", due: ~D[2026-12-17], amount: "-3")
+
     # The file gives what is left after the part KSeF tells about.
     invoice!(org_id, "FV 6/2026",
       due: ~D[2026-12-16],
@@ -220,11 +236,13 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
              %{title: "KSEF-4, FV 4/2026", warnings: [:other_copy_paid]},
              %{title: "FV1/2026", warnings: [:compare_with_document]},
              %{title: "KSEF-5, FV/5", warnings: []},
-             %{title: "KSEF-6, FV 6/2026", warnings: [:added_twice, :partly_paid]}
+             %{title: "KSEF-6, FV 6/2026", warnings: [:added_twice, :partly_paid]},
+             %{title: "KSEF-7, FV 7/2026", warnings: [:other_copy_paid]},
+             %{title: "FV 8/2026"}
            ] = result.payables
 
     assert [total] = result.totals
-    assert Money.equal?(total, Money.new!(:PLN, "347"))
+    assert Money.equal?(total, Money.new!(:PLN, "350"))
   end
 
   test "counts a correction added as a file once, and says when split payment is not known for one",
@@ -295,14 +313,14 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
   defp correction(ksef_number, stored_at \\ ~N[2026-12-05 10:00:00]),
     do: [original_invoice_ksef_number: ksef_number, ksef_permanent_storage_date: stored_at]
 
-  defp pay!(scope, invoice),
-    do: Invoicing.connect_cost_invoice_transactions!(invoice, [transfer!(scope).id], scope: scope)
+  defp pay!(scope, invoice, amount \\ "-100"),
+    do: Invoicing.connect_cost_invoice_transactions!(invoice, [transfer!(scope, amount).id], scope: scope)
 
-  defp transfer!(scope) do
+  defp transfer!(scope, amount \\ "-100") do
     Ash.Seed.seed!(Transaction, %{
       organization_id: scope.tenant,
       bank_account_id: seed_account(scope.tenant, ~U[2026-12-09 12:00:00Z]).id,
-      amount: Money.new!(:PLN, "-100"),
+      amount: Money.new!(:PLN, amount),
       booking_date: @today,
       value_date: @today
     })

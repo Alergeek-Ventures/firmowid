@@ -79,7 +79,7 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
     end
   end
 
-  test "only a cost invoice needs its exact amount, or about as much in another currency" do
+  test "a part fits an invoice, but a cost takes no more than it asks for, or about as much in another currency" do
     invoice = %CostInvoice{
       effective_amount: Money.new!("PLN", "-100.00"),
       issue_date: ~D[2025-01-15]
@@ -93,7 +93,12 @@ defmodule Firmowid.Invoicing.Matching.WindowingTest do
     end
 
     assert fits?.(invoice, "PLN", "-100.00")
-    refute fits?.(invoice, "PLN", "-99.99")
+    assert fits?.(invoice, "PLN", "-50.00")
+    refute fits?.(invoice, "PLN", "-100.01")
+
+    partly_paid = %{invoice | unpaid_rest: Money.new!("PLN", "30.00")}
+    assert fits?.(partly_paid, "PLN", "-30.00")
+    refute fits?.(partly_paid, "PLN", "-100.00")
 
     in_euro = %{invoice | effective_amount: Money.new!("EUR", "-100.00")}
     assert fits?.(in_euro, "PLN", "-431.25")

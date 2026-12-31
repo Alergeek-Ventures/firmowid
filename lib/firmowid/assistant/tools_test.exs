@@ -389,7 +389,11 @@ defmodule Firmowid.Assistant.ToolsTest do
     end
 
     correction =
-      seed_cost_invoice(scope, %{invoice_type: :kor, original_invoice_ksef_number: "KSEF-1"})
+      seed_cost_invoice(scope, %{
+        invoice_type: :kor,
+        original_invoice_ksef_number: "KSEF-1",
+        amount: Money.new!(:PLN, 0)
+      })
 
     assert {:error, _reason} = run(scope, :skip_cost_invoice, %{"id" => correction.id})
 
