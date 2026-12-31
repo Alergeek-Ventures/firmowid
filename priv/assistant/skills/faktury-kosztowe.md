@@ -14,6 +14,7 @@ sources:
   - lib/firmowid/invoicing/ksef_invoice_digest.ex
   - lib/firmowid/invoicing/actions/create_scheduled_ksef_invoice_digests.ex
   - lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+  - lib/firmowid_web/invoicing/components/invoice_download_modal.ex
   - lib/firmowid_web/invoicing/components/cost_invoice_upload.ex
   - lib/firmowid_web/invoicing/components/download_modal.ex
   - lib/firmowid/invoicing/services/month_download_entries.ex
@@ -29,8 +30,7 @@ sources:
 - Lista faktur kosztowych jest na stronie „Fakturowanie” (/fakturowanie?filtr=faktury&podfiltr=zakupowe). W globalnym wyszukiwaniu zakładka wyników faktur kosztowych nazywa się „Koszty”.
 - Filtr „Kosztowe” pokazuje faktury kosztowe, a „Wszystkie” pokazuje obie strony razem.
 - Filtr „Niedopasowane” pokazuje oczekujące faktury kosztowe razem z oczekującymi fakturami sprzedażowymi.
-- Plik kosztowy wczytuje na komputerze pozycja „Dodaj fakturę spoza KSeF” w menu z trzema kropkami nad listą, a na telefonie przycisk „Faktura spoza KSeF” pod „+”. Widzi je tylko rola z prawem tworzenia faktur kosztowych.
-- Wczytanie przyjmuje naraz najwyżej 50 plików PDF, PNG, JPG, JPEG, WEBP albo GIF.
+- Wczytanie faktury spoza KSeF przyjmuje naraz najwyżej 50 plików PDF, PNG, JPG, JPEG, WEBP albo GIF.
 - Kliknięcie faktury kosztowej otwiera jej stronę /kosztowe/... po identyfikatorze z wiersza listy.
 - Strona faktury pokazuje kwotę rozliczenia — z etykietą „Do zapłaty”, „Zapłacono”, „Zwrócono” albo „Razem do zwrotu” — termin płatności albo termin zwrotu, kategorię, projekt i status.
 - Panel szczegółów pokazuje sprzedawcę wraz z NIP, gdy NIP jest znany, numer faktury i datę wystawienia.
@@ -127,6 +127,7 @@ sources:
 - Dodanie faktury do przelewu: na stronie transakcji wydatku wgrywasz plik w sekcji faktury, a dopasowanie następuje przy wyniku powyżej 0,9.
 - Podgląd dokumentu: na stronie faktury kliknij „Pokaż fakturę”, a szczegóły wracają przyciskiem „Pokaż szczegóły”.
 - Pobranie pojedynczej faktury: na stronie faktury kliknij „Pobierz”, a przy rodzinie korekt przycisk „Pobierz ZIP” pobiera wszystkie dokumenty.
+- XML z KSeF: w oknie pobierania faktury z numerem KSeF wybierz „XML z KSeF”, żeby dostać oryginalny dokument dla biura księgowego. Przy korektach okno pyta, który dokument pobrać.
 - Dane do przelewu: przy fakturze z kwotą do zapłaty kliknij na jej stronie „Dane do przelewu” i kopiuj pola osobno. Pole kwoty ma wartość bezwzględną.
 - Dopasowanie przelewu: na stronie faktury wybierz propozycję albo, przy podłączonym koncie bankowym, kliknij „Zapytaj Firmowida”.
 - Odpięcie przelewu: przy karcie podpiętego przelewu kliknij „Cofnij dopasowanie”, przy kilku osobno na każdej.

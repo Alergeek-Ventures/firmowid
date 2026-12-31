@@ -71,13 +71,24 @@ Zdarza się, że dostawca wysyła PDF e-mailem, a faktura jest też w KSeF. Jeś
 
 Plik bez numeru KSeF nie zostanie rozpoznany jako ten sam dokument. Dlatego faktury od dostawców, którzy wystawiają w KSeF, lepiej zostawić automatowi.
 
+## Jak pobrać plik XML faktury
+
+Biuro księgowe zwykle wczytuje do swojego programu plik XML, a nie PDF. Pobierzesz go ze strony każdej faktury, która ma numer KSeF: sprzedażowej, korekty i kosztowej.
+
+1. Otwórz fakturę i kliknij „Pobierz”.
+2. Wybierz „XML z KSeF”.
+3. Jeśli faktura ma korekty, wskaż dokument, którego plik chcesz pobrać.
+4. Kliknij „Pobierz”.
+
+Na dysk trafi oryginalny dokument, dokładnie taki jak w KSeF, nazwany numerem KSeF. Plik faktury sprzedażowej Firmowid pobiera z KSeF za pierwszym razem i zapisuje, więc wtedy potrzebne jest działające połączenie z KSeF. Gdy plik nie może się pobrać, okno poda przyczynę, na przykład wyczerpany godzinny limit pobrań z KSeF.
+
 ## Co się dzieje po rozłączeniu KSeF
 
 Pobieranie zatrzymuje się, a faktury pobrane wcześniej zostają w Firmowidzie. Po ponownym połączeniu Firmowid dociąga dokumenty zapisane w KSeF od ostatnio pobranej faktury.
 
 ## Czego Firmowid tu nie robi
 
-Nie pobiera urzędowego poświadczenia odbioru (UPO) i nie eksportuje faktur do pliku XML w strukturze FA(3). Dokumenty możesz pobrać jako PDF, także zbiorczo w paczce miesiąca dla biura księgowego. Pojedynczą zwykłą fakturę sprzedażową pobierzesz też jako „E-faktura (XML)” w europejskim formacie EN 16931, dla nabywcy z innego kraju UE.
+Nie pobiera urzędowego poświadczenia odbioru (UPO). Pliki XML z KSeF pobierzesz pojedynczo, bo paczka miesiąca dla biura księgowego zawiera PDF-y i obrazy. „E-faktura dla klienta z UE (XML)” w oknie pobierania to inny plik: ma europejski format EN 16931 i jest przeznaczony dla nabywcy z innego kraju UE.
 
 ## Powiązane
 

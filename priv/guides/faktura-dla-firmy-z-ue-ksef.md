@@ -2,7 +2,7 @@
 title: "Faktura dla klienta z UE w KSeF: np II, np I i adnotacja"
 description: "Usługa dla firmy z UE z numerem VAT-UE: w KSeF stawka np II i adnotacja „odwrotne obciążenie”, bez polskiego VAT. Wcześniej rejestracja VAT-UE i VIES."
 published: 2026-11-12
-updated: 2026-12-30
+updated: 2026-12-31
 category: ksef-w-praktyce
 read_next:
   - faktura-w-walucie-ksef
@@ -67,7 +67,7 @@ Nie, KSeF jest polskim systemem. O unijnym pakiecie VIDA ministerstwo pisze: „
 
 Firmowid, nasz [program do KSeF](/ksef), przy nabywcy z numerem VAT-UE ustawia walutę EUR i włącza przełącznik „Reverse charge”. Podpowiedź przy nim brzmi: „Reverse charge (odwrotne obciążenie) to mechanizm, w którym obowiązek rozliczenia podatku VAT spoczywa na nabywcy usługi”. Pozycje mają wtedy stałą stawkę np II, a faktura adnotację „Odwrotne obciążenie / Reverse charge”. Po wyłączeniu przełącznika stawka np II zostaje, ale faktura nie ma adnotacji, więc przy usłudze z art. 28b przełącznik powinien być włączony. Nabywca z UE bez numeru VAT-UE dostaje polskie stawki, a nabywca spoza UE stawkę np I.
 
-Numer VAT-UE kontrahenta program sprawdza w VIES. Faktura jest dwujęzyczna, po polsku i angielsku. Dla firmy z innego kraju UE okno pobierania oferuje obok PDF plik XML e-faktury w europejskim standardzie EN 16931, który klient wczyta do swojego programu księgowego. Firmowid dołącza ten plik także do e-maila z fakturą.
+Numer VAT-UE kontrahenta program sprawdza w VIES. Faktura jest dwujęzyczna, po polsku i angielsku. Dla firmy z innego kraju UE okno pobierania oferuje obok PDF plik „E-faktura dla klienta z UE (XML)” w europejskim standardzie EN 16931, który klient wczyta do swojego programu księgowego. Firmowid dołącza ten plik także do e-maila z fakturą.
 
 ![Usługa z art. 28b dla firmy z UE z numerem VAT-UE: stawka np II i adnotacja odwrotne obciążenie. Osoba prywatna z UE: polska stawka VAT. Firma spoza UE: np I. Krajowe odwrotne obciążenie: oo. Przed pierwszą usługą dla firmy z UE trzeba zarejestrować się jako podatnik VAT-UE.](/images/guides/faktura-ue-ksef-stawka-np-ii.webp)
 

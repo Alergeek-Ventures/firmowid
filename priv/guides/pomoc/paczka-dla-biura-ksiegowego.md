@@ -3,7 +3,7 @@ title: "Jak przekazać faktury biuru księgowemu: paczka dokumentów za miesiąc
 meta_title: "Jak przekazać faktury biuru księgowemu: paczka za miesiąc"
 description: "Jeden plik ZIP z fakturami sprzedażowymi i kosztowymi za wybrany miesiąc. Co zawiera, jak nazywają się pliki i co ustawić przed pobraniem."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2026-12-31
 category: bank-i-platnosci
 ---
 
@@ -57,7 +57,7 @@ Nazwy są zapisane małymi literami, bez polskich znaków, ze znakiem podkreśle
 
 ## Czego Firmowid tu nie robi
 
-- Paczka zawiera pliki PDF i obrazy. Nie ma w niej pliku JPK ani faktur w formacie XML.
+- Paczka zawiera pliki PDF i obrazy. Nie ma w niej pliku JPK ani faktur w formacie XML. [Plik XML z KSeF](/pomoc/pobieranie-faktur-z-ksef) pobierzesz ze strony pojedynczej faktury.
 - Nie ma w niej wyciągu bankowego ani listy przelewów.
 - Nie ma w niej pro form ani korekt zbiorczych.
 - Faktura kosztowa, do której Firmowid nie ma jeszcze pliku, nie trafi do paczki. Zdarza się to przy fakturze z KSeF pobranej chwilę wcześniej. Pobierz paczkę ponownie po kilku minutach i porównaj liczbę plików z listą faktur.

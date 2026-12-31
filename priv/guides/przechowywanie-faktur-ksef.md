@@ -2,7 +2,7 @@
 title: "Przechowywanie faktur po KSeF: ile lat i kto archiwizuje"
 description: "KSeF trzyma faktury 10 lat od końca roku wystawienia. Kiedy to za mało, które dokumenty archiwizuje się samemu i jak zrobić kopię przed zamknięciem firmy."
 published: 2026-12-16
-updated: 2026-12-29
+updated: 2026-12-31
 category: ksef-w-praktyce
 read_next:
   - biuro-ksiegowe-po-ksef
@@ -77,7 +77,7 @@ Plik `RRRR-MM-dokumenty.zip` ma katalogi `sprzedazowe/` i `kosztowe/`. Pliki spr
 
 Na stronie pojedynczej faktury kosztowej jest przycisk „Pobierz”. Gdy faktura ma korekty, przycisk „Pobierz ZIP” pobiera ją razem z nimi. Przydaje się to przy środku trwałym, gdy kopię trzeba mieć dłużej niż 10 lat.
 
-PDF z danych KSeF to wizualizacja faktury, a fakturą ustrukturyzowaną pozostaje plik XML. Sam KSeF pozwala na masowe pobieranie faktur, ale według MF „wyłącznie w postaci xml”.
+PDF z danych KSeF to wizualizacja faktury, a fakturą ustrukturyzowaną pozostaje plik XML. Pobierzesz go ze strony każdej faktury z numerem KSeF: kliknij „Pobierz” i wybierz „XML z KSeF”. Sam KSeF pozwala na masowe pobieranie faktur, ale według MF „wyłącznie w postaci xml”.
 
 ## Co przy likwidacji firmy albo zamknięciu konta?
 
