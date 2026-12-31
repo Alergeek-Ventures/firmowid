@@ -38,6 +38,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   alias FirmowidWeb.Inbox.Utilities.Navigation, as: InboxNavigation
   alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Infrastructure.Utilities.PosthogBusinessEvents
+  alias FirmowidWeb.Organization.Utilities.BankPicker
   alias FirmowidWeb.Organization.Utilities.Navigation, as: OrganizationNavigation
   alias Phoenix.Socket.Broadcast
 
@@ -324,7 +325,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               </p>
             </div>
             <div
-              :if={visible_institutions(@institutions, @bank_query) == [] and @institutions != []}
+              :if={BankPicker.visible(@institutions, @bank_query) == [] and @institutions != []}
               class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
             >
               <Lucideicons.search class="size-6 text-grey-900" aria-hidden="true" />
@@ -338,7 +339,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               </p>
             </div>
             <.button
-              :for={institution <- visible_institutions(@institutions, @bank_query)}
+              :for={institution <- BankPicker.visible(@institutions, @bank_query)}
               id={"institution-#{institution.id}"}
               type="button"
               variant="unstyled"
@@ -1767,29 +1768,4 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       }
     ]
   end
-
-  # The banks most Polish companies use come first; the rest keep GoCardless's order.
-  # GoCardless's mock bank, listed only in development, leads them.
-  @popular_banks [
-    "sandbox finance",
-    "pko",
-    "mbank",
-    "ing",
-    "santander",
-    "pekao",
-    "millennium",
-    "alior",
-    "credit agricole"
-  ]
-
-  defp visible_institutions(institutions, query) do
-    query = query |> String.trim() |> String.downcase()
-
-    institutions
-    |> Enum.filter(&(query == "" or String.contains?(String.downcase(&1.name), query)))
-    |> Enum.sort_by(&popularity(String.downcase(&1.name)))
-    |> Enum.take(10)
-  end
-
-  defp popularity(name), do: Enum.find_index(@popular_banks, &String.starts_with?(name, &1)) || length(@popular_banks)
 end
