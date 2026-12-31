@@ -2392,6 +2392,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
+msgid "After corrections, the seller owes you %{amount}. Firmowid looks for the refund among the incoming transfers."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
 msgid "After corrections, the seller still owes you %{amount}."
 msgstr ""
 
@@ -5846,6 +5851,11 @@ msgstr ""
 msgid "Confirm the payment of %{amount} for the subscription."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm the refund"
+msgstr ""
+
 #: lib/firmowid/core/emails.ex
 #: lib/firmowid_web/auth/views/confirm_email.ex
 #, elixir-autogen, elixir-format
@@ -8062,6 +8072,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Did the link reach the wrong person?"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Did the seller already give the money back, by transfer, in cash or by deducting it from another invoice? Confirm it and Firmowid will stop waiting for the refund."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
@@ -18135,6 +18150,11 @@ msgstr ""
 msgid "Refund"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
+#, elixir-autogen, elixir-format
+msgid "Refund confirmed."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Refund due date"
@@ -18144,6 +18164,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Refund of an overpayment"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Refund settled"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -23509,6 +23534,11 @@ msgstr ""
 msgid "The recipient's address, the message and its attachments, such as an invoice PDF or a file attached to a leave request. The recipients include your buyers. Resend only sends e-mail and receives none for us. The data is in the USA under the standard contractual clauses."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "The refund is marked as settled, so Firmowid is not waiting for it."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/nip.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -25712,6 +25742,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Undo matching"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "Undo settling the refund"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
