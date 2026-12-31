@@ -819,6 +819,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       >
         <p class="max-w-[325px] text-sm text-grey-700 not-in-data-invoice-screen:role-body">
           <%= cond do %>
+            <% not @bank_connected? and @refund? -> %>
+              {gettext(
+                "Did the seller already give the money back, by transfer, in cash or by deducting it from another invoice? Confirm it and Firmowid will stop waiting for the refund."
+              )}
             <% not @bank_connected? -> %>
               {gettext(
                 "Is the invoice already paid? Mark it and Firmowid will stop waiting for the payment."
@@ -865,7 +869,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
             ]}
           >
             <span class="transition-opacity duration-100 ease-out group-data-skipping/skip:opacity-0">
-              {skip_label(@bank_connected?)}
+              {skip_label(@bank_connected?, @refund?)}
             </span>
             <.figma_icon
               name="return"
@@ -889,20 +893,16 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     required: true,
     doc: "without a bank the invoice was marked as paid by hand, and the undo says so"
 
+  attr :refund?, :boolean,
+    default: false,
+    doc: "the seller of a cost invoice owed money back on it"
+
   attr :overdue?, :boolean,
     default: false,
     doc: "the due date has passed, which shows again after undo"
 
   def skipped_status(assigns) do
-    assigns =
-      assign(
-        assigns,
-        :undo_label,
-        if(assigns.bank_connected?,
-          do: gettext("Undo skipping"),
-          else: gettext("Undo marking as paid")
-        )
-      )
+    assigns = assign(assigns, :undo_label, undo_label(assigns.bank_connected?, assigns.refund?))
 
     ~H"""
     <%!-- On undo it turns back into "Skip" in place first (InvoiceMotion): the tile shrinks
@@ -922,7 +922,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
               "group-data-skipping/skip:border-grey-200 group-data-skipping/skip:bg-white group-data-skipping/skip:text-grey-900"
           )
         ]}
-        title={skipped_title(@bank_connected?)}
+        title={skipped_title(@bank_connected?, @refund?)}
       >
         <.figma_icon name="card" class="size-4" />
       </span>
@@ -956,37 +956,49 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
           class="absolute inset-0 m-auto flex items-center justify-center opacity-0 transition-opacity duration-150 ease-out group-data-skipping/skip:opacity-100 group-data-skipping/skip:delay-150"
           aria-hidden="true"
         >
-          {skip_label(@bank_connected?)}
+          {skip_label(@bank_connected?, @refund?)}
         </span>
       </.button>
     </div>
     """
   end
 
-  defp skip_label(true = _bank_connected?), do: gettext("Skip")
-  defp skip_label(false), do: gettext("Mark as paid")
+  defp skip_label(true = _bank_connected?, _refund?), do: gettext("Skip")
+  defp skip_label(false, true = _refund?), do: gettext("Confirm the refund")
+  defp skip_label(false, false), do: gettext("Mark as paid")
+
+  defp undo_label(true = _bank_connected?, _refund?), do: gettext("Undo skipping")
+  defp undo_label(false, true = _refund?), do: gettext("Undo settling the refund")
+  defp undo_label(false, false), do: gettext("Undo marking as paid")
 
   @doc "The title of the payment panel of a skipped invoice."
-  @spec skipped_title(boolean()) :: String.t()
-  def skipped_title(true = _bank_connected?), do: gettext("Settled outside the system")
-  def skipped_title(false), do: gettext("Paid outside the bank")
+  @spec skipped_title(boolean(), boolean()) :: String.t()
+  def skipped_title(bank_connected?, refund? \\ false)
+  def skipped_title(true, _refund?), do: gettext("Settled outside the system")
+  def skipped_title(false, true), do: gettext("Refund settled")
+  def skipped_title(false, false), do: gettext("Paid outside the bank")
 
   @doc "What the payment panel of a skipped invoice says."
-  @spec skipped_text(boolean()) :: String.t()
-  def skipped_text(true = _bank_connected?),
+  @spec skipped_text(boolean(), boolean()) :: String.t()
+  def skipped_text(bank_connected?, refund? \\ false)
+
+  def skipped_text(true, _refund?),
     do:
       gettext(
         "Searching for payments was skipped. The invoice is settled outside Firmowid, so we will not match a transfer to it."
       )
 
-  def skipped_text(false), do: gettext("The invoice is marked as paid, so Firmowid is not waiting for a payment.")
+  def skipped_text(false, true), do: gettext("The refund is marked as settled, so Firmowid is not waiting for it.")
+
+  def skipped_text(false, false), do: gettext("The invoice is marked as paid, so Firmowid is not waiting for a payment.")
 
   # TODO(design-review): provisional: without a bank the status is green, as "Paid" is.
   # Alternative: the neutral grey of "Skipped".
   @doc "The tone and the label of a skipped invoice's status badge."
-  @spec skipped_badge(boolean()) :: {String.t(), String.t()}
-  def skipped_badge(true = _bank_connected?), do: {"neutral", gettext("Skipped")}
-  def skipped_badge(false), do: {"success", gettext("Paid outside the bank")}
+  @spec skipped_badge(boolean(), boolean()) :: {String.t(), String.t()}
+  def skipped_badge(bank_connected?, refund? \\ false)
+  def skipped_badge(true, _refund?), do: {"neutral", gettext("Skipped")}
+  def skipped_badge(false, refund?), do: {"success", skipped_title(false, refund?)}
 
   @doc "What an open invoice's payment panel and row say when no bank is connected."
   @spec no_bank_text() :: String.t()

@@ -421,16 +421,19 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       id="invoice-payment"
       align="start"
       data-state="skipped"
-      title={InvoicePage.skipped_title(@bank_connected?)}
+      title={InvoicePage.skipped_title(@bank_connected?, refund?(@invoice))}
     >
       <:action>
         <InvoicePage.skipped_status
           can_write={@can_write}
           bank_connected?={@bank_connected?}
+          refund?={refund?(@invoice)}
           overdue?={past_due?(@invoice)}
         />
       </:action>
-      <InvoicePage.panel_text>{InvoicePage.skipped_text(@bank_connected?)}</InvoicePage.panel_text>
+      <InvoicePage.panel_text>
+        {InvoicePage.skipped_text(@bank_connected?, refund?(@invoice))}
+      </InvoicePage.panel_text>
     </InvoicePage.panel>
     """
   end
@@ -537,11 +540,8 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
               amount: @invoice.effective_amount
             )}
           <% Refund.expected?(@invoice, LocalDate.today()) -> %>
-            {gettext(
-              "The seller owes you %{amount} back. Firmowid looks for the refund among the incoming transfers.",
-              amount: @invoice.effective_amount
-            )}
-          <% overpaid?(@invoice) -> %>
+            {expected_refund_text(@invoice)}
+          <% overpaid?(@invoice) or corrected_and_owed?(@invoice) -> %>
             {gettext("After corrections, the seller still owes you %{amount}.",
               amount: @invoice.effective_amount
             )}
@@ -575,6 +575,23 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       />
     </InvoicePage.panel>
     """
+  end
+
+  defp corrected_and_owed?(invoice), do: invoice.correction_invoices != [] and Refund.owed(invoice) != nil
+
+  # The corrections may make up most of the amount, so it is not the invoice's own.
+  defp expected_refund_text(%{correction_invoices: []} = invoice) do
+    gettext(
+      "The seller owes you %{amount} back. Firmowid looks for the refund among the incoming transfers.",
+      amount: invoice.effective_amount
+    )
+  end
+
+  defp expected_refund_text(invoice) do
+    gettext(
+      "After corrections, the seller owes you %{amount}. Firmowid looks for the refund among the incoming transfers.",
+      amount: invoice.effective_amount
+    )
   end
 
   defp payment_question(invoice) do
@@ -630,9 +647,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   attr :bank_connected?, :boolean, required: true
 
   defp status_badge(assigns) do
+    skipped = InvoicePage.skipped_badge(assigns.bank_connected?, refund?(assigns.invoice))
+
     {tone, label} =
       cond do
-        assigns.invoice.skip_invoicing -> InvoicePage.skipped_badge(assigns.bank_connected?)
+        assigns.invoice.skip_invoicing -> skipped
         assigns.invoice.transactions != [] -> matched_badge(assigns.invoice)
         overpaid?(assigns.invoice) -> {"neutral", gettext("Expected refund")}
         refund?(assigns.invoice) -> {"neutral", gettext("Correction")}
@@ -657,13 +676,19 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     end
   end
 
-  defp amount_label(invoice, bank_connected?) do
+  # Without a bank a skipped invoice counts as paid, or as refunded.
+  defp amount_label(%{skip_invoicing: true, transactions: []} = invoice, false = _bank_connected?) do
+    if refund?(invoice),
+      do: pgettext("invoice amount", "Refunded"),
+      else: pgettext("invoice amount", "Paid")
+  end
+
+  defp amount_label(invoice, _bank_connected?) do
     cond do
       refund_due?(invoice) -> gettext("Total to refund")
       refunded?(invoice) -> pgettext("invoice amount", "Refunded")
       Refund.missing_payment(invoice) -> gettext("To pay")
       invoice.transactions != [] -> pgettext("invoice amount", "Paid")
-      invoice.skip_invoicing and not bank_connected? -> pgettext("invoice amount", "Paid")
       refund?(invoice) -> gettext("Total to refund")
       true -> gettext("To pay")
     end

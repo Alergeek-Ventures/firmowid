@@ -129,9 +129,11 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.Show do
 
     if invoice.skip_invoicing do
       message =
-        if socket.assigns.bank_connected?,
-          do: gettext("Invoice skipped."),
-          else: gettext("Invoice marked as paid.")
+        cond do
+          socket.assigns.bank_connected? -> gettext("Invoice skipped.")
+          Money.positive?(invoice.effective_amount) -> gettext("Refund confirmed.")
+          true -> gettext("Invoice marked as paid.")
+        end
 
       {:noreply, offer_next_cost(socket, message)}
     else

@@ -417,10 +417,32 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
              "#invoice-payment",
              Gettext.gettext(
                Firmowid.Gettext,
-               "The seller owes you %{amount} back. Firmowid looks for the refund among the incoming transfers.",
+               "After corrections, the seller owes you %{amount}. Firmowid looks for the refund among the incoming transfers.",
                amount: Money.new!("PLN", "50.00")
              )
            )
+  end
+
+  test "without a bank a refund is confirmed, not marked as paid", %{conn: conn} do
+    admin = admin_fixture()
+
+    correction =
+      cost_invoice_fixture!(admin, %{invoice_type: :kor, amount: Money.new!("PLN", "200.00")})
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{correction.id}")
+
+    view
+    |> element("#invoice-payment button", gettext_text("Confirm the refund"))
+    |> render_click()
+
+    assert has_element?(
+             view,
+             "#invoice-payment[data-state=skipped]",
+             gettext_text("Refund settled")
+           )
+
+    refute has_element?(view, "#invoice-show", gettext_text("Paid outside the bank"))
+    refute has_element?(view, "#invoice-show", gettext_text("Mark as paid"))
   end
 
   test "offers deletion only to a member who may delete the invoice", %{conn: conn} do
