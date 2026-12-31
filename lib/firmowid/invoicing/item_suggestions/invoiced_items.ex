@@ -38,7 +38,8 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
   most recently used first. Items are told apart by their name without dates
   in any letter case, and each carries that name and the quantity, unit, net
   unit price, currency and VAT rate of its latest use. Corrections are left out:
-  their lines say what changed, not what was sold. A VAT payer gets no "zw" rate
+  their lines say what changed, not what was sold. So are invoices under the margin scheme, whose
+  prices are gross and have no VAT rate. A VAT payer gets no "zw" rate
   from the invoices it issued under its own former exemption.
   """
   @spec list(Scope.t(), Ash.UUID.t() | nil) :: [item()]
@@ -47,7 +48,7 @@ defmodule Firmowid.Invoicing.ItemSuggestions.InvoicedItems do
 
     SalesInvoice
     |> Ash.Query.select([:id, :currency, :issue_date, :vat_exemption_type])
-    |> Ash.Query.filter(ksef_invoice_kind not in ^SalesInvoice.correction_kinds())
+    |> Ash.Query.filter(ksef_invoice_kind not in ^SalesInvoice.correction_kinds() and is_nil(margin_scheme))
     |> filter_counterparty(counterparty_id)
     |> Ash.Query.sort(issue_date: :desc)
     |> Ash.Query.load(

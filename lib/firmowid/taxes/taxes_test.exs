@@ -334,6 +334,43 @@ defmodule Firmowid.TaxesTest do
       assert Decimal.equal?(february.details.input_vat, 0)
     end
 
+    test "says that the VAT leaves out sales under the margin scheme, and counts them gross as revenue",
+         %{
+           scope: scope
+         } do
+      create_company_tax_year(scope)
+      seed_sales(scope, %{}, Decimal.new("1000"))
+
+      seed_sales(
+        scope,
+        %{
+          margin_scheme: :travel_agency,
+          sales_invoice_items: [
+            %{
+              name: "Trip",
+              quantity: Decimal.new(1),
+              unit: "szt.",
+              unit_price: Decimal.new("500"),
+              vat_rate: nil
+            }
+          ]
+        },
+        Decimal.new("500")
+      )
+
+      assert {:ok, forecasts} = forecast(scope)
+      assert [january, february | _] = Enum.filter(forecasts, &(&1.kind == :vat))
+
+      assert Decimal.equal?(january.amount, 230)
+      assert january.details.margin_scheme_invoices == 1
+      assert january.description =~ "without margin scheme sales"
+
+      assert february.details.margin_scheme_invoices == 0
+      refute february.description =~ "margin scheme"
+
+      assert Decimal.equal?(Enum.find(forecasts, &(&1.kind == :cit)).details.income, 1500)
+    end
+
     test "counts a correction that takes effect on its invoice's date in that invoice's month", %{
       scope: scope
     } do

@@ -1151,6 +1151,12 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     |> InvoiceItems.clear_switched_off_discounts(:sales_invoice_items)
   end
 
+  defp not_editable_message(%SalesInvoice{margin_scheme: scheme}) when not is_nil(scheme) do
+    gettext(
+      "Firmowid cannot correct an invoice under the VAT margin scheme. Issue the correction where the invoice was issued."
+    )
+  end
+
   defp not_editable_message(%SalesInvoice{ksef_invoice_kind: :advance}) do
     gettext("Firmowid cannot edit or correct an advance invoice.")
   end

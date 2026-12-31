@@ -30,6 +30,9 @@ defmodule Firmowid.Taxes.TaxYear.Actions.Forecast do
       size of a transfer in another currency than the invoice;
     * input VAT is deducted in full, and the VAT of sales outside invoices, reverse-charge
       purchases and bad debt relief are not counted;
+    * the VAT on the margin of invoices under the margin scheme (art. 119 and 120) is not counted, as they do not
+      state it: `details.margin_scheme_invoices` and the description of the VAT say so, and
+      income taxes count such an invoice at its gross amount, so with that VAT;
     * a skipped incoming transfer is revenue, at its gross amount, only when the
       analysis put it into a revenue category, and a skipped outgoing transfer
       is a cost only when the analysis put it into
@@ -121,10 +124,20 @@ defmodule Firmowid.Taxes.TaxYear.Actions.Forecast do
 
     with {:ok, organization} <- Core.get_organization(context.tenant, opts),
          {:ok, tax_year} <- settings(year, opts),
-         {:ok, forecasts} <- unadjusted(tax_year, organization, today, context, opts) do
-      adjust_to_payments(forecasts, year, organization, tax_year, today, context, opts)
+         {:ok, forecasts} <- unadjusted(tax_year, organization, today, context, opts),
+         {:ok, forecasts} <-
+           adjust_to_payments(forecasts, year, organization, tax_year, today, context, opts) do
+      {:ok, Enum.map(forecasts, &tell_margin_scheme/1)}
     end
   end
+
+  # The amount of VAT from the documents is not the whole one when some were sold under the margin
+  # scheme. The typical payment is what the company paid, that VAT included.
+  defp tell_margin_scheme(%{kind: :vat, details: %{margin_scheme_invoices: count} = details} = forecast)
+       when count > 0 and not is_map_key(details, :typical_payment),
+       do: %{forecast | description: Vat.without_margin_scheme(forecast.description)}
+
+  defp tell_margin_scheme(forecast), do: forecast
 
   # The settings of the year, or else those of the latest saved year before it, computed for `year`;
   # without either, the VAT period the transfers suggest on an unsaved year.
@@ -215,7 +228,16 @@ defmodule Firmowid.Taxes.TaxYear.Actions.Forecast do
           &(VatEntries.cost_date(&1) in Date.range(forecast.period_start, forecast.period_end))
         )
 
-      put_in(forecast.details[:cost_invoices_without_vat], missing)
+      forecast = put_in(forecast.details[:cost_invoices_without_vat], missing)
+
+      put_in(
+        forecast.details[:margin_scheme_invoices],
+        VatEntries.margin_scheme_count(
+          documents.sales_invoices,
+          Projection.read_from(forecast.period_start, forecast.period_end, today),
+          forecast.period_end
+        )
+      )
     end)
   end
 

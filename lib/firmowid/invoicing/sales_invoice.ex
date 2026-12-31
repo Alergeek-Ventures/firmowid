@@ -92,6 +92,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.MarginScheme
   alias Firmowid.Invoicing.Preparations.FilterByDateField
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
   alias Firmowid.Invoicing.SalesInvoice.NumberFormat
@@ -155,6 +156,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                           :seller_account_bank_name,
                           :seller_account_description,
                           :split_payment,
+                          :margin_scheme,
                           :payment_description,
                           :ksef_number,
                           :ksef_invoice_checksum,
@@ -870,8 +872,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Only an import keeps the VAT the document states in PLN for itself.
       change set_attribute(:stated_vat_pln, arg(:stated_vat_pln))
 
-      # The document's own VAT rates are kept, so no reverse-charge normalization here.
-      change Changes.PrepareInvoiceItems
+      # The document's own VAT rates are kept, so no reverse-charge normalization here, and a line
+      # without one, sold under the margin scheme, gets none.
+      change {Changes.PrepareInvoiceItems, default_vat_rate?: false}
       change {Changes.SetCurrencyRates, from_document?: true}
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       # Before its entries are managed, as it sets them.
@@ -2008,6 +2011,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     attribute :related_parties, :boolean, default: false, public?: true
     attribute :receipt_invoice, :boolean, default: false, public?: true
 
+    # Only a KSeF import sets it: Firmowid issues no invoice under the margin scheme.
+    attribute :margin_scheme, MarginScheme do
+      public? true
+
+      description "The VAT margin scheme the invoice is issued under (FA(3) P_PMarzy). Its lines without a " <>
+                    "vat_rate have only gross amounts, repeated as net with zero VAT, since the VAT on the " <>
+                    "margin is not stated and Firmowid does not know it."
+    end
+
     attribute :skip_invoicing, :boolean, default: false, public?: true
 
     attribute :awaiting_history_reconciliation, :boolean do
@@ -2523,11 +2535,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     calculate :is_correctable,
               :boolean,
               expr(
-                ksef_invoice_kind == :vat and is_confirmed and
+                ksef_invoice_kind == :vat and is_confirmed and is_nil(margin_scheme) and
+                  is_nil(latest_correction.margin_scheme) and
                   not exists(collective_correction_shares, true)
               ) do
       description "Firmowid can issue a correction of it: an issued VAT invoice. " <>
-                    "An advance invoice would need a KOR_ZAL, which Firmowid does not issue. " <>
+                    "An advance invoice would need a KOR_ZAL and one under the margin scheme a correction " <>
+                    "with its marker, which Firmowid does not issue. " <>
                     "One reduced by a collective correction needs a correction issued in KSeF."
     end
 

@@ -14,6 +14,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.CurrencyRates
+  alias Firmowid.Invoicing.MarginScheme
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef
   alias Firmowid.Ksef.Services.InvoiceRenderer
@@ -511,9 +512,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                 <th class="text-right">Wartość netto</th>
                 <th class="text-right">Wartość brutto</th>
               <% else %>
-                <th class="text-right">Cena jednostkowa</th>
+                <th class="text-right">{price_heading(@sales_invoice)}</th>
                 <th :if={@show_discount?} class="text-right">{gettext("Discount")}</th>
-                <th class="text-right">Cena sumaryczna</th>
+                <th class="text-right">{value_heading(@sales_invoice)}</th>
               <% end %>
             </tr>
           <% end %>
@@ -550,7 +551,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                   {display_unit_price(Money.new!(@sales_invoice.currency, item.unit_price))}
                 </td>
                 <td :if={@show_vat} class="py-1 text-right">
-                  {VatRate.label(item.vat_rate)}
+                  {vat_label(item)}
                 </td>
                 <td :if={@show_discount?} class="py-1 text-right">
                   {display_unit_price(
@@ -611,6 +612,17 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     """
   end
 
+  # An invoice under the margin scheme has only gross amounts, and an invoice without VAT just amounts.
+  defp price_heading(sales_invoice),
+    do: if(MarginScheme.whole?(sales_invoice), do: "Cena brutto", else: "Cena jednostkowa")
+
+  defp value_heading(sales_invoice),
+    do: if(MarginScheme.whole?(sales_invoice), do: "Wartość brutto", else: "Cena sumaryczna")
+
+  # A line of the margin scheme beside lines at VAT rates.
+  defp vat_label(%{vat_rate: nil}), do: "marża"
+  defp vat_label(%{vat_rate: rate}), do: VatRate.label(rate)
+
   defp display_unit_price(%Money{amount: amount} = money) do
     Money.to_string!(money,
       currency_symbol: "",
@@ -637,7 +649,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           {display_unit_price(Money.new!(@sales_invoice.currency, @item.unit_price))}
         </td>
         <td :if={@show_vat} class="py-1 text-right">
-          {VatRate.label(@item.vat_rate)}
+          {vat_label(@item)}
         </td>
         <td :if={@show_discount?} class="py-1 text-right">
           {display_unit_price(Money.new!(@sales_invoice.currency, @item.discount || Decimal.new(0)))}
@@ -719,9 +731,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                 <th class="text-right">Wartość netto</th>
                 <th class="text-right">Wartość brutto</th>
               <% else %>
-                <th class="text-right">Cena jednostkowa</th>
+                <th class="text-right">{price_heading(@sales_invoice)}</th>
                 <th :if={@show_discount?} class="text-right">{gettext("Discount")}</th>
-                <th class="text-right">Cena sumaryczna</th>
+                <th class="text-right">{value_heading(@sales_invoice)}</th>
               <% end %>
             </tr>
           <% end %>
@@ -766,6 +778,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :show_vat, :boolean, default: true
 
   defp summary(assigns) do
+    assigns = assign(assigns, :margin?, MarginScheme.whole?(assigns.sales_invoice))
+
     ~H"""
     <div class={[
       "pdf-keep-together mt-6 ml-auto flex flex-col gap-2 rounded-md bg-grey-100 px-4 py-2 text-[10px]",
@@ -779,7 +793,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       </h2>
 
       <%= if @sales_invoice.invoice_type == :poland do %>
-        <div class="flex items-center justify-between">
+        <div :if={not @margin?} class="flex items-center justify-between">
           <span>Wartość{if @show_vat, do: " netto"}:</span>
           <span>
             {Money.new(
@@ -788,8 +802,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             )}
           </span>
         </div>
-        <%= if @show_vat do %>
-          <div class="flex items-center justify-between">
+        <%= if @show_vat or @margin? do %>
+          <div :if={not @margin?} class="flex items-center justify-between">
             <span>Wartość całkowita VAT:</span>
             <span>
               {Money.new(
@@ -803,7 +817,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             :if={shows_order_value?(@sales_invoice)}
             class="flex items-center justify-between"
           >
-            <span>Wartość zamówienia z VAT:</span>
+            <span>{if @margin?, do: "Wartość zamówienia:", else: "Wartość zamówienia z VAT:"}</span>
             <span>{@sales_invoice.amount}</span>
           </div>
           <div
@@ -830,7 +844,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         <.amount_due sales_invoice={@sales_invoice} foreign?={false} />
       <% end %>
       <%= if @sales_invoice.invoice_type == :foreign do %>
-        <div class="flex items-center justify-between">
+        <div :if={not @margin?} class="flex items-center justify-between">
           <span>Wartość całkowita VAT / Total VAT:</span>
           <span>
             nie dotyczy / not applicable
@@ -840,7 +854,11 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           :if={shows_order_value?(@sales_invoice)}
           class="flex items-center justify-between"
         >
-          <span>Wartość zamówienia z VAT / Order value incl. VAT:</span>
+          <span>
+            {if @margin?,
+              do: "Wartość zamówienia / Order value:",
+              else: "Wartość zamówienia z VAT / Order value incl. VAT:"}
+          </span>
           <span>{@sales_invoice.amount}</span>
         </div>
         <div
@@ -929,6 +947,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
     assigns =
       assigns
+      |> assign(:margin?, MarginScheme.whole?(invoice) and not assigns.show_vat)
       |> assign(:before_currency, reference.currency)
       |> assign(:after_currency, invoice.currency)
       |> assign(:before_net, before_net)
@@ -966,7 +985,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         </thead>
         <tbody>
           <%= if @sales_invoice.invoice_type == :poland do %>
-            <tr>
+            <tr :if={not @margin?}>
               <td class="py-0.5 text-[8px]">
                 Wartość{if @show_vat, do: " netto"}:
               </td>
@@ -983,8 +1002,8 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                 )}
               </td>
             </tr>
-            <%= if @show_vat do %>
-              <tr>
+            <%= if @show_vat or @margin? do %>
+              <tr :if={not @margin?}>
                 <td class="py-0.5 text-[8px]">
                   Całkowita wartość VAT:
                 </td>
@@ -1018,7 +1037,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             <% end %>
           <% end %>
           <%= if @sales_invoice.invoice_type == :foreign do %>
-            <tr>
+            <tr :if={not @margin?}>
               <td class="py-0.5 text-[8px]">
                 Wartość całkowita VAT / Total VAT:
               </td>
@@ -1162,6 +1181,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         <%= if @sales_invoice.is_cash_account do %>
           <div>Metoda kasowa</div>
         <% end %>
+        <div :if={Map.get(@sales_invoice, :margin_scheme)}>
+          {margin_scheme_text(@sales_invoice)}
+        </div>
         <%= if @sales_invoice.split_payment do %>
           <div>
             {case @sales_invoice.invoice_type do
@@ -1173,6 +1195,11 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       </div>
     </div>
     """
+  end
+
+  defp margin_scheme_text(%{margin_scheme: scheme, invoice_type: type}) do
+    {polish, english} = MarginScheme.document_text(scheme)
+    if type == :foreign, do: "#{polish} / #{english}", else: polish
   end
 
   attr :footer_logo_data_uri, :string, default: nil
@@ -1498,15 +1525,17 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   # A document prints the VAT its items state, and a correction also the VAT the corrected
   # invoice stated: a seller outside VAT that issued an invoice with a rate carrying VAT still
   # shows it. Rates that state no VAT (exempt and not subject) are not such a statement.
-  # Outside that case the caller decides.
-  defp shows_vat?(%{show_vat: true}), do: true
-
+  # A document wholly under the margin scheme must not state it (art. 106e ust. 2 and 3 of the VAT
+  # Act). Outside these cases the caller decides.
   defp shows_vat?(assigns) do
-    states_vat?(assigns.sales_invoice) or states_vat?(Map.get(assigns, :reference_invoice))
+    reference = Map.get(assigns, :reference_invoice)
+
+    (assigns.show_vat and not MarginScheme.whole?(assigns.sales_invoice)) or
+      states_vat?(assigns.sales_invoice) or states_vat?(reference)
   end
 
   defp states_vat?(%{sales_invoice_items: items}) when is_list(items) do
-    Enum.any?(items, &(&1.vat_rate not in ["zw", "np I", "np II"]))
+    Enum.any?(items, &(&1.vat_rate not in [nil, "zw", "np I", "np II"]))
   end
 
   defp states_vat?(_invoice), do: false

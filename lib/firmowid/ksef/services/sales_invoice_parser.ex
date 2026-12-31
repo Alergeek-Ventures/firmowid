@@ -29,6 +29,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   differences its document states per rate group, whether it lists the state before it, only its
   differences or no lines, and converts at the rates its own PLN VAT states.
 
+  An invoice under the VAT margin scheme (`PMarzy`) states its sale only in gross, in `P_13_11`: its
+  lines have no VAT rate and keep their gross value as the net one, with zero VAT. It may also have
+  lines at VAT rates, which stay as they are, but when `P_13_11` is the only total it states, every
+  line is taken for a margin scheme one, whatever rate it names.
+
   A settlement invoice (ROZ, art. 106f ust. 3) states the whole order in its lines and only what is
   left to pay after the advances in its totals, with the advances' numbers; one that settles an
   advance issued outside KSeF states the amount left to pay by rate group instead, as the order it
@@ -44,6 +49,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   import SweetXml
 
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.MarginScheme
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.ThirdPartyRole
   alias Firmowid.Invoicing.VatExemption
@@ -82,12 +88,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     "9" => ["np II"],
     "10" => ["oo"]
   }
+  # The total of the margin scheme (P_13_11), whose lines have no VAT rate.
+  @margin_group "11"
   # Annotations whose procedures the sales invoice does not represent, set when "1".
   @unsupported_annotations %{
     "P_17" => "self-billing (P_17)",
     "NoweSrodkiTransportu/P_22" => "new means of transport (P_22)",
-    "P_23" => "triangular procedure (P_23)",
-    "PMarzy/P_PMarzy" => "margin scheme (P_PMarzy)"
+    "P_23" => "triangular procedure (P_23)"
   }
   # Elements the sales invoice cannot keep: an authorized party, a correction of the seller's data or
   # of the invoice number, the OSS procedure's rates and rarer tax markers, and what a third party
@@ -193,6 +200,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          is_reverse_charge: text(doc, "/Faktura/Fa/Adnotacje/P_18") == "1",
          is_cash_account: text(doc, "/Faktura/Fa/Adnotacje/P_16") == "1",
          split_payment: text(doc, "/Faktura/Fa/Adnotacje/P_18A") == "1",
+         margin_scheme: margin_scheme(doc),
          related_parties: text(doc, "/Faktura/Fa/TP") == "1",
          receipt_invoice: text(doc, "/Faktura/Fa/FP") == "1",
          invoice_note: invoice_note(doc, kind, advances),
@@ -785,7 +793,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         true -> item_vat_rates(doc)
       end
 
-    taxed? = Enum.any?(rates, &Decimal.gt?(VatRate.to_numeric(String.trim(&1)), 0))
+    # A line of the margin scheme has no rate.
+    taxed? = Enum.any?(rates, &(&1 && Decimal.gt?(VatRate.to_numeric(String.trim(&1)), 0)))
 
     if taxed? or text(doc, "/Faktura/Podmiot2/Adres/KodKraju") in [nil, "PL"],
       do: :poland,
@@ -832,10 +841,40 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     net_groups =
       for {group, rates} <- @net_groups do
         # An omitted group carries no net value.
-        %{rates: rates, net: Decimal.new(text(doc, "/Faktura/Fa/P_13_#{group}") || "0")}
+        %{rates: rates, net: net_total(doc, group)}
       end
 
-    %{groups: groups, net_groups: net_groups}
+    %{groups: groups, net_groups: net_groups ++ margin_group(doc, net_groups, groups)}
+  end
+
+  defp net_total(doc, group), do: Decimal.new(text(doc, "/Faktura/Fa/P_13_#{group}") || "0")
+
+  # The total of the lines without a VAT rate. FA(3) makes it optional, so a document of the margin
+  # scheme that leaves it out states it as what its other groups leave of its gross total. A
+  # correction that ends the scheme no longer marks it and still states what it takes away.
+  defp margin_group(doc, net_groups, groups) do
+    stated = net_total(doc, @margin_group)
+
+    cond do
+      is_nil(margin_scheme(doc)) and Decimal.eq?(stated, 0) ->
+        []
+
+      text(doc, "/Faktura/Fa/P_13_#{@margin_group}") ->
+        [%{rates: [nil], net: stated}]
+
+      true ->
+        others = sum(Enum.map(net_groups, & &1.net) ++ Enum.map(groups, & &1.vat))
+        [%{rates: [nil], net: Decimal.sub(Decimal.new(text(doc, "/Faktura/Fa/P_15")), others)}]
+    end
+  end
+
+  # The margin scheme the document marks, nil for P_PMarzyN. The schema requires the kind with the mark.
+  defp margin_scheme(doc) do
+    if text(doc, "/Faktura/Fa/Adnotacje/PMarzy/P_PMarzy") == "1" do
+      Enum.find_value(MarginScheme.elements(), fn {scheme, element} ->
+        text(doc, "/Faktura/Fa/Adnotacje/PMarzy/#{element}") == "1" && scheme
+      end)
+    end
   end
 
   # The VAT in PLN a document states, by its FA(3) rate group: the P_14_xW of every group with
@@ -1356,14 +1395,15 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # rate its order is taxed at.
   defp settlement_zero_items(doc) do
     doc
-    |> xpath(tns(~x"/Faktura/Fa/FaWiersz/P_12/text()"ls))
-    |> Enum.map(&String.trim/1)
+    |> item_rows()
+    |> Enum.filter(&(&1.vat_rate || Map.get(&1, :margin?, false)))
+    |> Enum.map(& &1.vat_rate)
     |> Enum.uniq()
     |> Enum.with_index()
     |> Enum.map(fn {rate, index} ->
       %{
         index: index,
-        name: "#{@settlement_label} (stawka #{rate})",
+        name: "#{@settlement_label} (#{group_label(rate)})",
         unit: @default_unit,
         quantity: Decimal.new(1),
         unit_price: Decimal.new(0),
@@ -1416,8 +1456,42 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         before?: text(row, "./StanPrzed") == "1"
       }
     end)
+    |> margin_rows(doc)
     |> Enum.map(&net_discount/1)
   end
+
+  # The margin scheme's lines state only what the buyer pays, in P_9B and P_11A or, by an issuer who has
+  # no other amount, in P_9A and P_11.
+  defp margin_rows(rows, doc) do
+    if margin_scheme(doc) do
+      rated? =
+        Enum.any?(@net_groups, fn {group, _rates} -> not Decimal.eq?(net_total(doc, group), 0) end)
+
+      Enum.map(rows, &if(rated? and &1.vat_rate, do: &1, else: margin_row(&1)))
+    else
+      rows
+    end
+  end
+
+  defp margin_row(row) do
+    value = row.gross_value || gross_of_net(row)
+
+    Map.merge(row, %{
+      margin?: true,
+      vat_rate: nil,
+      # Without its own gross price, a line that states its gross value gets the price from it.
+      unit_price: row.gross_unit_price || if(is_nil(row.gross_value), do: row.unit_price),
+      gross_unit_price: nil,
+      net_value: value,
+      vat_value: value && "0",
+      gross_value: value
+    })
+  end
+
+  defp gross_of_net(%{net_value: net, vat_value: vat}) when is_nil(net) or is_nil(vat), do: net
+
+  defp gross_of_net(%{net_value: net, vat_value: vat}),
+    do: net |> Decimal.new() |> Decimal.add(Decimal.new(vat)) |> Decimal.to_string(:normal)
 
   # FA(3) states a discount (P_10) in the terms of the line's unit price: a line priced in gross
   # (art. 106e ust. 7 of the VAT Act) states P_9B instead of P_9A, and its discount is gross too.
@@ -1535,7 +1609,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       stated_group_amounts(
         %{
           index: index,
-          name: "#{label} (stawka #{rate})",
+          name: "#{label} (#{group_label(rate)})",
           unit: @default_unit,
           quantity: Decimal.new(1),
           unit_price: group.net,
@@ -1554,15 +1628,19 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end)
   end
 
+  defp group_label(nil), do: "procedura marży"
+  defp group_label(rate), do: "stawka #{rate}"
+
   # A correction that changes nothing states no amount, but it still imports one zero line to
   # state that. Each VAT group the document names gets such a line: the groups of its P_13_x
   # totals or, when it states none, the FA(3) groups of the rates its lines state after the
   # correction. A document that names no group at all states no VAT rate, and keeps one zero line
   # at the first rate of the 23%/22% group.
   defp zero_groups(doc) do
-    case stated_zero_groups(doc) do
-      [] -> row_zero_groups(doc)
-      groups -> groups
+    case {margin_scheme(doc), stated_zero_groups(doc)} do
+      {nil, []} -> row_zero_groups(doc)
+      {nil, groups} -> groups
+      {_scheme, _groups} -> [%{rates: [nil], net: Decimal.new(0)}]
     end
   end
 
@@ -1743,7 +1821,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     price = unit_price(row, quantity)
 
     cond do
-      not VatRate.valid?(row.vat_rate) ->
+      not VatRate.valid?(row.vat_rate) and not Map.get(row, :margin?, false) ->
         {:error, {:unsupported, "VAT rate #{inspect(row.vat_rate)}"}}
 
       error = line_price_error(row, price) ->

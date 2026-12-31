@@ -7,10 +7,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
   KSeF's confirmation, and only their storage date is kept so the next import starts
   after them. An invoice the sales invoice cannot represent or accept is skipped, so it
   does not hold back the rest of the package. It is recorded as a `SkippedKsefSalesInvoice`,
-  which shows the organization the invoice is missing until a later import records it,
-  and returned as a `SkippedInvoicesError` that fails the job and reaches Sentry. Any
-  other failure fails the job right away, which retries the package before the next
-  import can start after it.
+  which shows the organization the invoice is missing until a later import records it.
+  Every import starts from the oldest skipped invoice, so it meets the same ones again until
+  Firmowid can record them; only those skipped for the first time, or for another reason than
+  before, are `newly_skipped`: they fail the job with a `SkippedInvoicesError`, which
+  reaches Sentry once, and its retry finds them known. Any other failure fails the job right
+  away, which retries the package before the next import can start after it.
   """
 
   import Firmowid.Ksef.Services.ApiClient, only: [parse_datetime!: 1]
@@ -28,7 +30,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
   require Ash.Query
 
   defmodule SkippedInvoicesError do
-    @moduledoc "KSeF sales invoices an import skipped, with the reason for each."
+    @moduledoc "KSeF sales invoices an import skipped for the first time or for a new reason, with the reason for each."
 
     defexception [:skipped]
 
@@ -48,7 +50,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
   @doc """
   Imports the package's invoices for the scope's organization and returns counts of
   `created`, `skipped_known` and `skipped_unsupported` invoices, with the KSeF number and
-  reason of each unsupported one in `skipped`.
+  reason of each unsupported one in `skipped` and of those not skipped before for that reason in
+  `newly_skipped`.
 
   `metadata` maps each KSeF number to its export metadata, `invoices` holds
   `{"<ksef number>.xml", xml}` entries.
@@ -77,6 +80,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
       |> Enum.sort_by(&elem(&1, 3), DateTime)
 
     known = known_invoices(parsed, scope)
+    skipped_before = skipped_before(parsed, scope)
 
     results =
       Enum.map(parsed, fn {ksef_number, xml, attrs, stored_at} ->
@@ -95,8 +99,19 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceImport do
       created: Enum.count(results, &match?({_ksef_number, :created}, &1)),
       skipped_known: Enum.count(results, &match?({_ksef_number, :known}, &1)),
       skipped_unsupported: length(skipped),
-      skipped: skipped
+      skipped: skipped,
+      newly_skipped: Enum.reject(skipped, &(skipped_before[&1.ksef_number] == &1.reason))
     }
+  end
+
+  # The reason each of the package's invoices was skipped for by an earlier import.
+  defp skipped_before(parsed, scope) do
+    ksef_numbers = Enum.map(parsed, &elem(&1, 0))
+
+    SkippedKsefSalesInvoice
+    |> Ash.Query.filter(ksef_number in ^ksef_numbers)
+    |> then(&SkippedKsefSalesInvoice.list!(scope: scope, query: &1))
+    |> Map.new(&{&1.ksef_number, &1.reason})
   end
 
   defp known_invoices(parsed, scope) do

@@ -39,6 +39,19 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   end
 
   @doc """
+  Counts the sales invoices under the margin scheme (art. 119 and 120) dated within the days. They
+  state no VAT on the margin, so they bring none to the forecast.
+  """
+  @spec margin_scheme_count([struct()], Date.t(), Date.t()) :: non_neg_integer()
+  def margin_scheme_count(sales_invoices, from, to),
+    do: Enum.count(sales_invoices, &(&1.margin_scheme != nil and margin_scheme_date(&1) in Date.range(from, to)))
+
+  defp margin_scheme_date(%{ksef_invoice_kind: kind} = correction) when is_correction_kind(kind),
+    do: Corrections.date(correction)
+
+  defp margin_scheme_date(invoice), do: invoice.sale_date
+
+  @doc """
   Builds the refund entries of the skipped transactions: incoming transfers from
   a tax office ("Urząd Skarbowy" as the debtor, in any letter case and with or
   without Polish diacritics) whose title mentions VAT, on their booking date.

@@ -5,6 +5,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
 
   Dates, the number and the payment are never copied.
   """
+  use Gettext, backend: Firmowid.Gettext
+
+  alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Core
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
@@ -55,7 +58,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
   @doc """
   The state of the invoice a copy starts from, loaded for `fields/2` and `buyer_address_choice/1`:
   the current one, so after its corrections. A cancelled invoice is copied as it was before the
-  cancellation.
+  cancellation. An invoice under the margin scheme has no copy: Firmowid issues none, and a copy would
+  charge VAT on its gross prices.
   """
   @spec source(String.t(), Scope.t()) :: {:ok, SalesInvoice.t()} | {:error, term()}
   def source(invoice_id, scope) do
@@ -65,9 +69,21 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
              scope: scope,
              not_found_error?: true
            ),
-         {:ok, current} <- copied(invoice.effective_snapshot, scope) do
-      before_cancellation(current, scope)
+         {:ok, current} <- copied(invoice.effective_snapshot, scope),
+         {:ok, source} <- before_cancellation(current, scope) do
+      without_margin_scheme(source)
     end
+  end
+
+  defp without_margin_scheme(%{margin_scheme: nil} = invoice), do: {:ok, invoice}
+
+  defp without_margin_scheme(_invoice) do
+    {:error,
+     InvalidArgument.exception(
+       field: :invoice_id,
+       message:
+         gettext_noop("Firmowid does not issue invoices under the VAT margin scheme, so this one cannot be copied.")
+     )}
   end
 
   @doc "The complete input of a draft copied from the invoice's `source/2`, with the dates of the new sale."
