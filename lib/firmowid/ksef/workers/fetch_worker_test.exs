@@ -23,6 +23,9 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
   require Ash.Query
 
+  @foreign_buyer_xml "<DaneIdentyfikacyjne><BrakID>1</BrakID><Nazwa>Acme GmbH</Nazwa></DaneIdentyfikacyjne>" <>
+                       "<Adres><KodKraju>DE</KodKraju><AdresL1>Musterstraße 1, 10115 Berlin</AdresL1></Adres>"
+
   setup do
     admin = admin_fixture()
     organization_id = admin.member.organization_id
@@ -1712,6 +1715,68 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
              [{"Zaliczka (stawka 23)", "1", "30.00", "30.00", "6.00", "36.00"}]
 
     assert Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id)) == []
+  end
+
+  # The foreign template states VAT as not applicable, so a correction that states no line takes its
+  # template from the rate groups it changes.
+  test "imports a lineless correction of a foreign buyer's advance by the rates it changes", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    taxed = "<P_13_1>30.00</P_13_1><P_14_1>6.90</P_14_1>"
+    untaxed = "<P_13_7>100.00</P_13_7><P_13_8>100.00</P_13_8>"
+
+    cases = [
+      {"TAXED", taxed, "36.90", "<P_13_1>-10.00</P_13_1><P_14_1>-2.30</P_14_1>", "-12.30", :poland},
+      {"MIXED", taxed <> untaxed, "236.90", "<P_13_1>-10.00</P_13_1><P_14_1>-2.30</P_14_1><P_13_8>-50.00</P_13_8>",
+       "-62.30", :poland},
+      {"VAT", taxed, "36.90", "<P_14_1>-0.90</P_14_1>", "-0.90", :poland},
+      {"UNTAXED", untaxed, "200.00",
+       "<P_13_1>0.00</P_13_1><P_14_1>0.00</P_14_1><P_13_7>-20.00</P_13_7><P_13_8>-50.00</P_13_8>", "-70.00", :foreign}
+    ]
+
+    assert :ok =
+             cases
+             |> Enum.flat_map(fn {name, advance, advance_gross, correction, correction_gross, _type} ->
+               advance_ksef_number = "KSEF-ZAL-#{name}-#{suffix}"
+
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml:
+                     sales_invoice_xml("ZAL-#{name}/#{suffix}",
+                       kind: "ZAL",
+                       buyer: @foreign_buyer_xml,
+                       rows: "",
+                       groups_xml: advance,
+                       gross_total: advance_gross
+                     ),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: "KSEF-KOR-ZAL-#{name}-#{suffix}",
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-#{name}/#{suffix}",
+                       kind: "KOR_ZAL",
+                       buyer: @foreign_buyer_xml,
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       groups_xml: correction,
+                       gross_total: correction_gross,
+                       amount_before: advance_gross
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ]
+             end)
+             |> import_sales_package!(organization_id)
+
+    for {name, _advance, _advance_gross, _correction, _correction_gross, type} <- cases do
+      advance = imported_invoice("KSEF-ZAL-#{name}-#{suffix}", organization_id)
+      correction = imported_invoice("KSEF-KOR-ZAL-#{name}-#{suffix}", organization_id)
+
+      assert {name, advance.invoice_type, correction.invoice_type} == {name, type, type}
+    end
   end
 
   # A correction of a settlement invoice (KOR_ROZ) states the order it corrects, and the settlement
@@ -4166,12 +4231,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
   } do
     suffix = System.unique_integer([:positive])
 
-    foreign_buyer =
-      "<DaneIdentyfikacyjne><BrakID>1</BrakID><Nazwa>Acme GmbH</Nazwa></DaneIdentyfikacyjne>" <>
-        "<Adres><KodKraju>DE</KodKraju><AdresL1>Musterstraße 1, 10115 Berlin</AdresL1></Adres>"
-
     [
-      {"NO-ID/#{suffix}", buyer: foreign_buyer},
+      {"NO-ID/#{suffix}", buyer: @foreign_buyer_xml},
       {"NO-ACCOUNT/#{suffix}", payment: "<FormaPlatnosci>6</FormaPlatnosci>"},
       {"NO-METHOD/#{suffix}", payment: ""}
     ]

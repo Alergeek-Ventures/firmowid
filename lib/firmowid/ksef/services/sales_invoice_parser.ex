@@ -803,12 +803,20 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp item_vat_rates(doc), do: xpath(doc, tns(~x"/Faktura/Fa/FaWiersz/P_12/text()"ls))
 
   # A correction may state its lines in its order (Zamowienie) instead, as a correction of an
-  # advance invoice does.
+  # advance invoice does. One whose lines and order state no rate, or that has neither, still states
+  # the totals of the rate groups it changes.
   defp correction_rates(doc) do
-    case item_vat_rates(doc) do
-      [] -> order_rates(doc)
-      rates -> rates
-    end
+    with [] <- item_vat_rates(doc), [] <- order_rates(doc), do: changed_group_rates(doc)
+  end
+
+  # A rate of every group whose net value (P_13_x) or VAT (P_14_x) the document changes. The rates of
+  # one group are either all taxed or all not.
+  defp changed_group_rates(doc) do
+    %{groups: groups, net_groups: net_groups} = vat_groups(doc)
+
+    for %{rates: [rate | _]} = group <- net_groups ++ groups,
+        not Decimal.eq?(Map.get(group, :net) || group.vat, 0),
+        do: rate
   end
 
   # The document's VAT per rate group (P_14_x), with its PLN amount (P_14_xW) for a foreign
