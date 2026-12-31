@@ -776,7 +776,7 @@ defmodule Firmowid.Seeds.MonthM0 do
   # Builds a scope for Ash calls in seeds. Uses bytecraft.id as tenant and a
   # synthetic admin actor to bypass policies.
   defp seed_scope(bytecraft) do
-    %Firmowid.Scope{
+    %Scope{
       actor: %User{
         id: "00000000-0000-0000-0000-000000000000",
         member: %Member{role: :admin, organization_id: bytecraft.id}
