@@ -126,7 +126,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
       assert Enum.map([other_number, other_seller, refused], link) == [[], [], []]
 
-      # Less than automatic matching needs is still enough, also when the transfer pays another invoice.
+      # Less than automatic matching needs is still enough, but not when another invoice took it all.
       {invoice, payment} =
         likely = upload.("FV 4/01/2026", %{remittance_information_unstructured: "Payment"})
 
@@ -140,7 +140,7 @@ defmodule Firmowid.Invoicing.InvoicingTest do
       assert link.(likely) == [payment.id]
 
       {second_invoice, _payment} = upload.("FV 5/01/2026", %{})
-      assert link.({second_invoice, payment}) == [payment.id]
+      assert link.({second_invoice, payment}) == []
     end
 
     test "links an invoice uploaded for a payment months late when its title names the invoice" do
@@ -244,12 +244,19 @@ defmodule Firmowid.Invoicing.InvoicingTest do
 
     assert link.(payment, invoice, []) == {:ok, :linked}
 
-    # An uploaded document may be the second one of a transfer.
+    # An uploaded document may be the second one of a transfer, while the transfer has money left.
     second_invoice = uploaded_cost_invoice!(admin)
     assert link.(payment, second_invoice, []) == {:ok, :settled}
+    assert link.(payment, second_invoice, transaction: :matchable) == {:ok, :settled}
     assert linked_transaction_ids(second_invoice, scope) == []
-    assert link.(payment, second_invoice, transaction: :matchable) == {:ok, :linked}
-    assert linked_transaction_ids(second_invoice, scope) == [payment.id]
+
+    larger =
+      uploaded_invoice_payment!(admin, bank_account, %{amount: Money.new!("PLN", "-200.00")})
+
+    assert link.(larger, uploaded_cost_invoice!(admin), []) == {:ok, :linked}
+    assert link.(larger, second_invoice, []) == {:ok, :settled}
+    assert link.(larger, second_invoice, transaction: :matchable) == {:ok, :linked}
+    assert linked_transaction_ids(second_invoice, scope) == [larger.id]
   end
 
   test "an automatic link is not made once a correction changes what the cost asks for" do

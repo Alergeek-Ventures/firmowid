@@ -1164,7 +1164,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
        %{conn: conn} do
     admin = admin_fixture()
     scope = Scope.new!(admin, admin.member.organization_id)
-    transaction = transaction_fixture!(admin, %{})
+    # Enough for all three: a transfer pays no costs above its own amount.
+    transaction = transaction_fixture!(admin, %{amount: Money.new!("PLN", "-9000.00")})
     automatic = cost_invoice_fixture!(admin)
     manual = cost_invoice_fixture!(admin)
     unrecorded = cost_invoice_fixture!(admin)

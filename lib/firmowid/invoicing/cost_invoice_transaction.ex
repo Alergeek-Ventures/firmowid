@@ -6,12 +6,18 @@ defmodule Firmowid.Invoicing.CostInvoiceTransaction do
   relationship on `CostInvoice`. All connection/disconnection logic
   lives in `CostInvoice.connect_transactions` / `disconnect_transactions`
   actions, exposed via `Invoicing` domain code interface.
+
+  Its `amount` is how much of the invoice's amount due the link covers, as in `SalesInvoiceTransaction`:
+  in the invoice's currency and never negative, though the invoice and the transfer are. A link without
+  it settles the whole invoice: so does every link made before amounts were kept, a refund from the seller
+  and a transfer in another currency (`Changes.AssignTransferAmounts`).
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
+  alias AshMoney.Types.Money
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
@@ -32,11 +38,18 @@ defmodule Firmowid.Invoicing.CostInvoiceTransaction do
   code_interface do
     define :read, action: :read
     define :create, action: :create
+    define :set_amount, action: :set_amount
     define :destroy, action: :destroy
   end
 
   actions do
-    defaults [:read, :destroy, create: [:cost_invoice_id, :transaction_id]]
+    defaults [:read, :destroy, create: [:cost_invoice_id, :transaction_id, :amount]]
+
+    update :set_amount do
+      description "Change how much of the invoice the link covers. The caller keeps it within what both sides have."
+      accept [:amount]
+      require_attributes [:amount]
+    end
   end
 
   policies do
@@ -79,6 +92,12 @@ defmodule Firmowid.Invoicing.CostInvoiceTransaction do
     attribute :cost_invoice_id, :uuid, allow_nil?: false, public?: true
     attribute :transaction_id, :uuid, allow_nil?: false, public?: true
     attribute :organization_id, :uuid, allow_nil?: false
+
+    attribute :amount, Money,
+      public?: true,
+      description:
+        "How much of the invoice's amount due the link covers, in the invoice's currency and without a minus; " <>
+          "empty when it settles the whole invoice."
 
     Resource.firmowid_timestamps()
   end

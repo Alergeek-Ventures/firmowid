@@ -1,0 +1,239 @@
+defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
+  use Firmowid.DataCase, async: true
+
+  import Firmowid.AccountsFixtures
+  import Firmowid.FinancesFixtures
+
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.CostInvoiceTransaction
+  alias Firmowid.LocalDate
+  alias Firmowid.Scope
+
+  setup do
+    admin = admin_fixture()
+
+    %{
+      scope: %Scope{actor: admin, tenant: admin.member.organization_id},
+      account: bank_account_fixture!(admin)
+    }
+  end
+
+  describe "the part of a cost invoice a transfer pays" do
+    test "is what the transfer has and the invoice still needs", context do
+      invoice = invoice!("-1230.00", context)
+      first = transfer!("-1000.00", context)
+      second = transfer!("-500.00", context)
+
+      connect!(invoice, first, context)
+      assert left(invoice, context) == pln("230.00")
+
+      connect!(invoice, second, context)
+      assert left(invoice, context) == pln("0.00")
+      assert parts(invoice, context) == %{first.id => pln("1000.00"), second.id => pln("230.00")}
+
+      Invoicing.disconnect_cost_invoice_transactions!(invoice, [first.id], scope: context.scope)
+      assert left(invoice, context) == pln("1000.00")
+
+      # Linked again, it takes what it has left.
+      connect!(invoice, second, context)
+      assert left(invoice, context) == pln("730.00")
+    end
+
+    test "never adds up to more than the transfer", context do
+      transfer = transfer!("-1000.00", context)
+
+      [first, second, third] =
+        for amount <- ~w(-700.00 -700.00 -50.00), do: invoice!(amount, context)
+
+      connect!(first, transfer, context)
+      connect!(second, transfer, context)
+
+      assert parts(second, context) == %{transfer.id => pln("300.00")}
+      assert left(second, context) == pln("400.00")
+      assert {:error, error} = connect(third, transfer, context)
+      assert Exception.message(error) =~ "has nothing left"
+    end
+
+    test "counts a link made before amounts were kept as the whole invoice", context do
+      transfer = transfer!("-1000.00", context)
+      old = invoice!("-700.00", context)
+      seed_link!(old, transfer, context)
+      assert left(old, context) == pln("0.00")
+
+      connect!(old, transfer, context)
+      assert parts(old, context) == %{transfer.id => nil}
+
+      next = invoice!("-700.00", context)
+      connect!(next, transfer, context)
+      assert parts(next, context) == %{transfer.id => pln("300.00")}
+    end
+
+    test "leaves out what was paid before the issue", context do
+      invoice = invoice!("-1230.00", context, %{paid_before_issue: Decimal.new("500.00")})
+
+      prepayment = prepayment!(invoice, context)
+      rest = transfer!("-730.00", context)
+
+      assert left(invoice, context) == pln("730.00")
+      connect!(invoice, prepayment, context)
+      assert left(invoice, context) == pln("730.00")
+
+      connect!(invoice, rest, context)
+      assert left(invoice, context) == pln("0.00")
+
+      assert parts(invoice, context) == %{
+               prepayment.id => pln("0.00"),
+               rest.id => pln("730.00")
+             }
+
+      # A prepayment that equals the rest, alone or as one of two.
+      for {amount, before} <- [{"-1000.00", "500.00"}, {"-1500.00", "1000.00"}] do
+        invoice = invoice!(amount, context, %{paid_before_issue: Decimal.new(before)})
+        connect!(invoice, prepayment!(invoice, context), context)
+        assert left(invoice, context) == pln("500.00")
+      end
+
+      # The rest paid on the day of the issue.
+      same_day = invoice!("-1230.00", context, %{paid_before_issue: Decimal.new("500.00")})
+
+      connect!(
+        same_day,
+        transfer!("-730.00", context, %{booking_date: same_day.issue_date}),
+        context
+      )
+
+      assert left(same_day, context) == pln("0.00")
+    end
+
+    test "is not worked out for a refund and another currency, which settle the invoice whole",
+         context do
+      for transfer <- [
+            transfer!("100.00", context),
+            transfer!(Money.new!(:EUR, "-250.00"), context)
+          ] do
+        invoice = invoice!("-1230.00", context)
+        connect!(invoice, transfer, context)
+
+        assert parts(invoice, context) == %{transfer.id => nil}
+        assert left(invoice, context) == pln("0.00")
+      end
+    end
+
+    test "is left out by automatic matching when only a small rest stays", context do
+      for {paid, part} <- [{"-1220.00", nil}, {"-1200.00", pln("1200.00")}] do
+        invoice = invoice!("-1230.00", context)
+        transfer = transfer!(paid, context)
+
+        assert {:ok, _invoices} =
+                 Invoicing.connect_transaction_to_invoices(
+                   transfer.id,
+                   [{:cost, invoice.id}],
+                   context.scope,
+                   %{source: :auto_match, confidence_score: 0.99}
+                 )
+
+        assert parts(invoice, context) == %{transfer.id => part}
+      end
+    end
+
+    test "comes back when an unlinking is undone", context do
+      transfer = transfer!("-1000.00", context)
+      [first, second] = invoices = for _ <- 1..2, do: invoice!("-700.00", context)
+      for invoice <- invoices, do: connect!(invoice, transfer, context)
+
+      links =
+        transfer
+        |> Ash.load!([:cost_invoices_join_assoc, :sales_invoices_join_assoc],
+          scope: context.scope
+        )
+        |> Invoicing.invoice_links()
+
+      assert {:ok, _transaction} =
+               Invoicing.disconnect_transaction_from_all_invoices(transfer, context.scope)
+
+      assert {:ok, :restored} =
+               Invoicing.restore_invoice_links(transfer.id, Enum.reverse(links), context.scope)
+
+      assert parts(first, context) == %{transfer.id => pln("700.00")}
+      assert parts(second, context) == %{transfer.id => pln("300.00")}
+    end
+  end
+
+  defp connect!(invoice, transfer, context) do
+    {:ok, invoice} = connect(invoice, transfer, context)
+    invoice
+  end
+
+  defp connect(invoice, transfer, %{scope: scope}),
+    do: Invoicing.connect_cost_invoice_transactions(invoice, [transfer.id], scope: scope)
+
+  defp left(invoice, %{scope: scope}),
+    do: Money.round(Ash.load!(invoice, [:outstanding_amount], scope: scope).outstanding_amount)
+
+  defp parts(invoice, %{scope: scope}) do
+    for link <- Ash.load!(invoice, :transactions_join_assoc, scope: scope).transactions_join_assoc,
+        into: %{},
+        do: {link.transaction_id, link.amount && Money.round(link.amount)}
+  end
+
+  defp invoice!(amount, %{scope: scope}, attrs \\ %{}) do
+    today = LocalDate.today()
+
+    Ash.Seed.seed!(
+      CostInvoice,
+      Map.merge(
+        %{
+          organization_id: scope.tenant,
+          seller: "Acme Sp. z o.o.",
+          amount: pln(amount),
+          issue_date: Date.add(today, -10),
+          sale_date: Date.add(today, -10),
+          due_date: Date.add(today, -1),
+          payment_method: :bank_transfer,
+          invoice_identifier: "FV/#{System.unique_integer([:positive])}"
+        },
+        attrs
+      ),
+      tenant: scope.tenant
+    )
+  end
+
+  defp seed_link!(invoice, transfer, %{scope: scope}) do
+    Ash.Seed.seed!(
+      CostInvoiceTransaction,
+      %{
+        cost_invoice_id: invoice.id,
+        transaction_id: transfer.id,
+        organization_id: scope.tenant
+      },
+      tenant: scope.tenant
+    )
+  end
+
+  defp prepayment!(invoice, context), do: transfer!("-500.00", context, %{booking_date: Date.add(invoice.issue_date, -3)})
+
+  defp transfer!(amount, %{scope: scope, account: account}, attrs \\ %{}) do
+    amount = if is_binary(amount), do: pln(amount), else: amount
+
+    Ash.Seed.seed!(
+      Transaction,
+      Map.merge(
+        %{
+          organization_id: scope.tenant,
+          bank_account_id: account.id,
+          amount: amount,
+          booking_date: LocalDate.today(),
+          value_date: LocalDate.today(),
+          creditor_name: "Acme Sp. z o.o.",
+          internal_transaction_id: Ash.UUID.generate()
+        },
+        attrs
+      ),
+      tenant: scope.tenant
+    )
+  end
+
+  defp pln(amount), do: Money.new!(:PLN, amount)
+end
