@@ -30,6 +30,8 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
   alias Phoenix.LiveView.JS
   alias Phoenix.Socket.Broadcast
 
+  require Ash.Query
+
   @sales_invoice_loads [
     :effective_amount_due,
     :outstanding_amount,
@@ -493,11 +495,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     {:noreply, socket}
   end
 
-  # Only an expense still waiting for its invoice can be given one by hand.
+  # Only a transaction still waiting for its invoice can be given one by hand.
   defp assign_invoice_search(socket, transaction) do
+    resource = if transaction.direction == :expense, do: CostInvoice, else: SalesInvoice
+
     search? =
-      transaction.direction == :expense and transaction.reconciliation_status == :pending and
-        Ash.can?({CostInvoice, :connect_transactions}, socket.assigns.ash_scope)
+      transaction.reconciliation_status == :pending and
+        Ash.can?({resource, :connect_transactions}, socket.assigns.ash_scope)
 
     assign(socket, :invoice_search?, search?)
   end
@@ -514,13 +518,26 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
         invoice
 
       nil when search? ->
-        %{ids: [id], merge_corrections: true}
-        |> Invoicing.list_cost_invoices!(scope: scope)
-        |> List.first()
+        searched_invoice(socket.assigns.transaction.direction, id, scope)
 
       nil ->
         nil
     end
+  end
+
+  defp searched_invoice(:expense, id, scope) do
+    %{ids: [id], merge_corrections: true}
+    |> Invoicing.list_cost_invoices!(scope: scope)
+    |> List.first()
+  end
+
+  defp searched_invoice(:income, id, scope) do
+    %{ids: [id], submission: :confirmed}
+    |> Invoicing.list_sales_invoices!(
+      query: Ash.Query.filter(SalesInvoice, do: SalesInvoice.payable_filter()),
+      scope: scope
+    )
+    |> List.first()
   end
 
   # A proposed refund holds the values of the document behind it (`Matching.Refund.shown/1`), so the

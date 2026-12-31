@@ -175,7 +175,11 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       Invoicing.list_sales_invoices!(%{},
         load: [
           :effective_amount,
+          :effective_amount_due,
           :effective_buyer_display_name_label,
+          :is_paid_on_issue,
+          :is_paid_advance_correction,
+          :reconciliation_status,
           :sales_invoice_items,
           :corrections,
           :pro_forma
@@ -239,7 +243,9 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       date: invoice.issue_date,
       amount: invoice.effective_amount,
       badge: {:invoice, InvoicingBadges.invoice_source_badge_variant(invoice)},
-      path: InvoicingNavigation.sales_invoice_show_path(invoice)
+      path: InvoicingNavigation.sales_invoice_show_path(invoice),
+      status: invoice.reconciliation_status,
+      linkable?: receivable?(invoice)
     )
   end
 
@@ -250,7 +256,8 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       date: pro_forma.issue_date,
       amount: pro_forma.amount,
       badge: {:invoice, "pro_forma"},
-      path: InvoicingNavigation.pro_forma_show_path(pro_forma)
+      path: InvoicingNavigation.pro_forma_show_path(pro_forma),
+      linkable?: false
     )
   end
 
@@ -262,7 +269,8 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       amount: expected.amount,
       badge: :expected_invoice,
       path: InvoicingNavigation.expected_invoice_show_path(expected),
-      status: if(expected.skipped_at, do: :skipped)
+      status: if(expected.skipped_at, do: :skipped),
+      linkable?: false
     )
   end
 
@@ -341,6 +349,13 @@ defmodule FirmowidWeb.Search.Utilities.SearchIndex do
       badge: {:icon, "user"},
       path: ManagementNavigation.employee_path(member.id)
     )
+  end
+
+  # An issued invoice the buyer pays by a transfer, also one paid already. The payment of one paid on
+  # issue belongs to its expected payment, and a cancelled one, or one that owes the buyer, asks for none.
+  defp receivable?(%SalesInvoice{} = invoice) do
+    invoice.invoice_number != nil and not SalesInvoice.states_payment?(invoice) and
+      Money.positive?(invoice.effective_amount_due)
   end
 
   defp build(source, fields) do
