@@ -119,6 +119,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
               if(several_documents?(@invoice), do: gettext("Download ZIP"), else: gettext("Download"))
             }
             archive?={several_documents?(@invoice)}
+            ksef_documents={InvoiceDownloadModal.ksef_documents(documents(@invoice, @scope))}
             button_label={
               if(several_documents?(@invoice),
                 do: gettext("Download invoices"),
@@ -138,20 +139,20 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
           </.link>
           <%!-- Figma "Menu / Faktura sprzedażowa", the same dropdown on the cost side. --%>
           <.menu
-            :if={@invoice.ksef_number != nil or (@can_delete_invoice? and @invoice.is_deletable)}
+            :if={ksef_link?(@invoice) or (@can_delete_invoice? and @invoice.is_deletable)}
             id="invoice-actions"
             label={gettext("More actions")}
             panel_class="w-70"
             trigger_class="size-9 text-grey-900 [&>svg]:size-5"
           >
             <.menu_item
-              :if={@invoice.ksef_number != nil}
+              :if={ksef_link?(@invoice)}
               href={Ksef.invoice_url!(@invoice, scope: @scope)}
             >
               <span>{gettext("Show in")} <InvoicePage.ksef_wordmark /></span>
             </.menu_item>
             <.menu_separator :if={
-              @invoice.ksef_number != nil and @can_delete_invoice? and @invoice.is_deletable
+              ksef_link?(@invoice) and @can_delete_invoice? and @invoice.is_deletable
             } />
             <.menu_item
               :if={@can_delete_invoice? and @invoice.is_deletable}
@@ -395,6 +396,19 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   # An invoice with corrections, or a correction with its original, downloads as one ZIP
   # of every document in the chain; a lone invoice as its PDF.
   defp several_documents?(invoice), do: invoice.correction_invoices != [] or invoice.original_invoice_ksef_number != nil
+
+  # The link carries the hash of the invoice's file, which may be still to fetch.
+  defp ksef_link?(invoice), do: invoice.ksef_number != nil and invoice.blob != nil
+
+  # The page loads only the direct corrections; one of them can have its own.
+  defp documents(%{correction_invoices: []} = invoice, _scope), do: [invoice]
+
+  defp documents(invoice, scope) do
+    case CostInvoice.pdf_family(invoice, scope: scope) do
+      {:ok, family} -> family
+      {:error, _incomplete} -> [invoice | invoice.correction_invoices]
+    end
+  end
 
   # Which payment panel shows: the summary above changes along with it.
   defp settlement_key(%{skip_invoicing: true}), do: "skipped"

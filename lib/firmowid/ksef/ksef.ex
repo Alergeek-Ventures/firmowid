@@ -399,14 +399,23 @@ defmodule Firmowid.Ksef do
   end
 
   @doc """
-  Fetches FA XML invoice by KSeF number.
-  Rate limit 64 req/h
+  Fetches FA XML invoice by KSeF number for a person who waits for it, so a failed request is not
+  repeated: after a refusal for the rate limit (64 req/h) KSeF can ask to wait up to an hour.
   """
   @spec get_invoice_xml_by_ksef_number(String.t(), String.t()) ::
-          {:ok, binary()} | {:error, term()}
+          {:ok, binary()} | {:error, :not_connected | term()}
   def get_invoice_xml_by_ksef_number(ksef_number, organization_id) when is_binary(ksef_number) do
-    access_token = SessionWorker.get_access_token!(organization_id)
-    ApiClient.get_invoice_xml(access_token, ksef_number)
+    with {:ok, access_token} <- connected_access_token(organization_id) do
+      ApiClient.get_invoice_xml(access_token, ksef_number, retry: false)
+    end
+  end
+
+  # Asking for a token without a connection would queue a sign-in that can only fail.
+  defp connected_access_token(organization_id) do
+    case connection_statuses([organization_id]) do
+      %{^organization_id => :connected} -> SessionWorker.get_access_token(organization_id)
+      %{} -> {:error, :not_connected}
+    end
   end
 
   @doc """
@@ -422,8 +431,7 @@ defmodule Firmowid.Ksef do
   end
 
   defp request_collective_identifier(number, %Scope{tenant: organization_id} = scope) do
-    with %{^organization_id => :connected} <- connection_statuses([organization_id]),
-         {:ok, access_token} <- SessionWorker.get_access_token(organization_id),
+    with {:ok, access_token} <- connected_access_token(organization_id),
          {:ok, [_ | _] = invoices} <-
            ApiClient.get_collective_identifier_invoices(access_token, number),
          {:ok, _stored} <-
@@ -432,7 +440,6 @@ defmodule Firmowid.Ksef do
     else
       {:ok, []} -> {:error, :no_invoices}
       {:error, _reason} = error -> error
-      %{} -> {:error, :not_connected}
     end
   end
 

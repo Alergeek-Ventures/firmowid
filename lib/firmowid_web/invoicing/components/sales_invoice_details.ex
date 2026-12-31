@@ -270,6 +270,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             id={"sales-download-#{@invoice.id}"}
             download_path={Navigation.sales_invoice_pdf_path(@invoice)}
             e_invoice={@e_invoice}
+            ksef_documents={InvoiceDownloadModal.ksef_documents([@invoice | @invoice.corrections])}
             trigger_variant="ghost"
             trigger_size="big"
             trigger_label={gettext("Download")}

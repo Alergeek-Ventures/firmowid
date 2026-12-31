@@ -571,17 +571,27 @@ defmodule Firmowid.Ksef.Services.ApiClient do
     end
   end
 
-  @doc "Fetches FA XML invoice by KSeF number. Rate limit: 64 req/h."
-  @spec get_invoice_xml(String.t(), String.t()) :: {:ok, binary()} | {:error, term()}
-  def get_invoice_xml(access_token, ksef_number) when is_binary(ksef_number) do
-    encoded_number = URI.encode(ksef_number)
+  @doc """
+  Fetches FA XML invoice by KSeF number. Rate limit: 64 req/h. `options` go to the request, for
+  example `retry: false`.
 
-    case Req.get(request(access_token),
-           url: "/invoices/ksef/#{encoded_number}",
-           decode_body: false
+  KSeF states the document's hash in a header; a response that does not match it is an error.
+  """
+  @spec get_invoice_xml(String.t(), String.t(), keyword()) :: {:ok, binary()} | {:error, term()}
+  def get_invoice_xml(access_token, ksef_number, options \\ []) when is_binary(ksef_number) do
+    # The number of an uploaded cost invoice is read from the file, so it can hold any character.
+    encoded_number = URI.encode(ksef_number, &URI.char_unreserved?/1)
+
+    case Req.get(
+           request(access_token),
+           [url: "/invoices/ksef/#{encoded_number}", decode_body: false] ++ options
          ) do
-      {:ok, %{status: 200, body: body}} ->
-        {:ok, body}
+      {:ok, %{status: 200, body: body} = response} ->
+        hash = :sha256 |> :crypto.hash(body) |> Base.encode64()
+
+        if Req.Response.get_header(response, "x-ms-meta-hash") == [hash],
+          do: {:ok, body},
+          else: {:error, :document_hash_mismatch}
 
       response ->
         handle_response(response)

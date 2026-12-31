@@ -158,11 +158,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   end
 
   @impl true
-  def handle_event("pdf-download-error", _params, socket) do
-    {:noreply, put_flash(socket, :error, gettext("Could not download the file."))}
-  end
-
-  @impl true
   def handle_event("delete", _params, socket) do
     case SalesInvoice.destroy(socket.assigns.invoice, scope: socket.assigns.ash_scope) do
       :ok ->
