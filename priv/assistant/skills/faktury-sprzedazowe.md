@@ -18,6 +18,7 @@ sources:
   - lib/firmowid/ksef/vat_rate.ex
   - lib/firmowid/currencies/currencies.ex
   - lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+  - lib/firmowid_web/invoicing/components/invoice_download_modal.ex
   - lib/firmowid_web/invoicing/sales_invoices/views/creator.ex
   - lib/firmowid_web/invoicing/views/index.ex
   - lib/firmowid/invoicing/pro_forma_invoice.ex
@@ -105,11 +106,9 @@ sources:
 - Następny numer: `get_next_sales_invoice_number` z datą wystawienia, `format` i serią organizacji niczego nie zapisuje.
 - Pytanie o wynik KSeF po wystawieniu w czacie: wywołaj raz bezpośrednie `wait_for_ksef_submissions` ze wszystkimi fakturami rozmowy dopiero po ostatniej.
 - Wysłane e-maile: `list_sales_invoice_email_deliveries` podaje typ, status `sent`/`failed` oraz adres i błąd.
-- Brak przypomnienia: sprawdź warunki automatu i kadencję siedmiu dni.
 - Prośba o pokazanie, otwarcie albo pobranie faktury lub jej PDF: znajdź fakturę i wywołaj `show_invoice` z `kind` równym `sales` i jej `id`, osobno dla każdej.
 - Prośba o wysłanie faktury e-mailem: użyj narzędzia bezpośredniego `send_sales_invoice_email`. Adres to e-mail kontrahenta, a gdy go nie ma, `buyer_email` z faktury; inny wymaga zmiany danych kontrahenta. Wynik znaczy, że wiadomość czeka na wysłanie; dostawę pokazuje `list_sales_invoice_email_deliveries`.
 - Odmowa wysyłki przez limit: wyjaśnij, że limit chroni przed spamem, podaj z odmowy, od kiedy można wysłać znowu i czy w ogóle, i zaproponuj pobranie PDF albo link dla klienta.
-- Prośba o przypomnienie klientowi o zapłacie: użyj `send_sales_invoice_payment_reminder`; e-mail wyjdzie po zatwierdzeniu karty.
 - Gdy użytkownik chce sam tekst, nabywca nie ma adresu e-mail albo wysyłka jest odrzucona: użyj narzędzia bezpośredniego `create_sales_invoice_payment_reminder` i podaj `text` z wyniku słowo w słowo jako cytat, z twardym końcem każdego wiersza. Ten tekst wysyła użytkownik, nie Firmowid.
 - Prośba o link dla klienta: użyj narzędzia bezpośredniego `create_sales_invoice_client_link`, a po zatwierdzeniu podaj adres `url` z wyniku. Gdy link już jest, narzędzie zwraca ten sam. Szkic linku nie ma, a korekta ma wspólny z fakturą pierwotną.
 - Prośba o wyłączenie linku: użyj narzędzia bezpośredniego `revoke_sales_invoice_client_link`. Link przestaje działać także w korektach i w wysłanych już e-mailach, a utworzony później ma inny adres.
@@ -140,9 +139,10 @@ sources:
 - Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
-- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”. Gdy przelew jest podpięty do korekty, „Pomiń” odmówi z powodem; odepnij go najpierw na stronie przelewu.
+- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”.
 - Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”. Bez propozycji i z podłączonym kontem bankowym kliknij „Zapytaj Firmowida”.
 - Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”. Wyłączysz go tamże: „Wyłącz go” → „Wyłącz link”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
-- Dla firmy z innego kraju Unii Europejskiej okno pobierania oferuje też plik XML e-faktury w standardzie EN 16931 obok PDF. Firmowid dołącza go do zwykłego e-maila z fakturą, ale nie do przypomnienia o płatności.
+- XML z KSeF: strona faktury z numerem KSeF → „Pobierz” → „XML z KSeF” daje oryginalny dokument dla biura księgowego. Przy korektach okno pyta, który dokument pobrać. Pierwsze pobranie wymaga połączenia z KSeF.
+- Dla firmy z innego kraju Unii Europejskiej okno pobierania oferuje też „E-faktura dla klienta z UE (XML)” w standardzie EN 16931 obok PDF. Firmowid dołącza go do zwykłego e-maila z fakturą, ale nie do przypomnienia o płatności.
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).
