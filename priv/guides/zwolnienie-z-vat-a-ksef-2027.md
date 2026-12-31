@@ -8,6 +8,9 @@ read_next:
   - faktura-bez-vat-ksef
   - limit-10000-ksef
   - ksef-od-1-stycznia-2027-male-firmy
+product_top:
+  heading: "Wystaw w KSeF fakturę bez VAT"
+  text: "Firmowid dodaje podstawę zwolnienia i pokazuje, ile zostało do limitu 240 000 zł. Plan Darmowy kosztuje 0 zł."
 ---
 
 Część podatników zwolnionych z VAT zakłada, że KSeF dotyczy wyłącznie firm rozliczających podatek. Ministerstwo Finansów wyjaśnia, że fakturę w KSeF wystawia każdy podatnik, czynny i zwolniony, jeżeli ma obowiązek ją wystawić, a forma prawna firmy nie ma przy tym znaczenia. W 2026 r. wielu zwolnionych korzystało z wyjątku dla faktur do 10 000 zł brutto w miesiącu. Obowiązywał on do 31 grudnia, więc [od 1 stycznia 2027 r. faktury dla innych firm wystawiają w KSeF](/poradnik/ksef-od-1-stycznia-2027-male-firmy), poza przypadkami opisanymi niżej.

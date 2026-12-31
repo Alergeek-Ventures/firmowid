@@ -9,6 +9,9 @@ read_next:
   - zaliczka-za-wysoka-faktura-rozliczeniowa
   - korekta-faktury-ksef
   - termin-platnosci-ksef
+product_top:
+  heading: "Klient zapłacił całość z góry? Wystaw fakturę zaliczkową"
+  text: "Firmowid wyśle ją do KSeF i od razu oznaczy jako zapłaconą. Plan Darmowy kosztuje 0 zł."
 ---
 
 Faktury zaliczkowe wystawia się w KSeF. Struktura e-faktury ma dla nich rodzaj ZAL, a dla faktury po dostawie albo usłudze, którą MF nazywa rozliczającą, rodzaj ROZ. Ta druga musi według ministerstwa zawierać „numery KSeF faktur wystawionych przed wydaniem towaru lub wykonaniem usługi (tj. numer KSeF faktur zaliczkowych)”.

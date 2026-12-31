@@ -8,6 +8,9 @@ read_next:
   - kasa-fiskalna-paragon-z-nip-po-2026
   - limit-10000-ksef
   - najem-ksef
+product_top:
+  heading: "Wystaw fakturę dla osoby prywatnej bez NIP"
+  text: "W Firmowidzie sam wybierasz, czy trafi do KSeF, i możesz od razu wysłać ją klientowi e-mailem. Plan Darmowy kosztuje 0 zł."
 ---
 
 Faktury dla osoby prywatnej nie trzeba wysyłać do KSeF. Ministerstwo Finansów odpowiada: „Wystawianie w KSeF faktur na rzecz konsumentów nie jest obowiązkowe”. Sprzedawca może taką fakturę wystawić w systemie dobrowolnie, bez NIP nabywcy, i wtedy sam przekazuje ją klientowi.

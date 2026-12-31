@@ -8,6 +8,9 @@ read_next:
   - faktura-w-walucie-ksef
   - faktura-bez-vat-ksef
   - revolut-wise-program-do-faktur
+product_top:
+  heading: "Wystaw fakturę dla firmy z UE"
+  text: "Firmowid sprawdza numer VAT-UE w VIES, ustawia odwrotne obciążenie i tworzy fakturę po polsku i angielsku. Plan Darmowy kosztuje 0 zł."
 ---
 
 Fakturę dla kontrahenta z Niemiec też wystawia się w KSeF, jeśli sprzedawca ma siedzibę w Polsce. Tak odpowiada Ministerstwo Finansów. Nabywca nie ma dostępu do systemu, więc sprzedawca przekazuje mu fakturę w uzgodniony sposób, z kodem QR.

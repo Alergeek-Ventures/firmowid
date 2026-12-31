@@ -80,6 +80,19 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     refute help =~ ~s(id="guide-product")
   end
 
+  test "a guide with its own box text shows it after the first section", %{conn: conn} do
+    {:ok, guide} = Guides.fetch("faktura-dla-osoby-prywatnej-ksef")
+
+    document = conn |> get(guide.path) |> html_response(200) |> LazyHTML.from_document()
+    top = document |> LazyHTML.query("#guide-product-top") |> LazyHTML.text()
+    bottom = document |> LazyHTML.query("#guide-product") |> LazyHTML.text()
+
+    assert top =~ guide.product_top.heading
+    assert top =~ guide.product_top.text
+    refute top =~ guide.category.product.heading
+    assert bottom =~ guide.category.product.heading
+  end
+
   test "the help index has its own search title and description", %{conn: conn} do
     html = conn |> get(~p"/pomoc") |> html_response(200)
     help = Guides.help_index_page()
