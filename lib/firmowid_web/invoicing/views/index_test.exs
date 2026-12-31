@@ -130,6 +130,37 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     assert {:ok, _view, _html} = live(conn, "/fakturowanie?miesiac[]=2026-01-01&filtr=faktury")
   end
 
+  test "opens with a sales draft that has no currency", %{conn: conn} do
+    user = admin_fixture()
+
+    draft =
+      InvoicingFixtures.seed_sales_invoice!(
+        %{
+          issue_date: Date.utc_today(),
+          sale_date: Date.utc_today(),
+          due_date: Date.utc_today(),
+          buyer_full_name: "Klient bez waluty",
+          sales_invoice_items: [
+            %{
+              name: "Usługa",
+              quantity: Decimal.new(1),
+              unit: "szt.",
+              unit_price: Decimal.new("100.00")
+            }
+          ]
+        },
+        scope: scope_for(user)
+      )
+
+    issued = sales_invoice_fixture!(user, "FV-LIST-CURRENCY")
+
+    {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=faktury")
+    render_async(view)
+
+    assert has_element?(view, "[id='#{draft.id}-row']", "Szkic")
+    assert has_element?(view, "[id='#{issued.id}-row']", "€")
+  end
+
   test "keeps the list open when a file unrelated to cost invoices is added and removed", %{
     conn: conn
   } do
