@@ -40,7 +40,7 @@ defmodule Firmowid.Application do
       [
         FirmowidWeb.Core.Telemetry,
         Firmowid.Repo,
-        {Ecto.Migrator, repos: Application.fetch_env!(:firmowid, :ecto_repos)},
+        Firmowid.Migrator,
         {DNSCluster, query: Application.get_env(:firmowid, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: Firmowid.PubSub},
         Supervisor.child_spec({Cachex, name: :currencies}, id: :currencies_cache),
