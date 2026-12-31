@@ -701,7 +701,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
       stub_transactions(
         [api_booking("booked-1", "bank-1")],
         [
-          api_pending("100.00", %{"transactionId" => "bank-1"}),
+          api_pending("100.0", %{"transactionId" => "bank-1"}),
           api_pending("-2.50", %{"transactionId" => "bank-1"})
         ]
       )

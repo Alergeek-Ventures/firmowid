@@ -1163,8 +1163,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
-  defp render_cell(%{column: "booking_date", invoicing_entry: %ExpectedTransaction{is_pending_at_bank: true}} = assigns),
-    do: ~H""
+  defp render_cell(%{column: "booking_date", invoicing_entry: %ExpectedTransaction{bank_account_id: id}} = assigns)
+       when id != nil, do: ~H""
 
   defp render_cell(%{column: column, invoicing_entry: %ExpectedTransaction{}} = assigns)
        when column in ["value_date", "booking_date"] do
