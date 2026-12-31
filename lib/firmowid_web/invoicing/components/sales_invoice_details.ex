@@ -12,6 +12,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CountryCodes
   alias Firmowid.Invoicing.EuVatReview
+  alias Firmowid.Invoicing.MarginScheme
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.CorrectionReason
   alias Firmowid.Invoicing.Services.InvoiceUbl
@@ -287,7 +288,10 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               </.menu_item>
             <% end %>
             <.menu_item
-              :if={@can_write_invoicing? and @payment_state != :collective_correction}
+              :if={
+                @can_write_invoicing? and @payment_state != :collective_correction and
+                  is_nil(@latest_invoice_snapshot.margin_scheme)
+              }
               navigate={
                 Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
               }
@@ -827,6 +831,19 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   piece_id="sale-date"
                 />
                 <InvoicePage.detail_row
+                  :if={@latest_invoice_snapshot.margin_scheme}
+                  label={gettext("VAT procedure")}
+                  value={MarginScheme.label(@latest_invoice_snapshot.margin_scheme)}
+                  piece_id="margin-scheme"
+                />
+                <InvoicePage.detail_row
+                  :if={MarginScheme.whole?(@latest_invoice_snapshot)}
+                  label={gettext("Gross")}
+                  value={@latest_invoice_snapshot.amount}
+                  piece_id="gross-value"
+                />
+                <InvoicePage.detail_row
+                  :if={not MarginScheme.whole?(@latest_invoice_snapshot)}
                   label={gettext("Net")}
                   value={
                     Money.new(
@@ -837,6 +854,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   piece_id="net-value"
                 />
                 <InvoicePage.detail_row
+                  :if={not MarginScheme.whole?(@latest_invoice_snapshot)}
                   label={gettext("VAT")}
                   value={
                     Money.new(

@@ -27,6 +27,9 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   line keeps its own at another price. A line left with no quantity and no value stays as a zero
   line, as the correction that cancels an invoice records it. A difference that belongs to no line
   adds one with the amounts it states, and a line the document does not list stays as it is.
+
+  A correction that leaves lines of the margin scheme without marking it itself keeps the scheme of the
+  state before.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -84,24 +87,30 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
 
     with {:ok, corrected} <-
            SalesInvoice.by_id(corrected_invoice_id, Keyword.put(opts, :load, load)),
-         before = before_items(corrected, changeset),
-         {:ok, items} <- items_after(before, changeset) do
-      Ash.Changeset.set_argument(changeset, :sales_invoice_items, items)
+         before = state_before(corrected, changeset),
+         {:ok, items} <- items_after(before.sales_invoice_items, changeset) do
+      changeset
+      |> Ash.Changeset.set_argument(:sales_invoice_items, items)
+      |> keep_margin_scheme(before, items)
     else
       {:error, error} -> Ash.Changeset.add_error(changeset, error)
     end
   end
 
   # The correction is not saved yet, so its storage time is all the chain compares it by.
-  defp before_items(corrected, changeset) do
-    before =
-      SalesInvoiceChain.state_before(corrected, %{
-        id: nil,
-        locked_at: Ash.Changeset.get_attribute(changeset, :locked_at),
-        inserted_at: nil
-      })
+  defp state_before(corrected, changeset) do
+    SalesInvoiceChain.state_before(corrected, %{
+      id: nil,
+      locked_at: Ash.Changeset.get_attribute(changeset, :locked_at),
+      inserted_at: nil
+    })
+  end
 
-    before.sales_invoice_items
+  defp keep_margin_scheme(changeset, before, items) do
+    if is_nil(Ash.Changeset.get_attribute(changeset, :margin_scheme)) and
+         Enum.any?(items, &is_nil(&1.vat_rate)),
+       do: Ash.Changeset.force_change_attribute(changeset, :margin_scheme, before.margin_scheme),
+       else: changeset
   end
 
   defp items_after(before, changeset) do

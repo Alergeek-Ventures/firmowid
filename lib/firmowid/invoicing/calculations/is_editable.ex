@@ -13,6 +13,9 @@ defmodule Firmowid.Invoicing.Calculations.IsEditable do
   3. KOR → true only if this is the latest correction of the corrected invoice
   4. Correctable (an issued VAT invoice) → true only without corrections
   5. Otherwise → false, e.g. an advance invoice
+
+  A document under the margin scheme, or a correction of one, is never editable: Firmowid issues
+  no corrections of it.
   """
   use Ash.Resource.Calculation
 
@@ -31,7 +34,8 @@ defmodule Firmowid.Invoicing.Calculations.IsEditable do
       :ksef_submission_status,
       :corrections,
       :is_correctable,
-      corrected_invoice: :corrections
+      :margin_scheme,
+      corrected_invoice: [:margin_scheme, :corrections]
     ]
   end
 
@@ -45,6 +49,10 @@ defmodule Firmowid.Invoicing.Calculations.IsEditable do
            latest_document?(invoice))
     end)
   end
+
+  defp latest_document?(%{margin_scheme: scheme}) when not is_nil(scheme), do: false
+
+  defp latest_document?(%{corrected_invoice: %{margin_scheme: scheme}}) when not is_nil(scheme), do: false
 
   defp latest_document?(%{ksef_invoice_kind: :kor, corrected_invoice: %{corrections: corrections}} = invoice)
        when is_list(corrections) do

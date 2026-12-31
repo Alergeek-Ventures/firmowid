@@ -1,5 +1,9 @@
 defmodule Firmowid.Invoicing.Changes.PrepareInvoiceItems do
-  @moduledoc "Supplies line ordering and contextual VAT defaults before relationship changes."
+  @moduledoc """
+  Supplies line ordering and contextual VAT defaults before relationship changes.
+
+  With `default_vat_rate?: false` a line without a VAT rate keeps none.
+  """
   use Ash.Resource.Change
 
   alias Firmowid.Ksef.VatRate
@@ -7,10 +11,10 @@ defmodule Firmowid.Invoicing.Changes.PrepareInvoiceItems do
   @doc "Defaults omitted item indices and VAT rates using the invoice's buyer identity."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
-  def change(changeset, _opts, _context) do
+  def change(changeset, opts, _context) do
     case Ash.Changeset.get_argument(changeset, :sales_invoice_items) do
       items when is_list(items) ->
-        rate = default_rate(changeset)
+        rate = if Keyword.get(opts, :default_vat_rate?, true), do: default_rate(changeset)
 
         items =
           items

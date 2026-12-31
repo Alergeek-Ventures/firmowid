@@ -658,6 +658,11 @@ msgstr[1] ""
 msgid "%{date}, %{from}–%{to} · %{title}"
 msgstr ""
 
+#: lib/firmowid/taxes/forecast/vat.ex
+#, elixir-autogen, elixir-format
+msgid "%{description}, without margin scheme sales"
+msgstr ""
+
 #: lib/firmowid_web/assistant/components/invoice.ex
 #, elixir-autogen, elixir-format
 msgid "%{difference} against %{number}"
@@ -10033,6 +10038,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
+msgid "Firmowid cannot correct an invoice under the VAT margin scheme. Issue the correction where the invoice was issued."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
+#, elixir-autogen, elixir-format
 msgid "Firmowid cannot edit or correct a correction of a settlement invoice."
 msgstr ""
 
@@ -10089,6 +10099,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid does not have it or cannot settle it with a transfer"
+msgstr ""
+
+#: lib/firmowid/invoicing/services/sales_invoice_copy.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid does not issue invoices under the VAT margin scheme, so this one cannot be copied."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/sections.ex
@@ -11012,6 +11027,7 @@ msgstr ""
 msgid "Google sign-in, counterparty website icons"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/salary_components.ex
 #: lib/firmowid_web/management/views/employees.html.heex
 #: lib/firmowid_web/settings/components/mcp_integration.ex
@@ -14012,6 +14028,26 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "month name in a date"
 msgid "March"
+msgstr ""
+
+#: lib/firmowid/invoicing/margin_scheme.ex
+#, elixir-autogen, elixir-format
+msgid "Margin scheme: collectibles and antiques"
+msgstr ""
+
+#: lib/firmowid/invoicing/margin_scheme.ex
+#, elixir-autogen, elixir-format
+msgid "Margin scheme: travel agency"
+msgstr ""
+
+#: lib/firmowid/invoicing/margin_scheme.ex
+#, elixir-autogen, elixir-format
+msgid "Margin scheme: used goods"
+msgstr ""
+
+#: lib/firmowid/invoicing/margin_scheme.ex
+#, elixir-autogen, elixir-format
+msgid "Margin scheme: works of art"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/entries_table.ex
@@ -26434,6 +26470,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_items.ex
 #, elixir-autogen, elixir-format
 msgid "VAT per unit"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "VAT procedure"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex

@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.ExpectedInvoice
+  alias Firmowid.Invoicing.MarginScheme
   alias Firmowid.Invoicing.ProFormaInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
@@ -911,6 +912,15 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
+  # The margin scheme comes first, where the narrow column does not cut it.
+  defp description(%SalesInvoice{} = invoice) do
+    items = Enum.map_join(invoice.sales_invoice_items, ", ", & &1.name)
+
+    [MarginScheme.label(invoice.margin_scheme), items]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.join(" · ")
+  end
+
   defp correction_status(%SalesInvoice{} = correction), do: sales_invoice_status(correction, nil)
   defp correction_status(%CostInvoice{}), do: nil
 
@@ -1704,7 +1714,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         :description,
         case {
           party,
-          Enum.map_join(invoice.sales_invoice_items, ", ", & &1.name)
+          description(invoice)
         } do
           {"", ""} -> gettext("draft sales invoice")
           {_party, ""} -> ""

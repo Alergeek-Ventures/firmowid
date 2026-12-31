@@ -2,7 +2,7 @@
 title: "Ile odłożyć na podatki i ZUS: prognoza w Firmowidzie"
 description: "Jak Firmowid prognozuje VAT, zaliczki PIT i CIT oraz ZUS w JDG, spółce cywilnej i sp. z o.o.: jak liczy, skąd zna ustawienia i co z prognozą zrobić."
 published: 2026-12-14
-updated: 2026-12-29
+updated: 2026-12-31
 category: bank-i-platnosci
 read_next:
   - metoda-kasowa-ksef
@@ -96,7 +96,7 @@ Asystent AI widzi rozbicie każdej kwoty, więc tłumaczy ją liczbami: przychod
 
 ## Czego prognoza nie uwzględnia?
 
-To szacunek do planowania pieniędzy, a nie deklaracja. Prognoza pomija amortyzację, ulgi i straty z poprzednich lat i nie wyłącza wydatków, które nie są kosztami uzyskania przychodu. W VAT nie uwzględnia odwrotnego obciążenia ani ulgi na złe długi. Nie obejmuje zeznania rocznego ani podatków pobieranych od wynagrodzeń, czyli PIT-4.
+To szacunek do planowania pieniędzy, a nie deklaracja. Prognoza pomija amortyzację, ulgi i straty z poprzednich lat i nie wyłącza wydatków, które nie są kosztami uzyskania przychodu. W VAT nie uwzględnia odwrotnego obciążenia, ulgi na złe długi ani podatku od marży ze sprzedaży w procedurze marży, o czym mówi opis takiej płatności. Nie obejmuje zeznania rocznego ani podatków pobieranych od wynagrodzeń, czyli PIT-4.
 
 Wpływy bez faktury wchodzą do przychodu w kwocie brutto, więc u czynnego podatnika VAT zawyżają przychód o zawarty w nich VAT. VAT od takiej sprzedaży nie jest prognozowany.
 

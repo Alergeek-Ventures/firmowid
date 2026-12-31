@@ -39,6 +39,11 @@ defmodule Firmowid.Taxes.Forecast.Vat do
   @spec description(Period.t()) :: String.t()
   def description(period), do: gettext("VAT for %{period}", period: Period.name(period))
 
+  @doc "Adds to the description of a period's VAT that sales under the margin scheme are not in its amount."
+  @spec without_margin_scheme(String.t()) :: String.t()
+  def without_margin_scheme(description),
+    do: gettext("%{description}, without margin scheme sales", description: description)
+
   @doc "Returns one forecast for each period of `year`; entries of other years are left out."
   @spec forecast([entry()], Period.frequency(), integer()) :: [map()]
   def forecast(entries, frequency, year) do

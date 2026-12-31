@@ -658,7 +658,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   @doc "Returns true when the invoice has at least one VAT-exempt (zw) line item."
   @spec has_exempt_items?(map()) :: boolean()
   def has_exempt_items?(%{sales_invoice_items: items}) do
-    Enum.any?(items, &(VatRate.summary_type(&1.vat_rate) == :exempt))
+    Enum.any?(items, &(&1.vat_rate == "zw"))
   end
 
   @doc """

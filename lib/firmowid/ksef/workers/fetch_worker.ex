@@ -34,8 +34,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
     page finds its original; a page that crashes is retried and schedules it then.
   - If any cost invoice in a batch fails to parse or create, the others are saved and the
     job fails, so the batch is retried. The records of the failed ones stay, with the reason.
-    Sales invoices import the documents they can represent and then fail the batch with the
-    skipped ones, or fail it right away on any other error (see `SalesInvoiceImport`).
+    Sales invoices import the documents they can represent and then fail the batch once with the
+    ones not skipped before, or fail it right away on any other error (see `SalesInvoiceImport`).
   - Individual invoice failures are reported to Sentry with full context.
   - Polling is bounded to 120 snoozes (~60 minutes) to prevent indefinite polling.
   """
@@ -253,13 +253,14 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
         summary =
           SalesInvoiceImport.import_package(parse_metadata_json(metadata), invoices, scope)
 
+        {newly_skipped, summary} = Map.pop!(summary, :newly_skipped)
         stamp_job_meta(job, Map.put(summary, :is_truncated, is_truncated))
 
         # Scheduled AFTER this page is saved, so corrections on the next page find their originals.
         # A job that fails before this point is retried and schedules it then.
         schedule_following_fetch(package, args, scope.tenant)
 
-        case summary.skipped do
+        case newly_skipped do
           [] -> :ok
           skipped -> {:error, %SalesInvoiceImport.SkippedInvoicesError{skipped: skipped}}
         end

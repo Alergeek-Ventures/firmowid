@@ -82,6 +82,7 @@ defmodule Firmowid.Invoicing do
         :internal_note,
         :ksef_number,
         :ksef_invoice_kind,
+        :margin_scheme,
         :corrected_invoice_id
       ]
 
@@ -1362,6 +1363,7 @@ defmodule Firmowid.Invoicing do
         :is_reverse_charge,
         :related_parties,
         :receipt_invoice,
+        :margin_scheme,
         :skip_invoicing,
         :awaiting_history_reconciliation,
         :should_send_emails,
