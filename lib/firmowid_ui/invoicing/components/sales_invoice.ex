@@ -1460,7 +1460,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <%= if @sales_invoice.invoice_note && @sales_invoice.invoice_note != "" do %>
         <div class="pdf-keep-together mt-4 text-[10px]/[14px]">
           <h3 class="mb-2 text-[8px] font-bold text-grey-700/70 uppercase">Uwagi / Notes</h3>
-          <div>{@sales_invoice.invoice_note}</div>
+          <div class="whitespace-pre-line">{@sales_invoice.invoice_note}</div>
         </div>
       <% end %>
 

@@ -154,7 +154,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          :ok <- supported_annotations(doc),
          :ok <- supported_buyer_id(doc),
          :ok <- addresses_fit(doc),
-         :ok <- single_footer(doc),
          corrected_invoices = corrected_invoices(doc),
          standalone? = standalone_correction?(kind, corrected_invoices),
          advances = settled_advances(doc),
@@ -336,13 +335,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     if Enum.all?(addresses, &(length(String.to_charlist(&1 || "")) <= 512)),
       do: :ok,
       else: {:error, {:unsupported, "address longer than one FA(3) address line"}}
-  end
-
-  # Firmowid keeps one invoice note; several footers would be run together.
-  defp single_footer(doc) do
-    if length(xpath(doc, tns(~x"/Faktura/Stopka/Informacje/StopkaFaktury"l))) > 1,
-      do: {:error, {:unsupported, "several invoice footers (StopkaFaktury)"}},
-      else: :ok
   end
 
   defp buyer_id_country(doc) do
@@ -1118,7 +1110,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # A settlement invoice that settles an advance issued outside KSeF names the advances it settles,
   # since its lines state only what is left to pay, before the footer the document states.
   defp invoice_note(doc, :settlement, advances) do
-    footer = text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury")
+    footer = footer(doc)
 
     if Enum.any?(advances, &is_nil(&1.ksef_number)) do
       numbers = Enum.map_join(advances, ", ", &(&1.ksef_number || &1.number))
@@ -1130,7 +1122,17 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  defp invoice_note(doc, _kind, _advances), do: text(doc, "/Faktura/Stopka/Informacje/StopkaFaktury")
+  defp invoice_note(doc, _kind, _advances), do: footer(doc)
+
+  # FA(3) allows up to three footers, which the invoice's one note keeps on separate lines.
+  defp footer(doc) do
+    footers =
+      for node <- xpath(doc, tns(~x"/Faktura/Stopka/Informacje/StopkaFaktury"l)),
+          footer = text(node, "."),
+          do: footer
+
+    if footers != [], do: Enum.join(footers, "\n")
+  end
 
   # An advance invoice states the lines the payment documents (FaWiersz) or, when it has none,
   # the order it pays for (Zamowienie). Either becomes the invoice's lines when it names every line
