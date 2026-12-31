@@ -581,11 +581,25 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   def get_invoice_xml(access_token, ksef_number, options \\ []) when is_binary(ksef_number) do
     # The number of an uploaded cost invoice is read from the file, so it can hold any character.
     encoded_number = URI.encode(ksef_number, &URI.char_unreserved?/1)
+    get_document(access_token, "/invoices/ksef/#{encoded_number}", options)
+  end
 
-    case Req.get(
-           request(access_token),
-           [url: "/invoices/ksef/#{encoded_number}", decode_body: false] ++ options
-         ) do
+  @doc """
+  Fetches the UPO, KSeF's official confirmation of receipt, of an invoice accepted in the given
+  session. Rate limit: 120 req/min. `options` and the hash are as in `get_invoice_xml/3`.
+  """
+  @spec get_invoice_upo(String.t(), String.t(), String.t(), keyword()) ::
+          {:ok, binary()} | {:error, term()}
+  def get_invoice_upo(access_token, session_reference, ksef_number, options \\ []) do
+    get_document(
+      access_token,
+      "/sessions/#{session_reference}/invoices/ksef/#{ksef_number}/upo",
+      options
+    )
+  end
+
+  defp get_document(access_token, url, options) do
+    case Req.get(request(access_token), [url: url, decode_body: false] ++ options) do
       {:ok, %{status: 200, body: body} = response} ->
         hash = :sha256 |> :crypto.hash(body) |> Base.encode64()
 

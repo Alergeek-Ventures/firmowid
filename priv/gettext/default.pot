@@ -10056,6 +10056,11 @@ msgstr ""
 msgid "Firmowid cannot correct an invoice under the VAT margin scheme. Issue the correction where the invoice was issued."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Firmowid cannot download the UPO of this invoice"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Firmowid cannot edit or correct a correction of a settlement invoice."
@@ -23350,6 +23355,11 @@ msgstr ""
 msgid "The invoice was sent to KSeF."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice was sent with another program. You can download its UPO in the KSeF Taxpayer Application."
+msgstr ""
+
 #: lib/firmowid_ui/invoicing/issuance.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice will be issued without being sent to KSeF. Its data cannot be edited afterwards. Changes will require a correction invoice."
@@ -23526,6 +23536,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "The number matches the pattern for %{country}, not the counterparty's country. Check that the country is right."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The official confirmation (XML) that KSeF accepted the invoice."
 msgstr ""
 
 #: lib/firmowid/delegations/changes/create_signed_command_blob.ex
@@ -28583,6 +28598,11 @@ msgstr ""
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "Your company · %{period}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Your company's connection to KSeF has no permission to issue invoices, which the UPO requires."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex

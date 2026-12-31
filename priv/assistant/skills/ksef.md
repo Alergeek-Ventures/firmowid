@@ -19,6 +19,7 @@ sources:
   - lib/firmowid_ui/components/ksef_connection.ex
   - lib/firmowid/ai_tools.ex
   - lib/firmowid/ksef/services/sales_invoice_parser.ex
+  - lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 # The codes and rules in "Powody odrzucenia faktury" come from KSeF's documentation:
 # https://github.com/CIRFMF/ksef-docs/blob/ac7de0f7e8322fb832c75b37db33003a0e7843d2/open-api.json
 # https://github.com/CIRFMF/ksef-docs/blob/ac7de0f7e8322fb832c75b37db33003a0e7843d2/faktury/weryfikacja-faktury.md
@@ -31,7 +32,7 @@ sources:
 - Podłączenie jest dostępne trzema metodami: „Profil Zaufany”, „Certyfikat KSeF” i „Token”.
 - Metoda „Profil Zaufany” oznacza, że najpierw pobierasz wniosek, potem podpisujesz go Profilem Zaufanym albo podpisem kwalifikowanym, a na końcu wgrywasz podpisany plik.
 - Metoda „Certyfikat KSeF” oznacza, że wgrywasz certyfikat i klucz prywatny (pliki `.crt` i `.key`) oraz wpisujesz hasło klucza prywatnego.
-- Faktury sprzedażowe masz na stronie `/fakturowanie`.
+- UPO, urzędowe poświadczenie odbioru faktury wysłanej z Firmowida, pobierzesz na jej stronie: „Pobierz” → „UPO”.
 - Fakturę kosztową pobraną z KSeF otwierasz na `/kosztowe/<id>`; identyfikator bierzesz z listy faktur.
 - Powiadomienie o pominiętej fakturze sprzedażowej pojawia się w skrzynce na stronie `/skrzynka`.
 
@@ -50,8 +51,7 @@ sources:
 - Komunikat **„Faktura jest zablokowana. Edycja będzie dostępna po zakończeniu wysyłki do KSeF.”** dotyczy faktury w trakcie wysyłki. Poczekaj na zakończenie wysyłki.
 - Komunikat **„Ta faktura była już korygowana, zanim KSeF stał się obowiązkowy. Kolejną korektę wystaw w Aplikacji Podatnika KSeF.”** dotyczy korekty sprzed obowiązkowego KSeF. Faktura z polem `ksef_exemption` została wystawiona poza KSeF i aplikacja nie wyśle jej do KSeF.
 - Komunikat **„Faktura została wystawiona offline. Skorygujesz ją, gdy KSeF ją przyjmie.”** dotyczy faktury offline24, która czeka na numer KSeF. Poczekaj na przyjęcie faktury przez KSeF przed tworzeniem korekty.
-- **„Pobierz faktury z KSeF”** to przycisk ręcznego pobrania na stronie `/ustawienia/ksef`.
-- **„Trwa pobieranie faktur”** to ten sam przycisk, zablokowany na czas trwającego pobrania. Poczekaj na koniec pobierania.
+- **„Pobierz faktury z KSeF”** to przycisk ręcznego pobrania na stronie `/ustawienia/ksef`. Na czas pobierania jest zablokowany i ma napis **„Trwa pobieranie faktur”**.
 
 ## Powody odrzucenia faktury
 
@@ -99,7 +99,7 @@ Co znaczą kody:
 
 ## Czego aplikacja nie robi
 
-- Aplikacja nie pobiera urzędowego poświadczenia odbioru (UPO) i nie przechowuje takiego pliku, a obecność numeru KSeF przy fakturze potwierdza przyjęcie jej przez KSeF.
+- Aplikacja nie pobiera UPO faktury wysłanej innym programem. Jest ono w Aplikacji Podatnika KSeF.
 - Przez czat asystenta nie połączysz organizacji z KSeF ani nie wprowadzisz tokenu czy plików certyfikatu.
 - Wystawienie faktury do KSeF wymaga aktywnego połączenia z KSeF. Fakturę dla prywatnego nabywcy aplikacja wystawi też poza KSeF, bez tego połączenia.
 - Faktury z numerem KSeF aplikacja nie pozwala edytować ani usuwać.

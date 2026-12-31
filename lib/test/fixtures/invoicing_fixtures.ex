@@ -72,6 +72,10 @@ defmodule Firmowid.InvoicingFixtures do
             "acquisitionDate" => DateTime.to_iso8601(DateTime.utc_now()),
             "invoiceHash" => "verified-hash"
           })
+
+        # The UPO is asked for once the invoice is accepted, and nothing waits for it.
+        {"GET", "/sessions/SESSION-REF/invoices/ksef/" <> _upo} ->
+          Plug.Conn.send_resp(conn, 503, "")
       end
     end)
   end
