@@ -1,0 +1,118 @@
+name: Mutation test
+
+# Once a week, changes the code that counts money in small ways and checks that its tests notice each
+# change (scripts/mutation_test.exs). The result of every run is in its summary. When the tests detect
+# less than the level in scripts/mutation_targets.exs, or nothing could be measured, the run opens an
+# issue and assigns it to whoever changed that file last. GitHub itself tells only the actor of a
+# failed scheduled run, and here that is the merge queue's bot. The first good run closes the issue.
+#
+# Nothing here is a required check. It runs on a GitHub-hosted machine and needs neither the database
+# nor the compiled application.
+on:
+  schedule:
+    # Monday 03:23 UTC, so that the result is there in the morning.
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mutation-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: Change the code and run its tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+          install-hex: false
+          install-rebar: false
+
+      - name: Install Hex
+        run: mix local.hex "$(sed -n 's/^ARG HEX_VERSION="\(.*\)"/\1/p' deployment/Containerfile.app)" --force
+
+      - name: Measure
+        run: elixir scripts/mutation_test.exs report.md
+
+      - name: Show the result in the run's summary
+        if: ${{ !cancelled() }}
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mutation-test
+          path: report.md
+          if-no-files-found: ignore
+          retention-days: 90
+
+  # Apart from the measurement, so that the token that writes issues never meets the packages it runs.
+  report:
+    name: Open or close the issue
+    needs: measure
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Download the result
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: mutation-test
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.measure.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          label=mutation-test
+          number=$(gh issue list --label "$label" --state open --limit 1 --json number --jq '.[0].number // empty')
+
+          if [ "$RESULT" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The tests are back at their level: $RUN_URL"
+            fi
+            exit 0
+          fi
+
+          {
+            echo "The weekly mutation test did not reach its level: $RUN_URL"
+            echo
+            if [ -s report.md ]; then
+              echo "Add a test that notices the new undetected changes. If a change cannot alter any result, or the gap is accepted, record it in scripts/mutation_targets.exs, which explains how."
+              echo
+              # An issue holds 65,536 characters; the new gaps come first and the run has the rest.
+              head -c 60000 report.md
+            else
+              echo "It ended before it measured anything, so nobody knows how well the tests protect this code. The log of the run says why."
+            fi
+          } > body.md
+
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file body.md
+          else
+            gh label create "$label" --color B60205 --description "Opened and closed by the weekly mutation test" 2> /dev/null || true
+            number=$(gh issue create --title "Mutation test: the tests protect the code that counts money less than before" --label "$label" --body-file body.md)
+          fi
+          author=$(gh api "repos/$GH_REPO/commits?path=scripts/mutation_targets.exs&sha=$GITHUB_SHA&per_page=1" --jq '.[0].author.login')
+          gh issue edit "$number" --add-assignee "$author"
