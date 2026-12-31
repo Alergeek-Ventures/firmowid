@@ -13,4 +13,8 @@ defmodule FirmowidWeb.Assistant.Utilities.Navigation do
   @doc "The full-screen assistant page with the conversation list."
   @spec page_path() :: String.t()
   def page_path, do: ~p"/asystent"
+
+  @doc "The assistant page that asks at once what stopped the sales invoice on its way to KSeF."
+  @spec ksef_question_path(Ash.UUID.t()) :: String.t()
+  def ksef_question_path(invoice_id), do: ~p"/asystent?#{[faktura: invoice_id, pytanie: "ksef"]}"
 end

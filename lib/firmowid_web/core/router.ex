@@ -56,6 +56,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Onboarding.Controllers.LoginController
   alias Onboarding.Views.Account
   alias Onboarding.Views.Flow
+  alias Organization.Controllers.Switch
   alias Timetracker.Controllers.Csv
   alias Transfers.Views.Batch
 
@@ -368,7 +369,12 @@ defmodule FirmowidWeb.Core.Router do
       :require_accepted_terms
     ]
 
-    post "/organizacja/przelacz", Organization.Controllers.Switch, :switch
+    post "/organizacja/przelacz", Switch, :switch
+
+    get "/organizacja/:organizacja/sprzedazowe/:id",
+        Switch,
+        :open_sales_invoice
+
     post "/zmiana-regulaminu/decyzja", Terms.Controllers.Decision, :create
     get "/abonament/powrot", Billing.Controllers.CheckoutReturn, :show
     get "/ustawienia/integracje/stripe/polacz", Settings.Controllers.StripeApp, :connect
