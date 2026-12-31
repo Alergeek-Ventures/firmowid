@@ -123,7 +123,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MonthlyInvoices do
         SalesInvoice
         |> Ash.Query.filter(
           buyer_type == :company and buyer_country == "PL" and
-            ksef_invoice_kind in ^@billing_kinds and not is_cancelled and is_nil(margin_scheme) and
+            ksef_invoice_kind in ^@billing_kinds and not is_cancelled and
             (is_nil(invoice_number) or not is_nil(issue_date))
         )
         |> Ash.Query.select([:id, :issue_date, :invoice_number, :ksef_invoice_kind]),

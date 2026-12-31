@@ -195,7 +195,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Summary do
               <span id="edit-invoice-button-description" class="sr-only">
                 {SubmissionInfo.edit_unavailable_reason(@invoice, @submission_info)}
               </span>
-            <% SalesInvoice.standalone_correction?(@invoice) -> %>
+            <% SalesInvoice.standalone_correction?(@invoice) or not is_nil(@invoice.margin_scheme) -> %>
             <% true -> %>
               <.link
                 navigate={Navigation.sales_invoice_edit_path(@invoice, @return_to)}

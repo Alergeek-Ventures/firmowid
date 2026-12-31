@@ -39,12 +39,15 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   end
 
   @doc """
-  Counts the sales invoices under the margin scheme (art. 119 and 120) dated within the days. They
-  state no VAT on the margin, so they bring none to the forecast.
+  Counts the sales invoices under the margin scheme (art. 119 and 120) dated within any of the
+  ranges of days. They state no VAT on the margin, so they bring none to the forecast.
   """
-  @spec margin_scheme_count([struct()], Date.t(), Date.t()) :: non_neg_integer()
-  def margin_scheme_count(sales_invoices, from, to),
-    do: Enum.count(sales_invoices, &(&1.margin_scheme != nil and margin_scheme_date(&1) in Date.range(from, to)))
+  @spec margin_scheme_count([struct()], [Date.Range.t()]) :: non_neg_integer()
+  def margin_scheme_count(sales_invoices, ranges) do
+    Enum.count(sales_invoices, fn invoice ->
+      invoice.margin_scheme != nil and Enum.any?(ranges, &(margin_scheme_date(invoice) in &1))
+    end)
+  end
 
   defp margin_scheme_date(%{ksef_invoice_kind: kind} = correction) when is_correction_kind(kind),
     do: Corrections.date(correction)

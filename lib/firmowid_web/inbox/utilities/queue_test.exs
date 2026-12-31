@@ -609,6 +609,14 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
 
     refute due?.(&regular_invoice!(&1, ~D[2026-11-04], ~D[2026-11-04], ksef_invoice_kind: :settlement))
 
+    # One under the margin scheme comes from another program.
+    refute due?.(
+             &regular_invoice!(&1, ~D[2026-11-04], ~D[2026-11-04],
+               ksef_number: "KSEF-M",
+               margin_scheme: :used_goods
+             )
+           )
+
     refute due?.(draft.(~D[2026-11-30]))
     refute due?.(pro_forma.(%{buyer_id: "PL1234567890", buyer_country: "PL"}))
 

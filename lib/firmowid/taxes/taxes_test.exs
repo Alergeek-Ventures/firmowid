@@ -15,6 +15,7 @@ defmodule Firmowid.TaxesTest do
   alias Firmowid.InvoicingFixtures
   alias Firmowid.SystemActor
   alias Firmowid.Taxes
+  alias Firmowid.Taxes.Forecast.Vat
   alias Firmowid.Taxes.Partner
   alias Firmowid.Taxes.TaxYear
 
@@ -363,10 +364,19 @@ defmodule Firmowid.TaxesTest do
 
       assert Decimal.equal?(january.amount, 230)
       assert january.details.margin_scheme_invoices == 1
-      assert january.description =~ "without margin scheme sales"
+      period = &%{first: &1, last: Date.end_of_month(&1)}
+
+      assert january.description ==
+               Vat.without_margin_scheme(Vat.description(period.(~D[2026-01-01])))
 
       assert february.details.margin_scheme_invoices == 0
-      refute february.description =~ "margin scheme"
+      assert february.description == Vat.description(period.(~D[2026-02-01]))
+
+      # In mid-January February is projected from the months before January.
+      assert {:ok, running} = forecast(scope, 2026, ~D[2026-01-15])
+
+      assert [1, 0, 0 | _] =
+               for(%{kind: :vat} = vat <- running, do: vat.details.margin_scheme_invoices)
 
       assert Decimal.equal?(Enum.find(forecasts, &(&1.kind == :cit)).details.income, 1500)
     end

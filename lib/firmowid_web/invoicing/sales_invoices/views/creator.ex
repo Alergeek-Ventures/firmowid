@@ -19,6 +19,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   import FirmowidWeb.DesignSystem.Components.SearchableSelect
   import Phoenix.Component, except: [link: 1]
 
+  alias Ash.Error.Changes.InvalidArgument
   alias Ash.Error.Changes.InvalidAttribute
   alias Ash.Error.Changes.StaleRecord
   alias Firmowid.Core
@@ -214,16 +215,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     org_id = scope.tenant
 
     case SalesInvoiceCopy.source(invoice_id, scope) do
-      {:error, _} ->
+      {:error, error} ->
         {:noreply,
          socket
-         |> put_flash(:error, gettext("Invoice not found."))
+         |> put_flash(:error, copy_error_message(error))
          |> push_patch(to: Navigation.sales_invoice_creator_path(), replace: true)}
 
       {:ok, base_invoice} ->
         create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice, dates)
     end
   end
+
+  defp copy_error_message(%InvalidArgument{message: message}), do: Gettext.gettext(Firmowid.Gettext, message)
+
+  defp copy_error_message(_error), do: gettext("Invoice not found.")
 
   defp create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice, dates) do
     case WizardState.create(%{organization_id: org_id}, scope: scope) do
@@ -1451,7 +1456,8 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
     if String.trim(number || "") == "", do: {:error, :missing_invoice_number}, else: :ok
   end
 
-  # Confirmed VAT invoices from the two months before the current one.
+  # Confirmed VAT invoices from the two months before the current one, without those under the margin
+  # scheme, which have no copy.
   defp recent_invoices(scope) do
     today = Date.utc_today()
     first_of_this_month = %{today | day: 1}
@@ -1466,6 +1472,11 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
         submission: :confirmed,
         limit: 10
       },
+      query:
+        Ash.Query.filter(
+          SalesInvoice,
+          is_nil(margin_scheme) and is_nil(latest_correction.margin_scheme)
+        ),
       load: [:buyer_display_name_label, :amount, :third_parties],
       scope: scope
     )

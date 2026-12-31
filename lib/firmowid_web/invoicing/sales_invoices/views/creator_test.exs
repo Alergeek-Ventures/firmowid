@@ -881,6 +881,32 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert %{ksef_invoice_kind: :vat} = copied_draft!(admin)
   end
 
+  test "an invoice under the margin scheme is not offered to copy, and its address says why", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+
+    invoice =
+      sales_invoice_fixture!(admin, %{
+        issue_date: Date.utc_today() |> Map.put(:day, 1) |> Date.shift(month: -1, day: 14),
+        ksef_number: "KSEF-1",
+        margin_scheme: :used_goods
+      })
+
+    conn = log_in_user(conn, admin)
+
+    {:ok, draft} =
+      WizardState.create(%{organization_id: admin.member.organization_id},
+        scope: scope_for(admin)
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe?szkic_kreatora=#{draft.id}&krok=1")
+    refute has_element?(view, "button[phx-value-invoice_id='#{invoice.id}']")
+
+    {:ok, view, _html} = live(conn, "/sprzedazowe?skopiuj=#{invoice.id}")
+    assert has_element?(view, "#flash-error", ~r/marży|margin scheme/)
+  end
+
   test "a copy leaves out the item a correction removed, and takes a cancelled invoice as before",
        %{
          conn: conn
