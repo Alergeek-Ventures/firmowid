@@ -19,6 +19,8 @@ sources:
   - lib/firmowid_web/management/views/counterparty_form.ex
   - lib/firmowid_web/invoicing/components/register_lookup.ex
   - lib/firmowid_web/management/views/counterparties.ex
+  - lib/firmowid_web/search/utilities/search_index.ex
+  - lib/firmowid/invoicing/workers/counterparty_website_worker.ex
   - lib/firmowid_web/management/views/project.ex
   - lib/firmowid/ai_tools.ex
   - config/config.exs
@@ -27,11 +29,11 @@ sources:
 ## Gdzie to jest
 
 - Lista kontrahentów jest pod adresem `/zarzadzanie/kontrahenci`, a archiwum pod adresem `/zarzadzanie/kontrahenci/archiwum`. Gdy aplikacja wykryje, że ten sam klient może być zapisany dwukrotnie, lista pokazuje te pary z przyciskiem „Porównaj i połącz”.
-- Na liście kontrahentów działają wyszukiwanie po nazwie, identyfikatorze i adresie e-mail oraz filtr „Firmy i organizacje” i „Osoby prywatne”.
+- Na liście kontrahentów działa wyszukiwanie parametrem `szukaj` po nazwie, identyfikatorze i adresie e-mail: wymaga każdego wpisanego słowa, bez względu na wielkość liter i polskie znaki. Działa też filtr „Firmy i organizacje” i „Osoby prywatne”.
 - Dodawanie kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/dodaj`, a karta kontrahenta działa pod adresem `/zarzadzanie/kontrahenci/<id>`.
 - Edycja kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`, a przycisk „Edytuj” jest też na karcie kontrahenta.
-- Karta kontrahenta pokazuje identyfikator, pełną nazwę, adres, kraj i kontakt. Numer KRS i numer REGON karta pokazuje tylko, gdy są podane. „Adres korespondencyjny” karta pokazuje tylko przy zaznaczonej osobnej korespondencji.
-- Karta kontrahenta pokazuje sekcję „Statystyki” oraz faktury sprzedaży i zakupu z kontrahentem.
+- Karta kontrahenta pokazuje identyfikator, pełną nazwę, adres, kraj i kontakt; KRS i REGON tylko, gdy są podane, a „Adres korespondencyjny” tylko przy zaznaczonej osobnej korespondencji.
+- Karta kontrahenta pokazuje „Statystyki” oraz jego faktury sprzedaży i zakupu.
 - Rola „wystawianie faktur” nie widzi na karcie kontrahenta sekcji „Statystyki”, faktur zakupu ani statusów płatności faktur.
 - Filtry płatności faktur na karcie kontrahenta to „Wszystkie”, „Nieopłacone” i „Opłacone”.
 - Lista grup bez kontrahenta jest pod adresem `/zarzadzanie/kontrahenci/do-przejrzenia` i nazywa się „Kontrahenci do przejrzenia”.
@@ -70,8 +72,8 @@ sources:
 - Zmiana numeru podatkowego, kraju albo numeru KRS kontrahenta kasuje poprzedni wynik sprawdzenia, datę sprawdzenia i odpowiedzi rejestrów.
 - Codzienny przebieg o 07:30 czasu polskiego bierze kontrahentów nigdy niesprawdzonych albo niesprawdzonych od ponad siedmiu dni. Gdy rejestr nie odpowiada, aplikacja ponawia próbę o 08:30 i 09:30 tego samego dnia.
 - Dla NIP pierwszym źródłem jest biała lista VAT. Gdy biała lista nie potwierdza podatnika VAT, aplikacja sprawdza KRS, a gdy KRS nie potwierdza firmy, kolejno CEIDG i REGON.
-- Wyszukiwanie strony kontrahenta firmy startuje po zapisaniu firmy albo po zmianie jej typu, nazwy, nazwy wyświetlanej, numeru podatkowego, kraju lub adresu e-mail.
-- Codzienny przebieg o 04:00 czasu polskiego dokańcza wyszukiwanie strony kontrahentów firmowych bez wyniku.
+- Wyszukiwanie strony kontrahenta firmy startuje po zapisaniu firmy albo po zmianie jej typu, nazwy, nazwy wyświetlanej, numeru podatkowego, kraju lub adresu e-mail, tylko gdy właściciel zaakceptował wiążące firmę warunki.
+- Przebieg o 04:00 dokańcza wyszukiwanie bez wyniku, a bez akceptacji warunków zaczyna je w pierwszym przebiegu po akceptacji.
 - Zapisanie kontrahenta automatycznie łączy faktury o pasujących identyfikatorach.
 - Utworzenie projektu automatycznie tworzy powiązany tag analizy o tej nazwie.
 - Zmiana nazwy projektu automatycznie zmienia nazwę powiązanego tagu analizy.
@@ -79,7 +81,7 @@ sources:
 - Codzienny przebieg o 09:00 czasu polskiego sprawdza limity planu. Nadwyżkę, także projekty, aplikacja wyłącza siedem dni po dniu decyzji.
 - Grupy w „Kontrahentach do przejrzenia” powstają z faktur bez kontrahenta.
 - Grupa do przejrzenia łączy nabywcę i sprzedawcę o tych samych identyfikatorach albo o tej samej nazwie po usunięciu form prawnych.
-- Propozycja nowego kontrahenta w grupie do przejrzenia jest wstępnie wypełniona z faktur i rejestrów publicznych.
+- Propozycja kontrahenta w grupie do przejrzenia jest wstępnie wypełniona z faktur i rejestrów publicznych; brakujące uzupełnienie aplikacja generuje dopiero po akceptacji wiążących firmę warunków przez właściciela.
 - Człowiek może połączyć kontrahentów zapisanych dwukrotnie tego samego typu, gdy obaj są aktywni i co najwyżej jeden ma własny numer. Dane karty duplikatu przechodzą na kartę, która zostaje.
 - Pominięta grupa do przejrzenia zostaje w osobnej sekcji pominiętych.
 
@@ -99,8 +101,7 @@ sources:
 
 ## Jak odpowiadać
 
-- Pytanie o status numeru kontrahenta: w skrypcie użyj narzędzia `list_counterparty_records` i pól `vat_id_status`, `vat_id_checked_at`, `nip_registers` oraz `tax_id_type`.
-- Pytanie o status numeru kontrahenta: nie używaj w skrypcie narzędzia `list_counterparties`, bo nie należy do narzędzi skryptowych i nie zwraca statusu sprawdzenia.
+- Pytanie o status numeru kontrahenta: w skrypcie użyj `list_counterparty_records` (`vat_id_status`, `vat_id_checked_at`, `nip_registers`, `tax_id_type`), nie `list_counterparties`, które nie jest skryptowe i statusu nie zwraca.
 - Pułapka statusu: pole `vat_id_status` puste oznacza oczekiwanie albo niedostępność rejestru, a nie błąd kontrahenta.
 - Pułapka statusu: wartość `unconfirmed` oznacza brak potwierdzenia w rejestrach, a nie potwierdzenie nieistnienia kontrahenta.
 - Pułapka numeru zagranicznego: wynik formatu w karcie wynika ze sprawdzenia na żywo, a wynik VIES wynika z zapisanego sprawdzenia.
@@ -127,7 +128,6 @@ sources:
 - Pytanie o projekty firmy: bezpośrednie narzędzie `list_projects` pokazuje tylko projekty zalogowanej osoby.
 - Pytanie o projekty firmy: w skrypcie użyj narzędzia `list_company_projects` z argumentami `member_id`, `status` i `tag_definition_id`.
 - Pułapka projektów: pola `archived_at` i `suspended_by_plan_at` z narzędzia `list_company_projects` rozróżniają ręczne archiwum od zawieszenia planem.
-- Pytanie o klienta projektu: pole `counterparty_id` z narzędzia `list_company_projects` wskazuje klienta projektu.
 - Pytanie o członków projektu: wpisy `members_join_assoc` z narzędzia `list_company_projects` wskazują zalogowanych członków przypisanych do projektu.
 - Pytanie o godziny projektu: w skrypcie sumuj sesje z narzędzia `list_team_sessions` po polu `project_id`, bo `list_sessions` obejmuje tylko zalogowaną osobę.
 - Prośba o projekt: `create_project` dodaje, `edit_project` zmienia nazwę lub klienta, `add_project_members` i `remove_project_members` przypisują i wypisują osoby z `list_members`, a `archive_project` i `unarchive_project` obsługują archiwum. Projektu asystent nie usuwa.

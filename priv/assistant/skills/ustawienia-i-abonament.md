@@ -152,7 +152,7 @@ sources:
 - Pytanie o powód wyłączenia projektu przez limit planu: pole `suspended_by_plan_at` zwraca operacja `list_company_projects` w skrypcie `run_script`.
 - Pytanie o dzień decyzji w sprawie limitu planu: decyduje pole `plan_limit_decision_on` operacji `get_organization`.
 - Pytanie o własny profil: narzędzie bezpośrednie `update_profile` zmienia tylko profil zalogowanej osoby i aplikacja pokazuje je na karcie do zatwierdzenia.
-- Pytanie o klucze API: w skrypcie `run_script` użyj operacji `list_api_keys` i oprzyj odpowiedź na polach `name`, `expires_at` oraz `valid`.
+- Pytanie o klucze API: w skrypcie `run_script` użyj operacji `list_api_keys` i oprzyj odpowiedź na polach `name`, `expires_at` oraz `valid`. `valid` mówi o wygaśnięciu. Bez zaakceptowanych wiążących warunków ani w firmie bez planu klucz nie działa.
 - Pytanie, czy klucz API jest jeszcze używany: decyduje pole `last_used_at` operacji `list_api_keys`, zapisywane najwyżej raz na godzinę.
 - Pułapka: puste `last_used_at` przy wypełnionym `usage_recorded_since` znaczy tylko, że klucza nie użyto od tej daty. Wcześniej aplikacja nie zapisywała użyć.
 - Pytanie o połączone aplikacje AI: w skrypcie `run_script` użyj operacji `list_oauth_consents` i oprzyj odpowiedź na polach `client_id`, `scope`, `organization_id` oraz `granted_at`.

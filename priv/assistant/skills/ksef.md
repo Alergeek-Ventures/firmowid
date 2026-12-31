@@ -46,10 +46,7 @@ sources:
 - Status faktury **„Faktura wysłana do KSeF”** oznacza, że KSeF przyjął fakturę i nadał jej numer KSeF.
 - Status faktury **„Faktura w trakcie wysyłania”** oznacza, że wysyłka faktury trwa, a KSeF jeszcze nie potwierdził jej numerem. Poczekaj na zakończenie wysyłki: fakturę przyjętą zmienisz już tylko korektą.
 - Status faktury **„Wysyłka do KSeF nie powiodła się”** oznacza, że próba wysyłki się nie powiodła. Otwórz wtedy „Szczegóły techniczne” na stronie podsumowania i sprawdź powód.
-- Zwykła faktura wystawiona online wraca po niepowodzeniu do wersji roboczej bez numeru. Popraw wtedy jej dane przyciskiem „Popraw i wystaw ponownie” i wystaw ją jeszcze raz.
-- Korekta wystawiona online, także anulująca fakturę, jest po nieudanej wysyłce usuwana. Faktura korygowana zostaje bez zmian, więc nadal obowiązuje, a korektę wystawiasz od nowa.
 - Status faktury **„Faktura wystawiona offline”** oznacza, że faktura offline24 zachowuje własny numer do czasu, aż KSeF ją przyjmie.
-- Gdy wysyłka faktury offline24 się nie powiodła, wyślij ją ponownie przyciskiem „Wyślij ponownie do KSeF”. Kody, które nabywca już dostał, nadal działają.
 - Komunikat **„Faktura jest zablokowana. Edycja będzie dostępna po zakończeniu wysyłki do KSeF.”** dotyczy faktury w trakcie wysyłki. Poczekaj na zakończenie wysyłki.
 - Komunikat **„Ta faktura była już korygowana, zanim KSeF stał się obowiązkowy. Kolejną korektę wystaw w Aplikacji Podatnika KSeF.”** dotyczy korekty sprzed obowiązkowego KSeF. Faktura z polem `ksef_exemption` została wystawiona poza KSeF i aplikacja nie wyśle jej do KSeF.
 - Komunikat **„Faktura została wystawiona offline. Skorygujesz ją, gdy KSeF ją przyjmie.”** dotyczy faktury offline24, która czeka na numer KSeF. Poczekaj na przyjęcie faktury przez KSeF przed tworzeniem korekty.
@@ -86,7 +83,6 @@ Co znaczą kody:
 - Podmiot trzeci z Polski bez identyfikatora na fakturze z KSeF aplikacja zapisuje jako osobę tylko wtedy, gdy jego rola może należeć do osoby; w pozostałych rolach podmiot zachowuje całą nazwę jako jednostka.
 - Wysyłka faktury online próbuje się co najwyżej trzy razy.
 - Wysyłka faktury offline24 próbuje się co najwyżej 200 razy, a przerwy między próbami rosną aż do godziny.
-- Gdy KSeF anuluje przetwarzanie po swojej stronie, aplikacja wysyła fakturę ponownie, co najwyżej trzy razy po minucie.
 - Certyfikat logowania, wgrany albo wygenerowany przez Firmowid, odnawia się sam w tle, gdy do jego wygaśnięcia zostaje co najwyżej 30 dni.
 - Połączenie tokenem nie odnawia się samo. Token wytworzony przed 1 stycznia 2027 roku jest ważny do 30 listopada 2027 roku. Od 1 stycznia 2027 roku aplikacja po zalogowaniu pyta KSeF o ostatni ważny dzień tokenu i go zapisuje; bez odpowiedzi KSeF zostaje dzień zapisany wcześniej, a dla tokenu z 2027 roku lub późniejszego aplikacja na początku liczy 90 dni od utworzenia, choć token może mieć wybrany okres do 365 dni.
 - Certyfikat Offline odnawia się sam, gdy do jego wygaśnięcia zostaje co najwyżej 30 dni i połączenie logowania jeszcze nie wygasło.
@@ -97,6 +93,7 @@ Co znaczą kody:
 - Po tych 60 dniach organizacja bez tej funkcji dostaje jeszcze jeden, ostatni e-mail. Kolejne powiadomienia zapisują się i nie zostaną wysłane.
 - Faktura z KSeF, której aplikacja nie potrafi zapisać, nie wstrzymuje zapisu pozostałych faktur tego rodzaju. Następne pobranie zaczyna się od najstarszej niezapisanej faktury, więc naprawiona faktura zapisuje się przy kolejnym pobraniu.
 - Fakturę sprzedażową z pozycją wycenioną w kwocie brutto i rabatem aplikacja zapisuje. Rabat tej pozycji przelicza na kwotę netto.
+- Korekta faktury zaliczkowej, która nie ma własnych pozycji i zmienia tylko VAT, aplikacja zapisuje przy pobraniu z KSeF. Linia zaliczki zachowuje przy tym swoją ilość.
 - Gdy ponowna wysyłka trafia w KSeF na duplikat, KSeF przyjmuje istniejący dokument jako tę samą fakturę, gdy dokumenty różnią się wyłącznie danymi wytworzenia.
 - Kody QR faktury offline24 przy ponownej wysyłce po odrzuceniu technicznym prowadzą do dokumentu korygującego, a kody przekazane nabywcy nadal działają.
 
@@ -118,7 +115,7 @@ Co znaczą kody:
 - Pytanie o powód odrzucenia albo historię wysyłki: w skrypcie `run_script` użyj operacji `list_sales_invoice_ksef_submissions` z identyfikatorem faktury w `ids`. Podaj powód z ostatniej próby w `ksef_submissions`, wyjaśnij go według kodu z części „Powody odrzucenia faktury” i powiedz, co zrobić. Gdy ostatnia próba ma `will_retry` prawdziwe, aplikacja ponowi wysyłkę sama, więc powiedz to zamiast zachęcać do ręcznej ponownej wysyłki.
 - Odrzucona faktura online jest szkicem bez numeru. Gdy użytkownik podaje jej dawny numer, wywołaj tę operację bez `ids`, z `all: true`, i znajdź w skrypcie próbę z tym numerem w polu `invoice_number`.
 - Pytanie o odrzuconą korektę: gdy aplikacja ją usunęła, jej próby są przy fakturze korygowanej, w polu `deleted_correction_ksef_submissions`. Korekta offline24 zostaje, więc jej próby są przy niej samej: podaj w `ids` identyfikator korekty, a nie faktury korygowanej.
-- Pułapka: komunikaty błędu po polsku dotyczą walidacji, duplikatu, braku połączenia i braku potwierdzenia, a szczegóły KSeF mogą zostać po angielsku.
+- Pułapka: komunikaty błędu po polsku dotyczą walidacji, duplikatu i braku potwierdzenia, a szczegóły KSeF mogą zostać po angielsku. Próba, która nie ma zapisanej przyczyny, pokazuje tylko ogólny komunikat o nieoczekiwanym błędzie wysyłki do KSeF.
 - Pytanie o listę odrzuconych albo wysyłanych faktur: w skrypcie `run_script` użyj operacji `list_sales_invoice_records` i odfiltruj wyniki po polu `ksef_submission_status`.
 - Operacji `list_sales_invoices`, `get_sales_invoice` i `list_cost_invoices` nie wywołuj w skrypcie; używaj wersji `list_sales_invoice_records` i `list_cost_invoice_records`.
 - Pytanie o numer KSeF: decyduje obecność pola `ksef_number`, a nie sam numer faktury nadawany przez Firmowid.
