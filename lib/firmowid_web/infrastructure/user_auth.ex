@@ -228,16 +228,18 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
 
   @doc """
   Builds a Scope in the organization of the user's loaded active member and loads
-  avatars for member and organization.
+  avatars for member and organization, which `load_member/2` has read already.
 
   Shared by both the Plug pipeline (`require_authenticated_user_with_organization`)
   and the LiveView hook (`RequireOrganization.on_mount`).
   """
-  @spec load_scope_and_avatars(User.t()) :: {User.t(), map(), Scope.t()}
+  @spec load_scope_and_avatars(User.t()) :: {User.t(), Organization.t(), Scope.t()}
   def load_scope_and_avatars(%User{member: %Member{organization_id: tenant} = member} = user) do
     scope = Scope.new!(user, tenant)
-    user = %{user | member: Ash.load!(member, [avatar_blob: [:url]], scope: scope)}
-    org = Core.get_organization!(tenant, scope: scope, load: [avatar_blob: [:url]])
+    # Both rows are fresh, so only the avatars are read.
+    opts = [scope: scope, reuse_values?: true]
+    user = %{user | member: Ash.load!(member, [avatar_blob: [:url]], opts)}
+    org = Ash.load!(member.organization, [avatar_blob: [:url]], opts)
     {user, org, scope}
   end
 
@@ -375,12 +377,14 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
         conn
 
       user ->
+        user = Core.load_member(user, get_session(conn, organization_session_key()))
+
         conn
         |> redirect(
           to:
-            if(is_nil(Core.load_member(user).member),
+            if(is_nil(user.member),
               do: OrganizationNavigation.onboarding_path(),
-              else: signed_in_path(conn)
+              else: signed_in_path_for_member(user.member)
             )
         )
         |> halt()
@@ -412,22 +416,23 @@ defmodule FirmowidWeb.Infrastructure.UserAuth do
 
   Members with invoicing permissions (`:sales_invoicing`, `:invoicing`,
   `:accountant`, `:admin`) are redirected to invoicing hub, while other users
-  land on time tracking.
+  land on time tracking. The member is read again, since an open page may hold an
+  old role; a caller that has just loaded it uses `signed_in_path_for_member/1`.
   """
   @spec signed_in_path_for_user(User.t() | nil, binary() | nil) :: String.t()
   def signed_in_path_for_user(user, organization_id \\ nil)
 
-  def signed_in_path_for_user(%User{} = user, organization_id) do
-    case Core.load_member(user, organization_id).member do
-      %{role: role} when role in [:sales_invoicing, :invoicing, :accountant, :admin] ->
-        ~p"/fakturowanie"
-
-      _member ->
-        ~p"/czasosledz"
-    end
-  end
+  def signed_in_path_for_user(%User{} = user, organization_id),
+    do: signed_in_path_for_member(Core.load_member(user, organization_id).member)
 
   def signed_in_path_for_user(_user, _organization_id), do: ~p"/czasosledz"
+
+  @doc "Returns the default signed-in path of a member the caller has just loaded (see `signed_in_path_for_user/2`)."
+  @spec signed_in_path_for_member(Member.t() | nil) :: String.t()
+  def signed_in_path_for_member(%Member{role: role}) when role in [:sales_invoicing, :invoicing, :accountant, :admin],
+    do: ~p"/fakturowanie"
+
+  def signed_in_path_for_member(_member), do: ~p"/czasosledz"
 
   @spec superuser?(map()) :: boolean()
   def superuser?(%{system_role: :superuser}), do: true

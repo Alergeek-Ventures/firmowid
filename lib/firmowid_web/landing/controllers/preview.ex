@@ -83,10 +83,12 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   def home(conn, _params) do
     user = conn.assigns[:current_user]
 
-    if user && Core.load_member(user).member do
-      redirect(conn, to: UserAuth.signed_in_path(conn))
-    else
-      render_page(conn, "index.html")
+    case user && Core.load_member(user, get_session(conn, UserAuth.organization_session_key())) do
+      %{member: %{} = member} ->
+        redirect(conn, to: UserAuth.signed_in_path_for_member(member))
+
+      _guest_or_no_member ->
+        render_page(conn, "index.html")
     end
   end
 

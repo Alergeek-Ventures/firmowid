@@ -22,7 +22,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RedirectAuthenticated do
         {:halt, redirect(socket, to: OrganizationNavigation.onboarding_path())}
 
       {user, _organizations} ->
-        {:halt, redirect(socket, to: UserAuth.signed_in_path_for_user(user, user.member.organization_id))}
+        {:halt, redirect(socket, to: UserAuth.signed_in_path_for_member(user.member))}
     end
   end
 end

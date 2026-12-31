@@ -41,6 +41,27 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganizationTest do
     assert redirected_to(conn) == OrganizationNavigation.onboarding_path()
   end
 
+  # The first render takes the member its request has loaded; what connects later must not.
+  test "a role changed or taken away after a page rendered counts when it connects", %{conn: conn} do
+    admin = admin_fixture()
+    employee = user_in_org_fixture(admin.member.organization_id, %{role: :accountant})
+    conn = log_in_user(conn, employee)
+
+    page = get(conn, ~p"/analiza")
+    assert html_response(page, 200)
+
+    member =
+      Core.update_member_role!(employee.member, %{role: :employee}, scope: scope_for(admin))
+
+    assert {:error, {:redirect, %{to: "/"}}} = live(page)
+
+    page = get(conn, ~p"/czasosledz")
+    assert html_response(page, 200)
+    Core.archive_member!(member, scope: scope_for(admin))
+    assert {:error, {:redirect, %{to: to}}} = live(page)
+    assert to == OrganizationNavigation.onboarding_path()
+  end
+
   test "an account without a member is sent to onboarding", %{conn: conn} do
     user = Core.register_with_password!(valid_user_attributes(), authorize?: false, actor: %{})
 

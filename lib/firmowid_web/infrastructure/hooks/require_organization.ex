@@ -9,6 +9,11 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   3. Loads avatar on user and organization via shared `UserAuth.load_scope_and_avatars/1`
   4. Assigns current_user, current_org, organizations (to switch between), ash_scope
 
+  The first render of a page belongs to its HTTP request, whose plug
+  (`UserAuth.require_authenticated_user_with_organization/2`) has done all of this, so
+  the page and the LiveViews inside it take the request's assigns instead of reading
+  them again. A connected LiveView always reads its own.
+
   `:child` is for a LiveView rendered with `live_render/3` inside a page (the
   assistant): the same requirements without the navigation check. Never use it in
   a router `live_session`.
@@ -37,6 +42,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   alias Firmowid.Billing.PlanLimits
   alias Firmowid.Core
   alias Firmowid.Core.Terms
+  alias Firmowid.Scope
   alias FirmowidWeb.Billing.Utilities.Navigation, as: BillingNavigation
   alias FirmowidWeb.Billing.Views.PlanLimit
   alias FirmowidWeb.Infrastructure.UserAuth
@@ -93,6 +99,38 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
   end
 
   defp mount_member(session, socket, navigation_check?) do
+    with {:cont, socket} <- assign_member(take_request_assigns(socket), session) do
+      {:cont,
+       socket
+       |> attach_access_hook(:ash_scope)
+       |> attach_impersonation_hooks(navigation_check?)}
+    end
+  end
+
+  # `assign_new/3` copies an assign from the request, or for a child from the page around
+  # it. When a connected child starts, its page may be hours old and name a role taken
+  # away since, so that one reads its own.
+  defp take_request_assigns(socket) do
+    if connected?(socket) do
+      socket
+    else
+      socket
+      |> assign_new(:current_org, fn -> nil end)
+      |> assign_new(:organizations, fn -> nil end)
+      |> assign_new(:ash_scope, fn -> nil end)
+    end
+  end
+
+  defp assign_member(socket, session) do
+    organization_id = session[UserAuth.organization_session_key()]
+
+    case socket.assigns do
+      %{ash_scope: %Scope{tenant: ^organization_id}} -> {:cont, socket}
+      _not_loaded -> load_member(socket, session)
+    end
+  end
+
+  defp load_member(socket, session) do
     case socket.assigns[:current_user] &&
            UserAuth.load_member(socket.assigns.current_user, session) do
       nil ->
@@ -112,9 +150,7 @@ defmodule FirmowidWeb.Infrastructure.Hooks.RequireOrganization do
          |> assign(:current_user, user)
          |> assign(:current_org, org)
          |> assign(:organizations, organizations)
-         |> assign(:ash_scope, scope)
-         |> attach_access_hook(:ash_scope)
-         |> attach_impersonation_hooks(navigation_check?)}
+         |> assign(:ash_scope, scope)}
     end
   end
 
