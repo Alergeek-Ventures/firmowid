@@ -1212,7 +1212,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
       )
       |> String.replace(
         "<Informacje>",
-        "<Informacje><StopkaFaktury>Termin 14 dni.</StopkaFaktury>"
+        "<Informacje><StopkaFaktury>Termin 14 dni.</StopkaFaktury></Informacje>" <>
+          "<Informacje><StopkaFaktury>Zapraszamy ponownie.</StopkaFaktury>"
       )
 
     assert :ok = validate_xml(xml, model)
@@ -1224,7 +1225,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("43.00"))
 
     assert attrs.invoice_note ==
-             "Rozliczenie faktur zaliczkowych nr ZAL/1/2026.\n\nTermin 14 dni."
+             "Rozliczenie faktur zaliczkowych nr ZAL/1/2026.\n\nTermin 14 dni.\nZapraszamy ponownie."
 
     assert [
              %{
