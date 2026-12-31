@@ -6,6 +6,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
   import ExUnit.CaptureLog
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures, only: [bank_account_fixture!: 2]
+  import Firmowid.SentryReports
 
   alias AshOban.Signals.Worker
   alias Firmowid.Events
@@ -448,6 +449,45 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
       # The cost and the sales pass, which the hourly job repeats when one fails.
       assert [%{max_attempts: 1}, %{max_attempts: 1}] =
                all_enqueued(worker: Worker, args: %{signal: "bank_account_synced"})
+    end
+
+    test "reports a connection that ended before the consent, and not one that ended on time",
+         ctx do
+      receive_sentry_reports()
+      stub_expired_eua()
+      organization_id = ctx.org_id
+
+      sync = fn access_expires_at ->
+        requisition =
+          ctx.org_id
+          |> seed_requisition(:accepted)
+          |> Ash.Seed.update!(%{access_expires_at: access_expires_at})
+
+        bank_account = seed_bank_account_with_requisition(ctx.org_id, requisition.id)
+        assert {:error, error} = BankAccount.sync_from_gocardless(bank_account, ctx.ash_oban)
+        assert {:cancel, :bank_connection_expired} = AshOban.check_for_oban_return(error)
+
+        Ash.Seed.update!(bank_account, %{
+          gocardless_id: Ecto.UUID.generate(),
+          iban: Ecto.UUID.generate()
+        })
+      end
+
+      sync.(DateTime.shift(DateTime.utc_now(:second), minute: -1))
+      sync.(nil)
+      refute_received {:sentry_report, _event}
+
+      sync.(DateTime.shift(DateTime.utc_now(:second), day: 30))
+
+      assert_received {:sentry_report,
+                       %{
+                         tags: %{
+                           action: :bank_sync,
+                           error_kind: "connection_ended_before_consent",
+                           oban_worker: "Firmowid.Finances.BankAccount.Worker.SyncTransactions",
+                           organization_id: ^organization_id
+                         }
+                       }}
     end
 
     test "propagates an expiration failure instead of cancelling the job", ctx do
