@@ -140,11 +140,13 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
       )
     )
 
-    assert :ok = verify!(invoice)
+    assert :ok = Oban.Testing.with_testing_mode(:manual, fn -> verify!(invoice) end)
 
     confirmed = SalesInvoice.by_id!(invoice.id, scope: scope_for(admin))
     assert confirmed.ksef_number == "KSEF-FIRST-SENDING"
     assert confirmed.invoice_number == invoice.invoice_number
+    # KSeF gives the UPO only by the session that brought the invoice in.
+    assert confirmed.ksef_session_reference_number == "FIRST-SESSION"
   end
 
   test "returns an invoice whose number another KSeF document has to a draft" do

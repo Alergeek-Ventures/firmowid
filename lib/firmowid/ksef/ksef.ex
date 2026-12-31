@@ -410,6 +410,18 @@ defmodule Firmowid.Ksef do
     end
   end
 
+  @doc """
+  Fetches the UPO of an invoice KSeF accepted in the given session. A failed request is not
+  repeated, as in `get_invoice_xml_by_ksef_number/2`.
+  """
+  @spec get_invoice_upo(String.t(), String.t(), String.t()) ::
+          {:ok, binary()} | {:error, :not_connected | term()}
+  def get_invoice_upo(session_reference, ksef_number, organization_id) do
+    with {:ok, access_token} <- connected_access_token(organization_id) do
+      ApiClient.get_invoice_upo(access_token, session_reference, ksef_number, retry: false)
+    end
+  end
+
   # Asking for a token without a connection would queue a sign-in that can only fail.
   defp connected_access_token(organization_id) do
     case connection_statuses([organization_id]) do

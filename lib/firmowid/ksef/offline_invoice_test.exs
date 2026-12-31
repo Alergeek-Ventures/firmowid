@@ -401,6 +401,9 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
             "acquisitionDate" => DateTime.to_iso8601(DateTime.utc_now()),
             "invoiceHash" => "verified-hash"
           })
+
+        {"GET", "/sessions/SESSION-REF/invoices/ksef/KSEF-OFFLINE/upo"} ->
+          Plug.Conn.send_resp(conn, 503, "")
       end
     end)
   end

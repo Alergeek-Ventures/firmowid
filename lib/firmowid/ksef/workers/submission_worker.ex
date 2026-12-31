@@ -37,6 +37,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   alias Firmowid.Ksef.SubmissionFailure
   alias Firmowid.Ksef.Workers.SessionWorker
   alias Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker
+  alias Firmowid.Ksef.Workers.UpoWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -348,19 +349,21 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     end
   end
 
-  defp handle_verification_result({:ok, %{ksef_number: ksef_number, invoice_hash: hash}}, invoice, job, scope) do
+  defp handle_verification_result({:ok, %{ksef_number: ksef_number, invoice_hash: hash} = accepted}, invoice, job, scope) do
     opts = [scope: scope]
 
     SalesInvoice.confirm_in_ksef!(
       invoice,
       %{
         ksef_number: ksef_number,
-        ksef_invoice_checksum: hash
+        ksef_invoice_checksum: hash,
+        ksef_session_reference_number: Map.get(accepted, :session_reference, job.args["session_reference"])
       },
       opts
     )
 
     record_attempt(invoice, %{outcome: :accepted}, job, scope)
+    UpoWorker.enqueue!(invoice)
 
     Logger.info("Invoice received KSeF confirmation",
       invoice_id: invoice.id,
@@ -434,11 +437,12 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     :ok
   end
 
-  defp handle_verification_result({:error, {:invoice_duplicate, ksef_number, _session} = reason}, invoice, job, scope) do
+  defp handle_verification_result({:error, {:invoice_duplicate, ksef_number, session} = reason}, invoice, job, scope) do
     case stored_invoice_hash(invoice, ksef_number, job, scope) do
       {:ok, hash} ->
+        # KSeF accepted the invoice in the session of that earlier sending, and gives its UPO only there.
         handle_verification_result(
-          {:ok, %{ksef_number: ksef_number, invoice_hash: hash}},
+          {:ok, %{ksef_number: ksef_number, invoice_hash: hash, session_reference: session}},
           invoice,
           job,
           scope

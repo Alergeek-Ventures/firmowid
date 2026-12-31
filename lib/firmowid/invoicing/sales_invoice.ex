@@ -1135,9 +1135,9 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     update :confirm_in_ksef do
-      description "Record the KSeF number and checksum KSeF assigned to the accepted invoice."
+      description "Record the KSeF number and checksum KSeF assigned to the accepted invoice, and the session it accepted it in."
       require_atomic? false
-      accept [:ksef_number, :ksef_invoice_checksum]
+      accept [:ksef_number, :ksef_invoice_checksum, :ksef_session_reference_number]
 
       validate present(:ksef_number)
 

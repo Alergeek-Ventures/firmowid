@@ -41,14 +41,14 @@ sources:
 
 ## Statusy i co znaczą
 
-- **Szkic** znaczy, że faktura nie ma jeszcze numeru faktury.
+- **Szkic** znaczy, że faktura nie ma jeszcze numeru.
 - **Anulowana** znaczy, że korekta sprowadziła kwotę faktury do zera; osobnego anulowania w KSeF nie ma.
 - **Pro forma** to prośba o zapłatę, nie faktura: nie trafia do KSeF i nie liczy się do sprzedaży ani podatków. Wystawionej nie da się zmienić.
 - **Prognoza** to faktura, którą firma dopiero wystawi w planowanym dniu. Nie ma numeru, nie trafia do KSeF ani do sprzedaży i podatków. Pominięta znika z listy, ale znajdzie ją wyszukiwarka.
-- **Opłacona zaliczkami** znaczy, że faktura jest rozliczona zaliczkami i nie czeka na wpłatę.
+- **Opłacona zaliczkami** znaczy, że faktura nie czeka już na wpłatę.
 - **Cykl** to faktura powtarzana co miesiąc, kwartał albo rok. Kolejne wystąpienia to prognozy widoczne około trzech miesięcy naprzód (status „Cykliczna”); pojedyncza ma „Prognoza”, ręcznie zmieniona „Zmieniona”, a w dniu wystawienia status zastępuje „Wystaw”.
 - **Zapłacono** znaczy, że połączone transakcje bankowe pokrywają całą kwotę do zapłaty albo faktura była zapłacona przy wystawieniu: zaliczkowa, VAT zapłacona nie później niż w dniu wystawienia albo samodzielna korekta zaliczkowej, która nic nie jest winna nabywcy.
-- **Pominięta** znaczy, że faktura jest pominięta w dopasowaniach, bo rozliczono ją poza systemem, np. gotówką. Gdy konto bankowe nie jest podłączone, przycisk nazywa się „Oznacz jako opłaconą”, a faktura pokazuje status „Opłacona poza bankiem”.
+- **Pominięta** znaczy, że dopasowania ją pomijają, bo rozliczono ją poza systemem, np. gotówką. Gdy konto bankowe nie jest podłączone, przycisk nazywa się „Oznacz jako opłaconą”, a faktura pokazuje status „Opłacona poza bankiem”.
 - **Częściowo** znaczy, że połączone wpłaty pokrywają tylko część kwoty. Faktura czeka na resztę: na liście ma etykietę „Zostało …”, a na stronie widać wpłaty i kwotę, która została. Po terminie nadal jest na liście zaległych.
 - **Wysyłanie do KSeF**, **Błąd wysyłki** i **Czeka na KSeF** opisują tylko drogę dokumentu do KSeF.
 - **Po terminie** znaczy, że efektywny termin płatności po korekcie jest wcześniejszy niż dziś.
@@ -129,7 +129,7 @@ sources:
 - Nabywca wpisany ręcznie w kreatorze zapisuje się jako kontrahent, jeśli twoja rola może zarządzać kontrahentami. Gdy taki kontrahent już jest, szkic tylko się z nim łączy, a karta kontrahenta się nie zmienia.
 - Wystawienie w KSeF wymaga roli „wystawianie faktur”, „księgowość” albo „admin” oraz połączenia z KSeF. Fakturę dla osoby prywatnej kupującej na własny użytek możesz wystawić poza KSeF po potwierdzeniu tego zakupu. Jej korektę zwykle wystawisz poza KSeF; w KSeF wystawisz ją, gdy faktura albo jej wcześniejsza korekta jest już w KSeF, gdy korekta zmienia nabywcę na firmę albo gdy dane nabywcy są niejasne.
 - Przed wystawieniem kreator pokazuje firmie zwolnionej z VAT na podstawie art. 113 limit 240 000 zł i kwotę sprzedaży po tej fakturze. Po przekroczeniu limitu faktura powinna zawierać VAT, a firma najpierw składa formularz VAT-R i oznacza się jako podatnik VAT w danych firmy.
-- Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”, a zapisany szkic otwierasz w widoku edycji szkicu.
+- Szkic zapisujesz w kroku „Podgląd faktury” przyciskiem „Zapisz wersję roboczą”.
 - Pro forma: asystent ją wystawi i zapisze z niej szkic faktury; PDF, e-mail i usunięcie są na jej stronie (/pro-forma/<id>).
 - Prognoza faktury: wpisuje ją asystent; na jej stronie (/prognozy-faktur/<id>) „Wystaw fakturę” otwiera wypełniony kreator na podglądzie. „Edytuj” zmienia tylko tę prognozę. W „Więcej akcji” są „Pomiń” i, poza cyklem, „Usuń”.
 - W dniu wystawienia i tydzień przed nim prognoza jest w Skrzynce jako „Faktura do wystawienia”. „Wystaw” wystawia ją jednym kliknięciem dzisiejszą datą i kolejnym numerem oraz wysyła do KSeF. Bez połączenia z KSeF przycisk prowadzi na stronę prognozy. Tak działa cykl z wyborem „Najpierw mi pokaż”, domyślnym.
@@ -143,6 +143,6 @@ sources:
 - Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”. Bez propozycji i z podłączonym kontem bankowym kliknij „Zapytaj Firmowida”.
 - Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”. Wyłączysz go tamże: „Wyłącz go” → „Wyłącz link”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
-- XML z KSeF: strona faktury z numerem KSeF → „Pobierz” → „XML z KSeF” daje oryginalny dokument dla biura księgowego. Przy korektach okno pyta, który dokument pobrać. Pierwsze pobranie wymaga połączenia z KSeF.
+- XML z KSeF i UPO: strona faktury z numerem KSeF → „Pobierz” → „XML z KSeF” daje oryginalny dokument dla biura księgowego, a „UPO” urzędowe potwierdzenie przyjęcia faktury wysłanej z Firmowida. Przy korektach okno pyta, który dokument pobrać. Pierwsze pobranie XML wymaga połączenia z KSeF.
 - Dla firmy z innego kraju Unii Europejskiej okno pobierania oferuje też „E-faktura dla klienta z UE (XML)” w standardzie EN 16931 obok PDF. Firmowid dołącza go do zwykłego e-maila z fakturą, ale nie do przypomnienia o płatności.
 - Notatka wewnętrzna: panel „Opis wewnętrzny” zapisuje tekst do 10000 znaków (role: „wystawianie faktur”, „księgowość”, „admin”).

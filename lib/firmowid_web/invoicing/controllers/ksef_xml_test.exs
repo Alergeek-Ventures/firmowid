@@ -1,14 +1,18 @@
 defmodule FirmowidWeb.Invoicing.Controllers.KsefXmlTest do
   @moduledoc false
   use FirmowidWeb.ConnCase, async: false
+  use Oban.Testing, repo: Firmowid.Repo, prefix: "oban"
 
   import Firmowid.AccountsFixtures
   import Phoenix.LiveViewTest
 
   alias Firmowid.Blobs
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef.Credential
   alias Firmowid.Ksef.KsefTestHelpers
+  alias Firmowid.Ksef.Workers.SubmissionWorker
+  alias Firmowid.Ksef.Workers.UpoWorker
   alias Firmowid.Scope
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
@@ -64,6 +68,87 @@ defmodule FirmowidWeb.Invoicing.Controllers.KsefXmlTest do
     assert_received {:asked, asked_path}
     assert String.ends_with?(asked_path, "/invoices/ksef/" <> invoice.ksef_number)
     refute_received {:asked, _path}
+  end
+
+  test "the UPO of an accepted invoice is kept, and failing to fetch it leaves the invoice accepted",
+       %{
+         conn: conn,
+         admin: admin,
+         organization_id: organization_id,
+         invoice: invoice
+       } do
+    path = Navigation.sales_invoice_upo_path(invoice)
+    # Sent with another program.
+    assert conn |> log_in_user(admin) |> get(path) |> response(404)
+
+    connect_to_ksef!(organization_id)
+    ksef_number = invoice.ksef_number
+
+    invoice =
+      Ash.Seed.update!(invoice, %{
+        ksef_number: nil,
+        ksef_session_reference_number: "SESSION-REF",
+        ksef_invoice_checksum: "pending_ref:INVOICE-REF",
+        locked_at: DateTime.utc_now(:second)
+      })
+
+    upo_path = "/sessions/SESSION-REF/invoices/ksef/#{ksef_number}/upo"
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      if String.ends_with?(conn.request_path, upo_path),
+        do: Plug.Conn.send_resp(conn, 503, ""),
+        else:
+          Req.Test.json(conn, %{
+            "status" => %{"code" => 200},
+            "ksefNumber" => ksef_number,
+            "invoiceHash" => "hash"
+          })
+    end)
+
+    args = %{"organization_id" => organization_id, "sales_invoice_id" => invoice.id}
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert :ok =
+               perform_job(
+                 SubmissionWorker,
+                 Map.merge(args, %{
+                   "action" => "verify",
+                   "session_reference" => "SESSION-REF",
+                   "invoice_reference" => "INVOICE-REF"
+                 })
+               )
+
+      assert_enqueued(worker: UpoWorker, args: args)
+    end)
+
+    assert {:error, :unavailable} = perform_job(UpoWorker, args)
+
+    scope = Scope.new!(admin, organization_id)
+
+    assert %{ksef_number: ^ksef_number, ksef_submission_status: :submitted} =
+             SalesInvoice.by_id!(invoice.id, scope: scope, load: [:ksef_submission_status])
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      true = String.ends_with?(conn.request_path, upo_path)
+
+      conn
+      |> Plug.Conn.put_resp_header("x-ms-meta-hash", Base.encode64(:crypto.hash(:sha256, @xml)))
+      |> Plug.Conn.send_resp(200, @xml)
+    end)
+
+    assert :ok = perform_job(UpoWorker, args)
+
+    # From now on KSeF is not asked.
+    Req.Test.stub(:ksef_api, &Plug.Conn.send_resp(&1, 503, ""))
+    download = conn |> log_in_user(admin) |> get(path)
+    assert response(download, 200) == @xml
+    assert [disposition] = get_resp_header(download, "content-disposition")
+    assert disposition =~ "UPO-#{ksef_number}.xml"
+
+    employee = user_fixture(%{role: :employee, organization_id: organization_id})
+
+    for user <- [admin_fixture(), employee],
+        do: assert(conn |> log_in_user(user) |> get(path) |> response(404))
   end
 
   test "a cost invoice gives the file fetched from KSeF, also without a connection", %{
@@ -162,6 +247,20 @@ defmodule FirmowidWeb.Invoicing.Controllers.KsefXmlTest do
     assert has_element?(
              view,
              "#{button}[data-download-url='#{Navigation.ksef_xml_path(correction)}']"
+           )
+
+    # Neither was sent from Firmowid; then the invoice was.
+    view |> form(form) |> render_change(%{download: %{file: "upo", ksef_document: invoice.id}})
+    assert has_element?(view, "#{form} [role=status]")
+    assert has_element?(view, "#{button}[disabled]")
+
+    Ash.Seed.update!(invoice, %{ksef_session_reference_number: "SESSION-REF"})
+    {:ok, view, _html} = live(conn, ~p"/sprzedazowe/#{invoice.id}")
+    view |> form(form) |> render_change(%{download: %{file: "upo"}})
+
+    assert has_element?(
+             view,
+             "#{button}[data-download-url='#{Navigation.sales_invoice_upo_path(invoice)}']:not([disabled])"
            )
 
     view
