@@ -1,0 +1,16 @@
+diff --git a/lib/firmowid/zz_canary_test.exs b/lib/firmowid/zz_canary_test.exs
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary_test.exs
+@@ -0,0 +1,11 @@
++defmodule Firmowid.ZzCanaryTest do
++  use ExUnit.Case, async: true
++
++  setup_all do
++    raise "canary: setup_all failed"
++  end
++
++  test "canary: never starts" do
++    assert true
++  end
++end

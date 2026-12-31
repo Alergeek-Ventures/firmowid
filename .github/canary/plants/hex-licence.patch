@@ -1,0 +1,8 @@
+diff --git a/deps/zz_canary/hex_metadata.config b/deps/zz_canary/hex_metadata.config
+new file mode 100644
+--- /dev/null
++++ b/deps/zz_canary/hex_metadata.config
+@@ -0,0 +1,3 @@
++{<<"name">>,<<"zz_canary">>}.
++{<<"version">>,<<"1.0.0">>}.
++{<<"licenses">>,[<<"SSPL-1.0">>]}.

@@ -1,0 +1,6 @@
+diff --git a/assets/node_modules/zz-canary/package.json b/assets/node_modules/zz-canary/package.json
+new file mode 100644
+--- /dev/null
++++ b/assets/node_modules/zz-canary/package.json
+@@ -0,0 +1 @@
++{"name":"zz-canary","version":"1.0.0","license":"(MIT AND GPL-3.0-only)"}

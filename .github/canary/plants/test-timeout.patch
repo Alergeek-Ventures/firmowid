@@ -1,0 +1,13 @@
+diff --git a/lib/firmowid/zz_canary_test.exs b/lib/firmowid/zz_canary_test.exs
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary_test.exs
+@@ -0,0 +1,8 @@
++defmodule Firmowid.ZzCanaryTest do
++  use ExUnit.Case, async: true
++
++  @tag timeout: 1_000
++  test "canary: never finishes" do
++    Process.sleep(:infinity)
++  end
++end

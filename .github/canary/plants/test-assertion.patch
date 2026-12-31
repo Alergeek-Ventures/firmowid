@@ -1,0 +1,12 @@
+diff --git a/lib/firmowid/zz_canary_test.exs b/lib/firmowid/zz_canary_test.exs
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary_test.exs
+@@ -0,0 +1,7 @@
++defmodule Firmowid.ZzCanaryTest do
++  use ExUnit.Case, async: true
++
++  test "canary: a wrong amount" do
++    assert 1 + 1 == 3
++  end
++end

@@ -1,0 +1,11 @@
+diff --git a/assets/test/zz-canary.test.mjs b/assets/test/zz-canary.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/assets/test/zz-canary.test.mjs
+@@ -0,0 +1,6 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++
++test("canary: a wrong amount", () => {
++  assert.equal(1 + 1, 3);
++});

@@ -1,0 +1,11 @@
+diff --git a/lib/firmowid/zz_canary.ex b/lib/firmowid/zz_canary.ex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary.ex
+@@ -0,0 +1,6 @@
++defmodule Firmowid.ZzCanary do
++  @moduledoc "Planted by the gate canary: the spec promises an integer, the function returns a string."
++
++  @spec total(integer()) :: integer()
++  def total(amount), do: Integer.to_string(amount)
++end

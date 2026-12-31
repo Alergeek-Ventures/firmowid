@@ -1,0 +1,13 @@
+diff --git a/lib/firmowid_web/zz_canary/controllers/page.ex b/lib/firmowid_web/zz_canary/controllers/page.ex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid_web/zz_canary/controllers/page.ex
+@@ -0,0 +1,8 @@
++defmodule FirmowidWeb.ZzCanary.Controllers.Page do
++  @moduledoc "Planted by the gate canary: reads the file a request names."
++  use FirmowidWeb, :controller
++
++  def show(conn, %{"path" => path}) do
++    send_resp(conn, 200, File.read!(path))
++  end
++end
