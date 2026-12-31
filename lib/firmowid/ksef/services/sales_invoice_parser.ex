@@ -908,7 +908,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       price =
         item.stated_gross_value
         |> Decimal.sub(vat)
-        |> price_before_discount(item.discount, item.quantity)
+        |> price_before_discount(item.exact_discount, item.quantity)
 
       %{item | unit_price: price}
     else
@@ -917,7 +917,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   defp without_price_source(nil), do: nil
-  defp without_price_source(items), do: Enum.map(items, &Map.delete(&1, :priced_from_gross?))
+
+  defp without_price_source(items), do: Enum.map(items, &Map.drop(&1, [:priced_from_gross?, :exact_discount]))
 
   # The VAT of the group's lines that state none, rounded one by one and keyed by line index, when
   # it and the stated VAT of the others are the P_14_x the document states while their unrounded
@@ -1288,6 +1289,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         quantity: text(row, "./P_8BZ"),
         unit_price: text(row, "./P_9AZ"),
         discount: nil,
+        exact_discount: nil,
         net_value: text(row, "./P_11NettoZ"),
         gross_value: nil,
         vat_value: text(row, "./P_11VatZ"),
@@ -1411,21 +1413,24 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         before?: text(row, "./StanPrzed") == "1"
       }
     end)
-    |> Enum.map(&%{&1 | discount: net_discount(&1)})
+    |> Enum.map(&net_discount/1)
   end
 
   # FA(3) states a discount (P_10) in the terms of the line's unit price: a line priced in gross
   # (art. 106e ust. 7 of the VAT Act) states P_9B instead of P_9A, and its discount is gross too.
   # A Firmowid line has only a net discount, so it takes the net part at the line's rate. It is
-  # rounded towards zero because the unit price derived from it is rounded away from zero: a gross
-  # price of 123.00 then gives 100.00, not 100.00000001. See P_9B, P_10 and P_11A in
+  # rounded towards zero to stay within the line's value, while the unit price is derived from the
+  # exact one: a small quantity would multiply what the rounding leaves out. See P_9B, P_10 and P_11A in
   # https://ksef.podatki.gov.pl/media/nuclnu0w/broszura-informacyjna-dotyczaca-struktury-logicznej-fa-3.pdf
-  defp net_discount(%{discount: discount} = row) do
-    discount = decimal(discount)
+  defp net_discount(row) do
+    discount = decimal(row.discount)
 
-    if discount && not Decimal.eq?(discount, 0) && priced_in_gross?(row),
-      do: discount |> net_of_gross(row.vat_rate) |> Decimal.round(8, :down),
-      else: discount
+    if discount && not Decimal.eq?(discount, 0) && priced_in_gross?(row) do
+      exact = net_of_gross(discount, row.vat_rate)
+      Map.merge(row, %{discount: stored_discount(exact), exact_discount: exact})
+    else
+      Map.merge(row, %{discount: discount, exact_discount: discount})
+    end
   end
 
   defp priced_in_gross?(%{unit_price: nil} = row), do: not is_nil(row.gross_unit_price) or is_nil(row.net_value)
@@ -1692,6 +1697,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
            name: row.name,
            quantity: quantity,
            unit_price: price,
+           # Tells a price the document states from one derived from the line's value.
+           stated_unit_price: decimal(row.unit_price),
            unit: row.unit || @default_unit,
            gtu: row.gtu,
            annex_15: row.annex_15,
@@ -1713,8 +1720,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          unit: row.unit || @default_unit,
          quantity: quantity,
          unit_price: unit_price(row, quantity),
-         # Only for `stated_group_vat/3`: whether the line states neither P_9A nor P_11.
+         # Only for `stated_group_vat/3`: whether the line states neither P_9A nor P_11, and its
+         # discount before rounding.
          priced_from_gross?: is_nil(row.unit_price) and is_nil(row.net_value),
+         exact_discount: row.exact_discount,
          discount: row.discount,
          vat_rate: row.vat_rate,
          gtu: row.gtu,
@@ -1831,7 +1840,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         gross
         |> Decimal.new()
         |> Decimal.sub(Decimal.new(row.vat_value))
-        |> price_before_discount(row.discount, quantity)
+        |> price_before_discount(row.exact_discount, quantity)
 
       not VatRate.valid?(rate) ->
         nil
@@ -1840,7 +1849,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
         gross
         |> Decimal.new()
         |> net_of_gross(rate)
-        |> price_before_discount(row.discount, quantity)
+        |> price_before_discount(row.exact_discount, quantity)
     end
   end
 
@@ -1852,17 +1861,26 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
       else:
         row.net_value
         |> Decimal.new()
-        |> price_before_discount(row.discount, quantity, :ceiling)
+        |> price_before_discount(row.exact_discount, quantity, :ceiling)
   end
 
-  # Rounded away from zero with a discount, so the line's value before it never falls short of its
-  # net value plus the discount, and a discount of the whole line stays within it.
-  defp price_before_discount(net, discount, quantity, undiscounted_rounding \\ :half_up) do
-    discount = discount || Decimal.new(0)
-    rounding = if Decimal.eq?(discount, 0), do: undiscounted_rounding, else: :up
+  # Rounded away from zero when the line's value before a discount would otherwise fall short of its
+  # net value plus the discount it stores, so a discount of the whole line stays within that value.
+  defp price_before_discount(net, exact_discount, quantity, undiscounted_rounding \\ :half_up) do
+    if is_nil(exact_discount) or Decimal.eq?(exact_discount, 0) do
+      net |> Decimal.div(quantity) |> Decimal.round(8, undiscounted_rounding)
+    else
+      exact = net |> Decimal.add(exact_discount) |> Decimal.div(quantity)
+      price = Decimal.round(exact, 8)
+      value = Decimal.add(net, stored_discount(exact_discount))
 
-    net |> Decimal.add(discount) |> Decimal.div(quantity) |> Decimal.round(8, rounding)
+      if price |> Decimal.mult(quantity) |> Decimal.abs() |> Decimal.lt?(Decimal.abs(value)),
+        do: Decimal.round(exact, 8, :up),
+        else: price
+    end
   end
+
+  defp stored_discount(exact), do: Decimal.round(exact, 8, :down)
 
   # A line of no quantity, such as one a correction removes, keeps no price unless its value and
   # discount are nothing.

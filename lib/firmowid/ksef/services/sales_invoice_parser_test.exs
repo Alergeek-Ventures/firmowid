@@ -469,10 +469,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
           {"<P_9B>123.00</P_9B><P_10>12.30</P_10><P_11>90.00</P_11><P_11A>110.70</P_11A>", "90.00"},
           # 10.50 of 123.00 has no exact net, which must not show in the price.
           {"<P_9B>123.00</P_9B><P_10>10.50</P_10><P_11A>112.50</P_11A>", nil},
-          {"<P_9B>123.00</P_9B><P_10>0.00</P_10><P_11A>123.00</P_11A>", nil}
+          {"<P_9B>123.00</P_9B><P_10>0.00</P_10><P_11A>123.00</P_11A>", nil},
+          # Half a unit doubles what rounding the net discount would leave out of the price.
+          {"<P_8B>0.5</P_8B><P_9B>123.00</P_9B><P_10>10.50</P_10><P_11A>51.00</P_11A>", nil}
         ] do
       row = ~r/<P_8B>[^<]+<\/P_8B>\s*<P_9A>[^<]+<\/P_9A>\s*<P_11>[^<]+<\/P_11>/
-      document = String.replace(xml, row, "<P_8B>1</P_8B>" <> amounts)
+      amounts = if amounts =~ "<P_8B>", do: amounts, else: "<P_8B>1</P_8B>" <> amounts
+      document = String.replace(xml, row, amounts)
       assert document =~ amounts
 
       assert {:ok, %{sales_invoice_items: [item]}} = SalesInvoiceParser.parse(document)
