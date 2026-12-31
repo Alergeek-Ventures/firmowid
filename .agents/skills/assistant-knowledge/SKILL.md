@@ -1,6 +1,6 @@
 ---
 name: assistant-knowledge
-description: Check and correct the in-app assistant's knowledge files (priv/assistant/skills) after the application changed. Use for the daily check, when asked whether the assistant describes the application correctly, and when writing or editing one of these files.
+description: Check and correct the in-app assistant's knowledge files (priv/assistant/skills) after the application changed. Use when a PR changes what a customer sees, for the weekly check, when asked whether the assistant describes the application correctly, and when writing or editing one of these files.
 ---
 
 # The assistant's knowledge files
@@ -10,16 +10,33 @@ answers a customer and repeats what they say as fact. A wrong sentence does
 more harm than a missing one. The files are written from code, and each lists
 that code in `sources` in its front matter.
 
-A daily automation on the coordinator starts this check when `main` has moved.
-A feature PR does not have to update the files, except when their test
-(`lib/firmowid/assistant/skills_test.exs`) fails: an operation was added,
-renamed or removed, or a file from `sources` is gone.
+A PR that changes what a customer sees corrects the files that name the changed
+code; see "In your PR". Once a week an automation on the coordinator starts a
+separate run, the "Weekly check", for the rest: code no file names, and what the
+PRs missed.
 
-## Daily check
+## In your PR
+
+List the files that name the code your branch changes, each with the source that
+matched:
+
+```bash
+git diff --name-only --no-renames --merge-base origin/main | grep -rF -f - priv/assistant/skills
+```
+
+In those files correct every sentence your change makes wrong, in the same PR and
+by the "Rules for the text". When it makes none wrong, leave them as they are.
+
+The test of the files (`lib/firmowid/assistant/skills_test.exs`) fails when an
+operation was added, renamed or removed, or a file from `sources` is gone: then
+correct the files whatever the command lists.
+
+## Weekly check
 
 The git ref `refs/assistant-knowledge/checked` on `origin` is the last commit of
 `main` the files were checked against. It moves only at the end, so a check that
-failed is repeated by the next one.
+failed is repeated by the next one. A moved ref is the proof that a check was
+completed, also when it found nothing to correct.
 
 1. Fetch, then look for an open PR of this check
    (`gh pr list --head docs/assistant-knowledge`):
