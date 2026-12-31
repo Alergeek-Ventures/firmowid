@@ -478,6 +478,7 @@ AV_SKIP_INFISICAL=1 mix phx.server
 - `DATABASE_URL` - string połączenia do PostgreSQL (w `dev` domyślnie baza z `local/compose.yml`)
 - `SECRET_KEY_BASE` - klucz tajny Phoenix (wygeneruj przez `mix phx.gen.secret` lub `openssl rand -base64 48`)
 - `CLOAK_VAULT_KEY` - klucz szyfrowania danych w bazie, 32 bajty w Base64 (`openssl rand -base64 32`)
+- `CLOAK_VAULT_DECRYPT_ONLY_KEYS` (opcjonalna) - klucze, które tylko odszyfrowują, po przecinku; potrzebne podczas wymiany `CLOAK_VAULT_KEY`, której kolejność opisuje `Firmowid.Vault`
 - `OAUTH2_SIGNING_SECRET` - sekret podpisywania tokenów OAuth2 dla MCP
 - `MCP_RESOURCE_URL` - adres zasobu MCP, np. `http://localhost:4000/mcp`
 - `KSEF_ENV` - środowisko KSeF: `test` (lokalnie i staging) albo `prod`

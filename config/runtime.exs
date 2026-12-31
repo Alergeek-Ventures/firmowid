@@ -50,7 +50,31 @@ end
 # The secret key base signs and encrypts cookies, while the vault key encrypts
 # application data. Local dev/test loads both from Infisical before this file runs.
 secret_key_base = System.fetch_env!("SECRET_KEY_BASE")
-vault_key = "CLOAK_VAULT_KEY" |> System.fetch_env!() |> Base.decode64!()
+
+# The messages never quote a value: it may be a mistyped key.
+decode_vault_key = fn variable, value ->
+  case Base.decode64(value) do
+    {:ok, <<key::binary-size(32)>>} -> key
+    _other -> raise "#{variable} must hold 32 bytes in Base64"
+  end
+end
+
+vault_key = decode_vault_key.("CLOAK_VAULT_KEY", System.fetch_env!("CLOAK_VAULT_KEY"))
+
+# Further keys that only decrypt, separated by commas, while the key above is being replaced
+# (see `Firmowid.Vault`).
+vault_decrypt_only_keys =
+  "CLOAK_VAULT_DECRYPT_ONLY_KEYS"
+  |> System.get_env("")
+  |> String.split([",", " "], trim: true)
+  |> Enum.map(&decode_vault_key.("CLOAK_VAULT_DECRYPT_ONLY_KEYS", &1))
+
+# Catches the roles swapped in one variable only: the same key in both. The container then does not
+# start and the previous release keeps running. A previous key missing from the list is not detected
+# here: its values show as unreadable in `Firmowid.Vault.Reencryption.count/0`.
+if vault_key in vault_decrypt_only_keys do
+  raise "CLOAK_VAULT_DECRYPT_ONLY_KEYS contains CLOAK_VAULT_KEY; it must list the other keys"
+end
 
 ksef_env =
   System.get_env("KSEF_ENV") ||
@@ -69,11 +93,7 @@ default_ksef_qr_code_base_url =
   if ksef_env == "prod", do: "https://qr.ksef.mf.gov.pl", else: "https://qr-test.ksef.mf.gov.pl"
 
 config :firmowid, Endpoint, secret_key_base: secret_key_base
-
-config :firmowid, Firmowid.Vault,
-  ciphers: [
-    default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: vault_key}
-  ]
+config :firmowid, Firmowid.Vault, key: vault_key, decrypt_only_keys: vault_decrypt_only_keys
 
 config :firmowid, :ksef,
   base_url: default_ksef_base_url,
