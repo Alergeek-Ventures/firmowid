@@ -40,3 +40,11 @@
     text: Firmowid ma oficjalny plugin w ChatGPT i serwer MCP dla Claude. Asystent AI przygotowuje fakturę, a do KSeF wysyła ją dopiero po Twoim potwierdzeniu.
     link_path: /funkcje/chatgpt
     link_label: Zobacz plugin w ChatGPT
+- slug: raporty
+  name: Raporty
+  description: Dane o firmach w Polsce na wykresach, z porównaniem do innych krajów Unii.
+  product:
+    heading: Zakładasz firmę albo już ją prowadzisz?
+    text: Firmowid wystawia faktury do KSeF, łączy je z przelewami z banku i pokazuje, ile zostaje w firmie. Plan Darmowy kosztuje 0 zł i nie ma limitu czasu.
+    link_path: /ksef
+    link_label: Zobacz program do KSeF za 0 zł

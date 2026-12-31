@@ -17,6 +17,53 @@ defmodule FirmowidWeb.Landing.Utilities.GuideMarkdown do
     Regex.replace(~r/<tr>(\s*<td>(?:<strong>)?Firmowid)/, html, ~S(<tr class="firmowid">\1))
   end
 
+  @chart ~r/<pre[^>]*><code class="language-wykres"[^>]*>(.*?)<\/code><\/pre>/s
+
+  @doc """
+  Turns each `wykres` code block into a chart that the `GuideChart` hook draws.
+  The block is YAML, so a new edition of a report changes only its Markdown file:
+
+    * `type`: `lines` (`series` with `name`, `color`, `end` and optionally `start`
+      and `estimate`, which dashes the last step), `bars` or `rows` (horizontal
+      bars), the last two with one `color` for all points,
+    * `id`, unique on the page, `alt`, which says what the chart shows, and `caption`,
+    * `min` and `max` of the scale, `baseline` for `lines` and `height` for `bars`,
+    * `points`: `x` (the axis label), `y` (a list for `lines`), `tip` (lines
+      divided by `|`, the first is the heading) and, for bars, `label`, `color`
+      and `anchor`.
+
+  Colours are `teal` for new firms, `rust` for closed ones, both also `-light`, and `grey`.
+  """
+  @spec charts(String.t()) :: String.t()
+  def charts(html) do
+    Regex.replace(@chart, html, fn _, yaml ->
+      chart = yaml |> unescape() |> YamlElixir.read_from_string!()
+      {caption, chart} = Map.pop!(chart, "caption")
+      escape = &Plug.HTML.html_escape/1
+
+      # The box keeps the height of the drawing, which for rows is 21 px each in the hook.
+      height =
+        case chart do
+          %{"type" => "rows", "points" => points} -> length(points) * 21 + 4
+          chart -> chart["height"]
+        end
+
+      style = if height, do: ~s( style="min-height: #{height}px")
+
+      ~s(<figure><div id="#{escape.(Map.fetch!(chart, "id"))}" class="guide-chart guide-chart--#{escape.(Map.fetch!(chart, "type"))}" ) <>
+        ~s(phx-hook="GuideChart" phx-update="ignore" data-chart="#{chart |> Jason.encode!() |> escape.()}"#{style}>) <>
+        ~s(<p>#{escape.(Map.fetch!(chart, "alt"))}</p></div><figcaption>#{escape.(caption)}</figcaption></figure>)
+    end)
+  end
+
+  defp unescape(html) do
+    html
+    |> String.replace("&quot;", "\"")
+    |> String.replace("&lt;", "<")
+    |> String.replace("&gt;", ">")
+    |> String.replace("&amp;", "&")
+  end
+
   @doc """
   Wraps tables in `data-nosnippet`, so Google describes a page with its meta
   description or its sentences instead of table cells joined with `| --- |`.
