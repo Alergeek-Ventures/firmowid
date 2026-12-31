@@ -230,6 +230,45 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
 
   defp copy_error_message(_error), do: gettext("Invoice not found.")
 
+  defp copy_base_invoice(socket, base_invoice, scope) do
+    draft = socket.assigns.draft
+    choice = SalesInvoiceCopy.buyer_address_choice(base_invoice)
+
+    case populate_draft_from_invoice(
+           draft,
+           base_invoice,
+           socket.assigns.current_org,
+           socket.assigns.bank_accounts,
+           scope
+         ) do
+      {:ok, updated_draft} ->
+        invoice = load_draft_with_calcs(updated_draft, scope)
+
+        socket =
+          socket
+          |> assign(:invoice, invoice)
+          |> assign(:draft, updated_draft)
+          |> assign(:copied_invoice, copied_invoice(base_invoice, choice))
+
+        {:noreply, push_patch(socket, to: creator_draft_url(draft.id, :counterparty))}
+
+      {:partial, updated_draft, changeset} ->
+        invoice = load_draft_with_calcs(updated_draft, scope)
+
+        socket =
+          socket
+          |> assign(:invoice, invoice)
+          |> assign(:draft, updated_draft)
+          |> assign(:copied_invoice, nil)
+
+        {:noreply, setup_partial_copy(socket, changeset, draft.id)}
+
+      # Another tab issued or discarded this draft.
+      {:error, %{errors: [%StaleRecord{}]}} ->
+        {:noreply, restart_wizard(socket)}
+    end
+  end
+
   defp create_and_populate_draft_from_copy(socket, scope, org_id, base_invoice, dates) do
     case WizardState.create(%{organization_id: org_id}, scope: scope) do
       {:ok, draft} ->
@@ -844,42 +883,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Creator do
   def handle_event("select_base_invoice", %{"invoice_id" => invoice_id}, socket) do
     scope = socket.assigns.ash_scope
 
-    {:ok, base_invoice} = SalesInvoiceCopy.source(invoice_id, scope)
-    draft = socket.assigns.draft
-    choice = SalesInvoiceCopy.buyer_address_choice(base_invoice)
-
-    case populate_draft_from_invoice(
-           draft,
-           base_invoice,
-           socket.assigns.current_org,
-           socket.assigns.bank_accounts,
-           scope
-         ) do
-      {:ok, updated_draft} ->
-        invoice = load_draft_with_calcs(updated_draft, scope)
-
-        socket =
-          socket
-          |> assign(:invoice, invoice)
-          |> assign(:draft, updated_draft)
-          |> assign(:copied_invoice, copied_invoice(base_invoice, choice))
-
-        {:noreply, push_patch(socket, to: creator_draft_url(draft.id, :counterparty))}
-
-      {:partial, updated_draft, changeset} ->
-        invoice = load_draft_with_calcs(updated_draft, scope)
-
-        socket =
-          socket
-          |> assign(:invoice, invoice)
-          |> assign(:draft, updated_draft)
-          |> assign(:copied_invoice, nil)
-
-        {:noreply, setup_partial_copy(socket, changeset, draft.id)}
-
-      # Another tab issued or discarded this draft.
-      {:error, %{errors: [%StaleRecord{}]}} ->
-        {:noreply, restart_wizard(socket)}
+    case SalesInvoiceCopy.source(invoice_id, scope) do
+      {:ok, base_invoice} -> copy_base_invoice(socket, base_invoice, scope)
+      # Corrected into the margin scheme since the page was opened.
+      {:error, error} -> {:noreply, put_flash(socket, :error, copy_error_message(error))}
     end
   end
 
