@@ -148,7 +148,9 @@ defmodule Firmowid.MixProject do
       {:posthog, "~> 2.29.0"},
       {:ecto_dev_logger, "~> 0.14"},
       {:nx, "~> 1.1"},
-      {:mdex, "~> 0.7"},
+      # Held: 0.16 ships no parser, and phoenix_storybook renders Markdown while it compiles without
+      # declaring one, so the dev build fails. Lift once a release has phoenix_storybook#924.
+      {:mdex, "== 0.15.4"},
       # Fork for socket-scoped `# sobelow_skip ["Config.CSWH"]` comments, not in an upstream release yet.
       {:sobelow,
        github: "Alergeek-Ventures/sobelow",
