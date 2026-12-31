@@ -5,7 +5,7 @@ defmodule Firmowid.Core.OnboardingDraft do
   The flow makes the account first and then collects the company (NIP with its VAT status, KSeF,
   bank, plan), so the answers wait here until the plan step founds it. The visitor holds a random token in a cookie (see
   `Firmowid.Core.OnboardingDraft.Token`); the table keeps only its hash and the token is the
-  only way to a draft: `:by_token` filters on the hash and no other action reads. A draft
+  only way to a draft: `:by_token` filters on the hash and no other action reads for a visitor. A draft
   expires 30 days after `last_activity_at`; reading skips expired drafts and
   `Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker` deletes them.
 
@@ -249,6 +249,11 @@ defmodule Firmowid.Core.OnboardingDraft do
       {SystemActorRole, roles: [:onboarding_draft_expunger]},
       action([:expired, :expunge])
     ] do
+      authorize_if always()
+    end
+
+    # Tells the team where a sign-up stopped (see `Firmowid.Core.Workers.SignUpFollowUpWorker`).
+    bypass [{SystemActorRole, roles: [:sign_up_follower]}, action(:read)] do
       authorize_if always()
     end
 

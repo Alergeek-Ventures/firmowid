@@ -25,6 +25,10 @@ defmodule Firmowid.Core.OnboardingDraft.Steps do
   def reached?(%{last_step: nil}, _step), do: false
   def reached?(%{last_step: last_step}, step), do: index(last_step) >= index(step)
 
+  @doc "The first step the visitor of `draft` has not been through; the last one once all are behind."
+  @spec current(%{last_step: step() | nil} | nil) :: step()
+  def current(draft), do: Enum.find(@steps, :plan, &(not reached?(draft, &1)))
+
   @doc "`step` and the steps after it: the `last_step` of a draft that has been through `step`."
   @spec from(step()) :: [step()]
   def from(step), do: Enum.drop(@steps, index(step))

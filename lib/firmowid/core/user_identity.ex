@@ -13,6 +13,7 @@ defmodule Firmowid.Core.UserIdentity do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAuthentication.UserIdentity]
 
+  alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Core
   alias Firmowid.Resource
 
@@ -76,6 +77,7 @@ defmodule Firmowid.Core.UserIdentity do
 
     policy action_type(:read) do
       authorize_if expr(user_id == ^actor(:id))
+      authorize_if {SystemActorRole, roles: [:sign_up_follower]}
     end
 
     policy action_type(:destroy) do
