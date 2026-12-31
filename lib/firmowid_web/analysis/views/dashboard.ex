@@ -20,6 +20,7 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   alias Firmowid.Analysis.CategoryReview
   alias Firmowid.Analysis.CounterpartyCategory
   alias Firmowid.Analysis.IndustryTemplate
+  alias Firmowid.Analysis.OwnAccounts
   alias Firmowid.Analysis.ProjectProfitability
   alias Firmowid.Analysis.Services.CounterpartyCategories
   alias Firmowid.Analysis.TagDefinition
@@ -315,32 +316,34 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   end
 
   defp load_view(%{assigns: %{params: params, tag_filters: tag_filters, ash_scope: scope}} = socket) do
-    summary = Analysis.period_summary(params.period, tag_filters, scope)
+    # Read once for the four sets of entries below, and again with every later load.
+    own_accounts = OwnAccounts.load(scope)
+    summary = Analysis.period_summary(params.period, tag_filters, scope, own_accounts)
 
     socket
     |> assign(
       summary: summary,
-      previous: previous(details_months(params, summary), tag_filters, scope)
+      previous: previous(details_months(params, summary), tag_filters, scope, own_accounts)
     )
-    |> load_review()
+    |> load_review(own_accounts)
   end
 
   # What the summary compares with: a month with the month before, more months with the
   # same months a year earlier, so seasons match. Without income then there is nothing to compare.
-  defp previous([], _tag_filters, _scope), do: nil
+  defp previous([], _tag_filters, _scope, _own_accounts), do: nil
 
-  defp previous(months, tag_filters, scope) do
+  defp previous(months, tag_filters, scope, own_accounts) do
     shift = if length(months) == 1, do: -1, else: -12
 
     {from, to} =
       period =
       {Date.shift(List.first(months), month: shift), Date.shift(List.last(months), month: shift)}
 
-    totals = Analysis.period_summary(period, tag_filters, scope).totals
+    totals = Analysis.period_summary(period, tag_filters, scope, own_accounts).totals
 
     if Decimal.positive?(totals.total_income) do
-      review =
-        Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), tag_filters, scope)
+      range = Date.range(from, Date.end_of_month(to))
+      review = Analysis.get_category_review(range, tag_filters, scope, own_accounts)
 
       %{
         period: period,
@@ -372,12 +375,12 @@ defmodule FirmowidWeb.Analysis.Views.Dashboard do
   defp offer_first_review(socket), do: socket
 
   # Entries without a category are classified in the background for members who may store categories.
-  defp load_review(socket) do
+  defp load_review(socket, own_accounts \\ nil) do
     %{params: %{period: {from, to} = period}, tag_filters: tag_filters, ash_scope: scope} =
       socket.assigns
 
-    review =
-      Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), tag_filters, scope)
+    range = Date.range(from, Date.end_of_month(to))
+    review = Analysis.get_category_review(range, tag_filters, scope, own_accounts)
 
     # A unique conflict returns the existing job, so reopening the view queues nothing new.
     # The previous year follows, so it is ready when the owner first looks back.

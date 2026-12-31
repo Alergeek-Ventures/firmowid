@@ -11,6 +11,7 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
   alias Firmowid.Analysis
   alias Firmowid.Analysis.CategoryReview
   alias Firmowid.Analysis.CategoryTotals
+  alias Firmowid.Analysis.OwnAccounts
   alias Firmowid.Analysis.ProjectProfitability
   alias Firmowid.Analysis.TagDefinition
   alias Firmowid.Scope
@@ -141,7 +142,8 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
   # The figures each view shows: months and their totals, the summary's categories and the
   # projects' results, all of the filters' shares.
   defp figures(view, period, month, filters, scope) do
-    summary = Analysis.period_summary(period, filters, scope)
+    own_accounts = OwnAccounts.load(scope)
+    summary = Analysis.period_summary(period, filters, scope, own_accounts)
     closed = Enum.filter(summary.months, & &1.closed?)
 
     # A selected month shows its own figures, even while it is open, as on the dashboard.
@@ -153,12 +155,13 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
 
     Map.merge(
       %{"months" => Enum.map(summary.months, &month_figures/1), "totals" => totals(shown)},
-      view_figures(view, period, summary, shown, filters, scope)
+      view_figures(view, period, summary, shown, filters, scope, own_accounts)
     )
   end
 
-  defp view_figures(:summary, {from, to}, _summary, shown, filters, scope) do
-    review = Analysis.get_category_review(Date.range(from, Date.end_of_month(to)), filters, scope)
+  defp view_figures(:summary, {from, to}, _summary, shown, filters, scope, own_accounts) do
+    range = Date.range(from, Date.end_of_month(to))
+    review = Analysis.get_category_review(range, filters, scope, own_accounts)
 
     categories =
       review
@@ -181,7 +184,7 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
   end
 
   # Allocation needs the unfiltered summary, which a view without filters already has.
-  defp view_figures(:projects, {from, to}, summary, _shown, [], scope) do
+  defp view_figures(:projects, {from, to}, summary, _shown, [], scope, _own_accounts) do
     seconds =
       from.year..to.year
       |> Enum.map(&Analysis.project_seconds_by_month(&1, scope))
@@ -210,7 +213,7 @@ defmodule Firmowid.Assistant.Changes.SetAnalysisSubject do
     %{"projects" => projects}
   end
 
-  defp view_figures(_view, _period, _summary, _shown, _filters, _scope), do: %{}
+  defp view_figures(_view, _period, _summary, _shown, _filters, _scope, _own_accounts), do: %{}
 
   defp month_figures(%{closed?: false} = month), do: %{"month" => Date.to_iso8601(month.month), "closed" => false}
 

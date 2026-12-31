@@ -12,7 +12,10 @@ defmodule Firmowid.Analysis.Actions.GetYearSummary do
     {:ok,
      Analysis.get_organization_yearly_totals(
        input.arguments.year,
-       [tag_filters: input.arguments.tag_filters],
+       [
+         tag_filters: input.arguments.tag_filters,
+         own_accounts: input.context[:own_accounts]
+       ],
        Scope.new!(actor, tenant)
      )}
   end

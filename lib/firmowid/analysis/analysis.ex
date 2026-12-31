@@ -380,6 +380,7 @@ defmodule Firmowid.Analysis do
 
   This orchestration expects an authorized scope, like the monthly helper.
   Request callers must use `YearSummary.get/3` for authorization and input validation.
+  A caller that reads several years passes the `:own_accounts` it loaded once.
   """
   @spec get_organization_yearly_totals(integer(), keyword(), Scope.t()) :: map()
   def get_organization_yearly_totals(year, opts \\ [], scope) do
@@ -402,7 +403,7 @@ defmodule Firmowid.Analysis do
     entries_by_month =
       year
       |> Date.new!(1, 1)
-      |> get_organization_entries(Date.new!(year, 12, 31), scope)
+      |> get_organization_entries(Date.new!(year, 12, 31), scope, opts[:own_accounts])
       |> Map.new(fn {type, entries} -> {type, Enum.group_by(entries, &entry_month/1)} end)
 
     months =
@@ -450,17 +451,19 @@ defmodule Firmowid.Analysis do
   Returns the months from `from` to `to` (first days of months) of the
   authorized year summaries with `tag_filters`, and `totals` combined from the
   closed months only, since a month still waiting for its invoices' payments
-  would mislead.
+  would mislead. `own_accounts` as in `get_organization_entries/4`.
   """
-  @spec period_summary({Date.t(), Date.t()}, list(), Scope.t()) :: %{
+  @spec period_summary({Date.t(), Date.t()}, list(), Scope.t(), OwnAccounts.t() | nil) :: %{
           currency: String.t(),
           months: [map()],
           totals: CategoryTotals.totals()
         }
-  def period_summary({from, to}, tag_filters, scope) do
+  def period_summary({from, to}, tag_filters, scope, own_accounts \\ nil) do
+    opts = [scope: scope, context: %{own_accounts: own_accounts || OwnAccounts.load(scope)}]
+
     months =
       for year <- from.year..to.year,
-          month <- YearSummary.get!(year, %{tag_filters: tag_filters}, scope: scope).months,
+          month <- YearSummary.get!(year, %{tag_filters: tag_filters}, opts).months,
           Date.compare(month.month, from) != :lt and Date.compare(month.month, to) != :gt,
           do: month
 
@@ -534,24 +537,34 @@ defmodule Firmowid.Analysis do
   See `CategoryReview.build/3` for the rest.
 
   With `tag_filters` each entry's amount is narrowed to the shares they select (OR, allocated
-  like the totals); entries without such a share are left out.
+  like the totals); entries without such a share are left out. `own_accounts` as in
+  `get_organization_entries/4`.
   """
-  @spec get_category_review(integer() | Date.Range.t(), [tuple()], Scope.t()) :: map()
-  def get_category_review(year_or_range, tag_filters \\ [], scope)
+  @spec get_category_review(
+          integer() | Date.Range.t(),
+          [tuple()],
+          Scope.t(),
+          OwnAccounts.t() | nil
+        ) :: map()
+  def get_category_review(year_or_range, tag_filters \\ [], scope, own_accounts \\ nil)
 
-  def get_category_review(year, tag_filters, scope) when is_integer(year),
-    do: get_category_review(Date.range(Date.new!(year, 1, 1), Date.new!(year, 12, 31)), tag_filters, scope)
+  def get_category_review(year, tag_filters, scope, own_accounts) when is_integer(year),
+    do: get_category_review(Date.range(Date.new!(year, 1, 1), Date.new!(year, 12, 31)), tag_filters, scope, own_accounts)
 
-  def get_category_review(%Date.Range{first: from, last: to}, tag_filters, scope) do
-    entries = from |> get_organization_entries(to, scope) |> review_entries(tag_filters, scope)
+  def get_category_review(%Date.Range{first: from, last: to}, tag_filters, scope, own_accounts) do
+    entries =
+      from
+      |> get_organization_entries(to, scope, own_accounts)
+      |> review_entries(tag_filters, scope)
+
     organization = Core.get_organization!(scope.tenant, scope: scope)
 
     CategoryReview.build(entries, CounterpartyCategory.list!(scope: scope), organization.industry)
   end
 
   @doc """
-  Categorizes the result of `get_organization_entries/3`: maps each entry's
-  `{entity_type, id}` to its `get_category_review/2` entry and the
+  Categorizes the result of `get_organization_entries/4`: maps each entry's
+  `{entity_type, id}` to its `get_category_review/4` entry and the
   `CategoryReview.resolve/2` resolution. Internal entries and zero amounts
   are left out, as in the review.
   """
@@ -927,11 +940,16 @@ defmodule Firmowid.Analysis do
     end)
   end
 
-  @doc "Lists the same analysis-relevant entries as the totals, without currency conversion or UI filters."
-  @spec get_organization_entries(Date.t(), Date.t(), Scope.t()) :: map()
-  def get_organization_entries(date_from, date_to, scope) do
+  @doc """
+  Lists the same analysis-relevant entries as the totals, without currency conversion or UI filters.
+
+  A caller that lists several periods in one go loads the organization's `own_accounts`
+  once and passes them; otherwise they are read here.
+  """
+  @spec get_organization_entries(Date.t(), Date.t(), Scope.t(), OwnAccounts.t() | nil) :: map()
+  def get_organization_entries(date_from, date_to, scope, own_accounts \\ nil) do
     analysis_scope = analysis_scope(scope)
-    own_accounts = OwnAccounts.load(scope)
+    own_accounts = own_accounts || OwnAccounts.load(scope)
 
     sales_invoices =
       %{date_from: date_from, date_to: date_to, date_field: :sale_date}
