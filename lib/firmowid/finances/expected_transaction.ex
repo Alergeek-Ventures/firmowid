@@ -9,11 +9,13 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   payment is expected counts as paid.
 
   Some expectations are kept by an automation: the tax forecast recalculates its own, and an invoice
-  paid on issue adds one. A person may still correct their date and amount. The expectation then
-  remembers what the automation had set and when it was edited (`edited_at`), and from then on
-  automations leave it alone until the person takes the edit back (`restore_automatic`). Any new
-  automation that writes expectations has to skip the edited ones; only an invoice that is
-  withdrawn takes its expected payment with it, edited or not, as it no longer counts as paid.
+  paid on issue adds one, which follows the corrections of an advance invoice. A person may still
+  correct their date and amount. The expectation then remembers what the automation had set and when
+  it was edited (`edited_at`), and from then on automations leave it alone until the person takes the
+  edit back (`restore_automatic`). Any new automation that writes expectations has to skip the edited
+  ones, or change only the values it restores; only an invoice that is withdrawn, or an advance
+  invoice corrected to zero, takes its expected payment with it, edited or not, as it no longer counts
+  as paid.
 
   The event log keeps who linked a bank transaction to an expectation and what was unlinked again
   (`Firmowid.Events.Event`). Its other actions leave no event.
@@ -53,6 +55,10 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   events do
     event_log Firmowid.Events.Event
     only_actions [:connect_transactions, :disconnect_transactions]
+  end
+
+  code_interface do
+    define :follow_correction, args: [:amount]
   end
 
   actions do
@@ -131,6 +137,22 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       accept [:date, :amount, :description]
     end
 
+    update :follow_correction do
+      description "Move the payment of an advance invoice to the amount its corrections leave. An amount a person " <>
+                    "gave stays, and taking that edit back returns the corrected one."
+
+      accept []
+      argument :amount, Money, allow_nil?: false
+
+      # Decided in the database: a person may edit the expectation meanwhile.
+      change atomic_update(:amount, expr(if is_nil(edited_at), do: ^arg(:amount), else: amount))
+
+      change atomic_update(
+               :automatic_amount,
+               expr(if is_nil(edited_at), do: automatic_amount, else: ^arg(:amount))
+             )
+    end
+
     read :list do
       description "List expectations with optional date, fulfilment and tax forecast filters."
       argument :date_from, :date
@@ -193,6 +215,11 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       authorize_if action_type([:read, :create, :destroy])
     end
 
+    # A correction of an advance invoice changes the payment the bank has not brought yet.
+    bypass [{SystemActorRole, roles: [:sales_invoice_processor]}, action(:follow_correction)] do
+      authorize_if expr(is_invoice_payment and not is_fulfilled)
+    end
+
     bypass [
       {SystemActorRole, roles: [:invoice_matcher, :analysis_reader, :tax_forecaster]},
       action_type(:read)
@@ -210,8 +237,8 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       authorize_if expr(not is_nil(forecast_key) and not is_fulfilled and is_nil(edited_at))
     end
 
-    # Only the tax forecast recalculates its expectations.
-    policy action(:update_forecast) do
+    # Only the automations recalculate their expectations.
+    policy action([:update_forecast, :follow_correction]) do
       forbid_if always()
     end
 
