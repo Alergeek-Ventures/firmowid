@@ -32,12 +32,12 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
        %{admin: admin, issuer: issuer} do
     invoice = sent_invoice!(admin)
     answer(%{"code" => 450, "description" => "Invalid", "details" => ["Invalid buyer NIP"]})
-    verify!(invoice, issuer.id)
+    verify!(invoice, admin.id)
 
     in_two_hours = DateTime.shift(DateTime.utc_now(), hour: 2)
     assert_enqueued(worker: UnsentInvoiceEmailWorker, scheduled_at: {in_two_hours, delta: 10})
 
-    # Failing again before the check adds no other check.
+    # Failing again before the check adds no other check, and concerns whoever issued it last.
     invoice |> send_again!("SECOND-SESSION") |> verify!(issuer.id)
     assert [check] = all_enqueued(worker: UnsentInvoiceEmailWorker)
     assert :ok = run(check)
@@ -56,8 +56,18 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
 
     refute email.text_body =~ "working on a fix"
 
-    # A failure after the e-mail schedules a check, which stays silent.
-    invoice |> send_again!("THIRD-SESSION") |> verify!(issuer.id)
+    # After the e-mail, neither a long wait for KSeF nor another failure sends one.
+    sent_again = send_again!(invoice, "THIRD-SESSION")
+    answer(%{"code" => 150, "description" => "Processing"})
+    assert {:snooze, 3600} = check_again!(sent_again, issuer.id, minute: -125)
+
+    waiting =
+      Enum.find(all_enqueued(worker: UnsentInvoiceEmailWorker), &(&1.args["case"] == "waiting"))
+
+    assert {:cancel, :already_emailed} = run(waiting)
+
+    answer(%{"code" => 450, "description" => "Invalid"})
+    verify!(sent_again, issuer.id)
     assert {:cancel, :already_emailed} = run(check)
     refute_email_sent()
   end
@@ -103,6 +113,7 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
     in_a_minute = DateTime.shift(DateTime.utc_now(:second), minute: 1)
     issued_again = sent_invoice!(admin, Map.put(correction, :inserted_at, in_a_minute))
     assert {:cancel, :issued_again} = run(check)
+
     refute_email_sent()
 
     Firmowid.Repo.delete!(issued_again)
@@ -113,6 +124,31 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
     assert email.text_body =~ "Correction: #{refused.invoice_number}"
     assert email.text_body =~ "Corrected invoice: #{original.invoice_number}"
     assert email.text_body =~ "/sprzedazowe/#{original.id}?asystent=ksef"
+  end
+
+  test "a correction issued offline after a deleted one is a case of its own when KSeF refuses it too",
+       %{admin: admin, issuer: issuer} do
+    original = sent_invoice!(admin, %{ksef_number: "KSEF-ORIGINAL"})
+    correction = %{ksef_invoice_kind: :kor, corrected_invoice_id: original.id}
+    refuse!(admin, issuer, correction)
+
+    in_a_minute = DateTime.shift(DateTime.utc_now(:second), minute: 1)
+
+    offline =
+      sent_invoice!(
+        admin,
+        Map.merge(correction, %{ksef_offline_xml: "<xml/>", inserted_at: in_a_minute})
+      )
+
+    verify!(offline, issuer.id, %{}, inserted_at: DateTime.shift(in_a_minute, minute: 1))
+
+    assert {:cancel, :issued_again} = original |> check_of() |> run()
+    refute_email_sent()
+
+    assert :ok = offline |> check_of() |> run()
+    assert_received {:email, email}
+    assert email.text_body =~ "Issued offline: it keeps its number and codes."
+    assert email.text_body =~ "/sprzedazowe/#{offline.id}?asystent=ksef"
   end
 
   test "says that a fix is on its way only when neither the invoice, the permissions nor KSeF stopped it",
@@ -161,6 +197,11 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
     refute_email_sent()
 
     announce_nothing()
+    sent_again = send_again!(invoice, "SECOND-SESSION")
+    assert {:cancel, :answered} = run(waiting)
+    refute_email_sent()
+
+    Ash.Seed.update!(sent_again, %{ksef_session_reference_number: "SESSION-REF"})
     assert :ok = run(waiting)
 
     assert_received {:email, email}
@@ -257,8 +298,8 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
   end
 
   defp send_again!(invoice, session) do
-    SalesInvoice
-    |> Ash.get!(invoice.id, scope: scope(:sales_invoice_processor, invoice.organization_id))
+    invoice.id
+    |> SalesInvoice.by_id!(scope: scope(:sales_invoice_processor, invoice.organization_id))
     |> Ash.Seed.update!(%{
       invoice_number: "FV/#{session}/#{System.unique_integer([:positive])}",
       locked_at: DateTime.utc_now(:second),

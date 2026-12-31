@@ -15,7 +15,7 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
   A company gets one e-mail about a case, however many times the invoice fails: the attempt it was
   about is marked (`SalesInvoiceKsefSubmission.mark_emailed`), and the case ends when KSeF accepts
   the invoice. One more may precede it, that the invoice waits: it says there is nothing to do, so
-  a later refusal must not stay unsaid.
+  a later refusal must not stay unsaid. After an e-mail about a failure none says that it waits.
 
   While the Ministry of Finance announces an outage, an e-mail about something only KSeF can
   finish waits for its end: sending again would fail, and the outage is news of its own.
@@ -51,23 +51,24 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
   @doc "Schedules the check of an invoice whose submission finally failed; pass it as it was before it was withdrawn."
   @spec schedule_after_failure(SalesInvoice.t(), Ash.UUID.t() | nil) :: Oban.Job.t()
   def schedule_after_failure(%SalesInvoice{} = invoice, issued_by) do
-    deleted? = invoice.is_correction and is_nil(invoice.ksef_offline_xml)
+    {case_id, deleted?} = case_of(invoice)
 
     insert!(
       %{
         case: "failure",
         organization_id: invoice.organization_id,
-        invoice_id: (deleted? && invoice.corrected_invoice_id) || invoice.id,
+        invoice_id: case_id,
         deleted_correction: deleted?,
         issued_by: issued_by
       },
       schedule_in: {@wait_hours, :hours},
-      # The check that already waits also covers this failure.
+      # The check that already waits also covers this failure, for the person who issued it last.
       unique: [
         period: :infinity,
         keys: [:case, :invoice_id, :deleted_correction],
         states: [:scheduled, :available, :retryable]
-      ]
+      ],
+      replace: [scheduled: [:args], available: [:args], retryable: [:args]]
     )
   end
 
@@ -80,6 +81,7 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
           case: "waiting",
           organization_id: invoice.organization_id,
           invoice_id: invoice.id,
+          session_reference: invoice.ksef_session_reference_number,
           sent_at: sent_at,
           issued_by: issued_by
         },
@@ -98,7 +100,8 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
   def perform(%Oban.Job{args: %{"case" => "failure", "organization_id" => organization_id} = args}) do
     scope = scope(organization_id, :sales_invoice_processor)
 
-    with {:ok, attempt} <- unanswered_failure(args, scope),
+    with {:ok, failures} <- open_failures({args["invoice_id"], args["deleted_correction"]}, scope),
+         {:ok, attempt} <- last_failure(failures),
          {:ok, invoice, place} <- unsent_invoice(args, attempt, scope),
          :ok <- no_outage(attempt.cause, scope) do
       notice = %{
@@ -107,8 +110,8 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
         place: place,
         number: attempt.invoice_number,
         correction?: args["deleted_correction"] or invoice.is_correction,
-        corrected_number: if(args["deleted_correction"] && invoice, do: invoice.invoice_number),
-        buyer: invoice && invoice.effective_buyer_display_name_label,
+        corrected_number: if(args["deleted_correction"], do: invoice.invoice_number),
+        buyer: invoice.effective_buyer_display_name_label,
         connected?: Ksef.connected?(scope),
         sent_at: attempt.submitted_at
       }
@@ -125,7 +128,9 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
     connected? = Ksef.connected?(scope)
     {:ok, sent_at, _offset} = DateTime.from_iso8601(args["sent_at"])
 
-    with {:ok, invoice} <- waiting_invoice(args["invoice_id"], scope),
+    with {:ok, invoice} <- waiting_invoice(args, scope),
+         {:ok, failures} <- open_failures(case_of(invoice), scope),
+         :ok <- not_emailed(failures),
          :ok <- no_outage(if(connected?, do: :ksef, else: :connection), scope) do
       deliver(
         %{
@@ -146,54 +151,48 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
     end
   end
 
-  # The last failure of the case, unless the company already got an e-mail about one of them.
-  defp unanswered_failure(%{"invoice_id" => id, "deleted_correction" => deleted?}, scope) do
+  # A correction issued online is deleted when it fails, so its case belongs to the invoice it corrected.
+  defp case_of(%{is_correction: true, ksef_offline_xml: nil} = correction), do: {correction.corrected_invoice_id, true}
+
+  defp case_of(invoice), do: {invoice.id, false}
+
+  # The final failures since KSeF last accepted the document, the latest first.
+  defp open_failures({id, deleted_correction?}, scope) do
     query =
-      if deleted?,
+      if deleted_correction?,
         do:
           Ash.Query.filter(
             SalesInvoiceKsefSubmission,
-            corrected_invoice_id == ^id or
-              (submitted_invoice_id == ^id and is_nil(sales_invoice_id))
+            corrected_invoice_id == ^id and (is_nil(sales_invoice_id) or outcome == :accepted)
           ),
         else: Ash.Query.filter(SalesInvoiceKsefSubmission, submitted_invoice_id == ^id)
 
     with {:ok, attempts} <- query |> Ash.Query.sort(submitted_at: :desc) |> Ash.read(scope: scope) do
-      case attempts
-           |> Enum.take_while(&(&1.outcome != :accepted))
-           |> Enum.reject(& &1.will_retry) do
-        [] ->
-          {:cancel, :accepted}
-
-        [last | _] = failures ->
-          if(Enum.any?(failures, & &1.emailed_at),
-            do: {:cancel, :already_emailed},
-            else: {:ok, last}
-          )
-      end
+      {:ok, attempts |> Enum.take_while(&(&1.outcome != :accepted)) |> Enum.reject(& &1.will_retry)}
     end
   end
 
+  defp last_failure([]), do: {:cancel, :accepted}
+
+  defp last_failure([last | _] = failures), do: with(:ok <- not_emailed(failures), do: {:ok, last})
+
+  defp not_emailed(failures), do: if(Enum.any?(failures, & &1.emailed_at), do: {:cancel, :already_emailed}, else: :ok)
+
   # The invoice the e-mail leads to and where the unsent document is now.
   defp unsent_invoice(%{"deleted_correction" => true, "invoice_id" => id}, attempt, scope) do
-    with {:ok, corrected} <- get_invoice(id, scope) do
-      corrected_id = corrected && corrected.id
+    later =
+      Ash.Query.filter(
+        SalesInvoice,
+        corrected_invoice_id == ^id and is_confirmed and inserted_at > ^attempt.submitted_at
+      )
 
-      # A correction with no single original (a collective one, or of invoices from outside KSeF)
-      # leaves nothing that tells which later one replaced it, so any later one of its kind does.
-      later =
-        SalesInvoice
-        |> Ash.Query.filter(is_correction and is_confirmed and inserted_at > ^attempt.submitted_at)
-        |> then(
-          &if(corrected_id,
-            do: Ash.Query.filter(&1, corrected_invoice_id == ^corrected_id),
-            else: Ash.Query.filter(&1, is_nil(corrected_invoice_id))
-          )
-        )
-
-      with {:ok, issued_again?} <- Ash.exists(later, scope: scope) do
-        if issued_again?, do: {:cancel, :issued_again}, else: {:ok, corrected, :deleted}
-      end
+    with {:ok, %SalesInvoice{} = corrected} <- get_invoice(id, scope),
+         {:ok, false} <- Ash.exists(later, scope: scope) do
+      {:ok, corrected, :deleted}
+    else
+      {:ok, nil} -> {:cancel, :deleted}
+      {:ok, true} -> {:cancel, :issued_again}
+      {:error, _error} = error -> error
     end
   end
 
@@ -208,12 +207,18 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
     end
   end
 
-  defp waiting_invoice(id, scope) do
+  defp waiting_invoice(%{"invoice_id" => id, "session_reference" => session_reference}, scope) do
     case get_invoice(id, scope) do
-      {:ok, %{ksef_number: nil, ksef_exemption: nil, locked_at: %DateTime{}} = invoice} ->
+      {:ok,
+       %{
+         ksef_number: nil,
+         ksef_exemption: nil,
+         locked_at: %DateTime{},
+         ksef_session_reference_number: ^session_reference
+       } = invoice} ->
         {:ok, invoice}
 
-      {:ok, _answered_or_deleted} ->
+      {:ok, _answered_sent_again_or_deleted} ->
         {:cancel, :answered}
 
       {:error, _error} = error ->
@@ -245,7 +250,7 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
          {:ok, issuer?, recipients} <- recipients(issued_by, scope) do
       notice =
         Map.merge(notice, %{
-          invoice_id: invoice && invoice.id,
+          invoice_id: invoice.id,
           assistant?: PlanCatalog.includes?(organization.billing_plan, :assistant),
           issuer?: issuer?
         })

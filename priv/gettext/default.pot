@@ -3474,6 +3474,11 @@ msgstr ""
 msgid "Attachment"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Attempt to send to KSeF"
+msgstr ""
+
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect."
@@ -12708,7 +12713,7 @@ msgstr ""
 
 #: lib/firmowid/ksef/unsent_invoice_email.ex
 #, elixir-autogen, elixir-format
-msgid "Issued offline: it keeps its number and the codes already handed to the buyer."
+msgid "Issued offline: it keeps its number and codes."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex
@@ -16341,7 +16346,6 @@ msgid "Open the invoice preview"
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
-#: lib/firmowid/ksef/unsent_invoice_email.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoices in Firmowid"
 msgstr ""
