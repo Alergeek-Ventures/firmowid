@@ -8,7 +8,6 @@ defmodule Firmowid.Finances.ExpectedTransaction.PendingAtBank do
   """
 
   alias Firmowid.Finances
-  alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.DuplicateTransactionMatcher
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.TransactionDirection
@@ -22,7 +21,7 @@ defmodule Firmowid.Finances.ExpectedTransaction.PendingAtBank do
   Only an identifier tells: two equal transfers of one day may well be two payments. The bank's own one
   may cover several payments, such as a transfer and its fee, so there the amount has to be the same too.
   """
-  @spec without_booked([map()], [map()], BankAccount.t()) :: [map()]
+  @spec without_booked([map()], [map()], map()) :: [map()]
   def without_booked(pending, booked, bank_account) do
     booked_ids = booked |> Enum.flat_map(&ids(&1, bank_account)) |> MapSet.new()
 
@@ -53,7 +52,7 @@ defmodule Firmowid.Finances.ExpectedTransaction.PendingAtBank do
   defp amount(written), do: written
 
   @doc "Replaces the account's pending transfers with the given ones, as `TransactionParser` returns them."
-  @spec replace([map()], BankAccount.t(), Scope.t()) :: :ok | {:error, term()}
+  @spec replace([map()], map(), Scope.t()) :: :ok | {:error, term()}
   def replace(transfers, bank_account, scope) do
     query = Ash.Query.filter(ExpectedTransaction, bank_account_id == ^bank_account.id)
     options = [return_errors?: true, notify?: true]
