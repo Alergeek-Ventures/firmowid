@@ -16,7 +16,6 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding do
   import Phoenix.LiveView, only: [redirect: 2]
 
   alias FirmowidWeb.Auth.Utilities.PendingAuthorization
-  alias FirmowidWeb.Infrastructure.UserAuth
   alias FirmowidWeb.Onboarding.Navigation
   alias Phoenix.LiveView.Socket
 
@@ -29,10 +28,10 @@ defmodule FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding do
       else: {:cont, socket}
   end
 
+  # `RequireUser`, mounted before, has loaded the member.
   def on_mount(:setup, params, session, socket) do
-    with %{} = user <- socket.assigns[:current_user],
+    with %{member: nil} <- socket.assigns.current_user,
          true <- params["krok"] != "dolacz",
-         {%{member: nil}, _organizations} <- UserAuth.load_member(user, session),
          true <- is_nil(PendingAuthorization.client(session)) do
       {:halt, redirect(socket, to: Navigation.start_path())}
     else
