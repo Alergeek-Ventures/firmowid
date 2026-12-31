@@ -155,9 +155,9 @@ defmodule Firmowid.Taxes do
                     "vat and cit details also have cost_invoices_without_vat, the cost invoices up to the period " <>
                     "without a VAT amount: they bring no input VAT and count at their gross amount in CIT costs. " <>
                     "vat details margin_scheme_invoices counts the sales invoices under the VAT margin scheme whose VAT " <>
-                    "on the margin is not in the amount, as they do not state it; for a period not over yet also those " <>
-                    "of the last three months, which its projection is made from. Above zero the VAT is higher than " <>
-                    "the forecast, unless typical_payment replaced it: say so. Income taxes count these invoices gross. " <>
+                    "on the margin is not in the amount, as they do not state it; for a period projected from the " <>
+                    "last three months also theirs. Above zero say that the forecast leaves that VAT out, so the VAT " <>
+                    "due will differ, unless typical_payment replaced it. Income taxes count these invoices gross. " <>
                     "Simplifications: revenue is issued invoices net of VAT plus incoming transfers without an invoice " <>
                     "that the analysis put into a revenue category (not from a tax office or ZUS, between own " <>
                     "accounts, unclassified or other_income), at their gross amount: a VAT payer's revenue " <>

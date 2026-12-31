@@ -1461,16 +1461,26 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # The margin scheme's lines state only what the buyer pays, in P_9B and P_11A or, by an issuer who has
-  # no other amount, in P_9A and P_11.
+  # no other amount, in P_9A and P_11. Some state a rate too, and then the document has no total for it.
   defp margin_rows(rows, doc) do
     if margin_scheme(doc) do
-      rated? =
-        Enum.any?(@net_groups, fn {group, _rates} -> not Decimal.eq?(net_total(doc, group), 0) end)
-
-      Enum.map(rows, &if(rated? and &1.vat_rate, do: &1, else: margin_row(&1)))
+      rated = stated_rates(doc)
+      Enum.map(rows, &if(&1.vat_rate in rated, do: &1, else: margin_row(&1)))
     else
       rows
     end
+  end
+
+  # The rates the document has a total for. A zero total counts only where it can mean lines that
+  # did not change or were paid before: in a correction and in a settlement invoice.
+  defp stated_rates(doc) do
+    zero_counts? = text(doc, "/Faktura/Fa/RodzajFaktury") not in ["VAT", "UPR", "ZAL"]
+
+    for {group, rates} <- @net_groups,
+        total = text(doc, "/Faktura/Fa/P_13_#{group}"),
+        zero_counts? or not Decimal.eq?(Decimal.new(total), 0),
+        rate <- rates,
+        do: rate
   end
 
   defp margin_row(row) do
@@ -1479,8 +1489,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     Map.merge(row, %{
       margin?: true,
       vat_rate: nil,
-      # Without its own gross price, a line that states its gross value gets the price from it.
-      unit_price: row.gross_unit_price || if(is_nil(row.gross_value), do: row.unit_price),
+      # Without its own gross price, a line whose value is more than P_11 gets the price from the value.
+      unit_price: row.gross_unit_price || if(value == row.net_value, do: row.unit_price),
       gross_unit_price: nil,
       net_value: value,
       vat_value: value && "0",
@@ -1640,7 +1650,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     case {margin_scheme(doc), stated_zero_groups(doc)} do
       {nil, []} -> row_zero_groups(doc)
       {nil, groups} -> groups
-      {_scheme, _groups} -> [%{rates: [nil], net: Decimal.new(0)}]
+      {_scheme, groups} -> groups ++ [%{rates: [nil], net: Decimal.new(0)}]
     end
   end
 

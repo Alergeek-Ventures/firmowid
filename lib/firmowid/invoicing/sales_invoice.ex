@@ -872,9 +872,8 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       # Only an import keeps the VAT the document states in PLN for itself.
       change set_attribute(:stated_vat_pln, arg(:stated_vat_pln))
 
-      # The document's own VAT rates are kept, so no reverse-charge normalization here, and a line
-      # without one, sold under the margin scheme, gets none.
-      change {Changes.PrepareInvoiceItems, default_vat_rate?: false}
+      # The document's own VAT rates are kept, so no reverse-charge normalization here.
+      change Changes.PrepareInvoiceItems
       change {Changes.SetCurrencyRates, from_document?: true}
       change manage_relationship(:sales_invoice_items, type: :direct_control)
       # Before its entries are managed, as it sets them.

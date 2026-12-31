@@ -912,11 +912,18 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
-  # The margin scheme comes first, where the narrow column does not cut it.
+  # The margin scheme comes first, where the narrow column does not cut it. Like the amount, it is
+  # the one after the corrections.
   defp description(%SalesInvoice{} = invoice) do
     items = Enum.map_join(invoice.sales_invoice_items, ", ", & &1.name)
 
-    [MarginScheme.label(invoice.margin_scheme), items]
+    current =
+      case invoice.latest_correction do
+        %SalesInvoice{} = correction -> correction
+        _none_or_not_loaded -> invoice
+      end
+
+    [MarginScheme.label(current.margin_scheme), items]
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join(" · ")
   end

@@ -172,7 +172,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
     rows = %{
       "KSEF-NET-FIELDS" => "<P_9A>1230.00</P_9A><P_11>1230.00</P_11>",
       "KSEF-RATE" => "<P_9B>1230.00</P_9B><P_11A>1230.00</P_11A><P_12>zw</P_12>",
-      "KSEF-VALUE" => "<P_11A>1230.00</P_11A>"
+      "KSEF-VALUE" => "<P_11A>1230.00</P_11A>",
+      "KSEF-NET-AND-VAT" => "<P_9A>1000.00</P_9A><P_11>1000.00</P_11><P_11Vat>230.00</P_11Vat>"
     }
 
     documents =
@@ -184,12 +185,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
 
     for {_ksef_number, xml} <- documents, do: assert(:ok = validate_xml(xml, model))
 
-    assert %{created: 3, skipped: []} = import_documents(documents, scope)
+    assert %{created: 4, skipped: []} = import_documents(documents, scope)
 
     for {ksef_number, _xml} <- documents do
       invoice = imported(ksef_number, scope)
       assert invoice.amount == Money.new(:PLN, "1230.00")
-      assert [%{vat_rate: nil}] = invoice.sales_invoice_items
+      assert [%{vat_rate: nil} = item] = invoice.sales_invoice_items
+      assert Decimal.equal?(item.unit_price, "1230.00")
     end
   end
 
@@ -198,11 +200,30 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
       invoice_xml("P_PMarzy_2",
         totals: "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1><P_13_11>1000.00</P_13_11>",
         gross: "1123.00",
-        rows: gross_row("1000.00") <> row("<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>")
+        rows:
+          row("<P_9B>1000.00</P_9B><P_11A>1000.00</P_11A><P_12>zw</P_12>") <>
+            row("<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>")
       )
 
-    assert :ok = validate_xml(xml, model)
-    assert %{created: 1, skipped: []} = import_documents([{@original, xml}], scope)
+    rated = "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>"
+
+    # It changes the sale under the scheme alone and repeats the other one.
+    correction =
+      invoice_xml("P_PMarzy_2",
+        corrects: @original,
+        totals: "<P_13_1>0.00</P_13_1><P_14_1>0.00</P_14_1><P_13_11>-100.00</P_13_11>",
+        gross: "-100.00",
+        rows:
+          gross_row("1000.00", before?: true) <>
+            row(rated, "<StanPrzed>1</StanPrzed>") <> gross_row("900.00") <> row(rated)
+      )
+
+    for document <- [xml, correction], do: assert(:ok = validate_xml(document, model))
+
+    assert %{created: 2, skipped: []} =
+             import_documents([{@original, xml}, {@correction, correction}], scope)
+
+    assert imported(@original, scope).effective_amount == Money.new(:PLN, "1023.00")
 
     invoice = imported(@original, scope)
     assert invoice.amount == Money.new(:PLN, "1123.00")
@@ -212,6 +233,26 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
     html = document(invoice)
     assert html =~ "Faktura VAT"
     assert html =~ "procedura marży dla biur podróży"
+  end
+
+  test "a line without a VAT rate gets none only under the scheme", %{scope: scope} do
+    original =
+      ordinary_xml(
+        totals: "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1>",
+        gross: "123.00",
+        rows: row("<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>23</P_12>")
+      )
+
+    correction =
+      ordinary_xml(
+        corrects: @original,
+        totals: "",
+        gross: "50.00",
+        rows: row("<P_9A>50.00</P_9A><P_11>50.00</P_11>")
+      )
+
+    assert %{created: 1, skipped: [%{ksef_number: @correction}]} =
+             import_documents([{@original, original}, {@correction, correction}], scope)
   end
 
   test "skips a document whose lines do not add up to P_13_11", %{scope: scope} do
@@ -332,6 +373,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
       #{amounts}#{before}
     </FaWiersz>
     """
+  end
+
+  defp ordinary_xml(opts) do
+    "P_PMarzy_2"
+    |> invoice_xml(opts)
+    |> String.replace(~r{<PMarzy>.*</PMarzy>}, "<PMarzy><P_PMarzyN>1</P_PMarzyN></PMarzy>")
   end
 
   defp invoice_xml(element, opts) do

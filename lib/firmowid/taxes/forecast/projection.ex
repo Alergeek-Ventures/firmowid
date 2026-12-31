@@ -66,22 +66,11 @@ defmodule Firmowid.Taxes.Forecast.Projection do
     end
   end
 
-  @doc """
-  The first day whose documents make the figures of a period: its own, or the start of the months
-  the rest of a period that is not over is projected from.
-  """
-  @spec read_from(Date.t(), Date.t(), Date.t()) :: Date.t()
-  def read_from(period_start, period_end, today) do
-    if Date.after?(period_end, today),
-      do:
-        Enum.min(
-          [
-            period_start,
-            today |> Date.beginning_of_month() |> Date.shift(month: -@history_months)
-          ],
-          Date
-        ),
-      else: period_start
+  @doc "The days of the full months before today's that the projection is made from."
+  @spec history_days(Date.t()) :: Date.Range.t()
+  def history_days(today) do
+    this_month = Date.beginning_of_month(today)
+    Date.range(Date.shift(this_month, month: -@history_months), Date.add(this_month, -1))
   end
 
   @doc "Whether the entry was projected and not read from a document."

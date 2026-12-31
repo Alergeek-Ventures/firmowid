@@ -232,16 +232,19 @@ defmodule Firmowid.Taxes.TaxYear.Actions.Forecast do
 
       put_in(
         forecast.details[:margin_scheme_invoices],
-        VatEntries.margin_scheme_count(
-          documents.sales_invoices,
-          Projection.read_from(forecast.period_start, forecast.period_end, today),
-          forecast.period_end
-        )
+        VatEntries.margin_scheme_count(documents.sales_invoices, read_days(forecast, today))
       )
     end)
   end
 
   defp vat(_tax_year, _organization, _documents, _today), do: []
+
+  # The days whose documents make the amount: the period's own, and for one that is running or within
+  # the horizon also those its rest is projected from.
+  defp read_days(%{period_start: first, period_end: last}, today) do
+    projected? = Date.after?(last, today) and not Date.after?(first, Period.horizon(today))
+    [Date.range(first, last) | if(projected?, do: [Projection.history_days(today)], else: [])]
+  end
 
   # The simplified form pays a fixed amount that Firmowid does not know.
   defp cit(%{cit_advances: :simplified}, _organization, _documents, _scope, _today), do: []
