@@ -75,6 +75,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
     :is_paid_advance_correction,
     :is_settled_by_advances,
     corrections: [:invoice_source, :amount, :sales_invoice_items],
+    collective_correction_shares: :correction,
     latest_correction: :sales_invoice_items,
     pro_forma: :buyer_display_name_label
   ]

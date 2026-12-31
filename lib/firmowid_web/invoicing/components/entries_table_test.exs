@@ -22,6 +22,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTableTest do
       effective_buyer_display_name_label: "Kontrahent testowy",
       sales_invoice_items: [],
       corrections: [],
+      collective_correction_shares: [],
       pro_forma: nil,
       transactions: [],
       skip_invoicing: false

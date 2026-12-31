@@ -65,17 +65,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
     return_to = Navigation.return_to_path(params["powrot_do"])
     cancel_action = Navigation.sales_invoice_show_action(params)
 
-    if SalesInvoice.correction?(sales_invoice) and
-         not SalesInvoice.standalone_correction?(sales_invoice) do
-      # A linked correction opens on the page of the invoice it corrects; a collective one has no single
-      # original, so it has nothing to show and opening the creator would start a new draft.
-      redirect_path =
-        case sales_invoice.corrected_invoice do
-          nil -> Navigation.invoices_list_path()
-          invoice -> Navigation.invoice_document_path(invoice, sales_invoice.id, return_to)
-        end
-
-      {:ok, redirect(socket, to: redirect_path)}
+    # A correction linked to an invoice opens on that invoice's page. One of invoices issued outside
+    # KSeF and a collective one have no single original, so they have pages of their own.
+    if original = sales_invoice.corrected_invoice do
+      {:ok,
+       redirect(socket,
+         to: Navigation.invoice_document_path(original, sales_invoice.id, return_to)
+       )}
     else
       potential_transactions = potential_transactions(sales_invoice, matching_visible?, scope)
 

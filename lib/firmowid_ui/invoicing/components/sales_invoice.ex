@@ -1359,14 +1359,14 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   Renders an invoice or correction as an A4 document, optionally followed by its internal note.
 
   A correction prints the differences it states against the loaded `reference_invoice`; one
-  imported without an invoice to correct, because none was ever issued in KSeF, prints them
-  alone. All invoices require their items and monetary calculations. A foreign-currency invoice
+  imported without a single invoice to correct, because none was ever issued in KSeF or it
+  corrects several, prints them alone. All invoices require their items and monetary calculations. A foreign-currency invoice
   shows the exchange rates of its lines; only a draft saved while NBP was unreachable has none.
   """
   @spec sales_invoice(map()) :: Phoenix.LiveView.Rendered.t()
   def sales_invoice(assigns) do
     if SalesInvoice.correction?(assigns.sales_invoice) and
-         not SalesInvoice.standalone_correction?(assigns.sales_invoice) and
+         not states_differences?(assigns.sales_invoice) and
          is_nil(assigns.reference_invoice) do
       raise ArgumentError,
             "reference_invoice is required when rendering a correction invoice"
@@ -1395,9 +1395,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
         foreign?={@sales_invoice.invoice_type == :foreign}
       />
       <hr class="my-6 border-grey-200" />
-      <%!-- No invoice in Firmowid holds the state before this correction, so it prints only the
-      differences it states. --%>
-      <%= if Firmowid.Invoicing.SalesInvoice.standalone_correction?(@sales_invoice) do %>
+      <%= if states_differences?(@sales_invoice) do %>
         <.items_table sales_invoice={@sales_invoice} show_vat={@show_vat} />
         <.summary sales_invoice={@sales_invoice} show_vat={@show_vat} />
       <% else %>
@@ -1490,6 +1488,12 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     />
     """
   end
+
+  # No single invoice in Firmowid holds the state before a correction linked to none: one of an
+  # invoice issued outside KSeF, or a collective one. It prints only the differences it states.
+  defp states_differences?(%{corrected_invoice_id: nil} = invoice), do: SalesInvoice.correction?(invoice)
+
+  defp states_differences?(_invoice), do: false
 
   # A document prints the VAT its items state, and a correction also the VAT the corrected
   # invoice stated: a seller outside VAT that issued an invoice with a rate carrying VAT still

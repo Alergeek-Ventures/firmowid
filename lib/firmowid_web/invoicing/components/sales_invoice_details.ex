@@ -69,8 +69,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :is_corrected,
           :effective_amount,
           :effective_amount_due,
-          :given_correction_shares,
           :pro_forma,
+          given_correction_shares: [:sales_invoice],
           sales_invoice_items: [:net_value, :vat_value, :gross_value],
           collective_correction_shares: [correction: [:invoice_number, :issue_date]],
           corrections: [
@@ -213,8 +213,9 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp assign_category(socket) do
     %{invoice: invoice, scope: scope} = socket.assigns
 
+    # A collective correction counts through the invoices it corrects, so it has no category.
     category =
-      if socket.assigns.matching_visible?,
+      if socket.assigns.matching_visible? and not SalesInvoice.collective_correction?(invoice),
         do: Analysis.invoice_category(invoice, scope)
 
     assign(socket, category: category)
@@ -286,7 +287,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
               </.menu_item>
             <% end %>
             <.menu_item
-              :if={@can_write_invoicing?}
+              :if={@can_write_invoicing? and @payment_state != :collective_correction}
               navigate={
                 Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})
               }
@@ -383,7 +384,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <InvoicePage.category_value resolution={@category} />
           </InvoicePage.summary_item>
           <InvoicePage.summary_item
-            :if={@matching_visible?}
+            :if={@matching_visible? and @payment_state != :collective_correction}
             label={gettext("Project")}
           >
             <.live_component
@@ -859,6 +860,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                   piece_id={"collective-correction-#{share.id}"}
                 />
                 <InvoicePage.detail_row
+                  :for={share <- @invoice.given_correction_shares}
+                  label={gettext("Invoice %{number}", number: share.sales_invoice.invoice_number)}
+                  value={Money.new(@invoice.amount.currency, share.gross)}
+                  piece_id={"corrected-invoice-#{share.id}"}
+                />
+                <InvoicePage.detail_row
                   :if={@invoice.payment_method != nil}
                   label={gettext("Payment method")}
                   value={InvoicePage.payment_method_label(@invoice.payment_method)}
@@ -899,7 +906,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         </:left>
         <:right>
           <.payment_panel
-            :if={@matching_visible? and @payment_state != :refund}
+            :if={@matching_visible? and @payment_state not in [:refund, :collective_correction]}
             invoice={@invoice}
             state={@payment_state}
             potential_transactions={@potential_transactions}
@@ -1218,8 +1225,11 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   # The client link item is for an issued invoice. Only a writer can create the link;
   # anyone can see an existing one.
-  defp share_link_visible?(invoice, can_write_invoicing?),
-    do: not is_nil(invoice.invoice_number) and (can_write_invoicing? or not is_nil(invoice.share_token))
+  # The public page does not open a collective correction, so it gets no link.
+  defp share_link_visible?(invoice, can_write_invoicing?) do
+    not is_nil(invoice.invoice_number) and not SalesInvoice.collective_correction?(invoice) and
+      (can_write_invoicing? or not is_nil(invoice.share_token))
+  end
 
   defp share_url(%{share_token: token}), do: FirmowidWeb.Core.Endpoint.url() <> "/faktura/" <> token
 
@@ -1414,12 +1424,14 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
   defp status(:overdue), do: {"danger", gettext("Overdue")}
   defp status(:open), do: {"neutral", gettext("Awaiting incoming payment")}
   defp status(:refund), do: {"neutral", gettext("Correction")}
+  defp status(:collective_correction), do: {"neutral", gettext("Collective correction")}
 
   defp amount_label(state, _bank_connected?) when state in [:paid_on_issue, :matched],
     do: pgettext("invoice amount", "Paid")
 
   defp amount_label(:skipped, false = _bank_connected?), do: pgettext("invoice amount", "Paid")
   defp amount_label(:refund, _bank_connected?), do: gettext("Total to refund")
+  defp amount_label(:collective_correction, _bank_connected?), do: gettext("Amount")
   defp amount_label(_state, _bank_connected?), do: gettext("To receive")
 
   defp edit_label(%{is_draft: true}), do: gettext("Edit invoice")
@@ -1543,9 +1555,17 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
     %{invoice: invoice, submission_info: submission_info, cancelled?: cancelled?} = socket.assigns
 
     state =
-      if refund?(invoice),
-        do: :refund,
-        else: payment_state(invoice, submission_info, cancelled?, socket.assigns.matching_visible?)
+      cond do
+        # Its invoices are paid and settled, with their shares of it.
+        SalesInvoice.collective_correction?(invoice) ->
+          :collective_correction
+
+        refund?(invoice) ->
+          :refund
+
+        true ->
+          payment_state(invoice, submission_info, cancelled?, socket.assigns.matching_visible?)
+      end
 
     paid_on_issue? = SalesInvoice.states_payment?(invoice)
 
@@ -1553,7 +1573,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       payment_state: state,
       paid_on_issue?: paid_on_issue?,
       # Advances paid on different days leave an invoice they settle without a date to show.
-      has_payment_term?: not paid_on_issue? and state != :settled_by_advances,
+      has_payment_term?: not paid_on_issue? and state not in [:settled_by_advances, :collective_correction],
       status: status(state, socket.assigns.bank_connected?),
       open?: state in [:open, :overdue, :partly_paid, :awaiting_ksef, :ksef_failed, :submitting]
     )
