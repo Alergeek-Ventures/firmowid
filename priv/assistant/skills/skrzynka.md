@@ -14,6 +14,9 @@ sources:
   - lib/firmowid_web/inbox/utilities/company_queue.ex
   - lib/firmowid_web/inbox/components/item_actions.ex
   - lib/firmowid_web/inbox/views/index.ex
+  - lib/firmowid_web/inbox/utilities/company_calendar.ex
+  - lib/firmowid_web/inbox/utilities/navigation.ex
+  - lib/firmowid_web/inbox/utilities/queue/settings.ex
 ---
 
 ## Gdzie to jest
@@ -23,6 +26,8 @@ sources:
 - Sekcja „Zamknięcie” z nazwą miesiąca zbiera sprawy potrzebne do zamknięcia tego miesiąca, a „Informacje” to, co wystarczy przeczytać.
 - Kliknięcie wiersza otwiera szczegóły sprawy i przycisk „Odłóż”. Większości spraw, które trzeba naprawić albo ustawić, na przykład zerwanego połączenia z bankiem, nie da się odłożyć. Plik, którego nie udało się odczytać, można.
 - Koszty i przelewy firmy widzą w skrzynce role „księgowość” i „admin”.
+- Administrator w skrzynce firmy może przełączyć „Sprawy” na „Kalendarz” (`/skrzynka?widok=kalendarz`): na starcie pięć najbliższych tygodni, a strzałkami wybiera miesiąc (`miesiac=RRRR-MM`, od roku wstecz do 13 miesięcy w przód), natomiast „Dzisiaj” wraca do tych pięciu tygodni; kalendarz zajmuje całą szerokość strony.
+- Brak ustawień podatkowych na bieżący rok skrzynka pokazuje przyciskiem „Jak w <poprzedni rok>”, gdy zeszłoroczne da się zapisać bez zmian, przelewy ich nie podważają i ani właściciel, ani wspólnik nie korzystają z czasowej ulgi ZUS; sprawę widzi tylko administrator.
 
 ## Niezapłacone faktury sprzedażowe
 

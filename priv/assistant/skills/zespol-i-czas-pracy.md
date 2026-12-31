@@ -12,6 +12,7 @@ sources:
   - lib/firmowid/payroll/user_employment_contract.ex
   - lib/firmowid/payroll/member_tax_declaration.ex
   - lib/firmowid/payroll/payroll.ex
+  - lib/firmowid/payroll/user_salary/calculations/monthly_payout.ex
   - lib/firmowid/delegations/delegation.ex
   - lib/firmowid/delegations/delegations.ex
   - lib/firmowid_web/inbox/utilities/navigation.ex
@@ -22,12 +23,12 @@ sources:
 
 - Zarządzanie pracownikami jest na stronie „Zespół” pod adresem `/zarzadzanie/pracownicy` i widzi je wyłącznie rola „admin”.
 - Lista ma zakładki „Aktywni” i „Zarchiwizowani”. Zakładka „Zarchiwizowani” ma osobny adres `/zarzadzanie/pracownicy/archiwum`.
-- Pole „Szukaj pracownika” szuka po części imienia albo po części adresu e-mail konta pracownika. Miesiąc listy wybierasz parametrem `miesiac`.
+- Z listy pracowników można przygotować paczkę przelewów wypłat: pozycja „Paczka przelewów” prowadzi na stronę `/zarzadzanie/pracownicy/przelewy` z jednym plikiem wypłat za wybrany miesiąc. Do pliku trafiają tylko wypłaty w pełni wyliczone, a braki danych pokazuje sekcja „Do uzupełnienia”.
+- Pole „Szukaj pracownika” szuka na bieżąco po części imienia albo po części adresu e-mail konta pracownika. Miesiąc listy wybierasz parametrem `miesiac`.
 - Strona pracownika jest pod adresem `/zarzadzanie/pracownicy/<id>`. Identyfikator bierzesz z odnośnika wiersza pracownika na liście.
 - Zakładka „Projekty i ewidencja” ma główny adres strony pracownika i może mieć parametry `miesiac` oraz `widok`.
 - Pozostałe zakładki to „Profil pracownika” (`/profil`), „Dokumenty” (`/dokumenty`) i „Urlopy” (`/urlopy`). Zakładkę „Delegacje” (`/delegacje`) widać tylko przy delegacjach pracownika.
 - Własny czas pracy jest na stronie „Czasośledź” pod adresem `/czasosledz`. Miesiąc zawężasz parametrem `miesiac`, a projekt parametrem `projekt`.
-- „Czasośledź” jest w każdej firmie. Nie ma przełącznika, który by go ukrywał.
 - Własna ewidencja godzin jest na stronie „Ewidencja godzin” pod adresem `/czasosledz/ewidencja`. Miesiąc wybierasz parametrem `miesiac`.
 - Własne delegacje pokazuje lista na stronie `/ustawienia/delegacje`, nową tworzysz na `/delegacje/dodaj`, a szczegóły odczytujesz z `/delegacje/<odwołanie>`.
 - Administrator rozpatruje delegację pracownika na stronie `/zarzadzanie/pracownicy/<id>/delegacje/<odwołanie>`.
@@ -42,7 +43,6 @@ sources:
 - Aktywne zaproszenie to kod niezużyty, którego termin jeszcze nie minął.
 - Zużyte zaproszenie to kod, którym osoba dołączyła do organizacji.
 - **W biurze** oznacza trwającą sesję w biurze albo oznaczenie tego dnia jako biuro. **Zdalnie** oznacza odpowiednik zdalny.
-- Osoba bez trwającej sesji, bez oznaczenia dnia i bez przyjętego wniosku na dziś jest w panelu obecności pokazywana jako nieobecna.
 - **oczekuje** przy wniosku oznacza wniosek po złożeniu i przed decyzją administratora. Wniosek widać na własnej stronie nieobecności.
 - **zatwierdzony** oznacza przyjęty wniosek urlopowy. **odrzucony** oznacza odrzucony przez administratora wniosek urlopowy.
 - W aplikacji występują rodzaje wniosku „Urlop wypoczynkowy”, „Zwolnienie lekarskie”, „Urlop bezpłatny”, „Niedyspozycja”, „Wypoczynek” i „Inne”.
@@ -58,7 +58,7 @@ sources:
 - **Zaplanowane** oznacza deklarację z przyszłą datą skuteczności. **Poprzednia wersja** oznacza zastąpioną deklarację.
 - **Do uzupełnienia** oznacza brak daty otrzymania albo daty skuteczności deklaracji.
 - **oczekuje** przy delegacji oznacza polecenie przed zatwierdzeniem pracodawcy. Zatwierdza je administrator.
-- **w toku** przy delegacji oznacza zatwierdzone polecenie w podróży albo w rozliczeniu. „Wersja robocza” jest dodatkową odznaką delegacji w toku na liście.
+- **w toku** przy delegacji oznacza zatwierdzone polecenie w podróży albo w rozliczeniu.
 - **do podpisu** przy delegacji oznacza przygotowane rozliczenie czekające na podpis pracownika.
 - **do rozpatrzenia** przy delegacji oznacza rozliczenie złożone u pracodawcy.
 - **zatwierdzono** przy delegacji oznacza przyjęte i zamknięte rozliczenie.
@@ -75,7 +75,6 @@ sources:
 - Kod zaproszenia działa raz. Wygasa on po jednym tygodniu od utworzenia.
 - Aplikacja codziennie o 09:00 czasu polskiego sprawdza limity planu. Nadmiar członków zawiesza siedem dni po dniu decyzji. Przy pierwszym przekroczeniu to pierwszy dzień następnego miesiąca, przy kolejnych dzień przekroczenia.
 - Podniesienie planu przywraca członków zawieszonych przez limit planu.
-- Baza odrzuca nachodzące wnioski oczekujące albo zaakceptowane tej samej osoby. Taki wniosek nie dubluje się na ten sam dzień.
 
 ## Czego aplikacja nie robi
 
@@ -123,7 +122,7 @@ sources:
 - Pytanie o ewidencję w wynagrodzeniu: `hours_submission_status` przyjmuje `submitted`, `withdrawn` oraz `missing`. `connected_transaction_id` łączy miesiąc z przelewem albo jest puste.
 - Pytanie o umowę pracownika: w skrypcie użyj `list_employment_contracts`. Administrator widzi wszystkie umowy. Członek widzi wyłącznie własną umowę.
 - Pytanie o umowę bieżącą: najnowsza `starts_at` nieprzewyższająca dziś spośród `pending_signature`, `signed` oraz `active` rozstrzyga bieżącą umowę.
-- Pytanie o fakty płacowe: w skrypcie użyj `list_payroll_inputs`. `salary_month` jest pierwszym dniem miesiąca. `payout_date_basis` rozróżnia plan od wykonania. Gdy umowa każe płacić np. 31., a miesiąc nie ma takiego dnia, planowana wypłata wypada ostatniego dnia miesiąca.
+- Pytanie o fakty płacowe: w skrypcie użyj `list_payroll_inputs`. `salary_month` jest pierwszym dniem miesiąca. `payout_date_basis` rozróżnia plan od wykonania. Gdy umowa każe płacić np. 31., a miesiąc nie ma takiego dnia, planowana wypłata z umowy wypada ostatniego dnia miesiąca. Przy umowie o pracę wypłata w dzień wolny wypada w poprzedni dzień roboczy; przy innych umowach zostaje bez zmiany.
 - Pytanie o deklarację bieżącą: w skrypcie użyj `list_tax_declarations`. Wybierz najnowszą `applies_from` nieprzewyższającą dziś. Deklaracja musi mieć ustawione `received_on` oraz `applies_from`.
 - Własne urodziny: użyj bezpośrednio `get_shared_birthday`; pusta wartość oznacza brak udostępnienia w profilu.
 - Pytanie o delegacje: w skrypcie użyj `list_delegations` z `member_id`. Administrator widzi delegacje wszystkich, pozostałe role wyłącznie własne. Na prośbę administratora przelew do zaliczki albo rozliczenia delegacji przypisują narzędzia bezpośrednie `suggest_transaction_delegations`, `connect_transaction_delegation` i `disconnect_transaction_delegation`.
