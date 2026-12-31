@@ -1116,284 +1116,288 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceParties do
         </div>
       </section>
 
-      <%!-- With a buyer: the parties on the left, what it comes to and "Next" on the right. --%>
-      <div
-        :if={@buyer?}
-        class="grid grid-cols-[minmax(0,48rem)_minmax(0,1fr)] items-start gap-x-10 gap-y-8 max-lg:grid-cols-1"
-      >
-        <%!-- Three sections, further from each other than anything inside them. --%>
-        <div class="flex flex-col gap-12">
-          <section
-            aria-label={gettext("Parties on the invoice")}
-            class="@container flex flex-col gap-3"
-          >
-            <p :if={@copied_invoice && @copied_invoice.number} class="text-sm/snug text-grey-600">
-              {gettext("Copied from invoice %{number}.", number: @copied_invoice.number)}
-            </p>
-            <%!-- Columns only where the name has room beside them; the sidebar takes a share of the
+      <%!-- With a buyer: the parties on the left, what it comes to and "Next" on the right, or under
+      the parties where the step has no room for both. The sidebar takes a share of the window, so
+      the room of the step decides, not the window. The container holds only the grid: in browsers
+      where it also contains layout, the fixed modal below would be placed inside it. --%>
+      <div :if={@buyer?} class="@container">
+        <div class="grid grid-cols-1 items-start gap-x-10 gap-y-8 @5xl:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
+          <%!-- Three sections, further from each other than anything inside them. --%>
+          <div class="flex flex-col gap-12">
+            <section
+              aria-label={gettext("Parties on the invoice")}
+              class="@container flex flex-col gap-3"
+            >
+              <p :if={@copied_invoice && @copied_invoice.number} class="text-sm/snug text-grey-600">
+                {gettext("Copied from invoice %{number}.", number: @copied_invoice.number)}
+              </p>
+              <%!-- Columns only where the name has room beside them; the sidebar takes a share of the
             window, so the room of the section decides, not the window. Without it the role and the
             identifier go under the name, as in the list of counterparties on phones.
             TODO(design-review): provisional: the role and the identifier on lines of their own;
             alternative: both on one line. --%>
-            <div
-              id="parties"
-              class="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-2 @xl:grid-cols-[minmax(0,1fr)_10rem_11rem_max-content] @xl:gap-x-6"
-            >
-              <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-600">
-                <p>{gettext("Party")}</p>
-                <p class="hidden @xl:block">{gettext("Role")}</p>
-                <p class="hidden @xl:block">{pgettext("sales invoice creator", "Identifier")}</p>
+              <div
+                id="parties"
+                class="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-2 @xl:grid-cols-[minmax(0,1fr)_10rem_11rem_max-content] @xl:gap-x-6"
+              >
+                <div class="col-span-full grid grid-cols-subgrid items-center px-4 py-1 text-sm/snug text-grey-600">
+                  <p>{gettext("Party")}</p>
+                  <p class="hidden @xl:block">{gettext("Role")}</p>
+                  <p class="hidden @xl:block">{pgettext("sales invoice creator", "Identifier")}</p>
+                </div>
+
+                <.party_row
+                  id="buyer"
+                  name={@invoice.buyer_display_name_label}
+                  person?={@draft.buyer_type == :individual}
+                  role={gettext("Buyer")}
+                  identifier={@draft.buyer_id || @draft.buyer_pesel}
+                  recorded?={MapSet.member?(@recorded, "buyer")}
+                  remove="remove_buyer"
+                  open?={match?(%{id: "buyer"}, @editing)}
+                  myself={@myself}
+                >
+                  <.accordion
+                    editing={@editing}
+                    person?={@draft.buyer_type == :individual}
+                    counterparty_id={@draft.counterparty_id}
+                    tax_id_country={@draft.buyer_country}
+                    can_record?={@can_manage_counterparties}
+                    role_options={[]}
+                    picker={@picker}
+                    query={@query}
+                    results={@results}
+                    myself={@myself}
+                  />
+                </.party_row>
+
+                <%!-- What is known about the buyer, right under it: offered, never done for the user. --%>
+                <.suggestion
+                  :if={@copied_invoice && @copied_invoice.address_choice}
+                  id="suggestion-address"
+                >
+                  {gettext("The counterparty's address has changed since the copied invoice.")}
+                  <:action
+                    :for={
+                      {source, address, title} <- [
+                        {"counterparty", @copied_invoice.address_choice.counterparty,
+                         gettext("Current, from the counterparty")},
+                        {"invoice", @copied_invoice.address_choice.invoice,
+                         gettext("From the copied invoice")}
+                      ]
+                    }
+                    event="choose_copied_address"
+                    value={source}
+                    chosen?={@draft.buyer_address == address}
+                    title={address}
+                  >
+                    {title}
+                  </:action>
+                </.suggestion>
+                <.suggestion :if={@unit} id="suggestion-unit" target={@myself}>
+                  <span class="font-medium text-grey-900">{unit_text(@unit)}</span>
+                  {gettext("Issue the invoice to it and add this counterparty in that role.")}
+                  <:action event="accept_unit" accent?>
+                    {gettext("Issue to: %{buyer}", buyer: @unit.buyer)}
+                  </:action>
+                  <:action event="dismiss" value={@unit.key}>{gettext("No, keep the buyer")}</:action>
+                </.suggestion>
+                <.suggestion
+                  :for={default <- @defaults}
+                  id={"suggestion-#{default.id}"}
+                  dismiss={default.id}
+                  target={@myself}
+                >
+                  <span class="font-medium text-grey-900">{default_text(default)}</span>
+                  <:action event="add_relation" value={default.id} accent? plus?>
+                    {if default.role == :payer,
+                      do: gettext("Add the payer"),
+                      else: gettext("Add to the invoice")}
+                  </:action>
+                </.suggestion>
+
+                <.party_row
+                  :for={{party, index} <- Enum.with_index(@draft.third_parties)}
+                  id={index}
+                  name={party_name(party)}
+                  person?={party.type == :individual or party.role == :employee}
+                  role={role_label(party)}
+                  identifier={party.internal_id || party.tax_id}
+                  invalid?={index in @invalid}
+                  recorded?={MapSet.member?(@recorded, index)}
+                  remove="remove_party"
+                  open?={match?(%{id: ^index}, @editing)}
+                  myself={@myself}
+                >
+                  <.accordion
+                    editing={@editing}
+                    person?={party.type == :individual}
+                    counterparty_id={party.counterparty_id}
+                    can_record?={@can_manage_counterparties}
+                    role_options={@role_options}
+                    picker={@picker}
+                    query={@query}
+                    results={@results}
+                    myself={@myself}
+                  />
+                </.party_row>
               </div>
 
-              <.party_row
-                id="buyer"
-                name={@invoice.buyer_display_name_label}
-                person?={@draft.buyer_type == :individual}
-                role={gettext("Buyer")}
-                identifier={@draft.buyer_id || @draft.buyer_pesel}
-                recorded?={MapSet.member?(@recorded, "buyer")}
-                remove="remove_buyer"
-                open?={match?(%{id: "buyer"}, @editing)}
+              <%!-- The slot a role opened, until someone is picked for it. --%>
+              <.picker
+                :if={@open}
+                picker={@picker}
+                query={@query}
+                results={@results}
+                relations={usual(assigns)}
+                open={@open}
+                rare_options={@rare_options}
                 myself={@myself}
+              />
+
+              <%!-- A party of no counterparty: the fields in place, the role among them. --%>
+              <div
+                :if={match?(%{id: "new"}, @editing)}
+                id="party-new"
+                class="flex flex-col gap-3 rounded-lg border border-grey-200 p-4"
               >
+                <p class="text-sm font-medium text-grey-700">
+                  {gettext("Enter the details manually")}
+                </p>
                 <.accordion
                   editing={@editing}
-                  person?={@draft.buyer_type == :individual}
-                  counterparty_id={@draft.counterparty_id}
-                  tax_id_country={@draft.buyer_country}
-                  can_record?={@can_manage_counterparties}
-                  role_options={[]}
-                  picker={@picker}
-                  query={@query}
-                  results={@results}
-                  myself={@myself}
-                />
-              </.party_row>
-
-              <%!-- What is known about the buyer, right under it: offered, never done for the user. --%>
-              <.suggestion
-                :if={@copied_invoice && @copied_invoice.address_choice}
-                id="suggestion-address"
-              >
-                {gettext("The counterparty's address has changed since the copied invoice.")}
-                <:action
-                  :for={
-                    {source, address, title} <- [
-                      {"counterparty", @copied_invoice.address_choice.counterparty,
-                       gettext("Current, from the counterparty")},
-                      {"invoice", @copied_invoice.address_choice.invoice,
-                       gettext("From the copied invoice")}
-                    ]
-                  }
-                  event="choose_copied_address"
-                  value={source}
-                  chosen?={@draft.buyer_address == address}
-                  title={address}
-                >
-                  {title}
-                </:action>
-              </.suggestion>
-              <.suggestion :if={@unit} id="suggestion-unit" target={@myself}>
-                <span class="font-medium text-grey-900">{unit_text(@unit)}</span>
-                {gettext("Issue the invoice to it and add this counterparty in that role.")}
-                <:action event="accept_unit" accent?>
-                  {gettext("Issue to: %{buyer}", buyer: @unit.buyer)}
-                </:action>
-                <:action event="dismiss" value={@unit.key}>{gettext("No, keep the buyer")}</:action>
-              </.suggestion>
-              <.suggestion
-                :for={default <- @defaults}
-                id={"suggestion-#{default.id}"}
-                dismiss={default.id}
-                target={@myself}
-              >
-                <span class="font-medium text-grey-900">{default_text(default)}</span>
-                <:action event="add_relation" value={default.id} accent? plus?>
-                  {if default.role == :payer,
-                    do: gettext("Add the payer"),
-                    else: gettext("Add to the invoice")}
-                </:action>
-              </.suggestion>
-
-              <.party_row
-                :for={{party, index} <- Enum.with_index(@draft.third_parties)}
-                id={index}
-                name={party_name(party)}
-                person?={party.type == :individual or party.role == :employee}
-                role={role_label(party)}
-                identifier={party.internal_id || party.tax_id}
-                invalid?={index in @invalid}
-                recorded?={MapSet.member?(@recorded, index)}
-                remove="remove_party"
-                open?={match?(%{id: ^index}, @editing)}
-                myself={@myself}
-              >
-                <.accordion
-                  editing={@editing}
-                  person?={party.type == :individual}
-                  counterparty_id={party.counterparty_id}
-                  can_record?={@can_manage_counterparties}
+                  person?={false}
                   role_options={@role_options}
                   picker={@picker}
                   query={@query}
                   results={@results}
                   myself={@myself}
                 />
-              </.party_row>
-            </div>
+              </div>
+            </section>
 
-            <%!-- The slot a role opened, until someone is picked for it. --%>
-            <.picker
-              :if={@open}
-              picker={@picker}
-              query={@query}
-              results={@results}
-              relations={usual(assigns)}
-              open={@open}
-              rare_options={@rare_options}
-              myself={@myself}
-            />
-
-            <%!-- A party of no counterparty: the fields in place, the role among them. --%>
-            <div
-              :if={match?(%{id: "new"}, @editing)}
-              id="party-new"
-              class="flex flex-col gap-3 rounded-lg border border-grey-200 p-4"
+            <%!-- Who else this buyer's invoices usually name: one click adds a row. --%>
+            <section
+              :if={@suggested != []}
+              aria-labelledby="suggested-heading"
+              class="flex flex-col gap-3"
             >
-              <p class="text-sm font-medium text-grey-700">{gettext("Enter the details manually")}</p>
-              <.accordion
-                editing={@editing}
-                person?={false}
-                role_options={@role_options}
-                picker={@picker}
-                query={@query}
-                results={@results}
-                myself={@myself}
-              />
-            </div>
-          </section>
+              <h2 id="suggested-heading" class={@heading}>{gettext("Suggested for this buyer")}</h2>
+              <div id="suggested" class="flex flex-col gap-2">
+                <div
+                  :for={row <- @suggested}
+                  class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700 max-sm:flex-col max-sm:items-start"
+                >
+                  <p class="min-w-0 flex-1 wrap-anywhere">
+                    <span class="font-medium text-grey-900">
+                      {identified_name(row.name, row.identifier)}
+                    </span>
+                    {gettext("as: %{role}", role: row.label)}
+                    <span class="text-grey-600">({row.source})</span>
+                  </p>
+                  <.button
+                    type="button"
+                    size="small"
+                    variant="tertiary"
+                    accent="teal"
+                    phx-click={row.event}
+                    phx-value-id={row.id}
+                    phx-target={@myself}
+                    class="sm:-my-1.5"
+                  >
+                    <Lucideicons.plus /> {gettext("Add to the invoice")}
+                  </.button>
+                </div>
+              </div>
+            </section>
 
-          <%!-- Who else this buyer's invoices usually name: one click adds a row. --%>
-          <section
-            :if={@suggested != []}
-            aria-labelledby="suggested-heading"
-            class="flex flex-col gap-3"
-          >
-            <h2 id="suggested-heading" class={@heading}>{gettext("Suggested for this buyer")}</h2>
-            <div id="suggested" class="flex flex-col gap-2">
-              <div
-                :for={row <- @suggested}
-                class="flex flex-row items-center gap-3 rounded-md bg-teal-50 px-4 py-3 text-sm/snug text-grey-700 max-sm:flex-col max-sm:items-start"
-              >
-                <p class="min-w-0 flex-1 wrap-anywhere">
-                  <span class="font-medium text-grey-900">
-                    {identified_name(row.name, row.identifier)}
-                  </span>
-                  {gettext("as: %{role}", role: row.label)}
-                  <span class="text-grey-600">({row.source})</span>
-                </p>
+            <%!-- What can be added: actions, lighter than anything that is on the invoice. --%>
+            <section aria-labelledby="roles-heading" class="flex flex-col gap-3">
+              <h2 id="roles-heading" class={@heading}>{gettext("Add to the invoice")}</h2>
+              <div id="roles" class="flex flex-row flex-wrap items-center gap-2">
+                <.button
+                  :for={id <- @main}
+                  type="button"
+                  size="small"
+                  variant="outline"
+                  phx-click="add_slot"
+                  phx-value-id={id}
+                  phx-target={@myself}
+                  title={field_hint(id)}
+                >
+                  <Lucideicons.plus /> {ThirdPartyRoles.label(id)}
+                </.button>
                 <.button
                   type="button"
                   size="small"
-                  variant="tertiary"
-                  accent="teal"
-                  phx-click={row.event}
-                  phx-value-id={row.id}
+                  variant="outline"
+                  phx-click="add_slot"
+                  phx-value-id="rare"
                   phx-target={@myself}
-                  class="sm:-my-1.5"
                 >
-                  <Lucideicons.plus /> {gettext("Add to the invoice")}
+                  <Lucideicons.plus /> {gettext("Another role")}
+                </.button>
+                <%!-- Not a role but the way to a party of no counterparty: last, behind a rule. --%>
+                <span class="mx-2 h-5 w-px bg-grey-300" aria-hidden="true"></span>
+                <.button
+                  type="button"
+                  size="small"
+                  variant="outline"
+                  id="add-manual-party"
+                  phx-click="add_manual"
+                  phx-target={@myself}
+                >
+                  <Lucideicons.pencil /> {gettext("Enter the details manually")}
                 </.button>
               </div>
-            </div>
-          </section>
-
-          <%!-- What can be added: actions, lighter than anything that is on the invoice. --%>
-          <section aria-labelledby="roles-heading" class="flex flex-col gap-3">
-            <h2 id="roles-heading" class={@heading}>{gettext("Add to the invoice")}</h2>
-            <div id="roles" class="flex flex-row flex-wrap items-center gap-2">
-              <.button
-                :for={id <- @main}
-                type="button"
-                size="small"
-                variant="outline"
-                phx-click="add_slot"
-                phx-value-id={id}
-                phx-target={@myself}
-                title={field_hint(id)}
-              >
-                <Lucideicons.plus /> {ThirdPartyRoles.label(id)}
-              </.button>
-              <.button
-                type="button"
-                size="small"
-                variant="outline"
-                phx-click="add_slot"
-                phx-value-id="rare"
-                phx-target={@myself}
-              >
-                <Lucideicons.plus /> {gettext("Another role")}
-              </.button>
-              <%!-- Not a role but the way to a party of no counterparty: last, behind a rule. --%>
-              <span class="mx-2 h-5 w-px bg-grey-300" aria-hidden="true"></span>
-              <.button
-                type="button"
-                size="small"
-                variant="outline"
-                id="add-manual-party"
-                phx-click="add_manual"
-                phx-target={@myself}
-              >
-                <Lucideicons.pencil /> {gettext("Enter the details manually")}
-              </.button>
-            </div>
-          </section>
-        </div>
-
-        <aside id="parties-summary" class="flex flex-col">
-          <%!-- Neither a pro forma nor, by default, a private person's invoice goes to KSeF, so nobody
-          sees it there. --%>
-          <section
-            :if={@invoice.ksef_invoice_kind != :pro_forma and not outside_ksef?(@invoice, @draft)}
-            aria-labelledby="summary-heading"
-            class="flex flex-col gap-3"
-          >
-            <h2 id="summary-heading" class={@heading}>{pgettext("invoice parties", "Summary")}</h2>
-            <.recipients
-              buyer={@invoice.buyer_display_name_label}
-              parties={@draft.third_parties}
-              class="rounded-lg bg-grey-200/60 p-4"
-            />
-          </section>
-          <%!-- The end of the step as the next steps have it: "Next" last, on the right. --%>
-          <div class="mt-12 flex w-full flex-col gap-3">
-            <p
-              :if={@blocked > 0}
-              id="parties-problems"
-              role="alert"
-              class="flex items-start gap-2 rounded-md bg-brick-100 px-3 py-2 text-sm/snug text-brick-900"
-            >
-              <Lucideicons.triangle_alert class="mt-0.5 size-4 shrink-0" />
-              {ngettext(
-                "Correct %{count} party to go on",
-                "Correct %{count} parties to go on",
-                @blocked
-              )}
-            </p>
-            <.button
-              type="button"
-              phx-click="next"
-              phx-target={@myself}
-              phx-disable-with={gettext("Processing...")}
-              variant="primary"
-              accent="teal"
-              class="h-11 w-full max-w-44 self-end"
-              disabled={@blocked > 0}
-            >
-              {pgettext("sales invoice creator", "Next")}
-            </.button>
+            </section>
           </div>
-        </aside>
+
+          <aside id="parties-summary" class="flex flex-col">
+            <%!-- Neither a pro forma nor, by default, a private person's invoice goes to KSeF, so nobody
+          sees it there. --%>
+            <section
+              :if={@invoice.ksef_invoice_kind != :pro_forma and not outside_ksef?(@invoice, @draft)}
+              aria-labelledby="summary-heading"
+              class="flex flex-col gap-3"
+            >
+              <h2 id="summary-heading" class={@heading}>{pgettext("invoice parties", "Summary")}</h2>
+              <.recipients
+                buyer={@invoice.buyer_display_name_label}
+                parties={@draft.third_parties}
+                class="rounded-lg bg-grey-200/60 p-4 wrap-anywhere"
+              />
+            </section>
+            <%!-- The end of the step as the next steps have it: "Next" last, on the right. --%>
+            <div class="mt-12 flex w-full flex-col gap-3">
+              <p
+                :if={@blocked > 0}
+                id="parties-problems"
+                role="alert"
+                class="flex items-start gap-2 rounded-md bg-brick-100 px-3 py-2 text-sm/snug text-brick-900"
+              >
+                <Lucideicons.triangle_alert class="mt-0.5 size-4 shrink-0" />
+                {ngettext(
+                  "Correct %{count} party to go on",
+                  "Correct %{count} parties to go on",
+                  @blocked
+                )}
+              </p>
+              <.button
+                type="button"
+                phx-click="next"
+                phx-target={@myself}
+                phx-disable-with={gettext("Processing...")}
+                variant="primary"
+                accent="teal"
+                class="h-11 w-full max-w-44 self-end"
+                disabled={@blocked > 0}
+              >
+                {pgettext("sales invoice creator", "Next")}
+              </.button>
+            </div>
+          </aside>
+        </div>
       </div>
 
       <%!-- A save that changes the counterparty's card too waits here to be confirmed. --%>
