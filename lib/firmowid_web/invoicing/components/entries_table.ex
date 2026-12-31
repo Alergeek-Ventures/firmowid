@@ -821,7 +821,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   attr :document, :any,
     required: true,
-    doc: "the invoice as it was issued, or one of its corrections"
+    doc: "the invoice as it was issued, one of its corrections, or a collective correction with a share in it"
 
   attr :amount, Money, required: true, doc: "what the document adds to the invoice"
   attr :projects, :map, required: true
@@ -834,18 +834,32 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp document_row(assigns) do
     %{invoice: invoice, document: document, return_to: return_to} = assigns
     correction? = document.id != invoice.id
+    collective? = collective_correction?(invoice, document)
 
+    # A collective correction already comes from KSeF, leaves the payment term of its invoices as it
+    # is, and belongs to several of them, so it opens on a page of its own.
     assigns =
       assign(assigns,
         correction?: correction?,
-        kind: if(correction?, do: gettext("Correction"), else: gettext("Original invoice")),
-        status: if(correction?, do: correction_status(document)),
-        navigate: Navigation.invoice_document_path(invoice, document.id, return_to),
+        kind:
+          cond do
+            collective? -> gettext("Collective correction")
+            correction? -> gettext("Correction")
+            true -> gettext("Original invoice")
+          end,
+        status: if(correction? and not collective?, do: correction_status(document)),
+        due_date: if(!collective?, do: document.due_date),
+        navigate:
+          if(collective?,
+            do: Navigation.sales_invoice_show_path(document, return_to),
+            else: Navigation.invoice_document_path(invoice, document.id, return_to)
+          ),
         sales?: match?(%SalesInvoice{}, invoice)
       )
 
+    # A collective correction stands under each of its invoices, so its id alone would repeat.
     ~H"""
-    <tr id={"#{@document.id}-document"} class={mobile_row_styles(false)}>
+    <tr id={"#{@invoice.id}-document-#{@document.id}"} class={mobile_row_styles(false)}>
       <td
         :for={column <- @columns}
         class={
@@ -881,7 +895,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           :if={column == "issue_date" && @document.issue_date}
           date={@document.issue_date}
         />
-        <.date_value :if={column == "due_date" && @document.due_date} date={@document.due_date} />
+        <.date_value :if={column == "due_date" && @due_date} date={@due_date} />
         <.render_cell
           :if={column == "status" && @status}
           column="status"
@@ -903,18 +917,34 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp pro_forma(%SalesInvoice{pro_forma: pro_forma}), do: pro_forma
   defp pro_forma(%CostInvoice{}), do: nil
 
-  defp correction_count(%SalesInvoice{corrections: corrections}), do: length(corrections)
+  # A correction in the invoice's own chain points at it; a collective one only shares in it.
+  defp collective_correction?(%SalesInvoice{id: id}, %SalesInvoice{id: document_id, corrected_invoice_id: corrected_id}),
+    do: document_id != id and corrected_id != id
+
+  defp collective_correction?(%CostInvoice{}, _document), do: false
+
+  defp correction_count(%SalesInvoice{corrections: corrections, collective_correction_shares: shares}),
+    do: length(corrections) + length(shares)
+
   defp correction_count(%CostInvoice{correction_invoices: corrections}), do: length(corrections)
 
   # The documents of a corrected invoice, the newest first, each with what it adds to the invoice.
-  defp documents(%{corrections: []}), do: []
+  defp documents(%{corrections: [], collective_correction_shares: []}), do: []
   defp documents(%{correction_invoices: []}), do: []
 
-  # A sales correction states the invoice anew, so it adds the difference from the state before it.
+  # A sales correction states the invoice anew, so it adds the difference from the state before it;
+  # a collective one adds the invoice's share.
   defp documents(%SalesInvoice{} = invoice) do
     corrections =
       for correction <- SalesInvoiceChain.annotate(invoice),
           do: {correction, amount_change(correction.reference_invoice.amount, correction.amount)}
+
+    shares =
+      for share <- invoice.collective_correction_shares,
+          do: {share.correction, Money.new(invoice.effective_amount.currency, share.gross)}
+
+    corrections =
+      Enum.sort_by(corrections ++ shares, &elem(&1, 0), &SalesInvoiceChain.precedes?/2)
 
     Enum.reverse([{invoice, invoice.amount} | corrections])
   end

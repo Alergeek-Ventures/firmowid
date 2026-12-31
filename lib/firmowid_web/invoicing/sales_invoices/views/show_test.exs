@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Services.SalesInvoiceSharing
@@ -246,17 +247,17 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
     render_async(list)
 
-    refute has_element?(list, "[id='#{invoice.id}-document']")
+    refute has_element?(list, "[id='#{invoice.id}-document-#{invoice.id}']")
     list |> element("[id='#{invoice.id}-toggle']", "2 korekty") |> render_click()
 
     # Each document states what it adds: 100, then 80 instead of 100, then 90 instead of 80.
-    assert has_element?(list, "[id='#{invoice.id}-document']", "123,00")
-    assert has_element?(list, "[id='#{first.id}-document']", "-24,60")
-    assert has_element?(list, "[id='#{second.id}-document']", "+12,30")
+    assert has_element?(list, "[id='#{invoice.id}-document-#{invoice.id}']", "123,00")
+    assert has_element?(list, "[id='#{invoice.id}-document-#{first.id}']", "-24,60")
+    assert has_element?(list, "[id='#{invoice.id}-document-#{second.id}']", "+12,30")
 
     {:ok, page, _html} =
       list
-      |> element("[id='#{first.id}-document'] a")
+      |> element("[id='#{invoice.id}-document-#{first.id}'] a")
       |> render_click()
       |> follow_redirect(conn)
 
@@ -272,6 +273,99 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     # The correction's own address leads to the same place.
     assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/sprzedazowe/#{second.id}")
     assert to == Navigation.invoice_document_path(invoice, second.id)
+  end
+
+  test "a collective correction unfolds under each invoice with its share, and opens on its own page",
+       %{
+         conn: conn
+       } do
+    admin = admin_fixture()
+    [shared, corrected, plain] = for _index <- 1..3, do: sales_invoice_fixture!(admin)
+
+    earlier =
+      seed_correction!(admin, corrected, %{
+        invoice_number: "KOR/1",
+        locked_at: ~U[2026-01-11 12:00:00Z]
+      })
+
+    collective =
+      seed_correction!(admin, corrected, %{
+        invoice_number: "KOR/2",
+        corrected_invoice_id: nil,
+        locked_at: ~U[2026-01-12 12:00:00Z],
+        sales_invoice_items: [
+          %{name: "Line", quantity: Decimal.new("1"), unit: "szt", unit_price: Decimal.new("-25")}
+        ]
+      })
+
+    later =
+      seed_correction!(admin, corrected, %{
+        invoice_number: "KOR/3",
+        locked_at: ~U[2026-01-13 12:00:00Z]
+      })
+
+    for {invoice, net, vat, gross} <- [
+          {shared, "-10", "-2.30", "-12.30"},
+          {corrected, "-15", "-3.45", "-18.45"}
+        ] do
+      Ash.Seed.seed!(SalesInvoiceCorrectionShare, %{
+        correction_id: collective.id,
+        sales_invoice_id: invoice.id,
+        net: Decimal.new(net),
+        vat: Decimal.new(vat),
+        gross: Decimal.new(gross),
+        organization_id: invoice.organization_id
+      })
+    end
+
+    conn = log_in_user(conn, admin)
+    {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+    render_async(list)
+
+    refute has_element?(list, "[id='#{plain.id}-toggle']")
+    list |> element("[id='#{shared.id}-toggle']", "1 korekta") |> render_click()
+    list |> element("[id='#{corrected.id}-toggle']", "3 korekty") |> render_click()
+
+    assert has_element?(list, "[id='#{shared.id}-document-#{collective.id}']", "-12,30")
+    assert has_element?(list, "[id='#{corrected.id}-document-#{collective.id}']", "-18,45")
+    # It leaves the invoice's payment term as it is, so it states none.
+    assert has_element?(list, "[id='#{corrected.id}-document-#{earlier.id}']", "2026-01-24")
+    refute has_element?(list, "[id='#{corrected.id}-document-#{collective.id}']", "2026-01-24")
+
+    # It stands among the invoice's own corrections by when KSeF stored it, the newest first.
+    documents =
+      list
+      |> render()
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("tr[id^='#{corrected.id}-document-']")
+      |> LazyHTML.attribute("id")
+
+    assert documents ==
+             for(
+               document <- [later, collective, earlier, corrected],
+               do: "#{corrected.id}-document-#{document.id}"
+             )
+
+    {:ok, page, _html} =
+      list
+      |> element("[id='#{shared.id}-document-#{collective.id}'] a")
+      |> render_click()
+      |> follow_redirect(conn)
+
+    # The page divides it among its invoices, which are what the buyer pays.
+    assert has_element?(page, "#invoice-status-badge", "Korekta zbiorcza")
+    assert has_element?(page, "#invoice-details", shared.invoice_number)
+    assert has_element?(page, "#invoice-details", "-18,45")
+    refute has_element?(page, "#invoice-payment")
+    refute has_element?(page, "#share-link-modal")
+
+    page |> element("#invoice-details button") |> render_click()
+
+    assert has_element?(
+             page,
+             "#invoice-details a[href*='#{collective.id}']",
+             "Faktura korygująca"
+           )
   end
 
   test "invoicing role sees an invoice without a share link it cannot create", %{conn: conn} do

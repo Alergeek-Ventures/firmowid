@@ -2703,6 +2703,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
   def standalone_correction?(_invoice), do: false
 
+  @doc """
+  Whether the invoice is a collective correction, whose amounts are divided among the invoices it
+  corrects. Callers load `:given_correction_shares`.
+  """
+  @spec collective_correction?(t()) :: boolean()
+  def collective_correction?(%__MODULE__{given_correction_shares: shares}) when is_list(shares), do: shares != []
+
   defp shares?(%{given_correction_shares: %Ash.NotLoaded{}}), do: false
   defp shares?(%{given_correction_shares: shares}), do: shares != []
   defp shares?(_invoice), do: false

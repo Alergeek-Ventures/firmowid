@@ -5514,6 +5514,7 @@ msgstr ""
 msgid "Collecting payments for a paid plan."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Collective correction"
