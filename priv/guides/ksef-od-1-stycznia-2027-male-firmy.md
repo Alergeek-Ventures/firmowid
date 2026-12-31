@@ -8,6 +8,9 @@ read_next:
   - limit-10000-ksef
   - kary-ksef-2027
   - zwolnienie-z-vat-a-ksef-2027
+product_top:
+  heading: "Od stycznia wystawiaj faktury w KSeF za 0 zł"
+  text: "Plan Darmowy Firmowida wysyła faktury do KSeF i pobiera z niego kosztowe, bez limitu i bez daty końcowej."
 ---
 
 Ostatni etap wdrożenia KSeF Ministerstwo Finansów wyznaczyło na 1 stycznia 2027 r. Od tego dnia fakturę dla innej firmy wystawia w systemie każdy przedsiębiorca, także ten, który przez cały 2026 r. mieścił się w limicie 10 000 zł brutto miesięcznie, i także podatnik zwolniony z VAT. Poza obowiązkiem zostają faktury dla osób prywatnych, a w odbieraniu faktur od dostawców nie zmienia się nic.

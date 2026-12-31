@@ -166,7 +166,11 @@ defmodule FirmowidWeb.Landing.Views.Guides do
         id="guide-product-top"
         class="not-prose my-8 flex flex-wrap items-center justify-between gap-4 rounded-sm border border-grey-300 bg-white p-5"
       >
-        <p class="text-base font-semibold">{@product.heading}</p>
+        <div :if={@article.product_top} class="min-w-0 flex-1 basis-80">
+          <p class="text-base font-semibold">{@article.product_top.heading}</p>
+          <p class="mt-1 text-base/7">{@article.product_top.text}</p>
+        </div>
+        <p :if={!@article.product_top} class="text-base font-semibold">{@product.heading}</p>
         <.landing_button
           navigate={~p"/zarejestruj"}
           variant={:rust}

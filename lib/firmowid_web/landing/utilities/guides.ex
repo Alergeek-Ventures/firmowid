@@ -8,7 +8,9 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   closest first, for the list under it (see `read_next/2`).
 
   Each file starts with YAML front matter (`title`, `description`, `published`,
-  `updated` and, for guides and help articles, `category`; feature pages may add
+  `updated` and, for guides and help articles, `category`; guides may add
+  `product_top` with a `heading` and a `text`, the box after the first section
+  written for the guide's own question; feature pages may add
   `landing` with `kicker`, `note`, `facts`, `cta`, a `label` and an `href` for a
   page whose first hero button leads outside Firmowid, `match`, the transfers paired with
   invoices drawn in the hero, `confirm`, the request and the invoice window drawn
@@ -62,6 +64,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           read_next: [String.t()],
           html: String.t(),
           faq: [GuideMarkdown.faq_entry()],
+          product_top: %{heading: String.t(), text: String.t()} | nil,
           layout: GuideMarkdown.feature_layout() | nil,
           landing: landing() | nil
         }
@@ -414,6 +417,13 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
                   else: GuideMarkdown.keep_tables_out_of_snippets(html)
                 ),
               faq: GuideMarkdown.faq(body),
+              product_top:
+                if product_top = meta["product_top"] do
+                  %{
+                    heading: Map.fetch!(product_top, "heading"),
+                    text: Map.fetch!(product_top, "text")
+                  }
+                end,
               layout: if(section == :feature, do: GuideMarkdown.feature_layout(html)),
               landing: if(section == :feature, do: landing.(Map.get(meta, "landing") || %{})),
               # Body images recompile this module when they change.
