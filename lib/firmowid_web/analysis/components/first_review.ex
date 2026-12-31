@@ -31,7 +31,7 @@ defmodule FirmowidWeb.Analysis.Components.FirstReview do
   @spec size() :: pos_integer()
   def size, do: 6
 
-  attr :review, :map, required: true, doc: "the period's `Analysis.get_category_review/2` result"
+  attr :review, :map, required: true, doc: "the period's `Analysis.get_category_review/4` result"
 
   attr :steps, :list,
     required: true,
