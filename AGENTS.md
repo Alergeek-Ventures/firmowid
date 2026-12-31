@@ -356,6 +356,13 @@ schema that the code on main before the change can still use:
 - Never call the network or loop over rows in a migration. It runs while the new
   container starts, in a transaction that keeps every lock until it ends, so such
   work goes into an Oban job (see "Background jobs across a deploy").
+- A migration that waits 5 s for one lock fails, and the deploy with it
+  (`lock_not_available` in the container log): while an `ALTER TABLE` waits,
+  every later query to that table waits behind it. Find the long transaction,
+  then run the deploy again. The limit counts for each lock separately, and the
+  locks already taken are held meanwhile, so change busy tables in separate
+  migrations. Migrations with `@disable_ddl_transaction true` have no limit, so keep
+  them to `CREATE INDEX CONCURRENTLY` and the like (`Firmowid.Migrator`).
 - Never edit, rename or delete a migration that is on main: production has
   applied it and never runs the new text. Add a new migration. Removing the
   enqueue of a one-off job whose worker is being deleted is the one exception.
