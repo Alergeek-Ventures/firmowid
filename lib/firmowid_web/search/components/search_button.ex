@@ -20,8 +20,8 @@ defmodule FirmowidWeb.Search.Components.SearchButton do
   def open_search(kinds \\ []), do: JS.dispatch("search:open", to: "##{@dialog_id}", detail: %{kinds: kinds})
 
   @doc """
-  Opens the search to choose the cost invoice that the transaction paid. The chosen one goes as
-  `connect_invoice` to the page of the transaction.
+  Opens the search to choose the invoice that the transaction paid: a cost invoice for an expense, a
+  sales invoice for an income. The chosen one goes as `connect_invoice` to the page of the transaction.
   """
   @spec open_invoice_choice(String.t()) :: JS.t()
   def open_invoice_choice(transaction_id),

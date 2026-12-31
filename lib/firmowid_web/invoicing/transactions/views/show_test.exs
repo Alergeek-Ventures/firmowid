@@ -121,6 +121,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
       refute has_element?(view, "#settle-collective")
       assert has_element?(view, "#invoice-suggestion-#{other.id}")
+      assert has_element?(view, "#more-options #find-invoice")
     end
 
     test "says nothing about them when it was matched to an expected payment", context do
@@ -1305,6 +1306,93 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
 
     assert Enum.sort(Enum.map(Ash.load!(paid_in_part, :transactions, scope: scope).transactions, & &1.id)) ==
              Enum.sort([first_part.id, transaction.id])
+  end
+
+  test "matches a sales invoice chosen in the search window, also one paid in part", %{conn: conn} do
+    admin = admin_fixture()
+    scope = Scope.new!(admin, admin.member.organization_id)
+
+    # Far from the amount and the date of every invoice, so none is proposed.
+    transaction =
+      transaction_fixture!(admin, %{
+        amount: Money.new!(:PLN, "50.00"),
+        booking_date: ~D[2026-11-20],
+        value_date: ~D[2026-11-20]
+      })
+
+    first_part = transaction_fixture!(admin, %{amount: Money.new!(:PLN, "73.00")})
+    payment = transaction_fixture!(admin, %{amount: Money.new!(:PLN, "123.00")})
+
+    unmatched = sales_invoice_fixture!(admin)
+    paid_in_part = sales_invoice_fixture!(admin, %{buyer_full_name: "Acme Sp. z o.o."})
+    paid = sales_invoice_fixture!(admin)
+    draft = sales_invoice_fixture!(admin, %{invoice_number: nil})
+    paid_on_issue = sales_invoice_fixture!(admin, %{paid_on: ~D[2026-01-10]})
+    foreign = sales_invoice_fixture!(admin_fixture())
+    Invoicing.connect_sales_invoice_transactions!(paid_in_part, [first_part.id], scope: scope)
+    Invoicing.connect_sales_invoice_transactions!(paid, [payment.id], scope: scope)
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/transakcje/#{transaction.id}")
+    assert has_element?(view, "#no-proposals")
+    assert has_element?(view, "#find-invoice")
+
+    search = find_live_child(view, "search-#{admin.member.organization_id}")
+
+    search
+    |> element("#app-search")
+    |> render_hook("open", %{"kinds" => [], "phrase" => "", "transaction_id" => transaction.id})
+
+    render_async(search)
+    assert has_element?(search, "#app-search-matching button", ~r/Niedopasowane\s+2/)
+    assert has_element?(search, "#app-search-matching button", ~r/Wszystkie\s+3/)
+
+    search |> element("#app-search-matching button", "Wszystkie") |> render_click()
+    assert has_element?(search, "#app-search-option-#{paid.id}", "Dopasowana")
+
+    for hidden <- [draft, paid_on_issue, foreign],
+        do: refute(has_element?(search, "#app-search-option-#{hidden.id}"))
+
+    search
+    |> element("#app-search-form")
+    |> render_change(%{"szukaj" => unmatched.invoice_number})
+
+    assert has_element?(search, "#app-search-option-#{unmatched.id}")
+    refute has_element?(search, "#app-search-option-#{paid_in_part.id}")
+
+    search |> element("#app-search-form") |> render_change(%{"szukaj" => "acme"})
+    assert has_element?(search, "#app-search-option-#{paid_in_part.id}")
+    refute has_element?(search, "#app-search-option-#{unmatched.id}")
+
+    for refused <- [draft, foreign] do
+      render_click(view, "connect_invoice", %{"invoice_id" => refused.id})
+      assert has_element?(view, "#transaction-matching[data-state=open]")
+    end
+
+    render_click(view, "connect_invoice", %{"invoice_id" => paid_in_part.id})
+    assert has_element?(view, "#transaction-matching[data-state=matched]")
+
+    linked =
+      Ash.load!(paid_in_part, [:outstanding_amount, :transactions_join_assoc], scope: scope)
+
+    assert Money.zero?(linked.outstanding_amount)
+
+    assert [%{amount: part}] =
+             Enum.filter(linked.transactions_join_assoc, &(&1.transaction_id == transaction.id))
+
+    assert Money.equal?(part, Money.new!(:PLN, "50.00"))
+  end
+
+  test "offers no search for an invoice to a member who may not match", %{conn: conn} do
+    admin = admin_fixture()
+    invoicing = user_in_org_fixture(admin.member.organization_id, %{role: :invoicing})
+    conn = log_in_user(conn, invoicing)
+
+    for amount <- ["50.00", "-50.00"] do
+      transaction = transaction_fixture!(admin, %{amount: Money.new!(:PLN, amount)})
+      {:ok, view, _html} = live(conn, ~p"/transakcje/#{transaction.id}")
+      assert has_element?(view, "#transaction-matching[data-state=open]")
+      refute has_element?(view, "#find-invoice")
+    end
   end
 
   test "offers to undo an unlinking only when the invoice would not come back as a proposal", %{

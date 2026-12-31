@@ -7,9 +7,10 @@ defmodule FirmowidWeb.Search.Views.Palette do
   to categories: any number at once, and none chosen means all of them. A list's button opens the
   window with the list's own kinds chosen, the shortcut with none.
 
-  The page of an expense opens the same window to choose the invoice its transfer paid. It then holds
-  only cost invoices, at first the unmatched ones, and the chosen one goes back to that page to be
-  matched. An invoice paid in parts has several transfers, so the matched ones can be shown too.
+  The page of a transaction opens the same window to choose the invoice the transfer paid. It then holds
+  only cost invoices for an expense and only sales invoices for an income, at first the unmatched ones,
+  and the chosen one goes back to that page to be matched. An invoice paid in parts has several
+  transfers, so the matched ones can be shown too.
 
   Rendered sticky in the app layout, it outlives navigation, so opened again it still shows the last
   phrase and its results. The records are read when the window opens and dropped when it closes
@@ -337,7 +338,10 @@ defmodule FirmowidWeb.Search.Views.Palette do
   defp paid_by(assigns) do
     ~H"""
     <div id="app-search-transaction" class="flex flex-col gap-3">
-      <div class="-mx-2 flex min-h-13 items-center gap-3 rounded-xs bg-rust-200 px-2 py-1.5">
+      <div class={[
+        "-mx-2 flex min-h-13 items-center gap-3 rounded-xs px-2 py-1.5",
+        if(Money.negative?(@transaction.amount), do: "bg-rust-200", else: "bg-teal-200")
+      ]}>
         <.record_row record={@transaction} />
       </div>
       <.segment_bar id="app-search-matching" label={gettext("Filters")} fill>
@@ -524,7 +528,13 @@ defmodule FirmowidWeb.Search.Views.Palette do
     %{reading: reading, ash_scope: scope} = before = socket.assigns
     id = params["transaction_id"]
     transaction = id && SearchIndex.read_transaction(id, scope)
-    kinds = if transaction, do: [:costs], else: SearchIndex.kinds(scope)
+
+    kinds =
+      cond do
+        is_nil(transaction) -> SearchIndex.kinds(scope)
+        Money.negative?(transaction.amount) -> [:costs]
+        true -> [:sales]
+      end
 
     socket =
       assign(socket,

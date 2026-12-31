@@ -427,8 +427,13 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
         transaction={@transaction}
         suggestions={@others}
       />
-      <InvoicePage.more_options :if={@assistant? or @can_skip?} id="more-options">
-        <.options transaction={@transaction} assistant?={@assistant?} can_skip?={@can_skip?} />
+      <InvoicePage.more_options
+        :if={@assistant? or @can_skip? or @invoice_search != []}
+        id="more-options"
+      >
+        <.options transaction={@transaction} assistant?={@assistant?} can_skip?={@can_skip?}>
+          <:invoice_search :for={search <- @invoice_search}>{render_slot(search)}</:invoice_search>
+        </.options>
       </InvoicePage.more_options>
     </InvoicePage.panel>
     """
@@ -826,7 +831,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   attr :transaction, Transaction, required: true
 
-  @doc "The button that opens the shared search to choose the cost invoice the transaction paid."
+  @doc "The button that opens the shared search to choose the invoice the transaction paid."
   @spec invoice_search(map()) :: Rendered.t()
   def invoice_search(assigns) do
     ~H"""

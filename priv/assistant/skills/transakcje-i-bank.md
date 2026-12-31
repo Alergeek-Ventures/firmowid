@@ -132,9 +132,10 @@ sources:
 - Pierwsze konto w danej walucie aplikacja sama oznacza jako domyślne dla tej waluty. Kolejne konto nie zmienia tego wyboru, a domyślne zmienisz przyciskiem „Domyślne dla <waluta>” w menu konta.
 - Konto usuwasz przyciskiem „Usuń” po potwierdzeniu, co wymaga roli „admin”. Znikają jego transakcje i dopasowania; opłacone nimi faktury i oczekiwane płatności wracają do nieopłaconych, a klient może dostać przypomnienie. Tego nie da się cofnąć.
 - Fakturę dopasowujesz przyciskiem „Dopasuj” przy propozycji na stronie transakcji albo faktury i cofasz przyciskiem „Cofnij dopasowanie”. Kliknięcie statusu dopasowanej transakcji na liście pokazuje fakturę, sposób połączenia i zgodności; „To nie ta faktura” odłącza ją (tylko osoby z prawem zapisu), a powiadomienie pozwala cofnąć odłączenie.
-- Zmiany dopasowań, opis wewnętrzny, pominięcie pojedynczej transakcji, z listy albo całej grupy oraz przywrócenie wymagają roli „księgowość” albo roli „admin”.
+- Zmiany dopasowań, opis wewnętrzny, pominięcie pojedynczej transakcji, z listy albo całej grupy oraz przywrócenie wymagają roli „księgowość” albo „admin”.
 - Rola „fakturowanie” widzi dopasowania transakcji, ale ich nie zmienia.
-- Fakturę kosztową wgrywasz przyciskiem „Wgraj fakturę” na stronie transakcji przy wydatku, a istniejącą wybierzesz tamże przyciskiem „Znajdź fakturę” na transakcji, która czeka na fakturę, gdy możesz łączyć faktury kosztowe. Wgrania nie ma przy transakcji z wynagrodzeniem, delegacją, oczekiwaną płatnością, zwrotem nadpłaty ani pominiętej.
+- Fakturę kosztową wgrywasz przyciskiem „Wgraj fakturę” na stronie transakcji przy wydatku. Wgrania nie ma przy transakcji z wynagrodzeniem, delegacją, oczekiwaną płatnością, zwrotem nadpłaty ani pominiętej.
+- Istniejącą fakturę wybierasz przyciskiem „Znajdź fakturę” na transakcji, która na nią czeka: przy wydatku kosztową, przy wpływie sprzedażową.
 - Wynagrodzenie łączysz przyciskiem „Potwierdź” w panelu „Dopasuj wynagrodzenie”, a odłączasz przyciskiem cofania w panelu „Wynagrodzenie”. Obie czynności wymagają roli „admin”.
 - Oczekiwaną płatność dodajesz, zmieniasz i usuwasz w rozmowie z asystentem, zatwierdzając kartę, a spełniasz połączeniem z nią transakcji. Odłączenie usuwa tylko połączenie z tą oczekiwaną płatnością. Skrzynka i lista płatności miesiąca nie zaproponują tego przelewu ponownie do tej płatności (także do zastępczego wiersza prognozy albo wystawionej ponownie faktury); ręcznie można, a przelew zostaje dla innych płatności.
-- Te czynności wymagają roli „księgowość” albo roli „admin”.
+- Te czynności wymagają roli „księgowość” albo „admin”.
