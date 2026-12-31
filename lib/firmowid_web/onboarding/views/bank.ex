@@ -24,20 +24,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   alias FirmowidWeb.Onboarding.Plugs.ClientAddress
   alias FirmowidWeb.Onboarding.Utilities.CardData
   alias FirmowidWeb.Onboarding.Utilities.DraftChanges
-
-  # The banks most Polish companies use come first; the rest keep GoCardless's order.
-  # GoCardless's mock bank, listed only in development, leads them.
-  @popular_banks [
-    "sandbox finance",
-    "pko",
-    "mbank",
-    "ing",
-    "santander",
-    "pekao",
-    "millennium",
-    "alior",
-    "credit agricole"
-  ]
+  alias FirmowidWeb.Organization.Utilities.BankPicker
 
   # How long the stamp is left to press before the next step opens.
   @stamping_ms 700
@@ -220,17 +207,6 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  defp visible(institutions, query) do
-    query = query |> String.trim() |> String.downcase()
-
-    institutions
-    |> Enum.filter(&(query == "" or String.contains?(String.downcase(&1.name), query)))
-    |> Enum.sort_by(&popularity(String.downcase(&1.name)))
-    |> Enum.take(10)
-  end
-
-  defp popularity(name), do: Enum.find_index(@popular_banks, &String.starts_with?(name, &1)) || length(@popular_banks)
-
   defp failed_bank(%{failed_id: id, institutions: institutions}) when is_binary(id),
     do: Enum.find(institutions, &(&1.id == id))
 
@@ -394,7 +370,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           </p>
         </div>
         <div
-          :if={visible(@institutions, @query) == [] and @institutions != []}
+          :if={BankPicker.visible(@institutions, @query) == [] and @institutions != []}
           class="col-span-2 flex flex-col items-center gap-1 rounded border border-dashed border-grey-300 px-6 py-8 text-center"
         >
           <Lucideicons.search class="size-6 text-black" aria-hidden="true" />
@@ -409,7 +385,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           </p>
         </div>
         <.button
-          :for={institution <- visible(@institutions, @query)}
+          :for={institution <- BankPicker.visible(@institutions, @query)}
           id={"institution-#{institution.id}"}
           type="button"
           variant="unstyled"
