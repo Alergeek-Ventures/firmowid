@@ -15,8 +15,9 @@ defmodule Firmowid.Taxes.Forecast.Pit do
   Depending on the partner's `income_tax`:
 
     * `:tax_scale` (art. 27 ust. 1, art. 26 ust. 1 pkt 2, art. 44 ust. 3): the
-      income less the social contributions is taxed at 12% less 3 600 zł up to
-      120 000 zł, and above it at 10 800 zł plus 32% of the excess;
+      income less the social contributions is taxed at the lower rate, less the
+      reducing amount, up to the threshold, and its excess at the upper rate
+      (`Firmowid.StatutoryAmounts`);
     * `:flat_tax` (art. 30c): the income less the social and health
       contributions (the health ones up to a yearly limit) is taxed at 19%;
     * `:lump_sum` (art. 11 and 12 of the lump-sum act): the revenue less the
@@ -41,14 +42,11 @@ defmodule Firmowid.Taxes.Forecast.Pit do
   """
   use Gettext, backend: Firmowid.Gettext
 
+  alias Firmowid.StatutoryAmounts
   alias Firmowid.Taxes.Forecast.Income
   alias Firmowid.Taxes.Forecast.Period
   alias Firmowid.Taxes.Forecast.Rates
   alias Firmowid.Taxes.Forecast.Zus
-
-  @scale_threshold Decimal.new(120_000)
-  @scale_deduction Decimal.new(3_600)
-  @scale_first_tax Decimal.new(10_800)
 
   @due_day 20
 
@@ -125,17 +123,17 @@ defmodule Firmowid.Taxes.Forecast.Pit do
   # Returns the health contributions deducted, the base, the rate in percent
   # (nil on the tax scale, which has two) and the tax.
   # The tax scale deducts no health contribution.
-  defp tax(%{income_tax: :tax_scale}, _rates, _revenue, income, social, _health) do
+  defp tax(%{income_tax: :tax_scale}, rates, _revenue, income, social, _health) do
+    amounts = StatutoryAmounts.fetch!(rates.year)
     base = base(income, social)
+    lower = Decimal.min(base, amounts.tax_threshold)
 
     tax =
-      if Decimal.compare(base, @scale_threshold) == :gt,
-        do:
-          base
-          |> Decimal.sub(@scale_threshold)
-          |> Decimal.mult("0.32")
-          |> Decimal.add(@scale_first_tax),
-        else: base |> Decimal.mult("0.12") |> Decimal.sub(@scale_deduction) |> Decimal.max(0)
+      lower
+      |> Decimal.mult(amounts.tax_rate)
+      |> Decimal.sub(amounts.tax_reduction)
+      |> Decimal.add(base |> Decimal.sub(lower) |> Decimal.mult(amounts.upper_tax_rate))
+      |> Decimal.max(0)
 
     {Decimal.new(0), base, nil, whole(tax)}
   end

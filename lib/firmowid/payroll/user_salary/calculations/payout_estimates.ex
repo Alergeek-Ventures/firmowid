@@ -3,20 +3,21 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
   Estimates Polish payouts from current profiles or hypothetical contract variants.
 
   Uses first-bracket PIT, no PPK and assumes unused annual limits: it does not
-  accumulate the PLN 85,528 youth exemption, copyright costs or social bases.
+  accumulate the youth exemption, copyright costs or social bases.
   A profile is current, even when forecasting a past month. Month-end proxies
   the unknown payout date; this is not a payroll or annual tax settlement.
 
   For the UOP health cap, a positive current PIT-2 reduction assumes eligibility
-  for the full PLN 43.76 reduction under 2021 rules; zero assumes none. The
-  profile does not establish the separate 2021 eligibility conditions. Current
-  PLN 100/150 reductions do not proportionally split that historical amount.
+  for the full reduction under 2021 rules; zero assumes none. The profile does not
+  establish the separate 2021 eligibility conditions. A current half or third of
+  the reduction does not proportionally split that historical amount.
   This assumption can materially affect low payouts, including profile-based ones.
   """
   use Ash.Resource.Calculation
 
   alias Firmowid.Payroll
   alias Firmowid.Scope
+  alias Firmowid.StatutoryAmounts
 
   @impl true
   def load(_query, _opts, context) do
@@ -69,7 +70,14 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
 
         [
           gross
-          |> estimate(variant, rates, costs, reduction, relief?)
+          |> estimate(
+            StatutoryAmounts.closest(date.year),
+            variant,
+            rates,
+            costs,
+            reduction,
+            relief?
+          )
           |> Map.put(:basis, :profile)
         ]
 
@@ -83,12 +91,10 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
          employment_costs: costs,
          youth_relief: relief
        })
-       when reduction in [0, 100, 150, 300] and costs in [:none, :standard, :increased] and
-              relief in [:automatic, :disabled] do
+       when is_integer(reduction) and costs in [:none, :standard, :increased] and relief in [:automatic, :disabled] do
     if relief == :disabled or not is_nil(birthday) do
-      costs = %{none: 0, standard: 250, increased: 300}[costs]
-
-      {:uop, ["0.0976", "0.015", "0.0245"], costs, reduction, relief == :automatic and young?(birthday, date)}
+      {:uop, ["0.0976", "0.015", "0.0245"], employee_costs(costs, StatutoryAmounts.closest(date.year)), reduction,
+       relief == :automatic and young?(birthday, date)}
     end
   end
 
@@ -98,7 +104,7 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
          civil_costs: costs,
          youth_relief: relief
        })
-       when reduction in [0, 100, 150, 300] and insurance in [:student, :health, :social, :social_with_sickness] and
+       when is_integer(reduction) and insurance in [:student, :health, :social, :social_with_sickness] and
               costs in [:standard_20, :copyright_50] and relief in [:automatic, :disabled] do
     if relief == :disabled or not is_nil(birthday) do
       case mandate_contributions(insurance, birthday, date) do
@@ -112,7 +118,7 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
   end
 
   defp profile_assumptions(:uod, _birthday, _date, %{monthly_tax_reduction: reduction, civil_costs: costs})
-       when reduction in [0, 100, 150, 300] and costs in [:standard_20, :copyright_50] do
+       when is_integer(reduction) and costs in [:standard_20, :copyright_50] do
     variant = if costs == :standard_20, do: :uod_20, else: :uod_50
     {variant, [], civil_costs(costs), reduction, false}
   end
@@ -131,6 +137,10 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
   defp mandate_contributions(:social_with_sickness, _birthday, _date),
     do: {:uz_social_with_sickness, ["0.0976", "0.015", "0.0245"]}
 
+  defp employee_costs(:none, _amounts), do: Decimal.new(0)
+  defp employee_costs(:standard, amounts), do: amounts.employee_costs
+  defp employee_costs(:increased, amounts), do: amounts.elevated_employee_costs
+
   defp civil_costs(:standard_20), do: "0.20"
   defp civil_costs(:copyright_50), do: "0.50"
 
@@ -138,30 +148,43 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
   @spec variants(Money.t(), atom() | nil, Date.t() | nil, Date.t()) :: [map()]
   def variants(gross, type, birthday, date) do
     young? = young?(birthday, date)
+    amounts = StatutoryAmounts.closest(date.year)
     gross = gross |> Money.to_decimal() |> Decimal.round(2, :half_up)
 
     case type do
       :uop ->
-        [estimate(gross, :uop, ["0.0976", "0.015", "0.0245"], 250, 300, young?)]
+        reduction = Decimal.div(amounts.tax_reduction, 12)
+
+        [
+          estimate(
+            gross,
+            amounts,
+            :uop,
+            ["0.0976", "0.015", "0.0245"],
+            amounts.employee_costs,
+            reduction,
+            young?
+          )
+        ]
 
       :uz ->
         standard = [
-          estimate(gross, :uz_health, [], "0.20", 0, young?),
-          estimate(gross, :uz_social, ["0.0976", "0.015"], "0.20", 0, young?)
+          estimate(gross, amounts, :uz_health, [], "0.20", 0, young?),
+          estimate(gross, amounts, :uz_social, ["0.0976", "0.015"], "0.20", 0, young?)
         ]
 
         if young? and Date.before?(date, Date.shift(birthday, year: 26)),
-          do: [estimate(gross, :uz_student, [], "0.20", 0, true) | standard],
+          do: [estimate(gross, amounts, :uz_student, [], "0.20", 0, true) | standard],
           else: standard
 
       :uod ->
         [
-          estimate(gross, :uod_20, [], "0.20", 0, false),
-          estimate(gross, :uod_50, [], "0.50", 0, false)
+          estimate(gross, amounts, :uod_20, [], "0.20", 0, false),
+          estimate(gross, amounts, :uod_50, [], "0.50", 0, false)
         ]
 
       :b2b ->
-        [estimate(gross, :b2b, [], "0", 0, false)]
+        [estimate(gross, amounts, :b2b, [], "0", 0, false)]
 
       nil ->
         []
@@ -188,13 +211,13 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
     Date.compare(date, Date.shift(birthday, year: 26)) != :gt
   end
 
-  defp estimate(gross, variant, social_rates, costs, reduction, youth_relief?) do
+  defp estimate(gross, amounts, variant, social_rates, costs, reduction, youth_relief?) do
     social = Enum.reduce(social_rates, Decimal.new(0), &Decimal.add(&2, percent(gross, &1)))
     base = Decimal.sub(gross, social)
 
     costs =
       case costs do
-        fixed when is_integer(fixed) -> Decimal.new(fixed)
+        %Decimal{} = fixed -> fixed
         rate -> percent(base, rate)
       end
 
@@ -205,7 +228,7 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
         Decimal.new(0)
       else
         taxable
-        |> Decimal.mult("0.12")
+        |> Decimal.mult(amounts.tax_rate)
         |> Decimal.sub(reduction)
         |> Decimal.max(0)
         |> Decimal.round(0, :half_up)
@@ -218,15 +241,17 @@ defmodule Firmowid.Payroll.UserSalary.Calculations.PayoutEstimates do
         if variant == :uop do
           # Health insurance is capped by the hypothetical advance under the
           # rules at 31 December 2021 (art. 83 of the health insurance act).
-          # https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20042102135/U/D20042135Lj.pdf
           # Current PIT-2 is only a proxy for the separate 2021 eligibility:
           # https://www.gov.pl/web/finanse/przewodnik-po-pit-2
           # Positive reductions assume the full historical amount, not 1/2 or 1/3.
-          historical_reduction = if reduction == 0, do: "0", else: "43.76"
+          rules = StatutoryAmounts.advance_of_2021()
+
+          historical_reduction =
+            if Decimal.eq?(reduction, 0), do: 0, else: rules.monthly_tax_reduction
 
           cap =
             taxable
-            |> Decimal.mult("0.17")
+            |> Decimal.mult(rules.tax_rate)
             |> Decimal.sub(historical_reduction)
             |> Decimal.max(0)
 
