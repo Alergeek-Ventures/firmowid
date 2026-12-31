@@ -1,7 +1,7 @@
 defmodule Firmowid.Payroll.PayoutCalculation do
   @moduledoc """
   Pure, deliberately bounded Polish payroll calculation for payments in the years
-  listed in `@limits`.
+  known to `Firmowid.StatutoryAmounts`.
 
   Inputs describe one ordinary monthly payment under an active contract. Annual
   social bases include all payers; taxable and PIT-0 exempt income concern this payer.
@@ -11,19 +11,7 @@ defmodule Firmowid.Payroll.PayoutCalculation do
   """
 
   alias Decimal, as: D
-
-  # Contribution base limits by payout year, in PLN: the yearly base of pension and
-  # disability insurance, and the monthly base of voluntary sickness insurance.
-  # A year is added only once both amounts are published and the other rates used
-  # here are confirmed for it.
-  # 2026: https://api.sejm.gov.pl/eli/acts/MP/2025/1206/text.pdf (pension)
-  #       https://api.sejm.gov.pl/eli/acts/MP/2025/1216/text.pdf (sickness)
-  # 2027: https://api.sejm.gov.pl/eli/acts/MP/2026/1098/text.pdf (pension)
-  #       https://api.sejm.gov.pl/eli/acts/MP/2026/1120/text.pdf (sickness)
-  @limits %{
-    2026 => %{pension: 282_600, sickness: 23_550},
-    2027 => %{pension: 300_990, sickness: "25082.50"}
-  }
+  alias Firmowid.StatutoryAmounts
 
   @type outcome :: %{
           status: :calculated | :incomplete | :unsupported,
@@ -181,7 +169,7 @@ defmodule Firmowid.Payroll.PayoutCalculation do
       :contract_type
     )
     |> flag(
-      match?(%Date{year: year} when not is_map_key(@limits, year), inputs.payout_date),
+      not is_nil(inputs.payout_date) and not StatutoryAmounts.known?(inputs.payout_date.year),
       :tax_year
     )
     |> flag(inputs.employment_active == false, :inactive_contract)
@@ -367,7 +355,7 @@ defmodule Firmowid.Payroll.PayoutCalculation do
     else
       deductible_social = deductible_social(declaration, inputs, variant, social, income, exempt)
       taxable_income = income |> D.sub(exempt) |> D.sub(deductible_social) |> positive()
-      costs = costs(declaration, variant, taxable_income, D.sub(income, exempt), exempt)
+      costs = costs(declaration, inputs, variant, taxable_income, D.sub(income, exempt), exempt)
       taxable = taxable_income |> D.sub(costs) |> positive() |> D.round(0, :half_up)
       tax = tax(declaration, inputs, variant, taxable)
       health = health(inputs, variant, social)
@@ -415,7 +403,7 @@ defmodule Firmowid.Payroll.PayoutCalculation do
   end
 
   defp social(declaration, inputs, variant, gross) when variant in [:uop, :uz_social] do
-    limits = @limits[inputs.payout_date.year]
+    limits = limits(inputs)
     pension_base = D.min(gross, limits.pension |> D.sub(inputs.prior_social_base) |> positive())
     sickness_base = if variant == :uop, do: gross, else: D.min(gross, limits.sickness)
 
@@ -429,6 +417,15 @@ defmodule Firmowid.Payroll.PayoutCalculation do
 
   defp social(_declaration, _inputs, _variant, _gross), do: D.new(0)
 
+  # The yearly base of pension and disability insurance (art. 19 ust. 1 of the social insurance
+  # system act) and the monthly base of voluntary sickness insurance (art. 20 ust. 3).
+  defp limits(inputs) do
+    wage = amounts(inputs).average_wage
+    %{pension: D.mult(wage, 30), sickness: D.mult(wage, "2.5")}
+  end
+
+  defp amounts(inputs), do: StatutoryAmounts.fetch!(inputs.payout_date.year)
+
   defp exempt_income(declaration, inputs, income) do
     if inputs.contract_type in [:uop, :uz] and declaration.youth_relief == :apply and
          youth_age?(inputs) do
@@ -439,7 +436,7 @@ defmodule Firmowid.Payroll.PayoutCalculation do
   end
 
   defp uncertain_exempt_allocation?(inputs, income, exempt, variant) do
-    limits = @limits[inputs.payout_date.year]
+    limits = limits(inputs)
     partial? = D.compare(exempt, 0) == :gt and D.compare(exempt, income) == :lt
 
     partial? and
@@ -457,39 +454,45 @@ defmodule Firmowid.Payroll.PayoutCalculation do
     end
   end
 
-  defp costs(declaration, :uop, _income, revenue, exempt) do
+  defp costs(declaration, inputs, :uop, _income, revenue, exempt) do
+    amounts = amounts(inputs)
+
     fixed =
       case declaration.employee_costs do
-        :none -> 0
-        :standard -> 250
-        :elevated -> 300
+        :none -> D.new(0)
+        :standard -> amounts.employee_costs
+        :elevated -> amounts.elevated_employee_costs
       end
 
-    if D.compare(exempt, 0) == :gt, do: D.min(revenue, fixed), else: D.new(fixed)
+    if D.compare(exempt, 0) == :gt, do: D.min(revenue, fixed), else: fixed
   end
 
-  defp costs(_declaration, _variant, income, _revenue, _exempt), do: percent(income, 20)
+  defp costs(_declaration, _inputs, _variant, income, _revenue, _exempt), do: percent(income, 20)
 
   defp tax(declaration, inputs, variant, taxable) do
+    amounts = amounts(inputs)
+
     advance =
       cond do
         declaration.tax_mode == :higher ->
-          D.mult(taxable, "0.32")
+          D.mult(taxable, amounts.upper_tax_rate)
 
         variant != :uop ->
-          D.mult(taxable, "0.12")
+          D.mult(taxable, amounts.tax_rate)
 
         true ->
-          lower = D.min(taxable, 120_000 |> D.sub(inputs.prior_taxable_income) |> positive())
-          D.add(D.mult(lower, "0.12"), D.mult(D.sub(taxable, lower), "0.32"))
+          left = amounts.tax_threshold |> D.sub(inputs.prior_taxable_income) |> positive()
+          lower = D.min(taxable, left)
+          upper = D.sub(taxable, lower)
+          D.add(D.mult(lower, amounts.tax_rate), D.mult(upper, amounts.upper_tax_rate))
       end
 
     reduction =
       case declaration.pit2 do
         :none -> 0
-        :one_twelfth -> 300
-        :one_twenty_fourth -> 150
-        :one_thirty_sixth -> 100
+        :one_twelfth -> D.div(amounts.tax_reduction, 12)
+        :one_twenty_fourth -> D.div(amounts.tax_reduction, 24)
+        :one_thirty_sixth -> D.div(amounts.tax_reduction, 36)
       end
 
     advance |> D.sub(reduction) |> positive() |> D.round(0, :half_up)
@@ -503,6 +506,7 @@ defmodule Firmowid.Payroll.PayoutCalculation do
 
   defp health_cap_possible?(inputs, variant, social, health) when variant in [:uop, :uz_social, :uz_health] do
     base = D.sub(inputs.gross, social)
+    rules = StatutoryAmounts.advance_of_2021()
 
     # Art. 83 uses the hypothetical 2021 advance, not today's PIT-2 reduction.
     # This lower bound proves that the cap cannot apply, without inventing a
@@ -511,14 +515,18 @@ defmodule Firmowid.Payroll.PayoutCalculation do
     lower_bound =
       if variant == :uop do
         base
-        |> D.sub(300)
+        |> D.sub(rules.elevated_employee_costs)
         |> positive()
         |> D.round(0, :half_up)
-        |> D.mult("0.17")
-        |> D.sub("43.76")
+        |> D.mult(rules.tax_rate)
+        |> D.sub(rules.monthly_tax_reduction)
         |> positive()
       else
-        base |> D.sub(percent(base, 20)) |> positive() |> D.round(0, :half_up) |> D.mult("0.17")
+        base
+        |> D.sub(percent(base, 20))
+        |> positive()
+        |> D.round(0, :half_up)
+        |> D.mult(rules.tax_rate)
       end
 
     D.compare(health, lower_bound) == :gt
