@@ -302,6 +302,38 @@ defmodule Firmowid.Invoicing.SalesInvoiceReminderEmailFlowTest do
       end
     end
 
+    test "correction flow sends no reminder while the original invoice is skipped" do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        admin = mini_admin_fixture()
+        processor_scope = processor_scope(admin.member.organization_id)
+        counterparty = valid_counterparty_fixture!(admin)
+
+        original =
+          confirmed_sales_invoice_fixture!(admin, processor_scope, %{
+            counterparty_id: counterparty.id,
+            should_send_emails: true,
+            due_date: Date.add(Date.utc_today(), -10)
+          })
+
+        correction =
+          admin
+          |> sales_invoice_correction_fixture!(original, %{should_send_emails: true})
+          |> confirm_invoice_in_ksef!(processor_scope, correction_locked_at())
+
+        skipped = Invoicing.skip_sales_invoice!(original, scope: scope_for(admin))
+
+        assert 0 == run_reminder_scan!(processor_scope)
+        refute_enqueued_email_job(original, :reminder)
+        refute_enqueued_email_job(correction, :reminder)
+
+        Invoicing.restore_sales_invoice!(skipped, scope: scope_for(admin))
+
+        assert 1 == run_reminder_scan!(processor_scope)
+        refute_enqueued_email_job(original, :reminder)
+        assert_enqueued_email_job(correction, :reminder)
+      end)
+    end
+
     test "zero-value correction flow does not send a reminder" do
       Oban.Testing.with_testing_mode(:manual, fn ->
         admin = mini_admin_fixture()
