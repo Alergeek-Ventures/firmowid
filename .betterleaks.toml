@@ -1,3 +1,13 @@
+# Files the scanner does not read. This list replaces the scanner's default one, which also skips .svg:
+# an SVG is text, so a token pasted into it is as readable as in code. The formats below are binary,
+# and a lock file holds only package names and checksums.
+prefilter = '''
+matchesAny(attributes["path"], [
+  `(?i)\.(?:bmp|gif|jpe?g|png|tiff?|eot|[ot]tf|woff2?|docx?|xlsx?|pdf|bin)$`,
+  `(?:^|/)package-lock\.json$`
+])
+'''
+
 # This literal is a password-reset test fixture, not a deployed credential.
 # Match both its value and file so other passwords remain subject to scanning.
 # History keeps the file's path from before the domain left lib/firmowid/ash/.
