@@ -3,7 +3,7 @@
 
 [[IgnoredVulns]]
 id = "EEF-CVE-2026-95105"
-reason = "Only Cloak.Ciphers.AES.CTR lacks authentication; the vault uses Cloak.Ciphers.AES.GCM alone (config/runtime.exs)."
+reason = "Only Cloak.Ciphers.AES.CTR lacks authentication; the vault uses Cloak.Ciphers.AES.GCM alone (lib/firmowid/vault.ex)."
 
 [[IgnoredVulns]]
 id = "EEF-CVE-2026-94206"
