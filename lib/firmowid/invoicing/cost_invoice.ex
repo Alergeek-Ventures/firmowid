@@ -32,6 +32,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
     * `:is_deletable` — whether the invoice can be deleted (not KSeF-imported)
     * `:reconciliation_status` — `:matched`, `:skipped` or `:pending`, as the `:list` filter
     * `:effective_amount` — Money total including correction deltas
+    * `:effective_amount_due`, `:outstanding_amount` — what transfers are to pay and what is left of it,
+      without the minus
     * `:effective_seller_display_name`, etc. — latest correction snapshot fields
 
   ## Aggregates
@@ -61,6 +63,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
   alias Firmowid.Checks.IsSystemActor
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Finances
+  alias Firmowid.Invoicing.Changes.AssignTransferAmounts
   alias Firmowid.Invoicing.Changes.AttachSuggestedCounterparty
   alias Firmowid.Invoicing.Changes.BindInvoiceCounterparty
   alias Firmowid.Invoicing.Changes.ComputeCostInvoiceDescription
@@ -631,7 +634,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
     end
 
     update :connect_transactions do
-      description "Connect transactions to this cost invoice via the join table."
+      description "Connect transactions to this cost invoice, each with the part of it that pays the invoice."
       require_atomic? false
       change RecordManualMatch
       argument :transaction_ids, {:array, :uuid}, allow_nil?: false
@@ -639,14 +642,20 @@ defmodule Firmowid.Invoicing.CostInvoice do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
-      change DropRepeatedTransactionIds
+      argument :amount, MoneyType,
+        public?: false,
+        description: "How much of the one transaction pays this invoice, when a link that existed is restored."
+
       change Firmowid.Invoicing.Changes.ValidateTransactionAvailability
-      change manage_relationship(:transaction_ids, :transactions, type: :append)
+      change AssignTransferAmounts
     end
 
     update :disconnect_transactions do
       description "Disconnect the provided transactions from this cost invoice."
       require_atomic? false
+
+      # Before the event takes its lock, as linking does: in the other order the two end in a deadlock.
+      change get_and_lock_for_update()
       change RecordManualMatch
       argument :transaction_ids, {:array, :uuid}, allow_nil?: false
 
@@ -660,6 +669,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
     update :disconnect_all_transactions do
       description "Disconnect all transactions from this cost invoice."
       require_atomic? false
+      change get_and_lock_for_update()
       change {RecordManualMatch, current_transactions?: true}
 
       change fn changeset, _context ->
@@ -1332,6 +1342,64 @@ defmodule Firmowid.Invoicing.CostInvoice do
                 end
               )
 
+    calculate :effective_paid_before_issue,
+              :decimal,
+              expr(
+                fragment(
+                  "GREATEST(COALESCE(?, 0) + COALESCE(?, 0), 0)",
+                  paid_before_issue,
+                  corrections_paid_before_issue
+                )
+              ) do
+      description "What the document and its corrections say was paid before the issue, without a minus: a refund " <>
+                    "a correction calls paid never makes the rest higher than the invoice."
+    end
+
+    calculate :effective_amount_due,
+              MoneyType,
+              expr(
+                composite_type(
+                  %{
+                    currency: amount_currency,
+                    amount:
+                      fragment(
+                        "GREATEST(- ? - ?, 0)",
+                        effective_amount[:amount],
+                        effective_paid_before_issue
+                      )
+                  },
+                  MoneyType
+                )
+              ) do
+      description "What transfers are to pay, without a minus: the amount after corrections less what was paid " <>
+                    "before the issue. Zero when the seller owes a refund."
+    end
+
+    calculate :outstanding_amount,
+              MoneyType,
+              expr(
+                cond do
+                  not exists(transactions_join_assoc, true) ->
+                    effective_amount_due
+
+                  exists(transactions_join_assoc, is_nil(amount)) or
+                      effective_amount_due[:amount] <= transferred_amount[:amount] ->
+                    composite_type(%{currency: amount_currency, amount: 0}, MoneyType)
+
+                  true ->
+                    composite_type(
+                      %{
+                        currency: amount_currency,
+                        amount: effective_amount_due[:amount] - transferred_amount[:amount]
+                      },
+                      MoneyType
+                    )
+                end
+              ) do
+      description "What is left to pay, without a minus: `effective_amount_due` less what the linked transfers " <>
+                    "paid. It ignores the skip flag."
+    end
+
     calculate :effective_sale_date, :date, expr(latest_correction_sale_date || sale_date)
 
     calculate :effective_due_date, :date, expr(latest_correction_due_date || due_date)
@@ -1383,6 +1451,14 @@ defmodule Firmowid.Invoicing.CostInvoice do
   aggregates do
     sum :corrections_amount, :correction_invoices, :amount_value do
       filter expr(amount_currency == parent(amount_currency))
+    end
+
+    sum :corrections_paid_before_issue, :correction_invoices, :paid_before_issue do
+      filter expr(amount_currency == parent(amount_currency))
+    end
+
+    sum :transferred_amount, :transactions_join_assoc, :amount do
+      description "What the linked transfers paid of the invoice, without links that settle all of it."
     end
 
     first :latest_correction_currency, :correction_invoices, :amount_currency do

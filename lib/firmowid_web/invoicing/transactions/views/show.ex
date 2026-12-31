@@ -58,6 +58,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.Show do
     :counterparty_display_name,
     :unassigned_amount,
     :overpaid?,
+    :cost_invoices_join_assoc,
     :sales_invoices_join_assoc,
     :refunded_transaction,
     :refunds

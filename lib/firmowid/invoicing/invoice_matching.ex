@@ -12,6 +12,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   alias Firmowid.Finances
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Changes.AssignTransferAmounts
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Matching
   alias Firmowid.Invoicing.SalesInvoice
@@ -1033,7 +1034,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # A payment short of the amount due lacks the banks' fee, by the limits of `Matching.OnlyOwed`, which
   # are wider than those of `Changes.AssignTransferAmounts`. So it settles the invoice whole, or the fee
-  # would stay to pay. A cost invoice is always paid whole.
+  # would stay to pay.
   defp rule_link(%SalesInvoice{id: id, effective_amount_due: due}, transaction),
     do: {:sales, id, if(not Money.equal?(transaction.amount, due), do: :all)}
 
@@ -1656,7 +1657,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp unsettled?(judged, judged_invoices, accepted, still?, scope) do
     transactions =
       Finances.list_transactions!(%{ids: Enum.map(judged, & &1.id)},
-        load: [:reconciliation_status, :invoice_matchable?, :unassigned_amount],
+        load: [
+          :reconciliation_status,
+          :invoice_matchable?,
+          :unassigned_amount,
+          :sales_invoices_join_assoc,
+          :cost_invoices_join_assoc,
+          cost_invoices: [:effective_amount_due]
+        ],
         scope: scope
       )
 
@@ -1709,7 +1717,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   defp takes_invoice?(transaction, :pending),
     do: transaction.reconciliation_status == :pending and not given_back?(transaction)
 
-  defp takes_invoice?(transaction, :matchable), do: transaction.invoice_matchable?
+  # An outgoing transfer pays no costs above its own amount.
+  defp takes_invoice?(transaction, :matchable) do
+    left = AssignTransferAmounts.cost_left(transaction)
+    transaction.invoice_matchable? and (left == nil or Money.positive?(left))
+  end
 
   defp list_invoices(refs, cost_opts, sales_opts, scope) do
     costs = for {:cost, id} <- refs, do: id

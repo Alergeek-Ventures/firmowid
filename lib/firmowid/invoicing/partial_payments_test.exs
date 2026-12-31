@@ -940,7 +940,9 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
 
   # Returns what the undo needs, as the pages keep it.
   defp unlink!(transfer, %{scope: scope}) do
-    transfer = Ash.load!(transfer, [:cost_invoices, :sales_invoices_join_assoc], scope: scope)
+    transfer =
+      Ash.load!(transfer, [:cost_invoices_join_assoc, :sales_invoices_join_assoc], scope: scope)
+
     {:ok, _transaction} = Invoicing.disconnect_transaction_from_all_invoices(transfer, scope)
     Invoicing.invoice_links(transfer)
   end

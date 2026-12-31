@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.Actions.PaymentMatchRefusal
   alias Firmowid.Invoicing.Changes.AssignTransferAmounts
+  alias Firmowid.Invoicing.CostInvoiceTransaction
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Scope
@@ -141,13 +142,14 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
         load: [
           :unassigned_amount,
           :refunds_amount,
-          :cost_invoices,
+          :cost_invoices_join_assoc,
           :sales_invoices_join_assoc,
           :has_salary?,
           :has_delegation?,
           :has_refunded_transaction?,
           :invoice_matchable?,
           :direction,
+          cost_invoices: [:effective_amount_due],
           expected_transactions: [:sales_invoices]
         ],
         query: [sort: [booking_date: :asc, id: :asc]]
@@ -167,7 +169,15 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
 
     costs =
       read(&Invoicing.list_cost_invoices(%{ids: ids}, &1), ids, scope,
-        load: [:effective_amount, :original_invoice, :transactions]
+        load: [
+          :effective_amount,
+          :effective_amount_due,
+          :effective_paid_before_issue,
+          :outstanding_amount,
+          :original_invoice,
+          :transactions,
+          :transactions_join_assoc
+        ]
       )
 
     named = [filter: [id: [in: ids]]]
@@ -350,17 +360,11 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
   end
 
   defp link(:cost, id, ids, _amount, records) do
-    case linkable(:cost, id, ids, records) do
-      {:ok, invoice, transfers} ->
-        records = put_in(records.cost[id], with_transfers(invoice, transfers))
-
-        {{:ok, nil},
-         change_transfers(records, transfers, fn transfer ->
-           %{transfer | cost_invoices: Enum.uniq_by([invoice | transfer.cost_invoices], & &1.id)}
-         end)}
-
-      failure ->
-        {failure, records}
+    with {:ok, invoice, transfers} <- linkable(:cost, id, ids, records),
+         {:ok, parts, _left} <- AssignTransferAmounts.parts(transfers, invoice, nil) do
+      {{:ok, nil}, link_cost(records, invoice, parts)}
+    else
+      failure -> {failure, records}
     end
   end
 
@@ -473,6 +477,34 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
     end)
   end
 
+  defp link_cost(records, %{id: id} = invoice, parts) do
+    transfers = Enum.map(parts, fn {transfer, _part} -> transfer end)
+    ids = Enum.map(transfers, & &1.id)
+
+    links =
+      for {transfer, part} <- parts,
+          do: %CostInvoiceTransaction{
+            cost_invoice_id: id,
+            transaction_id: transfer.id,
+            amount: part
+          }
+
+    kept = Enum.reject(invoice.transactions_join_assoc, &(&1.transaction_id in ids))
+
+    records
+    |> put_cost(%{with_transfers(invoice, transfers) | transactions_join_assoc: kept ++ links})
+    |> change_transfers(transfers, fn transfer ->
+      others = Enum.reject(transfer.cost_invoices_join_assoc, &(&1.cost_invoice_id == id))
+      own = Enum.filter(links, &(&1.transaction_id == transfer.id))
+
+      %{
+        transfer
+        | cost_invoices: Enum.uniq_by([invoice | transfer.cost_invoices], & &1.id),
+          cost_invoices_join_assoc: others ++ own
+      }
+    end)
+  end
+
   defp with_transfers(invoice, transfers),
     do: %{invoice | transactions: Enum.uniq_by(invoice.transactions ++ transfers, & &1.id)}
 
@@ -502,12 +534,26 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
 
   defp unlink(records, :cost, id, transfers) do
     records =
-      if records.cost[id],
-        do: update_in(records.cost[id], &without_transfers(&1, transfers)),
-        else: records
+      case records.cost do
+        %{^id => invoice} ->
+          put_cost(records, %{
+            without_transfers(invoice, transfers)
+            | transactions_join_assoc:
+                Enum.reject(invoice.transactions_join_assoc, fn link ->
+                  Enum.any?(transfers, &(&1.id == link.transaction_id))
+                end)
+          })
+
+        _unread ->
+          records
+      end
 
     change_transfers(records, transfers, fn transfer ->
-      %{transfer | cost_invoices: Enum.reject(transfer.cost_invoices, &(&1.id == id))}
+      %{
+        transfer
+        | cost_invoices: Enum.reject(transfer.cost_invoices, &(&1.id == id)),
+          cost_invoices_join_assoc: Enum.reject(transfer.cost_invoices_join_assoc, &(&1.cost_invoice_id == id))
+      }
     end)
   end
 
@@ -569,23 +615,27 @@ defmodule FirmowidWeb.Assistant.Utilities.PaymentSteps do
     end
   end
 
-  # As `SalesInvoice` calculates it, from the links the invoice has now.
+  # As `SalesInvoice` and `CostInvoice` calculate it, from the links the invoice has now.
   defp put_sale(records, invoice) do
-    put_in(records.sales[invoice.id], %{invoice | outstanding_amount: outstanding_amount(invoice)})
+    left = outstanding_amount(invoice, invoice.expected_transactions)
+    put_in(records.sales[invoice.id], %{invoice | outstanding_amount: left})
   end
 
-  # A draft without a currency.
-  defp outstanding_amount(%{effective_amount_due: nil}), do: nil
+  defp put_cost(records, invoice),
+    do: put_in(records.cost[invoice.id], %{invoice | outstanding_amount: outstanding_amount(invoice, [])})
 
-  defp outstanding_amount(%{effective_amount_due: due} = invoice) do
+  # A draft without a currency.
+  defp outstanding_amount(%{effective_amount_due: nil}, _expected), do: nil
+
+  defp outstanding_amount(%{effective_amount_due: due} = invoice, expected) do
     parts = Enum.map(invoice.transactions_join_assoc, & &1.amount)
 
     cond do
-      parts == [] and invoice.expected_transactions == [] ->
+      parts == [] and expected == [] ->
         due
 
       # A correction may have changed the invoice's currency since a link was made.
-      invoice.expected_transactions == [] and
+      expected == [] and
           Enum.all?(parts, &(&1 && &1.currency == due.currency)) ->
         left = Enum.reduce(parts, due, &Money.sub!(&2, &1))
         if Money.negative?(left), do: Money.zero(due), else: left

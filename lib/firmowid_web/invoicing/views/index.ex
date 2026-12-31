@@ -643,7 +643,7 @@ defmodule FirmowidWeb.Invoicing.Views.Index do
 
     transaction =
       Finances.get_transaction!(id,
-        load: [:cost_invoices, :sales_invoices_join_assoc],
+        load: [:cost_invoices_join_assoc, :sales_invoices_join_assoc],
         scope: scope
       )
 

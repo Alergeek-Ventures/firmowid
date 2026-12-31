@@ -1257,7 +1257,9 @@ defmodule Firmowid.Invoicing do
                     "that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
                     "matches first (list_payment_proposals returns them at once), then wait for the user to say which " <>
                     "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
-                    "and one transaction may pay several invoices (call once per invoice). A transaction assigned to " <>
+                    "and one transaction may pay several invoices (call once per invoice, the one due the earliest " <>
+                    "first). Each transaction pays as much as it has left and the invoice still needs, and one that " <>
+                    "has nothing left is refused. A transaction assigned to " <>
                     "a salary cannot be connected, and neither can any to a vat, upr or zal invoice whose amount and " <>
                     "effective_amount are both positive: the seller owes a refund on it. Say then that a transfer that " <>
                     "paid for the purchase in advance counts as a cost in the analysis once the user skips it on its " <>
@@ -2196,13 +2198,13 @@ defmodule Firmowid.Invoicing do
     Ash.transact(
       [Transaction, CostInvoice, SalesInvoice],
       fn ->
-        # The first step takes the lock of the company's event log, and whoever unlinks from a sales
-        # invoice holds that invoice while waiting for it. So all of them are locked before.
+        # The first step takes the lock of the company's event log, and whoever unlinks from an invoice
+        # holds that invoice while waiting for it. So all of them are locked before.
         with :ok <- lock_for_linking(transaction_id, [], scope),
-             {:ok, loaded_transaction} <-
+             {:ok, %{cost_invoices: costs, sales_invoices: sales} = loaded_transaction} <-
                load_transaction_with_linked_invoices(transaction_id, scope),
-             sales = Enum.map(loaded_transaction.sales_invoices, &{:sales, &1.id}),
-             :ok <- lock_for_linking(transaction_id, sales, scope),
+             refs = Enum.map(costs, &{:cost, &1.id}) ++ Enum.map(sales, &{:sales, &1.id}),
+             :ok <- lock_for_linking(transaction_id, refs, scope),
              {:ok, _results} <-
                disconnect_transaction_from_cost_invoices(loaded_transaction, scope),
              {:ok, _results} <-
@@ -2261,29 +2263,26 @@ defmodule Firmowid.Invoicing do
   end
 
   @typedoc """
-  A sales invoice may state the part of the transaction that pays it, `:all` when it is settled whole,
+  An invoice may state the part of the transaction that pays it, `:all` when it is settled whole,
   or `:nothing` for a link that pays none of it. Without a part one is worked out.
   """
   @type invoice_link ::
           {:cost | :sales, Ash.UUID.t()}
-          | {:sales, Ash.UUID.t(), Money.t() | :all | :nothing | nil}
+          | {:cost | :sales, Ash.UUID.t(), Money.t() | :all | :nothing | nil}
 
   @doc """
   The links of a transaction, as `restore_invoice_links/3` takes them once they were removed. It
-  needs `:cost_invoices` and `:sales_invoices_join_assoc` loaded.
+  needs `:cost_invoices_join_assoc` and `:sales_invoices_join_assoc` loaded.
   """
   @spec invoice_links(Transaction.t()) :: [invoice_link()]
-  def invoice_links(%Transaction{cost_invoices: cost, sales_invoices_join_assoc: sales}) do
-    Enum.map(cost, &{:cost, &1.id}) ++
-      Enum.map(sales, fn
-        %{amount: nil} = link ->
-          {:sales, link.sales_invoice_id, :all}
-
-        # A second payment of a paid invoice, or one of an invoice cancelled since.
-        link ->
-          {:sales, link.sales_invoice_id, if(Money.zero?(link.amount), do: :nothing, else: link.amount)}
-      end)
+  def invoice_links(%Transaction{cost_invoices_join_assoc: costs, sales_invoices_join_assoc: sales}) do
+    Enum.map(costs, &{:cost, &1.cost_invoice_id, link_part(&1)}) ++
+      Enum.map(sales, &{:sales, &1.sales_invoice_id, link_part(&1)})
   end
+
+  defp link_part(%{amount: nil}), do: :all
+  # A second payment of a paid invoice, or one of an invoice cancelled since.
+  defp link_part(%{amount: amount}), do: if(Money.zero?(amount), do: :nothing, else: amount)
 
   @doc """
   Undoes the unlinking of a transaction: links it to the invoices `invoice_links/1` recorded before, all
@@ -2337,18 +2336,19 @@ defmodule Firmowid.Invoicing do
     )
   end
 
-  defp connect_invoice({:cost, id}, transaction_id, opts) do
-    with {:ok, invoice} <- get_cost_invoice(id, scope: opts[:scope]) do
-      connect_cost_invoice_transactions(invoice, [transaction_id], opts)
-    end
-  end
+  defp connect_invoice({kind, id}, transaction_id, opts), do: connect_invoice({kind, id, nil}, transaction_id, opts)
 
-  defp connect_invoice({:sales, id}, transaction_id, opts), do: connect_invoice({:sales, id, nil}, transaction_id, opts)
-
-  defp connect_invoice({:sales, id, part}, transaction_id, opts) when part in [:all, :nothing] do
+  defp connect_invoice({kind, id, part}, transaction_id, opts) when part in [:all, :nothing] do
     flag = if part == :all, do: :settles_whole?, else: :pays_nothing?
     context = Map.put(opts[:context] || %{}, flag, true)
-    connect_invoice({:sales, id, nil}, transaction_id, Keyword.put(opts, :context, context))
+    connect_invoice({kind, id, nil}, transaction_id, Keyword.put(opts, :context, context))
+  end
+
+  defp connect_invoice({:cost, id, amount}, transaction_id, opts) do
+    opts = Keyword.put(opts, :private_arguments, %{amount: amount})
+
+    with {:ok, invoice} <- get_cost_invoice(id, scope: opts[:scope]),
+         do: connect_cost_invoice_transactions(invoice, [transaction_id], opts)
   end
 
   defp connect_invoice({:sales, id, amount}, transaction_id, opts) do
