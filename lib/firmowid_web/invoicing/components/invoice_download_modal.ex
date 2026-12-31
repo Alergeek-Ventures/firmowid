@@ -1,13 +1,16 @@
 defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
   @moduledoc """
-  The download button of an invoice page and the question it asks: whether the PDF includes the
-  internal comment and, on an invoice for a company in another EU country, whether to download the
-  PDF or the file for the client's accounting program (`Services.InvoiceUbl`).
+  The download button of an invoice page and the question it asks: which file, and whether the PDF
+  includes the internal comment. Beside the PDF it offers the document KSeF holds, on an invoice
+  with a KSeF number, and the file for the client's accounting program (`Services.InvoiceUbl`), on
+  one for a company in another EU country.
   """
   use FirmowidWeb, :live_component
 
   import FirmowidWeb.DesignSystem.Components.Alert
 
+  alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
   attr :download_path, :string, required: true
@@ -25,6 +28,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
     doc:
       "the e-invoice file offered beside the PDF: its `path`, `check` (the result of `InvoiceUbl.check/2`), `ksef_code?` (whether the PDF has a KSeF code) and `delivery_country`, a name, when the file states one"
 
+  attr :ksef_documents, :list,
+    default: [],
+    doc: "the documents of the invoice KSeF holds, from `ksef_documents/1`; the first one is chosen"
+
   @impl true
   def mount(socket) do
     {:ok,
@@ -33,7 +40,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
        archive?: false,
        trigger_label: nil,
        e_invoice: nil,
-       file: "pdf"
+       ksef_documents: [],
+       ksef_document_id: nil,
+       file: "pdf",
+       failed_status: nil
      )}
   end
 
@@ -41,9 +51,19 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
   def render(assigns) do
     e_invoice? = assigns.e_invoice != nil and assigns.file == "xml"
 
+    ksef_document =
+      if assigns.file == "ksef",
+        do:
+          Enum.find(assigns.ksef_documents, &(&1.id == assigns.ksef_document_id)) ||
+            List.first(assigns.ksef_documents)
+
     form =
       to_form(
-        %{"file" => assigns.file, "include_internal_note" => assigns.include_internal_note},
+        %{
+          "file" => assigns.file,
+          "ksef_document" => ksef_document && ksef_document.id,
+          "include_internal_note" => assigns.include_internal_note
+        },
         as: :download
       )
 
@@ -51,6 +71,8 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
       assign(assigns,
         modal_id: "invoice-download-modal-#{assigns.id}",
         form: form,
+        choice?: assigns.e_invoice != nil or assigns.ksef_documents != [],
+        ksef_document: ksef_document,
         e_invoice?: e_invoice?,
         problem: if(e_invoice?, do: problem(assigns.e_invoice.check))
       )
@@ -75,7 +97,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
       <.modal id={@modal_id} size="large" on_cancel={hide_modal(@modal_id)}>
         <:header>
           <.modal_heading id={@modal_id} title={title(assigns)}>
-            <%= if @e_invoice do %>
+            <%= if @choice? do %>
               {gettext("Choose the file to download.")}
             <% else %>
               {gettext("Choose whether to include the page with the internal comment.")}
@@ -89,12 +111,27 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
           phx-change="change"
           phx-target={@myself}
         >
-          <.radio_group :if={@e_invoice} field={@form[:file]} aria-label={gettext("File")}>
-            <:radio value="pdf">PDF</:radio>
-            <:radio value="xml">{gettext("E-invoice (XML)")}</:radio>
+          <.radio_group :if={@choice?} field={@form[:file]} aria-label={gettext("File")}>
+            <:radio value="pdf">PDF{if @archive?, do: " (ZIP)"}</:radio>
+            <:radio :if={@ksef_documents != []} value="ksef">{gettext("XML from KSeF")}</:radio>
+            <:radio :if={@e_invoice} value="xml">
+              {gettext("E-invoice for an EU client (XML)")}
+            </:radio>
           </.radio_group>
+          <.radio_group
+            :if={@ksef_document && length(@ksef_documents) > 1}
+            field={@form[:ksef_document]}
+            aria-label={gettext("Document")}
+          >
+            <:radio :for={document <- @ksef_documents} value={document.id}>{document.number}</:radio>
+          </.radio_group>
+          <p :if={@ksef_document} class="text-sm text-grey-900">
+            {gettext(
+              "The original document, exactly as it is in KSeF, for example for your accounting office."
+            )}
+          </p>
           <.switch
-            :if={not @e_invoice?}
+            :if={not @e_invoice? and is_nil(@ksef_document)}
             field={@form[:include_internal_note]}
             label={gettext("Include internal comment")}
           />
@@ -124,6 +161,14 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
               )}
             </p>
           </div>
+          <.alert
+            :if={@failed_status}
+            id={"#{@modal_id}-failure"}
+            tone="danger"
+            title={gettext("Could not download the file.")}
+          >
+            {failure_text(@failed_status)}
+          </.alert>
         </.form>
         <.modal_footer>
           <FirmowidUI.Components.Button.button
@@ -133,18 +178,23 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
             size="small"
             phx-hook="DownloadPdf"
             data-download-url={
-              if(@e_invoice?,
-                do: @e_invoice.path,
-                else: Navigation.pdf_download_path(@download_path, @include_internal_note)
-              )
+              cond do
+                @ksef_document -> @ksef_document.path
+                @e_invoice? -> @e_invoice.path
+                true -> Navigation.pdf_download_path(@download_path, @include_internal_note)
+              end
             }
+            data-download-success-event="downloaded"
+            data-download-target={@myself}
             data-modal-id={@modal_id}
             disabled={@problem != nil}
           >
             <span data-download-idle>{gettext("Download")}</span>
             <span data-download-loading class="hidden items-center gap-2">
               <Lucideicons.loader_circle class="size-4 animate-spin" />
-              {if @e_invoice?, do: gettext("Preparing the file…"), else: gettext("Generating PDF…")}
+              {if @e_invoice? || @ksef_document,
+                do: gettext("Preparing the file…"),
+                else: gettext("Generating PDF…")}
             </span>
           </FirmowidUI.Components.Button.button>
         </.modal_footer>
@@ -153,12 +203,14 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
     """
   end
 
-  # The PDF's switch is not in the form while the XML is chosen, and keeps its value.
+  # The PDF's switch is not in the form while an XML is chosen, and keeps its value.
   @impl true
   def handle_event("change", %{"download" => params}, socket) do
     {:noreply,
      assign(socket,
-       file: if(params["file"] == "xml", do: "xml", else: "pdf"),
+       file: if(params["file"] in ["xml", "ksef"], do: params["file"], else: "pdf"),
+       ksef_document_id: params["ksef_document"] || socket.assigns.ksef_document_id,
+       failed_status: nil,
        include_internal_note:
          case params do
            %{"include_internal_note" => value} -> value == "true"
@@ -167,9 +219,46 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDownloadModal do
      )}
   end
 
-  defp title(%{archive?: true}), do: gettext("Download invoices") <> " (ZIP)"
-  defp title(%{e_invoice: nil}), do: gettext("Download PDF")
+  def handle_event("downloaded", _params, socket), do: {:noreply, assign(socket, :failed_status, nil)}
+
+  # Only the download from KSeF has statuses worded for the user. The hook sends none when the
+  # request itself failed, for example without a network.
+  def handle_event("pdf-download-error", params, socket) do
+    status = if socket.assigns.file == "ksef", do: params["status"]
+    {:noreply, assign(socket, :failed_status, status || :other)}
+  end
+
+  @doc "Returns those of an invoice and its corrections that have a KSeF number, in the given order."
+  @spec ksef_documents([SalesInvoice.t() | CostInvoice.t()]) :: [
+          %{id: Ash.UUID.t(), number: String.t(), path: String.t()}
+        ]
+  def ksef_documents(invoices) do
+    for %{ksef_number: ksef_number} = invoice when is_binary(ksef_number) <- invoices do
+      %{id: invoice.id, number: number(invoice), path: Navigation.ksef_xml_path(invoice)}
+    end
+  end
+
+  defp number(%SalesInvoice{invoice_number: number}), do: number
+  defp number(%CostInvoice{invoice_identifier: number}), do: number
+
+  defp title(%{archive?: true, choice?: false}), do: gettext("Download invoices") <> " (ZIP)"
+  defp title(%{archive?: true}), do: gettext("Download invoices")
+  defp title(%{choice?: false}), do: gettext("Download PDF")
   defp title(_assigns), do: gettext("Download invoice")
+
+  # The statuses `Controllers.KsefXml` answers with.
+  defp failure_text(409),
+    do: gettext("Your company has no working connection to KSeF. An administrator can connect it in the settings.")
+
+  defp failure_text(403), do: gettext("Your company's connection to KSeF has no permission to view invoices.")
+
+  defp failure_text(429), do: gettext("The hourly limit of downloads from KSeF is used up. Try again in an hour.")
+
+  defp failure_text(503), do: gettext("KSeF is not available right now. Try again in a few minutes.")
+
+  defp failure_text(502), do: gettext("KSeF did not give us this document. Try again later.")
+
+  defp failure_text(_status), do: gettext("Try again in a moment.")
 
   defp problem(:ok), do: nil
   defp problem({:error, reason}), do: problem_text(reason)

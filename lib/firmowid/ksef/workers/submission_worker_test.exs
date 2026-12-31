@@ -574,7 +574,12 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
           Plug.Conn.send_resp(conn, 404, "")
 
         "/invoices/ksef/KSEF-FIRST-SENDING" ->
-          Plug.Conn.send_resp(conn, 200, stored_xml)
+          conn
+          |> Plug.Conn.put_resp_header(
+            "x-ms-meta-hash",
+            Base.encode64(:crypto.hash(:sha256, stored_xml))
+          )
+          |> Plug.Conn.send_resp(200, stored_xml)
       end
     end)
   end

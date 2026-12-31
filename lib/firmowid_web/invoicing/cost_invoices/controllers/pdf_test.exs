@@ -74,7 +74,14 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
              "button[data-download-url^='#{Navigation.cost_invoice_archive_path(original)}']"
            )
 
-    assert has_element?(view, "h3", "Pobierz faktury (ZIP)")
+    assert has_element?(view, "h3", "Pobierz faktury")
+    assert has_element?(view, "label", "PDF (ZIP)")
+
+    form = "#invoice-download-modal-cost-download-#{original.id}-form"
+    view |> form(form) |> render_change(%{download: %{file: "ksef"}})
+
+    for document <- [original, first, second, sibling],
+        do: assert(has_element?(view, "#{form} input[value='#{document.id}']"))
 
     {:ok, list, _} = live(conn, ~p"/fakturowanie?filtr=faktury&podfiltr=zakupowe")
     render_async(list)

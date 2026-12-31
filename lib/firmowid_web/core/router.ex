@@ -36,6 +36,7 @@ defmodule FirmowidWeb.Core.Router do
   alias FirmowidWeb.Onboarding.Hooks.RedirectToNewOnboarding
   alias Infrastructure.Controllers.AgentDiscovery
   alias Infrastructure.Controllers.LegacyIndex
+  alias Invoicing.Controllers.KsefXml
   alias Invoicing.CostInvoices.Controllers.Pdf, as: CostInvoicePdf
   alias Invoicing.SalesInvoices.Controllers.Pdf
   alias Invoicing.SalesInvoices.Controllers.Shared
@@ -383,9 +384,11 @@ defmodule FirmowidWeb.Core.Router do
     get "/kosztowe/:id/pobierz", CostInvoicePdf, :pdf
     get "/kosztowe/:id/pdf", CostInvoicePdf, :preview
     get "/kosztowe/:id/pobierz-zestaw", CostInvoicePdf, :archive
+    get "/kosztowe/:id/xml-z-ksef", KsefXml, :cost_invoice
     get "/sprzedazowe/:id/pobierz", Pdf, :pdf
     get "/sprzedazowe/:id/pdf", Pdf, :preview
     get "/sprzedazowe/:id/e-faktura", Invoicing.SalesInvoices.Controllers.EInvoice, :download
+    get "/sprzedazowe/:id/xml-z-ksef", KsefXml, :sales_invoice
     get "/pro-forma/:id/pobierz", Invoicing.ProFormas.Controllers.Pdf, :pdf
     get "/pobierz-miesiac", Infrastructure.Controllers.FileDownload, :batch
     get "/czasosledz/projekty/csv", Csv, :salaries

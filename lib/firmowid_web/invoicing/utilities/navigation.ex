@@ -133,6 +133,11 @@ defmodule FirmowidWeb.Invoicing.Utilities.Navigation do
   @spec sales_invoice_e_invoice_path(SalesInvoice.t()) :: String.t()
   def sales_invoice_e_invoice_path(%SalesInvoice{id: id}), do: ~p"/sprzedazowe/#{id}/e-faktura"
 
+  @doc "Builds the path the document KSeF holds for an invoice (XML) is downloaded from."
+  @spec ksef_xml_path(SalesInvoice.t() | CostInvoice.t()) :: String.t()
+  def ksef_xml_path(%SalesInvoice{id: id}), do: ~p"/sprzedazowe/#{id}/xml-z-ksef"
+  def ksef_xml_path(%CostInvoice{id: id}), do: ~p"/kosztowe/#{id}/xml-z-ksef"
+
   @doc "Builds the sales-invoice PDF preview path."
   @spec sales_invoice_pdf_preview_path(Ash.UUID.t()) :: String.t()
   def sales_invoice_pdf_preview_path(id), do: ~p"/sprzedazowe/#{id}/pdf"

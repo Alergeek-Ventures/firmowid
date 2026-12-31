@@ -6972,7 +6972,7 @@ msgstr ""
 msgid "Could not download the file (status: %{status})."
 msgstr ""
 
-#: lib/firmowid_web/invoicing/sales_invoices/views/show.ex
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #: lib/firmowid_web/management/controllers/employment_contract.ex
 #, elixir-autogen, elixir-format
 msgid "Could not download the file."
@@ -7018,7 +7018,6 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/components/document.ex
 #: lib/firmowid_web/assistant/views/floating.ex
-#: lib/firmowid_web/invoicing/cost_invoices/views/show.ex
 #, elixir-autogen, elixir-format
 msgid "Could not generate the PDF."
 msgstr ""
@@ -8364,6 +8363,11 @@ msgstr ""
 msgid "Do you work in ChatGPT? The Firmowid plugin is free."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Document"
+msgstr ""
+
 #: lib/firmowid_web/billing/utilities/worksheet.ex
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
@@ -8760,7 +8764,7 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
-msgid "E-invoice (XML)"
+msgid "E-invoice for an EU client (XML)"
 msgstr ""
 
 #: lib/firmowid_web/admin/views/accounts.ex
@@ -13253,6 +13257,11 @@ msgstr ""
 msgid "KSeF did not finish processing the invoice."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF did not give us this document. Try again later."
+msgstr ""
+
 #: lib/firmowid/ksef/submission_failure.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF document validation error"
@@ -13319,6 +13328,11 @@ msgstr ""
 #: lib/firmowid_ui/components/ksef_connection.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF is issuing the certificate."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF is not available right now. Try again in a few minutes."
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
@@ -23034,6 +23048,11 @@ msgstr ""
 msgid "The goods go to another company"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The hourly limit of downloads from KSeF is used up. Try again in an hour."
+msgstr ""
+
 #: lib/firmowid_web/payroll/components/monthly_payout.ex
 #, elixir-autogen, elixir-format
 msgid "The hourly rate changed during this month. Add a document confirming the gross pay."
@@ -23522,6 +23541,11 @@ msgstr ""
 #: lib/firmowid_web/admin/views/settlement.ex
 #, elixir-autogen, elixir-format
 msgid "The organization was deleted from the database. Deleting external data may require manual verification."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "The original document, exactly as it is in KSeF, for example for your accounting office."
 msgstr ""
 
 #: lib/firmowid_web/infrastructure/components/error_html.ex
@@ -25755,6 +25779,11 @@ msgstr ""
 msgid "Try a part of the name or the number, or the amount alone."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Try again in a moment."
+msgstr ""
+
 #: lib/firmowid_web/management/components/list_toolbar.ex
 #, elixir-autogen, elixir-format
 msgid "Try another phrase or clear the search."
@@ -27928,6 +27957,11 @@ msgctxt "EU VAT status"
 msgid "Wrong number"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "XML from KSeF"
+msgstr ""
+
 #: lib/firmowid_web/landing/components/primitives.ex
 #, elixir-autogen, elixir-format
 msgid "YOUR MOVE!"
@@ -28530,6 +28564,11 @@ msgstr ""
 msgid "Your company"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Your company has no working connection to KSeF. An administrator can connect it in the settings."
+msgstr ""
+
 #: lib/firmowid/billing/plan_limit_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Your company uses more than the %{plan} plan includes"
@@ -28544,6 +28583,11 @@ msgstr ""
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "Your company · %{period}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
+#, elixir-autogen, elixir-format
+msgid "Your company's connection to KSeF has no permission to view invoices."
 msgstr ""
 
 #: lib/firmowid_web/settings/components/subscription_tab.ex

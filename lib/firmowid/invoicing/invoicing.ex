@@ -2530,15 +2530,16 @@ defmodule Firmowid.Invoicing do
         invoice
         |> Ash.Changeset.for_update(:update_blob_id, %{blob_id: blob.id}, opts)
         |> Ash.update!()
-
-        # Return with blob loaded
-        Ash.load!(invoice, [blob: [:url]], opts)
+        |> Ash.load!([blob: [:url]], opts)
       rescue
         error ->
           Blobs.destroy_blob!(blob, opts)
           reraise error, __STACKTRACE__
       end
     else
+      {:error, :not_connected} ->
+        invoice
+
       {:error, reason} ->
         FailureReporter.report(reason, :ksef_document, org_id, invoice.id)
         invoice

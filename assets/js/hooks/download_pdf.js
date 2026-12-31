@@ -19,7 +19,9 @@ export const DownloadPdf = {
       const url = btn.dataset.downloadUrl;
       const modalId = btn.dataset.modalId;
       const successEvent = btn.dataset.downloadSuccessEvent;
-      const successTarget = btn.dataset.downloadTarget;
+      const target = btn.dataset.downloadTarget;
+      const push = (event, payload) =>
+        target ? this.pushEventTo(target, event, payload) : this.pushEvent(event, payload);
 
       if (idle) idle.classList.add("hidden");
       if (loading) {
@@ -31,7 +33,7 @@ export const DownloadPdf = {
       fetch(url)
         .then((r) => {
           if (!r.ok) {
-            throw new Error(`PDF generation failed: ${r.status}`);
+            throw Object.assign(new Error(`Download failed: ${r.status}`), { status: r.status });
           }
           const filename = downloadFilename(r.headers.get("content-disposition") || "");
           return r.blob().then((blob) => ({ blob, filename }));
@@ -50,16 +52,10 @@ export const DownloadPdf = {
             window.liveSocket.execJS(modal, modal.dataset.cancel);
           }
 
-          if (successEvent) {
-            if (successTarget) {
-              this.pushEventTo(successTarget, successEvent, {});
-            } else {
-              this.pushEvent(successEvent, {});
-            }
-          }
+          if (successEvent) push(successEvent, {});
         })
-        .catch(() => {
-          this.pushEvent("pdf-download-error", {});
+        .catch(({ status }) => {
+          push("pdf-download-error", { status });
         })
         .finally(() => {
           if (idle) idle.classList.remove("hidden");
