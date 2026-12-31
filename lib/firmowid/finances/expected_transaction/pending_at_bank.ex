@@ -19,7 +19,8 @@ defmodule Firmowid.Finances.ExpectedTransaction.PendingAtBank do
 
   @doc """
   Leaves out the pending transfers, as GoCardless sends them, that the same answer also has as booked.
-  Only an identifier tells: two equal transfers of one day may well be two payments.
+  Only an identifier tells: two equal transfers of one day may well be two payments. The bank's own one
+  may cover several payments, such as a transfer and its fee, so there the amount has to be the same too.
   """
   @spec without_booked([map()], [map()], BankAccount.t()) :: [map()]
   def without_booked(pending, booked, bank_account) do
@@ -31,12 +32,14 @@ defmodule Firmowid.Finances.ExpectedTransaction.PendingAtBank do
   end
 
   defp ids(transfer, bank_account) do
-    fields =
-      if DuplicateTransactionMatcher.transaction_id_identifies_booking?(bank_account.institution_id),
-        do: ["internalTransactionId", "transactionId"],
-        else: ["internalTransactionId"]
+    internal_id = text(transfer["internalTransactionId"])
 
-    for field <- fields, id = text(transfer[field]), do: {field, id}
+    bank_id =
+      if DuplicateTransactionMatcher.transaction_id_identifies_booking?(bank_account.institution_id),
+        do: text(transfer["transactionId"])
+
+    if(internal_id, do: [internal_id], else: []) ++
+      if(bank_id, do: [{bank_id, transfer["transactionAmount"]}], else: [])
   end
 
   @doc "Replaces the account's pending transfers with the given ones, as `TransactionParser` returns them."

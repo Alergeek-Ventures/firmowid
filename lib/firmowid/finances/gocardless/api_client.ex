@@ -198,7 +198,12 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
 
     case handle_response(response, "GET #{path}") do
       {:ok, %{"transactions" => %{"booked" => booked} = transactions}} ->
-        {:ok, %{booked: booked, pending: transactions["pending"] || [], limited_until: limited_until(response)}}
+        {:ok,
+         %{
+           booked: booked,
+           pending: transactions["pending"] || [],
+           limited_until: limited_until(response)
+         }}
 
       {:ok, _unexpected_body} ->
         {:error, :unexpected_response}

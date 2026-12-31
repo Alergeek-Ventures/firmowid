@@ -1146,7 +1146,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       id={@invoicing_entry.id}
       label={gettext("Not booked yet")}
       tooltip={
-        gettext("The bank has not booked this transaction yet. Once it does, the booked one shows here instead.")
+        gettext(
+          "The bank has not booked this transaction yet. Once it does, the booked one shows here instead."
+        )
       }
     />
     """
@@ -1160,6 +1162,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     />
     """
   end
+
+  defp render_cell(%{column: "booking_date", invoicing_entry: %ExpectedTransaction{is_pending_at_bank: true}} = assigns),
+    do: ~H""
 
   defp render_cell(%{column: column, invoicing_entry: %ExpectedTransaction{}} = assigns)
        when column in ["value_date", "booking_date"] do

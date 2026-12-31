@@ -314,7 +314,7 @@ defmodule Firmowid.Finances do
                     "expectations kept by the tax forecast, such as vat:2026-11 or zus:2026-11:<member id>, " <>
                     "including ZUS and tax forecasts, recalculated until fulfilled or edited by a person (edited_at, " <>
                     "with the forecast's own values in automatic_date and automatic_amount); null means a manual " <>
-                    "expectation or the payment of an invoice paid on issue. sales_invoices_join_assoc holds " <>
+                    "expectation, the payment of an invoice paid on issue or a transfer pending at the bank. sales_invoices_join_assoc holds " <>
                     "one short join row per sales invoice paid on issue behind this expectation, naming it in " <>
                     "sales_invoice_id. is_pending_at_bank is true for a transfer already ordered or received that the " <>
                     "bank has not booked yet: every bank synchronization replaces these, so none can be changed, " <>
