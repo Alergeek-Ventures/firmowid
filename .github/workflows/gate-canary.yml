@@ -115,12 +115,13 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          cp -r .github/canary "$RUNNER_TEMP/canary"
           for commit in $(git rev-list --first-parent HEAD); do
             if curl -fsSL --retry 3 -o "$RUNNER_TEMP/catalog.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/translation-snapshots/$commit.tar.gz"; then
               if [ "$GITHUB_REF_NAME" = main ]; then
                 git checkout --quiet --detach "$commit"
               fi
+              # From the commit under test: newer plants may expect checks that it does not have yet.
+              cp -r .github/canary "$RUNNER_TEMP/canary"
               mkdir -p priv/gettext
               tar -xzf "$RUNNER_TEMP/catalog.tar.gz" -C priv/gettext
               git log -1 --format='Testing %h %s'
