@@ -900,11 +900,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp stated_item(item, nil), do: item
 
   # A line the parser priced from its gross keeps a price of the net that gross less the VAT now
-  # gives it.
+  # gives it. One of no quantity is worth nothing and has no price to derive.
   defp stated_item(item, vat) do
     item = %{item | stated_vat_value: vat}
 
-    if item[:priced_from_gross?] do
+    if item[:priced_from_gross?] && not Decimal.eq?(item.quantity, 0) do
       price =
         item.stated_gross_value
         |> Decimal.sub(vat)

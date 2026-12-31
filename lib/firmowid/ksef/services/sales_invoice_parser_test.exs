@@ -548,6 +548,44 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
              SalesInvoiceParser.parse(discounted)
   end
 
+  # 1.25 x 23/123 is 0.2337, so two such lines state 0.46 only when the VAT of each is rounded.
+  test "reads a gross-priced line of no quantity beside lines whose VAT is rounded", %{
+    org_id: org_id
+  } do
+    line = fn quantity, gross ->
+      "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>A</P_7><P_8A>szt.</P_8A><P_8B>#{quantity}</P_8B>" <>
+        "<P_9B>1.25</P_9B><P_11A>#{gross}</P_11A><P_12>23</P_12></FaWiersz>"
+    end
+
+    document = fn empty_line_gross ->
+      [org_id: org_id]
+      |> build_domestic_invoice()
+      |> render()
+      |> String.replace(
+        ~r/<FaWiersz>.*<\/FaWiersz>/s,
+        line.(1, "1.25") <> line.(1, "1.25") <> line.(0, empty_line_gross)
+      )
+      |> replace_amounts(%{"P_13_1" => "2.04", "P_14_1" => "0.46", "P_15" => "2.50"})
+    end
+
+    assert {:ok, %{sales_invoice_items: items}} = SalesInvoiceParser.parse(document.("0.00"))
+
+    assert Enum.map(items, &Decimal.to_string(Decimal.round(&1.unit_price, 2))) == [
+             "1.02",
+             "1.02",
+             "0.00"
+           ]
+
+    assert Enum.map(items, &Decimal.to_string(Decimal.round(&1.stated_vat_value, 2))) == [
+             "0.23",
+             "0.23",
+             "0.00"
+           ]
+
+    assert {:error, {:unsupported, "line with zero quantity"}} =
+             SalesInvoiceParser.parse(document.("1.25"))
+  end
+
   test "reads a Polish buyer without a tax ID as an individual", %{org_id: org_id} do
     invoice = build_no_id_invoice(org_id: org_id)
 
