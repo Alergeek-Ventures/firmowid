@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finds background jobs production lost.
+"""Finds work production lost or did late: background jobs and migrations.
 
 The daily board review runs it. The database is read by the caller, through the anonymized
 production database, because this script has no access to it:
@@ -15,18 +15,29 @@ It reports, in Polish, only what is above zero:
   earlier: production is deployed many times a day, and a daily run that counted from the
   release alone would never see what was discarded before the last deploy;
 - jobs that failed in the same period because the release lacked their worker;
-- jobs available or executing for over an hour.
+- jobs available or executing for over an hour;
+- migrations applied in the last day, or still not applied, that waited more than twice the
+  median of the 30 days before. The wait starts when the pull request lands on main (without
+  one, at the commit's date): the commit's own date also counts its time in the merge queue.
 
 The report holds worker names, causes and counts, never an error's text, which can name a
 company. --since and --until (UTC) repeat a run on past days; jobs are kept for 30 days, and
 the ones waiting for over an hour, like the release, are always read as they are now.
+Run it in a checkout with a fresh origin/main; it needs git and gh.
 """
 
 import argparse
 import datetime
 import json
+import re
+import statistics
+import subprocess
 import sys
 from zoneinfo import ZoneInfo
+
+REPOSITORY = "Alergeek-Ventures/firmowid"
+MIGRATIONS = "priv/repo/migrations"
+BASELINE = datetime.timedelta(days=30)
 
 ERROR = "errors[array_length(errors, 1)]->>'error'"
 # The module or the atom an error names, without its text: for Oban.PerformError the reason the
@@ -68,7 +79,18 @@ FROM oban.oban_jobs
 WHERE (state = 'executing' AND attempted_at < {hour_ago})
    OR (state = 'available' AND scheduled_at < {hour_ago})
 GROUP BY 1, 2 ORDER BY 3 DESC""",
+        "migrations": f"""SELECT version::text AS version, inserted_at
+FROM schema_migrations
+WHERE inserted_at >= '{since - BASELINE}' AND inserted_at < '{until}'
+ORDER BY inserted_at""",
     }
+
+
+def run(*command):
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit(f"{' '.join(command[:4])} failed: {result.stderr[-2000:]}")
+    return result.stdout
 
 
 def utc(text):
@@ -88,9 +110,95 @@ def rows(watch, name):
     return [dict(zip(answer["columns"], row)) for row in answer["rows"]]
 
 
+def pull_requests(commits):
+    """For each commit, the number and the landing time of the pull request that brought it."""
+    found = {}
+    for at in range(0, len(commits), 50):
+        batch = commits[at : at + 50]
+        fields = "associatedPullRequests(first: 10) { nodes { number mergedAt baseRefName } }"
+        objects = " ".join(f'c{i}: object(oid: "{c}") {{ ... on Commit {{ {fields} }} }}' for i, c in enumerate(batch))
+        owner, name = REPOSITORY.split("/")
+        query = f'{{ repository(owner: "{owner}", name: "{name}") {{ {objects} }} }}'
+        answer = json.loads(run("gh", "api", "graphql", "-f", f"query={query}"))["data"]["repository"]
+        for i, commit in enumerate(batch):
+            nodes = answer[f"c{i}"]["associatedPullRequests"]["nodes"]
+            landed = [(utc(n["mergedAt"]), n["number"]) for n in nodes if n["mergedAt"] and n["baseRefName"] == "main"]
+            if landed:
+                found[commit] = min(landed)
+    return found
+
+
+def landed_migrations(since):
+    """When each migration of main landed there, and with which pull request."""
+    log = run(
+        "git", "log", "origin/main", "--first-parent", "-m", "--diff-filter=A", "--no-renames",
+        f"--since={since - datetime.timedelta(days=10)}Z", "--format=@%H %cI", "--name-only", "--", MIGRATIONS,
+    )  # fmt: skip
+    present = set(run("git", "ls-tree", "-r", "--name-only", "origin/main", MIGRATIONS + "/").splitlines())
+    added = {}
+    for line in log.splitlines():
+        if line.startswith("@"):
+            commit, date = line[1:].split()
+        elif line in present and (version := re.search(r"/(\d{14})_[^/]*\.exs$", line)):
+            added[version[1]] = (commit, utc(date))
+    pulls = pull_requests(sorted({commit for commit, _ in added.values()}))
+    return {version: pulls.get(commit, (date, None)) for version, (commit, date) in added.items()}
+
+
+def deploy_run(landed, applied):
+    """The CI run whose deploy job was running when the migration was applied."""
+    period = f"{landed - datetime.timedelta(days=1):%Y-%m-%dT%H:%M:%SZ}..{applied:%Y-%m-%dT%H:%M:%SZ}"
+    for workflow in ("ci.yml", "deploy-production.yml"):
+        path = f"repos/{REPOSITORY}/actions/workflows/{workflow}/runs?branch=main&created={period}&per_page=100"
+        pages = json.loads(run("gh", "api", "--paginate", "--slurp", path))
+        for item in (item for page in pages for item in page["workflow_runs"]):
+            jobs = f"repos/{REPOSITORY}/actions/runs/{item['id']}/jobs?filter=all&per_page=100"
+            for page in json.loads(run("gh", "api", "--paginate", "--slurp", jobs)):
+                for job in page["jobs"]:
+                    if not re.search(r"(^|/ )deploy$", job["name"]) or not job["started_at"]:
+                        continue
+                    ended = utc(job["completed_at"]) if job["completed_at"] else datetime.datetime.max
+                    if utc(job["started_at"]) <= applied <= ended:
+                        return f"{job['html_url']} ({job['conclusion'] or 'w toku'})"
+    return None
+
+
+def late_migrations(watch, since, until):
+    applied = {row["version"]: utc(row["inserted_at"]) for row in rows(watch, "migrations")}
+    landed = landed_migrations(since - BASELINE)
+
+    def minutes(version, end):
+        return (end - landed[version][0]).total_seconds() / 60
+
+    usual = [minutes(v, at) for v, at in applied.items() if v in landed and at < since]
+    checked = [(v, at) for v, at in applied.items() if v in landed and at >= since]
+    waiting = [(v, None) for v, (at, _) in landed.items() if v not in applied and since - BASELINE <= at < until]
+    if not checked and not waiting:
+        return [], "żadna migracja nie weszła"
+    if not usual:
+        return [], f"migracji nie oceniono: w 30 dniach przed {since:%d.%m} nie było żadnej"
+    median = statistics.median(usual)
+    lines = []
+    for version, at in checked + waiting:
+        wait = minutes(version, at or until)
+        if wait <= 2 * median:
+            continue
+        pull = landed[version][1]
+        source = f"PR #{pull}" if pull else "commit bez PR-a"
+        if at:
+            deploy = deploy_run(landed[version][0], at)
+            state = f"zastosowana {at:%Y-%m-%d %H:%M} UTC, {wait:.1f} min po wejściu na main"
+            state += f"; wdrożenie: {deploy}" if deploy else "; nie znaleziono wdrożenia, które ją zastosowało"
+        else:
+            state = f"NIEZASTOSOWANA od {wait:.1f} min; nie ma wdrożenia, które ją zastosowało"
+        lines.append(f"- {version} ({source}): {state}")
+    return lines, f"migracje: {len(checked)} zastosowanych, {len(waiting)} czeka, mediana 30 dni {median:.1f} min"
+
+
 def report(watch):
     since, until = utc(watch["since"]), utc(watch["until"])
     started = rows(watch, "release")[0]["started_at"]
+    # The jobs are printed before GitHub is asked, so that its outage hides only the migrations.
     signals = False
 
     def show(title, lines):
@@ -116,9 +224,12 @@ def report(watch):
             for row in stuck
         ]
         show("Zadania czekające albo wykonywane ponad godzinę", lines)
+    late, summary = late_migrations(watch, since, until)
+    if late:
+        show("Migracje, które czekały ponad dwukrotność mediany", late)
     if not signals:
         print("BRAK SYGNAŁÓW")
-    print(f"Sprawdzono od {since:%Y-%m-%d %H:%M} do {until:%Y-%m-%d %H:%M} UTC.")
+    print(f"Sprawdzono od {since:%Y-%m-%d %H:%M} do {until:%Y-%m-%d %H:%M} UTC; {summary}.")
 
 
 def main():
