@@ -106,6 +106,7 @@ sources:
 - Stan `fresh`: konto pobrane w ostatniej godzinie, bank wtedy nie jest pytany (na dobę pozwala na kilka pobrań). Podaj godzinę z `last_synced_at` i powiedz, że nowsze przelewy przyjdą później.
 - Przy stanie `bank_limit` podaj czas ostatniego pobrania i godzinę z `sync_again_after`, po której synchronizacja będzie możliwa, zamiast proponować ją ponownie.
 - Wynik `sync_bank_accounts` oznacza, że synchronizacja działa w tle, a nie że przelewy już są. Gdy użytkownik wróci do tematu, sprawdź `get_bank_sync_status` i dopiero potem szukaj przelewów.
+- Czas synchronizacji konta albo podłączenia faktury podaje w skrypcie `list_events` polami `record_id`, `resource`, `action` i `occurred_at` (synchronizacje widzi tylko „admin”). Nie mówi, kto wykonał czynność; pusty wynik nie oznacza, że nic się nie zmieniło.
 - Czy przelew powinien już występować: porównaj jego datę z `latest_successful_sync_at` konta; późniejszy nie został jeszcze pobrany.
 - Pytanie o oczekiwane płatności: w skrypcie użyj `list_expected_transaction_records`, bo `list_expected_transactions` jest pomijane w skryptach.
 - Pytanie o spełnienie oczekiwanej płatności: `is_fulfilled` jest prawdą przy co najmniej jednej połączonej transakcji (`transactions_join_assoc` zawiera ich `id`, `sales_invoices_join_assoc` — faktury zapłacone przy wystawieniu, niepuste `forecast_key` — wyłącznie prognozę podatków); łączy ją `connect_expected_transaction_transactions`, odłącza `disconnect_expected_transaction_transactions`.
