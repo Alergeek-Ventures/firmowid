@@ -1494,6 +1494,8 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert correction.corrected_invoice_id == advance.id
     assert Decimal.equal?(correction.gross_value, Decimal.new("98.40"))
     assert lines(correction) == [{"Usługa", "100.00"}, {"Zaliczka (stawka 23)", "-20.00"}]
+    # The line a difference adds has one unit.
+    assert quantities(correction) == ["1", "1"]
     # The advance invoice stands at the advance the correction leaves.
     assert Decimal.equal?(Money.to_decimal(advance.effective_amount), Decimal.new("98.40"))
 
@@ -1613,8 +1615,59 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert correction.corrected_invoice_id == advance.id
     assert Decimal.equal?(correction.gross_value, Decimal.new("24.60"))
     assert lines(correction) == [{"Zaliczka (stawka 23)", "20.00"}]
+    assert quantities(correction) == ["1"]
     assert Decimal.equal?(Money.to_decimal(advance.effective_amount), Decimal.new("24.60"))
     assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
+  # Such a correction changes the price of the advance's one unit, however many of them follow.
+  test "keeps the quantity of a group advance invoice that several corrections change", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-TWICE-#{suffix}"
+
+    correction = fn index, amount_before ->
+      %{
+        ksef_number: "KSEF-KOR-ZAL-TWICE-#{index}-#{suffix}",
+        xml:
+          sales_invoice_xml("KOR-ZAL-TWICE-#{index}/#{suffix}",
+            kind: "KOR_ZAL",
+            corrects: advance_ksef_number,
+            rows: "",
+            totals: {"-10.00", "-2.30"},
+            gross_total: "-12.30",
+            amount_before: amount_before
+          ),
+        permanent_storage_date: "2026-03-0#{7 + index}T09:00:00Z"
+      }
+    end
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: group_advance_xml("ZAL-TWICE/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 correction.(1, "36.90"),
+                 correction.(2, "24.60")
+               ],
+               organization_id
+             )
+
+    for {index, price, vat, gross} <- [
+          {1, "20.00", "4.60", "24.60"},
+          {2, "10.00", "2.30", "12.30"}
+        ] do
+      assert [line] =
+               "KSEF-KOR-ZAL-TWICE-#{index}-#{suffix}"
+               |> imported_invoice(organization_id)
+               |> line_amounts(organization_id)
+
+      assert line == {"Zaliczka (stawka 23)", "1", price, price, vat, gross}
+    end
   end
 
   # A correction of a settlement invoice (KOR_ROZ) states the order it corrects, and the settlement
@@ -3883,6 +3936,29 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     invoice.sales_invoice_items
     |> Enum.sort_by(& &1.index)
     |> Enum.map(&{&1.name, Decimal.to_string(&1.net_value, :normal)})
+  end
+
+  defp quantities(invoice) do
+    invoice.sales_invoice_items
+    |> Enum.sort_by(& &1.index)
+    |> Enum.map(&Decimal.to_string(&1.quantity, :normal))
+  end
+
+  # Each line's name, quantity, unit price, net, VAT and gross.
+  defp line_amounts(invoice, organization_id) do
+    invoice
+    |> Ash.load!([sales_invoice_items: [:net_value, :vat_value, :gross_value]],
+      scope: sales_invoice_scope(organization_id)
+    )
+    |> Map.fetch!(:sales_invoice_items)
+    |> Enum.sort_by(& &1.index)
+    |> Enum.map(fn line ->
+      [unit_price, net, vat, gross] =
+        for amount <- [line.unit_price, line.net_value, line.vat_value, line.gross_value],
+            do: amount |> Decimal.round(2) |> Decimal.to_string(:normal)
+
+      {line.name, Decimal.to_string(line.quantity, :normal), unit_price, net, vat, gross}
+    end)
   end
 
   defp ksef_scope(organization_id) do

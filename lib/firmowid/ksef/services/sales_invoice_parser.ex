@@ -1195,12 +1195,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  # A difference adds one unit as a line, so it also states a group the advance invoice has no line
-  # of, at the amounts the group states.
+  # A group changes the amounts of the advance invoice's line, not its quantity. Its one unit is for
+  # the line it adds when the advance invoice has none of the group.
   defp difference_line(item) do
     Map.merge(item, %{
       net: item.stated_net_value,
       quantity: Decimal.new(1),
+      keeps_quantity?: true,
       stated_gross_value: Decimal.add(item.stated_net_value, item.stated_vat_value)
     })
   end
