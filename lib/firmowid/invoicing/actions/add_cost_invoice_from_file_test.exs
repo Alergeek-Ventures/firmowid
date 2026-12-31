@@ -6,6 +6,7 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFileTest do
 
   use FirmowidWeb.ConnCase
 
+  import ExUnit.CaptureLog, only: [capture_log: 1]
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
   import Firmowid.Test.Support.OpenAIEnrichmentTestHelpers
@@ -117,6 +118,25 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFileTest do
 
       assert text =~ "public HTTPS address"
     end
+  end
+
+  test "answers when a download goes over its memory limit" do
+    admin = admin_fixture()
+
+    # The stub runs where the download does, so what it builds counts against the limit.
+    Req.Test.stub(:cost_invoice_file, fn conn ->
+      Plug.Conn.send_resp(conn, 200, inspect(length(Enum.to_list(1..10_000_000))))
+    end)
+
+    capture_log(fn ->
+      assert %{"isError" => true, "content" => [%{"text" => text}]} =
+               call(admin, "tools/call", %{
+                 "name" => "add_cost_invoice_from_file",
+                 "arguments" => %{"file" => file("https://1.1.1.1/file_1"), "input" => nil}
+               })
+
+      assert text =~ "Could not download the file"
+    end)
   end
 
   defp transfer!(admin) do

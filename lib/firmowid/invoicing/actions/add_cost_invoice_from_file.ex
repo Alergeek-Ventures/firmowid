@@ -14,6 +14,12 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFile do
   # LiveView's default, which the web upload keeps.
   @max_bytes 8_000_000
 
+  # One download, name resolution included, gets its own process with these limits.
+  # `Firmowid.Application` caps how many run at once.
+  @download_deadline to_timeout(minute: 1)
+  @download_max_memory 64 * 1024 * 1024
+  @download_failed "Could not download the file. Its address may have expired; share the file again."
+
   @impl true
   def run(input, _opts, context) do
     scope = Scope.new!(context.actor, context.tenant)
@@ -37,11 +43,63 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFile do
     end
   end
 
+  # A process of its own, not linked to the request's, so that stopping it at a limit
+  # leaves the request to answer.
+  defp download(url) do
+    case start_download(url) do
+      {:ok, task} ->
+        # The task ends itself at its limits, so there is nothing to time here.
+        case Task.yield(task, :infinity) do
+          {:ok, result} ->
+            result
+
+          {:exit, :killed} ->
+            CostInvoiceFile.invalid(@download_failed)
+
+          # Raised here, an error is answered as it would be without the task.
+          {:exit, {reason, [_ | _] = stacktrace}} ->
+            reraise Exception.normalize(:error, reason, stacktrace), stacktrace
+
+          {:exit, reason} ->
+            exit(reason)
+        end
+
+      :busy ->
+        CostInvoiceFile.invalid("Too many files are being downloaded. Try again in a moment.")
+    end
+  end
+
+  defp start_download(url) do
+    task =
+      Task.Supervisor.async_nolink(Firmowid.Invoicing.FileDownloads, fn ->
+        limit_resources()
+        fetch(url)
+      end)
+
+    {:ok, task}
+  rescue
+    # How `async_nolink` says that the supervisor is full.
+    RuntimeError -> :busy
+  end
+
+  # The download's own limits, so they hold even when the request that asked for it is gone.
+  # Large binaries live outside the heap, so they have to be counted in.
+  defp limit_resources do
+    {:ok, _timer} = :timer.kill_after(@download_deadline)
+
+    Process.flag(:max_heap_size, %{
+      size: div(@download_max_memory, :erlang.system_info(:wordsize)),
+      kill: true,
+      error_logger: true,
+      include_shared_binaries: true
+    })
+  end
+
   # The address comes from the client, so the request must not reach a service inside our
   # network: only HTTPS to a host whose every address is public, with a verified
   # certificate and no redirects. A failure says nothing of what answered, so the tool
   # cannot probe hosts and ports.
-  defp download(url) do
+  defp fetch(url) do
     with %URI{scheme: "https", host: host} when is_binary(host) and host != "" <- URI.parse(url),
          true <- public_host?(host),
          {:ok, %Req.Response{status: 200, body: body}} when byte_size(body) <= @max_bytes <-
@@ -52,10 +110,10 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFile do
         CostInvoiceFile.invalid("The file is larger than 8 MB.")
 
       {:ok, %Req.Response{}} ->
-        CostInvoiceFile.invalid("Could not download the file. Its address may have expired; share the file again.")
+        CostInvoiceFile.invalid(@download_failed)
 
       {:error, _transport_error} ->
-        CostInvoiceFile.invalid("Could not download the file. Its address may have expired; share the file again.")
+        CostInvoiceFile.invalid(@download_failed)
 
       _not_public_https ->
         CostInvoiceFile.invalid("The file address must be a public HTTPS address.")
@@ -87,7 +145,6 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFile do
         redirect: false,
         retry: false,
         decode_body: false,
-        request_timeout: 60_000,
         into: &collect_limited/2
       ],
       Application.get_env(:firmowid, :cost_invoice_file_request_options, [])
