@@ -22,10 +22,11 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   A difference belongs to the line of the state before with the same name, VAT rate and quantity,
   or, when several share them, the one whose quantity is its opposite, or else the only line of
   that name and rate. It adds its quantity, net value and discount to that line's, and the amounts
-  it changes it by to the ones that line states, so both documents' exact amounts survive. A line
-  left with no quantity and no value stays as a zero line, as the correction that cancels an
-  invoice records it. A difference that belongs to no line adds one with the amounts it states,
-  and a line the document does not list stays as it is.
+  it changes it by to the ones that line states, so both documents' exact amounts survive. A
+  difference that corrects an advance by rate group changes no quantity (`keeps_quantity?`), so the
+  line keeps its own at another price. A line left with no quantity and no value stays as a zero
+  line, as the correction that cancels an invoice records it. A difference that belongs to no line
+  adds one with the amounts it states, and a line the document does not list stays as it is.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -219,7 +220,7 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   # value is the zero line Firmowid records a removed line as; one left with a value could not
   # be stored.
   defp change_line(candidate, line) do
-    quantity = Decimal.add(candidate.quantity, line.quantity)
+    quantity = changed_quantity(candidate, line)
     net = Decimal.add(candidate.net_value, line.net)
 
     cond do
@@ -239,6 +240,14 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
       true ->
         {:error, zero_quantity_error()}
     end
+  end
+
+  # A line an earlier correction left with no quantity cannot take a value, so it gets the
+  # difference's one unit back.
+  defp changed_quantity(candidate, line) do
+    if line[:keeps_quantity?] && not Decimal.eq?(candidate.quantity, 0),
+      do: candidate.quantity,
+      else: Decimal.add(candidate.quantity, line.quantity)
   end
 
   defp zero_quantity_error do
