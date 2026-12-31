@@ -189,6 +189,10 @@ defmodule Firmowid.SystemActor do
   - `:onboarding_draft_expunger` — deletes the onboarding drafts that nobody has changed for
     30 days (see `Firmowid.Core.Workers.ExpungeExpiredOnboardingDraftsWorker`).
 
+  - `:sign_up_follower` — finds the accounts whose sign-up ended without a company and records
+    that the team was told (see `Firmowid.Core.Workers.SignUpFollowUpWorker`). Reads those
+    accounts, their provider links and their onboarding drafts without the certificate.
+
   - `:account_lookup` — tells the sign-up flow whether an e-mail address has an account (see
     `Firmowid.Core.User`, action `:email_registered?`). Can run only that action, which reads the id of
     the account of the address (no other field) and returns a boolean.
@@ -246,6 +250,7 @@ defmodule Firmowid.SystemActor do
           | :onboarding_link
           | :onboarding_connection
           | :account_lookup
+          | :sign_up_follower
 
   @enforce_keys [:org_id, :role]
   defstruct [:org_id, :role, :blob_id, :user_id]

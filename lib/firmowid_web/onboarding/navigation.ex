@@ -129,9 +129,5 @@ defmodule FirmowidWeb.Onboarding.Navigation do
 
   @doc "Returns the first step the visitor has not been through, which is where they pick up again; the plan once all are behind."
   @spec resume_path(OnboardingDraft.t() | nil) :: String.t()
-  def resume_path(draft) do
-    Steps.all()
-    |> Enum.find(:plan, &(not Steps.reached?(draft, &1)))
-    |> path()
-  end
+  def resume_path(draft), do: draft |> Steps.current() |> path()
 end

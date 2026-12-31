@@ -202,6 +202,7 @@ config :firmowid, Oban,
        {"0 6 1 * *", Firmowid.Billing.Workers.MonthlySnapshotDispatcher, args: %{}},
        {"15 * * * *", Firmowid.Invoicing.Workers.MatchingWorker, args: %{name: "matching"}},
        {"20 * * * *", Firmowid.Core.Workers.ExpungeExpiredAuthRecordsWorker, args: %{}},
+       {"35 * * * *", Firmowid.Core.Workers.SignUpFollowUpWorker, args: %{}},
        {"45 * * * *", Firmowid.Analysis.Workers.CategoryDispatcher, args: %{}},
        {"0 */2 * * *", Firmowid.Ksef.Workers.FetchDispatcher, args: %{}},
        # After the night, when member states take their VIES registers down for backups, and

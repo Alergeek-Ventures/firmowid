@@ -15,10 +15,14 @@ defmodule Firmowid.Analytics do
 
   A step of a company's setup is reported from a background job, which has no session: such an
   event cannot tell that a superuser is behind the change (see `capture_onboarding_step/2`).
+
+  The two events about an unfinished sign-up are not only statistics: PostHog workflows turn them
+  into Slack messages for the team (see `capture_sign_up_unfinished/2`).
   """
 
   alias Firmowid.Core
   alias Firmowid.Core.IdentityProvider
+  alias Firmowid.Core.OnboardingDraft
   alias Firmowid.Core.Organization
   alias Firmowid.Core.ServiceAccount
   alias Firmowid.Core.User
@@ -289,10 +293,46 @@ defmodule Firmowid.Analytics do
           :ok
   def capture_account_created(%{id: user_id}, method, visitor)
       when not is_nil(user_id) and method in [:password, :email_code | @identity_providers] and is_map(visitor) do
-    capture_account_event("account_created", user_id, method, visitor_properties(visitor))
+    properties = visitor |> visitor_properties() |> put_internal_person(visitor)
+    capture_account_event("account_created", user_id, method, properties)
   end
 
   def capture_account_created(_user, _method, _visitor), do: :ok
+
+  @doc """
+  Captures that an account still has no company a day after it was created: how it signed up, the
+  step it stopped on, why its KSeF or bank connection failed (`nil` when it did not) and when the
+  account was created and last active.
+
+  The PostHog workflow "Niedokończona rejestracja → Slack" sends it to the team, which writes to the
+  person by hand; "Rejestracja dokończona po powiadomieniu → Slack" does the same with
+  `capture_sign_up_finished_late/1`. Renaming an event or a property breaks those messages. Unlike the
+  other captures these let an error through: a report nobody got is a failure somebody must see.
+  """
+  @spec capture_sign_up_unfinished(User.t(), %{
+          method: :password | :email_code | IdentityProvider.t(),
+          step: OnboardingDraft.Steps.step(),
+          ksef_failure: atom() | nil,
+          bank_failed: boolean(),
+          account_created_at: DateTime.t(),
+          last_active_at: DateTime.t()
+        }) :: :ok
+  def capture_sign_up_unfinished(%User{} = user, properties) do
+    capture_sign_up_follow_up("sign_up_unfinished", user, %{
+      "method" => Atom.to_string(properties.method),
+      "step" => Atom.to_string(properties.step),
+      "ksef_failure" => properties.ksef_failure && Atom.to_string(properties.ksef_failure),
+      "bank_failed" => properties.bank_failed,
+      "account_created_at" => DateTime.to_iso8601(properties.account_created_at),
+      "last_active_at" => DateTime.to_iso8601(properties.last_active_at)
+    })
+  end
+
+  @doc "Captures that an account reported by `capture_sign_up_unfinished/2` belongs to a company now."
+  @spec capture_sign_up_finished_late(User.t()) :: :ok
+  def capture_sign_up_finished_late(%User{} = user) do
+    capture_sign_up_follow_up("sign_up_finished_late", user, %{})
+  end
 
   @doc """
   Captures a view of the sign-up page, anonymously and only for the first connected mount.
@@ -485,6 +525,24 @@ defmodule Firmowid.Analytics do
     :exit, _ -> :ok
   end
 
+  # The address goes to the person profile, as in `identify_user/2`: the message names it, and the
+  # workflows leave out the team's addresses by it.
+  defp capture_sign_up_follow_up(event, user, properties) do
+    if enabled?() do
+      PostHog.bare_capture(
+        event,
+        to_string(user.id),
+        Map.merge(properties, %{
+          "surface" => "app",
+          "auth_state" => "system",
+          "$set" => %{"email" => to_string(user.email)}
+        })
+      )
+    end
+
+    :ok
+  end
+
   defp visitor_properties(visitor) when is_map(visitor) do
     %{"consent" => Map.get(@consent_values, visitor[:consent], "undecided")}
     |> put_internal(visitor)
@@ -493,6 +551,13 @@ defmodule Firmowid.Analytics do
 
   defp put_internal(properties, %{internal?: true}), do: Map.put(properties, "is_internal", true)
   defp put_internal(properties, _visitor), do: properties
+
+  # Marks the person too, with PostHog's own property for it, so that an event a background job
+  # sends about the account later is known to concern a test account of the team.
+  defp put_internal_person(properties, %{internal?: true}),
+    do: Map.put(properties, "$set", %{"$internal_or_test_user" => true})
+
+  defp put_internal_person(properties, _visitor), do: properties
 
   # The visitor's address goes out only when geolocation is on. PostHog's GeoIP transformation
   # reads it before the project discards the IP, so it never becomes a stored property.
