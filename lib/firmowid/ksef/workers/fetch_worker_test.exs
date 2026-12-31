@@ -4249,6 +4249,47 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     )
   end
 
+  test "imports sales invoices whose buyer has no address", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+
+    [
+      {"CONSUMER/#{suffix}", "<BrakID>1</BrakID><Nazwa>Jan Kowalski</Nazwa>"},
+      {"COMPANY/#{suffix}", "<NIP>5260250274</NIP><Nazwa>Kupiec Sp. z o.o.</Nazwa>"}
+    ]
+    |> Enum.map(fn {number, buyer} ->
+      %{
+        ksef_number: "KSEF-#{number}",
+        xml: sales_invoice_xml(number, buyer: "<DaneIdentyfikacyjne>#{buyer}</DaneIdentyfikacyjne>"),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    end)
+    |> import_sales_package!(organization_id)
+    |> then(&assert &1 == :ok)
+
+    invoices =
+      %{documents: true}
+      |> SalesInvoice.list!(scope: sales_invoice_scope(organization_id))
+      |> Map.new(&{&1.invoice_number, &1})
+
+    assert %{
+             buyer_type: :individual,
+             buyer_surname: "Kowalski",
+             buyer_country: "PL",
+             buyer_address: nil
+           } =
+             invoices["CONSUMER/#{suffix}"]
+
+    assert %{
+             buyer_type: :company,
+             buyer_id: "5260250274",
+             buyer_country: "PL",
+             buyer_address: nil
+           } =
+             invoices["COMPANY/#{suffix}"]
+  end
+
   # FA(3) lets other software leave out what Firmowid asks for when it issues an invoice itself.
   test "imports sales invoices without a buyer tax ID, a payment method or a transfer account", %{
     organization_id: organization_id
