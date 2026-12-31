@@ -1173,14 +1173,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     ~H"""
     <div class="relative py-2 pr-5 text-right">
       <span class={[@partly_paid? && "list-tiles:hidden"]}>{@amount}</span>
-      <%!-- A phone tile has no status, so what is left takes the place of the whole amount. --%>
-      <span
+      <.amount_left
         :if={@partly_paid?}
-        class="flex items-center justify-end gap-1.5 text-amber-700 list-table:hidden"
-      >
-        <InvoicePage.paid_ring invoice={@invoicing_entry} />
-        {@invoicing_entry.outstanding_amount}
-      </span>
+        invoice={@invoicing_entry}
+        amount={@invoicing_entry.outstanding_amount}
+      />
     </div>
     """
   end
@@ -1193,16 +1190,22 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
           DateTime.shift(DateTime.utc_now(), minute: -2)
         )
 
-    amount = invoice.effective_amount
-
     assigns =
-      assigns
-      |> assign(:is_fresh, is_fresh)
-      |> assign(:amount, amount)
+      assign(assigns,
+        is_fresh: is_fresh,
+        amount: invoice.effective_amount,
+        partly_paid?: partly_paid?(assigns)
+      )
 
     ~H"""
     <div class="relative py-2 pr-5 text-right">
-      {@amount}
+      <span class={[@partly_paid? && "list-tiles:hidden"]}>{@amount}</span>
+      <%!-- With the minus of the costs in this list. --%>
+      <.amount_left
+        :if={@partly_paid?}
+        invoice={@invoicing_entry}
+        amount={Money.negate!(@invoicing_entry.outstanding_amount)}
+      />
 
       <%= if @is_fresh do %>
         <span
@@ -1497,7 +1500,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       data-tippy-content={
         gettext("%{left} of %{total} is left to pay.",
           left: @invoicing_entry.outstanding_amount,
-          total: @invoicing_entry.effective_amount_due
+          total: InvoicePage.whole_amount(@invoicing_entry)
         )
       }
       class="flex w-max min-w-(--status-width) flex-row"
@@ -1781,7 +1784,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     """
   end
 
-  defp render_cell(%{invoicing_entry: %SalesInvoice{} = invoice, column: "issue_date"} = assigns) do
+  defp render_cell(%{invoicing_entry: %module{} = invoice, column: "issue_date"} = assigns)
+       when module in [CostInvoice, SalesInvoice] do
     assigns = assign(assigns, value: invoice.issue_date, partly_paid?: partly_paid?(assigns))
 
     ~H"""
@@ -1791,7 +1795,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     <%!-- Finishes the amount left above it on a phone tile. --%>
     <span :if={@partly_paid?} class="list-table:hidden">
       {gettext("left of %{total}",
-        total: InvoicePage.short_amount(@invoicing_entry.effective_amount_due)
+        total: InvoicePage.short_amount(InvoicePage.whole_amount(@invoicing_entry))
       )}
     </span>
     """
@@ -1810,6 +1814,19 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
     <% else %>
       {@value}
     <% end %>
+    """
+  end
+
+  attr :invoice, :any, required: true
+  attr :amount, Money, required: true
+
+  # A phone tile has no status, so what is left takes the place of the whole amount.
+  defp amount_left(assigns) do
+    ~H"""
+    <span class="flex items-center justify-end gap-1.5 text-amber-700 list-table:hidden">
+      <InvoicePage.paid_ring invoice={@invoice} />
+      {@amount}
+    </span>
     """
   end
 
@@ -1862,8 +1879,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp status_for_entry(%{skip_invoicing: true}), do: "skipped"
 
-  defp status_for_entry(%CostInvoice{transactions: []}), do: "unmatched"
-  defp status_for_entry(%CostInvoice{}), do: "matched"
+  defp status_for_entry(%CostInvoice{reconciliation_status: :matched}), do: "matched"
+  defp status_for_entry(%CostInvoice{transactions: [_ | _]}), do: "partly_paid"
+  defp status_for_entry(%CostInvoice{}), do: "unmatched"
 
   defp status_for_entry(_), do: "unmatched"
 

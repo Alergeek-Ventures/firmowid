@@ -266,7 +266,7 @@ defmodule Firmowid.Invoicing.Matching.JointPayment do
 
   defp adds_up?(amounts, total), do: amounts |> Enum.reduce(&Money.add!/2) |> Money.equal?(total)
 
-  # What is still owed on a sales invoice. A cost invoice is not paid in parts.
+  # What is still owed on the invoice.
   defp amount(invoice), do: ParametrizedResult.invoice_amount(invoice)
 
   # A pending transfer pays no invoice, but a part of an incoming one may have been given back. The pass

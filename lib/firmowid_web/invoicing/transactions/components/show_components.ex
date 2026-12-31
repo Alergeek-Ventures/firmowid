@@ -15,6 +15,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Invoicing.Matching.ParametrizedResult
   alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.RecommendationThresholds
   alias Firmowid.Invoicing.SalesInvoice
@@ -301,7 +302,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       </InvoicePage.panel_text>
       <div :if={@split?} id="paid-invoices" class="flex flex-col">
         <.paid_invoice
-          :for={invoice <- @transaction.sales_invoices}
+          :for={invoice <- @transaction.sales_invoices ++ @transaction.cost_invoices}
           invoice={invoice}
           paid={paid_part(@transaction, invoice)}
           return_to={@invoice_return_to}
@@ -572,7 +573,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     """
   end
 
-  attr :invoice, SalesInvoice, required: true
+  attr :invoice, :any, required: true, doc: "a `SalesInvoice` or a `CostInvoice`"
 
   attr :paid, :any,
     default: nil,
@@ -582,6 +583,15 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   # An invoice of a transfer that paid several, or paid one only in part.
   defp paid_invoice(assigns) do
+    invoice = assigns.invoice
+
+    # Skipping an invoice paid in part settles its rest.
+    assigns =
+      assign(assigns,
+        whole: InvoicePage.whole_amount(invoice),
+        waits?: Money.positive?(invoice.outstanding_amount) and not invoice.skip_invoicing
+      )
+
     ~H"""
     <div
       id={"matched-invoice-#{@invoice.id}"}
@@ -590,24 +600,24 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       <div class="flex min-w-0 flex-col gap-1">
         <.link
           kind="unstyled"
-          navigate={Navigation.sales_invoice_show_path(@invoice, @return_to)}
+          navigate={invoice_show_path(@invoice, @return_to)}
           class="truncate text-base text-grey-900 hover:underline"
         >
-          {@invoice.invoice_number}
+          {invoice_title(@invoice)}
         </.link>
         <p class="text-sm text-grey-600">
-          {if @paid && !Money.equal?(@paid, @invoice.effective_amount_due),
-            do: gettext("%{paid} of %{total}", paid: @paid, total: @invoice.effective_amount_due),
-            else: @invoice.effective_amount_due}
+          {if @paid && !Money.equal?(@paid, @whole),
+            do: gettext("%{paid} of %{total}", paid: @paid, total: @whole),
+            else: @whole}
         </p>
       </div>
       <InvoicePage.status_badge
         id={"paid-invoice-status-#{@invoice.id}"}
         large
-        tone={if(Money.positive?(@invoice.outstanding_amount), do: "partial", else: "success")}
+        tone={if(@waits?, do: "partial", else: "success")}
       >
-        <InvoicePage.paid_ring :if={Money.positive?(@invoice.outstanding_amount)} invoice={@invoice} />
-        {if Money.positive?(@invoice.outstanding_amount),
+        <InvoicePage.paid_ring :if={@waits?} invoice={@invoice} />
+        {if @waits?,
           do:
             pgettext("invoice status", "%{amount} left",
               amount: InvoicePage.short_amount(@invoice.outstanding_amount)
@@ -618,11 +628,25 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
     """
   end
 
-  # A transfer that settled one whole invoice says it with a card; amounts need rows.
+  defp invoice_show_path(%SalesInvoice{} = invoice, return_to), do: Navigation.sales_invoice_show_path(invoice, return_to)
+
+  defp invoice_show_path(%CostInvoice{} = invoice, return_to), do: Navigation.cost_invoice_show_path(invoice, return_to)
+
+  defp invoice_title(%SalesInvoice{} = invoice), do: invoice.invoice_number
+
+  defp invoice_title(%CostInvoice{} = invoice),
+    do: card_title(invoice.invoice_identifier, invoice.effective_seller_display_name)
+
+  # A transfer that settled one whole invoice says it with a card; amounts need rows. So do the cards of
+  # several cost invoices, which also tell how each was linked, until one of them waits for the rest.
+  defp split?(%Transaction{sales_invoices: [], cost_invoices: costs}), do: Enum.any?(costs, & &1.unpaid_rest)
+
   defp split?(%Transaction{sales_invoices: [_one]} = transaction),
     do: Enum.any?(transaction.sales_invoices, &Money.positive?(&1.outstanding_amount))
 
-  defp split?(%Transaction{sales_invoices: invoices}), do: invoices != []
+  defp split?(%Transaction{}), do: true
+
+  defp paid_part(transaction, %CostInvoice{} = invoice), do: InvoicePage.link_part(invoice, transaction)
 
   defp paid_part(transaction, invoice),
     do: Enum.find_value(transaction.sales_invoices_join_assoc, &(&1.sales_invoice_id == invoice.id && &1.amount))
@@ -1139,7 +1163,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           else: invoice_information(number, source, due_note(invoice.effective_due_date))
         ),
       meta_extra: blank_to_nil(invoice.description),
-      amount: invoice.effective_amount,
+      amount: ParametrizedResult.invoice_amount(invoice),
       score: score
     }
   end
@@ -1194,6 +1218,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
   end
 
   defp cost_invoice_card(%CostInvoice{} = invoice, transaction, return_to) do
+    whole = InvoicePage.whole_amount(invoice)
+    part = paid_part(transaction, invoice)
+    part? = part != nil and not Money.equal?(part, whole)
+
     %{
       id: invoice.id,
       navigate: Navigation.cost_invoice_show_path(invoice, return_to),
@@ -1207,13 +1235,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
           cost_invoice_source(invoice),
           issued(invoice.issue_date)
         ),
-      note: nil,
+      note: if(part?, do: gettext("of %{amount}", amount: whole)),
       match: invoice.transaction_match,
       amount:
-        if(income?(transaction),
-          do: refunded(transaction, invoice),
-          else: invoice.effective_amount
-        )
+        cond do
+          income?(transaction) -> refunded(transaction, invoice)
+          part? -> Money.negate!(part)
+          true -> invoice.effective_amount
+        end
     }
   end
 

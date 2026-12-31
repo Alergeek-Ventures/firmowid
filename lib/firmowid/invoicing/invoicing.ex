@@ -358,7 +358,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: false
 
       description "List cost invoices as data for questions, summaries, analysis and tables in the conversation." <>
-                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization and retain signed Money amounts. effective_amount includes correction deltas; with merge_corrections sum it instead of amount. A positive amount is a refund the seller owes; on a vat, upr or zal invoice it does not say what the purchase cost, so in a sum of costs count only effective_amount minus amount (its corrections) and mention it. description says in a few words what was bought; for the lines, VAT and payment details of one invoice pass its id to get_cost_invoice. Use after/before keyset cursors with the same filters to navigate pages."
+                    " First check get_ksef_connection_status and propose connection if needed; stored invoices remain readable without it and may be out of date. Results belong to the authenticated organization and retain signed Money amounts. effective_amount includes correction deltas; with merge_corrections sum it instead of amount. outstanding_amount is what is left to pay, without a minus: zero once paid, less than the invoice's amount when paid in part, and it ignores skipping. A positive amount is a refund the seller owes; on a vat, upr or zal invoice it does not say what the purchase cost, so in a sum of costs count only effective_amount minus amount (its corrections) and mention it. description says in a few words what was bought; for the lines, VAT and payment details of one invoice pass its id to get_cost_invoice. Use after/before keyset cursors with the same filters to navigate pages."
 
       action_parameters [:limit]
 
@@ -376,7 +376,7 @@ defmodule Firmowid.Invoicing do
         :invoice_type
       ]
 
-      load [:effective_amount]
+      load [:effective_amount, :outstanding_amount]
     end
 
     tool :list_payables, CostInvoice, :list_payables do
@@ -394,7 +394,7 @@ defmodule Firmowid.Invoicing do
                     "before paying), other_copy_paid (the same invoice is in Firmowid twice and the other copy is " <>
                     "already paid: do not pay it again, and it is not in totals), factor_account (the account is of " <>
                     "a factoring company, so the transfer goes to it and not to the seller), partly_paid (a part was " <>
-                    "paid before the invoice was issued, and amount is already the rest: pay all of it), added_twice " <>
+                    "paid already, and amount is the rest: pay all of it), added_twice " <>
                     "(the same invoice is in Firmowid twice: pay it once), split_payment (pay with the split payment " <>
                     "mechanism), and any other one (something is wrong with the account, the seller or the amount: " <>
                     "check it on the invoice before paying). Say compare_with_document once for all (read from a " <>
@@ -456,9 +456,11 @@ defmodule Firmowid.Invoicing do
                     "items_list is empty when the lines were not recorded; then answer from description and say so. " <>
                     "price is a unit price, net from KSeF, net or gross from a file, and may be missing, so never add " <>
                     "the lines up. A correction's lines may give the same item before and after the change. " <>
-                    "reconciliation_status is matched when a bank transaction is linked, skipped when excluded from " <>
-                    "matching, else pending, which does not mean unpaid: a payment in cash or from an account not " <>
-                    "connected to Firmowid is not known. When invoice_source is document, the data was read from a " <>
+                    "outstanding_amount is what is left to pay, without a minus, after what the document says was paid " <>
+                    "before the issue and the linked bank transactions; it ignores skipping. " <>
+                    "reconciliation_status is matched when the linked transactions pay the invoice whole, skipped when " <>
+                    "excluded from matching, else pending, also when it is paid in part. Pending does not mean unpaid: " <>
+                    "a payment in cash or from an account not connected to Firmowid is not known. When invoice_source is document, the data was read from a " <>
                     "file automatically: tell the user to check the account number on the document before paying. " <>
                     "This tool changes nothing."
 
@@ -489,6 +491,7 @@ defmodule Firmowid.Invoicing do
         :effective_payment_method,
         :effective_account_number,
         :effective_account_swift,
+        :outstanding_amount,
         :reconciliation_status,
         :invoice_source,
         original_invoice: [:id, :invoice_identifier],
@@ -702,7 +705,8 @@ defmodule Firmowid.Invoicing do
                     "from another account. Matching no longer looks for its payment and it leaves the inbox. Take the id from " <>
                     "list_cost_invoices; for several overdue costs in the inbox use skip_overdue_costs. Call it once per " <>
                     "invoice, all the calls together. An invoice matched with a payment must be unlinked first: never " <>
-                    "propose both at once, and skip it only after the unlinking is done. A correction is settled with the " <>
+                    "propose both at once, and skip it only after the unlinking is done. One paid in part is skipped as it " <>
+                    "is, when the rest was paid elsewhere. A correction is settled with the " <>
                     "invoice it corrects. Undo with restore_cost_invoice. Requires an accountant or administrator."
 
       select [:id, :invoice_identifier, :skip_invoicing]
@@ -1251,7 +1255,7 @@ defmodule Firmowid.Invoicing do
                   idempotent_hint: true,
                   open_world_hint: false
 
-      description "Mark a cost invoice as paid by connecting bank transactions to it. Call it only for an invoice " <>
+      description "Record that bank transactions paid a cost invoice, whole or in part, by connecting them to it. Call it only for an invoice " <>
                     "and a transfer the user named, or for a match the user confirmed after you showed it with the " <>
                     "other party, the amount and the transfer title. A general request, such as to connect everything " <>
                     "that fits or to do it at once without asking, names no match, however sure one looks: show the " <>
@@ -1259,7 +1263,8 @@ defmodule Firmowid.Invoicing do
                     "to connect. Any combination is allowed: several transactions may pay one invoice (installments) " <>
                     "and one transaction may pay several invoices (call once per invoice, the one due the earliest " <>
                     "first). Each transaction pays as much as it has left and the invoice still needs, and one that " <>
-                    "has nothing left is refused. A transaction assigned to " <>
+                    "has nothing left is refused. An invoice paid in part stays unpaid with outstanding_amount left. " <>
+                    "A transaction in another currency pays the whole invoice. A transaction assigned to " <>
                     "a salary cannot be connected, and neither can any to a vat, upr or zal invoice whose amount and " <>
                     "effective_amount are both positive: the seller owes a refund on it. Say then that a transfer that " <>
                     "paid for the purchase in advance counts as a cost in the analysis once the user skips it on its " <>
@@ -1268,7 +1273,7 @@ defmodule Firmowid.Invoicing do
                     "are kept. Requires an accountant or administrator."
 
       select [:id, :invoice_identifier]
-      load [:transactions]
+      load [:transactions, :outstanding_amount]
     end
 
     tool :disconnect_sales_invoice_transactions, SalesInvoice, :disconnect_transactions do
@@ -1606,7 +1611,8 @@ defmodule Firmowid.Invoicing do
                     "Amounts are stored negative, positive only when the seller refunds them, and effective_amount adds the correction deltas recorded on the linked corrections to amount, in the same currency only. " <>
                     "A positive amount on a vat, upr or zal invoice does not say what the purchase cost, so in a sum of costs pass merge_corrections, count only effective_amount minus amount (its corrections) and mention it. " <>
                     "invoice_source is ksef for an invoice imported from KSeF and document otherwise, and is_deletable is true only for one that was not imported from KSeF. " <>
-                    "reconciliation_status is matched when a bank transaction is linked, skipped when skip_invoicing excludes it from matching, else pending, and transactions_join_assoc names the linked records in transaction_id. " <>
+                    "outstanding_amount is what is left to pay, without a minus, after what the document says was paid before the issue and the linked transactions. " <>
+                    "reconciliation_status is matched when the linked transactions pay the invoice whole, skipped when skip_invoicing excludes it from matching, else pending, also when it is paid in part, and transactions_join_assoc names the linked records in transaction_id. " <>
                     "is_in_ksef_digest and ksef_invoice_digest_item say whether and in which digest the invoice was already reported, and original_invoice_ksef_number links a correction to its original. " <>
                     "items_list holds the document's own lines as the file or KSeF import recorded them. Use after/before keyset cursors with the same filters to navigate pages."
 
@@ -1655,6 +1661,7 @@ defmodule Firmowid.Invoicing do
         :effective_payment_method,
         :effective_account_number,
         :effective_account_swift,
+        :outstanding_amount,
         :reconciliation_status,
         :is_ksef_imported,
         :invoice_source,

@@ -39,11 +39,12 @@ sources:
 
 ## Statusy i co znaczą
 
-- Odznaka na stronie faktury ma kolejność: najpierw pominięcie, potem „Oczekiwany zwrot”, przy podpiętych przelewach „Zwrócono”, „Czeka na płatność” albo „Zapłacono”, potem „Korekta”, potem „Po terminie”, a na końcu „Czeka na płatność”. Gdy bank nie jest podłączony, pominięta faktura ze zwrotem do rozliczenia pokazuje odznakę „Zwrot rozliczony”, a zwykła faktura — „Opłacona poza bankiem”.
+- Odznaka na stronie faktury ma kolejność: najpierw pominięcie, potem „Częściowo”, „Oczekiwany zwrot”, przy podpiętych przelewach „Zwrócono”, „Czeka na płatność” albo „Zapłacono”, potem „Korekta”, potem „Po terminie”, a na końcu „Czeka na płatność”. Gdy bank nie jest podłączony, pominięta faktura ze zwrotem do rozliczenia pokazuje odznakę „Zwrot rozliczony”, a zwykła faktura — „Opłacona poza bankiem”.
 - **„Pominięta”** pokazuje fakturę z wyłączonym wyszukiwaniem płatności, rozliczoną poza Firmowidem. Automat jej nie dopasuje do przelewu, a bez podłączonego banku zwykłą fakturę oznacza przycisk „Oznacz jako opłaconą”, zwrot potwierdza „Potwierdź zwrot”, a cofnięcie rozliczenia zwrotu to „Cofnij rozliczenie zwrotu”.
 - Pominięcie cofasz tym samym przyciskiem na stronie faktury, a cofać je może rola „księgowość” albo „admin”.
-- Korekta powiązana z fakturą pierwotną nie ma własnego pominięcia i nie przełączysz jej osobno.
-- **„Zapłacono”** pokazuje pozostałą fakturę z podpiętym przelewem, także przelew na część kwoty. **„Zwrócono”** pokazuje fakturę z dodatnią kwotą po korektach, której dopasowane wpływy rozliczają cały zwrot.
+- Korekta powiązana z fakturą pierwotną nie ma własnego pominięcia.
+- **„Częściowo”** pokazuje fakturę z przelewami na część kwoty. Czeka ona na resztę: na liście ma etykietę „Zostało …”. Przelew w innej walucie rozlicza fakturę w całości.
+- **„Zapłacono”** pokazuje pozostałą fakturę z podpiętym przelewem. **„Zwrócono”** pokazuje fakturę z dodatnią kwotą po korektach, której dopasowane wpływy rozliczają cały zwrot.
 - **„Oczekiwany zwrot”** pokazuje fakturę, której własna kwota jest dodatnia, a dokument stwierdza zwrot, albo dopasowaną, gdy sprzedawca jeszcze oddaje pieniądze. **„Korekta”** pokazuje pozostałą fakturę z dodatnią kwotą efektywną.
 - Zwrot od sprzedawcy Firmowid proponuje do faktury pierwotnej, także zapłaconej, a bez niej do korekty (plik szukanie-platnosci).
 - **„Po terminie”** pokazuje otwartą fakturę, której termin płatności minął przed dzisiejszą datą w Polsce.
@@ -91,8 +92,8 @@ sources:
 - Źródło faktury: `invoice_source` i `is_ksef_imported` z `list_cost_invoice_records`.
 - Pytanie o sumę kosztów: sumuj `effective_amount` przy argumencie `merge_corrections`, a nie `amount`.
 - Korekta w innej walucie: `effective_amount` spada do `amount`, gdy najnowsza korekta ma inną walutę.
-- Status rozliczenia: `reconciliation_status` stawia dopasowanie przed pominięciem, kolejność odznaki — `skip_invoicing` przed podpiętymi transakcjami.
-- Przeterminowanie z filtra: węższy warunek `overdue_on` wymaga kwoty ujemnej, przelewu bankowego, braku transakcji także na korektach, braku pominięcia i oczekiwania na historię.
+- Status rozliczenia: `reconciliation_status` to `matched` dopiero, gdy przelewy pokrywają całą kwotę; przy części zostaje `pending`, a resztę podaje `outstanding_amount`. Stawia dopasowanie przed pominięciem, kolejność odznaki — `skip_invoicing` przed podpiętymi transakcjami.
+- Przeterminowanie z filtra: węższy warunek `overdue_on` wymaga kwoty ujemnej, przelewu bankowego, reszty do zapłaty, braku transakcji na korektach, braku pominięcia i oczekiwania na historię.
 - Pytanie o kandydatów przelewu: propozycje dla człowieka biorą szersze okno wyszukiwania niż automatyczne dopasowanie, także przelew, którego tytuł wymienia fakturę. Kwotę porównuje się w walucie faktury, a przy różnych walutach po przeliczeniu na PLN.
 - Przelew: `suggest_cost_invoice_transactions` z id faktury pierwotnej zwraca połączone przelewy i kandydatów z okna; resztę opisuje plik szukanie-platnosci.
 - Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy z `transaction_ids`; asystent nie ma narzędzia do usunięcia wszystkich połączeń naraz.

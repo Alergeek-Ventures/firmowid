@@ -282,6 +282,63 @@ defmodule Firmowid.Analysis.AnalysisTest do
     assert counted.(~D[2026-04-01]) == ["1230.00", "1230.00", "0.00", "1230.00"]
   end
 
+  test "a cost paid in part counts what was paid and only the rest as unpaid" do
+    user = admin_fixture()
+    organization_id = user.member.organization_id
+    scope = %Scope{actor: user, tenant: organization_id}
+    bank_account = bank_account_fixture!(user)
+
+    invoice =
+      Ash.Seed.seed!(CostInvoice, %{
+        seller: "Acme Sp. z o.o.",
+        invoice_identifier: "FV/1/2026",
+        sale_date: ~D[2026-03-10],
+        issue_date: ~D[2026-03-10],
+        amount: Money.new!(:PLN, "-1230.00"),
+        organization_id: organization_id
+      })
+
+    [part, rest] =
+      for amount <- ["-1000.00", "-230.00"] do
+        Ash.Seed.seed!(Transaction, %{
+          bank_account_id: bank_account.id,
+          organization_id: organization_id,
+          amount: Money.new!("PLN", amount),
+          creditor_name: "Acme Sp. z o.o.",
+          booking_date: ~D[2026-03-10],
+          value_date: ~D[2026-03-10]
+        })
+      end
+
+    # The month's cost, what is unpaid, and the amount of the one entry.
+    counted = fn ->
+      summary = Analysis.get_organization_yearly_totals(2026, [], scope)
+      march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
+      %{entries: entries} = Entry.list!(~D[2026-03-01], ~D[2026-03-01], scope: scope)
+
+      Enum.map(
+        [
+          march.totals.total_expenses,
+          march.unpaid.expenses | Enum.map(entries, & &1.amount)
+        ],
+        &(&1 |> Decimal.abs() |> Decimal.round(2) |> Decimal.to_string())
+      )
+    end
+
+    Invoicing.connect_cost_invoice_transactions!(invoice, [part.id], scope: scope)
+    assert counted.() == ["1000.00", "230.00", "1000.00"]
+
+    # Skipping the rest says that it was settled elsewhere.
+    skipped = Invoicing.skip_cost_invoice!(invoice, scope: scope)
+    assert counted.() == ["1230.00", "0.00", "1230.00"]
+
+    skipped
+    |> Invoicing.restore_cost_invoice!(scope: scope)
+    |> Invoicing.connect_cost_invoice_transactions!([rest.id], scope: scope)
+
+    assert counted.() == ["1230.00", "0.00", "1230.00"]
+  end
+
   test "a settlement invoice whose advance exceeds it lowers income by the refund" do
     user = admin_fixture()
     organization_id = user.member.organization_id

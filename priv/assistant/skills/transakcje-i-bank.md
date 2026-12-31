@@ -43,7 +43,7 @@ sources:
 
 - **Dopasowana** oznacza transakcję połączoną z fakturą kosztową, fakturą sprzedażową, wynagrodzeniem, delegacją, transakcją oczekiwaną albo zwrotem nadpłaty, a sama flaga pominięcia bez połączenia oznacza **Pominięta**.
 - Brak połączenia i brak flagi pominięcia oznaczają transakcję **Nierozliczona**, którą pokazuje filtr „Niedopasowane”.
-- Transakcja nie ma statusu częściowego. Strona wpłaty pokazuje przy fakturze sprzedażowej część z tej wpłaty i resztę, a na dole „Nadpłatę”, gdy coś zostało. Nadpłatę zalicza się „Zalicz” na następną fakturę klienta albo oddaje przelewem ze „Zwrotem nadpłaty” na jego stronie.
+- Transakcja nie ma statusu częściowego. Jej strona pokazuje przy fakturze opłaconej częściowo część przelewu i resztę, a przy wpłacie „Nadpłatę”. Nadpłatę zalicza się „Zalicz” na następną fakturę klienta albo oddaje przelewem ze „Zwrotem nadpłaty” na jego stronie.
 - **Dopasowana faktura** albo **Dopasowane faktury** oznacza stronę transakcji z połączonymi fakturami.
 - **Dopasowana płatność** oznacza wyłącznie dopasowanie do transakcji oczekiwanej, a jej karta pokazuje „Prognoza podatków” albo „Faktura zapłacona przy wystawieniu”.
 - Panel „Wynagrodzenie” pokazuje pracownika i miesiąc; brutto i szacowaną kwotę na rękę widzi tylko „admin”, bez szacunku przy B2B ani gdy go brak.

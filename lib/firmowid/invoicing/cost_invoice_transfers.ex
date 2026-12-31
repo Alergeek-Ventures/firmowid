@@ -32,8 +32,8 @@ defmodule Firmowid.Invoicing.CostInvoiceTransfers do
   method counts as one, and an invoice without a due date is due on its issue date. An
   `unverified?` one was read from a document, or does not say whether it requires split payment.
 
-  What the seller says was paid before the invoice was issued is taken off the amount, and an invoice
-  paid in full that way is left out. One Firmowid has twice is listed twice, each with its role in
+  What the seller says was paid before the invoice was issued and what the linked transfers paid are
+  taken off the amount, and an invoice paid in full that way is left out. One Firmowid has twice is listed twice, each with its role in
   `repeated`.
   """
   @spec list(Scope.t()) :: [entry()]
@@ -52,6 +52,8 @@ defmodule Firmowid.Invoicing.CostInvoiceTransfers do
           scope: scope,
           load: [
             :effective_amount,
+            :outstanding_amount,
+            :unpaid_rest,
             :effective_due_date,
             :effective_seller,
             :effective_seller_nip,
@@ -59,11 +61,11 @@ defmodule Firmowid.Invoicing.CostInvoiceTransfers do
             :effective_account_swift,
             :effective_account_is_factors,
             :invoice_source,
-            correction_invoices: [:split_payment, :paid_before_issue, :amount]
+            correction_invoices: [:split_payment]
           ]
         )
       )
-      |> Enum.filter(&Money.positive?(left_to_pay(&1)))
+      |> Enum.filter(&Money.positive?(&1.outstanding_amount))
 
     changes = SellerAccount.changes(invoices, scope)
     repeated = RepeatedInvoice.roles(invoices, scope)
@@ -77,7 +79,7 @@ defmodule Firmowid.Invoicing.CostInvoiceTransfers do
         account_change: changes[invoice.id],
         read_from_document?: invoice.invoice_source == "document",
         unverified?: invoice.invoice_source == "document" or split_payment_unknown?(invoice),
-        partly_paid?: not Decimal.eq?(paid_before_issue(invoice), 0),
+        partly_paid?: not Money.equal?(invoice.outstanding_amount, Money.abs(invoice.effective_amount)),
         account_is_factors?: invoice.effective_account_is_factors == true,
         repeated: repeated[invoice.id]
       }
@@ -90,24 +92,10 @@ defmodule Firmowid.Invoicing.CostInvoiceTransfers do
       id: invoice.id,
       recipient: invoice.effective_seller,
       account: invoice.effective_account_number,
-      amount: left_to_pay(invoice),
+      amount: invoice.outstanding_amount,
       title: CostInvoice.transfer_title(invoice),
       skip_reason: if(split_payment?(invoice), do: :split_payment)
     })
-  end
-
-  defp left_to_pay(invoice) do
-    paid = Money.new!(invoice.effective_amount.currency, paid_before_issue(invoice))
-    invoice.effective_amount |> Money.abs() |> Money.sub!(paid)
-  end
-
-  # As in `effective_amount`, a correction counts when it is in the invoice's currency. A refund a
-  # correction calls paid never makes the rest higher than the invoice.
-  defp paid_before_issue(invoice) do
-    [invoice | invoice.correction_invoices]
-    |> Enum.filter(&(&1.paid_before_issue && &1.amount.currency == invoice.amount.currency))
-    |> Enum.reduce(Decimal.new(0), &Decimal.add(&1.paid_before_issue, &2))
-    |> Decimal.max(0)
   end
 
   defp split_payment_unknown?(invoice), do: Enum.any?([invoice | invoice.correction_invoices], &is_nil(&1.split_payment))

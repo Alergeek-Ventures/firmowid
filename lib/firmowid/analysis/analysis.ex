@@ -58,8 +58,8 @@ defmodule Firmowid.Analysis do
                     "sales invoices, cost invoices, standalone bank transactions, salary and business trip transfers. " <>
                     "Each entry has its amount and currency, the month it is counted in, and amount_pln " <>
                     "as counted in the totals (negative for expenses; nil when internal or zero, i.e. not counted). " <>
-                    "Both amounts are the document's, but for an issued sales invoice still waiting for part of its payment " <>
-                    "they are only the part received; the rest is in the unpaid figure of the analysis screen, which " <>
+                    "Both amounts are the document's, but for an issued sales invoice or a cost invoice still waiting " <>
+                    "for part of its payment they are only the part paid; the rest is in the unpaid figure of the analysis screen, which " <>
                     "this tool does not return. " <>
                     "category is the industry template category (e.g. payroll, software, premises, sales), nil while " <>
                     "unclassified; category_source says who chose it: owner (confirmed), rule (salary, business trip, ZUS or tax " <>
@@ -372,7 +372,7 @@ defmodule Firmowid.Analysis do
   Each month also has `:unpaid`: positive PLN sums of what is left to pay on the
   month's unpaid invoices (`:income` from confirmed sales invoices, `:expenses`
   from cost invoices, by sale date), which the totals omit. The totals hold what
-  already came of a sales invoice paid in part. With tag filters the sums hold
+  was already paid of an invoice paid in part. With tag filters the sums hold
   only the shares the filters select, allocated like the totals. `:closed?`
   tells whether the month has ended with at most two invoices still unpaid,
   whatever the filters, one paid in part included; until then its result is
@@ -841,9 +841,9 @@ defmodule Firmowid.Analysis do
   def public_levy_account(:payroll), do: @payroll_account
   def public_levy_account(:taxes), do: @tax_account
 
-  # Issued invoices still waiting for a payment, by sale date; a refund is income. A sales invoice
-  # paid in part counts only what is left, as its own page says; what came is income
-  # (`received_income/1`), unless it came from the company's own account, which is no income.
+  # Issued invoices still waiting for a payment, by sale date; a refund is income. An invoice paid in
+  # part counts only what is left, as its own page says; what was paid is income (`received_income/1`)
+  # or a cost (`paid_cost/1`), unless it moved between the company's own accounts, which is neither.
   # Filtered sums need the invoices' tags.
   defp unpaid_invoices(year, tag_filters, scope) do
     analysis_scope = analysis_scope(scope)
@@ -869,8 +869,12 @@ defmodule Firmowid.Analysis do
     {refunds, costs} =
       args
       |> Map.put(:merge_corrections, true)
-      |> Invoicing.list_cost_invoices!(load: [:effective_amount], scope: analysis_scope)
+      |> Invoicing.list_cost_invoices!(
+        load: [:effective_amount, :unpaid_rest],
+        scope: analysis_scope
+      )
       |> Enum.flat_map(&known_cost/1)
+      |> Enum.map(&unpaid_cost/1)
       |> Enum.split_with(&Money.positive?(&1.effective_amount))
 
     %{
@@ -959,12 +963,14 @@ defmodule Firmowid.Analysis do
           :effective_seller_nip,
           :effective_account_number,
           :effective_sale_date,
-          :effective_amount
+          :effective_amount,
+          :unpaid_rest
         ],
         scope: analysis_scope
       )
       |> Enum.flat_map(&known_cost/1)
       |> Enum.filter(&analysis_relevant_invoice?(&1, own_accounts))
+      |> Enum.flat_map(&paid_cost/1)
 
     skipped_transactions =
       %{date_from: date_from, date_to: date_to, reconciliation: :skipped}
@@ -1006,6 +1012,20 @@ defmodule Firmowid.Analysis do
   end
 
   defp received_income(%SalesInvoice{} = invoice), do: [invoice]
+
+  # The same for costs. What was paid is all but the rest, so it also holds what the seller says was
+  # paid before the issue.
+  defp paid_cost(%CostInvoice{unpaid_rest: %Money{} = rest, skip_invoicing: false} = invoice) do
+    paid = Money.add!(invoice.effective_amount, rest)
+    if Money.zero?(paid), do: [], else: [%{invoice | effective_amount: paid}]
+  end
+
+  defp paid_cost(%CostInvoice{} = invoice), do: [invoice]
+
+  defp unpaid_cost(%CostInvoice{unpaid_rest: %Money{} = rest} = invoice),
+    do: %{invoice | effective_amount: Money.negate!(rest)}
+
+  defp unpaid_cost(%CostInvoice{} = invoice), do: invoice
 
   # An overpaid invoice states neither a cost nor an income (FIR-698), but its corrections do.
   defp known_cost(%CostInvoice{} = invoice) do

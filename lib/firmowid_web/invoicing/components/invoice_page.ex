@@ -12,8 +12,11 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   import FirmowidUI.Components.Link
   import Phoenix.Component, except: [link: 1]
 
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.Matching.Windowing
   alias Firmowid.Invoicing.RecommendationThresholds
+  alias Firmowid.Invoicing.SalesInvoice
   alias FirmowidWeb.Analysis.Utilities.Navigation, as: AnalysisNavigation
   alias FirmowidWeb.Invoicing.Components.MatchingComponents
   alias FirmowidWeb.Invoicing.Utilities.Navigation
@@ -462,10 +465,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       accent={if(Money.positive?(@transaction.amount), do: "teal", else: @accent)}
       name={@name}
       meta={transfer_meta(@transaction)}
-      meta_extra={
-        @part && !Money.equal?(@part, @transaction.amount) &&
-          gettext("from a payment of %{amount}", amount: @transaction.amount)
-      }
+      meta_extra={@part && !Money.equal?(@part, @transaction.amount) && from_transfer(@transaction)}
       amount={@part || @transaction.amount}
       score={@score}
       score_id={"match-prediction-score-#{@transaction.id}"}
@@ -568,6 +568,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   attr :total, Money, required: true, doc: "in the currency of `paid`"
   attr :note, :string, default: nil
   attr :remark, :string, required: true
+  attr :accent, :string, values: ~w(rust teal), default: "teal"
 
   attr :flat, :boolean,
     default: false,
@@ -601,7 +602,11 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
         <p class="text-base font-semibold whitespace-nowrap text-grey-900 tabular-nums">{@paid}</p>
       </div>
       <div class="h-2 overflow-hidden rounded-full bg-grey-200" aria-hidden="true">
-        <div class="h-full bg-teal-700" style={"width: #{@percent}%"}></div>
+        <div
+          class={["h-full", if(@accent == "rust", do: "bg-rust-700", else: "bg-teal-700")]}
+          style={"width: #{@percent}%"}
+        >
+        </div>
       </div>
       <div class="flex items-baseline justify-between gap-4 text-sm">
         <p class="min-w-0 text-grey-600">{@note}</p>
@@ -613,14 +618,26 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     """
   end
 
+  @doc """
+  The whole amount a partly paid invoice is measured by: what the buyer pays of a sales invoice, and all of
+  a cost invoice, so that what the seller says was paid before the issue counts as paid.
+  """
+  @spec whole_amount(CostInvoice.t() | SalesInvoice.t()) :: Money.t()
+  def whole_amount(%SalesInvoice{effective_amount_due: due}), do: due
+  def whole_amount(%CostInvoice{effective_amount: amount}), do: Money.abs(amount)
+
+  @doc "What is paid of `whole_amount/1`."
+  @spec paid_amount(CostInvoice.t() | SalesInvoice.t()) :: Money.t()
+  def paid_amount(invoice), do: Money.sub!(whole_amount(invoice), invoice.outstanding_amount)
+
   @doc "Draws how much of an invoice is paid as a small ring, in the colour of the text beside it."
   @spec paid_ring(map()) :: Rendered.t()
-  attr :invoice, Firmowid.Invoicing.SalesInvoice, required: true
+  attr :invoice, :any, required: true, doc: "a `SalesInvoice` or a `CostInvoice`"
   attr :class, :any, default: "size-4"
 
   def paid_ring(assigns) do
-    %{effective_amount_due: due, outstanding_amount: left} = assigns.invoice
-    assigns = assign(assigns, :percent, percent(Money.sub!(due, left), due))
+    %{invoice: invoice} = assigns
+    assigns = assign(assigns, :percent, percent(paid_amount(invoice), whole_amount(invoice)))
 
     ~H"""
     <svg
@@ -635,6 +652,78 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
       <circle cx="8" cy="8" r="6" pathLength="100" stroke-dasharray={"#{@percent} 100"} />
     </svg>
     """
+  end
+
+  @doc """
+  Lists what the linked transfers paid of an invoice still waiting for the rest, each with a link to the
+  transfer. The invoice needs `:transactions` and `:transactions_join_assoc`.
+  """
+  @spec payments(map()) :: Rendered.t()
+  attr :invoice, :any, required: true, doc: "a `SalesInvoice` or a `CostInvoice`"
+  attr :return_to, :string, required: true, doc: "where the page of a transfer leads back to"
+  slot :action, doc: "beside each transfer, which it receives"
+
+  def payments(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :payments,
+        Enum.map(assigns.invoice.transactions, fn transaction ->
+          whole = Money.abs(transaction.amount)
+          {transaction, link_part(assigns.invoice, transaction) || whole, whole}
+        end)
+      )
+
+    ~H"""
+    <div id="invoice-payments" class="flex flex-col">
+      <div
+        :for={{transaction, part, whole} <- @payments}
+        id={"matched-transaction-#{transaction.id}"}
+        class="flex items-center justify-between gap-4 border-t border-grey-200 py-3 last:pb-0"
+      >
+        <div class="flex min-w-0 flex-col gap-1">
+          <.link
+            kind="unstyled"
+            navigate={Navigation.transaction_show_path(transaction, @return_to)}
+            class="text-base text-grey-900 tabular-nums hover:underline"
+          >
+            {part}
+          </.link>
+          <p class="text-sm text-grey-600">
+            {transaction.booking_date}
+            <%= if !Money.equal?(part, whole) do %>
+              · {from_transfer(transaction)}
+            <% end %>
+          </p>
+        </div>
+        {render_slot(@action, transaction)}
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  How much of the invoice the linked transaction pays, without a minus: `nil` when the link does not say,
+  or when the transaction paid what a cost invoice already states as paid before its issue.
+  """
+  @spec link_part(CostInvoice.t() | SalesInvoice.t(), Transaction.t()) :: Money.t() | nil
+  def link_part(invoice, transaction) do
+    part =
+      Enum.find_value(invoice.transactions_join_assoc, fn link ->
+        link.transaction_id == transaction.id && link.amount
+      end)
+
+    if part && not (Money.zero?(part) and stated_as_paid?(invoice)), do: part
+  end
+
+  defp stated_as_paid?(%CostInvoice{effective_paid_before_issue: paid}), do: Decimal.positive?(paid)
+
+  defp stated_as_paid?(%SalesInvoice{}), do: false
+
+  defp from_transfer(%{amount: amount}) do
+    if Money.negative?(amount),
+      do: gettext("from a transfer of %{amount}", amount: Money.abs(amount)),
+      else: gettext("from a payment of %{amount}", amount: amount)
   end
 
   @doc "Writes an amount without its grosze when there are none, for a narrow place."
@@ -698,7 +787,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
 
   @doc """
   Renders the proposals of the payment panel. The best green proposal gets the
-  primary button, unless it would mark a cost invoice paid with another amount.
+  primary button, unless its amount is one to check first (`Windowing.amount_fits_link?/2`).
   """
   @spec proposals(map()) :: Rendered.t()
   attr :invoice, :map, required: true

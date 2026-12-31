@@ -159,10 +159,10 @@ defmodule Firmowid.Invoicing.HistoryReconciliation do
   defp unpaid?(%SalesInvoice{outstanding_amount: left, effective_amount_due: due} = invoice),
     do: not settled?(invoice) and Money.equal?(left, due)
 
-  defp unpaid?(%CostInvoice{} = invoice), do: not settled?(invoice)
+  defp unpaid?(%CostInvoice{unpaid_rest: rest} = invoice), do: not settled?(invoice) and is_nil(rest)
 
   defp reload(%CostInvoice{id: id}, scope),
-    do: Invoicing.get_cost_invoice!(id, load: [:reconciliation_status], scope: scope)
+    do: Invoicing.get_cost_invoice!(id, load: [:reconciliation_status, :unpaid_rest], scope: scope)
 
   defp reload(%SalesInvoice{id: id}, scope),
     do:

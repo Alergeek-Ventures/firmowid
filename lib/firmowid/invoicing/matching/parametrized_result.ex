@@ -239,11 +239,12 @@ defmodule Firmowid.Invoicing.Matching.ParametrizedResult do
   end
 
   @doc """
-  The amount a payment of the invoice transfers: a cost invoice's effective amount, a sales
-  invoice's outstanding amount, so that the rest of a partly paid one finds its transfer. A paid one
-  is still compared with its own transfer by the whole amount due.
+  The amount a payment of the invoice transfers: a cost invoice's effective amount, or the rest of it
+  once transfers paid a part, a sales invoice's outstanding amount, so that the rest of a partly paid one
+  finds its transfer. A paid one is still compared with its own transfer by the whole amount due.
   """
   @spec invoice_amount(CostInvoice.t() | SalesInvoice.t()) :: Money.t()
+  def invoice_amount(%CostInvoice{unpaid_rest: %Money{} = rest}), do: Money.negate!(rest)
   def invoice_amount(%CostInvoice{} = ci), do: ci.effective_amount
 
   def invoice_amount(%SalesInvoice{outstanding_amount: %Money{} = left} = si),

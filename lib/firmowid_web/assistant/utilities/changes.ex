@@ -295,7 +295,11 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     {kind, due} = Map.fetch!(@payment_links, name)
     on_card = Enum.uniq(for {^id, transaction_id} <- card.links, do: transaction_id)
     loads = [:direction, :signed_amount]
-    invoice_loads = if kind == :sales, do: [:is_cancelled, :is_paid_on_issue], else: []
+
+    invoice_loads =
+      if kind == :sales,
+        do: [:is_cancelled, :is_paid_on_issue],
+        else: [:transactions_join_assoc]
 
     with {:ok, invoice} <- read(kind, id, scope, [due, {:transactions, loads} | invoice_loads]),
          {:ok, transfers} <-
@@ -304,7 +308,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
       payment_mismatch(kind, Map.fetch!(invoice, due), %{
         proposed: Enum.filter(transfers, &(&1.id in ids)),
-        linked: Enum.uniq_by(earlier ++ transfers, & &1.id),
+        linked: Enum.uniq_by(own_parts(earlier, invoice) ++ transfers, & &1.id),
         shared?: Enum.any?(transfers, &pays_another?(&1, id, card)),
         cancelled_unpaid?:
           kind == :sales and earlier == [] and invoice.is_cancelled and
@@ -1607,9 +1611,6 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp preview_reminder(_arguments, _earlier, _scope), do: :error
 
-  # A cost has no parts: the pairs themselves are what the call saves.
-  defp payment_split(nil), do: []
-
   # How the money is split, when the transfer or the invoice is not used up. Nothing for links that stay
   # as they are. A transfer that settles the invoice whole has no part, so the
   # total beside it is not known, but what an existing link gains is.
@@ -1619,7 +1620,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
         %{
           own: AssignTransferAmounts.own_part(transaction, invoice),
           part: part,
-          amount: transaction.amount
+          amount: Money.abs(transaction.amount)
         }
       end)
 
@@ -2269,7 +2270,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
     end
   end
 
-  # A sale may be paid in parts, so only a cost counts as paid whatever the amount.
+  # What an invoice still waits for stands on the card. Nothing there tells of a cost transfer above it.
   defp amount_mismatch(:sales, _due, _transfers), do: nil
 
   # Transfers in several currencies do not add up.
@@ -2279,13 +2280,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp sum_mismatch(due, %{linked: linked, shared?: shared?}) do
     paid = linked |> Enum.map(& &1.signed_amount) |> Enum.reduce(&Money.add!/2) |> Money.abs()
+    refund? = Money.positive?(due)
     due = Money.abs(due)
 
-    # One transfer for several invoices is normal, and then it is more than each of them.
+    # One transfer for several invoices is normal, and then it is more than each of them. A part of a
+    # refund settles it whole.
     unexplained? =
       case Money.compare!(paid, due) do
         :eq -> false
-        :lt -> true
+        :lt -> refund?
         :gt -> not shared?
       end
 
@@ -2297,6 +2300,22 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
       )
     end
   end
+
+  # An earlier transfer counts with what it paid of this cost, or whole when that is not known or is
+  # nothing: a prepayment or an overpayment.
+  defp own_parts(transfers, %CostInvoice{transactions_join_assoc: links}) do
+    parts = Map.new(links, &{&1.transaction_id, &1.amount})
+
+    for transfer <- transfers do
+      part = parts[transfer.id]
+
+      if part && Money.positive?(part),
+        do: %{transfer | signed_amount: Money.negate!(part)},
+        else: transfer
+    end
+  end
+
+  defp own_parts(transfers, _sale), do: transfers
 
   defp pays_another?(transfer, invoice_id, card) do
     linked = Enum.map(transfer.sales_invoices ++ transfer.cost_invoices, &{&1.id, transfer.id})

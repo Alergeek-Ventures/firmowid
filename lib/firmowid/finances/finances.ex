@@ -133,8 +133,8 @@ defmodule Firmowid.Finances do
                     "on the page of the outgoing transfer, not here. cost_invoices_join_assoc, sales_invoices_join_assoc and " <>
                     "expected_transactions_join_assoc hold one short join row per link, naming the linked record " <>
                     "in cost_invoice_id, sales_invoice_id and expected_transaction_id respectively, empty when " <>
-                    "there is none; amount of a sales link is the part of the transfer that pays the invoice, " <>
-                    "empty when the link settles it whole. salary_month is the first day of the salary " <>
+                    "there is none; amount of an invoice link is the part of the transfer that pays the invoice, " <>
+                    "without a minus, empty when the link settles it whole. salary_month is the first day of the salary " <>
                     "month this transfer pays, with has_salary? true when set. delegation_id joins to " <>
                     "list_delegations and delegation_payment says whether the transfer is that trip's advance or " <>
                     "its settlement. bank_account_id is the account " <>
@@ -176,7 +176,7 @@ defmodule Firmowid.Finances do
         :groupable?,
         :unassigned_amount,
         :overpaid?,
-        cost_invoices_join_assoc: [:cost_invoice_id],
+        cost_invoices_join_assoc: [:cost_invoice_id, :amount],
         sales_invoices_join_assoc: [:sales_invoice_id, :amount],
         expected_transactions_join_assoc: [:expected_transaction_id]
       ]
@@ -245,9 +245,10 @@ defmodule Firmowid.Finances do
                     "still owes back or the amount of one correction out of several. Their number and dates are those " <>
                     "of the correction or of the invoice, whichever the title names. " <>
                     "Returns nothing for a matched or skipped transaction. The score only ranks candidates, so a high one may have another " <>
-                    "amount; confirm the counterparty, amount, date and title before proposing a match. Connecting a " <>
-                    "transaction, even a part, marks the whole cost invoice paid: compare the amounts first, and when " <>
-                    "they differ, say so and ask whether to connect it. Changes nothing."
+                    "amount; confirm the counterparty, amount, date and title before proposing a match. A transaction " <>
+                    "below outstanding_amount leaves the invoice partly paid, waiting for the rest; one in another " <>
+                    "currency marks it paid whole: compare the amounts first, and when they differ, say so and ask " <>
+                    "whether to connect it. Changes nothing."
     end
 
     tool :list_missing_invoices, Transaction, :missing_invoices do

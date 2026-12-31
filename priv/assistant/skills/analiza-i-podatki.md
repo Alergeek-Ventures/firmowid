@@ -80,13 +80,13 @@ sources:
 - Obie wartości są medianą z trzech poprzednich miesięcy dla każdej strony. Gdy prognozy z trzech ostatnich okresów historii banku rozmijają się z wpłatami bardziej niż 1,5 raza, dokumenty nie oddają wpłat, a okres przed terminem w horyzoncie, którego kwota odbiega od mediany ponad 1,5 raza, dostaje tę medianę.
 - Rok bez ustawień używa ostatniego zapisanego wcześniejszego roku.
 - Bez żadnego roku CIT, PIT i ZUS pochodzą z wpłat, a VAT z dokumentów według podpowiedzianego okresu, z taką samą korektą wpłatami. Bez podpowiedzi VAT też pochodzi z wpłat.
-- Nadwyżka VAT przechodzi dalej po odjęciu zwrotu z urzędu. W prognozie VAT przy metodzie kasowej wspólny przelew płacący kilka faktur sprzedaży liczy się tylko częścią z jego połączenia z daną fakturą, gdy połączenie ma zapisaną kwotę; bez niej liczy się cały przelew.
+- Nadwyżka VAT przechodzi dalej po odjęciu zwrotu z urzędu. W prognozie VAT przy metodzie kasowej wspólny przelew płacący kilka faktur liczy się tylko częścią z jego połączenia z daną fakturą, gdy połączenie ma zapisaną kwotę; bez niej liczy się cały przelew.
 - CIT i PIT liczy się narastająco od 1 stycznia: podatek do końca okresu minus wcześniejsze zaliczki, nie poniżej 0 zł.
 
 ## Czego aplikacja nie robi
 
 - Ekran „Analiza” nie ma eksportu podsumowania ani trendów do pliku.
-- Analiza nie wlicza nieopłaconych faktur do wyniku, ale zapłaconą część częściowo opłaconej faktury sprzedażowej już wlicza. Kwoty niedomkniętego miesiąca pokazuje tylko jego Podsumowanie, otwierane osobnym odnośnikiem.
+- Analiza nie wlicza nieopłaconych faktur do wyniku, ale zapłaconą część częściowo opłaconej faktury już wlicza. Kwoty niedomkniętego miesiąca pokazuje tylko jego Podsumowanie, otwierane osobnym odnośnikiem.
 - Po zawężeniu kwoty nieopłaconych faktur nie pokazują udziałów spoza zawężenia ani wpisów bez przypisania.
 - Trendy jednego projektu nie doliczają kosztów firmy ani podatków według godzin pracy.
 - Funkcje firmy nie mają osobnego wyniku projektu w Trendach.
@@ -105,7 +105,7 @@ sources:
 - Pytanie o sumę za okres: użyj `list_analysis_entries` i zsumuj `amount_pln` wpisów domkniętych miesięcy. Sumę miesiąca niedomkniętego podaj osobno i zaznacz, że może się zmienić.
 - Pytanie o zmianę kategorii lub projektu w miesiącach albo o porównanie: zsumuj `amount_pln` w `run_script` (koszty dodatnie) i pokaż wykres; miesiąc niedomknięty zostaje bez słupka, jak w Trendach.
 - Dłuższy okres: `list_analysis_entries` przyjmuje najwyżej 12 miesięcy, więc dziel go na wywołania.
-- Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, narzędzia tego nie robią. Przy potwierdzonej fakturze sprzedażowej opłaconej tylko częściowo `amount` i `amount_pln` obejmują jedynie otrzymaną część.
+- Pytanie o walutę oryginalną: sumuj `amount` osobno per `currency`, narzędzia tego nie robią. Przy fakturze opłaconej częściowo, która nie jest szkicem, `amount` i `amount_pln` obejmują jedynie zapłaconą część.
 - Wpis pominięty: `internal` równe prawdzie oznacza puste `amount_pln`.
 - Niesklasyfikowane: puste `category` to brak kategorii branżowej, co innego niż `allocation` rodzaju `unassigned`.
 - Kategoria i źródło: `category` i `category_source` (właściciel, reguła albo klasyfikator).
@@ -117,7 +117,7 @@ sources:
 - Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu, bo faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` w `list_analysis_entries` nie występuje.
 - Pensja w projekcie: `allocation` wynika z czasu pracy; przelewów wynagrodzeń nie tagujesz ręcznie.
 - Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
-- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy, a dla całej firmy w miesiącach podaje je w `run_script` `list_analysis_months` jako `unpaid_income` i `unpaid_costs`. Są to kwoty jeszcze do zapłaty, więc przy częściowo opłaconej fakturze sprzedaży jest to tylko reszta, nie cała kwota faktury.
+- Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy, a dla całej firmy w miesiącach podaje je w `run_script` `list_analysis_months` jako `unpaid_income` i `unpaid_costs`. Są to kwoty jeszcze do zapłaty, więc przy częściowo opłaconej fakturze jest to tylko reszta.
 - Pytanie o zmianę wpisu na firmę, podatki albo pominięcie: użyj `set_analysis_entry_category` z `entity_type`, `id` jako `resource_id` i `kind` (`company`, `taxes`, `internal`).
 - Przypisanie wpisu do projektów: `set_analysis_entry_project_tags` zastępuje wszystkie kategorie wpisu; kwotę dzieli po równo albo według `weights` (procenty lub sumy brutto pozycji).
 - Prośba o podział według pozycji: przeczytaj je z `list_sales_invoice_items` albo z `items_list` w `list_cost_invoice_records`, zaproponuj ich projekty i procenty, a o pozycje wspólne i niejasne zapytaj.

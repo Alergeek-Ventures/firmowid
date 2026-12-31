@@ -337,7 +337,13 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       :lt ->
         Invoicing.list_cost_invoices!(%{reconciliation: :pending, merge_corrections: true},
           query: payable_cost_invoices(),
-          load: [:effective_amount, :effective_seller_display_name, :effective_due_date],
+          load: [
+            :effective_amount,
+            :unpaid_rest,
+            :outstanding_amount,
+            :effective_seller_display_name,
+            :effective_due_date
+          ],
           scope: scope
         )
 
@@ -373,6 +379,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         query: payable_cost_invoices(),
         load: [
           :effective_amount,
+          :unpaid_rest,
           :effective_seller_display_name,
           :effective_seller,
           :effective_due_date
@@ -497,7 +504,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
         merge_corrections: true
       },
       query: query,
-      load: [:effective_amount],
+      load: [:effective_amount, :unpaid_rest],
       scope: scope
     )
   end
@@ -535,7 +542,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     invoices =
       Invoicing.list_cost_invoices!(%{ids: [cost_invoice_id], reconciliation: :pending},
         query: payable_cost_invoices(),
-        load: [:effective_amount],
+        load: [:effective_amount, :unpaid_rest],
         scope: scope
       )
 
@@ -1391,7 +1398,11 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     query = Ash.Query.filter(payable_cost_invoices(), is_nil(due_date))
 
     %{reconciliation: :pending, merge_corrections: true}
-    |> Invoicing.list_cost_invoices!(query: query, load: [:effective_amount], scope: scope)
+    |> Invoicing.list_cost_invoices!(
+      query: query,
+      load: [:effective_amount, :unpaid_rest],
+      scope: scope
+    )
     |> without_settled(scope)
   end
 
@@ -1580,7 +1591,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
   Every automatic path links through this function, because what it read before may have changed:
   a person or another job works on the same company, and a sync rewrites what the bank sends again.
   The transaction and the invoices are given as they were judged, the cost ones with
-  `:effective_amount` and the sales ones with `:outstanding_amount`.
+  `:effective_amount` and `:unpaid_rest`, and the sales ones with `:outstanding_amount`.
 
   Options:
 
@@ -1681,7 +1692,7 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
       judged
       |> Enum.map(&invoice_ref/1)
       |> list_invoices(
-        [load: [:reconciliation_status, :effective_amount]],
+        [load: [:reconciliation_status, :effective_amount, :unpaid_rest]],
         [load: [:reconciliation_status, :outstanding_amount]],
         scope
       )
@@ -1702,14 +1713,14 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
 
   # Whether a record read again still says what the pair was judged by. A sync may have rewritten the
   # transaction, a correction may have changed what the invoice asks for, and a part payment leaves a
-  # sales invoice pending with less to pay.
+  # invoice pending with less to pay.
   defp as_judged?(%Transaction{} = now, %Transaction{} = judged),
     do:
       Money.equal?(now.amount, judged.amount) and
         Map.take(now, @judged_transaction_fields) == Map.take(judged, @judged_transaction_fields)
 
-  defp as_judged?(%CostInvoice{effective_amount: now}, %CostInvoice{effective_amount: judged}),
-    do: Money.equal?(now, judged)
+  defp as_judged?(%CostInvoice{} = now, %CostInvoice{} = judged),
+    do: Money.equal?(Matching.ParametrizedResult.invoice_amount(now), Matching.ParametrizedResult.invoice_amount(judged))
 
   defp as_judged?(%SalesInvoice{outstanding_amount: now}, %SalesInvoice{outstanding_amount: judged}),
     do: Money.equal?(now, judged)

@@ -73,7 +73,10 @@ defmodule Firmowid.Taxes.Forecast.Documents do
       cost_invoices:
         Invoicing.list_cost_invoices!(
           dates,
-          Keyword.put(opts, :load, [:transactions, :original_invoice])
+          Keyword.put(opts, :load, [
+            :original_invoice,
+            transactions: [:cost_invoices_join_assoc]
+          ])
         ),
       salaries:
         %{salary_assigned: true}

@@ -62,31 +62,75 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
     assert unlinked_invoice.transactions == []
   end
 
-  test "a part that names the invoice does not get the primary button, the exact amount does", %{
+  test "a transfer above the invoice does not get the primary button, the exact amount does", %{
     conn: conn
   } do
     admin = admin_fixture()
     invoice = cost_invoice_fixture!(admin)
 
-    part =
+    above =
       admin
       |> matching_transaction_fixture!(invoice)
       |> Ash.Seed.update!(%{
-        amount: Money.new!("PLN", "-89.00"),
+        amount: Money.new!("PLN", "-111.00"),
         booking_date: invoice.due_date,
         remittance_information_unstructured: invoice.invoice_identifier
       })
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
-    assert has_element?(view, "#potential-transaction-#{part.id} button[data-variant=outline]")
+    assert has_element?(view, "#potential-transaction-#{above.id} button[data-variant=outline]")
 
     exact = matching_transaction_fixture!(admin, invoice)
     {:ok, view, html} = conn |> log_in_user(admin) |> live(~p"/kosztowe/#{invoice.id}")
 
-    # The part scores higher, so it stays first in the list.
-    assert html =~ ~r/potential-transaction-#{part.id}.*potential-transaction-#{exact.id}/s
-    assert has_element?(view, "#potential-transaction-#{part.id} button[data-variant=outline]")
+    # The one above scores higher, so it stays first in the list.
+    assert html =~ ~r/potential-transaction-#{above.id}.*potential-transaction-#{exact.id}/s
+    assert has_element?(view, "#potential-transaction-#{above.id} button[data-variant=outline]")
     assert has_element?(view, "#potential-transaction-#{exact.id} button[data-variant=primary]")
+  end
+
+  test "a partly paid invoice shows what is left here, on the list and on the transfer", %{
+    conn: conn
+  } do
+    admin = admin_fixture()
+    scope = scope_for(admin)
+    invoice = cost_invoice_fixture!(admin)
+    whole = Money.abs(invoice.amount)
+    part = Money.sub!(whole, Money.new!(whole.currency, 10))
+
+    transfer =
+      admin
+      |> matching_transaction_fixture!(invoice)
+      |> Ash.Seed.update!(%{amount: Money.negate!(part)})
+
+    Invoicing.connect_cost_invoice_transactions!(invoice, [transfer.id], scope: scope)
+    conn = log_in_user(conn, admin)
+    {:ok, view, _html} = live(conn, ~p"/kosztowe/#{invoice.id}")
+
+    assert has_element?(view, "#invoice-payment[data-state=partly_paid]")
+    assert has_element?(view, "#invoice-status-badge", "Częściowo")
+    assert has_element?(view, "#invoice-paid-share", ~r/zostało 10,00\s/u)
+
+    {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+    render_async(list)
+    assert has_element?(list, "#status-#{invoice.id}", ~r/Zostało 10\s/u)
+
+    {:ok, page, _html} = live(conn, ~p"/transakcje/#{transfer.id}")
+    assert has_element?(page, "#paid-invoice-status-#{invoice.id}", ~r/10\s/u)
+
+    # Skipped, so the rest was settled elsewhere.
+    skipped = Invoicing.skip_cost_invoice!(invoice, scope: scope)
+    {:ok, page, _html} = live(conn, ~p"/kosztowe/#{invoice.id}")
+    refute render(page) =~ "Do zapłaty"
+    {:ok, page, _html} = live(conn, ~p"/transakcje/#{transfer.id}")
+    refute render(page) =~ ~r/Zostało 10\s/u
+    Invoicing.restore_cost_invoice!(skipped, scope: scope)
+
+    view |> element("#matched-transaction-#{transfer.id} button") |> render_click()
+    refute has_element?(view, "#invoice-paid-share")
+
+    assert Invoicing.get_cost_invoice!(invoice.id, load: [:transactions], scope: scope).transactions ==
+             []
   end
 
   test "shows flash when transaction connect fails", %{conn: conn} do

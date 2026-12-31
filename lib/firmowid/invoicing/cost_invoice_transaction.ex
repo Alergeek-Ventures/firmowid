@@ -62,7 +62,7 @@ defmodule Firmowid.Invoicing.CostInvoiceTransaction do
       authorize_if always()
     end
 
-    bypass {SystemActorRole, roles: [:analysis_reader, :tax_forecaster]} do
+    bypass {SystemActorRole, roles: [:analysis_reader, :ksef_digest, :tax_forecaster]} do
       authorize_if action_type(:read)
     end
 

@@ -48,6 +48,7 @@ msgstr ""
 msgid "%{amount} in total"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "%{amount} left"
@@ -2689,6 +2690,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Amount left to pay"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Amount paid"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -9989,6 +9995,11 @@ msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #, elixir-autogen, elixir-format
+msgid "Find the transfer that paid the rest of this invoice, also among transactions the proposals do not show."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
 msgid "Find the transfer that paid this invoice, also among transactions the proposals do not show."
 msgstr ""
 
@@ -16954,6 +16965,7 @@ msgstr ""
 msgid "Parties on the invoice"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice status"
@@ -24263,6 +24275,11 @@ msgstr ""
 msgid "These services work in the background; you do not connect them."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "These transfers may be the rest. Choose the right one and Firmowid will add it."
+msgstr ""
+
 #: lib/firmowid_web/management/views/counterparty_suggestions.ex
 #, elixir-autogen, elixir-format
 msgid "They do not count as waiting. You can add them to your counterparties at any time."
@@ -24649,6 +24666,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "This invoice is settled. Below are the payments that paid it."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "This invoice is settled. Below are the transfers that paid it."
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -29359,6 +29381,7 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #: lib/firmowid_web/assistant/components/invoice.ex
 #: lib/firmowid_web/invoicing/components/bank_transfer_modal.ex
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #: lib/firmowid_web/invoicing/transactions/components/refund_components.ex
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
@@ -29592,9 +29615,13 @@ msgid "from %{date} · processing, appears soon"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
-#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "from a payment of %{amount}"
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/invoice_page.ex
+#, elixir-autogen, elixir-format
+msgid "from a transfer of %{amount}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex

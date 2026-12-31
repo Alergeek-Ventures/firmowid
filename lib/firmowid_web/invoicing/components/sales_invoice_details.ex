@@ -1144,7 +1144,14 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         remark={gettext("%{amount} left", amount: @invoice.outstanding_amount)}
         flat
       />
-      <.payments invoice={@invoice} return_to={@return_to} can_write={@can_write} />
+      <InvoicePage.payments
+        invoice={@invoice}
+        return_to={Navigation.sales_invoice_show_path(@invoice, @return_to)}
+      >
+        <:action :let={transaction} :if={@can_write}>
+          <.disconnect_button transaction_id={transaction.id} />
+        </:action>
+      </InvoicePage.payments>
       <InvoicePage.panel_text :if={@others != []}>
         {gettext("These payments may be the rest. Choose the right one and Firmowid will add it.")}
       </InvoicePage.panel_text>
@@ -1284,48 +1291,6 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           <.disconnect_button transaction_id={transaction.id} />
         </:action>
       </InvoicePage.transfer_card>
-    </div>
-    """
-  end
-
-  attr :invoice, SalesInvoice, required: true
-  attr :return_to, :string, required: true
-  attr :can_write, :boolean, required: true
-
-  # What came of an invoice still waiting for the rest.
-  defp payments(assigns) do
-    parts = Map.new(assigns.invoice.transactions_join_assoc, &{&1.transaction_id, &1.amount})
-
-    assigns =
-      assign(assigns,
-        payments: Enum.map(assigns.invoice.transactions, &{&1, parts[&1.id] || &1.amount}),
-        return_to: Navigation.sales_invoice_show_path(assigns.invoice, assigns.return_to)
-      )
-
-    ~H"""
-    <div id="invoice-payments" class="flex flex-col">
-      <div
-        :for={{transaction, part} <- @payments}
-        id={"matched-transaction-#{transaction.id}"}
-        class="flex items-center justify-between gap-4 border-t border-grey-200 py-3 last:pb-0"
-      >
-        <div class="flex min-w-0 flex-col gap-1">
-          <Link.link
-            kind="unstyled"
-            navigate={Navigation.transaction_show_path(transaction, @return_to)}
-            class="text-base text-grey-900 tabular-nums hover:underline"
-          >
-            {part}
-          </Link.link>
-          <p class="text-sm text-grey-600">
-            {transaction.booking_date}
-            <%= if !Money.equal?(part, transaction.amount) do %>
-              · {gettext("from a payment of %{amount}", amount: transaction.amount)}
-            <% end %>
-          </p>
-        </div>
-        <.disconnect_button :if={@can_write} transaction_id={transaction.id} />
-      </div>
     </div>
     """
   end

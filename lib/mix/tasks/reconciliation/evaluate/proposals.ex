@@ -92,7 +92,7 @@ defmodule Mix.Tasks.Reconciliation.Evaluate.Proposals do
 
   # What the pages load for matching (`transaction_suggestions` of both resources).
   @invoices %{
-    cost: {CostInvoice, [:reconciliation_status | Refund.loads()]},
+    cost: {CostInvoice, [:reconciliation_status, :unpaid_rest | Refund.loads()]},
     sales:
       {SalesInvoice,
        [

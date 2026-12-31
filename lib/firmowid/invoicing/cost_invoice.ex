@@ -33,7 +33,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
     * `:reconciliation_status` — `:matched`, `:skipped` or `:pending`, as the `:list` filter
     * `:effective_amount` — Money total including correction deltas
     * `:effective_amount_due`, `:outstanding_amount` — what transfers are to pay and what is left of it,
-      without the minus
+      without the minus; `:unpaid_rest` is the latter once transfers paid a part, else empty
     * `:effective_seller_display_name`, etc. — latest correction snapshot fields
 
   ## Aggregates
@@ -229,8 +229,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
       argument :reconciliation, :atom do
         constraints one_of: [:pending, :matched, :skipped]
 
-        description "Payment matching with bank transactions: pending has no matched payment yet, " <>
-                      "matched is linked to a transaction, skipped is excluded from matching. " <>
+        description "Payment matching with bank transactions: pending still waits for a payment or for the rest of " <>
+                      "it (outstanding_amount), matched is paid whole, skipped is excluded from matching. " <>
                       "Linked corrections use the original invoice's reconciliation and are never listed separately."
       end
 
@@ -311,38 +311,15 @@ defmodule Firmowid.Invoicing.CostInvoice do
                       effective_payment_method == :bank_transfer and
                       skip_invoicing == false and
                       awaiting_history_reconciliation == false and
-                      not exists(transactions, true) and
+                      (not exists(transactions, true) or outstanding_amount[:amount] > 0) and
                       not exists(correction_invoices, exists(transactions, true))
                   )
               ) do
         where present(:overdue_on)
       end
 
-      # :pending — no linked transactions, not skipped
-      prepare build(
-                filter:
-                  expr(
-                    not exists(transactions, true) and
-                      skip_invoicing == false
-                  )
-              ) do
-        where argument_equals(:reconciliation, :pending)
-      end
-
-      # :matched — linked to at least one transaction
-      prepare build(filter: expr(exists(transactions, true))) do
-        where argument_equals(:reconciliation, :matched)
-      end
-
-      # :skipped — no linked transactions, skipped
-      prepare build(
-                filter:
-                  expr(
-                    not exists(transactions, true) and
-                      skip_invoicing == true
-                  )
-              ) do
-        where argument_equals(:reconciliation, :skipped)
+      prepare build(filter: expr(reconciliation_status == ^arg(:reconciliation))) do
+        where present(:reconciliation)
       end
 
       # Filter by IDs
@@ -685,7 +662,7 @@ defmodule Firmowid.Invoicing.CostInvoice do
         allow_nil?: false,
         description: "ID of an original invoice, not a correction."
 
-      run {Firmowid.Invoicing.Actions.TransactionSuggestions, load: [:effective_amount, :transactions]}
+      run {Firmowid.Invoicing.Actions.TransactionSuggestions, load: [:effective_amount, :unpaid_rest, :transactions]}
     end
 
     action :list_payables, :map do
@@ -1314,7 +1291,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
               :atom,
               expr(
                 cond do
-                  exists(transactions, true) -> :matched
+                  # A transfer that paid only a part leaves the invoice waiting for the rest.
+                  exists(transactions, true) and outstanding_amount[:amount] <= 0 -> :matched
                   skip_invoicing == true -> :skipped
                   true -> :pending
                 end
@@ -1398,6 +1376,15 @@ defmodule Firmowid.Invoicing.CostInvoice do
               ) do
       description "What is left to pay, without a minus: `effective_amount_due` less what the linked transfers " <>
                     "paid. It ignores the skip flag."
+    end
+
+    calculate :unpaid_rest,
+              MoneyType,
+              expr(
+                if exists(transactions, true) and outstanding_amount[:amount] > 0,
+                  do: outstanding_amount
+              ) do
+      description "`outstanding_amount` of an invoice its linked transfers paid only in part, else empty."
     end
 
     calculate :effective_sale_date, :date, expr(latest_correction_sale_date || sale_date)
