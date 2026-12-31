@@ -56,8 +56,9 @@ sources:
 ## Co dzieje się samo
 
 - Aplikacja synchronizuje konta zwykle co dwa dni o 12:00 czasu polskiego, do pięciu prób. Banki ograniczają synchronizacje w ciągu doby, niektóre do czterech; po godzinie końca limitu aplikacja ponawia sama.
-- Przelew po ostatniej udanej synchronizacji konta może jeszcze nie występować w Firmowidzie. Pobierane są tylko przelewy zaksięgowane w banku.
-- Ponowne pobranie aktualizuje wiersz po identyfikatorze banku, bez duplikatów i bez nadawania na nowo połączeń, wynagrodzenia i notatki.
+- Transakcja, której bank jeszcze nie zaksięgował, jest na liście jako oczekiwana płatność z odznaką „Niezaksięgowana”. Po zaksięgowaniu albo wycofaniu znika przy następnej synchronizacji, a zaksięgowana jest zwykłą transakcją.
+- Niezaksięgowana transakcja nie płaci faktury i nie wchodzi do Analizy. Podają je mBank, Nest Bank, Erste (Santander) i Millennium, a PKO BP nie.
+- Ponowne pobranie nie tworzy duplikatów i zachowuje połączenia, wynagrodzenie i notatkę.
 - Automat łączy pewne pary, słabsze pokazuje jako propozycje. Zwrot od sprzedawcy, także do zapłaconej faktury kosztowej, tylko proponuje (plik szukanie-platnosci).
 - Poza zwrotem kandydatami są tylko nierozliczone faktury i transakcje zgodne kierunkiem ze stroną faktury.
 - Do automatycznego łączenia kandydatem jest przelew od 30 dni przed wystawieniem do 60 dni po terminie, o kwocie 90%–110% kwoty faktury (w tej samej walucie bez przeliczania, przy różnych po przeliczeniu na PLN). Propozycje na stronach sięgają 60 dni przed wystawieniem przy równej kwocie albo fakturze w tytule i 180 dni po terminie, gdy tytuł wymienia fakturę; obejmują przelew o dowolnej kwocie wymieniający fakturę. Bez daty wystawienia albo terminu propozycji nie ma.
@@ -66,8 +67,8 @@ sources:
 - Propozycje wynagrodzeń: tylko przelewy wychodzące w złotych przy wynagrodzeniu z czasem pracy z sześciu miesięcy wstecz. Znany rachunek pracownika rozstrzyga niezależnie od kwoty; bez znanego różnica musi mieścić się w 20% szacowanej wypłaty, co najmniej 1000 zł.
 - Pominięcie, przywrócenie, podłączenie i odłączenie wynagrodzenia oraz synchronizacja przeliczają prognozę podatkową.
 - Oczekiwana płatność z prognozy (jedna na rodzaj, okres i płatnika) powstaje dla kwot dodatnich z okresem rozpoczynającym się najpóźniej na koniec drugiego miesiąca po dziś i z terminem nieprzeterminowanym; niespełniona podąża za prognozą także po terminie, chyba że ktoś zmienił jej kwotę lub datę — poprawionej automatyzacja nie rusza, a `restore_expected_transaction` przywraca wartości automatyzacji.
-- Gdy fakturę zaliczkową się skoryguje, oczekiwany przelew przesuwa się na kwotę pozostałą po korektach; gdy kwota ta spada do zera, oczekiwany przelew znika, a spełniony zostaje. Ręcznie ustawionej kwoty korekta nie zmienia — także gdy zmieniona była tylko data — poza korektą do zera, po której płatność znika; przywrócenie kwoty oczekiwanej wraca do kwoty po korektach.
-- Gdy prognoza znika albo spada do zera, aplikacja usuwa niespełnioną oczekiwaną tylko z lat poprzedniego, bieżącego i horyzontu; oczekiwana po wycofanej fakturze zapłaconej przy wystawieniu znika także po poprawce człowieka.
+- Gdy fakturę zaliczkową się skoryguje, oczekiwany przelew przesuwa się na kwotę pozostałą po korektach; gdy kwota ta spada do zera, oczekiwany przelew znika, a spełniony zostaje. Po ręcznej zmianie kwoty albo daty korekta już jej nie rusza, chyba że zeruje fakturę.
+- Gdy prognoza znika albo spada do zera, znika też jej niespełniona oczekiwana płatność. Płatność po wycofanej fakturze zapłaconej przy wystawieniu znika także po poprawce człowieka.
 - Podatki rozpoznaje się na mikrorachunku po symbolu i okresie z tytułu, rozliczenia roczne bez okresu w tytule są pomijane, a przelew ZUS zaksięgowany w miesiącu M płaci miesiąc M−1.
 - Przelew między własnymi rachunkami aplikacja pomija w analizie oraz w przychodach i kosztach prognozy podatków.
 - Gdy dostawca odrzuca nowe połączenia z powodu wspólnego limitu Firmowida, ekrany podłączania mówią, żeby spróbować na początku następnego miesiąca.
@@ -80,8 +81,8 @@ sources:
 - Aplikacja nie pokazuje salda konta ani na karcie konta, ani na stronie transakcji, więc asystent salda z tych danych nie poda.
 - Asystent nie podłącza ani nie ponawia połączenia z bankiem i nie zarządza kontami bankowymi. Może tylko uruchomić synchronizację konta.
 - Wgranie faktury kosztowej do transakcji jest możliwe tylko na jej stronie albo w rozmowie z asystentem i tylko przy wydatku.
-- W aplikacji nie ma formularza oczekiwanej płatności. Ręczną dodaje, zmienia i usuwa asystent, a pozostałe powstają z prognozy podatków albo przy fakturze zapłaconej przy wystawieniu.
-- W płatności z prognozy podatków albo z faktury zapłaconej przy wystawieniu asystent zmienia tylko kwotę i datę. Nie usuwa jej.
+- W aplikacji nie ma formularza oczekiwanej płatności. Ręczną dodaje, zmienia i usuwa asystent, a pozostałe powstają z prognozy podatków, przy fakturze zapłaconej przy wystawieniu albo z transakcji niezaksięgowanych w banku. Tych ostatnich nikt nie zmienia, nie usuwa ani nie łączy.
+- W płatności z prognozy podatków albo z faktury zapłaconej przy wystawieniu asystent zmienia tylko kwotę i datę.
 - Transakcja wynagrodzenia nie płaci faktury, a transakcja faktury albo wynagrodzenia nie spełnia oczekiwanej płatności.
 
 ## Jak odpowiadać
@@ -103,13 +104,13 @@ sources:
 - Pytanie o zgodę bankową: `requisition_id` łączy się z `id` z `list_requisitions`, które jest wyłącznie narzędziem skryptowym, a `status` i `remote_deleted_at` rozstrzygają stan zgody.
 - Pytanie o koniec zgody: `access_expires_at` z `list_requisitions` jest datą, do której działa zgoda o statusie `accepted`. Pusta wartość oznacza, że bank nie podał daty.
 - Prośba o świeże przelewy: użyj narzędzia bezpośredniego `sync_bank_accounts`, które synchronizuje wszystkie podłączone konta naraz. Wymaga roli „admin” i zatwierdzenia na karcie, a konto, którego nie można teraz synchronizować, pomija i podaje powód.
-- Stan `fresh`: konto pobrane w ostatniej godzinie, bank wtedy nie jest pytany (na dobę pozwala na kilka pobrań). Podaj godzinę z `last_synced_at` i powiedz, że nowsze przelewy przyjdą później.
+- Stan `fresh`: konto pobrane w ostatniej godzinie, bank wtedy nie jest pytany. Podaj godzinę z `last_synced_at` i powiedz, że nowsze przelewy przyjdą później.
 - Przy stanie `bank_limit` podaj czas ostatniego pobrania i godzinę z `sync_again_after`, po której synchronizacja będzie możliwa, zamiast proponować ją ponownie.
-- Wynik `sync_bank_accounts` oznacza, że synchronizacja działa w tle, a nie że przelewy już są. Gdy użytkownik wróci do tematu, sprawdź `get_bank_sync_status` i dopiero potem szukaj przelewów.
+- `sync_bank_accounts` tylko zaczyna synchronizację w tle. Gdy użytkownik wróci do tematu, sprawdź `get_bank_sync_status` i dopiero potem szukaj przelewów.
 - Czas synchronizacji konta albo podłączenia faktury podaje w skrypcie `list_events` polami `record_id`, `resource`, `action` i `occurred_at` (synchronizacje widzi tylko „admin”). Nie mówi, kto wykonał czynność; pusty wynik nie oznacza, że nic się nie zmieniło.
 - Czy przelew powinien już występować: porównaj jego datę z `latest_successful_sync_at` konta; późniejszy nie został jeszcze pobrany.
 - Pytanie o oczekiwane płatności: w skrypcie użyj `list_expected_transaction_records`, bo `list_expected_transactions` jest pomijane w skryptach.
-- Pytanie o spełnienie oczekiwanej płatności: `is_fulfilled` jest prawdą przy co najmniej jednej połączonej transakcji (`transactions_join_assoc` zawiera ich `id`, `sales_invoices_join_assoc` — faktury zapłacone przy wystawieniu, niepuste `forecast_key` — wyłącznie prognozę podatków); łączy ją `connect_expected_transaction_transactions`, odłącza `disconnect_expected_transaction_transactions`.
+- Pytanie o spełnienie oczekiwanej płatności: `is_fulfilled` jest prawdą przy co najmniej jednej połączonej transakcji (`transactions_join_assoc` zawiera ich `id`, `sales_invoices_join_assoc` — faktury zapłacone przy wystawieniu, niepuste `forecast_key` — wyłącznie prognozę podatków, a prawda w `is_pending_at_bank` — transakcję niezaksięgowaną w banku); łączy ją `connect_expected_transaction_transactions`, odłącza `disconnect_expected_transaction_transactions`.
 - Pytanie o wynagrodzenie: użyj `suggest_transaction_salaries` w skrypcie albo jako narzędzia bezpośredniego. Pusty wynik ma pole `reason` z przyczyną.
 - Pytanie o odłączenie od faktury: użyj narzędzia bezpośredniego `disconnect_sales_invoice_transactions` albo `disconnect_cost_invoice_transactions`.
 - Prośba o dodanie do przelewu faktury kosztowej z załączonego pliku: użyj narzędzia bezpośredniego `add_cost_invoice_from_attachment` z `attachment_id` i `transaction_id`.
@@ -120,7 +121,7 @@ sources:
 - Prośba o pominięcie transakcji: użyj narzędzia bezpośredniego `skip_transaction_for_matching`, osobno dla każdej transakcji. Kilka wywołań w jednej turze trafia na jedną kartę. Dopasowaną transakcję trzeba najpierw odłączyć.
 - Prośba o zapisanie oczekiwanej płatności: użyj narzędzia bezpośredniego `create_expected_transaction` z kwotą ze znakiem (wydatek ujemny), a wcześniej sprawdź, czy takiej już nie ma.
 - Zmiana oczekiwanej płatności: użyj bezpośrednio `update_expected_transaction` i podaj tylko zmieniane pola. Tak zapiszesz też kwoty PIT, VAT i ZUS od księgowej (ze znakiem minus), także równe obecnym — prognoza ich wtedy nie zmieni. Cofa to `restore_expected_transaction`.
-- Prośba o usunięcie oczekiwanej płatności: płatności z prognozy (`forecast_key`) ani z faktury nie usuniesz. Ręczną usuwa narzędzie bezpośrednie `delete_expected_transaction`: nie da się tego cofnąć, a połączoną z przelewem trzeba najpierw odłączyć.
+- Prośba o usunięcie oczekiwanej płatności: usuniesz tylko ręczną, narzędziem bezpośrednim `delete_expected_transaction`. Nie da się tego cofnąć, a połączoną z przelewem trzeba najpierw odłączyć.
 
 ## Jak to zrobić
 
@@ -137,5 +138,5 @@ sources:
 - Fakturę kosztową wgrywasz przyciskiem „Wgraj fakturę” na stronie transakcji przy wydatku. Wgrania nie ma przy transakcji z wynagrodzeniem, delegacją, oczekiwaną płatnością, zwrotem nadpłaty ani pominiętej.
 - Istniejącą fakturę wybierasz przyciskiem „Znajdź fakturę” na transakcji, która na nią czeka: przy wydatku kosztową, przy wpływie sprzedażową.
 - Wynagrodzenie łączysz przyciskiem „Potwierdź” w panelu „Dopasuj wynagrodzenie”, a odłączasz przyciskiem cofania w panelu „Wynagrodzenie”. Obie czynności wymagają roli „admin”.
-- Oczekiwaną płatność dodajesz, zmieniasz i usuwasz w rozmowie z asystentem, zatwierdzając kartę, a spełniasz połączeniem z nią transakcji. Odłączenie usuwa tylko połączenie z tą oczekiwaną płatnością. Skrzynka i lista płatności miesiąca nie zaproponują tego przelewu ponownie do tej płatności (także do zastępczego wiersza prognozy albo wystawionej ponownie faktury); ręcznie można, a przelew zostaje dla innych płatności.
+- Oczekiwaną płatność dodajesz, zmieniasz i usuwasz w rozmowie z asystentem, zatwierdzając kartę, a spełniasz połączeniem z nią transakcji. Odłączenie usuwa tylko połączenie z tą oczekiwaną płatnością. Skrzynka i lista płatności miesiąca nie zaproponują tego przelewu ponownie do tej płatności; ręcznie nadal można je połączyć.
 - Te czynności wymagają roli „księgowość” albo „admin”.

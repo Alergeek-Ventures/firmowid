@@ -1046,6 +1046,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       party={@invoicing_entry.counterparty_name}
       description={@invoicing_entry.description}
       expected_transaction={if(income_for_entry(@invoicing_entry), do: :income, else: :expense)}
+      phone_label={@invoicing_entry.bank_account_id && gettext("Not booked yet")}
     />
     """
   end
@@ -1133,6 +1134,19 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       label={expected_invoice_label(@invoicing_entry, @can_write_invoicing)}
       tooltip={
         gettext("This is an invoice forecast — it has not been issued and does not count as a sale.")
+      }
+    />
+    """
+  end
+
+  defp render_cell(%{column: "status", invoicing_entry: %ExpectedTransaction{bank_account_id: id}} = assigns)
+       when id != nil do
+    ~H"""
+    <.forecast_pill
+      id={@invoicing_entry.id}
+      label={gettext("Not booked yet")}
+      tooltip={
+        gettext("The bank has not booked this transaction yet. Once it does, the booked one shows here instead.")
       }
     />
     """

@@ -624,6 +624,122 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
     end
   end
 
+  describe "transfers the bank has not booked yet" do
+    test "one is expected until the bank books it, and the booked one is left to be matched", ctx do
+      stub_transactions([], [api_pending("-369.00", %{"creditorName" => "Acme Sp. z o.o."})])
+      sync!(ctx, ctx.bank_account_1)
+
+      today = Date.utc_today()
+
+      assert [expected] = expected_transactions(ctx)
+      assert %{date: ^today, description: "FV 1/2026", counterparty_name: "Acme Sp. z o.o."} = expected
+      assert Money.equal?(expected.amount, Money.new!(:PLN, "-369.00"))
+      assert account_transactions(ctx, ctx.bank_account_1) == []
+
+      # Neither the inbox nor matching sees it as a payment to wait for.
+      assert expected_transactions(ctx, %{pending_at_bank: false}) == []
+
+      stub_transactions([api_transaction("booked-1", today)], [])
+      sync!(ctx, ctx.bank_account_1)
+
+      assert expected_transactions(ctx) == []
+      assert [%{id: id}] = account_transactions(ctx, ctx.bank_account_1)
+
+      assert %{reconciliation_status: :pending} =
+               Finances.get_transaction!(id,
+                 actor: ctx.user,
+                 tenant: ctx.org_id,
+                 load: [:reconciliation_status]
+               )
+    end
+
+    test "one the bank withdrew disappears, and those of another account and of a person stay", ctx do
+      Finances.create_manual_expected_transaction!(
+        %{date: Date.utc_today(), amount: Money.new!(:PLN, "-50.00"), description: "Czynsz"},
+        actor: ctx.user,
+        tenant: ctx.org_id
+      )
+
+      stub_transactions([], [api_pending("-10.00")])
+      sync!(ctx, ctx.bank_account_1)
+      sync!(ctx, ctx.bank_account_2)
+      assert length(expected_transactions(ctx)) == 3
+
+      # A bank without such a list sends none.
+      Req.Test.stub(:bank_data_transactions, &Req.Test.json(&1, %{transactions: %{booked: []}}))
+      sync!(ctx, ctx.bank_account_1)
+
+      assert ctx |> expected_transactions() |> Enum.map(& &1.bank_account_id) |> Enum.sort() ==
+               Enum.sort([nil, ctx.bank_account_2.id])
+    end
+
+    test "two equal ones stay two, also when synchronized again and once one of them is booked", ctx do
+      today = Date.utc_today()
+      twin = api_pending("-100.00")
+
+      stub_transactions([], [twin, twin])
+      sync!(ctx, ctx.bank_account_1)
+      sync!(ctx, ctx.bank_account_1)
+      assert length(expected_transactions(ctx)) == 2
+
+      stub_transactions([api_transaction("booked-1", today)], [twin])
+      sync!(ctx, ctx.bank_account_1)
+      assert length(expected_transactions(ctx)) == 1
+      assert length(account_transactions(ctx, ctx.bank_account_1)) == 1
+    end
+
+    test "one the bank sends as booked too is not listed twice", ctx do
+      stub_transactions(
+        [api_booking("booked-1", "bank-1")],
+        [api_pending("-100.00", %{"transactionId" => "bank-1"})]
+      )
+
+      sync!(ctx, ctx.bank_account_1)
+
+      assert expected_transactions(ctx) == []
+      assert length(account_transactions(ctx, ctx.bank_account_1)) == 1
+    end
+
+    test "one without a title, party and date is listed too", ctx do
+      stub_transactions([], [%{"transactionAmount" => %{"amount" => "25.00", "currency" => "PLN"}}])
+      sync!(ctx, ctx.bank_account_1)
+
+      assert [%{description: "Bez tytułu", counterparty_name: "Transakcja bankowa", date: %Date{}} = expected] =
+               expected_transactions(ctx)
+
+      assert Money.equal?(expected.amount, Money.new!(:PLN, "25.00"))
+    end
+
+    @tag capture_log: true
+    test "a failed synchronization removes none", ctx do
+      stub_transactions([], [api_pending("-10.00")])
+      sync!(ctx, ctx.bank_account_1)
+
+      Req.Test.stub(:bank_data_transactions, &Plug.Conn.send_resp(&1, 403, "{}"))
+      assert {:error, _error} = BankAccount.sync_from_gocardless(ctx.bank_account_1, ctx.ash_oban)
+
+      assert length(expected_transactions(ctx)) == 1
+    end
+
+    test "nobody changes, deletes or fulfils one", ctx do
+      stub_transactions([api_transaction("booked-1", Date.utc_today())], [api_pending("-10.00")])
+      sync!(ctx, ctx.bank_account_1)
+
+      [expected] = expected_transactions(ctx)
+      [transaction] = account_transactions(ctx, ctx.bank_account_1)
+      opts = [actor: ctx.user, tenant: ctx.org_id]
+
+      for result <- [
+            Finances.update_manual_expected_transaction(expected, %{date: ~D[2026-01-01]}, opts),
+            Finances.destroy_manual_expected_transaction(expected, opts),
+            Finances.connect_expected_transaction_transactions(expected, [transaction.id], opts)
+          ] do
+        assert {:error, %Ash.Error.Invalid{} = error} = result
+        assert Exception.message(error) =~ "The bank has not booked this transaction yet"
+      end
+    end
+  end
+
   describe "fallback dedupe" do
     test "dedupes sparse legacy own-side fields against completed parser fields", ctx do
       previous_sync_at = DateTime.shift(DateTime.utc_now(), day: -10)
@@ -1119,14 +1235,26 @@ defmodule Firmowid.Finances.Changes.SyncTransactionsTest do
     }
   end
 
-  defp stub_booked_transactions(booked_transactions) do
+  # What a bank typically knows before it books an outgoing transfer: no identifier.
+  defp api_pending(amount, attrs \\ %{}) do
+    Map.merge(
+      %{
+        "transactionAmount" => %{"amount" => amount, "currency" => "PLN"},
+        "valueDate" => Date.to_iso8601(Date.utc_today()),
+        "remittanceInformationUnstructured" => "FV 1/2026"
+      },
+      attrs
+    )
+  end
+
+  defp expected_transactions(ctx, args \\ %{}),
+    do: Finances.list_expected_transactions!(args, actor: ctx.user, tenant: ctx.org_id)
+
+  defp stub_booked_transactions(booked_transactions), do: stub_transactions(booked_transactions, [])
+
+  defp stub_transactions(booked, pending) do
     Req.Test.stub(:bank_data_transactions, fn conn ->
-      Req.Test.json(conn, %{
-        transactions: %{
-          booked: booked_transactions,
-          pending: []
-        }
-      })
+      Req.Test.json(conn, %{transactions: %{booked: booked, pending: pending}})
     end)
   end
 

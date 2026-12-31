@@ -184,7 +184,7 @@ defmodule Firmowid.Invoicing.Matching.OnlyOwed do
                    ))))
       )
 
-    Finances.list_expected_transactions!(%{},
+    Finances.list_expected_transactions!(%{pending_at_bank: false},
       query: query,
       load: [sales_invoices: @payer_fields, transactions: [:expected_transactions_join_assoc]],
       scope: scope

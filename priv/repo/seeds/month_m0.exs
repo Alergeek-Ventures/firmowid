@@ -6,6 +6,8 @@ defmodule Firmowid.Seeds.MonthM0 do
   Unmatched transactions (raw bank feed): TacoOverflow partial, OVH, Regus,
     OpenCode, Biuro Plus, ING bank fee, GitHub.
 
+  Transfer the bank has not booked yet: Hosting Przykład, ordered today.
+
   Unmatched cost invoice: OVH Cloud (current month).
 
   Overdue costs without a transfer, to skip in a conversation as paid elsewhere: three of
@@ -41,8 +43,11 @@ defmodule Firmowid.Seeds.MonthM0 do
   alias Firmowid.Analysis.EntityTag
   alias Firmowid.Core.Member
   alias Firmowid.Core.User
+  alias Firmowid.Finances.ExpectedTransaction.PendingAtBank
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Scope
   alias Firmowid.Seeds.Helpers
+  alias Firmowid.SystemActor
   alias Firmowid.TimeFormatter
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
@@ -59,6 +64,7 @@ defmodule Firmowid.Seeds.MonthM0 do
     prefix = Helpers.month_prefix(0)
 
     seed_unmatched_transactions(bytecraft, banks)
+    seed_transfer_not_booked(bytecraft, banks)
     seed_thb_fee(bytecraft, banks)
     seed_matched_ghostpet(bytecraft, banks, projects, cps, prefix)
     seed_unmatched_cost_invoice(bytecraft, prefix)
@@ -71,6 +77,22 @@ defmodule Firmowid.Seeds.MonthM0 do
     seed_ksef_scenarios(bytecraft, cps, prefix)
     seed_s08_current_month_invoice(bytecraft, prefix)
     seed_counterparty_suggestion_invoices(bytecraft, cps)
+  end
+
+  # — Transfer ordered today, as a synchronization keeps it until the bank books it —
+  defp seed_transfer_not_booked(bytecraft, banks) do
+    transfer = %{
+      creditor_name: "Hosting Przykład Sp. z o.o.",
+      creditor_account: nil,
+      debtor_name: nil,
+      debtor_account: nil,
+      amount: Helpers.money!("PLN", "-369.00"),
+      value_date: Date.to_iso8601(Helpers.today()),
+      remittance_information_unstructured: "Serwer, opłata za miesiąc"
+    }
+
+    scope = Scope.new!(%SystemActor{org_id: bytecraft.id, role: :bank_sync}, bytecraft.id)
+    :ok = PendingAtBank.replace([transfer], banks.pln, scope)
   end
 
   # — Unmatched transactions (raw bank feed) —

@@ -102,7 +102,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
     end
   end
 
-  describe "get_booked_transactions_for_account/1" do
+  describe "get_transactions_for_account/1" do
     test "reports when the bank allows the next fetch once the daily limit is used up" do
       Req.Test.stub(:bank_data_transactions, fn conn ->
         conn
@@ -112,7 +112,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
       end)
 
       assert {:ok, %{limited_until: limited_until}} =
-               ApiClient.get_booked_transactions_for_account("acc-1")
+               ApiClient.get_transactions_for_account("acc-1")
 
       assert_in_delta DateTime.diff(limited_until, DateTime.utc_now()), 3600, 5
     end
@@ -129,7 +129,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
       end)
 
       assert {:error, {:rate_limited, limited_until}} =
-               ApiClient.get_booked_transactions_for_account("acc-1")
+               ApiClient.get_transactions_for_account("acc-1")
 
       assert_in_delta DateTime.diff(limited_until, DateTime.utc_now()), 7200, 5
     end
@@ -145,7 +145,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
       end)
 
       assert {:ok, %{booked: [%{"transactionId" => "1"}], limited_until: nil}} =
-               ApiClient.get_booked_transactions_for_account("acc-1")
+               ApiClient.get_transactions_for_account("acc-1")
     end
 
     test "returns {:error, :expired_eua} on 401 with EUA message" do
@@ -162,7 +162,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         )
       end)
 
-      assert {:error, :expired_eua} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :expired_eua} = ApiClient.get_transactions_for_account("acc-1")
     end
 
     test "returns {:error, :unauthorized} on 401 without EUA message" do
@@ -175,7 +175,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         )
       end)
 
-      assert {:error, :unauthorized} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :unauthorized} = ApiClient.get_transactions_for_account("acc-1")
     end
 
     test "returns {:error, :forbidden} on 403" do
@@ -185,7 +185,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         |> Plug.Conn.send_resp(403, Jason.encode!(%{summary: "Forbidden", status_code: 403}))
       end)
 
-      assert {:error, :forbidden} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :forbidden} = ApiClient.get_transactions_for_account("acc-1")
     end
 
     test "returns {:error, :not_found} on 404" do
@@ -193,7 +193,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         Plug.Conn.send_resp(conn, 404, "")
       end)
 
-      assert {:error, :not_found} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :not_found} = ApiClient.get_transactions_for_account("acc-1")
     end
 
     test "tells a suspended account from one still processing on 409" do
@@ -208,7 +208,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
           |> Plug.Conn.send_resp(409, Jason.encode!(%{summary: summary, status_code: 409}))
         end)
 
-        assert {:error, ^reason} = ApiClient.get_booked_transactions_for_account("acc-1")
+        assert {:error, ^reason} = ApiClient.get_transactions_for_account("acc-1")
       end
     end
 
@@ -220,7 +220,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         Plug.Conn.send_resp(conn, 429, "")
       end)
 
-      assert {:error, :rate_limited} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :rate_limited} = ApiClient.get_transactions_for_account("acc-1")
       assert_received :transactions_request
       assert_received :transactions_request
       refute_received :transactions_request
@@ -231,7 +231,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         Plug.Conn.send_resp(conn, 500, "")
       end)
 
-      assert {:error, :server_error} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :server_error} = ApiClient.get_transactions_for_account("acc-1")
     end
 
     test "returns {:error, :server_error} on 503" do
@@ -239,7 +239,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClientTest do
         Plug.Conn.send_resp(conn, 503, "")
       end)
 
-      assert {:error, :server_error} = ApiClient.get_booked_transactions_for_account("acc-1")
+      assert {:error, :server_error} = ApiClient.get_transactions_for_account("acc-1")
     end
   end
 

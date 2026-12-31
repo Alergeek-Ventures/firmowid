@@ -47,7 +47,7 @@ defmodule Firmowid.Invoicing.Matching.NeverInvoiced do
       own_accounts: OwnAccounts.load(scope),
       team: MapSet.union(team_accounts(scope), paid_team(scope)),
       expected:
-        %{fulfilled: false}
+        %{fulfilled: false, pending_at_bank: false}
         |> Finances.list_expected_transactions!(query: [select: [:amount]], scope: scope)
         |> Enum.map(& &1.amount),
       partly_paid: partly_paid(scope)

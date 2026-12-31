@@ -17,6 +17,12 @@ defmodule Firmowid.Finances.ExpectedTransaction do
   invoice corrected to zero, takes its expected payment with it, edited or not, as it no longer counts
   as paid.
 
+  A transfer the bank has not booked yet is an expectation too (`bank_account_id`), so that it shows
+  before it is booked. Every synchronization of its account replaces all of them with what the bank
+  reports now (`PendingAtBank`). The booked transfer takes the place of such an expectation instead of
+  fulfilling it, and is then matched like any other. So nobody edits, deletes or fulfils one, and
+  whatever compares transfers with expected payments leaves them out (`pending_at_bank: false`).
+
   The event log keeps who linked a bank transaction to an expectation and what was unlinked again
   (`Firmowid.Events.Event`). Its other actions leave no event.
   """
@@ -43,12 +49,18 @@ defmodule Firmowid.Finances.ExpectedTransaction do
 
   require Resource
 
+  @kept_by_bank gettext_noop(
+                  "The bank has not booked this transaction yet. Firmowid updates it with every synchronization, " <>
+                    "so it cannot be changed, deleted or linked."
+                )
+
   postgres do
     table "expected_transactions"
     repo Firmowid.Repo
 
     references do
       reference :organization, on_delete: :delete
+      reference :bank_account, on_delete: :delete, index?: true
     end
   end
 
@@ -88,6 +100,12 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       accept [:date, :amount, :description, :counterparty_name]
     end
 
+    create :create_pending_at_bank do
+      description "Record a transfer the bank reports as not booked yet."
+      accept [:date, :amount, :description, :counterparty_name, :bank_account_id]
+      validate present(:bank_account_id)
+    end
+
     update :update_manual do
       description "Change an expectation; a null field stays as it is. One kept by an automation takes " <>
                     "another date and amount only, and automations no longer change it."
@@ -102,6 +120,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       argument :description, :string
       argument :counterparty_name, :string
 
+      validate absent(:bank_account_id), message: @kept_by_bank
       validate __MODULE__.Validations.EditOfAutomatic
       change set_attribute(:date, arg(:date), set_when_nil?: false)
       change set_attribute(:amount, arg(:amount), set_when_nil?: false)
@@ -128,6 +147,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     destroy :destroy_manual do
       description "Delete an expectation a person recorded that no bank transaction fulfils."
       require_atomic? false
+      validate absent(:bank_account_id), message: @kept_by_bank
       validate __MODULE__.Validations.Manual
       validate __MODULE__.Validations.NotFulfilled
     end
@@ -154,13 +174,16 @@ defmodule Firmowid.Finances.ExpectedTransaction do
     end
 
     read :list do
-      description "List expectations with optional date, fulfilment and tax forecast filters."
+      description "List expectations with optional date, fulfilment, tax forecast and bank filters."
       argument :date_from, :date
       argument :date_to, :date
       argument :fulfilled, :boolean
 
       argument :forecast, :boolean,
         description: "true for the expectations kept by the tax forecast, false for all the others."
+
+      argument :pending_at_bank, :boolean,
+        description: "true for the transfers the bank has not booked yet, false for all the others."
 
       prepare build(filter: expr(date >= ^arg(:date_from))) do
         where present(:date_from)
@@ -177,6 +200,10 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       prepare build(filter: expr(is_nil(forecast_key) != ^arg(:forecast))) do
         where present(:forecast)
       end
+
+      prepare build(filter: expr(is_pending_at_bank == ^arg(:pending_at_bank))) do
+        where present(:pending_at_bank)
+      end
     end
 
     update :connect_transactions do
@@ -189,6 +216,7 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       validate argument_does_not_equal(:transaction_ids, []),
         message: gettext_noop("Select at least one transaction.")
 
+      validate absent(:bank_account_id), message: @kept_by_bank
       change DropRepeatedTransactionIds
       change __MODULE__.Changes.ValidateTransactionAvailability
       change manage_relationship(:transaction_ids, :transactions, type: :append)
@@ -237,8 +265,17 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       authorize_if expr(not is_nil(forecast_key) and not is_fulfilled and is_nil(edited_at))
     end
 
-    # Only the automations recalculate their expectations.
-    policy action([:update_forecast, :follow_correction]) do
+    # A synchronization replaces only what the bank reported before as not booked yet.
+    bypass [{SystemActorRole, roles: [:bank_sync]}, action(:create_pending_at_bank)] do
+      authorize_if always()
+    end
+
+    bypass [{SystemActorRole, roles: [:bank_sync]}, action([:read, :destroy])] do
+      authorize_if expr(is_pending_at_bank)
+    end
+
+    # Only the automations write their expectations.
+    policy action([:update_forecast, :follow_correction, :create_pending_at_bank]) do
       forbid_if always()
     end
 
@@ -313,6 +350,10 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       allow_nil? false
     end
 
+    belongs_to :bank_account, Firmowid.Finances.BankAccount do
+      description "The account whose bank has not booked this transfer yet; empty for every other expectation."
+    end
+
     many_to_many :transactions, Firmowid.Finances.Transaction do
       public? true
       through Fulfilment
@@ -334,8 +375,13 @@ defmodule Firmowid.Finances.ExpectedTransaction do
       description "Whether a bank transaction fulfils the expectation."
     end
 
-    calculate :is_automatic, :boolean, expr(not is_nil(forecast_key) or is_invoice_payment) do
+    calculate :is_automatic, :boolean, expr(not is_nil(forecast_key) or is_invoice_payment or is_pending_at_bank) do
       description "Whether an automation keeps the expectation, not a person."
+    end
+
+    calculate :is_pending_at_bank, :boolean, expr(not is_nil(bank_account_id)) do
+      public? true
+      description "Whether this is a transfer the bank reports but has not booked yet."
     end
 
     calculate :is_invoice_payment, :boolean, expr(exists(sales_invoices, true)) do
