@@ -559,9 +559,9 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
   end
 
   describe "render_fa3/1 - corrections of an imported document without some details" do
-    # FA(3) lets other software leave out the buyer's tax ID (BrakID), the payment method and the
-    # account for a transfer; the correction keeps them as the corrected document states them.
-    test "cancels invoices without a buyer tax ID, a payment method or a transfer account", %{
+    # FA(3) lets other software leave out the buyer's tax ID (BrakID) and address, the payment method
+    # and the account for a transfer; the correction keeps them as the corrected document states them.
+    test "cancels invoices without a buyer tax ID or address, a payment method or an account", %{
       model: model
     } do
       admin = Firmowid.AccountsFixtures.admin_fixture()
@@ -570,7 +570,8 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
 
       for missing <- [
             %{buyer_id: nil, payment_method: nil},
-            %{buyer_id: nil, seller_account_number: nil}
+            %{buyer_id: nil, seller_account_number: nil},
+            %{buyer_id: nil, buyer_address: nil}
           ] do
         original =
           [org_id: admin.member.organization_id]
@@ -594,28 +595,33 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
         refute xml =~ "<NrVatUE>"
         assert xml =~ "<FormaPlatnosci>" == not is_nil(original.payment_method)
         assert xml =~ "<RachunekBankowy>" == not is_nil(original.seller_account_number)
+        assert xml =~ ~r"<Podmiot2>.*<Adres>.*</Podmiot2>"s == not is_nil(original.buyer_address)
         assert :ok = validate_xml(xml, model)
       end
 
       # An account may be left out, but a stated one still has FA(3)'s 10 to 34 characters.
+      # An address may be missing, but a correction cannot remove the one its invoice states.
       original =
         [org_id: admin.member.organization_id]
         |> build_eu_vat_invoice()
         |> simulate_ksef_submission(with_ksef_number: true)
 
-      for {payment_method, account} <- [transfer: "1", transfer: "-", cash: "1"] do
+      for {field, change} <- [
+            seller_account_number: %{payment_method: :transfer, seller_account_number: "1"},
+            seller_account_number: %{payment_method: :transfer, seller_account_number: "-"},
+            seller_account_number: %{payment_method: :cash, seller_account_number: "1"},
+            buyer_address: %{buyer_address: ""}
+          ] do
         assert {:error, %Ash.Error.Invalid{errors: errors}} =
                  Firmowid.Invoicing.correct_sales_invoice(
-                   %{
-                     original_invoice_id: original.id,
-                     invoice_number: "FK/1/2026",
-                     payment_method: payment_method,
-                     seller_account_number: account
-                   },
+                   Map.merge(
+                     %{original_invoice_id: original.id, invoice_number: "FK/1/2026"},
+                     change
+                   ),
                    scope: scope
                  )
 
-        assert Enum.any?(errors, &(&1.field == :seller_account_number))
+        assert Enum.any?(errors, &(&1.field == field))
       end
     end
   end

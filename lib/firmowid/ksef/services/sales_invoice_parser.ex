@@ -726,6 +726,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # FA(3) holds the buyer's name in one element; a Polish buyer without a tax ID is a consumer.
+  # A document may state neither a tax ID nor an address; that buyer is taken to be a Polish one too.
   # The tax ID's country and the address's may differ; the address country is kept only then.
   # Firmowid derives the kind of a tax ID from its country, so an EU company identified by
   # another number than its EU VAT number (NrID) is marked, and its corrections repeat that number
@@ -748,7 +749,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
           {nr_id, country, country in CountryCodes.other_tax_id_countries()}
 
         true ->
-          {nil, address_country, false}
+          {nil, address_country || "PL", false}
       end
 
     names =

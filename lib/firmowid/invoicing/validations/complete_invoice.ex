@@ -6,8 +6,9 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
 
     * `:as_in_ksef?` — the buyer's tax ID and the payment details come from a document KSeF
       stores: an imported invoice, or a correction, which inherits them from the corrected
-      invoice. FA(3) lets that document omit the buyer's tax ID (`BrakID`), the payment method
-      and the account for a transfer, which Firmowid asks for when it issues an invoice itself.
+      invoice. FA(3) lets that document omit the buyer's tax ID (`BrakID`) and address, the
+      payment method and the account for a transfer, which Firmowid asks for when it issues an
+      invoice itself. A correction keeps the address its corrected invoice states.
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -90,6 +91,11 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
         do: @required_fields -- [:due_date],
         else: @required_fields
 
+    fields =
+      if Keyword.get(opts, :as_in_ksef?, false) and not corrects_stated_address?(changeset),
+        do: fields -- [:buyer_address],
+        else: fields
+
     # FA(3) states another payment method as free text instead of a payment method code, and an
     # imported document may state none.
     if Keyword.get(opts, :as_in_ksef?, false) or
@@ -97,6 +103,11 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
        do: fields -- [:payment_method],
        else: fields
   end
+
+  # Set by `Changes.PrepareCorrection`; an import has no such reference.
+  defp corrects_stated_address?(%{context: %{invoice_reference: %{buyer_address: address}}}), do: not blank?(address)
+
+  defp corrects_stated_address?(_changeset), do: false
 
   defp validations(changeset, opts) do
     validations =
