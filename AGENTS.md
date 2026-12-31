@@ -450,9 +450,11 @@ deploy.
 
 ## The assistant's knowledge files
 
-The in-app assistant answers customers from `priv/assistant/skills/*.md`. A daily
-check corrects them after the application changed, so a feature PR updates them
-only when their test fails. The check and the rules for the text are in the
+The in-app assistant answers customers from `priv/assistant/skills/*.md`. A PR
+that changes what a customer sees also corrects, in the same PR, the files that
+name the changed code in their `sources`. Once a week a separate run checks the
+rest. The command that finds the files, the rules for the text and the weekly
+check are in the
 [assistant-knowledge skill](.agents/skills/assistant-knowledge/SKILL.md).
 
 ## Code Style Guidelines
