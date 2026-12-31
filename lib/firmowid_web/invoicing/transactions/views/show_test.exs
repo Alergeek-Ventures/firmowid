@@ -195,10 +195,14 @@ defmodule FirmowidWeb.Invoicing.Transactions.Views.ShowTest do
         |> Enum.map(& &1.id)
         |> Enum.sort()
 
+    # Invoices due the same day are paid in the order of their numbers, so the number follows the
+    # day in the KSeF number instead of a counter, whose digits may grow between two invoices.
     defp named_invoice!(ksef_number, scope, net \\ "100.00") do
+      day = String.slice(ksef_number, 17, 2)
+
       seed_sales_invoice!(
         %{
-          invoice_number: "FV/#{System.unique_integer([:positive])}/2027",
+          invoice_number: "FV/#{day}/2027",
           issue_date: Date.add(Date.utc_today(), -6),
           sale_date: Date.add(Date.utc_today(), -6),
           due_date: Date.add(Date.utc_today(), 8),
