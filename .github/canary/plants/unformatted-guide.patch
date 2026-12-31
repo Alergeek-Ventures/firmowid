@@ -1,0 +1,8 @@
+diff --git a/priv/guides/zz-canary.md b/priv/guides/zz-canary.md
+new file mode 100644
+--- /dev/null
++++ b/priv/guides/zz-canary.md
+@@ -0,0 +1,3 @@
++# Canary
++* planted   by the gate canary
+++ with a second bullet style

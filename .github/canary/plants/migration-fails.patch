@@ -1,0 +1,11 @@
+diff --git a/priv/repo/migrations/29990101000000_zz_canary.exs b/priv/repo/migrations/29990101000000_zz_canary.exs
+new file mode 100644
+--- /dev/null
++++ b/priv/repo/migrations/29990101000000_zz_canary.exs
+@@ -0,0 +1,6 @@
++defmodule Firmowid.Repo.Migrations.ZzCanary do
++  use Ecto.Migration
++
++  def up, do: execute("ALTER TABLE zz_canary_missing ADD COLUMN canary text")
++  def down, do: :ok
++end

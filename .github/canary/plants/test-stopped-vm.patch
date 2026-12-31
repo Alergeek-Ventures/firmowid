@@ -1,0 +1,14 @@
+diff --git a/lib/firmowid/zz_canary_test.exs b/lib/firmowid/zz_canary_test.exs
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary_test.exs
+@@ -0,0 +1,9 @@
++defmodule Firmowid.ZzCanaryTest do
++  use ExUnit.Case, async: false
++
++  # What a runner that shuts down does to the test run.
++  test "canary: the run is stopped before this test ends" do
++    System.cmd("kill", ["-TERM", System.pid()])
++    Process.sleep(:infinity)
++  end
++end

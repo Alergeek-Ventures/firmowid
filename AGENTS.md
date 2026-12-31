@@ -408,6 +408,12 @@ Before pushing, run `mix check`; it checks only what the change touches,
 and `mix check --all` checks everything. CI runs every check on all files, so
 after pushing, watch the CI run and fix what it reports.
 
+Once a week `.github/workflows/gate-canary.yml` plants a defect under every check
+of the pull request jobs and opens a GitHub issue labelled `gate-canary` for a
+check that accepts it. When you add or rename a CI step, give it a plant, or an
+exemption with its reason, in `.github/canary/plants.json` in the same pull
+request.
+
 ## Guides, feature and help pages
 
 The pages under `/poradnik`, `/funkcje` and `/pomoc` are Markdown files in

@@ -1,0 +1,11 @@
+diff --git a/lib/firmowid/zz_canary.ex b/lib/firmowid/zz_canary.ex
+new file mode 100644
+--- /dev/null
++++ b/lib/firmowid/zz_canary.ex
+@@ -0,0 +1,6 @@
++defmodule Firmowid.ZzCanary do
++  @moduledoc "Planted by the gate canary: a text missing from priv/gettext/default.pot."
++  use Gettext, backend: Firmowid.Gettext
++
++  def text, do: gettext("Planted by the gate canary")
++end
