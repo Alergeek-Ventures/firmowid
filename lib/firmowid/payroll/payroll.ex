@@ -162,11 +162,14 @@ defmodule Firmowid.Payroll do
     resource UserSalary do
       define :create_salary, action: :create
       define :bulk_create_salaries, action: :bulk_create_salaries, args: [:entries]
+      define :record_contract_rate, action: :record_contract_rate
       define :list_salaries, action: :list
     end
 
     resource UserEmploymentContract do
       define :create_employment_contract, action: :create
+      define :add_employment_contract_by_hand, action: :add_by_hand
+      define :attach_employment_contract_document, action: :attach_document
       define :list_employment_contracts, action: :list
       define :get_employment_contract, action: :read, get_by: [:id]
 

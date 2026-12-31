@@ -1,5 +1,7 @@
 defmodule Firmowid.Payroll.UserEmploymentContract do
   @moduledoc "Ash resource representing a user's employment contract."
+  use Gettext, backend: Firmowid.Gettext
+
   use Ash.Resource,
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     otp_app: :firmowid,
@@ -15,11 +17,13 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
   alias Firmowid.Core.Member
   alias Firmowid.Payroll.Actions.NotifyAdminsAboutSignedContract
   alias Firmowid.Payroll.Actions.RemindEmployee
+  alias Firmowid.Payroll.Changes.AddContractByHand
   alias Firmowid.Payroll.Changes.MaybeActivateContract
+  alias Firmowid.Payroll.Changes.NotifyEmployeeToSign
+  alias Firmowid.Payroll.Changes.RecordContractRate
   alias Firmowid.Payroll.Changes.SyncUserBankAccount
   alias Firmowid.Payroll.Signals
   alias Firmowid.Payroll.UserEmploymentContract.Worker.ActivateSigned
-  alias Firmowid.Payroll.Workers.EmploymentContractEmailWorker
   alias Firmowid.Resource
 
   require Resource
@@ -128,57 +132,47 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
     end
 
     create :create do
-      description "Create an employment contract record for a member."
+      description "Create an employment contract record for a member from an uploaded document."
       primary? true
 
       accept [:salary, :member_id, :blob_id, :hourly_rate_confirmed | @contract_details_fields]
 
-      argument :user_salary, :map
       argument :bank_account_number, :string
 
       validate present([:blob_id, :salary])
 
-      change fn changeset, _context ->
-        salary = Ash.Changeset.get_attribute(changeset, :salary)
-        member_id = Ash.Changeset.get_attribute(changeset, :member_id)
-        starts_at = Ash.Changeset.get_attribute(changeset, :starts_at)
-
-        Ash.Changeset.set_argument(changeset, :user_salary, %{
-          hourly_rate: Money.to_decimal(salary),
-          member_id: member_id,
-          starts_at: starts_at
-        })
-      end
-
-      change manage_relationship(:user_salary, type: :create)
-
+      change RecordContractRate
       change MaybeActivateContract
       change SyncUserBankAccount
+      change NotifyEmployeeToSign
+    end
 
-      # Schedule email notification to the employee if the contract is pending signature. The email will be sent at 9:00 AM Warsaw time on the signed_at date (or today if signed_at is nil).
-      change after_action(fn _changeset, contract, _context ->
-               if contract.status == :pending_signature do
-                 signed_at = contract.signed_at || Date.utc_today()
+    create :add_by_hand do
+      description "An admin records a contract without its document; the employee gets no email."
 
-                 warsaw_time = DateTime.new!(signed_at, ~T[09:00:00], "Europe/Warsaw")
-                 utc_time = DateTime.shift_zone!(warsaw_time, "Etc/UTC")
+      accept [:member_id | @contract_details_fields -- [:status]]
 
-                 scheduled_at =
-                   if DateTime.after?(utc_time, DateTime.utc_now()) do
-                     utc_time
-                   end
+      argument :hourly_rate, :decimal, constraints: [min: 0]
 
-                 with {:ok, _job} <-
-                        EmploymentContractEmailWorker.enqueue(
-                          contract.id,
-                          contract.organization_id,
-                          scheduled_at
-                        ),
-                      do: {:ok, contract}
-               else
-                 {:ok, contract}
-               end
-             end)
+      change AddContractByHand
+      change MaybeActivateContract
+    end
+
+    update :attach_document do
+      description """
+      Attaches the uploaded document to a contract added by hand with the same start date. The
+      contract's status stays, and the employee gets no email.
+      """
+
+      accept [:salary, :blob_id, :hourly_rate_confirmed | @contract_details_fields -- [:status]]
+      require_atomic? false
+
+      argument :bank_account_number, :string
+
+      validate present([:blob_id, :salary])
+
+      change RecordContractRate
+      change SyncUserBankAccount
     end
 
     update :update do
@@ -188,6 +182,12 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       accept @contract_details_fields
 
       require_atomic? false
+
+      # There would be nothing for the employee to download and sign.
+      validate present(:blob_id) do
+        where [changing(:status), attribute_equals(:status, :pending_signature)]
+        message "needs the contract document"
+      end
 
       change MaybeActivateContract
     end
@@ -277,9 +277,13 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
       authorize_if action([:read_global, :activate])
     end
 
-    policy action_type(:create) do
+    policy action([:create, :attach_document]) do
       authorize_if {SystemActorRole, roles: [:document_blob_processor]}
       forbid_if always()
+    end
+
+    policy action(:add_by_hand) do
+      authorize_if {ActorRole, role: :admin}
     end
 
     policy action_type(:read) do
@@ -384,7 +388,9 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
 
   identities do
     identity :unique_contract_per_member_org, [:member_id, :organization_id, :starts_at] do
-      message "User already has an employment contract with the same start date"
+      # Under the date in the forms; the member has no field there.
+      field_names [:starts_at]
+      message gettext_noop("A contract with this start date already exists.")
     end
 
     identity :unique_blob, [:blob_id] do

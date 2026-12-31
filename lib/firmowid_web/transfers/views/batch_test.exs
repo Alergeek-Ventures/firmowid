@@ -307,11 +307,30 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
 
     MemberPayrollInput.update!(input, %{single_payment: false}, scope: scope)
 
-    # Youth relief needs a date of birth, which only the person can give.
+    # Youth relief needs a date of birth.
     unborn = employee!(scope, "Ula Urodzona", "PL93102000030000777788889999", month)
     Ash.Seed.update!(unborn.member, %{birthday: nil})
     [declaration] = Payroll.list_tax_declarations!(%{member_id: unborn.member.id}, scope: scope)
     Ash.Seed.update!(declaration, %{youth_relief: :apply})
+
+    # Left after the month paid for: still paid, but the profile is read-only.
+    archived = employee!(scope, "Adam Były", nil, month)
+    Ash.Seed.update!(archived.member, %{archived_at: DateTime.utc_now()})
+
+    # The rate changed during the month, so the gross has to be typed.
+    raised = employee!(scope, "Rita Podwyżka", "PL93102000030000777788889999", month)
+
+    [input] =
+      MemberPayrollInput.list!(%{member_id: raised.member.id, salary_month: month}, scope: scope)
+
+    MemberPayrollInput.update!(input, %{gross: nil}, scope: scope)
+
+    Ash.Seed.seed!(UserSalary, %{
+      member_id: raised.member.id,
+      organization_id: scope.tenant,
+      hourly_rate: Decimal.new(120),
+      starts_at: ~U[2026-01-15 00:00:00Z]
+    })
 
     {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-01-01")
 
@@ -340,17 +359,18 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert Enum.all?(names, &(&1 =~ ~r/^\p{Lu}/u))
     assert two |> LazyHTML.query("[tabindex][aria-describedby]") |> Enum.count() == 1
 
-    # The button leads to where the gap can be filled in: the profile, a document to upload, or
-    # just the profile when only the person can; what needs checking is on the first tab.
-    path = fn user, tab ->
-      "/zarzadzanie/pracownicy/#{user.member.id}#{tab}?miesiac=2026-01-01"
-    end
+    # The button leads to the profile, where each gap can be filled in, also without a contract;
+    # what needs checking is there too. An archived person's profile can only be looked at.
+    path = fn user -> "/zarzadzanie/pracownicy/#{user.member.id}/profil?miesiac=2026-01-01" end
 
     for {name, action, href} <- [
-          {"Zofia Dwa", "Complete", path.(second, "/profil")},
-          {"Piotr Prawie", "Add document", path.(almost, "/dokumenty")},
-          {"Ula Urodzona", "View profile", path.(unborn, "/profil")},
-          {"Olga Sprawdzana", "Check", path.(unsupported, "")}
+          {"Zofia Dwa", "Complete", path.(second)},
+          {"Piotr Prawie", "Complete", path.(almost)},
+          {"Ula Urodzona", "Complete", path.(unborn)},
+          {"Rita Podwyżka", "Complete", path.(raised)},
+          {"Ewa Przykład", "Complete", path.(incomplete)},
+          {"Adam Były", "View profile", path.(archived)},
+          {"Olga Sprawdzana", "Check", path.(unsupported)}
         ] do
       assert [^href, ^href] = name |> row.() |> LazyHTML.query("a") |> LazyHTML.attribute("href")
       label = Gettext.pgettext(Firmowid.Gettext, "transfer batch", action)
@@ -366,28 +386,6 @@ defmodule FirmowidWeb.Transfers.Views.BatchTest do
     assert [line] = String.split(file, "\r\n", trim: true)
     assert line =~ ",442043,"
     assert line =~ ~s("Wynagrodzenie za 01.2026")
-
-    # A December with no date in its payroll facts: the contract already has its payment day, so
-    # only a document can bring the date, though the profile is where the schedule is set.
-    december = ~D[2026-12-01]
-    undated = employee!(scope, "Dawid Grudniowy", "PL93102000030000777788889999", december)
-
-    [contract] = Payroll.list_employment_contracts!(%{member_id: undated.member.id}, scope: scope)
-    Ash.Seed.update!(contract, %{payout_day: 10, payout_month_offset: 1})
-
-    [input] =
-      MemberPayrollInput.list!(%{member_id: undated.member.id, salary_month: december},
-        scope: scope
-      )
-
-    MemberPayrollInput.update!(input, %{payout_date: nil, payout_date_basis: nil}, scope: scope)
-
-    {:ok, view, _html} = live(conn, ~p"/zarzadzanie/pracownicy/przelewy?miesiac=2026-12-01")
-
-    assert has_element?(
-             view,
-             ~s(#transfers-to-complete a[href="/zarzadzanie/pracownicy/#{undated.member.id}/dokumenty?miesiac=2026-12-01"])
-           )
   end
 
   test "keeps payouts from everyone but an admin, and costs from who cannot see them", %{

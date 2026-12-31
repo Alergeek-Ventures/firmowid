@@ -22,6 +22,8 @@ defmodule Firmowid.Core.Member do
 
   Scoped by `organization_id` (attribute multitenancy).
   """
+  use Gettext, backend: Firmowid.Gettext
+
   use Ash.Resource,
     domain: Firmowid.Core,
     authorizers: [Ash.Policy.Authorizer],
@@ -96,6 +98,17 @@ defmodule Firmowid.Core.Member do
 
       argument :is_same_correspondence_address, :boolean
 
+      argument :bank_account_document_on, :date do
+        public? false
+        description "The day a document brought this account number."
+      end
+
+      argument :bank_account_checked?, :boolean do
+        public? false
+
+        description "An admin saved the transfer details, so the number counts as theirs even unchanged."
+      end
+
       validate present(:name), where: [changing(:name)]
 
       # Applied while the changeset is built (the builtin `update_change` runs in
@@ -112,6 +125,22 @@ defmodule Firmowid.Core.Member do
 
       change set_attribute(:correspondence_address, nil),
         where: [argument_equals(:is_same_correspondence_address, true)]
+
+      # After the prefix, so that the same number typed without it is not a new one.
+      change Firmowid.Core.Member.Changes.DateBankAccount
+    end
+
+    update :update_identity do
+      description "An admin corrects a member's name and date of birth. What they share of it stays theirs."
+      accept [:name, :birthday]
+      require_atomic? false
+
+      validate present(:name)
+
+      validate compare(:birthday, less_than_or_equal_to: &Date.utc_today/0) do
+        where present(:birthday)
+        message gettext_noop("Date of birth cannot be in the future.")
+      end
     end
 
     update :update_tax_profile do
@@ -234,6 +263,10 @@ defmodule Firmowid.Core.Member do
       authorize_if expr(id == ^actor([:member, :id]))
       authorize_if OrganizationAdmin
       authorize_if {SystemActorRole, roles: [:document_blob_processor]}
+    end
+
+    policy action(:update_identity) do
+      authorize_if OrganizationAdmin
     end
 
     policy action(:update_tax_profile) do

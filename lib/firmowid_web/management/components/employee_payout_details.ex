@@ -8,23 +8,30 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
   import FirmowidWeb.Management.Components.Card
 
   alias Ash.Error.Changes.InvalidAttribute
+  alias Firmowid.Core
   alias Firmowid.Payroll
   alias Firmowid.TimeFormatter
+  alias FirmowidWeb.Management.Components.EmployeeMonthlyPayout
 
-  @impl true
-  def mount(socket), do: {:ok, attach_access_hook(socket, :scope)}
+  @fields ~w(hourly_rate bank_account_number)
 
-  @impl true
-  def update(assigns, socket) do
-    socket =
-      socket
-      |> assign(assigns)
-      |> assign_new(:editing, fn -> false end)
-      |> assign_salaries()
-      |> assign_form()
+  @doc "Makes the card show the member and their rates again after they changed elsewhere."
+  @spec refetch(struct(), Firmowid.Scope.t()) :: :ok
+  def refetch(member, scope) do
+    Phoenix.LiveView.send_update(__MODULE__,
+      id: "employee-payout-details-#{member.id}",
+      member: member,
+      scope: scope
+    )
 
-    {:ok, socket}
+    :ok
   end
+
+  @impl true
+  def mount(socket), do: {:ok, socket |> attach_access_hook(:scope) |> reset_editor(false)}
+
+  @impl true
+  def update(assigns, socket), do: {:ok, socket |> assign(assigns) |> assign_salaries() |> assign_form()}
 
   @impl true
   def render(assigns) do
@@ -35,6 +42,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
           {gettext("Transfer details")}
           <:actions>
             <.card_edit_actions
+              :if={is_nil(@member.archived_at)}
               editing={@editing}
               form="payout-form"
               toggle_event="toggle_payout_editor"
@@ -48,9 +56,11 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
           id="payout-form"
           for={@form}
           phx-target={@myself}
+          phx-change="change_payout"
           phx-submit="save_payout"
+          class="@container"
         >
-          <div class="grid grid-cols-[minmax(min-content,2fr)_minmax(min-content,1fr)] gap-4">
+          <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
             <.user_card_info
               label={gettext("Bank account number")}
               for={@form[:bank_account_number].id}
@@ -62,7 +72,10 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
                   class="w-full"
                 />
               <% else %>
-                {@member.bank_account_number || gettext("No data")}
+                <span :if={@member.bank_account_number not in [nil, ""]} class="min-w-0 break-all">
+                  {@member.bank_account_number}
+                </span>
+                <.missing_value :if={@member.bank_account_number in [nil, ""]} />
               <% end %>
             </.user_card_info>
             <div class={[
@@ -89,11 +102,14 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
               <% else %>
                 <.user_card_info label={pgettext("hourly rate", "Rate")} class="text-nowrap">
                   <div class="min-h-8.5">
-                    {gettext("%{amount}/h",
-                      amount:
-                        Money.new(:PLN, @hourly_rate)
-                        |> Money.to_string!(no_fraction_if_integer: true)
-                    )}
+                    <.missing_value :if={is_nil(@hourly_rate)} />
+                    <span :if={@hourly_rate}>
+                      {gettext("%{amount}/h",
+                        amount:
+                          Money.new(:PLN, @hourly_rate)
+                          |> Money.to_string!(no_fraction_if_integer: true)
+                      )}
+                    </span>
                   </div>
                 </.user_card_info>
                 <.button
@@ -110,6 +126,11 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
             </div>
           </div>
         </.form>
+        <p :if={@member.bank_account_imported_on && !@editing} class="text-sm role-secondary">
+          {gettext("Updated from a document on %{date}",
+            date: TimeFormatter.format_date(@member.bank_account_imported_on)
+          )}
+        </p>
       </.card>
 
       <.modal id="salary-history-modal">
@@ -144,54 +165,102 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
 
   @impl true
   def handle_event("toggle_payout_editor", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:editing, not socket.assigns.editing)
-     |> assign_form()}
+    {:noreply, socket |> reset_editor(not socket.assigns.editing) |> assign_form()}
   end
+
+  def handle_event("change_payout", %{"_target" => [field]} = params, socket) when field in @fields do
+    typed =
+      if params[field] == stored_values(socket.assigns)[field],
+        do: Map.delete(socket.assigns.typed, field),
+        else: Map.put(socket.assigns.typed, field, params[field])
+
+    errors = Keyword.delete(socket.assigns.errors, String.to_existing_atom(field))
+
+    {:noreply, socket |> assign(typed: typed, errors: errors) |> assign_form()}
+  end
+
+  def handle_event("change_payout", _params, socket), do: {:noreply, socket}
 
   # The rate and the account are saved together or not at all; a refusal keeps the editor
   # open with what was typed.
-  def handle_event(
-        "save_payout",
-        %{"hourly_rate" => hourly_rate, "bank_account_number" => bank_account_number} = params,
-        socket
-      ) do
+  def handle_event("save_payout", params, socket) do
     %{member: member, scope: scope} = socket.assigns
+    changes = params |> Map.take(@fields) |> Map.filter(&edited?(socket.assigns, &1))
+    # A document may have replaced the account since the card got the member.
+    member = Ash.reload!(member, scope: scope)
 
-    attributes = %{
-      hourly_rate: hourly_rate,
-      member_id: member.id,
-      bank_account_number: bank_account_number
-    }
-
-    case Payroll.create_salary(attributes, scope: scope) do
-      {:ok, %{member: member}} ->
+    case save_changes(member, changes, scope) do
+      {:ok, member} ->
         send(self(), {:employee_updated, member})
+        EmployeeMonthlyPayout.refetch(member.id)
 
         {:noreply,
          socket
          |> assign(:member, member)
          |> assign_salaries()
-         |> assign(:editing, false)
+         |> reset_editor(false)
          |> assign_form()}
 
       {:error, error} ->
-        {:noreply, refuse(socket, params, error)}
+        {:noreply, socket |> assign(:typed, changes) |> refuse(error)}
+    end
+  end
+
+  defp reset_editor(socket, editing?), do: assign(socket, editing: editing?, typed: %{}, shown: %{}, errors: [])
+
+  # Only what the admin changed is written, so that an untouched field never puts back a value
+  # that a document has replaced meanwhile. A field holding a value it was filled with, and
+  # never typed in, is untouched.
+  defp edited?(%{typed: typed, shown: shown}, {field, value}),
+    do: Map.has_key?(typed, field) or value not in Map.get(shown, field, [])
+
+  defp save_changes(member, changes, scope) do
+    account =
+      for {"bank_account_number", number} <- changes,
+          into: %{},
+          do: {:bank_account_number, number}
+
+    case changes do
+      %{"hourly_rate" => rate} -> save_rate(member, rate, account, scope)
+      _ -> save_bank_account(member, account, scope)
+    end
+  end
+
+  # The account goes with the rate, so that a refused number leaves the rate unsaved too.
+  defp save_rate(member, rate, account, scope) do
+    attributes = Map.merge(account, %{member_id: member.id, hourly_rate: rate})
+
+    case Payroll.create_salary(attributes, scope: scope) do
+      {:ok, %{member: saved}} when map_size(account) > 0 -> {:ok, saved}
+      # Saving the card confirms the account also when its number was not touched.
+      {:ok, _salary} -> save_bank_account(member, account, scope)
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # The error carries the path the rate's action gives it, so both ways refuse alike.
+  defp save_bank_account(member, account, scope) do
+    opts = [scope: scope, private_arguments: %{bank_account_checked?: true}]
+
+    case Core.update_member_profile(member, account, opts) do
+      {:ok, member} ->
+        {:ok, member}
+
+      {:error, %{errors: errors} = error} ->
+        {:error, %{error | errors: Enum.map(errors, &%{&1 | path: [:member | &1.path]})}}
     end
   end
 
   # A refused account number says why under its field, with the validation's own message.
-  defp refuse(socket, params, %{
-         errors: [%InvalidAttribute{path: [:member | _], field: :bank_account_number} = invalid | _]
-       }) do
-    errors = [bank_account_number: {invalid.message, invalid.vars}]
-    assign(socket, :form, to_form(params, errors: errors))
+  defp refuse(socket, %{errors: [%InvalidAttribute{path: [:member | _], field: :bank_account_number} = invalid | _]}) do
+    socket
+    |> assign(:errors, bank_account_number: {invalid.message, invalid.vars})
+    |> assign_form()
   end
 
-  defp refuse(socket, params, error) do
+  defp refuse(socket, error) do
     LiveToast.send_toast(:error, refusal_message(error))
-    assign(socket, :form, to_form(params))
+    socket |> assign(:errors, []) |> assign_form()
   end
 
   defp assign_salaries(socket) do
@@ -201,7 +270,7 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
       %{member_id: member.id, active_at: Date.utc_today()}
       |> Payroll.list_salaries!(scope: scope)
       |> case do
-        [] -> Decimal.new(0)
+        [] -> nil
         [salary | _] -> salary.hourly_rate
       end
 
@@ -219,16 +288,24 @@ defmodule FirmowidWeb.Management.Components.EmployeePayoutDetails do
 
   defp refusal_message(_error), do: gettext("Could not save the rate. Try again.")
 
+  # The stored values, with what the admin typed over them. A document or another card may
+  # change the stored ones while the editor is open.
   defp assign_form(socket) do
-    %{hourly_rate: hourly_rate, member: member} = socket.assigns
+    %{typed: typed, errors: errors, shown: shown} = socket.assigns
+    stored = stored_values(socket.assigns)
 
-    assign(
-      socket,
-      :form,
-      to_form(%{
-        "hourly_rate" => hourly_rate,
-        "bank_account_number" => member.bank_account_number
-      })
-    )
+    shown =
+      Map.new(stored, fn {field, value} ->
+        {field, Enum.uniq([value | Map.get(shown, field, [])])}
+      end)
+
+    assign(socket, shown: shown, form: to_form(Map.merge(stored, typed), errors: errors))
+  end
+
+  defp stored_values(%{hourly_rate: hourly_rate, member: member}) do
+    %{
+      "hourly_rate" => if(hourly_rate, do: Decimal.to_string(hourly_rate, :normal), else: ""),
+      "bank_account_number" => member.bank_account_number || ""
+    }
   end
 end

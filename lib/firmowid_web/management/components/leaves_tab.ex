@@ -158,7 +158,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
         </div>
 
         <div class="relative min-h-0 w-full flex-1">
-          <div class="absolute inset-0 scrollbar-card space-y-1 overflow-y-auto pr-2">
+          <div class="scrollbar-card space-y-1 pr-2 @min-[69rem]/employee:absolute @min-[69rem]/employee:inset-0 @min-[69rem]/employee:overflow-y-auto">
             <ul :if={@other_requests != []} class="space-y-1">
               <.leave_row
                 :for={request <- @other_requests}
@@ -169,7 +169,7 @@ defmodule FirmowidWeb.Management.Components.LeavesTab do
             </ul>
             <div
               :if={Enum.empty?(@other_requests)}
-              class="flex size-full items-center justify-center rounded-lg bg-grey-50 text-sm text-grey-700"
+              class="flex size-full min-h-24 items-center justify-center rounded-lg bg-grey-50 text-sm text-grey-700"
             >
               <p>
                 {gettext("No other requests.")}

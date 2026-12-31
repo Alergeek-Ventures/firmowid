@@ -15,12 +15,15 @@ defmodule Firmowid.Payroll.Changes.UpdateMemberBankAccount do
         Ash.Changeset.after_action(changeset, fn _changeset, salary ->
           opts = Ash.Context.to_opts(context)
 
+          # The argument is the admin's transfer card being saved.
+          profile_opts = Keyword.put(opts, :private_arguments, %{bank_account_checked?: true})
+
           with {:ok, %{member: member}} <- Ash.load(salary, :member, opts),
                {:ok, member} <-
                  Core.update_member_profile(
                    member,
                    %{bank_account_number: bank_account_number},
-                   opts
+                   profile_opts
                  ) do
             {:ok, %{salary | member: member}}
           else

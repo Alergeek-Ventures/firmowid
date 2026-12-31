@@ -11,7 +11,12 @@ defmodule Firmowid.Payroll.PayoutTransfers do
   alias Firmowid.Scope
 
   @typedoc "`missing` names the facts the payout still needs to be calculated, never their values."
-  @type entry :: %{transfer: BatchTransfer.t(), member_id: Ash.UUID.t(), missing: [atom()]}
+  @type entry :: %{
+          transfer: BatchTransfer.t(),
+          member_id: Ash.UUID.t(),
+          archived?: boolean(),
+          missing: [atom()]
+        }
 
   @doc "Lists the payouts of everyone with a salary in `month`, by name."
   @spec list(Date.t(), Scope.t()) :: [entry()]
@@ -27,14 +32,24 @@ defmodule Firmowid.Payroll.PayoutTransfers do
     |> Payroll.list_salaries!(load: [:member, monthly_payout: [month: month]], scope: scope)
     |> Enum.filter(&Payroll.paid_in_month?(&1.member, month))
     |> Enum.map(fn %{member: member} = salary ->
+      payout = ask_for_gross(salary.monthly_payout)
+
       %{
         member_id: member.id,
-        missing: salary.monthly_payout.missing,
-        transfer: transfer(member, salary.monthly_payout, month, MapSet.member?(paid, member.id))
+        archived?: not is_nil(member.archived_at),
+        missing: payout.missing,
+        transfer: transfer(member, payout, month, MapSet.member?(paid, member.id))
       }
     end)
     |> Enum.sort_by(&{String.downcase(&1.transfer.recipient || ""), &1.member_id})
   end
+
+  # A rate changed during the month is all that stands in the way: as on the profile, the gross
+  # is missing and typing it there settles the payout.
+  defp ask_for_gross(%{unsupported: [:rate_change], missing: missing} = payout),
+    do: %{payout | status: :incomplete, missing: Enum.uniq(missing ++ [:gross])}
+
+  defp ask_for_gross(payout), do: payout
 
   defp transfer(member, payout, month, paid?) do
     amount = payout.result && payout.result.amount

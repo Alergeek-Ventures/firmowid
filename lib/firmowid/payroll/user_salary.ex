@@ -79,6 +79,15 @@ defmodule Firmowid.Payroll.UserSalary do
       end
     end
 
+    create :record_contract_rate do
+      description "Record the hourly rate of a contract, replacing a rate that starts at the same moment."
+      accept [:hourly_rate, :member_id, :starts_at, :employment_contract_id]
+
+      upsert? true
+      upsert_identity :unique_starts_at_per_member
+      upsert_fields [:hourly_rate, :employment_contract_id]
+    end
+
     action :bulk_create_salaries, {:array, :struct} do
       description """
       Admin-only. Creates new salaries for multiple employees in a single atomic transaction.

@@ -307,9 +307,10 @@ defmodule FirmowidWeb.Documents.Components.DocumentsSection do
   defp documents_list(assigns) do
     ~H"""
     <div class="relative w-full flex-1">
-      <div class="absolute inset-0 scrollbar-card space-y-2 overflow-y-auto pr-2">
+      <%!-- Scrolls inside only where the employee page has a bounded height. --%>
+      <div class="scrollbar-card space-y-2 pr-2 @min-[69rem]/employee:absolute @min-[69rem]/employee:inset-0 @min-[69rem]/employee:overflow-y-auto">
         <%= if Enum.empty?(@documents) do %>
-          <div class="flex size-full items-center justify-center rounded-lg bg-grey-50 text-sm text-grey-700">
+          <div class="flex size-full min-h-24 items-center justify-center rounded-lg bg-grey-50 text-sm text-grey-700">
             <p>{gettext("No documents")}</p>
           </div>
         <% else %>

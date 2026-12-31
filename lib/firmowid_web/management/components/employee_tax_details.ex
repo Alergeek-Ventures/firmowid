@@ -9,6 +9,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
   alias Firmowid.Payroll
   alias Firmowid.Payroll.MemberTaxDeclaration
   alias Firmowid.TimeFormatter
+  alias FirmowidWeb.Management.Components.ProfileTab
   alias Phoenix.LiveView.JS
 
   @additional_fields [:pit0, :preferential, :copyright_costs]
@@ -56,7 +57,10 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
           {gettext("Taxes and insurance")}
           <:actions>
             <.card_edit_actions
-              :if={@contract_type in [:uop, :uz, :uod]}
+              :if={
+                not @archived and @contract_type in [:uop, :uz, :uod] and
+                  (@editing? or @declarations != [])
+              }
               editing={@editing?}
               form="employee-tax-declaration-form"
               toggle_event="toggle-tax-editor"
@@ -167,7 +171,7 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
               </p>
             <% is_nil(@contract_type) -> %>
               <p class="text-sm role-secondary">
-                {gettext("Set the contract in the employee profile.")}
+                {gettext("Declarations depend on the type of contract.")}
               </p>
             <% @current -> %>
               <p class="text-xs role-secondary">
@@ -189,7 +193,10 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
               </p>
             <% true -> %>
               <div class="flex flex-col gap-3">
-                <p class="text-sm role-secondary">
+                <.user_card_info :if={@declarations == []} label={gettext("Employee declarations")}>
+                  <.missing_value />
+                </.user_card_info>
+                <p :if={@declarations != []} class="text-sm role-secondary">
                   {gettext("No declarations are effective today.")}
                 </p>
                 <.button
@@ -205,14 +212,13 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
               </div>
           <% end %>
 
-          <div class="border-bs border-grey-200 pbs-4">
+          <div :if={@declarations != []} class="border-bs border-grey-200 pbs-4">
             <.button
               type="button"
               variant="ghost"
               size="small"
               phx-click="show-history"
               phx-target={@myself}
-              disabled={@declarations == []}
             >
               {gettext("History (%{count})", count: length(@declarations))}
             </.button>
@@ -317,6 +323,9 @@ defmodule FirmowidWeb.Management.Components.EmployeeTaxDetails do
           Payroll.list_tax_declarations!(%{member_id: socket.assigns.member_id},
             scope: socket.assigns.scope
           )
+
+        # Both the payout and what it asks of the employee's details follow the declaration.
+        send_update(ProfileTab, id: ProfileTab.dom_id(socket.assigns.member_id), refetch: true)
 
         {:noreply, assign(socket, declarations: declarations, mode: nil, form: nil)}
 

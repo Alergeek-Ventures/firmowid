@@ -472,6 +472,116 @@ defmodule Firmowid.Payroll.DeclarationImportTest do
              )
   end
 
+  test "an uploaded contract joins the one typed with its start date, and an earlier one is history",
+       %{
+         employee: employee,
+         org_id: org_id,
+         admin_scope: admin_scope,
+         processor_scope: processor_scope
+       } do
+    typed =
+      Payroll.add_employment_contract_by_hand!(
+        %{
+          member_id: employee.member.id,
+          starts_at: ~D[2026-01-01],
+          contract_type: :uop,
+          position: "Tester",
+          hourly_rate: 80
+        },
+        scope: admin_scope
+      )
+
+    # An unsigned scan of a monthly salary, so its hourly rate is not a confirmed one.
+    document = %{
+      "document_type" => "employment_contract",
+      "starts_at" => "2026-01-01",
+      "signed_at" => "2025-12-20",
+      "salary_amount" => 90,
+      "salary_currency" => "PLN",
+      "hourly_rate_confirmed" => nil,
+      "contract_type" => "uop",
+      "position" => "Developer",
+      "bank_account_number" => "PL61109010140000071219812874"
+    }
+
+    assert typed.status == :active
+    assert typed.hourly_rate_confirmed == true
+
+    stub_extract(document)
+    blob = blob_fixture!(org_id, employee.member.id)
+
+    assert :ok =
+             ProcessEmploymentContractBlob.run_processing(@document, blob, scope: processor_scope)
+
+    assert [attached] =
+             Payroll.list_employment_contracts!(%{member_id: employee.member.id},
+               scope: admin_scope
+             )
+
+    assert attached.id == typed.id
+    assert attached.blob_id == blob.id
+    assert attached.position == "Developer"
+    assert attached.status == :active
+    assert attached.hourly_rate_confirmed == nil
+
+    stub_extract(%{
+      document
+      | "starts_at" => "2024-01-01",
+        "salary_amount" => 40,
+        "position" => "Intern",
+        "bank_account_number" => "PL27114020040000300201355387"
+    })
+
+    earlier = blob_fixture!(org_id, employee.member.id)
+
+    assert :ok =
+             ProcessEmploymentContractBlob.run_processing(@document, earlier, scope: processor_scope)
+
+    assert {:ok, current} = Payroll.load_current_contract(employee.member.id, scope: admin_scope)
+    assert current.id == typed.id
+    assert current.position == "Developer"
+
+    assert Ash.reload!(employee.member, scope: admin_scope).bank_account_number ==
+             "PL61109010140000071219812874"
+
+    assert [salary] =
+             Payroll.list_salaries!(%{member_id: employee.member.id, active_at: Date.utc_today()},
+               scope: admin_scope
+             )
+
+    assert Decimal.equal?(salary.hourly_rate, 90)
+  end
+
+  test "a contract upload that names no member touches nobody's contract", %{
+    employee: employee,
+    org_id: org_id,
+    admin_scope: admin_scope,
+    processor_scope: processor_scope
+  } do
+    Payroll.add_employment_contract_by_hand!(
+      %{member_id: employee.member.id, starts_at: ~D[2026-01-01], contract_type: :uop},
+      scope: admin_scope
+    )
+
+    stub_extract(%{
+      "document_type" => "signed_employment_contract",
+      "starts_at" => "2026-01-01",
+      "salary_amount" => 90,
+      "salary_currency" => "PLN",
+      "bank_account_number" => "PL61109010140000071219812874"
+    })
+
+    assert {:error, :invalid_document} =
+             ProcessEmploymentContractBlob.run_processing(@document, blob_fixture!(org_id, nil), scope: processor_scope)
+
+    assert [%{blob_id: nil}] =
+             Payroll.list_employment_contracts!(%{member_id: employee.member.id},
+               scope: admin_scope
+             )
+
+    assert Ash.reload!(employee.member, scope: admin_scope).bank_account_number == nil
+  end
+
   defp scope(actor), do: %Scope{actor: actor, tenant: actor.member.organization_id}
 
   defp processor_scope(org_id) do
