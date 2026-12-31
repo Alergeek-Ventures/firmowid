@@ -2,7 +2,26 @@ defmodule Firmowid.Payroll.PayoutCalculationTest do
   @moduledoc "Checks net pay for 2026 against hand-computed examples and the limits of what is calculated."
   use ExUnit.Case, async: true
 
+  alias Firmowid.LocalDate
   alias Firmowid.Payroll.PayoutCalculation
+
+  # Both notices of the forecast average wage for the years 2020-2027 were out between
+  # 3 November and 16 December of the year before, so 45 days can be too early to add the year.
+  @days_ahead 45
+
+  test "the rules of the next year are known #{@days_ahead} days before it" do
+    date = Date.add(LocalDate.today(), @days_ahead)
+    outcome = PayoutCalculation.calculate(declaration(), inputs(%{payout_date: date}))
+
+    refute :tax_year in outcome.unsupported, """
+    Payouts dated in #{date.year} are refused: Firmowid.StatutoryAmounts does not know that year.
+
+    Add it as the module's documentation says. The notices are listed at
+    https://api.sejm.gov.pl/eli/acts/MP/#{date.year - 1}. When they are not published yet, do not
+    guess the amounts: lower @days_ahead in a separate pull request, to 14 for example, and this
+    test fails again that many days before the year. Set it back to 45 when you add the year.
+    """
+  end
 
   describe "an employment contract with 10 000 zł gross" do
     test "standard costs and the whole PIT-2 reduction" do
