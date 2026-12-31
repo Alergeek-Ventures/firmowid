@@ -2,7 +2,7 @@
 title: "Faktura odrzucona przez KSeF: numer, poprawka i UPO"
 description: "Odrzucona faktura nie jest wystawiona, nie ma numeru KSeF ani UPO. Poprawiasz plik i wysyłasz go ponownie, z tym samym numerem faktury i bez korekty."
 published: 2026-12-10
-updated: 2026-12-30
+updated: 2027-01-01
 category: ksef-w-praktyce
 read_next:
   - korekta-faktury-ksef
@@ -79,7 +79,7 @@ W [Firmowidzie](/ksef) odrzucona faktura wystawiona online wraca do wersji roboc
 
 Odrzuconą fakturę korygującą Firmowid usuwa. Faktura korygowana zostaje bez zmian, a korektę wystawiasz od nowa. Faktura wystawiona w trybie offline24 zachowuje numer i treść. Wysyłasz ją ponownie przyciskiem na stronie faktury, a kody QR, które klient już dostał, nadal działają.
 
-Gdy to KSeF anuluje przetwarzanie po swojej stronie, Firmowid ponawia wysyłkę sam, najwyżej trzy razy. UPO program nie pobiera. Numer KSeF widzisz przy każdej przyjętej fakturze, a UPO pobierzesz w Aplikacji Podatnika KSeF.
+Gdy to KSeF anuluje przetwarzanie po swojej stronie, Firmowid ponawia wysyłkę sam, najwyżej trzy razy. Numer KSeF widzisz przy każdej przyjętej fakturze. UPO faktury wysłanej z Firmowida pobierzesz na jej stronie: kliknij „Pobierz” i wybierz „UPO”.
 
 ## Źródła
 
