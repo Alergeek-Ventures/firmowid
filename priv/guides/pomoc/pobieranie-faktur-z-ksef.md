@@ -3,7 +3,7 @@ title: "Pobieranie faktur z KSeF w Firmowidzie: co, kiedy i z jakiego okresu"
 meta_title: "Pobieranie faktur z KSeF w Firmowidzie: co i kiedy"
 description: "Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: od 1 lutego 2026 r. po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane."
 published: 2026-11-18
-updated: 2026-12-31
+updated: 2027-01-01
 category: faktury-i-ksef
 ---
 
@@ -82,13 +82,19 @@ Biuro księgowe zwykle wczytuje do swojego programu plik XML, a nie PDF. Pobierz
 
 Na dysk trafi oryginalny dokument, dokładnie taki jak w KSeF, nazwany numerem KSeF. Plik faktury sprzedażowej Firmowid pobiera z KSeF za pierwszym razem i zapisuje, więc wtedy potrzebne jest działające połączenie z KSeF. Gdy plik nie może się pobrać, okno poda przyczynę, na przykład wyczerpany godzinny limit pobrań z KSeF.
 
+## Jak pobrać UPO
+
+UPO (Urzędowe Poświadczenie Odbioru) to plik XML, w którym KSeF potwierdza, że przyjął fakturę. Pobierzesz je przy fakturze sprzedażowej lub korekcie, którą wysłałeś do KSeF z Firmowida: kliknij „Pobierz”, wybierz „UPO” i jeszcze raz „Pobierz”. Jeśli faktura ma korekty, wskaż najpierw dokument, którego UPO chcesz pobrać.
+
+KSeF przypisuje UPO do wysyłki, w której dostał fakturę, a Firmowid zna tylko własne wysyłki. Gdy faktura wyszła z innego programu, okno o tym informuje, a UPO pobierzesz w Aplikacji Podatnika KSeF. Przy fakturach kosztowych opcji „UPO” nie ma.
+
 ## Co się dzieje po rozłączeniu KSeF
 
 Pobieranie zatrzymuje się, a faktury pobrane wcześniej zostają w Firmowidzie. Po ponownym połączeniu Firmowid dociąga dokumenty zapisane w KSeF od ostatnio pobranej faktury.
 
 ## Czego Firmowid tu nie robi
 
-Nie pobiera urzędowego poświadczenia odbioru (UPO). Pliki XML z KSeF pobierzesz pojedynczo, bo paczka miesiąca dla biura księgowego zawiera PDF-y i obrazy. „E-faktura dla klienta z UE (XML)” w oknie pobierania to inny plik: ma europejski format EN 16931 i jest przeznaczony dla nabywcy z innego kraju UE.
+Pliki XML z KSeF i UPO pobierzesz pojedynczo, bo paczka miesiąca dla biura księgowego zawiera PDF-y i obrazy. „E-faktura dla klienta z UE (XML)” w oknie pobierania to inny plik: ma europejski format EN 16931 i jest przeznaczony dla nabywcy z innego kraju UE.
 
 ## Powiązane
 
