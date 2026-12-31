@@ -62,7 +62,8 @@ sources:
 - Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta z jednym numerem korygowanej używa kursów faktury korygowanej, a korekty zbiorcza i samodzielna używają świeżych kursów NBP.
 - E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online, od razu przy wystawieniu offline albo od razu przy wystawieniu poza KSeF dla osoby prywatnej.
 - Automatycznie nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
-- Przypomnienie o zaległości automat wysyła codziennie o 07:15 czasu polskiego tylko przy włączonych przypomnieniach w planie. Dokument musi mieć numer faktury oraz numer KSeF albo pole `ksef_exemption`, termin wcześniejszy niż dziś i kwotę brutto różną od zera, bez pominięcia, oczekiwania na uzgodnienie historii, połączonej transakcji i oczekiwanej płatności. Faktura zapłacona częściowo ma połączoną transakcję, więc automat o resztę nie przypomina.
+- Przypomnienie o zaległości automat wysyła codziennie o 07:15, tylko przy włączonych przypomnieniach w planie. Dokument musi mieć numer, kwotę różną od zera i termin wcześniejszy niż dziś oraz być w KSeF albo wystawiony poza KSeF.
+- Automat nie przypomina o fakturze ani o jej korektach, gdy którykolwiek z tych dokumentów jest pominięty, ma oczekiwaną płatność albo połączoną wpłatę, także częściową. Dokument z historii KSeF czeka najpierw na uzgodnienie.
 - Ten sam odbiorca dostaje kolejne przypomnienie najwcześniej po siedmiu dniach od ostatniego wysłanego. Gdy ostatnia dostawa do tego odbiorcy się nie powiodła, przypomnień do niego nie ma.
 
 ## Czego aplikacja nie robi
@@ -139,7 +140,7 @@ sources:
 - Usunięcie: szkic usunie asystent, a poza czatem strona faktury → „Więcej akcji” → „Usuń” działa tylko dla dokumentu bez numeru KSeF, bez blokady i bez wersji offline i wymaga roli „księgowość” albo „admin”.
 - Korekta: strona faktury → „Więcej akcji” → „Wystaw korektę” → dane po korekcie z przyczyną, a wystawienie wymaga roli „księgowość” albo „admin”.
 - Anulowanie: strona faktury → „Więcej akcji” → „Anuluj fakturę…” → „Tylko anuluj” albo „Anuluj i wystaw nową” → przyczyna i przycisk potwierdzenia w tym oknie, a wymaga roli „księgowość” albo „admin”.
-- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”. Gdy przelew jest podpięty do korekty, „Pomiń” odmówi z powodem; odepnij go najpierw na stronie przelewu. Bez podłączonego konta bankowego przycisk nazywa się „Oznacz jako opłaconą”.
+- Pominięcie: poproś asystenta albo użyj panelu płatności strony faktury → „Pomiń”, co wymaga roli „księgowość” albo „admin”. Gdy przelew jest podpięty do korekty, „Pomiń” odmówi z powodem; odepnij go najpierw na stronie przelewu.
 - Dopasowanie: panel płatności → propozycja → „Dopasuj” (łączy od razu) wymaga roli „księgowość” albo „admin”. Bez propozycji i z podłączonym kontem bankowym kliknij „Zapytaj Firmowida”.
 - Link dla klienta: poproś asystenta albo strona faktury → „Więcej akcji” → „Link dla klienta…” → „Utwórz link”. Wyłączysz go tamże: „Wyłącz go” → „Wyłącz link”.
 - PDF: strona faktury → „Pobierz” → opcje, a „Dołącz komentarz wewnętrzny” jest domyślnie włączone (współdzielony PDF notatki nie ma).
