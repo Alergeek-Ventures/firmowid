@@ -39,8 +39,18 @@ defmodule Firmowid.Finances.ExpectedTransaction.PendingAtBank do
         do: text(transfer["transactionId"])
 
     if(internal_id, do: [internal_id], else: []) ++
-      if(bank_id, do: [{bank_id, transfer["transactionAmount"]}], else: [])
+      if(bank_id, do: [{bank_id, amount(transfer["transactionAmount"])}], else: [])
   end
+
+  # A bank may write one amount as 100.0 and as 100.00.
+  defp amount(%{"amount" => amount, "currency" => currency} = written) when is_binary(amount) do
+    case Decimal.parse(String.replace(amount, ",", "")) do
+      {number, _rest} -> {currency, Decimal.normalize(number)}
+      :error -> written
+    end
+  end
+
+  defp amount(written), do: written
 
   @doc "Replaces the account's pending transfers with the given ones, as `TransactionParser` returns them."
   @spec replace([map()], BankAccount.t(), Scope.t()) :: :ok | {:error, term()}
