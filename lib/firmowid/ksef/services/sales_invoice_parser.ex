@@ -1188,6 +1188,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp advance_difference_lines(doc) do
     case group_items(doc, correction_label(:kor_advance),
            stated?: true,
+           vat_only?: true,
            rates: advance_rates(doc)
          ) do
       [] -> nil
@@ -1490,19 +1491,21 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # correction of invoices issued outside KSeF always does; one line per non-zero group gives the
   # row the same net, VAT and gross totals as the document. An advance invoice whose own lines and
   # order do not state the advance takes its lines the same way.
-  # A group that states neither net value nor VAT states nothing. Only a correction of invoices
-  # issued outside KSeF keeps a group that states VAT alone, since its document states no state
-  # before the correction to read it against.
+  # A group that states neither net value nor VAT states nothing. One that states VAT alone is kept
+  # for a correction of invoices issued outside KSeF, since its document states no state before the
+  # correction to read it against, and for a correction of an advance invoice, which may change only
+  # the advance's VAT.
   defp group_items(doc, label, opts \\ []) do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
     vat_by_rates = Map.new(groups, &{&1.rates, &1.vat})
     rows = item_rows(doc)
     outside_ksef? = Keyword.get(opts, :outside_ksef?, false)
+    vat_only? = outside_ksef? or Keyword.get(opts, :vat_only?, false)
 
     net_groups
     |> Enum.reject(fn group ->
       Decimal.eq?(group.net, 0) and
-        (not outside_ksef? or
+        (not vat_only? or
            Decimal.eq?(Map.get(vat_by_rates, group.rates, Decimal.new(0)), 0))
     end)
     |> then(fn groups ->
