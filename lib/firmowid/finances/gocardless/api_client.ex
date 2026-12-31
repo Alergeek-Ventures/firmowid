@@ -175,16 +175,18 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   end
 
   @doc """
-  Fetches booked transactions for a GoCardless account.
+  Fetches the transactions of a GoCardless account: the booked ones and those the bank has not booked
+  yet (`pending`), which some banks never report.
   Uses extended timeouts since bank APIs can be slow.
 
   A bank lets an account's transactions be fetched only a few times a day. `limited_until` is
   when it allows the next fetch, set once this one used up the limit. A fetch above the limit
   returns `{:error, {:rate_limited, limited_until}}`.
   """
-  @spec get_booked_transactions_for_account(String.t()) ::
-          {:ok, %{booked: list(map()), limited_until: DateTime.t() | nil}} | {:error, term()}
-  def get_booked_transactions_for_account(account_id) do
+  @spec get_transactions_for_account(String.t()) ::
+          {:ok, %{booked: list(map()), pending: list(map()), limited_until: DateTime.t() | nil}}
+          | {:error, term()}
+  def get_transactions_for_account(account_id) do
     options = [
       receive_timeout: @bank_sync_timeout,
       connect_options: [timeout: @bank_sync_timeout],
@@ -195,8 +197,8 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
     response = send_request(:get, path, :bank_data_transactions, options)
 
     case handle_response(response, "GET #{path}") do
-      {:ok, %{"transactions" => %{"booked" => booked}}} ->
-        {:ok, %{booked: booked, limited_until: limited_until(response)}}
+      {:ok, %{"transactions" => %{"booked" => booked} = transactions}} ->
+        {:ok, %{booked: booked, pending: transactions["pending"] || [], limited_until: limited_until(response)}}
 
       {:ok, _unexpected_body} ->
         {:error, :unexpected_response}
@@ -298,7 +300,7 @@ defmodule Firmowid.Finances.GoCardless.ApiClient do
   ## Example
 
       ApiClient.with_token_refresh(fn ->
-        ApiClient.get_booked_transactions_for_account(account_id)
+        ApiClient.get_transactions_for_account(account_id)
       end)
   """
   @spec with_token_refresh((-> {:ok, term()} | {:error, term()})) ::

@@ -2,9 +2,10 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   @moduledoc """
   Ash.Resource.Change that syncs transactions from GoCardless.
 
-  1. Fetches booked transactions via `ApiClient` (with automatic token refresh)
+  1. Fetches transactions via `ApiClient` (with automatic token refresh)
   2. Parses them using `TransactionParser`
-  3. Upserts them via `Ash.bulk_create` to the Transaction resource
+  3. Upserts the booked ones via `Ash.bulk_create` to the Transaction resource
+  4. Replaces the account's transfers the bank has not booked yet (`ExpectedTransaction.PendingAtBank`)
 
   ## Requisition Expiration Detection
 
@@ -36,6 +37,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   alias Firmowid.Finances
   alias Firmowid.Finances.BankAccount
   alias Firmowid.Finances.DuplicateTransactionMatcher
+  alias Firmowid.Finances.ExpectedTransaction.PendingAtBank
   alias Firmowid.Finances.GoCardless.ApiClient
   alias Firmowid.Finances.GoCardless.TransactionParser
   alias Firmowid.Finances.Requisition
@@ -112,9 +114,10 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   defp perform_sync(bank_account, scope, sync_started_at) do
     with {:ok, previous_successful_sync_at} <-
            previous_successful_sync_at(bank_account, scope, sync_started_at),
-         {:ok, %{booked: booked, limited_until: limited_until}} <-
+         {:ok, %{booked: booked, pending: pending, limited_until: limited_until}} <-
            fetch_transactions(bank_account),
-         :ok <- upsert_transactions(booked, bank_account, previous_successful_sync_at, scope) do
+         :ok <- upsert_transactions(booked, bank_account, previous_successful_sync_at, scope),
+         :ok <- replace_pending(pending, booked, bank_account, scope) do
       record_sync_limit(bank_account, limited_until, scope)
     else
       {:error, {:rate_limited, limited_until}} ->
@@ -166,7 +169,7 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
 
   defp fetch_transactions(bank_account) do
     ApiClient.with_token_refresh(fn ->
-      ApiClient.get_booked_transactions_for_account(bank_account.gocardless_id)
+      ApiClient.get_transactions_for_account(bank_account.gocardless_id)
     end)
   end
 
@@ -248,6 +251,17 @@ defmodule Firmowid.Finances.Changes.SyncTransactions do
   end
 
   defp not_found_error?(_reason), do: false
+
+  defp replace_pending(pending, booked, bank_account, scope) do
+    %{transactions: transfers, errors: parse_errors} =
+      pending
+      |> PendingAtBank.without_booked(booked, bank_account)
+      |> TransactionParser.parse_all(bank_account)
+
+    report_parse_errors(parse_errors, bank_account)
+
+    PendingAtBank.replace(transfers, bank_account, scope)
+  end
 
   defp upsert_transactions(booked_transactions, bank_account, previous_successful_sync_at, scope) do
     %{transactions: parsed_transactions, errors: parse_errors} =

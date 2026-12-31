@@ -36,7 +36,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.ExpectedPayments do
     late_from = Date.add(today, -@expected_payment_grace_days)
 
     {levies, others} =
-      %{fulfilled: false, date_to: Date.add(today, Item.soon_days())}
+      %{fulfilled: false, pending_at_bank: false, date_to: Date.add(today, Item.soon_days())}
       |> Finances.list_expected_transactions!(
         scope: scope,
         load: [:sales_invoices],

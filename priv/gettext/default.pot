@@ -15583,6 +15583,11 @@ msgstr ""
 msgid "Not available while you are using the app as a customer."
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgid "Not booked yet"
+msgstr ""
+
 #: lib/firmowid_web/analysis/components/financial_overview.ex
 #: lib/firmowid_web/analysis/components/monthly_results.ex
 #: lib/firmowid_web/assistant/components/chart.ex
@@ -22252,6 +22257,16 @@ msgstr ""
 #: lib/firmowid_web/bank_sync/views/create.ex
 #, elixir-autogen, elixir-format
 msgid "The bank did not confirm the connection. Try again."
+msgstr ""
+
+#: lib/firmowid/finances/expected_transaction.ex
+#, elixir-autogen, elixir-format
+msgid "The bank has not booked this transaction yet. Firmowid updates it with every synchronization, so it cannot be changed, deleted or linked."
+msgstr ""
+
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgid "The bank has not booked this transaction yet. Once it does, the booked one shows here instead."
 msgstr ""
 
 #: lib/firmowid_web/organization/views/first_steps.ex

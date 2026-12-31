@@ -316,7 +316,9 @@ defmodule Firmowid.Finances do
                     "with the forecast's own values in automatic_date and automatic_amount); null means a manual " <>
                     "expectation or the payment of an invoice paid on issue. sales_invoices_join_assoc holds " <>
                     "one short join row per sales invoice paid on issue behind this expectation, naming it in " <>
-                    "sales_invoice_id. Pass the fulfilled: false " <>
+                    "sales_invoice_id. is_pending_at_bank is true for a transfer already ordered or received that the " <>
+                    "bank has not booked yet: every bank synchronization replaces these, so none can be changed, " <>
+                    "deleted or linked. Pass the fulfilled: false " <>
                     "argument for the ones still waiting for their bank transaction."
 
       select [
@@ -335,6 +337,7 @@ defmodule Firmowid.Finances do
 
       load [
         :is_fulfilled,
+        :is_pending_at_bank,
         transactions_join_assoc: [:transaction_id],
         sales_invoices_join_assoc: [:sales_invoice_id]
       ]
@@ -353,7 +356,9 @@ defmodule Firmowid.Finances do
                     "signed: income positive, expenses negative. Pass fulfilled: false for the ones still waiting " <>
                     "for their bank transaction, which connect_expected_transaction_transactions links. forecast: true " <>
                     "leaves the taxes and ZUS the tax forecast expects. edited_at tells that a person corrected one " <>
-                    "Firmowid keeps itself; automatic_date and automatic_amount are what it had before."
+                    "Firmowid keeps itself; automatic_date and automatic_amount are what it had before. " <>
+                    "is_pending_at_bank is true for a transfer the bank has not booked yet, such as one ordered today: " <>
+                    "it pays no invoice until booked, and cannot be changed, deleted or linked."
 
       select [
         :id,
@@ -366,7 +371,7 @@ defmodule Firmowid.Finances do
         :automatic_amount
       ]
 
-      load [:is_fulfilled]
+      load [:is_fulfilled, :is_pending_at_bank]
     end
 
     tool :create_expected_transaction, ExpectedTransaction, :create_manual do
@@ -596,6 +601,7 @@ defmodule Firmowid.Finances do
       define :list_expected_transactions, action: :list
       define :create_expected_transaction, action: :create
       define :create_manual_expected_transaction, action: :create_manual
+      define :create_pending_expected_transaction, action: :create_pending_at_bank
       define :update_manual_expected_transaction, action: :update_manual
       define :restore_automatic_expected_transaction, action: :restore_automatic
       define :destroy_manual_expected_transaction, action: :destroy_manual
