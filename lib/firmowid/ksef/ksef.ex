@@ -15,6 +15,7 @@ defmodule Firmowid.Ksef do
   import Ecto.Query, warn: false
 
   alias Firmowid.Core
+  alias Firmowid.Core.User
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.SalesInvoice
@@ -476,10 +477,17 @@ defmodule Firmowid.Ksef do
     with :ok <- validate_ksef_authenticated(scope),
          {:ok, invoice} <- validate_invoice_for_submission(sales_invoice_id, scope) do
       invoice
-      |> SubmissionWorker.new_submission(%{"organization_id" => scope.tenant})
+      |> SubmissionWorker.new_submission(%{
+        "organization_id" => scope.tenant,
+        "issued_by" => person_id(scope.actor)
+      })
       |> Firmowid.Oban.insert(skip_organization_id: true)
     end
   end
+
+  # An automatic action or a company API key issues invoices for no one in particular.
+  defp person_id(%User{id: id}), do: id
+  defp person_id(_actor), do: nil
 
   defp validate_ksef_authenticated(scope) do
     case connection_status(scope: scope) do

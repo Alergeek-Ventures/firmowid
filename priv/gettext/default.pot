@@ -169,6 +169,16 @@ msgstr[1] ""
 msgid "%{company}: confirm the subscription payment"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{company}: finish sending the invoice to KSeF"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{company}: the invoice is waiting for KSeF's confirmation"
+msgstr ""
+
 #: lib/firmowid/billing/payment_failed_email.ex
 #, elixir-autogen, elixir-format
 msgid "%{company}: the subscription payment failed"
@@ -177,6 +187,11 @@ msgstr ""
 #: lib/firmowid/billing/trial_ending_email.ex
 #, elixir-autogen, elixir-format
 msgid "%{company}: the trial of the %{plan} plan ends on %{date}"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "%{company}: we are working on sending the invoice to KSeF"
 msgstr ""
 
 #: lib/firmowid/billing/plan_limit_emails.ex
@@ -1446,6 +1461,11 @@ msgstr ""
 #: lib/firmowid/taxes/tax_year/changes/fit_legal_form.ex
 #, elixir-autogen, elixir-format
 msgid "A sole proprietorship has exactly one owner."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "A technical reason, not the details of the invoice."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -3302,6 +3322,11 @@ msgstr ""
 msgid "Ask the assistant"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Ask the assistant what to do next"
+msgstr ""
+
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #: lib/firmowid_web/billing/components/plan_notice.ex
 #, elixir-autogen, elixir-format
@@ -4131,6 +4156,7 @@ msgid "Buy the %{plan} plan"
 msgstr ""
 
 #: lib/firmowid/invoicing/pro_forma_email.ex
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -4831,6 +4857,16 @@ msgstr ""
 msgid "Check for a typo, or enter the company details below."
 msgstr ""
 
+#: lib/firmowid_web/assistant/views/index.ex
+#, elixir-autogen, elixir-format
+msgid "Check how sending this invoice or its correction to KSeF went. Explain in plain words what stopped it and what I should do to finish it."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Check in KSeF which document with this number it already has, and do not send the invoice again before that. If you need help, reply to this email."
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Check invoice details"
@@ -5141,6 +5177,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #, elixir-autogen, elixir-format
 msgid "Choose another counterparty"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Choose another number."
 msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
@@ -6021,6 +6062,11 @@ msgstr ""
 msgid "Connect the company bank account."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Connect the company to KSeF again: an administrator does it in the KSeF settings."
+msgstr ""
+
 #: lib/firmowid/invoicing/validations/ksef_connected.ex
 #, elixir-autogen, elixir-format
 msgid "Connect the company to KSeF first."
@@ -6459,6 +6505,11 @@ msgstr ""
 msgid "Correct by hand"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Correct the details KSeF points at."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "Correct the errors in the form."
@@ -6474,7 +6525,13 @@ msgstr ""
 msgid "Correct this version"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Corrected invoice"
+msgstr ""
+
 #: lib/firmowid/invoicing/digests/email.ex
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #: lib/firmowid_web/hours_record/components/change_request.ex
 #: lib/firmowid_web/hours_record/views/index.html.heex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
@@ -9940,6 +9997,11 @@ msgstr ""
 msgid "Finish later"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Finish sending the invoice to KSeF"
+msgstr ""
+
 #: lib/firmowid_web/infrastructure/layouts.ex
 #: lib/firmowid_web/landing/views/index.ex
 #, elixir-autogen, elixir-format
@@ -10800,6 +10862,11 @@ msgstr ""
 msgid "Gets the invoice by e-mail"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Give the company's KSeF connection the permission to issue invoices and connect the company again: an administrator does it in the KSeF settings."
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Give the reason for changing the business trip dates..."
@@ -11557,6 +11624,11 @@ msgstr ""
 msgid "In case of conflict between the Data Processing Terms and the Terms of Service on data protection matters, the Data Processing Terms prevail."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "In drafts, without a number. It gets one when you issue it again."
+msgstr ""
+
 #: lib/firmowid_web/landing/components/sections.ex
 #, elixir-autogen, elixir-format
 msgid "In one place."
@@ -11948,6 +12020,7 @@ msgstr ""
 msgid "Invite an employee"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -12552,6 +12625,11 @@ msgstr ""
 msgid "Issue pro forma"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Issue the correction again."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Issue the invoice"
@@ -12626,6 +12704,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Issued offline, to send by %{date}"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Issued offline: it keeps its number and the codes already handed to the buyer."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex
@@ -13045,6 +13128,21 @@ msgstr ""
 msgid "KSeF accepts an access request for 10 minutes after the download. Download a new one, sign it and upload it."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF already has a document with this number."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF already has a document with this number: %{ksef_number}."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF already has a technical correction of this invoice or accepted its first version."
+msgstr ""
+
 #: lib/firmowid_web/onboarding/views/ready.ex
 #, elixir-autogen, elixir-format
 msgctxt "registration"
@@ -13088,6 +13186,16 @@ msgstr ""
 msgid "KSeF certificate is being renewed"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF checked the content of the invoice and found details to correct."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF checked the content of the invoice and points at: %{details}"
+msgstr ""
+
 #: lib/firmowid/core/welcome_email.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF connected"
@@ -13108,6 +13216,11 @@ msgstr ""
 msgid "KSeF did not accept the invoice. Send it again: the codes already handed to the buyer keep working."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF did not finish processing the invoice."
+msgstr ""
+
 #: lib/firmowid/ksef/submission_failure.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF document validation error"
@@ -13126,6 +13239,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "KSeF has not accepted the invoice yet. Once you send it again and KSeF accepts it, Firmowid will start looking for payments that may settle it."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "KSeF has not confirmed the invoice yet, so it is not issued there."
 msgstr ""
 
 #: lib/firmowid_web/landing/components/hero.ex
@@ -16185,6 +16303,11 @@ msgstr ""
 msgid "Open the counterparty's card"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Open the draft and issue the invoice again."
+msgstr ""
+
 #: lib/firmowid/payroll/employment_contract_emails.ex
 #, elixir-autogen, elixir-format
 msgid "Open the employee's profile in Firmowid"
@@ -16200,10 +16323,16 @@ msgstr ""
 msgid "Open the inbox"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #: lib/firmowid_web/inbox/components/item_panel.ex
 #: lib/firmowid_web/inbox/utilities/queue/expected_invoices.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoice"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Open the invoice and send it to KSeF again."
 msgstr ""
 
 #: lib/firmowid_web/assistant/components/invoice.ex
@@ -16212,6 +16341,7 @@ msgid "Open the invoice preview"
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #, elixir-autogen, elixir-format
 msgid "Open the invoices in Firmowid"
 msgstr ""
@@ -18461,6 +18591,11 @@ msgstr ""
 msgid "Replies to this email go to %{email}."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Reply to this email and we will help you choose the next step. The content of an invoice issued offline is fixed, so sending it again does not change the details KSeF points at."
+msgstr ""
+
 #: lib/firmowid/invoicing/pro_forma_email.ex
 #, elixir-autogen, elixir-format
 msgid "Reply to this email to write to %{seller}."
@@ -19667,6 +19802,7 @@ msgstr ""
 msgid "Sent to %{email} on %{date}."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "Sent to KSeF"
@@ -19675,6 +19811,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #, elixir-autogen, elixir-format
 msgid "Sent to KSeF!"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Sent to KSeF. It keeps its number."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -22275,6 +22416,16 @@ msgstr ""
 msgid "The company that sells Firmowid cannot buy a plan."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The company's KSeF connection has no permission to issue invoices."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The company's connection to KSeF ended."
+msgstr ""
+
 #: lib/firmowid_web/auth/views/confirm_email.ex
 #, elixir-autogen, elixir-format
 msgid "The confirmation link is invalid or has expired."
@@ -22346,6 +22497,11 @@ msgstr ""
 msgid "The correction could not be sent and was removed. Prepare a new correction after fixing its details."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The correction is not issued in KSeF yet."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "The correction keeps the third parties of the corrected invoice:"
@@ -22354,6 +22510,11 @@ msgstr ""
 #: lib/firmowid/invoicing/sales_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "The correction reason can be at most 256 characters"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The correction was removed. The invoice it corrected is valid unchanged."
 msgstr ""
 
 #: lib/firmowid_ui/invoicing/issuance.ex
@@ -22993,6 +23154,11 @@ msgstr ""
 msgid "The invoice is marked as paid, so Firmowid is not waiting for a payment."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is not issued in KSeF yet."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_download_modal.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is not marked as reverse charge."
@@ -23016,6 +23182,11 @@ msgstr ""
 #: lib/firmowid_ui/invoicing/issuance.ex
 #, elixir-autogen, elixir-format
 msgid "The invoice is saved. Sending to KSeF…"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "The invoice is waiting for KSeF's confirmation"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
@@ -25911,6 +26082,11 @@ msgstr ""
 msgid "Unspecified"
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Until KSeF confirms the invoice, it is not issued there. Do not issue it again. If KSeF does not accept it, we will write to you what to do next."
+msgstr ""
+
 #: lib/firmowid/core/month_close_email.ex
 #, elixir-autogen, elixir-format
 msgid "Until the 10th day of the month"
@@ -26501,6 +26677,16 @@ msgstr ""
 msgid "We are the processor of the data that a company using Firmowid enters into the application: data of its counterparties, employees, collaborators and people shown in documents and transfers. That company is the controller of this data. We process it only on its instructions, on the basis of the Data Processing Terms, which are an annex to the Terms of Service."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "We are working on a fix so that the invoice gets through KSeF. If it does not get through again or it is urgent, reply to this email and we will help."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "We are working on sending your invoice to KSeF"
+msgstr ""
+
 #: lib/firmowid_web/core/toast.ex
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
@@ -26876,6 +27062,11 @@ msgstr ""
 msgid "We will send the PDF to %{email}."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "We will then check the invoice ourselves, so do not send it again."
+msgstr ""
+
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "We worked this out from your invoices and transfers."
@@ -27030,6 +27221,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/delegation.ex
 #, elixir-autogen, elixir-format
 msgid "What should the employee correct?"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "What stopped it"
 msgstr ""
 
 #: lib/firmowid_web/analysis/components/ask_assistant.ex
@@ -27261,6 +27457,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Where did you hear about Firmowid?"
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "Where it is now"
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -27957,6 +28158,16 @@ msgstr ""
 msgid "You do not have permission to issue sales invoices."
 msgstr ""
 
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "You do not have to change anything in the invoice."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "You do not have to do anything. We sent the invoice and check every hour whether KSeF has confirmed it."
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "You do not have to wait. Go on to the bank, and the stamp will appear by itself once the invoices arrive."
@@ -28095,6 +28306,7 @@ msgstr ""
 #: lib/firmowid/billing/trial_ending_email.ex
 #: lib/firmowid/delegations/delegation_emails.ex
 #: lib/firmowid/invoicing/stripe_emails.ex
+#: lib/firmowid/ksef/unsent_invoice_email.ex
 #: lib/firmowid/payroll/employment_contract_emails.ex
 #: lib/firmowid/timetracker/actions/notify_admins_about_hours_record_change.ex
 #: lib/firmowid/timetracker/leave_request_emails.ex
@@ -28115,6 +28327,11 @@ msgstr ""
 #: lib/firmowid/invoicing/digests/email.ex
 #, elixir-autogen, elixir-format
 msgid "You receive this email because you have notifications about invoices from KSeF turned on."
+msgstr ""
+
+#: lib/firmowid/ksef/unsent_invoice_email.ex
+#, elixir-autogen, elixir-format
+msgid "You receive this email because you issued this invoice in Firmowid."
 msgstr ""
 
 #: lib/firmowid/delegations/delegation_emails.ex

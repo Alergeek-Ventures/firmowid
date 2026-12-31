@@ -3,8 +3,10 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
   use FirmowidWeb.ConnCase, async: true
 
   import Firmowid.AccountsFixtures
+  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
   import Phoenix.LiveViewTest
 
+  alias Firmowid.Assistant
   alias Firmowid.Core
   alias Firmowid.Scope
 
@@ -63,6 +65,72 @@ defmodule FirmowidWeb.Organization.Controllers.SwitchTest do
     {:ok, _lv, html} = live(conn, ~p"/zarzadzanie/pracownicy")
     assert html =~ "Bob Drugi"
     refute html =~ "Obcy Admin"
+  end
+
+  test "a link from an e-mail opens the assistant with a question about the invoice in its organization",
+       %{
+         conn: conn,
+         sable: sable,
+         other_admin: other_admin,
+         first_id: first_id,
+         second_id: second_id
+       } do
+    first_id
+    |> Core.get_organization!(authorize?: false)
+    |> Core.update_organization_billing_plan!(%{billing_plan: :przedsiebiorca}, authorize?: false)
+
+    scope = Scope.new!(sable, first_id)
+    invoice = seed_sales_invoice!(%{invoice_number: "FV/1"}, scope: scope)
+    link = ~p"/organizacja/#{first_id}/sprzedazowe/#{invoice.id}?asystent=ksef"
+
+    # A signed-out person signs in first and comes back to the link.
+    signed_out = get(conn, link)
+    assert redirected_to(signed_out) =~ "/zaloguj"
+    assert get_session(signed_out, :return_to) == link
+
+    # The organization joined last, not the invoice's one, is the one she works in.
+    conn = conn |> log_in_user(sable) |> get(~p"/fakturowanie")
+    assert get_session(conn, "organization_id") == second_id
+
+    conn = conn |> recycle() |> get(link)
+    assert get_session(conn, "organization_id") == first_id
+
+    {:ok, page, _html} = conn |> recycle() |> live(redirected_to(conn))
+    assistant = find_live_child(page, "assistant-page")
+
+    # The view queues the answer in its own process; no model answers here.
+    Process.put(:oban_testing, :manual)
+
+    :sys.replace_state(assistant.pid, fn state ->
+      Process.put(:oban_testing, :manual)
+      state
+    end)
+
+    # The browser restores the tab's last conversation, and does it again when it reconnects.
+    restore = fn conversation_id ->
+      render_hook(assistant, "restore", %{"open" => true, "conversation_id" => conversation_id})
+      render(page)
+      render(assistant)
+    end
+
+    restore.("new")
+    assert_patch(page, ~p"/asystent")
+    assert [%{id: asked_id}] = Assistant.list_conversations!(scope: scope, page: false)
+    restore.(asked_id)
+
+    assert [conversation] = Assistant.list_conversations!(scope: scope, page: false)
+    assert %{"type" => "sales_invoice", "id" => subject_id} = conversation.subject
+    assert subject_id == invoice.id
+
+    assert has_element?(
+             assistant,
+             "#firmowid-assistant[data-conversation-id='#{conversation.id}']"
+           )
+
+    # Someone from another organization gets neither the invoice nor the organization.
+    conn = build_conn() |> log_in_user(other_admin) |> get(link)
+    assert redirected_to(conn) == ~p"/fakturowanie"
+    assert get_session(conn, "organization_id") != first_id
   end
 
   test "a member archived in one organization keeps working in the other",

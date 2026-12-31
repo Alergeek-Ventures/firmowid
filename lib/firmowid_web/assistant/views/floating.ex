@@ -339,6 +339,9 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   def handle_event("restore", %{"open" => opened, "conversation_id" => id}, socket) do
     socket = assign(socket, :open, socket.assigns.page? or opened == true)
 
+    # The page may have a question to ask, which must not be replaced by the restored conversation.
+    if socket.assigns.page?, do: send(socket.parent_pid, {:assistant_restored, self()})
+
     case id do
       nil -> {:noreply, socket}
       "new" -> {:noreply, select_conversation(socket, nil)}
@@ -578,6 +581,8 @@ defmodule FirmowidWeb.Assistant.Views.Floating do
   end
 
   @impl true
+  def handle_info({:ask, question}, socket), do: handle_event("ask", question, socket)
+
   def handle_info({:ksef_invoice_status, status}, socket) do
     invoices =
       Map.new(socket.assigns.invoices, fn {id, issuance} ->

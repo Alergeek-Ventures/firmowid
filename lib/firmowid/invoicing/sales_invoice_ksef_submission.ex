@@ -11,6 +11,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
 
   A correction KSeF did not accept is deleted, but its attempts stay with the invoice it
   corrected, without a `sales_invoice_id`. `submitted_invoice_id` still tells which one it was.
+
+  `emailed_at` marks the failed attempt the company got an e-mail about, so that the later failures
+  of the same invoice send no other one (`Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker`).
   """
 
   use Ash.Resource,
@@ -45,6 +48,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
     define :read, action: :read
     define :list, action: :list
     define :record, action: :record
+    define :mark_emailed, action: :mark_emailed
     define :destroy, action: :destroy
   end
 
@@ -68,6 +72,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
         :submitted_at,
         :finished_at,
         :outcome,
+        :cause,
         :will_retry,
         :error_code,
         :error_description,
@@ -81,6 +86,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
       upsert_fields [
         :finished_at,
         :outcome,
+        :cause,
         :will_retry,
         :error_code,
         :error_description,
@@ -88,6 +94,12 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
         :duplicate_of_ksef_number,
         :updated_at
       ]
+    end
+
+    update :mark_emailed do
+      description "Record that the company got the e-mail about this failed attempt."
+      accept []
+      change set_attribute(:emailed_at, &DateTime.utc_now/0)
     end
 
     destroy :destroy do
@@ -105,7 +117,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
     end
 
     bypass {SystemActorRole, roles: [:sales_invoice_processor]} do
-      authorize_if action([:read, :list, :record])
+      authorize_if action([:read, :list, :record, :mark_emailed])
     end
 
     # Whoever reads an invoice reads its attempts, always through the invoice.
@@ -147,6 +159,11 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
 
     # Whether Firmowid sends the invoice again by itself.
     attribute :will_retry, :boolean, allow_nil?: false, default: false, public?: true
+
+    # What stopped a failed attempt (`Firmowid.Ksef.SubmissionFailure`); empty in older records.
+    attribute :cause, :atom, constraints: [one_of: [:invoice, :permissions, :connection, :ksef, :firmowid]]
+
+    attribute :emailed_at, :utc_datetime_usec
 
     attribute :error_code, :integer, public?: true
     attribute :error_description, :string, public?: true

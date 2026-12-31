@@ -17,6 +17,10 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
   Every attempt is recorded as a `SalesInvoiceKsefSubmission` where it ends: when KSeF accepts or
   refuses the invoice, and when the sending fails, whether or not it is tried again.
+
+  A final failure, and an invoice KSeF has not confirmed for two hours, schedule an e-mail to
+  the person who issued the invoice (`Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker`), whose id
+  the jobs carry as `issued_by`; it is empty when no person issued it.
   """
   use Oban.Worker,
     queue: :ksef_submissions,
@@ -32,6 +36,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   alias Firmowid.Ksef.Services.InvoiceRenderer
   alias Firmowid.Ksef.SubmissionFailure
   alias Firmowid.Ksef.Workers.SessionWorker
+  alias Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
@@ -101,12 +106,12 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   end
 
   # Handles the actual KSeF API interaction (session, render, send).
-  # Returns {:ok, result} or {:error, reason}. Catches exceptions from render_fa3 and get_access_token!.
+  # Returns {:ok, result} or {:error, reason}. Catches exceptions from render_fa3 and the token cache.
   defp do_ksef_submission(invoice, scope) do
     invoice_xml = document(invoice, scope)
-    access_token = SessionWorker.get_access_token!(scope.tenant)
 
-    with {:ok, session_data} <- ApiClient.open_online_session(access_token),
+    with {:ok, access_token} <- SessionWorker.get_access_token(scope.tenant),
+         {:ok, session_data} <- ApiClient.open_online_session(access_token),
          {:ok, invoice} <-
            persist_session_reference(invoice, session_data.session_reference, scope),
          {:ok, invoice_reference} <-
@@ -302,7 +307,8 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
       "sales_invoice_id" => sales_invoice_id,
       "session_reference" => session_reference,
       "invoice_reference" => invoice_reference,
-      "resends" => Map.get(args, "resends", 0)
+      "resends" => Map.get(args, "resends", 0),
+      "issued_by" => args["issued_by"]
     }
     |> new()
     |> Firmowid.Oban.insert!(skip_organization_id: true)
@@ -371,7 +377,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     # KSeF has not rejected the invoice, so it stays numbered and locked and is checked hourly from then on.
     if snooze_count >= @max_verify_snooze_count do
       FailureReporter.report(:pending, :ksef_verification, invoice.organization_id, invoice.id)
-      {:snooze, @recheck_after_seconds}
+      check_hourly(invoice, job)
     else
       Logger.debug("Invoice #{invoice.id} still pending, will retry")
       {:snooze, @verify_snooze_seconds}
@@ -379,9 +385,9 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   end
 
   # The invoice stays locked and numbered until the organization reconnects to KSeF.
-  defp handle_verification_result(:disconnected, invoice, _job, _scope) do
+  defp handle_verification_result(:disconnected, invoice, job, _scope) do
     Logger.info("KSeF is disconnected; checking the invoice again later", invoice_id: invoice.id)
-    {:snooze, @recheck_after_seconds}
+    check_hourly(invoice, job)
   end
 
   # KSeF cancelled the processing on its side and asks to send the invoice again.
@@ -409,7 +415,11 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
               invoice
               |> new_submission(
-                %{"organization_id" => scope.tenant, "resends" => resends + 1},
+                %{
+                  "organization_id" => scope.tenant,
+                  "resends" => resends + 1,
+                  "issued_by" => job.args["issued_by"]
+                },
                 schedule_in: @resend_delay_seconds
               )
               |> Firmowid.Oban.insert!(skip_organization_id: true)
@@ -461,10 +471,16 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     # An unreadable status is not a rejection; keep the invoice locked and retry.
     if final_attempt?(job) do
       FailureReporter.report(reason, :ksef_verification, invoice.organization_id, invoice.id)
-      {:snooze, @recheck_after_seconds}
+      check_hourly(invoice, job)
     else
       error
     end
+  end
+
+  # The verification is scheduled right after the sending, so its age is how long the invoice waits.
+  defp check_hourly(invoice, %Oban.Job{args: args, inserted_at: sent_at}) do
+    UnsentInvoiceEmailWorker.schedule_if_waiting_long(invoice, sent_at, args["issued_by"])
+    {:snooze, @recheck_after_seconds}
   end
 
   # An invoice sent again after KSeF had accepted an earlier sending whose response was lost
@@ -544,6 +560,11 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     end
 
     Ksef.broadcast_ksef_status(scope.tenant, sales_invoice_id, :failed)
+
+    with {:ok, %{ksef_number: nil} = invoice} <- result,
+         do: UnsentInvoiceEmailWorker.schedule_after_failure(invoice, job.args["issued_by"])
+
+    :ok
   end
 
   defp record_failure(invoice, reason, job, scope, will_retry: will_retry?) do
