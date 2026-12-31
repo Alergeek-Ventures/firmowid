@@ -4,7 +4,7 @@ defmodule Mix.Tasks.Deps.Licenses do
   Reads the licences each Hex package in `mix.lock` declares and fails on GPL, AGPL and SSPL.
 
   Every other licence passes, LGPL included. The npm packages follow the stricter
-  `licenses:check` in `assets/package.json`, a list of allowed licences without GPL and SSPL.
+  `assets/check-licenses.mjs`, a list of allowed licences without GPL and SSPL.
   The AGPL lets Firmowid use some GPL packages, so this rule is stricter than the law:
   to accept one, except it here by its package name, with the reason.
 
