@@ -11,7 +11,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
   alias Firmowid.Blobs
   alias Firmowid.Finances
   alias Firmowid.Invoicing
-  alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Payroll
   alias Firmowid.Payroll.Workers.EmployeeReminderWorker
@@ -73,7 +72,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
              not_found_error?: false
            ),
          [transaction] <- transactions,
-         true <- takes?(invoice, transaction, scope),
+         true <- InvoiceMatching.takes_transfer?(invoice, transaction, scope),
          {:ok, _connected} <- connect.(invoice, [transaction_id], scope: scope) do
       {:done, gettext("Payment matched.")}
     else
@@ -256,15 +255,6 @@ defmodule FirmowidWeb.Inbox.Utilities.Decisions do
 
     :ok
   end
-
-  # A refund is asked about again as when it was proposed, since a paid invoice takes no other transfer.
-  defp takes?(%CostInvoice{} = invoice, %{amount: amount} = transaction, scope) do
-    if Money.positive?(amount),
-      do: InvoiceMatching.refund_candidate?(invoice, transaction, scope),
-      else: invoice.reconciliation_status == :pending
-  end
-
-  defp takes?(invoice, _transaction, _scope), do: invoice.reconciliation_status == :pending
 
   # An invoice matched or skipped meanwhile stays as it is, and its toast offers no undo.
   defp skip_invoice({:ok, %{skip_invoicing: false} = invoice}, skip) do

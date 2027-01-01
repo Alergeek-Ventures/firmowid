@@ -486,6 +486,16 @@ update set_skip_invoicing | all: accountant, admin, owner, owner_impersonated, a
 update skip_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
 update update_internal_note | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
 
+=== Firmowid.Finances.TransactionProposal
+action apply_many | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action undo_batch | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create propose | nobody
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+update apply | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+update reject | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+update undo | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+
 === Firmowid.Guidance.Delivery
 create record | nobody
 read read | nobody

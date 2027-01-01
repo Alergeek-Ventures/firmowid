@@ -168,6 +168,20 @@ defmodule Firmowid.Invoicing.InvoiceMatching do
     end)
   end
 
+  @doc """
+  Whether the invoice, with `:reconciliation_status` loaded, still takes the transfer proposed for it. A
+  refund is asked about again as when it was proposed, since a paid invoice takes no other transfer.
+  """
+  @spec takes_transfer?(CostInvoice.t() | SalesInvoice.t(), Transaction.t(), Scope.t()) ::
+          boolean()
+  def takes_transfer?(%CostInvoice{} = invoice, %{amount: amount} = transaction, scope) do
+    if Money.positive?(amount),
+      do: refund_candidate?(invoice, transaction, scope),
+      else: invoice.reconciliation_status == :pending
+  end
+
+  def takes_transfer?(invoice, _transaction, _scope), do: invoice.reconciliation_status == :pending
+
   defp potential_transactions(invoice, scope) do
     case Matching.Windowing.search_window(invoice) do
       nil ->
