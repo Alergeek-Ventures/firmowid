@@ -14080,7 +14080,6 @@ msgstr ""
 msgid "Margin scheme: works of art"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Mark as paid"
@@ -18351,6 +18350,7 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Refund"
@@ -18378,6 +18378,7 @@ msgid "Refund settled"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/entries_table.ex
 #, elixir-autogen, elixir-format
 msgctxt "invoice amount"
 msgid "Refunded"
@@ -26022,7 +26023,6 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: lib/firmowid_web/invoicing/components/entries_table.ex
 #: lib/firmowid_web/invoicing/components/invoice_page.ex
 #, elixir-autogen, elixir-format
 msgid "Undo marking as paid"
@@ -29626,6 +29626,12 @@ msgctxt "transaction page"
 msgid "expected %{date}"
 msgstr ""
 
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice payment status"
+msgid "expected refund"
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/terms_of_service.ex
 #, elixir-autogen, elixir-format
 msgid "features of the Service that use artificial intelligence models, described in §9."
@@ -30571,6 +30577,12 @@ msgstr ""
 #: lib/firmowid/invoicing/stripe_emails.ex
 #, elixir-autogen, elixir-format
 msgid "refund %{amount}"
+msgstr ""
+
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgctxt "invoice payment status"
+msgid "refund settled"
 msgstr ""
 
 #: lib/firmowid_web/inbox/utilities/queue/stripe.ex

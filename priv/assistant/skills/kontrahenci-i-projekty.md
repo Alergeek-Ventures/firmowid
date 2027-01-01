@@ -60,7 +60,7 @@ sources:
 - **Sprawdzamy w VIES** oznacza brak zapisanego wyniku VIES dla kontrahenta.
 - **Błędny format** oznacza zagraniczny numer niespełniający wzoru kraju kontrahenta.
 - **Błędny numer** oznacza zagraniczny numer z błędną cyfrą kontrolną.
-- Pojedyncza faktura na karcie kontrahenta ma znaczek „opłacona” przy dopasowanej płatności, „nieopłacona” przy braku dopasowanej płatności i statusie oczekującym albo „pominięta”. Bez podłączonego banku znaczek pominiętej faktury brzmi „opłacona poza bankiem”.
+- Pojedyncza faktura na karcie kontrahenta ma znaczek „opłacona” przy dopasowanej płatności, „nieopłacona” przy braku dopasowanej płatności i statusie oczekującym albo „pominięta”. Bez podłączonego banku znaczek pominiętej faktury brzmi „opłacona poza bankiem”. Faktura zakupu z dodatnią kwotą po korektach, czyli ze zwrotem od sprzedawcy, ma zamiast „nieopłacona” znaczek „oczekiwany zwrot”, a pominięta bez podłączonego banku „zwrot rozliczony”.
 - Archiwalny projekt jest na liście archiwum i nie jest oferowany do nowej pracy.
 - Zarchiwizowany projekt pokazuje sumy z całego życia zamiast jednego miesiąca.
 - Projekt zawieszony limitem planu wraca sam po podniesieniu planu.

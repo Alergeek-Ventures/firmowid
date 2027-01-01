@@ -80,6 +80,32 @@ defmodule FirmowidWeb.Invoicing.Views.IndexTest do
     assert Invoicing.get_cost_invoice!(invoice.id, scope: scope).skip_invoicing
   end
 
+  test "without a bank a refund is confirmed on the list, not marked as paid", %{conn: conn} do
+    user = admin_fixture()
+
+    correction =
+      Ash.Seed.seed!(CostInvoice, %{
+        seller: "Acme Sp. z o.o.",
+        invoice_type: :kor,
+        issue_date: ~D[2026-01-10],
+        amount: Money.new!("PLN", "200.00"),
+        organization_id: user.member.organization_id
+      })
+
+    {:ok, view, _html} =
+      conn |> log_in_user(user) |> live(~p"/fakturowanie?filtr=faktury&podfiltr=zakupowe")
+
+    render_async(view)
+    row = "[id='#{correction.id}-row']"
+
+    view |> element("#{row} button", "Potwierdź zwrot") |> render_click()
+    assert has_element?(view, row, "Zwrócono")
+    refute has_element?(view, row, "Opłacona")
+
+    view |> element("#{row} button[aria-label='Cofnij rozliczenie zwrotu']") |> render_click()
+    assert has_element?(view, "#{row} button", "Potwierdź zwrot")
+  end
+
   test "the unmatched filter shows only with something on both sides to match", %{conn: conn} do
     user = admin_fixture()
     conn = log_in_user(conn, user)

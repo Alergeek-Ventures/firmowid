@@ -1254,7 +1254,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
          } = assigns
        )
        when status in ["skipped", "unmatched"] and struct in [CostInvoice, SalesInvoice] do
-    assigns = assign(assigns, :paid?, status == "skipped")
+    assigns =
+      assign(assigns, paid?: status == "skipped", refund?: refund?(assigns.invoicing_entry))
 
     ~H"""
     <div
@@ -1262,7 +1263,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
       phx-hook="Tippy"
       data-tippy-delay="1000"
       data-tippy-content={
-        if(@paid?, do: InvoicePage.skipped_text(false), else: InvoicePage.no_bank_text())
+        if(@paid?, do: InvoicePage.skipped_text(false, @refund?), else: InvoicePage.no_bank_text())
       }
       class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
@@ -1277,10 +1278,10 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         ]}
       >
         <%= if @paid? do %>
-          {pgettext("issued invoice", "Paid")}
+          {settled_label(@refund?)}
           <.icon name="hero-check-micro" class="size-4" />
         <% else %>
-          {pgettext("issued invoice", "Unpaid")}
+          {if(@refund?, do: gettext("Refund"), else: pgettext("issued invoice", "Unpaid"))}
         <% end %>
       </div>
     </div>
@@ -1289,19 +1290,24 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
 
   defp render_cell(%{column: "status", status: "skipped", bank_connected: false, invoicing_entry: %struct{}} = assigns)
        when struct in [CostInvoice, SalesInvoice] do
+    refund? = refund?(assigns.invoicing_entry)
+
+    assigns =
+      assign(assigns, refund?: refund?, undo_label: InvoicePage.undo_label(false, refund?))
+
     ~H"""
     <div
       id={"#{@invoicing_entry.id}-container"}
       phx-hook="Tippy"
       data-tippy-delay="1000"
-      data-tippy-content={InvoicePage.skipped_text(false)}
+      data-tippy-content={InvoicePage.skipped_text(false, @refund?)}
       class="flex w-(--status-width) flex-row gap-2 overflow-hidden"
     >
       <div
         id={"#{@invoicing_entry.id}-label"}
         class="flex h-6 flex-1 items-center justify-center rounded-md bg-moss-200 px-1 text-caps-sm font-medium whitespace-nowrap text-moss-700 uppercase"
       >
-        {pgettext("issued invoice", "Paid")}
+        {settled_label(@refund?)}
       </div>
       <.status_button
         id={"#{@invoicing_entry.id}-button"}
@@ -1310,8 +1316,8 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         phx-value-type={invoice_type(@invoicing_entry)}
         icon="hero-arrow-uturn-left-micro"
         class="w-10! shrink-0"
-        aria-label={gettext("Undo marking as paid")}
-        title={gettext("Undo marking as paid")}
+        aria-label={@undo_label}
+        title={@undo_label}
       />
     </div>
     """
@@ -1340,7 +1346,7 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         phx-click="toggle-skip-invoicing"
         phx-value-id={@invoicing_entry.id}
         phx-value-type={invoice_type(@invoicing_entry)}
-        label={gettext("Mark as paid")}
+        label={InvoicePage.skip_label(false, refund?(@invoicing_entry))}
         class="w-full! text-caps-sm! font-medium whitespace-nowrap"
       />
     </div>
@@ -1873,10 +1879,19 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   end
 
   # Phones hide the status column, so an invoice marked as paid says it before its description.
-  defp paid_label(%{bank_connected: false, matching_visible: true, invoicing_entry: %{skip_invoicing: true}}),
-    do: pgettext("issued invoice", "Paid")
+  defp paid_label(%{bank_connected: false, matching_visible: true, invoicing_entry: %{skip_invoicing: true} = invoice}),
+    do: invoice |> refund?() |> settled_label()
 
   defp paid_label(_assigns), do: nil
+
+  # The status of an invoice settled by hand. The page says "Refund settled", which the column has no
+  # room for, so a refund takes the word the page puts beside its amount.
+  defp settled_label(true = _refund?), do: pgettext("invoice amount", "Refunded")
+  defp settled_label(false), do: pgettext("issued invoice", "Paid")
+
+  # The seller refunds a cost invoice with a positive amount: mostly a correction.
+  defp refund?(%CostInvoice{effective_amount: amount}), do: Money.positive?(amount)
+  defp refund?(%SalesInvoice{}), do: false
 
   defp invoice_type(%CostInvoice{}), do: "cost_invoice"
   defp invoice_type(%SalesInvoice{}), do: "sales_invoice"
