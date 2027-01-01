@@ -14064,6 +14064,11 @@ msgctxt "month name in a date"
 msgid "March"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
+#, elixir-autogen, elixir-format
+msgid "Margin scheme sales"
+msgstr ""
+
 #: lib/firmowid/invoicing/margin_scheme.ex
 #, elixir-autogen, elixir-format
 msgid "Margin scheme: collectibles and antiques"

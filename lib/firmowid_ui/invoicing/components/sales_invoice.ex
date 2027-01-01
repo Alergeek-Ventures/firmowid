@@ -549,6 +549,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
               <%= if @sales_invoice.invoice_type == :poland do %>
                 <td class="py-1 text-right">
                   {display_unit_price(Money.new!(@sales_invoice.currency, item.unit_price))}
+                  <.gross_price_note :if={@show_vat and is_nil(item.vat_rate)} />
                 </td>
                 <td :if={@show_vat} class="py-1 text-right">
                   {vat_label(item)}
@@ -559,11 +560,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                   )}
                 </td>
                 <td class="py-1 text-right">
-                  {Money.new(
-                    @sales_invoice.currency,
-                    item.net_value,
-                    currency_symbol: ""
-                  )}
+                  {line_value(@sales_invoice, item, @show_vat)}
                 </td>
                 <td :if={@show_vat} class="py-1 text-right">
                   {Money.new(
@@ -623,6 +620,22 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   defp vat_label(%{vat_rate: nil}), do: "marża"
   defp vat_label(%{vat_rate: rate}), do: VatRate.label(rate)
 
+  # That line has no net amount, and its price, under the heading of net prices, is the gross one.
+  defp line_value(_sales_invoice, %{vat_rate: nil}, true = _show_vat), do: "—"
+
+  defp line_value(sales_invoice, item, _show_vat),
+    do: Money.new(sales_invoice.currency, item.net_value, currency_symbol: "")
+
+  defp gross_price_note(assigns) do
+    ~H"""
+    <span class="block text-[8px] text-grey-600">brutto</span>
+    """
+  end
+
+  # With VAT the net total leaves out the lines of the margin scheme, which have a total of their own.
+  defp net_and_margin(sales_invoice, true = _show_vat), do: MarginScheme.totals(sales_invoice)
+  defp net_and_margin(sales_invoice, _show_vat), do: {sales_invoice.net_value, nil}
+
   defp display_unit_price(%Money{amount: amount} = money) do
     Money.to_string!(money,
       currency_symbol: "",
@@ -647,6 +660,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <%= if @sales_invoice.invoice_type == :poland do %>
         <td class="py-1 text-right">
           {display_unit_price(Money.new!(@sales_invoice.currency, @item.unit_price))}
+          <.gross_price_note :if={@show_vat and is_nil(@item.vat_rate)} />
         </td>
         <td :if={@show_vat} class="py-1 text-right">
           {vat_label(@item)}
@@ -655,11 +669,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           {display_unit_price(Money.new!(@sales_invoice.currency, @item.discount || Decimal.new(0)))}
         </td>
         <td class="py-1 text-right">
-          {Money.new(
-            @sales_invoice.currency,
-            @item.net_value,
-            currency_symbol: ""
-          )}
+          {line_value(@sales_invoice, @item, @show_vat)}
         </td>
         <td :if={@show_vat} class="py-1 text-right">
           {Money.new(
@@ -778,7 +788,14 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :show_vat, :boolean, default: true
 
   defp summary(assigns) do
-    assigns = assign(assigns, :margin?, MarginScheme.whole?(assigns.sales_invoice))
+    {net, margin} = net_and_margin(assigns.sales_invoice, assigns.show_vat)
+
+    assigns =
+      assign(assigns,
+        margin?: MarginScheme.whole?(assigns.sales_invoice),
+        net: net,
+        margin: margin
+      )
 
     ~H"""
     <div class={[
@@ -795,12 +812,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <%= if @sales_invoice.invoice_type == :poland do %>
         <div :if={not @margin?} class="flex items-center justify-between">
           <span>Wartość{if @show_vat, do: " netto"}:</span>
-          <span>
-            {Money.new(
-              @sales_invoice.currency,
-              @sales_invoice.net_value
-            )}
-          </span>
+          <span>{Money.new(@sales_invoice.currency, @net)}</span>
         </div>
         <%= if @show_vat or @margin? do %>
           <div :if={not @margin?} class="flex items-center justify-between">
@@ -811,6 +823,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                 @sales_invoice.vat_value
               )}
             </span>
+          </div>
+          <div :if={@margin} class="flex items-center justify-between">
+            <span>Sprzedaż w procedurze marży:</span>
+            <span>{Money.new(@sales_invoice.currency, @margin)}</span>
           </div>
           <%!-- An advance invoice states the order value beside the amount received (art. 106f). --%>
           <div
@@ -947,10 +963,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
     invoice = assigns.sales_invoice
     reference = assigns.reference_invoice
 
-    before_net = reference.net_value
+    {before_net, before_margin} = net_and_margin(reference, assigns.show_vat)
     before_vat = reference.vat_value
 
-    after_net = invoice.net_value
+    {after_net, after_margin} = net_and_margin(invoice, assigns.show_vat)
     after_vat = invoice.vat_value
 
     delta_net = Decimal.sub(after_net, before_net)
@@ -967,6 +983,9 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       |> assign(:after_vat, after_vat)
       |> assign(:delta_net, delta_net)
       |> assign(:delta_vat, delta_vat)
+      |> assign(:margin_line?, not is_nil(before_margin || after_margin))
+      |> assign(:before_margin, before_margin || Decimal.new(0))
+      |> assign(:after_margin, after_margin || Decimal.new(0))
 
     ~H"""
     <div class="pdf-keep-together rounded-md bg-grey-200/30 px-4 py-2 text-[10px]/[14px]">
@@ -1029,6 +1048,24 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
                     @before_vat,
                     @after_currency,
                     @after_vat
+                  )}
+                </td>
+              </tr>
+
+              <tr :if={@margin_line?}>
+                <td class="py-0.5 text-[8px]">
+                  Sprzedaż w procedurze marży:
+                </td>
+                <td class="px-2 py-0.5 text-right text-grey-600 line-through">
+                  {Money.new(@before_currency, @before_margin)}
+                </td>
+                <td class="px-2 py-0.5 text-right">{Money.new(@after_currency, @after_margin)}</td>
+                <td class="py-0.5 pl-2 text-right font-medium">
+                  {signed_money_difference(
+                    @before_currency,
+                    @before_margin,
+                    @after_currency,
+                    @after_margin
                   )}
                 </td>
               </tr>

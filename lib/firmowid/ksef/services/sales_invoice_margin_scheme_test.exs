@@ -232,6 +232,209 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
     html = document(invoice)
     assert html =~ "Faktura VAT"
     assert html =~ "procedura marży dla biur podróży"
+
+    # The line under the scheme has no net amount, and the net total leaves it out.
+    assert html =~ "1000,00 brutto marża — 1000,00"
+    assert html =~ "100,00 23% 100,00"
+
+    assert html =~
+             "Wartość netto: 100,00 zł Wartość całkowita VAT: 23,00 zł " <>
+               "Sprzedaż w procedurze marży: 1000,00 zł Razem do zapłaty: 1123,00 zł"
+
+    html = document(imported(@correction, scope), invoice)
+    assert html =~ "Wartość netto: 100,00 zł 100,00 zł 0,00 zł"
+    assert html =~ "Sprzedaż w procedurze marży: 1000,00 zł 900,00 zł -100,00 zł"
+  end
+
+  for {states, before?} <- [{"the lines before it", true}, {"only the lines after it", false}] do
+    test "a correction that states #{states} keeps the rate of an unchanged line without VAT", %{
+      scope: scope,
+      model: model
+    } do
+      line = fn amount, rate ->
+        "<P_9A>#{amount}</P_9A><P_11>#{amount}</P_11><P_12>#{rate}</P_12>"
+      end
+
+      unchanged = [line.("100.00", "23"), line.("50.00", "zw"), line.("30.00", "0 KR")]
+      margin = "<P_11A>1000.00</P_11A>"
+      lowered = "<P_11A>900.00</P_11A>"
+      before = "<StanPrzed>1</StanPrzed>"
+
+      original =
+        invoice_xml("P_PMarzy_2",
+          totals:
+            "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1><P_13_6_1>30.00</P_13_6_1>" <>
+              "<P_13_7>50.00</P_13_7><P_13_11>1000.00</P_13_11>",
+          gross: "1203.00",
+          rows: Enum.map_join([margin | unchanged], &row/1)
+        )
+
+      before_rows =
+        if unquote(before?), do: Enum.map([margin | unchanged], &row(&1, before)), else: []
+
+      correction =
+        invoice_xml("P_PMarzy_2",
+          corrects: @original,
+          totals: "<P_13_11>-100.00</P_13_11>",
+          gross: "-100.00",
+          rows: Enum.join(before_rows ++ Enum.map([lowered | unchanged], &row/1))
+        )
+
+      for xml <- [original, correction], do: assert(:ok = validate_xml(xml, model))
+
+      assert %{created: 2, skipped: []} =
+               import_documents([{@original, original}, {@correction, correction}], scope)
+
+      invoice = imported(@correction, scope)
+      assert invoice.amount == Money.new(:PLN, "1103.00")
+      assert Enum.map(invoice.sales_invoice_items, & &1.vat_rate) == [nil, "23", "zw", "0 KR"]
+    end
+  end
+
+  # The other line is told by its value when it has the same name, and by its name when the value is the same.
+  for {name, value, before, after_correction} <- [
+        {"Przykładowa sprzedaż", "50.00", "1050.00", "950.00"},
+        {"Ubezpieczenie", "900.00", "1900.00", "1800.00"}
+      ] do
+    test "a correction keeps a line under the scheme that names the rate of the line #{name} #{value}",
+         %{
+           scope: scope,
+           model: model
+         } do
+      margin = fn amount -> "<P_11A>#{amount}</P_11A><P_12>zw</P_12>" end
+
+      original =
+        invoice_xml("P_PMarzy_2",
+          totals: "<P_13_7>#{unquote(value)}</P_13_7><P_13_11>1000.00</P_13_11>",
+          gross: unquote(before),
+          rows: gross_row("1000.00") <> exempt_row(unquote(name), unquote(value))
+        )
+
+      correction =
+        invoice_xml("P_PMarzy_2",
+          corrects: @original,
+          totals: "<P_13_11>-100.00</P_13_11>",
+          gross: "-100.00",
+          rows: row(margin.("1000.00"), "<StanPrzed>1</StanPrzed>") <> row(margin.("900.00"))
+        )
+
+      for xml <- [original, correction], do: assert(:ok = validate_xml(xml, model))
+
+      assert %{created: 2, skipped: []} =
+               import_documents([{@original, original}, {@correction, correction}], scope)
+
+      invoice = imported(@correction, scope)
+      assert invoice.amount == Money.new(:PLN, unquote(after_correction))
+      assert Enum.map(invoice.sales_invoice_items, & &1.vat_rate) == [nil, "zw"]
+    end
+  end
+
+  test "a correction that states differences changes the prices of ordinary lines it has no total for",
+       %{
+         scope: scope,
+         model: model
+       } do
+    original =
+      invoice_xml("P_PMarzy_2",
+        totals: "<P_13_7>100.00</P_13_7><P_13_11>1000.00</P_13_11>",
+        gross: "1100.00",
+        rows:
+          gross_row("1000.00") <>
+            exempt_row("Ubezpieczenie", "50.00") <> exempt_row("Opieka", "50.00")
+      )
+
+    differences = exempt_row("Ubezpieczenie", "10.00") <> exempt_row("Opieka", "-10.00")
+
+    correction =
+      invoice_xml("P_PMarzy_2",
+        corrects: @original,
+        totals: "<P_13_11>0.00</P_13_11>",
+        gross: "0.00",
+        rows: String.replace(differences, "<P_8B>1</P_8B>", "")
+      )
+
+    for xml <- [original, correction], do: assert(:ok = validate_xml(xml, model))
+
+    assert %{created: 2, skipped: []} =
+             import_documents([{@original, original}, {@correction, correction}], scope)
+
+    items = imported(@correction, scope).sales_invoice_items
+
+    assert Enum.map(items, &{&1.vat_rate, Decimal.to_string(Decimal.round(&1.net_value, 2))}) ==
+             [{nil, "1000.00"}, {"zw", "60.00"}, {"zw", "40.00"}]
+  end
+
+  # The new line names the rate of a line of another name, in the second case with the same value too.
+  for {element, before, after_correction} <- [
+        {"P_PMarzyN", "", "100.00"},
+        {"P_PMarzy_2", "1000.00", "1100.00"}
+      ] do
+    test "a correction adds a line under the scheme that names a rate to an invoice with #{element}",
+         %{
+           scope: scope,
+           model: model
+         } do
+      margin = unquote(before)
+
+      totals =
+        "<P_13_7>50.00</P_13_7>" <> if(margin == "", do: "", else: "<P_13_11>#{margin}</P_13_11>")
+
+      rows =
+        if(margin == "", do: "", else: gross_row(margin)) <> exempt_row("Ubezpieczenie", "50.00")
+
+      gross = if margin == "", do: "50.00", else: "1050.00"
+      opts = [totals: totals, gross: gross, rows: rows]
+
+      original =
+        if unquote(element) == "P_PMarzyN",
+          do: ordinary_xml(opts),
+          else: invoice_xml(unquote(element), opts)
+
+      correction =
+        invoice_xml("P_PMarzy_2",
+          corrects: @original,
+          totals: "<P_13_11>50.00</P_13_11>",
+          gross: "50.00",
+          rows: exempt_row("Dodatkowa usługa", "50.00")
+        )
+
+      for xml <- [original, correction], do: assert(:ok = validate_xml(xml, model))
+
+      assert %{created: 2, skipped: []} =
+               import_documents([{@original, original}, {@correction, correction}], scope)
+
+      invoice = imported(@correction, scope)
+      assert invoice.amount == Money.new(:PLN, unquote(after_correction))
+      assert List.last(invoice.sales_invoice_items).vat_rate == nil
+    end
+  end
+
+  test "imports a correction that ends the scheme of an invoice issued outside KSeF", %{
+    scope: scope,
+    model: model
+  } do
+    xml =
+      ordinary_xml(
+        corrects: :outside_ksef,
+        totals: "<P_13_1>1000.00</P_13_1><P_14_1>230.00</P_14_1><P_13_11>-1230.00</P_13_11>",
+        gross: "0.00",
+        rows:
+          gross_row("1230.00", before?: true) <>
+            row("<P_9A>1000.00</P_9A><P_11>1000.00</P_11><P_12>23</P_12>")
+      )
+
+    assert :ok = validate_xml(xml, model)
+    assert %{created: 1, skipped: []} = import_documents([{@correction, xml}], scope)
+
+    invoice = imported(@correction, scope)
+    assert invoice.amount == Money.new(:PLN, "0.00")
+    assert Decimal.equal?(invoice.vat_value, "230.00")
+
+    assert %{nil => margin, "23" => net} =
+             Map.new(invoice.sales_invoice_items, &{&1.vat_rate, Decimal.to_string(&1.net_value)})
+
+    assert {margin, net} == {"-1230.00", "1000.00"}
+    assert document(invoice) =~ "Wartość netto: 1000,00 zł"
   end
 
   test "a line without a VAT rate gets none only under the scheme", %{scope: scope} do
@@ -363,6 +566,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
       "<P_9B>#{amount}</P_9B><P_11A>#{amount}</P_11A>",
       if(opts[:before?], do: "<StanPrzed>1</StanPrzed>", else: "")
     )
+  end
+
+  defp exempt_row(name, value) do
+    "<P_11>#{value}</P_11><P_12>zw</P_12>"
+    |> row()
+    |> String.replace("Przykładowa sprzedaż", name)
   end
 
   defp row(amounts, before \\ "") do

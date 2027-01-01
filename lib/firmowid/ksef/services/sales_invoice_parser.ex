@@ -1482,7 +1482,20 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   defp margin_rows(rows, doc) do
     if margin_scheme(doc) do
       rated = ordinary_rates(doc)
-      Enum.map(rows, &if(&1.vat_rate in rated, do: &1, else: margin_row(&1)))
+      corrects_one? = not is_nil(single_corrected_invoice_number(corrected_invoices(doc)))
+
+      Enum.map(rows, fn row ->
+        cond do
+          row.vat_rate in rated ->
+            row
+
+          corrects_one? and row.vat_rate ->
+            row |> margin_row() |> Map.put(:stated_rate, row.vat_rate)
+
+          true ->
+            margin_row(row)
+        end
+      end)
     else
       rows
     end
@@ -1490,7 +1503,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # The rates of the document's lines outside the scheme: those it has a total for. A correction and a
   # settlement invoice have none for lines that did not change or were paid before, so there a rate
-  # that charges VAT is enough.
+  # that charges VAT is enough. Another rate of such a line may be one the scheme's line names or that of
+  # an unchanged line outside it, with the same amounts: `:stated_rate` lets `ComposeCorrectedItems` tell
+  # by the invoice the document corrects.
   defp ordinary_rates(doc) do
     charging =
       if text(doc, "/Faktura/Fa/RodzajFaktury") in ["VAT", "UPR", "ZAL"],
@@ -1803,7 +1818,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
       net ->
         {:ok,
-         %{
+         row
+         |> Map.take([:stated_rate])
+         |> Map.merge(%{
            net: net,
            discount: row.discount,
            vat_rate: row.vat_rate,
@@ -1818,7 +1835,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
            stated_net_value: decimal(row.net_value),
            stated_vat_value: decimal(row.vat_value),
            stated_gross_value: decimal(row.gross_value)
-         }}
+         })}
     end
   end
 
@@ -1827,7 +1844,9 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     with :ok <- check_line(row, quantity) do
       {:ok,
-       %{
+       row
+       |> Map.take([:stated_rate])
+       |> Map.merge(%{
          index: index,
          name: row.name,
          unit: row.unit || @default_unit,
@@ -1845,7 +1864,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          stated_net_value: decimal(row.net_value),
          stated_vat_value: decimal(row.vat_value),
          stated_gross_value: decimal(row.gross_value)
-       }}
+       })}
     end
   end
 

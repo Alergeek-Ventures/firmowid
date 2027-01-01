@@ -140,6 +140,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       |> Enum.reject(&is_nil/1)
 
     documents = Enum.reverse([invoice | invoice.corrections])
+    {net_value, margin_scheme_value} = MarginScheme.totals(latest_invoice_snapshot)
 
     socket =
       socket
@@ -153,6 +154,8 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
         party_display_name: latest_invoice_snapshot.buyer_display_name_label,
         description: description,
         latest_invoice_snapshot: latest_invoice_snapshot,
+        net_value: net_value,
+        margin_scheme_value: margin_scheme_value,
         last_document: last_document,
         blocking_document: blocking_document,
         blocking_submission: blocking_submission,
@@ -847,12 +850,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                 <InvoicePage.detail_row
                   :if={not MarginScheme.whole?(@latest_invoice_snapshot)}
                   label={gettext("Net")}
-                  value={
-                    Money.new(
-                      @latest_invoice_snapshot.amount.currency,
-                      @latest_invoice_snapshot.net_value
-                    )
-                  }
+                  value={Money.new(@latest_invoice_snapshot.amount.currency, @net_value)}
                   piece_id="net-value"
                 />
                 <InvoicePage.detail_row
@@ -865,6 +863,12 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
                     )
                   }
                   piece_id="vat-value"
+                />
+                <InvoicePage.detail_row
+                  :if={@margin_scheme_value && not MarginScheme.whole?(@latest_invoice_snapshot)}
+                  label={gettext("Margin scheme sales")}
+                  value={Money.new(@latest_invoice_snapshot.amount.currency, @margin_scheme_value)}
+                  piece_id="margin-scheme-value"
                 />
                 <InvoicePage.detail_row
                   :for={share <- @invoice.collective_correction_shares}

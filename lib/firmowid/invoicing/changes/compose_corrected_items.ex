@@ -31,6 +31,10 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   A difference whose amounts fit several VAT rates of one FA(3) group (`other_rates`), such as a
   change of VAT alone, is one at the rate the state before has a line at.
 
+  A line the document may have under the margin scheme or at the rate it names (`stated_rate`) is at that
+  rate when the line it names in the state before is: the one of the same name first, then of the same
+  value.
+
   A correction that leaves lines of the margin scheme without marking it itself keeps the scheme of the
   state before, and one that changes no line keeps its template (`invoice_type`).
   """
@@ -127,20 +131,62 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   end
 
   defp items_after(before, changeset) do
-    case Ash.Changeset.get_argument(changeset, :sales_invoice_items) do
+    case lines(changeset, :sales_invoice_items, before) do
       nil ->
-        case Ash.Changeset.get_argument(changeset, :corrected_difference_lines) do
+        case lines(changeset, :corrected_difference_lines, before) do
           nil -> {:ok, Enum.map(before, &Map.take(&1, @item_fields))}
           lines -> apply_differences(before, Enum.map(lines, &at_rate_before(&1, before)))
         end
 
       after_items ->
-        case Ash.Changeset.get_argument(changeset, :corrected_lines) do
+        case lines(changeset, :corrected_lines, before) do
           # The document lists the complete state after the correction, with none before it.
           nil -> {:ok, Enum.map(after_items, &Map.take(&1, copy_fields(after_items)))}
           lines -> compose_lines(before, after_items, lines)
         end
     end
+  end
+
+  defp lines(changeset, argument, before) do
+    with lines when is_list(lines) <- Ash.Changeset.get_argument(changeset, argument) do
+      Enum.map(lines, fn line ->
+        {stated, line} = Map.pop(line, :stated_rate)
+
+        if stated && names_line_at?(before, line, stated, argument),
+          do: %{line | vat_rate: stated},
+          else: line
+      end)
+    end
+  end
+
+  # The line of the same name is the one meant, and else that of the same value, which a difference does
+  # not state. A line that names none is under the scheme: one outside it, at a rate the document has no
+  # total for, is not new.
+  defp names_line_at?(before, line, rate, argument) do
+    value = line_value(line)
+
+    same_value? = fn candidate ->
+      argument != :corrected_difference_lines and
+        Decimal.equal?(Decimal.round(candidate.net_value, 2), value)
+    end
+
+    before
+    |> Enum.filter(&(&1.vat_rate in [nil, rate] and (same_name?(&1, line) or same_value?.(&1))))
+    |> Enum.min_by(
+      &{not same_name?(&1, line), not same_value?.(&1), not is_nil(&1.vat_rate)},
+      fn -> %{vat_rate: nil} end
+    )
+    |> then(&(&1.vat_rate == rate))
+  end
+
+  defp line_value(%{net: net}), do: Decimal.round(net, 2)
+  defp line_value(%{stated_gross_value: %Decimal{} = value}), do: Decimal.round(value, 2)
+
+  defp line_value(line) do
+    line.unit_price
+    |> Decimal.mult(line.quantity)
+    |> Decimal.sub(line.discount || 0)
+    |> Decimal.round(2)
   end
 
   defp compose_lines(before, after_items, lines) do

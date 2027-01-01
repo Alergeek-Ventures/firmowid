@@ -177,6 +177,38 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
     assert Decimal.equal?(amount, Decimal.new("23.00"))
   end
 
+  test "counts an invoice under the margin scheme in the months it is paid in under cash accounting" do
+    invoice = %{
+      ksef_invoice_kind: :vat,
+      margin_scheme: :travel_agency,
+      sale_date: ~D[2026-02-10],
+      is_cash_account: true,
+      currency: "PLN",
+      gross_value: Decimal.new("1000.00"),
+      settlement_entries: [],
+      transactions_join_assoc: [],
+      transactions: [
+        %{id: "first", booking_date: ~D[2026-03-05], amount: Money.new!(:PLN, "600.00")},
+        %{id: "second", booking_date: ~D[2026-05-06], amount: Money.new!(:PLN, "500.00")}
+      ]
+    }
+
+    # A later transfer pays what a correction added, which counts on the day of the correction.
+    [first, second] = invoice.transactions
+    paid_at_once = [%{first | amount: Money.new!(:PLN, "1000.00")}, second]
+
+    months =
+      for month <- 2..5, do: Date.range(Date.new!(2026, month, 1), Date.new!(2026, month, 28))
+
+    count = fn invoice -> Enum.map(months, &VatEntries.margin_scheme_count([invoice], [&1])) end
+
+    assert count.(invoice) == [0, 1, 0, 1]
+    assert VatEntries.margin_scheme_count([invoice], months) == 1
+    assert count.(%{invoice | transactions: paid_at_once}) == [0, 1, 0, 0]
+    assert count.(%{invoice | transactions: []}) == [0, 0, 0, 0]
+    assert count.(%{invoice | is_cash_account: false}) == [1, 0, 0, 0]
+  end
+
   test "under cash accounting a transfer for several costs counts only with the part of each" do
     shared = %{
       id: "shared",

@@ -39,20 +39,36 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   end
 
   @doc """
-  Counts the sales invoices under the margin scheme (art. 119 and 120) dated within any of the
-  ranges of days. They state no VAT on the margin, so they bring none to the forecast.
+  Counts the sales invoices under the margin scheme (art. 119 and 120) whose VAT falls within any of
+  the ranges of days: on the days `build/3` would count it, so under cash accounting when they are
+  paid. They state no VAT on the margin, so they bring none to the forecast.
   """
   @spec margin_scheme_count([struct()], [Date.Range.t()]) :: non_neg_integer()
   def margin_scheme_count(sales_invoices, ranges) do
     Enum.count(sales_invoices, fn invoice ->
-      invoice.margin_scheme != nil and Enum.any?(ranges, &(margin_scheme_date(invoice) in &1))
+      invoice.margin_scheme != nil and
+        Enum.any?(margin_scheme_dates(invoice), fn date -> Enum.any?(ranges, &(date in &1)) end)
     end)
   end
 
-  defp margin_scheme_date(%{ksef_invoice_kind: kind} = correction) when is_correction_kind(kind),
-    do: Corrections.date(correction)
+  defp margin_scheme_dates(%{ksef_invoice_kind: kind} = correction) when is_correction_kind(kind),
+    do: [Corrections.date(correction)]
 
-  defp margin_scheme_date(invoice), do: invoice.sale_date
+  defp margin_scheme_dates(invoice) do
+    if counted_when_paid?(invoice),
+      do: paid_dates(invoice),
+      else: [invoice.sale_date]
+  end
+
+  # The days of the transfers that pay some of the invoice, and not only what a correction added.
+  defp paid_dates(invoice) do
+    gross = gross_after_advances(invoice) || Decimal.new(0)
+
+    for %{amount: part, date: date} <-
+          paid_entries(:output, gross, gross, invoice.currency, paid_parts(invoice)),
+        not Decimal.eq?(part, 0),
+        do: date
+  end
 
   @doc """
   Builds the refund entries of the skipped transactions: incoming transfers from
@@ -110,16 +126,28 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
     [%{side: :output, amount: change, date: Corrections.date(correction)}]
   end
 
-  # A settlement invoice its advances cover has nothing left to pay by transfer, so its VAT counts
-  # on its sale date even under cash accounting.
   defp output_entries(invoice) do
     vat = output_vat(invoice)
+
+    if counted_when_paid?(invoice),
+      do:
+        paid_entries(
+          :output,
+          vat,
+          gross_after_advances(invoice),
+          invoice.currency,
+          paid_parts(invoice)
+        ),
+      else: [%{side: :output, amount: vat, date: invoice.sale_date}]
+  end
+
+  # A settlement invoice its advances cover has nothing left to pay by transfer, so its VAT counts
+  # on its sale date even under cash accounting.
+  defp counted_when_paid?(invoice) do
     gross = gross_after_advances(invoice)
     fully_advanced? = not is_nil(gross) and Decimal.eq?(gross, 0)
 
-    if invoice.is_cash_account and not fully_advanced?,
-      do: paid_entries(:output, vat, gross, invoice.currency, paid_parts(invoice)),
-      else: [%{side: :output, amount: vat, date: invoice.sale_date}]
+    invoice.is_cash_account and not fully_advanced?
   end
 
   # A transfer that pays several invoices counts here with this one's part only.

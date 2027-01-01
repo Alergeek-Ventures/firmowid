@@ -68,4 +68,20 @@ defmodule Firmowid.Invoicing.MarginScheme do
     do: Enum.all?(items, &is_nil(&1.vat_rate))
 
   def whole?(_document), do: false
+
+  @doc """
+  The document's net total without its lines under the scheme, and the gross total of those lines, nil
+  when it has none. Such a line keeps its gross value as the net one, so `:net_value` sums both.
+  """
+  @spec totals(map()) :: {Decimal.t(), Decimal.t() | nil}
+  def totals(%{net_value: net, sales_invoice_items: items}) do
+    case Enum.filter(items, &is_nil(&1.vat_rate)) do
+      [] ->
+        {net, nil}
+
+      lines ->
+        margin = Enum.reduce(lines, Decimal.new(0), &Decimal.add(&1.gross_value, &2))
+        {Decimal.sub(net, margin), margin}
+    end
+  end
 end
