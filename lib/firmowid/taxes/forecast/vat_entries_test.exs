@@ -150,6 +150,27 @@ defmodule Firmowid.Taxes.Forecast.VatEntriesTest do
     assert VatEntries.build([], [%{invoice | invoice_type: :roz}], true) == []
   end
 
+  # KSeF's storage time is saved in UTC, while the tax month changes at Polish midnight.
+  test "a cost invoice counts on the day KSeF stored it in Poland" do
+    for {stored_at, date} <- [
+          {~N[2026-05-31 21:30:00], ~D[2026-05-31]},
+          {~N[2026-05-31 22:30:00], ~D[2026-06-01]},
+          {~N[2026-01-31 22:30:00], ~D[2026-01-31]},
+          {~N[2026-01-31 23:30:00], ~D[2026-02-01]}
+        ] do
+      invoice = %{
+        vat_amount: Decimal.new("23.00"),
+        sale_date: ~D[2026-01-10],
+        issue_date: ~D[2026-01-10],
+        ksef_permanent_storage_date: stored_at
+      }
+
+      assert VatEntries.build([], [invoice], false) == [
+               %{side: :input, amount: Decimal.new("23.00"), date: date}
+             ]
+    end
+  end
+
   test "under cash accounting a transfer counts only with the part that pays the invoice" do
     invoice = %{
       id: "invoice",
