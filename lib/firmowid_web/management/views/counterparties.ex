@@ -18,6 +18,7 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.Invoicing.Services.CounterpartyDetection
+  alias Firmowid.Invoicing.ThirdPartyRole
   alias FirmowidWeb.Management.Utilities.CounterpartyHelpers
   alias FirmowidWeb.Management.Utilities.Navigation
   alias FirmowidWeb.Search.Utilities.SearchIndex
@@ -123,7 +124,9 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
     # The cooperation value loads every invoice of every counterparty, so it is
     # fetched only while its column is shown, and only to who sees which invoices are paid.
     load = [
-      :display_label
+      :display_label,
+      :tax_id_type,
+      :third_party_of
       | if(socket.assigns.view == :cooperation_value and socket.assigns.payments_visible?,
           do: [:cooperation_value],
           else: []
@@ -276,17 +279,10 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
   attr :params, :map, required: true
 
   # Figma "Bez identyfikatora": the companies to complete, so their invoices carry a tax
-  # identifier. Hidden when every company has one.
+  # identifier. Hidden when no company lacks one it needs.
   defp companies_without_identifier(assigns) do
     assigns =
-      assign(
-        assigns,
-        :missing,
-        Enum.filter(
-          assigns.counterparties,
-          &(&1.type == :company and CounterpartyHelpers.identifier(&1) == "—")
-        )
-      )
+      assign(assigns, :missing, Enum.filter(assigns.counterparties, &missing_identifier?/1))
 
     ~H"""
     <.panel_card
@@ -310,6 +306,19 @@ defmodule FirmowidWeb.Management.Views.Counterparties do
       </p>
     </.panel_card>
     """
+  end
+
+  defp missing_identifier?(counterparty) do
+    counterparty.type == :company and CounterpartyHelpers.identifier(counterparty) == "—" and
+      counterparty.tax_id_type not in [:no_id, :optional_id] and
+      not unit_without_identifier?(counterparty)
+  end
+
+  # A branch or unit, such as a school of its municipality, may have no number (see
+  # `Firmowid.Invoicing.Validations.ValidateInternalId`), unless another role of it requires one.
+  defp unit_without_identifier?(%{third_party_of: relations}) do
+    Enum.any?(relations, &(&1.role == :recipient)) and
+      not Enum.any?(relations, &ThirdPartyRole.requires_identifier?(&1.role))
   end
 
   defp cooperation_value_cell(nil), do: "—"
