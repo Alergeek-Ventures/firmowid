@@ -1052,13 +1052,17 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
     """
   end
 
-  defp skip_label(true = _bank_connected?, _refund?), do: gettext("Skip")
-  defp skip_label(false, true = _refund?), do: gettext("Confirm the refund")
-  defp skip_label(false, false), do: gettext("Mark as paid")
+  @doc "The button that skips an invoice; without a bank it settles the invoice by hand."
+  @spec skip_label(boolean(), boolean()) :: String.t()
+  def skip_label(true = _bank_connected?, _refund?), do: gettext("Skip")
+  def skip_label(false, true = _refund?), do: gettext("Confirm the refund")
+  def skip_label(false, false), do: gettext("Mark as paid")
 
-  defp undo_label(true = _bank_connected?, _refund?), do: gettext("Undo skipping")
-  defp undo_label(false, true = _refund?), do: gettext("Undo settling the refund")
-  defp undo_label(false, false), do: gettext("Undo marking as paid")
+  @doc "The button that undoes `skip_label/2`."
+  @spec undo_label(boolean(), boolean()) :: String.t()
+  def undo_label(true = _bank_connected?, _refund?), do: gettext("Undo skipping")
+  def undo_label(false, true = _refund?), do: gettext("Undo settling the refund")
+  def undo_label(false, false), do: gettext("Undo marking as paid")
 
   @doc "The title of the payment panel of a skipped invoice."
   @spec skipped_title(boolean(), boolean()) :: String.t()

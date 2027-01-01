@@ -879,9 +879,14 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
         <div class={[
           "grid gap-x-6 gap-y-2 max-md:grid-cols-1",
           cond do
-            not @payments_visible? -> "grid-cols-[220px_min-content_1fr_140px_min-content]"
-            @bank_connected? -> "grid-cols-[220px_min-content_1fr_140px_123px_min-content]"
-            true -> "grid-cols-[200px_min-content_1fr_120px_max-content_min-content]"
+            not @payments_visible? ->
+              "grid-cols-[220px_min-content_1fr_140px_min-content]"
+
+            @bank_connected? ->
+              "grid-cols-[220px_min-content_1fr_140px_minmax(123px,max-content)_min-content]"
+
+            true ->
+              "grid-cols-[200px_min-content_1fr_120px_max-content_min-content]"
           end
         ]}>
           <div class="col-span-full grid grid-cols-subgrid px-2 py-1 role-table-header max-md:hidden">
@@ -1146,16 +1151,26 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   defp kind_chip_styles(:cost), do: "bg-rust-100! text-rust-700!"
 
-  defp invoice_status(:skipped, false = _bank_connected?),
+  defp invoice_status(:skipped, false = _bank_connected?, true = _refund?),
+    do: {pgettext("invoice payment status", "refund settled"), "bg-teal-100! text-teal-700!"}
+
+  defp invoice_status(:skipped, false, false),
     do: {pgettext("invoice payment status", "paid outside the bank"), "bg-teal-100! text-teal-700!"}
 
-  defp invoice_status(status, _bank_connected?), do: invoice_status(status)
+  defp invoice_status(:pending, _bank_connected?, true),
+    do: {pgettext("invoice payment status", "expected refund"), "bg-grey-200! text-grey-700!"}
+
+  defp invoice_status(status, _bank_connected?, _refund?), do: invoice_status(status)
 
   defp invoice_status(:pending), do: {pgettext("invoice payment status", "unpaid"), "bg-rust-100! text-rust-700!"}
 
   defp invoice_status(:skipped), do: {pgettext("invoice payment status", "skipped"), "bg-grey-200! text-grey-700!"}
 
   defp invoice_status(:matched), do: {pgettext("invoice payment status", "paid"), "bg-teal-100! text-teal-700!"}
+
+  # The seller refunds a cost invoice with a positive amount: mostly a correction.
+  defp refund?(%{kind: :cost, amount: amount}), do: Money.positive?(amount)
+  defp refund?(%{kind: :sales}), do: false
 
   defp money_to_string(nil), do: "—"
   defp money_to_string(%Money{} = amount), do: Money.to_string!(amount)
@@ -1189,7 +1204,11 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
 
   def invoice_status_badge(assigns) do
     {label, class_name} =
-      invoice_status(assigns.invoice.reconciliation_status, assigns.bank_connected?)
+      invoice_status(
+        assigns.invoice.reconciliation_status,
+        assigns.bank_connected?,
+        refund?(assigns.invoice)
+      )
 
     assigns = assign(assigns, :label, label)
     assigns = assign(assigns, :class_name, class_name)
