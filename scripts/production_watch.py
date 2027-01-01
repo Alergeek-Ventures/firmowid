@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finds work production lost or did late: background jobs and migrations.
+"""Finds work production lost or did late, and a database that is not the one CI tests.
 
 The daily board review runs it. The database is read by the caller, through the anonymized
 production database, because this script has no access to it:
@@ -16,6 +16,10 @@ It reports, in Polish, only what is above zero:
   release alone would never see what was discarded before the last deploy;
 - jobs that failed in the same period because the release lacked their worker;
 - jobs available or executing for over an hour;
+- a ParadeDB or PostgreSQL version other than the one local/compose.yml pins on main, which CI
+  tests: production's database does not follow the pin. Also an extension at another version than
+  the image's, as after an upgrade without its last step, ALTER EXTENSION: search still answers
+  then, so nothing else shows it;
 - migrations applied in the last day, or still not applied, that waited more than twice the
   median of the 30 days before. The wait starts when the pull request lands on main (without
   one, at the commit's date): the commit's own date also counts its time in the merge queue.
@@ -37,6 +41,7 @@ from zoneinfo import ZoneInfo
 
 REPOSITORY = "Alergeek-Ventures/firmowid"
 MIGRATIONS = "priv/repo/migrations"
+COMPOSE = "local/compose.yml"
 BASELINE = datetime.timedelta(days=30)
 
 ERROR = "errors[array_length(errors, 1)]->>'error'"
@@ -79,6 +84,11 @@ FROM oban.oban_jobs
 WHERE (state = 'executing' AND attempted_at < {hour_ago})
    OR (state = 'available' AND scheduled_at < {hour_ago})
 GROUP BY 1, 2 ORDER BY 3 DESC""",
+        # The default version comes from the files of the running image, the installed one from the
+        # database's catalog, which only ALTER EXTENSION changes.
+        "database": """SELECT default_version AS image, installed_version AS catalog,
+  (SELECT setting FROM pg_settings WHERE name = 'server_version') AS postgres
+FROM pg_available_extensions WHERE name = 'pg_search'""",
         "migrations": f"""SELECT version::text AS version, inserted_at
 FROM schema_migrations
 WHERE inserted_at >= '{since - BASELINE}' AND inserted_at < '{until}'
@@ -108,6 +118,27 @@ def rows(watch, name):
     if answer.get("truncated"):
         raise SystemExit(f"The answer to the query {name} is cut off")
     return [dict(zip(answer["columns"], row)) for row in answer["rows"]]
+
+
+def database_differences(watch):
+    """How production's database differs from the image main pins, and the version when it does not."""
+    pin = re.search(
+        r"^\s*image:\s*\S*paradedb/paradedb:v?([\d.]+)-pg(\d+)", run("git", "show", f"origin/main:{COMPOSE}"), re.M
+    )
+    if not pin:
+        raise SystemExit(f"{COMPOSE} on origin/main names no ParadeDB image with its PostgreSQL version")
+    [database] = rows(watch, "database")
+    image, catalog = database["image"], database["catalog"]
+    postgres = database["postgres"].split(".")[0]
+    lines = []
+    if (image, postgres) != pin.groups():
+        lines.append(
+            f"- produkcja: ParadeDB {image} na PostgreSQL {postgres}; "
+            f"{COMPOSE}, czyli CI: ParadeDB {pin[1]} na PostgreSQL {pin[2]}"
+        )
+    if catalog != image:
+        lines.append(f"- rozszerzenie pg_search w bazie: {catalog or 'brak'}, w obrazie: {image}; do wyrównania ALTER EXTENSION")
+    return lines, f"baza jak w CI: ParadeDB {image}, PostgreSQL {postgres}"
 
 
 def pull_requests(commits):
@@ -224,12 +255,16 @@ def report(watch):
             for row in stuck
         ]
         show("Zadania czekające albo wykonywane ponad godzinę", lines)
+    different, database = database_differences(watch)
+    if different:
+        show("Baza na produkcji różni się od tej, którą sprawdza CI", different)
+        database = "baza inna niż w CI"
     late, summary = late_migrations(watch, since, until)
     if late:
         show("Migracje, które czekały ponad dwukrotność mediany", late)
     if not signals:
         print("BRAK SYGNAŁÓW")
-    print(f"Sprawdzono od {since:%Y-%m-%d %H:%M} do {until:%Y-%m-%d %H:%M} UTC; {summary}.")
+    print(f"Sprawdzono od {since:%Y-%m-%d %H:%M} do {until:%Y-%m-%d %H:%M} UTC; {database}; {summary}.")
 
 
 def main():
