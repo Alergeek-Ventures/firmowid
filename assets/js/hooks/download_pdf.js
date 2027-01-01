@@ -35,7 +35,12 @@ export const DownloadPdf = {
           if (!r.ok) {
             throw Object.assign(new Error(`Download failed: ${r.status}`), { status: r.status });
           }
-          const filename = downloadFilename(r.headers.get("content-disposition") || "");
+          // Once the session has expired, the request is redirected to the sign-in page, which
+          // answers 200. Every download names its file in this header; a page does not have it.
+          const contentDisposition = r.headers.get("content-disposition");
+          if (!contentDisposition) throw new Error("Download failed: the response is not a file");
+
+          const filename = downloadFilename(contentDisposition);
           return r.blob().then((blob) => ({ blob, filename }));
         })
         .then(({ blob, filename }) => {
