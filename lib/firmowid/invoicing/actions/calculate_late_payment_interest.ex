@@ -1,9 +1,13 @@
 defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
   @moduledoc """
   Works out, as of today, the statutory interest and compensation for the given sales invoices
-  that are overdue and unpaid (`Firmowid.Invoicing.LatePayment`). An invoice it cannot answer for
-  is listed with the reason instead of a guess. Only invoices in PLN to Polish businesses are
+  that are overdue and not paid whole (`Firmowid.Invoicing.LatePayment`). An invoice it cannot answer
+  for is listed with the reason instead of a guess. Only invoices in PLN to Polish businesses are
   computed: the act covers other buyers in part or not at all.
+
+  Of an invoice paid in part, each part that came late bears interest until the day it was booked, and
+  the rest until today. A payment counts toward the invoice, as Firmowid records it. The creditor may
+  count it toward the interest first (art. 451 § 1 of the Civil Code), which would leave more to pay.
   """
 
   use Ash.Resource.Actions.Implementation
@@ -51,9 +55,10 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
       SalesInvoice
       |> Ash.Query.filter(^SalesInvoice.payable_filter())
       |> Ash.Query.load([
-        :effective_amount_due,
         :outstanding_amount,
         :effective_buyer_display_name_label,
+        :transactions,
+        :transactions_join_assoc,
         corrections: [:issue_date, :due_date],
         latest_correction: [:buyer_type, :buyer_country, :buyer_other_tax_id]
       ])
@@ -71,30 +76,59 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
   end
 
   defp compute_one(invoice, today, medical_entity?) do
-    amount_due = invoice.effective_amount_due
+    rest = invoice.outstanding_amount
+    opts = [public_medical_entity?: medical_entity?]
 
-    with :ok <- covered(invoice.latest_correction || invoice, amount_due),
+    with :ok <- covered(invoice.latest_correction || invoice, rest),
+         :ok <- paid_in_pln(invoice),
          {:ok, due_date} <- payment_term(invoice),
          last_day_to_pay = LatePayment.last_day_to_pay(due_date),
          :ok <- late(last_day_to_pay, today),
-         :ok <- wholly_unpaid(invoice),
-         {:ok, interest} <-
-           LatePayment.interest(amount_due, last_day_to_pay, today, public_medical_entity?: medical_entity?) do
+         {:ok, interest} <- LatePayment.interest(rest, last_day_to_pay, today, opts) do
+      late_payments = late_payments(invoice, last_day_to_pay, today, opts)
+
       %{
         invoice_id: invoice.id,
         invoice_number: invoice.invoice_number,
         buyer: invoice.effective_buyer_display_name_label,
-        amount_due: amount_due,
+        amount_due: rest,
         due_date: due_date,
         last_day_to_pay: last_day_to_pay,
         days_late: Date.diff(today, last_day_to_pay),
-        interest: interest.amount,
+        interest: Money.add!(interest.amount, total(late_payments, :interest)),
+        interest_on_amount_due: interest.amount,
         interest_periods: interest.periods,
-        compensation_eur: LatePayment.compensation_eur(amount_due)
+        late_payments: late_payments,
+        compensation_eur: rest |> Money.add!(total(late_payments, :amount)) |> LatePayment.compensation_eur()
       }
     else
       {:error, reason} -> %{invoice_id: invoice.id, reason: reason}
     end
+  end
+
+  # A bank may book a transfer on a later day, and its interest then ends today too. So the rates are
+  # known here: the delay of a payment is a part of the delay of the rest.
+  defp late_payments(invoice, last_day_to_pay, today, opts) do
+    booked = Map.new(invoice.transactions, &{&1.id, &1.booking_date})
+
+    invoice.transactions_join_assoc
+    |> Enum.map(&{&1.amount, Map.fetch!(booked, &1.transaction_id)})
+    |> Enum.filter(fn {amount, paid_on} ->
+      Money.positive?(amount) and Date.after?(paid_on, last_day_to_pay)
+    end)
+    |> Enum.sort_by(fn {_amount, paid_on} -> paid_on end, Date)
+    |> Enum.map(fn {amount, paid_on} ->
+      until = Enum.min([paid_on, today], Date)
+      {:ok, interest} = LatePayment.interest(amount, last_day_to_pay, until, opts)
+
+      %{
+        amount: amount,
+        paid_on: paid_on,
+        days_late: Date.diff(until, last_day_to_pay),
+        interest: interest.amount,
+        interest_periods: interest.periods
+      }
+    end)
   end
 
   defp covered(%{buyer_type: :individual}, _amount_due), do: {:error, :private_buyer}
@@ -107,6 +141,13 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
   defp covered(_invoice, %Money{currency: currency}) when currency != :PLN, do: {:error, :foreign_currency}
 
   defp covered(_invoice, _amount_due), do: :ok
+
+  # A correction can change the currency of an invoice after a part of it was paid in the old one.
+  defp paid_in_pln(invoice) do
+    if Enum.all?(invoice.transactions_join_assoc, &match?(%Money{currency: :PLN}, &1.amount)),
+      do: :ok,
+      else: {:error, :foreign_currency}
+  end
 
   # A document imported from KSeF without a term keeps its issue date as the due date, and later
   # corrections copy it, so such a date says nothing about what the parties agreed. Only one term
@@ -123,13 +164,6 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
 
   defp late(last_day_to_pay, today) do
     if Date.after?(today, last_day_to_pay), do: :ok, else: {:error, :nothing_overdue}
-  end
-
-  # Each part paid late bears its own interest until its day, which is not computed here.
-  defp wholly_unpaid(invoice) do
-    if Money.equal?(invoice.outstanding_amount, invoice.effective_amount_due),
-      do: :ok,
-      else: {:error, :partially_paid}
   end
 
   # Without the rate the call fails rather than leave the amount in PLN to be guessed.

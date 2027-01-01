@@ -2,7 +2,7 @@
 title: "Nieopłacone faktury po terminie: jak sprawdzić je z AI"
 description: "Asystent AI wskaże klientów z fakturami po terminie, gdy widzi faktury i wpłaty z banku. Jak pytać ChatGPT i Claude, jak działa przypomnienie e-mail."
 published: 2026-12-23
-updated: 2026-12-29
+updated: 2027-01-01
 category: ai-api-i-open-source
 read_next:
   - termin-platnosci-ksef
@@ -150,7 +150,7 @@ Widzi przelewy, które Firmowid pobrał z banku: datę, kwotę, kontrahenta i ty
 
 ### Czy asystent AI policzy odsetki za opóźnienie?
 
-Tak. Narzędzie `calculate_late_payment_interest` liczy odsetki ustawowe za opóźnienie w transakcjach handlowych i rekompensatę za koszty odzyskiwania należności od firmy, która nie zapłaciła faktury w terminie. Działa tylko dla faktury, do której nie wpłynęła żadna wpłata. Wynik jest wyliczeniem pomocniczym, a podstawę żądania warto potwierdzić z biurem rachunkowym.
+Tak. Narzędzie `calculate_late_payment_interest` liczy odsetki ustawowe za opóźnienie w transakcjach handlowych i rekompensatę za koszty odzyskiwania należności od firmy, która nie zapłaciła faktury w terminie. Działa dla faktury, która nie jest jeszcze zapłacona w całości. Gdy klient zapłacił tylko część, odsetki od reszty są liczone do dziś, a od każdej części wpłaconej po terminie do dnia jej wpłaty. Wynik jest wyliczeniem pomocniczym, a podstawę żądania warto potwierdzić z biurem rachunkowym.
 
 ### Jak sprawdzić, czy lista od AI jest pełna?
 

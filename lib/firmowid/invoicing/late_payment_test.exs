@@ -94,23 +94,9 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
       # The term ends on a day off, so today is still in time.
       on_time = invoice!(scope, %{due_date: ~D[2026-12-25]})
 
-      in_part = invoice!(scope, %{})
+      pay!(paid, 6150, ~D[2026-12-01], account, scope)
 
-      for {invoice, amount} <- [{paid, 6150}, {in_part, 100}] do
-        transaction =
-          Ash.Seed.seed!(Transaction, %{
-            bank_account_id: account.id,
-            organization_id: scope.tenant,
-            amount: Money.new(:PLN, amount),
-            booking_date: ~D[2026-12-01],
-            value_date: ~D[2026-12-01]
-          })
-
-        Invoicing.connect_sales_invoice_transactions!(invoice, [transaction.id], scope: scope)
-      end
-
-      result =
-        calculate!(scope, [late, paid, in_part, private, foreign, in_euro, ancient, on_time])
+      result = calculate!(scope, [late, paid, private, foreign, in_euro, ancient, on_time])
 
       assert %{
                calculated_on: ~D[2026-12-26],
@@ -127,13 +113,74 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
 
       assert Map.new(result.not_calculated, &{&1.invoice_id, &1.reason}) == %{
                paid.id => :nothing_overdue,
-               in_part.id => :partially_paid,
                on_time.id => :nothing_overdue,
                private.id => :private_buyer,
                foreign.id => :foreign_buyer,
                in_euro.id => :foreign_currency,
                ancient.id => :rate_unknown
              }
+    end
+
+    test "each part paid late bears interest until its day, and the rest until today", %{
+      admin: admin,
+      scope: scope
+    } do
+      account = bank_account_fixture!(admin)
+      invoice = invoice!(scope, %{})
+      pay!(invoice, 1500, ~D[2026-12-21], account, scope)
+      pay!(invoice, 2000, ~D[2026-12-10], account, scope)
+
+      # Whoever may ask sees the payments too.
+      reader =
+        scope.tenant |> user_in_org_fixture(%{role: :invoicing}) |> Scope.new!(scope.tenant)
+
+      assert %{invoices: [claim], not_calculated: []} = result = calculate!(reader, [invoice])
+
+      assert [
+               %{paid_on: ~D[2026-12-10], days_late: 10} = first,
+               %{paid_on: ~D[2026-12-21], days_late: 21} = second
+             ] = claim.late_payments
+
+      # 2000 * 13.75% * 10 / 365, 1500 * 13.75% * 21 / 365 and 2650 * 13.75% * 26 / 365
+      assert Money.equal?(first.interest, Money.new(:PLN, "7.53"))
+      assert Money.equal?(second.interest, Money.new(:PLN, "11.87"))
+      assert Money.equal?(claim.interest_on_amount_due, Money.new(:PLN, "25.96"))
+      assert Money.equal?(claim.interest, Money.new(:PLN, "45.36"))
+
+      assert Money.equal?(claim.amount_due, Money.new(:PLN, 2650))
+      assert Money.equal?(result.total_amount_due, Money.new(:PLN, 2650))
+      assert Money.equal?(result.total_interest, Money.new(:PLN, "45.36"))
+      # All 6150 was late, whatever came since.
+      assert claim.compensation_eur == 70
+    end
+
+    test "a part paid in time bears no interest and does not raise the compensation", %{
+      admin: admin,
+      scope: scope
+    } do
+      invoice = invoice!(scope, %{})
+      pay!(invoice, 1150, ~D[2026-11-30], bank_account_fixture!(admin), scope)
+
+      assert %{invoices: [claim]} = calculate!(scope, [invoice])
+      assert %{late_payments: [], compensation_eur: 40} = claim
+      assert Money.equal?(claim.amount_due, Money.new(:PLN, 5000))
+      # 5000 * 13.75% * 26 / 365
+      assert Money.equal?(claim.interest, Money.new(:PLN, "48.97"))
+    end
+
+    test "a part the bank books on a later day bears interest until today", %{
+      admin: admin,
+      scope: scope
+    } do
+      invoice = invoice!(scope, %{})
+      # No rate is known for that day.
+      pay!(invoice, 1150, ~D[2099-01-02], bank_account_fixture!(admin), scope)
+
+      assert %{invoices: [%{late_payments: [%{days_late: 26}]} = claim]} =
+               calculate!(scope, [invoice])
+
+      # 1150 * 13.75% * 26 / 365 = 11.26 and the 48.97 of the rest
+      assert Money.equal?(claim.interest, Money.new(:PLN, "60.23"))
     end
 
     test "corrections change the buyer, and a term they leave unclear is refused", %{scope: scope} do
@@ -204,6 +251,19 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
 
   defp calculate(scope, invoices),
     do: Invoicing.calculate_late_payment_interest(Enum.map(invoices, & &1.id), scope: scope)
+
+  defp pay!(invoice, amount, booked_on, account, scope) do
+    transaction =
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: account.id,
+        organization_id: scope.tenant,
+        amount: Money.new(:PLN, amount),
+        booking_date: booked_on,
+        value_date: booked_on
+      })
+
+    Invoicing.connect_sales_invoice_transactions!(invoice, [transaction.id], scope: scope)
+  end
 
   defp invoice!(scope, attrs) do
     %{
