@@ -12,6 +12,25 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
   alias Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker
   alias Firmowid.Scope
 
+  defmodule KeyUsedForOneAddressAdapter do
+    @moduledoc "Answers for the `:taken` address like Resend does when it sent an e-mail with this key and another content."
+    use Swoosh.Adapter
+
+    @impl Swoosh.Adapter
+    def deliver(%{to: [{_name, address}]} = email, config) do
+      if address == config[:taken],
+        do:
+          {:error,
+           {409,
+            %{
+              "statusCode" => 409,
+              "name" => "invalid_idempotent_request",
+              "message" => "Key reused."
+            }}},
+        else: Swoosh.Adapters.Test.deliver(email, config)
+    end
+  end
+
   @moduletag capture_log: true
 
   setup do
@@ -61,10 +80,7 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
     answer(%{"code" => 150, "description" => "Processing"})
     assert {:snooze, 3600} = check_again!(sent_again, issuer.id, minute: -125)
 
-    waiting =
-      Enum.find(all_enqueued(worker: UnsentInvoiceEmailWorker), &(&1.args["case"] == "waiting"))
-
-    assert {:cancel, :already_emailed} = run(waiting)
+    assert [check.id] == Enum.map(all_enqueued(worker: UnsentInvoiceEmailWorker), & &1.id)
 
     answer(%{"code" => 450, "description" => "Invalid"})
     verify!(sent_again, issuer.id)
@@ -166,6 +182,84 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
     end
   end
 
+  test "blames KSeF when it does not give the key an invoice is encrypted with, and holds the e-mail during an outage",
+       %{admin: admin, issuer: issuer} do
+    invoice =
+      sent_invoice!(admin, %{
+        locked_at: nil,
+        ksef_session_reference_number: nil,
+        ksef_invoice_checksum: nil
+      })
+
+    Cachex.del(:ksef, {:public_key, "SymmetricKeyEncryption"})
+
+    Req.Test.stub(:ksef_api, fn %{request_path: "/v2/security/public-key-certificates"} = conn ->
+      # Repeated at once.
+      conn |> Plug.Conn.put_resp_header("retry-after", "0") |> Plug.Conn.send_resp(503, "")
+    end)
+
+    args = %{
+      "action" => "submit",
+      "organization_id" => invoice.organization_id,
+      "sales_invoice_id" => invoice.id,
+      "issued_by" => issuer.id
+    }
+
+    assert {:cancel, _reason} = perform_job(SubmissionWorker, args, attempt: 3, max_attempts: 3)
+
+    announce_outage()
+    assert {:snooze, 3600} = invoice |> check_of() |> run()
+    refute_email_sent()
+
+    announce_nothing()
+    assert :ok = invoice |> check_of() |> run()
+    assert_received {:email, email}
+    assert email.text_body =~ "KSeF did not finish processing the invoice."
+    refute email.text_body =~ "working on a fix"
+  end
+
+  test "names the buyer the invoice was sent to, not the one the draft has since",
+       %{admin: admin, issuer: issuer} do
+    invoice = refuse!(admin, issuer, %{buyer_display_name: "Alias"})
+
+    invoice.id
+    |> SalesInvoice.by_id!(scope: scope(admin))
+    |> Ash.Seed.update!(%{buyer_full_name: "Another company"})
+
+    assert :ok = invoice |> check_of() |> run()
+    assert_received {:email, email}
+    assert email.text_body =~ "Buyer: Buyer"
+    refute email.text_body =~ "Another company"
+  end
+
+  test "an admin who already got the e-mail does not keep it from the others",
+       %{admin: admin, organization_id: organization_id} do
+    other_admin = in_english(user_in_org_fixture(organization_id, %{role: :admin}))
+    forget_emails()
+
+    config = Application.fetch_env!(:firmowid, Firmowid.Mailer)
+    on_exit(fn -> Application.put_env(:firmowid, Firmowid.Mailer, config) end)
+
+    # Whichever of them comes first.
+    for {reached, other} <- [{admin, other_admin}, {other_admin, admin}] do
+      Application.put_env(:firmowid, Firmowid.Mailer,
+        adapter: KeyUsedForOneAddressAdapter,
+        taken: to_string(reached.email)
+      )
+
+      invoice = sent_invoice!(admin)
+      answer(%{"code" => 450, "description" => "Invalid"})
+      verify!(invoice, nil)
+      assert :ok = invoice |> check_of() |> run()
+
+      assert_received {:email, email}
+      assert email.to == [{"", to_string(other.email)}]
+      # Resend refuses a key longer than 256 characters, and an address alone may have 254.
+      refute email.provider_options.idempotency_key =~ to_string(other.email)
+      refute_received {:email, _email}
+    end
+  end
+
   test "the admins get the e-mail about an invoice no person issued, or whose issuer lost access to invoices",
        %{admin: admin, organization_id: organization_id} do
     former_issuer = user_in_org_fixture(organization_id, %{role: :employee})
@@ -224,6 +318,40 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorkerTest do
     assert_received {:email, email}
     assert email.text_body =~ "Connect the company to KSeF again"
     refute email.text_body =~ "You do not have to do anything."
+
+    # Connected again, the invoice still waits, and the company knows that it does.
+    InvoicingFixtures.accept_ksef_submissions!(organization_id)
+    answer(%{"code" => 150, "description" => "Processing"})
+    assert {:snooze, 3600} = check_again!(invoice, issuer.id, minute: -185)
+    assert [_sent] = all_enqueued(worker: UnsentInvoiceEmailWorker)
+  end
+
+  test "asks once to connect the company again also after the e-mail that the invoice waits",
+       %{admin: admin, issuer: issuer, organization_id: organization_id} do
+    invoice = sent_invoice!(admin)
+    answer(%{"code" => 150, "description" => "Processing"})
+    assert {:snooze, 3600} = check_again!(invoice, issuer.id, minute: -125)
+    assert [waiting] = all_enqueued(worker: UnsentInvoiceEmailWorker)
+    assert :ok = run(waiting)
+    assert_received {:email, %{provider_options: %{idempotency_key: waiting_key}}}
+
+    scope = scope(:ksef_session, organization_id)
+    [scope: scope] |> Credential.get_internal!() |> Credential.destroy!(scope: scope)
+
+    assert {:snooze, 3600} = check_again!(invoice, issuer.id, minute: -185)
+    assert {:snooze, 3600} = check_again!(invoice, issuer.id, minute: -245)
+
+    assert [disconnected] =
+             Enum.reject(all_enqueued(worker: UnsentInvoiceEmailWorker), &(&1.id == waiting.id))
+
+    # The job about waiting leaves it to the one about the connection.
+    assert {:cancel, :connection_changed} = run(waiting)
+    refute_email_sent()
+
+    assert :ok = run(disconnected)
+    assert_received {:email, email}
+    assert email.text_body =~ "Connect the company to KSeF again"
+    assert email.provider_options.idempotency_key != waiting_key
   end
 
   defp refuse!(admin, issuer, attrs \\ %{}) do

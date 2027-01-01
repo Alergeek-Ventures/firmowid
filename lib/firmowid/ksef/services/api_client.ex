@@ -75,30 +75,38 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   end
 
   @doc "Returns the cached KSeF token encryption public key certificate."
-  @spec ksef_public_key() :: term()
+  @spec ksef_public_key() :: {:ok, term()} | {:error, {:public_key_unavailable, term()}}
   def ksef_public_key do
     fetch_public_key_by_usage("KsefTokenEncryption")
   end
 
   @doc "Returns the cached KSeF symmetric key encryption public key certificate."
-  @spec symmetric_key_public_key() :: term()
+  @spec symmetric_key_public_key() :: {:ok, term()} | {:error, {:public_key_unavailable, term()}}
   def symmetric_key_public_key do
     fetch_public_key_by_usage("SymmetricKeyEncryption")
   end
 
+  # The error is tagged, because anyone may read the certificates: a refusal such as 403 says
+  # nothing about the company's own connection.
   defp fetch_public_key_by_usage(usage) do
     cache_key = {:public_key, usage}
 
-    Cachex.fetch!(:ksef, cache_key, fn _key ->
-      case fetch_and_parse_public_key(usage) do
-        {:ok, cert, valid_to} ->
-          expire = DateTime.diff(valid_to, DateTime.utc_now(), :millisecond)
-          {:commit, cert, expire: expire}
+    fetched =
+      Cachex.fetch!(:ksef, cache_key, fn _key ->
+        case fetch_and_parse_public_key(usage) do
+          {:ok, cert, valid_to} ->
+            expire = DateTime.diff(valid_to, DateTime.utc_now(), :millisecond)
+            {:commit, cert, expire: expire}
 
-        {:error, reason} ->
-          raise RuntimeError, "Failed to fetch KSeF public key (#{usage}): #{inspect(reason)}"
-      end
-    end)
+          {:error, reason} ->
+            {:ignore, {:error, {:public_key_unavailable, reason}}}
+        end
+      end)
+
+    case fetched do
+      {:error, _reason} = error -> error
+      certificate -> {:ok, certificate}
+    end
   end
 
   defp fetch_and_parse_public_key(target_usage) do
@@ -135,9 +143,8 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   defp prepare_encrypted_token(ksef_token, timestamp) when is_binary(ksef_token) and is_binary(timestamp) do
     timestamp = timestamp |> parse_datetime!() |> DateTime.to_unix(:millisecond)
 
-    "#{ksef_token}|#{timestamp}"
-    |> Encryption.encrypt_with_rsa_public_key()
-    |> Base.encode64()
+    with {:ok, encrypted} <- Encryption.encrypt_with_rsa_public_key("#{ksef_token}|#{timestamp}"),
+         do: {:ok, Base.encode64(encrypted)}
   end
 
   @doc "Authenticates with KSeF using a NIP and encrypted token. Returns access and refresh tokens."
@@ -145,7 +152,7 @@ defmodule Firmowid.Ksef.Services.ApiClient do
           {:ok, %{access_token: String.t(), refresh_token: String.t()}} | {:error, term()}
   def auth_with_token(context_nip, ksef_token) do
     with {:ok, %{challenge: challenge, timestamp: timestamp}} <- get_auth_challenge(),
-         encrypted_token = prepare_encrypted_token(ksef_token, timestamp),
+         {:ok, encrypted_token} <- prepare_encrypted_token(ksef_token, timestamp),
          {:ok,
           %{
             status: 202,
@@ -664,32 +671,30 @@ defmodule Firmowid.Ksef.Services.ApiClient do
   def open_online_session(access_token) do
     encryption_data = Encryption.generate_encryption_data()
 
-    request_body = %{
-      "formCode" => %{
-        "systemCode" => "FA (3)",
-        "schemaVersion" => "1-0E",
-        "value" => "FA"
-      },
-      "encryption" => %{
-        "encryptedSymmetricKey" => encryption_data.key |> Encryption.encrypt_symmetric_key() |> Base.encode64(),
-        "initializationVector" => Base.encode64(encryption_data.iv)
-      }
-    }
-
-    case Req.post(request(access_token),
-           url: "/sessions/online",
-           json: request_body
-         ) do
-      {:ok, %{status: 201, body: %{"referenceNumber" => reference_number}}} ->
-        {:ok,
-         %{
-           session_reference: reference_number,
-           encryption_key: encryption_data.key,
-           encryption_iv: encryption_data.iv
-         }}
-
-      response ->
-        handle_response(response)
+    with {:ok, encrypted_key} <- Encryption.encrypt_symmetric_key(encryption_data.key),
+         {:ok, %{status: 201, body: %{"referenceNumber" => reference_number}}} <-
+           Req.post(request(access_token),
+             url: "/sessions/online",
+             json: %{
+               "formCode" => %{
+                 "systemCode" => "FA (3)",
+                 "schemaVersion" => "1-0E",
+                 "value" => "FA"
+               },
+               "encryption" => %{
+                 "encryptedSymmetricKey" => Base.encode64(encrypted_key),
+                 "initializationVector" => Base.encode64(encryption_data.iv)
+               }
+             }
+           ) do
+      {:ok,
+       %{
+         session_reference: reference_number,
+         encryption_key: encryption_data.key,
+         encryption_iv: encryption_data.iv
+       }}
+    else
+      response -> handle_response(response)
     end
   end
 

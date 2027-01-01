@@ -28,6 +28,9 @@ defmodule Firmowid.Mailer do
   `build` runs with that language as the Gettext and Cldr locale, so dates and amounts
   formatted without an explicit locale follow it too. When one of the emails fails, the
   ones before it are already sent.
+
+  Resend keeps an idempotency key for 24 hours after it accepted an email. Refusing the key
+  for another content means that this user already got the email, so the next ones follow.
   """
   @spec deliver_to_each(
           [%{:email => term(), :locale => atom() | nil, optional(atom()) => term()}],
@@ -40,6 +43,7 @@ defmodule Firmowid.Mailer do
 
       case deliver(email) do
         {:ok, _metadata} -> {:cont, {:ok, sent ++ [email]}}
+        {:error, {409, %{"name" => "invalid_idempotent_request"}}} -> {:cont, {:ok, sent}}
         {:error, _reason} = error -> {:halt, error}
       end
     end)
