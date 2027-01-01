@@ -9,7 +9,8 @@ defmodule Firmowid.Finances.TransactionProposal do
 
   A transfer has one current proposal. `fingerprint` names what is proposed and the bank data it was
   proposed for, so proposing the same again changes nothing, and one a person rejected does not come
-  back until the bank sends the transfer with other data. Another answer takes the row over under a new
+  back until the bank sends the transfer with other data. Nor does one a person applied and then took
+  back on the transfer's page: that rejects it, unlike undoing the batch. Another answer takes the row over under a new
   id: whoever applies a proposal by its id applies the one they saw.
 
   That a transfer is a payout, and why Firmowid thinks so, is shown to administrators only. Others
