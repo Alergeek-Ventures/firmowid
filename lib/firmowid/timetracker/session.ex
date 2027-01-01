@@ -579,8 +579,13 @@ defmodule Firmowid.Timetracker.Session do
 
     calculate :week_start,
               :naive_datetime,
-              expr(fragment("date_trunc('week', ?)", start_datetime)) do
-      description "Monday of the week this session belongs to (ISO week, truncated start_datetime)."
+              expr(
+                fragment(
+                  "date_trunc('week', timezone('Europe/Warsaw', timezone('UTC', ?)))",
+                  start_datetime
+                )
+              ) do
+      description "Monday of the week this session belongs to: the ISO week in Poland when it started."
     end
 
     calculate :lockdown, :boolean, expr(exists(hours_records, true)) do

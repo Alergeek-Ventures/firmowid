@@ -508,6 +508,42 @@ defmodule FirmowidWeb.Timetracker.Views.IndexTest do
       refute has_element?(lv, "[id^=resume-]")
     end
 
+    test "lists whole Polish weeks, with work started right after Monday's midnight", %{
+      conn: conn,
+      user: user,
+      project: project
+    } do
+      # 23:00 on Sunday and 00:30 on Monday 2 June in Poland, then a session in each of four weeks.
+      for {title, start} <- [
+            {"Week Before", ~U[2025-06-01 21:00:00Z]},
+            {"Night Session", ~U[2025-06-01 22:30:00Z]},
+            {"First Week", ~U[2025-06-03 10:00:00Z]},
+            {"Second Week", ~U[2025-06-10 10:00:00Z]},
+            {"Third Week", ~U[2025-06-17 10:00:00Z]},
+            {"Fourth Week", ~U[2025-06-24 10:00:00Z]}
+          ] do
+        session_fixture(%{
+          user_id: user.id,
+          project_id: project.id,
+          title: title,
+          start_datetime: start,
+          end_datetime: DateTime.shift(start, minute: 20),
+          organization_id: user.member.organization_id
+        })
+      end
+
+      {:ok, lv, html} = live(conn, ~p"/czasosledz")
+
+      assert html =~ "First Week"
+      assert html =~ "Night Session"
+      refute html =~ "Week Before"
+
+      lv |> element("button[phx-click=load_more]") |> render_click()
+
+      assert render(lv) =~ "Week Before"
+      refute has_element?(lv, "button[phx-click=load_more]")
+    end
+
     test "suggest previous project", %{conn: conn, user: user, project: project} do
       session_fixture(%{
         user_id: user.id,
