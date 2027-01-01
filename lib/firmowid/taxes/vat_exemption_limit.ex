@@ -100,14 +100,16 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
   # Exactly the limit keeps the exemption.
   defp exceeded?(total), do: Decimal.gt?(total, @limit)
 
-  # The exempt domestic sales in PLN: the draft, and each invoice as its latest correction leaves
-  # it, without the advances it settles as it settled them, which are invoices of their own.
-  # A collective correction is left out of both, as it states no invoice's part per exemption.
+  # The exempt domestic sales in PLN: the draft, and each invoice as its corrections leave it,
+  # without the advances it settles as it settled them, which are invoices of their own.
   defp total(invoices, draft) do
     advances =
       for %{settlement_entries: entries} = invoice <- invoices,
           %{advance_invoice: advance} when not is_nil(advance) <- entries,
-          do: SalesInvoiceChain.settled_state(advance, invoice)
+          do:
+            advance
+            |> SalesInvoiceChain.settled_state(invoice)
+            |> add_shares(SalesInvoiceChain.settled_shares(advance, invoice))
 
     [draft | Enum.map(invoices, &current/1)]
     |> exempt_sales()
@@ -129,7 +131,18 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
     [current] |> exempt_sales() |> Decimal.max(0) |> Decimal.min(deductions) |> Decimal.round(2)
   end
 
-  defp current(invoice), do: invoice.latest_correction || invoice
+  defp current(invoice), do: add_shares(invoice.latest_correction || invoice, invoice.collective_correction_shares)
+
+  # A share of a collective correction states no VAT rate, so it becomes an exempt line only where
+  # every line is exempt, at the first line's rate, as a deduction. Elsewhere it is left out, and
+  # the total may be too high.
+  defp add_shares(%{sales_invoice_items: [item | _] = items} = state, shares) do
+    if Enum.all?(items, &(&1.vat_rate == "zw")),
+      do: %{state | sales_invoice_items: items ++ Enum.map(shares, &%{item | net_value: &1.net})},
+      else: state
+  end
+
+  defp add_shares(state, _shares), do: state
 
   # Other programs word the basis their own way, which an import from KSeF keeps as `:other`.
   defp art_113?(%{vat_exemption_type: :other, vat_exemption_basis: basis}),
@@ -151,8 +164,8 @@ defmodule Firmowid.Taxes.VatExemptionLimit do
 
   defp issued_invoices(year, scope) do
     items = [sales_invoice_items: [:net_value]]
-    current = items ++ [latest_correction: items]
-    settled = items ++ [corrections: items]
+    current = items ++ [:collective_correction_shares, latest_correction: items]
+    settled = items ++ [corrections: items, collective_correction_shares: [:correction]]
 
     Invoicing.list_sales_invoices!(
       %{
