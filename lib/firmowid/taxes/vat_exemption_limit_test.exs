@@ -29,6 +29,44 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
     assert_total("1100", [invoice("1000", settlement_entries: [entry(nil)])])
   end
 
+  test "a collective correction changes an exempt invoice by its share" do
+    share = share("-200", ~U[2026-06-10 10:00:00Z])
+
+    assert_total("900", [invoice("1000", collective_correction_shares: [share])])
+
+    assert_total("250", [
+      invoice("1000", latest_correction: invoice("350"), collective_correction_shares: [share])
+    ])
+
+    assert_total("250", [
+      invoice("1000", currency_rate: Decimal.new("0.1875"), collective_correction_shares: [share])
+    ])
+
+    # The share names no VAT rate, so it cannot be told how much of it is exempt.
+    exempt = invoice("1000", collective_correction_shares: [share])
+    taxed = invoice("1000", vat_rate: "23")
+
+    mixed = %{
+      exempt
+      | sales_invoice_items: exempt.sales_invoice_items ++ taxed.sales_invoice_items
+    }
+
+    assert_total("1100", [mixed])
+  end
+
+  test "a settlement leaves out its advance with the collective corrections stored before it" do
+    advance =
+      invoice("300", collective_correction_shares: [share("-200", ~U[2026-06-10 10:00:00Z])])
+
+    for {settled_at, expected} <- [
+          {~U[2026-06-11 10:00:00Z], "1100"},
+          {~U[2026-06-09 10:00:00Z], "900"}
+        ] do
+      settlement = invoice("1000", locked_at: settled_at, settlement_entries: [entry(advance)])
+      assert_total(expected, [advance, settlement])
+    end
+  end
+
   test "a line in a foreign currency counts at its rate" do
     assert_total("525", [invoice("100", currency_rate: Decimal.new("4.25"))])
   end
@@ -142,6 +180,8 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
 
   defp entry(advance), do: %{advance_invoice: struct!(SalesInvoice, Map.put(advance, :corrections, []))}
 
+  defp share(net, stored_at), do: %{net: Decimal.new(net), correction: %{locked_at: stored_at}}
+
   defp invoice(net, attrs \\ []) do
     {item, invoice} = Keyword.split(attrs, [:vat_rate, :currency_rate])
     item = Enum.into(item, %{net_value: Decimal.new(net), vat_rate: "zw", currency_rate: nil})
@@ -151,7 +191,9 @@ defmodule Firmowid.Taxes.VatExemptionLimitTest do
       sale_date: ~D[2026-06-01],
       vat_exemption_type: :art_113,
       sales_invoice_items: [item],
+      locked_at: nil,
       latest_correction: nil,
+      collective_correction_shares: [],
       settlement_entries: []
     })
   end
