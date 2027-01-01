@@ -211,21 +211,16 @@ defmodule Firmowid.Invoicing.TransferProposals do
           Money.negative?(amount),
           do: payment.counterparty_name || payment.description
 
-    keys = for name <- sellers ++ expected, key = key(name), uniq: true, do: joined(key)
+    keys = for name <- sellers ++ expected, key = key(name), uniq: true, do: key
     %{keys: keys, pieces: keys |> Enum.flat_map(&pieces/1) |> MapSet.new()}
   end
 
   # A bank writes "ACME SP Z O O WARSZAWA" for the seller "Acme". Taking two payees for one only
   # means that Firmowid does not propose.
   defp documented?(payee, %{keys: keys, pieces: pieces}) do
-    payee = joined(payee)
-
     Enum.any?(keys, &(String.contains?(payee, &1) or String.contains?(&1, payee))) or
       Enum.any?(pieces(payee), &MapSet.member?(pieces, &1))
   end
-
-  # "Foto Lux" is "Fotolux".
-  defp joined(key), do: String.replace(key, " ", "")
 
   # Every run of @shared_characters characters of the name; a shorter name has none.
   defp pieces(key) do
@@ -238,14 +233,15 @@ defmodule Firmowid.Invoicing.TransferProposals do
   # Banks write "n/a" where they have no name.
   defp payee(%{creditor_name: name}) do
     key = key(name)
-    if key != "n a", do: key
+    if key != "na", do: key
   end
 
-  # Without legal forms, wherever they stand, and without Polish letters, which banks drop.
+  # Without legal forms, wherever they stand, without Polish letters, which banks drop, and without
+  # spaces: "Foto Lux" is "Fotolux".
   defp key(name) do
     with normalized when is_binary(normalized) <- CounterpartyDetection.normalize_name(name),
          key when key != "" <- CategoryReview.key(normalized),
-         do: key,
+         do: String.replace(key, " ", ""),
          else: (_no_name -> nil)
   end
 end
