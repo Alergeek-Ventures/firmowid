@@ -40,6 +40,8 @@ defmodule Firmowid.Invoicing.Matching.Refusals do
               },
               scope: scope
             ),
+          # Undoing a batch of proposals leaves them to be answered again.
+          event.metadata["source"] != "undone_proposal",
           transaction_id <- transaction_ids(event),
           into: MapSet.new(),
           do: {event.record_id, transaction_id}

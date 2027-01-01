@@ -87,6 +87,9 @@ defmodule Firmowid.Finances.TransactionProposal do
       validate present(@invoice_ids, exactly: 1), where: attribute_equals(:kind, :connect_invoice)
       validate absent(@invoice_ids), where: attribute_does_not_equal(:kind, :connect_invoice)
 
+      # Others than administrators see every kind but a salary, with its reason.
+      validate attribute_equals(:kind, :salary), where: attribute_equals(:reason, :payout_account)
+
       change __MODULE__.Changes.DescribeTransfer
 
       upsert? true
