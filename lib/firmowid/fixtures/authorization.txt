@@ -1,0 +1,984 @@
+=== Firmowid.Analysis.CounterpartyCategory
+action confirm_counterparties | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action forget_counterparties | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create confirm | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Analysis.EntityTag
+action assign_if_unassigned | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action clear_entity_tags | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action set_entity_category | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action set_entity_project_tags | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_classified | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create tag | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Analysis.Entry
+action list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Analysis.EntryCategory
+create assign | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Analysis.TagDefinition
+create create_category | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_for_entry | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_for_project | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_tag_definition | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list_tag_definitions | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update rename | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_overhead | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_tag_definition | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Analysis.YearSummary
+action get | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action list_months | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Assistant.Attachment
+action add_cost_invoice | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | some: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | nobody
+read read | some: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | nobody
+
+=== Firmowid.Assistant.Conversation
+create for_analysis | some: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan
+create for_subject | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan
+create start | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan
+read list | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_for_job | nobody
+read read_global | nobody
+update append_response | nobody
+update await_approval | nobody
+update complete | nobody
+update fail | nobody
+update respond | nobody
+update respond_to_plan | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan
+update save_notes | nobody
+update send_message | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan
+update skip_notes | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update take_notes | nobody
+
+=== Firmowid.Assistant.Message
+create create | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read list | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | some: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Assistant.Note
+action forget | all: employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan, admin_company_key
+create create | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+create summarize | nobody
+destroy destroy | some: employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan, admin_company_key
+read list | some: employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan, admin_company_key
+read read | some: employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan, admin_company_key
+update put_under | nobody
+
+=== Firmowid.Billing.PlanUsage
+action current | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Billing.Snapshot
+create create | nobody
+destroy destroy | nobody
+read by_month | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | all: superuser
+
+=== Firmowid.Billing.Subscription
+action complete_checkout | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action details | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action open_dashboard | all: superuser
+action open_portal | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action start | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action trial_available? | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Blobs.Blob
+create create_blob | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated | some: admin_on_free_plan, admin_company_key
+destroy cleanup_failed_document_blob | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy discard_unread_cost_file | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read list_processing | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, invoicing, accountant, superuser
+read list_unread_cost_files | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read ocr_documents | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: employee, sales_invoicing, invoicing, accountant
+read read_global | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser
+update generate_picture_variants | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update mark_picture_variants_failed | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update mark_processing | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update mark_processing_failed | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update mark_processing_pending | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+update mark_processing_succeeded | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update process_document_blob | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update read_again | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Core.ApiKey
+create create | all: employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan
+create create_for_company | all: admin, owner, admin_on_free_plan
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_elsewhere, superuser
+read list | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_elsewhere, superuser
+read sign_in | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_elsewhere, superuser
+update record_use | nobody
+
+=== Firmowid.Core.CompanyBrief
+action get | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Core.InboxSnooze
+create snooze | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy restore | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Core.McpFeedback
+create send | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | nobody
+
+=== Firmowid.Core.Member
+create join | nobody
+destroy destroy | nobody
+read active | nobody
+read active_in_organizations | all: superuser
+read for_account_cleanup | nobody
+read for_account_deletion | nobody
+read for_join | nobody
+read list_management | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+read of_accounts | all: superuser
+read read | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+update archive | some: admin, owner, owner_impersonated, admin_on_free_plan
+update detach | nobody
+update unarchive | some: admin, owner, owner_impersonated, admin_on_free_plan
+update update_avatar | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update update_profile | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update update_role | some: admin, owner, owner_impersonated, admin_on_free_plan
+update update_tax_profile | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+field avatar_blob_id | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field bank_account_imported_on | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field bank_account_number | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field birthday | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field birthday_visibility | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field correspondence_address | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field display_name | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field name | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field phone | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field residence_address | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field shared_birthday | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field slack_url | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+field tax_profile | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Core.OauthAuthorizationCode
+create create | nobody
+destroy destroy | nobody
+destroy expunge_expired | nobody
+read list | nobody
+read read | nobody
+update consume | nobody
+
+=== Firmowid.Core.OauthClient
+create register | nobody
+create register_cimd | nobody
+destroy destroy | nobody
+destroy expunge_expired | nobody
+read read | nobody
+update touch | nobody
+
+=== Firmowid.Core.OauthConsent
+create grant | nobody
+destroy destroy | nobody
+destroy disconnect | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read list | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update set_read_only | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Core.OauthRefreshToken
+create issue | nobody
+destroy expunge_expired | nobody
+read list | nobody
+read read | nobody
+update revoke | nobody
+update rotate | nobody
+
+=== Firmowid.Core.OnboardingDraft
+action bank_handle_return | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+action bank_institutions | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+action bank_start | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+action finalize | all: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+action ksef_request_document | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+create create | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy expunge | nobody
+read by_bank_requisition | nobody
+read by_id | nobody
+read by_token | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read connecting_for_organization | nobody
+read expired | nobody
+read for_connection | nobody
+read own | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | nobody
+update claim | some: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update hand_over | nobody
+update ksef_connect_certificate | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update ksef_connect_signed_document | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update record_bank_result | nobody
+update record_bank_start | nobody
+update record_ksef_challenge | nobody
+update record_ksef_result | nobody
+update rekey | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update restart_bank | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update restart_ksef | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update skip_bank | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update skip_ksef | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update update | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+field ksef_credentials | nobody
+
+=== Firmowid.Core.Organization
+create create | all: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read current | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+read list | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+read read | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+update complete_onboarding | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update follow_stripe_subscription | all: superuser
+update link_stripe_customer | all: superuser
+update record_nip_check | all: superuser
+update remember_cash_accounting | all: superuser | some: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_invoice_numbering | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_ksef_invoice_emails | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_payment_reminders | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_avatar | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_basic_info | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_billing_plan | all: superuser
+update update_invoice_branding | all: superuser | some: admin, owner, owner_impersonated
+update update_plan_limit_decision | all: superuser
+
+=== Firmowid.Core.OrganizationInvite
+create create | all: admin, owner, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_by_code | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update consume | all: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Core.RegisteredCompany
+action look_up | all: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+create register | nobody
+read by_nips | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Core.ServiceAccount
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan
+
+=== Firmowid.Core.SupportAccess
+create record | all: superuser
+read list | all: superuser
+read read | all: superuser
+update end_access | nobody
+
+=== Firmowid.Core.SupportRequest
+action send | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Core.TermsDecision
+create decide | all: owner
+read read | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+
+=== Firmowid.Core.Token
+action revoked? | nobody
+create revoke_jti | nobody
+create revoke_jti_insert | nobody
+create revoke_token | nobody
+create revoke_token_insert | nobody
+create store_confirmation_changes | nobody
+create store_token | nobody
+destroy expunge_expired | nobody
+read get_confirmation_changes | nobody
+read get_token | nobody
+read read | nobody
+read read_expired | nobody
+update revoke_all_stored_for_subject | nobody
+
+=== Firmowid.Core.User
+action email_registered? | nobody
+action get_shared_birthday | all: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+action request_otp | nobody
+action request_password_reset_with_password | nobody
+action update_current_profile | all: no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+create register_with_apple | nobody
+create register_with_facebook | nobody
+create register_with_google | nobody
+create register_with_microsoft | nobody
+create register_with_password | nobody
+create sign_in_with_otp | nobody
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read get_by_email | nobody
+read get_by_subject | nobody
+read get_org_user | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan
+read list | all: superuser | some: admin, owner, owner_impersonated, admin_on_free_plan
+read list_customer_accounts | all: superuser
+read read | all: superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere
+read remember_browser | nobody
+read sign_in_with_password | nobody
+read sign_in_with_remember_me | nobody
+read sign_in_with_token | nobody
+read sign_ups_finished_late | nobody
+read sign_ups_to_check | nobody
+read with_email | nobody
+update change_email | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update change_password | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update check_sign_up | nobody
+update claim_unconfirmed | nobody
+update close_sign_up_follow_up | nobody
+update confirm | nobody
+update disconnect_provider | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update leave_organization | some: admin, owner, owner_impersonated, admin_on_free_plan
+update password_reset_with_password | nobody
+update record_sign_in | nobody
+update set_guidance_emails | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update set_locale | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Core.UserIdentity
+create upsert | nobody
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read_for_user_and_strategy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Currencies.ExchangeRate
+create upsert | nobody
+destroy cleanup_expired | nobody
+read get_by_date | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read_expired | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Delegations.Delegation
+action notify_admins | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action notify_admins_about_settlement | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action notify_employee | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action notify_employee_about_cancellation | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action notify_employee_about_settlement | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read by_reference | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update accept_settlement | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update approve | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update cancel | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update detect_dates | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update edit_settlement | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update prepare_command | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update prepare_settlement | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update return_settlement | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update save_draft | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update submit_for_review | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update update_billing_month | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_pending | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+
+=== Firmowid.Delegations.DelegationExpense
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update add_related_document | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update add_statement_document | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update complete | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update remove_related_document | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update remove_statement_document | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+
+=== Firmowid.Delegations.DelegationExpenseRelatedBlob
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+
+=== Firmowid.Delegations.DelegationReferenceCounter
+create next | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Events.Event
+action replay | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read latest_successful_sync | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: invoicing, accountant
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: invoicing, accountant
+read undone_fulfilments | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: invoicing, accountant
+
+=== Firmowid.Finances.BankAccount
+action start_syncs | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action sync_status | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_manual | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create sync_from_bank | nobody
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global_for_sync | nobody
+update clear_default | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update mark_sync_failed | nobody
+update record_sync_limit | nobody
+update restore_from_plan | nobody
+update suspend_by_plan | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update sync_from_gocardless | nobody
+update sync_now | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Finances.ExpectedTransaction
+create create | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_manual | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_pending_at_bank | nobody
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy_manual | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update connect_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update follow_correction | nobody
+update restore_automatic | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_forecast | nobody
+update update_manual | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Finances.ExpectedTransaction.Fulfilment
+create create | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Finances.Institution
+read for_country | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Finances.Requisition
+action create_requisition | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create adopt_from_onboarding | nobody
+create persist | nobody
+destroy destroy | nobody
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | nobody
+update accept | nobody
+update auto_reject | nobody
+update cancel | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update check_now | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update check_status | nobody
+update delete_remote | nobody
+update expire | nobody
+update fetch_access_expiry | nobody
+update reject | nobody
+
+=== Firmowid.Finances.Transaction
+action delegation_suggestions | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action invoice_suggestions | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action missing_invoices | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action monthly_salaries | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action refund_suggestions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action salary_suggestions | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create upsert_from_sync | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update connect_delegation | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update connect_refund | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update connect_salary | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_delegation | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_refund | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_salary | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update restore_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_skip_invoicing | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update skip_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_internal_note | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Guidance.Delivery
+create record | nobody
+read read | nobody
+
+=== Firmowid.Invoicing.CostInvoice
+action add_from_file | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action list_in_inbox | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action list_payables | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action match_pending_invoices | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action match_transactions | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action restore_skipped | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action skip_in_inbox | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action transaction_suggestions | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action wait_for_files | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_from_ksef | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read by_checksum | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read by_id | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update connect_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_all_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update link_counterparty | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update refresh_description | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update refresh_seller_display_name | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update restore_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update settle_history | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update skip_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update toggle_skip | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_blob_id | nobody
+update update_internal_note | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.CostInvoiceTransaction
+create create | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_amount | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.Counterparty
+action look_up_company | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read by_id | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update archive | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update close_merged | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update edit | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update merge | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update record_vat_id_check | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update record_website | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update unarchive | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+field cooperation_value | all: anonymous, no_company, employee, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.CounterpartyProposal
+create record | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read by_group_keys | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.CounterpartyThirdParty
+create create | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update edit | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.ExpectedInvoice
+action create_invoice_draft | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action issue | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: sales_invoicing, accountant, admin, owner, owner_impersonated
+create create_occurrence | all: sales_invoicing, accountant, admin, owner, owner_impersonated
+destroy destroy | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy remove_occurrence | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update follow_cycle | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update link_invoice | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update record_issue_failure | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update skip | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update unskip | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.ItemSuggestions
+action for_counterparty | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create generate | nobody
+read current | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.KsefInvoiceDigest
+action create_scheduled_digests | nobody
+create create_digest | nobody
+destroy destroy | nobody
+read list | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_for_delivery | nobody
+read read_global | nobody
+update send_digest | nobody
+
+=== Firmowid.Invoicing.KsefInvoiceDigestItem
+create create | nobody
+destroy destroy | nobody
+read read | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.PaymentProposals
+action allow_again | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action list | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action refuse | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.ProFormaInvoice
+action create_invoice_draft | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action issue_from_input | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action preview | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create issue | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read without_invoice | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update link_invoice | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update record_email | nobody
+update send_email | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.RecurringInvoice
+create repeat_invoice | all: sales_invoicing, accountant, admin, owner, owner_impersonated
+create start | all: sales_invoicing, accountant, admin, owner, owner_impersonated
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update finish | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update pause | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update refresh | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update resume | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.SalesInvoice
+action by_share_token | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action calculate_late_payment_interest | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action cancel | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action copy_to_draft | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action create_client_link | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action create_payment_reminder | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action dispatch_ksef_confirmation | nobody
+action dispatch_overdue_sales_invoice_reminders | nobody
+action get_next_number | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action issue_from_api | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action match_pending_invoices | nobody
+action preview_correction | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action preview_invoice | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action revoke_client_link | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action send_email | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action send_payment_reminder | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action transaction_suggestions | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action validate_number | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action wait_for_ksef_submissions | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create correct | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create draft | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: sales_invoicing
+create import_from_ksef | nobody
+create issue | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: sales_invoicing
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: sales_invoicing
+destroy discard_draft | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read by_external_id | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read by_id | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: sales_invoicing
+read public_shared_chain | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update confirm_in_ksef | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update connect_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update denormalize_item_names | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_all_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update disconnect_transactions | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update finalize | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update freeze_offline_xml | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update generate_share_token | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update link_counterparty | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update lock_outside_ksef | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update record_ksef_submission | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update record_offline_rejection | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update release_overpaid_amount | nobody
+update resend_to_ksef | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update restore_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update return_to_draft | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update revise | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update revoke_share_token | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update settle_history | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update skip_for_matching | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update start_ksef_submission | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_internal_note | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update withdraw_ksef_submission | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+field has_payment_on_correction | all: anonymous, no_company, employee, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+field outstanding_amount | all: anonymous, no_company, employee, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+field reconciliation_status | all: anonymous, no_company, employee, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+field skip_invoicing | all: anonymous, no_company, employee, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+field transferred_amount | all: anonymous, no_company, employee, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceCorrectionShare
+create create | nobody
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceEmailDelivery
+action enqueue_for_sales_invoice | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+create record_delivery | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read list | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceEmailRequest
+create create | nobody
+read list_counted | nobody
+
+=== Firmowid.Invoicing.SalesInvoiceExpectedTransaction
+create create | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.SalesInvoiceItem
+create create | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update update | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceKsefSubmission
+create record | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read list | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update mark_emailed | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceSettlementEntry
+create create | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update match_document | nobody
+update update | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceThirdParty
+create create | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+destroy destroy | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+read read | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update update | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.SalesInvoiceTransaction
+create create | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_amount | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.SkippedCounterpartySuggestion
+create skip | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy unskip | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.SkippedKsefCostInvoice
+create record | nobody
+destroy destroy | nobody
+read read | nobody
+
+=== Firmowid.Invoicing.SkippedKsefSalesInvoice
+create record | nobody
+destroy destroy | nobody
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.StripeConnection
+create connect | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create connect_app | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy disconnect | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy remove_uninstalled | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read current | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read of_stripe_account | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update fail_fetch | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update fetch_payments | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update notify_problems | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update refresh_access | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_invoice_consumers | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update set_invoice_kind | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+field api_key | nobody
+field refresh_token | nobody
+
+=== Firmowid.Invoicing.StripePayment
+create record | nobody
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update fail | nobody
+update issue_invoice | nobody
+update mark_notified | nobody
+update request_invoice | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.StripeRefund
+create record | nobody
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read_global | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update correct_invoice | nobody
+update fail | nobody
+update mark_notified | nobody
+update reopen | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.TransferCheck
+action prepare | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Invoicing.WizardState
+action issue | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action issue_pro_forma | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action preview | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_from_expected_invoice | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create_from_pro_forma | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy expunge | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read abandoned | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update clear_counterparty | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update populate_from_invoice | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update reset_bank_account | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_buyer_address | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_buyer_details | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_counterparty | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_items | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_notes | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_payment | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update_third_parties | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Invoicing.WizardState.Item
+create create | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: sales_invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Ksef.CollectiveIdentifier
+create store | nobody
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Ksef.Credential
+action connection_status | all: sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create authenticate_with_token | some: admin, owner, owner_impersonated, admin_on_free_plan
+create authenticate_with_uploaded_certificate | some: admin, owner, owner_impersonated, admin_on_free_plan
+create connect_onboarding_draft | nobody
+create enroll_ksef_certificate | some: admin, owner, owner_impersonated, admin_on_free_plan
+destroy delete_failed | nobody
+destroy destroy | some: admin, owner, owner_impersonated, admin_on_free_plan
+read all_organization_ids | nobody
+read connection_statuses | nobody
+read get | some: admin, owner, owner_impersonated, admin_on_free_plan
+read internal | some: admin, owner, owner_impersonated, admin_on_free_plan
+read read | nobody
+read refreshable_certificates | nobody
+update backfill_expiration_metadata | nobody
+update complete_certificate_enrollment | nobody
+update mark_working | nobody
+update prepare_enrollment | nobody
+update recover_certificate_refresh | nobody
+update refresh_certificate | nobody
+update supersede_certificate | nobody
+update wait_for_certificate | nobody
+field credentials | nobody
+
+=== Firmowid.Ksef.OfflineCertificate
+create request | some: admin, owner, owner_impersonated, admin_on_free_plan
+destroy abandon_request | nobody
+read get | some: admin, owner, owner_impersonated, admin_on_free_plan
+read read | nobody
+read renewable | nobody
+update abandon_renewal | nobody
+update renew | nobody
+update set_enabled | some: admin, owner, owner_impersonated, admin_on_free_plan
+update store | nobody
+field certificate | nobody
+
+=== Firmowid.Ksef.Outage
+action status | all: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+
+=== Firmowid.Payroll.MemberPayrollInput
+action import_from_document | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Payroll.MemberTaxDeclaration
+action import_from_document | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create import_create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update correct | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update import_update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Payroll.UserEmploymentContract
+action notify_admins | nobody
+action remind_employee | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | nobody
+destroy destroy | nobody
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read load_current_contract | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read load_pending_contract | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read_global | nobody
+update activate | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update submit_signed | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Payroll.UserSalary
+action bulk_create_salaries | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Taxes.Partner
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Taxes.TaxYear
+action forecast | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action payments_of_month | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action save_forecasts | nobody
+action suggest_settings | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Timetracker.DayWorkplace
+create mark | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: employee, sales_invoicing, invoicing, accountant
+read current | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+
+=== Firmowid.Timetracker.HoursRecord
+action notify_admins | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read by_month | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read get | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update request_change | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update review_change_request | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update withdraw_change_request | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+
+=== Firmowid.Timetracker.LeaveRequest
+action notify_admins | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated
+create create_with_upload | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read list_current_user | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update accept | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update decline | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Timetracker.Project
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read get | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, admin_elsewhere, superuser
+read list | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, admin_elsewhere, superuser
+read list_current_user | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, admin_elsewhere, superuser
+read read | all: invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, admin_elsewhere, superuser
+update add_members | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update archive | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update edit | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update link_tag | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update remove_members | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update suspend_by_plan | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update unarchive | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+
+=== Firmowid.Timetracker.ProjectUser
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: employee, sales_invoicing, invoicing, accountant
+
+=== Firmowid.Timetracker.Session
+action add_completed_sessions | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action edit_current_user_session | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action month_duration | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action stop_current | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+action team_presence | all: employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+create create | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+create start | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+destroy destroy | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+read current_session | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read get_current | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read list | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read list_overlapping | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read list_user_sessions | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read most_recent | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, superuser | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere
+read read_global | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key
+update auto_stop | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update stop | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
+update update | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin_elsewhere, superuser
