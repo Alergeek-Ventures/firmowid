@@ -1548,7 +1548,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceTest do
         create_draft!(user, Map.put(draft_attrs(), :sales_invoice_items, [base_item_attrs(%{})]))
 
       [item] = invoice.sales_invoice_items
-      Invoicing.start_sales_invoice_ksef_submission!(invoice, scope: scope)
+      Ash.Seed.update!(invoice, %{locked_at: DateTime.utc_now()})
 
       assert {:error, %Invalid{}} =
                Invoicing.revise_sales_invoice_draft(invoice, %{buyer_full_name: "Changed buyer"}, scope: scope)

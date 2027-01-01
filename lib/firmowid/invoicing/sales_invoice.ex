@@ -1000,6 +1000,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       accept []
 
       change filter(expr(is_nil(ksef_number) and is_nil(ksef_exemption) and not is_correction))
+      change Changes.SameKsefSending
       change set_attribute(:invoice_number, nil)
       change set_attribute(:locked_at, nil)
       change set_attribute(:ksef_invoice_checksum, nil)
@@ -1112,12 +1113,37 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     update :start_ksef_submission do
-      description "Lock an issued invoice while it is sent to KSeF, forgetting any previous attempt."
+      description """
+      Lock an issued invoice while it is sent to KSeF, forgetting any previous attempt. Refused
+      (`StaleRecord`) while another job sends it: of two jobs that start at once, one gets it.
+      """
+
       require_atomic? false
       accept []
-      change set_attribute(:locked_at, &DateTime.utc_now/0)
-      change set_attribute(:ksef_session_reference_number, nil)
-      change set_attribute(:ksef_invoice_checksum, nil)
+
+      argument :sending_mark, :string do
+        description "Names the job that sends the invoice. Kept in place of the checksum until KSeF takes the invoice."
+      end
+
+      argument :retry?, :boolean do
+        default false
+        description "Whether the job was tried before, so a lock without a mark is its own."
+      end
+
+      # An interrupted attempt leaves the invoice locked, and only its own job may go on with it.
+      # A lock without a mark comes from a release before the marks.
+      change filter(
+               expr(
+                 not is_nil(invoice_number) and is_nil(ksef_number) and is_nil(ksef_exemption) and
+                   (is_nil(locked_at) or ksef_invoice_checksum == ^arg(:sending_mark) or
+                      (^arg(:retry?) and is_nil(ksef_invoice_checksum)))
+               )
+             )
+
+      # Written even when equal to what the caller read: the sending before may have changed them since.
+      change atomic_update(:locked_at, expr(now()))
+      change atomic_update(:ksef_session_reference_number, expr(nil))
+      change atomic_update(:ksef_invoice_checksum, expr(^arg(:sending_mark)))
     end
 
     update :record_ksef_submission do
@@ -1200,6 +1226,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       description "Unlock an invoice KSeF did not accept, keeping the session of the last attempt."
       require_atomic? false
       accept []
+      change Changes.SameKsefSending
       change set_attribute(:ksef_number, nil)
       change set_attribute(:locked_at, nil)
       change set_attribute(:ksef_invoice_checksum, nil)

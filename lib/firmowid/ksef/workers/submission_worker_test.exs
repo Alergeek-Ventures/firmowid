@@ -486,6 +486,101 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
              "pending_ref:INVOICE-REF"
   end
 
+  test "sends again an invoice an interrupted attempt of the same job marked as being sent" do
+    admin = admin_fixture()
+
+    invoice =
+      submitted_invoice!(admin, %{
+        ksef_session_reference_number: nil,
+        ksef_invoice_checksum: "sending:1"
+      })
+
+    InvoicingFixtures.accept_ksef_submissions!(invoice.organization_id)
+
+    assert :ok = submit!(invoice, 1, attempt: 2)
+
+    assert SalesInvoice.by_id!(invoice.id, scope: scope_for(admin)).ksef_invoice_checksum ==
+             "pending_ref:INVOICE-REF"
+  end
+
+  test "a retried job leaves alone an invoice another job is sending" do
+    admin = admin_fixture()
+
+    invoice =
+      submitted_invoice!(admin, %{
+        locked_at: nil,
+        ksef_session_reference_number: nil,
+        ksef_invoice_checksum: nil
+      })
+
+    InvoicingFixtures.accept_ksef_submissions!(invoice.organization_id)
+    test = self()
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      case String.replace_prefix(conn.request_path, "/v2", "") do
+        "/sessions/online" ->
+          Req.Test.json(Plug.Conn.put_status(conn, 201), %{"referenceNumber" => "SESSION-REF"})
+
+        "/sessions/online/SESSION-REF/invoices" ->
+          send(test, :sent)
+          # The other job's earlier attempt failed, and its next one comes while this one sends.
+          if !Process.put(:other_job_ran, true),
+            do: send(test, {:other_job, submit!(invoice, 2, attempt: 2)})
+
+          Req.Test.json(Plug.Conn.put_status(conn, 202), %{"referenceNumber" => "INVOICE-REF"})
+
+        "/sessions/online/SESSION-REF/close" ->
+          Plug.Conn.send_resp(conn, 204, "")
+      end
+    end)
+
+    assert :ok = submit!(invoice, 1, attempt: 1)
+
+    assert_received {:other_job, {:cancel, :invoice_already_submitted}}
+    assert_received :sent
+    refute_received :sent
+
+    assert %{locked_at: %DateTime{}, ksef_invoice_checksum: "pending_ref:INVOICE-REF"} =
+             SalesInvoice.by_id!(invoice.id, scope: scope_for(admin))
+  end
+
+  test "locks an invoice read while the sending before it still held the lock" do
+    admin = admin_fixture()
+    invoice = submitted_invoice!(admin, %{ksef_invoice_checksum: "sending:1"})
+    scope = ksef_scope(invoice.organization_id)
+    SalesInvoice.withdraw_ksef_submission!(invoice, scope: scope)
+
+    # Within the same second the new lock equals the one read, which must not leave it out of the update.
+    SalesInvoice.start_ksef_submission!(invoice, %{sending_mark: "sending:2"}, scope: scope)
+
+    assert %{
+             locked_at: %DateTime{},
+             ksef_session_reference_number: nil,
+             ksef_invoice_checksum: "sending:2"
+           } =
+             SalesInvoice.by_id!(invoice.id, scope: scope_for(admin))
+  end
+
+  test "an invoice is still being sent while only the newer of its two jobs was cancelled" do
+    invoice = submitted_invoice!(admin_fixture(), %{})
+
+    for {state, seconds_ago} <- [{"retryable", 20}, {"cancelled", 10}] do
+      %{
+        "action" => "submit",
+        "organization_id" => invoice.organization_id,
+        "sales_invoice_id" => invoice.id
+      }
+      |> SubmissionWorker.new()
+      |> Ecto.Changeset.change(
+        state: state,
+        inserted_at: DateTime.shift(DateTime.utc_now(), second: -seconds_ago)
+      )
+      |> Firmowid.Repo.insert!(prefix: "oban")
+    end
+
+    assert %{status: :submitting} = SubmissionInfo.for_invoice(invoice)
+  end
+
   test "leaves a confirmed invoice alone when its submission is retried" do
     admin = admin_fixture()
 
@@ -526,6 +621,24 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
                "organization_id" => invoice.organization_id,
                "sales_invoice_id" => invoice.id
              })
+  end
+
+  # Unlike `perform_job/3`, runs the job under an id, which tells the jobs of one invoice apart.
+  defp submit!(invoice, job_id, attempt: attempt) do
+    job = %Oban.Job{
+      id: job_id,
+      args: %{
+        "action" => "submit",
+        "organization_id" => invoice.organization_id,
+        "sales_invoice_id" => invoice.id
+      },
+      attempt: attempt,
+      max_attempts: 3,
+      attempted_at: DateTime.utc_now()
+    }
+
+    Process.put(:oban_testing, :manual)
+    SubmissionWorker.perform(job)
   end
 
   defp schedule_refresh_token!(organization_id) do
