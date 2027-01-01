@@ -31,6 +31,12 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
     table "sales_invoices_transactions"
     repo Firmowid.Repo
 
+    # A link joins rows of one organization, and the database checks it.
+    references do
+      reference :sales_invoice, match_tenant?: true, on_delete: :delete
+      reference :transaction, match_tenant?: true, on_delete: :delete
+    end
+
     # Whether an invoice is paid is looked up from its side.
     custom_indexes do
       index [:sales_invoice_id]
@@ -98,8 +104,6 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
   attributes do
     uuid_v7_primary_key :id
 
-    attribute :sales_invoice_id, :uuid, allow_nil?: false, public?: true
-    attribute :transaction_id, :uuid, allow_nil?: false, public?: true
     attribute :organization_id, :uuid, allow_nil?: false
 
     attribute :amount, Money,
@@ -109,6 +113,18 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
           "empty when it settles the whole invoice."
 
     Resource.firmowid_timestamps()
+  end
+
+  relationships do
+    belongs_to :sales_invoice, Firmowid.Invoicing.SalesInvoice do
+      allow_nil? false
+      attribute_public? true
+    end
+
+    belongs_to :transaction, Firmowid.Finances.Transaction do
+      allow_nil? false
+      attribute_public? true
+    end
   end
 
   identities do

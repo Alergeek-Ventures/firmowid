@@ -121,6 +121,8 @@ defmodule Firmowid.Invoicing.CostInvoice do
 
     custom_indexes do
       index [:counterparty_id]
+      # The target of references with `match_tenant?`.
+      index [:id], unique: true, concurrently: true
     end
   end
 

@@ -267,6 +267,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                        check: Validations.ValidateBuyerOtherTaxId.check_constraint(),
                        message: "may mark only the tax ID of a company in another EU country"
     end
+
+    custom_indexes do
+      # The target of references with `match_tenant?`.
+      index [:id], unique: true, concurrently: true
+    end
   end
 
   # Whether an invoice is paid or skipped stays hidden from those who only issue invoices.
