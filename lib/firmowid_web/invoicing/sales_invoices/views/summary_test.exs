@@ -97,10 +97,6 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.SummaryTest do
     end
   end
 
-  defp scope_for(user) do
-    %Firmowid.Scope{actor: user, tenant: user.member.organization_id}
-  end
-
   defp sales_invoice_fixture!(admin) do
     {:ok, invoice} =
       InvoicingFixtures.seed_sales_invoice(

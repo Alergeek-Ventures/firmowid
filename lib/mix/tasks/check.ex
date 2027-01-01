@@ -77,6 +77,9 @@ defmodule Mix.Tasks.Check do
   # only match tests in the same app.
   @layer_areas ["utilities", "support", "components"]
 
+  # As in CI: the test files compile only when they run, so their warnings show only here.
+  @test_task ["test", "--warnings-as-errors"]
+
   # Above this many test files the scoped selection is no longer a quick subset.
   @max_scoped_test_files 80
 
@@ -221,11 +224,11 @@ defmodule Mix.Tasks.Check do
 
   # The note is printed by run/1 right before the Tests check runs, so a failed
   # compilation never announces a test selection that will not run.
-  defp test_args(:all, external), do: {:run, nil, ["test"] ++ external_args(external)}
+  defp test_args(:all, external), do: {:run, nil, @test_task ++ external_args(external)}
 
   defp test_args(changed, external) do
     selection = scoped_test_files(changed)
-    test_args = ["test"] ++ external_args(external)
+    test_args = @test_task ++ external_args(external)
 
     cond do
       full_suite?(changed) ->
@@ -243,7 +246,7 @@ defmodule Mix.Tasks.Check do
 
       true ->
         {:run, "Tests: #{length(selection)} test file(s) colocated with the change",
-         ["test"] ++ selection ++ external_args(external)}
+         @test_task ++ selection ++ external_args(external)}
     end
   end
 
