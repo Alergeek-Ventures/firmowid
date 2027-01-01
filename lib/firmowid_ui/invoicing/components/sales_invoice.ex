@@ -693,13 +693,13 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   attr :reference_invoice, :map, required: true
 
   defp correction_items_table(assigns) do
-    compare_vat_rate? = assigns.sales_invoice.invoice_type == :poland and assigns.show_vat
+    compare_vat? = assigns.sales_invoice.invoice_type == :poland and assigns.show_vat
 
     rows =
       correction_table_rows(
         assigns.sales_invoice.sales_invoice_items,
         assigns.reference_invoice.sales_invoice_items,
-        compare_vat_rate?
+        compare_vat?
       )
 
     show_discount? =
@@ -1545,24 +1545,33 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
          %{sales_invoice_items: reference_items},
          show_vat
        ) do
-    compare_vat_rate? = invoice_type == :poland and show_vat
+    compare_vat? = invoice_type == :poland and show_vat
 
     length(current_items) != length(reference_items) or
       current_items
       |> Enum.zip(reference_items)
-      |> Enum.any?(fn {curr, ref} -> correction_item_changed?(curr, ref, compare_vat_rate?) end)
+      |> Enum.any?(fn {curr, ref} -> correction_item_changed?(curr, ref, compare_vat?) end)
   end
 
-  defp correction_item_changed?(current, reference, compare_vat_rate?) do
+  defp correction_item_changed?(current, reference, compare_vat?) do
     current.name != reference.name or
       current.unit != reference.unit or
-      (compare_vat_rate? and current.vat_rate != reference.vat_rate) or
+      (compare_vat? and vat_changed?(current, reference)) or
       not Decimal.eq?(current.quantity, reference.quantity) or
       not Decimal.eq?(current.unit_price, reference.unit_price) or
       not Decimal.eq?(current.discount || Decimal.new(0), reference.discount || Decimal.new(0))
   end
 
-  defp correction_table_rows(current_items, reference_items, compare_vat_rate?) do
+  # An imported correction may change the VAT its line states, so its gross value, at the same rate.
+  defp vat_changed?(current, reference) do
+    current.vat_rate != reference.vat_rate or
+      not Decimal.eq?(printed(current.gross_value), printed(reference.gross_value))
+  end
+
+  # Rounded as `Money` prints it, so that two rows are never listed for the same amount.
+  defp printed(amount), do: Decimal.round(amount, 2, :half_even)
+
+  defp correction_table_rows(current_items, reference_items, compare_vat?) do
     reference_items_by_index = List.to_tuple(reference_items)
 
     rows =
@@ -1580,7 +1589,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             [{curr, index, false}]
 
           ref ->
-            if correction_item_changed?(curr, ref, compare_vat_rate?) do
+            if correction_item_changed?(curr, ref, compare_vat?) do
               [{ref, index, true}, {curr, index, false}]
             else
               [{curr, index, false}]

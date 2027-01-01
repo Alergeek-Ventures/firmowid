@@ -28,8 +28,11 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   line, as the correction that cancels an invoice records it. A difference that belongs to no line
   adds one with the amounts it states, and a line the document does not list stays as it is.
 
+  A difference whose amounts fit several VAT rates of one FA(3) group (`other_rates`), such as a
+  change of VAT alone, is one at the rate the state before has a line at.
+
   A correction that leaves lines of the margin scheme without marking it itself keeps the scheme of the
-  state before.
+  state before, and one that changes no line keeps its template (`invoice_type`).
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -90,6 +93,7 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
          before = state_before(corrected, changeset),
          {:ok, items} <- items_after(before.sales_invoice_items, changeset) do
       changeset
+      |> keep_invoice_type(before)
       |> Ash.Changeset.set_argument(:sales_invoice_items, items)
       |> keep_margin_scheme(before, items)
     else
@@ -113,12 +117,21 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
        else: changeset
   end
 
+  # The parser chooses the template by the VAT rates the document states. One that changes no line
+  # may state none, while the lines it keeps have them.
+  defp keep_invoice_type(changeset, before) do
+    if is_nil(Ash.Changeset.get_argument(changeset, :sales_invoice_items)) and
+         is_nil(Ash.Changeset.get_argument(changeset, :corrected_difference_lines)),
+       do: Ash.Changeset.force_change_attribute(changeset, :invoice_type, before.invoice_type),
+       else: changeset
+  end
+
   defp items_after(before, changeset) do
     case Ash.Changeset.get_argument(changeset, :sales_invoice_items) do
       nil ->
         case Ash.Changeset.get_argument(changeset, :corrected_difference_lines) do
           nil -> {:ok, Enum.map(before, &Map.take(&1, @item_fields))}
-          lines -> apply_differences(before, lines)
+          lines -> apply_differences(before, Enum.map(lines, &at_rate_before(&1, before)))
         end
 
       after_items ->
@@ -163,6 +176,15 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
     |> Kernel.++(Enum.drop(after_items, length(positions)))
     |> Enum.with_index()
     |> Enum.map(fn {item, index} -> Map.put(item, :index, index) end)
+  end
+
+  # A difference whose amounts fit several VAT rates takes the one the state before has a line at.
+  defp at_rate_before(line, before) do
+    rates = Enum.map(before, & &1.vat_rate)
+
+    if line.vat_rate in rates,
+      do: line,
+      else: Map.merge(line, Enum.find(line[:other_rates] || [], %{}, &(&1.vat_rate in rates)))
   end
 
   # Each difference changes the line it names, and a difference that names none adds a line.

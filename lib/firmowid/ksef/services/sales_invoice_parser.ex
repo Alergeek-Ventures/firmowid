@@ -1220,7 +1220,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     cond do
       standalone? ->
-        {:ok, group_items(doc, "Korekta", stated?: true, outside_ksef?: true), nil, nil}
+        {:ok, group_items(doc, "Korekta", outside_ksef?: true), nil, nil}
 
       kind == :kor_advance and rows == [] and not collective? ->
         {:ok, nil, nil, advance_difference_lines(doc)}
@@ -1237,14 +1237,27 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # whether it repeats the order or states neither. Its change is the document's groups, against
   # the advance invoice's "Zaliczka" groups.
   defp advance_difference_lines(doc) do
-    case group_items(doc, correction_label(:kor_advance),
-           stated?: true,
-           vat_only?: true,
-           rates: advance_rates(doc)
-         ) do
-      [] -> nil
-      items -> Enum.map(items, &difference_line/1)
+    rates = advance_rates(doc)
+
+    case group_items(doc, correction_label(:kor_advance), vat_only?: true, rates: rates) do
+      [] ->
+        nil
+
+      items ->
+        Enum.map(
+          items,
+          &(&1 |> difference_line() |> Map.put(:other_rates, other_rates(&1, rates)))
+        )
     end
+  end
+
+  # The name and rate the line would have at each other rate its amounts fit too, for the import to
+  # choose by the advance invoice, which the document does not repeat.
+  defp other_rates(%{vat_rate: rate, stated_net_value: net, stated_vat_value: vat}, rates) do
+    {_group, group_rates} = rate_group(rate)
+    [^rate | others] = possible_rates(%{rates: group_rates, net: net}, vat, rates)
+
+    Enum.map(others, &%{name: group_item_name(correction_label(:kor_advance), &1), vat_rate: &1})
   end
 
   # A group changes the amounts of the advance invoice's line, not its quantity. Its one unit is for
@@ -1370,7 +1383,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # The advance by VAT rate group, for a payment that covers part of an order.
   defp advance_group_items(doc) do
     group_items(doc, "Zaliczka",
-      stated?: true,
       rates: advance_rates(doc),
       currency_rate: advance_currency_rate(doc)
     )
@@ -1383,7 +1395,6 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     items =
       group_items(doc, @settlement_label,
-        stated?: true,
         rates: rates,
         currency_rate: advance_currency_rate(doc)
       )
@@ -1403,7 +1414,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     |> Enum.map(fn {rate, index} ->
       %{
         index: index,
-        name: "#{@settlement_label} (#{group_label(rate)})",
+        name: group_item_name(@settlement_label, rate),
         unit: @default_unit,
         quantity: Decimal.new(1),
         unit_price: Decimal.new(0),
@@ -1545,7 +1556,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # them per rate group.
   # A correction of an advance invoice states its differences against the advance invoice's own
   # groups, which it named "Zaliczka".
-  defp correction_differences(doc, kind, _rows, true), do: {:ok, group_items(doc, correction_label(kind)), nil, nil}
+  defp correction_differences(doc, kind, _rows, true),
+    do: {:ok, group_items(doc, correction_label(kind), vat_only?: true), nil, nil}
 
   defp correction_differences(_doc, _kind, [], false), do: {:ok, nil, nil, nil}
 
@@ -1602,10 +1614,8 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   # row the same net, VAT and gross totals as the document. An advance invoice whose own lines and
   # order do not state the advance takes its lines the same way.
   # A group that states neither net value nor VAT states nothing. One that states VAT alone is kept
-  # for a correction of invoices issued outside KSeF, since its document states no state before the
-  # correction to read it against, and for a correction of an advance invoice, which may change only
-  # the advance's VAT.
-  defp group_items(doc, label, opts \\ []) do
+  # for a correction, which may change only the VAT.
+  defp group_items(doc, label, opts) do
     %{net_groups: net_groups, groups: groups} = vat_groups(doc)
     vat_by_rates = Map.new(groups, &{&1.rates, &1.vat})
     rows = item_rows(doc)
@@ -1624,29 +1634,29 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     |> Enum.with_index()
     |> Enum.map(fn {group, index} ->
       vat = Map.get(vat_by_rates, group.rates, Decimal.new(0))
-      rate = group_rate(group, vat, Keyword.get(opts, :rates, []))
+      [rate | _others] = possible_rates(group, vat, Keyword.get(opts, :rates, []))
 
-      stated_group_amounts(
-        %{
-          index: index,
-          name: "#{label} (#{group_label(rate)})",
-          unit: @default_unit,
-          quantity: Decimal.new(1),
-          unit_price: group.net,
-          discount: nil,
-          vat_rate: rate,
-          gtu: nil,
-          annex_15: false,
-          currency_rate:
-            Keyword.get(opts, :currency_rate) ||
-              if(outside_ksef?, do: group_currency_rate(rows, group))
-        },
-        group,
-        vat,
-        opts
-      )
+      %{
+        index: index,
+        name: group_item_name(label, rate),
+        unit: @default_unit,
+        quantity: Decimal.new(1),
+        unit_price: group.net,
+        discount: nil,
+        vat_rate: rate,
+        gtu: nil,
+        annex_15: false,
+        currency_rate:
+          Keyword.get(opts, :currency_rate) ||
+            if(outside_ksef?, do: group_currency_rate(rows, group)),
+        # The document's own amounts, which the price and the rate may not give to the grosz.
+        stated_net_value: group.net,
+        stated_vat_value: vat
+      }
     end)
   end
+
+  defp group_item_name(label, rate), do: "#{label} (#{group_label(rate)})"
 
   defp group_label(nil), do: "procedura marży"
   defp group_label(rate), do: "stawka #{rate}"
@@ -1712,29 +1722,26 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     end
   end
 
-  # An advance invoiced by rate group states the group's amounts, which are the advance itself,
-  # instead of leaving its price to give them.
-  defp stated_group_amounts(item, group, vat, opts) do
-    if Keyword.get(opts, :stated?, false),
-      do: Map.merge(item, %{stated_net_value: group.net, stated_vat_value: vat}),
-      else: item
+  # A rate the order states within the group wins; otherwise 23% and 22% share P_13_1/P_14_1, as
+  # 8% and 7% share P_13_2/P_14_2, and the group's VAT tells which one. VAT that fits none of them,
+  # such as a change of VAT alone, leaves them all possible; the first is the one a line takes.
+  defp possible_rates(group, vat, rates) do
+    with [_, _ | _] <- stated_rates_or_all(group.rates, rates),
+         [] <- Enum.filter(group.rates, &gives_vat?(group.net, &1, vat)),
+         do: group.rates
   end
 
-  # A rate the order states within the group wins; otherwise 23% and 22% share P_13_1/P_14_1, as
-  # 8% and 7% share P_13_2/P_14_2, and the group's VAT tells which one.
-  defp group_rate(group, vat, rates) do
-    case Enum.filter(group.rates, &(&1 in rates)) do
-      [rate] -> rate
-      _none_or_several -> group_rate(group, vat)
+  defp stated_rates_or_all(group_rates, rates) do
+    case Enum.filter(group_rates, &(&1 in rates)) do
+      [rate] -> [rate]
+      _none_or_several -> group_rates
     end
   end
 
-  defp group_rate(%{rates: [rate | _] = rates, net: net}, vat) do
-    Enum.find(rates, rate, fn rate ->
-      expected = Decimal.mult(net, Decimal.div(VatRate.to_numeric(rate), 100))
+  defp gives_vat?(net, rate, vat) do
+    expected = Decimal.mult(net, Decimal.div(VatRate.to_numeric(rate), 100))
 
-      Decimal.compare(Decimal.abs(Decimal.sub(expected, vat)), @rounding_tolerance) != :gt
-    end)
+    Decimal.compare(Decimal.abs(Decimal.sub(expected, vat)), @rounding_tolerance) != :gt
   end
 
   # FA(3) sums 22% with 23% and 7% with 8% in one total, which Firmowid's correction
