@@ -7,8 +7,8 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFile do
 
   use Ash.Resource.Actions.Implementation
 
-  alias AshAuthentication.Oauth2Server.CIMD.ReqFetcher
   alias Firmowid.Invoicing.Services.CostInvoiceFile
+  alias Firmowid.PublicHttps
   alias Firmowid.Scope
 
   # LiveView's default, which the web upload keeps.
@@ -96,70 +96,28 @@ defmodule Firmowid.Invoicing.Actions.AddCostInvoiceFromFile do
   end
 
   # The address comes from the client, so the request must not reach a service inside our
-  # network: only HTTPS to a host whose every address is public, with a verified
-  # certificate and no redirects. A failure says nothing of what answered, so the tool
+  # network; `PublicHttps` sees to that. A failure says nothing of what answered, so the tool
   # cannot probe hosts and ports.
   defp fetch(url) do
-    with %URI{scheme: "https", host: host} when is_binary(host) and host != "" <- URI.parse(url),
-         true <- public_host?(host),
-         {:ok, %Req.Response{status: 200, body: body}} when byte_size(body) <= @max_bytes <-
-           Req.get(url, request_options()) do
-      {:ok, body}
-    else
-      {:ok, %Req.Response{status: 200}} ->
+    options = [
+      max_body_bytes: @max_bytes,
+      connect_timeout: to_timeout(second: 5),
+      receive_timeout: @download_deadline,
+      request_options: Application.get_env(:firmowid, :cost_invoice_file_request_options, [])
+    ]
+
+    case PublicHttps.get(URI.parse(url), options) do
+      {:ok, %Req.Response{status: 200, body: body}} ->
+        {:ok, body}
+
+      {:error, :too_large} ->
         CostInvoiceFile.invalid("The file is larger than 8 MB.")
 
-      {:ok, %Req.Response{}} ->
-        CostInvoiceFile.invalid(@download_failed)
-
-      {:error, _transport_error} ->
-        CostInvoiceFile.invalid(@download_failed)
-
-      _not_public_https ->
+      {:error, :not_public_https} ->
         CostInvoiceFile.invalid("The file address must be a public HTTPS address.")
-    end
-  end
 
-  defp public_host?(host) do
-    host = String.to_charlist(host)
-
-    addresses =
-      case :inet.parse_address(host) do
-        {:ok, address} -> [address]
-        {:error, _name} -> resolve(host, :inet) ++ resolve(host, :inet6)
-      end
-
-    addresses != [] and Enum.all?(addresses, &ReqFetcher.public_ip?/1)
-  end
-
-  defp resolve(host, family) do
-    case :inet.getaddrs(host, family) do
-      {:ok, addresses} -> addresses
-      {:error, _reason} -> []
-    end
-  end
-
-  defp request_options do
-    Keyword.merge(
-      [
-        redirect: false,
-        retry: false,
-        decode_body: false,
-        into: &collect_limited/2
-      ],
-      Application.get_env(:firmowid, :cost_invoice_file_request_options, [])
-    )
-  end
-
-  # Keeps only a successful answer, and stops one chunk past the limit, so a huge or
-  # failed one is not held in memory.
-  defp collect_limited({:data, data}, {request, response}) do
-    response = %{response | body: response.body <> data}
-
-    if response.status != 200 or byte_size(response.body) > @max_bytes do
-      {:halt, {request, response}}
-    else
-      {:cont, {request, response}}
+      {_other_status_or_error, _detail} ->
+        CostInvoiceFile.invalid(@download_failed)
     end
   end
 end
