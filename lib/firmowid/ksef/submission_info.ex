@@ -48,6 +48,8 @@ defmodule Firmowid.Ksef.SubmissionInfo do
   alias Firmowid.Ksef.SubmissionFailure
   alias Firmowid.Repo
 
+  @unfinished_states ["available", "scheduled", "executing", "retryable"]
+
   @type status :: :not_submitted | :submitting | :submitted | :failed
 
   @type t :: %__MODULE__{
@@ -288,6 +290,8 @@ defmodule Firmowid.Ksef.SubmissionInfo do
     |> Map.new(&{&1.submitted_invoice_id, &1})
   end
 
+  # An unfinished job goes before a newer finished one: when two jobs send one invoice, the one that
+  # lost is cancelled, and the other still sends it.
   # Oban.Job is not an Ash resource — raw Ecto query is required here.
   defp get_latest_submission_jobs(sales_invoice_ids) do
     sales_invoice_ids = Enum.map(sales_invoice_ids, &to_string/1)
@@ -299,7 +303,7 @@ defmodule Firmowid.Ksef.SubmissionInfo do
         fragment("?->>'sales_invoice_id'", j.args) in ^sales_invoice_ids
     )
     |> distinct([j], fragment("?->>'sales_invoice_id'", j.args))
-    |> order_by([j], desc: j.inserted_at)
+    |> order_by([j], desc: j.state in ^@unfinished_states, desc: j.inserted_at)
     |> Repo.all(oban_jobs: true)
     |> Map.new(fn job -> {job.args["sales_invoice_id"], job} end)
   end
@@ -308,8 +312,7 @@ defmodule Firmowid.Ksef.SubmissionInfo do
 
   defp job_status(%Oban.Job{state: state}) when state in ["discarded", "cancelled"], do: :failed
 
-  defp job_status(%Oban.Job{state: state}) when state in ["available", "scheduled", "executing", "retryable"],
-    do: :pending
+  defp job_status(%Oban.Job{state: state}) when state in @unfinished_states, do: :pending
 
   defp job_status(%Oban.Job{state: "completed"}), do: :completed
   defp job_status(%Oban.Job{}), do: nil

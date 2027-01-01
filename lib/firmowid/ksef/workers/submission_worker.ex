@@ -15,6 +15,10 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   a draft: its submission sends the document frozen at issue and keeps trying, at most hourly,
   for about eight days, past the next business day even across a long holiday weekend.
 
+  Two jobs may exist for one invoice, for example when the user sends an invoice again that already
+  waits for a resend. Starting to send marks the invoice with the job's id, so only one of them
+  sends it; the other is cancelled, and neither it nor a late verification unlocks the invoice.
+
   Every attempt is recorded as a `SalesInvoiceKsefSubmission` where it ends: when KSeF accepts or
   refuses the invoice, and when the sending fails, whether or not it is tried again.
 
@@ -26,6 +30,8 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     queue: :ksef_submissions,
     max_attempts: 3
 
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
   alias Firmowid.ErrorKind
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.SalesInvoice
@@ -86,8 +92,8 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   defp submit_invoice(%{"sales_invoice_id" => sales_invoice_id}, job, scope) do
     Logger.info("Starting KSeF submission for sales invoice #{sales_invoice_id}")
 
-    with {:ok, invoice} <- load_invoice(sales_invoice_id, job, scope),
-         {:ok, invoice} <- lock_invoice(invoice, scope),
+    with {:ok, invoice} <- load_invoice(sales_invoice_id, scope),
+         {:ok, invoice} <- lock_invoice(invoice, job, scope),
          {:ok, result} <- do_ksef_submission(invoice, scope) do
       handle_submission_success(result, sales_invoice_id, job)
     else
@@ -95,8 +101,12 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
         schedule_verification(invoice.id, session_reference, invoice_reference, job)
         Logger.info("Resumed KSeF verification for sales invoice #{invoice.id}")
 
-      {:error, reason}
-      when reason in [:invoice_not_found, :invoice_is_draft, :invoice_already_submitted] ->
+      # KSeF has the invoice, or another job is sending it and tells how that ends.
+      {:error, :invoice_already_submitted = reason} ->
+        FailureReporter.report(reason, :ksef_submission, scope.tenant, sales_invoice_id)
+        {:cancel, reason}
+
+      {:error, reason} when reason in [:invoice_not_found, :invoice_is_draft] ->
         FailureReporter.report(reason, :ksef_submission, scope.tenant, sales_invoice_id)
         Ksef.broadcast_ksef_status(scope.tenant, sales_invoice_id, :failed)
         {:cancel, reason}
@@ -178,26 +188,38 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     end
   end
 
-  defp load_invoice(sales_invoice_id, job, scope) do
-    case SalesInvoice.by_id(sales_invoice_id,
-           scope: scope,
-           load: [sales_invoice_items: [:net_value, :vat_value, :gross_value]],
-           not_found_error?: false
-         ) do
+  defp load_invoice(sales_invoice_id, scope) do
+    case SalesInvoice.by_id(sales_invoice_id, scope: scope, not_found_error?: false) do
       {:ok, nil} -> {:error, :invoice_not_found}
-      {:ok, invoice} -> load_invoice_state(invoice, job)
+      {:ok, invoice} -> load_invoice_state(invoice)
       {:error, _error} = error -> error
     end
   end
 
-  defp lock_invoice(invoice, scope) do
-    opts = [scope: scope]
+  # A retry that finds the invoice marked by its own job was interrupted while sending it. It sends
+  # again: had KSeF received the invoice, it reports a duplicate of itself.
+  defp lock_invoice(invoice, job, scope) do
+    case SalesInvoice.start_ksef_submission(
+           invoice,
+           %{sending_mark: sending_mark(job), retry?: job.attempt > 1},
+           scope: scope
+         ) do
+      {:error, %Invalid{errors: [%StaleRecord{}]}} ->
+        {:error, :invoice_already_submitted}
 
-    updated_invoice =
-      SalesInvoice.start_ksef_submission!(invoice, opts)
+      # Read again, as it may have changed before this job held it, for example refused by KSeF.
+      {:ok, %{id: id}} ->
+        SalesInvoice.by_id(id,
+          scope: scope,
+          load: [sales_invoice_items: [:net_value, :vat_value, :gross_value]]
+        )
 
-    {:ok, updated_invoice}
+      {:error, _error} = error ->
+        error
+    end
   end
+
+  defp sending_mark(%Oban.Job{id: id}), do: "sending:#{id}"
 
   defp persist_session_reference(invoice, session_reference, scope) do
     opts = [scope: scope]
@@ -242,7 +264,8 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
     case SalesInvoice.by_id(sales_invoice_id, opts) do
       {:ok, %{ksef_number: nil} = invoice} ->
-        if pending_verification_context(invoice) == :error and not is_nil(invoice.locked_at) do
+        if pending_verification_context(invoice) == :error and not is_nil(invoice.locked_at) and
+             not in_another_sending?(invoice, job) do
           record_failure(invoice, reason, job, scope, will_retry: true)
           unlock_invoice(invoice, scope)
         end
@@ -251,6 +274,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
         :ok
     end
   end
+
+  # Whether the invoice is past the sending this job makes or verifies: withdrawn, or sent by another job.
+  defp in_another_sending?(invoice, %Oban.Job{args: %{"action" => "verify"} = args}),
+    do: pending_verification_context(invoice) != {:ok, args["session_reference"], args["invoice_reference"]}
+
+  defp in_another_sending?(%{ksef_invoice_checksum: "sending:" <> _id = mark}, job), do: mark != sending_mark(job)
+
+  defp in_another_sending?(_invoice, _job), do: false
 
   defp pending_verification_context(invoice) do
     with session_reference when is_binary(session_reference) <-
@@ -268,28 +299,18 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   end
 
   # A retried job of an attempt before the invoice was issued outside KSeF, where it stays.
-  defp load_invoice_state(%SalesInvoice{ksef_exemption: exemption}, _job) when not is_nil(exemption),
+  defp load_invoice_state(%SalesInvoice{ksef_exemption: exemption}) when not is_nil(exemption),
     do: {:error, :invoice_already_submitted}
 
-  defp load_invoice_state(invoice, job) do
+  defp load_invoice_state(invoice) do
     case pending_verification_context(invoice) do
       {:ok, session_reference, invoice_reference} ->
         {:resume_verification, invoice, session_reference, invoice_reference}
 
       :error ->
-        cond do
-          # A retry that finds the invoice locked without a reference or a KSeF number was
-          # interrupted while sending it. It sends again: had KSeF received the invoice, it
-          # reports a duplicate of itself.
-          not is_nil(invoice.locked_at) and (job.attempt == 1 or not is_nil(invoice.ksef_number)) ->
-            {:error, :invoice_already_submitted}
-
-          is_nil(invoice.invoice_number) ->
-            {:error, :invoice_is_draft}
-
-          true ->
-            {:ok, invoice}
-        end
+        if is_nil(invoice.invoice_number),
+          do: {:error, :invoice_is_draft},
+          else: {:ok, invoice}
     end
   end
 
@@ -424,9 +445,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
         operation: "verification"
       )
 
-      record_failure(invoice, :retry, job, scope, will_retry: true)
-
-      {:ok, _job} =
+      result =
         Ash.transact(
           SalesInvoice,
           fn ->
@@ -446,7 +465,14 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
           tenant: scope.tenant
         )
 
-      :ok
+      case result do
+        {:ok, _job} ->
+          record_failure(invoice, :retry, job, scope, will_retry: true)
+
+        # Another verification of the same sending already sent the invoice again or withdrew it.
+        {:error, %Invalid{errors: [%StaleRecord{}]}} ->
+          Logger.info("The invoice is already in another sending to KSeF", invoice_id: invoice.id)
+      end
     else
       # Cancelled like any final failure: without a record of the attempt, only the job's state
       # tells `SubmissionInfo` that a correction deleted here was ever sent.
@@ -543,8 +569,20 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
   # Terminal failure: a numbered document must not stay outside KSeF.
   defp withdraw_failed_submission(sales_invoice_id, reason, job, scope) do
-    FailureReporter.report(reason, :ksef_submission, scope.tenant, sales_invoice_id)
     result = SalesInvoice.by_id(sales_invoice_id, scope: scope, load: [:is_correction])
+
+    with {:ok, %{ksef_number: nil} = invoice} <- result,
+         true <- in_another_sending?(invoice, job) do
+      Logger.info("Leaving alone an invoice in another sending to KSeF",
+        invoice_id: sales_invoice_id
+      )
+    else
+      _in_this_sending -> withdraw_failed_submission(result, sales_invoice_id, reason, job, scope)
+    end
+  end
+
+  defp withdraw_failed_submission(result, sales_invoice_id, reason, job, scope) do
+    FailureReporter.report(reason, :ksef_submission, scope.tenant, sales_invoice_id)
 
     # Before the invoice loses its number or, as a correction, is deleted.
     with {:ok, %{ksef_number: nil} = invoice} <- result,
