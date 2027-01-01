@@ -45,7 +45,7 @@ sources:
 ## Statusy i co znaczą
 
 - Znaczek „zarchiwizowany” na karcie kontrahenta oznacza tylko ustawioną datę archiwizacji.
-- **Połączony** oznacza kontrahenta, którego dane przejęła inna karta. Przywrócić go nie można.
+- **Połączony** oznacza kontrahenta, którego dane przejęła inna karta. Nie można go przywrócić ani usunąć.
 - Na karcie zarchiwizowanego kontrahenta aplikacja nie pokazuje wyniku sprawdzenia numeru podatkowego.
 - **Czynny podatnik VAT** oznacza polski NIP potwierdzony jako czynny przez białą listę VAT.
 - **Zwolniony z VAT** oznacza polski NIP, który biała lista VAT zna jako zwolniony z VAT.
@@ -87,10 +87,10 @@ sources:
 
 ## Czego aplikacja nie robi
 
-- Interfejs usuwa na stałe kontrahenta, którego nie nazywa żadna faktura, pro forma, prognoza faktury ani projekt i który nie występuje jako osoba trzecia. Pozostałych kontrahentów archiwizuje, przywraca albo łączy z duplikatem.
+- Interfejs usuwa na stałe tylko nieużywanego kontrahenta. Pozostałych kontrahentów archiwizuje, przywraca albo łączy z duplikatem.
+- Kontrahent jest używany, gdy nazywa go faktura, faktura cykliczna, pro forma, prognoza faktury albo projekt. Używany jest też kontrahent, który ma osoby trzecie, sam jest osobą trzecią albo przejął dane duplikatu.
 - Kontrahent nie ma własnych domyślnych wartości terminu płatności ani metody płatności ani konta.
-- Projekt nie ma własnego budżetu.
-- Projekt nie ma własnej stawki godzinowej.
+- Projekt nie ma własnego budżetu ani własnej stawki godzinowej.
 - Aplikacja nie poprawia sama zapisanej nazwy ani adresu kontrahenta z rejestru.
 - Pobranie danych po NIP tylko wstępnie wypełnia formularz przed zapisem.
 - Usunięcie osoby trzeciej nie zmienia faktur już wystawionych, bo faktura trzyma własną kopię osoby trzeciej.
@@ -143,7 +143,6 @@ sources:
 - Przy edycji zapisanej firmy lub organizacji dane zmienia dopiero ikona „Pobierz dane” obok numeru NIP.
 - Formularz nowego kontrahenta ma trzeci typ „Oddział lub jednostka”. Taka jednostka należy do wybranego kontrahenta i nie potrzebuje NIP ani identyfikatora wewnętrznego.
 - Nazwę i adres aplikacja bierze z pierwszego rejestru, który je zna: KRS, CEIDG, GUS, na końcu biała lista VAT. Znalezione dane pamięta 12 godzin.
-- Edytuj kontrahenta przyciskiem „Edytuj” na jego karcie albo pod adresem `/zarzadzanie/kontrahenci/<id>/edycja`.
 - Zarchiwizuj kontrahenta przyciskiem „Archiwizuj” na jego karcie.
 - Przywróć kontrahenta przyciskiem „Przywróć kontrahenta” na jego karcie albo przyciskiem „Przywróć” na liście archiwum.
 - Asystent sam doda, zmieni, zarchiwizuje i przywróci kontrahenta oraz ustawi osoby trzecie nabywcy, gdy użytkownik zatwierdzi kartę ze zmianą.
@@ -156,7 +155,6 @@ sources:
 - Osoby trzecie na karcie kontrahenta dodają, zmieniają i usuwają rola „admin” oraz rola „wystawianie faktur”.
 - Dodaj projekt przez listę projektów przyciskiem „Dodaj projekt” i wypełnij formularz pod adresem `/zarzadzanie/projekty/dodaj`.
 - Asystent sam doda, zmieni, zarchiwizuje i przywróci projekt oraz zmieni jego pracowników, gdy rola „admin” zatwierdzi kartę ze zmianą. Klienta projektu ustawisz tylko przez asystenta.
-- Edytuj projekt pod adresem `/zarzadzanie/projekty/<id>/edycja`.
 - Zarchiwizuj i przywróć projekt z jego karty albo z listy archiwum projektów.
 - Usunąć można tylko zarchiwizowany projekt bez zarejestrowanych sesji. Przy takim projekcie karta pokazuje przycisk „Usuń projekt”.
 - Dodawanie i edycję i archiwizację i usuwanie projektu robi tylko rola „admin”.

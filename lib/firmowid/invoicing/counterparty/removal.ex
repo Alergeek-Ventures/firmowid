@@ -13,6 +13,7 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
 
   alias Firmowid.Invoicing.Changes.EnqueueVatIdCheck
   alias Firmowid.Invoicing.Changes.MergeDuplicate
+  alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.Services.CounterpartyReferences
 
   actions do
@@ -62,7 +63,7 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
     end
 
     destroy :destroy do
-      description "Delete a counterparty no invoice, pro forma or project names."
+      description "Delete a counterparty nothing uses (`used?`)."
       primary? true
       require_atomic? false
 
@@ -75,7 +76,9 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
             {:error,
              field: :id,
              message:
-               gettext_noop("A counterparty with invoices or projects cannot be deleted. Archive it or merge it instead.")},
+               gettext_noop(
+                 "This counterparty is in use: by an invoice, a project, a third party or a merged duplicate. Archive it instead of deleting it."
+               )},
           else: :ok
       end
 
@@ -94,14 +97,19 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
   end
 
   relationships do
-    belongs_to :merged_into, Firmowid.Invoicing.Counterparty do
+    belongs_to :merged_into, Counterparty do
       define_attribute? false
       allow_nil? true
     end
 
     has_many :pro_forma_invoices, Firmowid.Invoicing.ProFormaInvoice
     has_many :expected_invoices, Firmowid.Invoicing.ExpectedInvoice
+    has_many :recurring_invoices, Firmowid.Invoicing.RecurringInvoice
     has_many :projects, Firmowid.Timetracker.Project
+
+    has_many :merged_duplicates, Counterparty do
+      destination_attribute :merged_into_id
+    end
   end
 
   aggregates do
@@ -123,6 +131,8 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
                 sales_invoice_count + cost_invoice_count + pro_forma_count +
                   expected_invoice_count +
                   project_count > 0 or
+                  exists(recurring_invoices, true) or exists(merged_duplicates, true) or
+                  exists(third_parties, true) or exists(third_party_of, true) or
                   fragment(
                     "EXISTS (SELECT 1 FROM sales_invoice_third_parties AS party WHERE party.organization_id = ? AND party.counterparty_id = ?)",
                     organization_id,
@@ -137,9 +147,15 @@ defmodule Firmowid.Invoicing.Counterparty.Removal do
                     "EXISTS (SELECT 1 FROM expected_invoices AS e, unnest(e.third_parties) AS party WHERE e.organization_id = ? AND party->>'counterparty_id' = ?::text)",
                     organization_id,
                     id
+                  ) or
+                  fragment(
+                    "EXISTS (SELECT 1 FROM recurring_invoices AS r, unnest(r.third_parties) AS party WHERE r.organization_id = ? AND party->>'counterparty_id' = ?::text)",
+                    organization_id,
+                    id
                   )
               ) do
-      description "Whether an invoice, a pro forma, an expected invoice or a project names it, as the other party or as a third party."
+      description "Whether an invoice, a pro forma, an expected or recurring invoice or a project names it, as the other party or as a third party, " <>
+                    "or it has third parties, is one of another buyer, or took over a merged duplicate."
     end
   end
 end

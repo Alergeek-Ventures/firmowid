@@ -4,8 +4,8 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
 
   It lists the counterparties that take part in this buyer's invoices in a role
   (`Firmowid.Invoicing.CounterpartyThirdParty`), which the invoice wizard then suggests, and
-  lets them be added, changed and removed. It also tells whose party the counterparty itself
-  is, such as a school being a unit of its municipality.
+  lets them be added, changed and removed. The page then gets `:third_parties_changed`. It also
+  tells whose party the counterparty itself is, such as a school being a unit of its municipality.
   """
   use FirmowidWeb, :live_component
 
@@ -124,6 +124,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
 
     case result do
       {:ok, _relation} ->
+        send(self(), :third_parties_changed)
         {:noreply, socket |> assign(:editing, nil) |> load_relations()}
 
       {:error, %Ash.Error.Invalid{errors: errors}} ->
@@ -140,6 +141,7 @@ defmodule FirmowidWeb.Management.Components.CounterpartyParties do
     |> Enum.find(&(&1.id == id))
     |> Invoicing.destroy_counterparty_third_party!(scope: socket.assigns.scope)
 
+    send(self(), :third_parties_changed)
     {:noreply, socket |> assign(:editing, nil) |> load_relations()}
   end
 

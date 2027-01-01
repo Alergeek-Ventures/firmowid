@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.Counterparty.RemovalTest do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CounterpartyThirdParty
   alias Firmowid.Invoicing.ProFormaInvoice
+  alias Firmowid.Invoicing.RecurringInvoice
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceThirdParty
   alias Firmowid.Invoicing.Services.CounterpartyDetection
@@ -217,15 +218,30 @@ defmodule Firmowid.Invoicing.Counterparty.RemovalTest do
   end
 
   describe "delete" do
-    test "is refused while an invoice, a pro forma or a project names the counterparty", %{
+    test "is refused while anything but an unfinished invoice names the counterparty", %{
       scope: scope
     } do
+      other = company!(scope, %{full_name: "Gmina"})
+
       for use <- [
             &sales_invoice!(scope, &1, "Acme"),
             &cost_invoice!(scope, &1, "Acme"),
             &pro_forma!(scope, %{counterparty_id: &1.id}),
             &pro_forma!(scope, %{third_parties: [third_party(&1)]}),
+            &recurring_invoice!(scope, %{counterparty_id: &1.id}),
+            &recurring_invoice!(scope, %{third_parties: [third_party(&1)]}),
             &invoice_third_party!(scope, &1),
+            &seed!(scope, CounterpartyThirdParty, %{
+              buyer_id: &1.id,
+              party_id: other.id,
+              role: :recipient
+            }),
+            &seed!(scope, CounterpartyThirdParty, %{
+              buyer_id: other.id,
+              party_id: &1.id,
+              role: :recipient
+            }),
+            &company!(scope, %{full_name: "Acme Sp. z o.o.", merged_into_id: &1.id}),
             &seed!(scope, Project, %{name: "Projekt #{&1.id}", counterparty_id: &1.id})
           ] do
         counterparty = company!(scope, %{full_name: "Acme"})
@@ -410,6 +426,28 @@ defmodule Firmowid.Invoicing.Counterparty.RemovalTest do
           invoice_type: :poland,
           issue_date: ~D[2026-10-01],
           due_date: ~D[2026-10-15],
+          payment_method: :transfer,
+          currency: "PLN",
+          amount: Money.new!(:PLN, "123.00"),
+          buyer_type: :company,
+          items: []
+        },
+        attrs
+      )
+    )
+  end
+
+  defp recurring_invoice!(scope, attrs) do
+    seed!(
+      scope,
+      RecurringInvoice,
+      Map.merge(
+        %{
+          rhythm: :yearly,
+          issue_day: 1,
+          issue_date: ~D[2026-10-01],
+          payment_days: 14,
+          invoice_type: :poland,
           payment_method: :transfer,
           currency: "PLN",
           amount: Money.new!(:PLN, "123.00"),
