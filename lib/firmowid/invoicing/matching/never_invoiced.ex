@@ -82,15 +82,21 @@ defmodule Firmowid.Invoicing.Matching.NeverInvoiced do
        else: :unknown
   end
 
-  # The matcher may not read about the team, only which accounts are its.
-  defp team_accounts(%{tenant: organization_id}) do
+  defp team_accounts(scope), do: MapSet.new(payout_accounts(scope), &{:account, &1})
+
+  @doc """
+  The keys (`AccountNumber.key/1`) of the accounts the team is paid to. The matcher may not read about
+  the team, only which accounts are its.
+  """
+  @spec payout_accounts(Scope.t()) :: MapSet.t(String.t())
+  def payout_accounts(%{tenant: organization_id}) do
     scope =
       Scope.new!(%SystemActor{org_id: organization_id, role: :payout_recognizer}, organization_id)
 
     [scope: scope, query: [select: [:bank_account_number]]]
     |> Member.list!()
-    |> Enum.flat_map(&keys(nil, &1.bank_account_number))
-    |> MapSet.new()
+    |> MapSet.new(&AccountNumber.key(&1.bank_account_number))
+    |> MapSet.delete(nil)
   end
 
   # Whoever got a salary or the money for a business trip before.
