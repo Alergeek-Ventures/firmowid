@@ -1072,16 +1072,13 @@ defmodule Firmowid.Invoicing.SalesInvoice do
         message gettext_noop("Only an issued invoice can be skipped.")
       end
 
-      validate absent(:corrected_invoice_id) do
-        message gettext_noop("A correction is settled with the invoice it corrects. Choose that invoice instead.")
-      end
-
+      validate Validations.SettledOnItsOwn
       validate {Validations.NotMatched, paid_elsewhere: :has_payment_on_correction}
       change set_attribute(:skip_invoicing, true)
 
       change filter(
                expr(
-                 is_confirmed and is_nil(corrected_invoice_id) and
+                 is_confirmed and not has_original_invoice and
                    reconciliation_status != :matched and not has_payment_on_correction
                )
              )
@@ -2490,6 +2487,12 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     # Facts about the document kind. Callers load or filter by these instead of comparing kinds.
     calculate :is_correction, :boolean, expr(ksef_invoice_kind in ^@correction_kinds) do
       description "Corrects an issued document. Every other kind is issued as a new document."
+    end
+
+    calculate :has_original_invoice,
+              :boolean,
+              expr(not is_nil(corrected_invoice_id) or exists(given_correction_shares, true)) do
+      description "A correction of an invoice in Firmowid, or a collective one of several, settled with them."
     end
 
     calculate :is_paid_on_issue,

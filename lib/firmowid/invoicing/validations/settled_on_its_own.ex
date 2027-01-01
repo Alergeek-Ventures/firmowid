@@ -1,5 +1,5 @@
 defmodule Firmowid.Invoicing.Validations.SettledOnItsOwn do
-  @moduledoc "Rejects skipping a cost correction, which is settled together with the invoice it corrects."
+  @moduledoc "Rejects skipping a correction that is settled together with the invoice it corrects."
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
 

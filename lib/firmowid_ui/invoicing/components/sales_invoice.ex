@@ -824,11 +824,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
             :if={settlement_entries(@sales_invoice) == []}
             class="flex items-center justify-between"
           >
-            <span>
-              {if SalesInvoice.states_payment?(@sales_invoice),
-                do: "Otrzymana zapłata:",
-                else: "Razem do zapłaty:"}
-            </span>
+            <span>{total_label(@sales_invoice, false)}</span>
             <span class="text-sm/tight font-bold">
               {@sales_invoice.amount}
             </span>
@@ -865,11 +861,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           :if={settlement_entries(@sales_invoice) == []}
           class="flex items-center justify-between font-bold"
         >
-          <span>
-            {if SalesInvoice.states_payment?(@sales_invoice),
-              do: "Otrzymana zapłata / Amount received:",
-              else: "Razem do zapłaty / Total:"}
-          </span>
+          <span>{total_label(@sales_invoice, true)}</span>
           <span class="text-sm/snug">
             {@sales_invoice.amount}
           </span>
@@ -882,6 +874,25 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <% end %>
     </div>
     """
+  end
+
+  defp total_label(sales_invoice, foreign?) do
+    case {total_kind(sales_invoice), foreign?} do
+      {:received, false} -> "Otrzymana zapłata:"
+      {:received, true} -> "Otrzymana zapłata / Amount received:"
+      {:reduction, false} -> "Razem:"
+      {:reduction, true} -> "Razem / Total:"
+      {:due, false} -> "Razem do zapłaty:"
+      {:due, true} -> "Razem do zapłaty / Total:"
+    end
+  end
+
+  defp total_kind(sales_invoice) do
+    cond do
+      SalesInvoice.states_payment?(sales_invoice) -> :received
+      states_reduction?(sales_invoice) -> :reduction
+      true -> :due
+    end
   end
 
   # An advance issued here pays the whole order, so its amount is the order's value. Only an
@@ -1164,7 +1175,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           {@sales_invoice.payment_date |> Calendar.strftime("%d.%m.%Y")}
         </span>
       </div>
-      <div :if={not SalesInvoice.states_payment?(@sales_invoice)}>
+      <div :if={payment_term?(@sales_invoice)}>
         {case @sales_invoice.invoice_type do
           :poland -> "Termin płatności:"
           :foreign -> "Termin płatności / Payment deadline:"
@@ -1387,8 +1398,10 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
 
   A correction prints the differences it states against the loaded `reference_invoice`; one
   imported without a single invoice to correct, because none was ever issued in KSeF or it
-  corrects several, prints them alone. All invoices require their items and monetary calculations. A foreign-currency invoice
-  shows the exchange rates of its lines; only a draft saved while NBP was unreachable has none.
+  corrects several, prints them alone. Such a correction needs `:given_correction_shares` loaded,
+  because a collective one has no payment term. All invoices require their items and monetary
+  calculations. A foreign-currency invoice shows the exchange rates of its lines; only a draft
+  saved while NBP was unreachable has none.
   """
   @spec sales_invoice(map()) :: Phoenix.LiveView.Rendered.t()
   def sales_invoice(assigns) do
@@ -1474,7 +1487,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
           </div>
         </div>
       <% end %>
-      <.payment_details sales_invoice={@sales_invoice} />
+      <.payment_details :if={payment_details?(@sales_invoice)} sales_invoice={@sales_invoice} />
       <div :if={pro_forma?(@sales_invoice)} class="pdf-keep-together mt-4 text-[10px]/[14px]">
         {case @sales_invoice.invoice_type do
           :poland ->
@@ -1521,6 +1534,30 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
   defp states_differences?(%{corrected_invoice_id: nil} = invoice), do: SalesInvoice.correction?(invoice)
 
   defp states_differences?(_invoice), do: false
+
+  # A correction stating a negative difference asks for no payment.
+  defp states_reduction?(invoice), do: states_differences?(invoice) and Money.negative?(invoice.amount)
+
+  # A collective correction leaves the terms of its invoices as they are. The import gives a
+  # document that states no payment term its issue date as one, so the date alone does not tell.
+  defp payment_term?(invoice) do
+    not SalesInvoice.states_payment?(invoice) and not states_reduction?(invoice) and
+      (not states_differences?(invoice) or SalesInvoice.standalone_correction?(invoice))
+  end
+
+  # A correction without a payment term may state nothing else about the payment.
+  defp payment_details?(invoice) do
+    SalesInvoice.states_payment?(invoice) or payment_term?(invoice) or
+      invoice.seller_account_number not in [nil, ""] or
+      Enum.any?([
+        invoice.payment_description,
+        invoice.payment_method,
+        invoice.is_reverse_charge,
+        invoice.is_cash_account,
+        invoice.split_payment,
+        Map.get(invoice, :margin_scheme)
+      ])
+  end
 
   # A document prints the VAT its items state, and a correction also the VAT the corrected
   # invoice stated: a seller outside VAT that issued an invoice with a rate carrying VAT still

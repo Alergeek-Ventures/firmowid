@@ -6,6 +6,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
   import Phoenix.LiveViewTest
 
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Scope
   alias FirmowidUI.Invoicing.Components.SalesInvoice
@@ -19,6 +20,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     :is_paid_on_issue,
     :is_paid_advance_correction,
     :payment_date,
+    :given_correction_shares,
     :corrected_invoice,
     sales_invoice_items: [:net_value, :vat_value, :gross_value]
   ]
@@ -71,12 +73,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     scope = scope()
     correction = standalone_correction!(scope)
 
-    html =
-      render_component(&SalesInvoice.sales_invoice/1, %{
-        sales_invoice: correction,
-        show_vat: true,
-        firmowid_branding: false
-      })
+    html = render_standalone(correction)
 
     assert html =~ "Faktura korygująca"
     assert html =~ "Do faktury nr"
@@ -84,6 +81,36 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     assert html =~ "15.01.2026"
     refute html =~ "Przed korektą"
     assert html =~ "Korekta (stawka 23)"
+
+    # It lowers the amount, so it asks for no payment, and the import made its term up.
+    assert html =~ "Razem:"
+    assert html =~ "nr konta:"
+    refute html =~ "Razem do zapłaty"
+    refute html =~ "Termin płatności"
+  end
+
+  test "a correction raising the amount asks for the payment, a collective one without a term" do
+    scope = scope()
+    correction = standalone_correction!(scope, %{due_date: ~D[2026-01-25]}, "20.00")
+
+    html = render_standalone(correction)
+    assert html =~ "Razem do zapłaty:"
+    assert html =~ "Termin płatności:"
+
+    original = polish_invoice!(scope)
+
+    Ash.Seed.seed!(SalesInvoiceCorrectionShare, %{
+      correction_id: correction.id,
+      sales_invoice_id: original.id,
+      net: Decimal.new("20.00"),
+      vat: Decimal.new("4.60"),
+      gross: Decimal.new("24.60"),
+      organization_id: original.organization_id
+    })
+
+    html = correction |> load!(scope) |> render_standalone()
+    assert html =~ "Razem do zapłaty:"
+    refute html =~ "Termin płatności"
   end
 
   # Asking the buyer to pay an advance they already paid could make them pay it twice.
@@ -95,18 +122,21 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
         "20.00"
       )
 
-    html =
-      render_component(&SalesInvoice.sales_invoice/1, %{
-        sales_invoice: correction,
-        show_vat: true,
-        firmowid_branding: false
-      })
+    html = render_standalone(correction)
 
     assert html =~ "Otrzymana zapłata:"
     assert html =~ "Zapłacono:"
     refute html =~ "Razem do zapłaty"
     refute html =~ "Termin płatności"
     refute html =~ "25.01.2026"
+  end
+
+  defp render_standalone(correction) do
+    render_component(&SalesInvoice.sales_invoice/1, %{
+      sales_invoice: correction,
+      show_vat: true,
+      firmowid_branding: false
+    })
   end
 
   defp render_correction(correction, reference) do

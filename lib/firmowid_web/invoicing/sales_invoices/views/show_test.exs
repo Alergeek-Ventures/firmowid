@@ -359,6 +359,13 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     refute has_element?(page, "#invoice-payment")
     refute has_element?(page, "#share-link-modal")
 
+    # Nor does the server take the actions the page leaves out.
+    render_click(page, "create_share_link")
+    render_click(page, "toggle-invoicing")
+
+    assert %{share_token: nil, skip_invoicing: false} =
+             Invoicing.get_sales_invoice!(collective.id, scope: scope_for(admin))
+
     page |> element("#invoice-details button") |> render_click()
 
     assert has_element?(
