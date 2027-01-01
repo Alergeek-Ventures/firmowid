@@ -77,7 +77,7 @@ defmodule Firmowid.Invoicing.Actions.ListPayables do
         entry.unverified? && :compare_with_document,
         entry.repeated == :settled && :other_copy_paid,
         entry.repeated == :first && :added_twice,
-        entry.partly_paid? && :partly_paid,
+        entry.partly_paid? && entry.repeated != :settled && :partly_paid,
         entry.account_is_factors? && :factor_account,
         transfer.skip_reason in [:split_payment, :invalid_amount] && transfer.skip_reason,
         account_problem(transfer)

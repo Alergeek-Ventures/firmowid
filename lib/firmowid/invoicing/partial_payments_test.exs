@@ -3,7 +3,7 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
-  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2]
+  import Firmowid.InvoicingFixtures, only: [seed_sales_invoice!: 2, unlink_transfer!: 2]
 
   alias Firmowid.Events
   alias Firmowid.Finances
@@ -14,6 +14,7 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceExpectedTransaction
+  alias Firmowid.Invoicing.SalesInvoiceSettlementEntry
   alias Firmowid.Invoicing.SalesInvoiceTransaction
   alias Firmowid.LocalDate
   alias Firmowid.Scope
@@ -710,6 +711,40 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
       assert left(second, context) == pln("1230.00")
     end
 
+    test "is restored with what the invoice asks for after a correction lowered it", context do
+      invoice = invoice!("1000.00", context)
+      transfer = transfer!("1230.00", context)
+      connect!(invoice, transfer, context)
+      correct!(invoice, "800.00", context)
+
+      links = unlink!(transfer, context)
+      assert undo(transfer, links, context) == {:ok, :restored}
+      assert parts(invoice, context) == %{transfer.id => pln("984.00")}
+      assert left(transfer, context) == pln("246.00")
+    end
+
+    test "is restored with a part of zero when a correction left the seller owing money",
+         context do
+      invoice = invoice!("1000.00", context, %{ksef_invoice_kind: :settlement})
+
+      Ash.Seed.seed!(SalesInvoiceSettlementEntry, %{
+        sales_invoice_id: invoice.id,
+        organization_id: context.scope.tenant,
+        index: 0,
+        kind: :deduction,
+        amount: Decimal.new(500),
+        reason: "Zaliczka"
+      })
+
+      transfer = transfer!("730.00", context)
+      connect!(invoice, transfer, context)
+      correct!(invoice, "200.00", context)
+
+      links = unlink!(transfer, context)
+      assert undo(transfer, links, context) == {:ok, :restored}
+      assert parts(invoice, context) == %{transfer.id => pln("0.00")}
+    end
+
     test "is not restored once someone linked the transfer again", context do
       invoice = invoice!("1000.00", context)
       transfer = transfer!("1230.00", context)
@@ -956,14 +991,7 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
   defp connect_part(invoice, transfer, amount, %{scope: scope}),
     do: Invoicing.connect_sales_invoice_transactions(invoice, [transfer.id], %{amount: pln(amount)}, scope: scope)
 
-  # Returns what the undo needs, as the pages keep it.
-  defp unlink!(transfer, %{scope: scope}) do
-    transfer =
-      Ash.load!(transfer, [:cost_invoices_join_assoc, :sales_invoices_join_assoc], scope: scope)
-
-    {:ok, _transaction} = Invoicing.disconnect_transaction_from_all_invoices(transfer, scope)
-    Invoicing.invoice_links(transfer)
-  end
+  defp unlink!(transfer, %{scope: scope}), do: unlink_transfer!(transfer, scope)
 
   defp undo(transfer, links, %{scope: scope}), do: Invoicing.restore_invoice_links(transfer.id, links, scope)
 

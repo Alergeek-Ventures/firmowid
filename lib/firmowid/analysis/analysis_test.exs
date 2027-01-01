@@ -311,32 +311,51 @@ defmodule Firmowid.Analysis.AnalysisTest do
       end
 
     # The month's cost, what is unpaid, and the amount of the one entry.
-    counted = fn ->
+    counted = fn day ->
       summary = Analysis.get_organization_yearly_totals(2026, [], scope)
-      march = Enum.find(summary.months, &(&1.month == ~D[2026-03-01]))
-      %{entries: entries} = Entry.list!(~D[2026-03-01], ~D[2026-03-01], scope: scope)
+      month = Enum.find(summary.months, &(&1.month == day))
+      %{entries: entries} = Entry.list!(day, day, scope: scope)
 
       Enum.map(
         [
-          march.totals.total_expenses,
-          march.unpaid.expenses | Enum.map(entries, & &1.amount)
+          month.totals.total_expenses,
+          month.unpaid.expenses | Enum.map(entries, & &1.amount)
         ],
         &(&1 |> Decimal.abs() |> Decimal.round(2) |> Decimal.to_string())
       )
     end
 
     Invoicing.connect_cost_invoice_transactions!(invoice, [part.id], scope: scope)
-    assert counted.() == ["1000.00", "230.00", "1000.00"]
+    assert counted.(~D[2026-03-01]) == ["1000.00", "230.00", "1000.00"]
 
     # Skipping the rest says that it was settled elsewhere.
     skipped = Invoicing.skip_cost_invoice!(invoice, scope: scope)
-    assert counted.() == ["1230.00", "0.00", "1230.00"]
+    assert counted.(~D[2026-03-01]) == ["1230.00", "0.00", "1230.00"]
 
     skipped
     |> Invoicing.restore_cost_invoice!(scope: scope)
     |> Invoicing.connect_cost_invoice_transactions!([rest.id], scope: scope)
 
-    assert counted.() == ["1230.00", "0.00", "1230.00"]
+    assert counted.(~D[2026-03-01]) == ["1230.00", "0.00", "1230.00"]
+
+    # What the seller says was paid before the issue is paid, also without a transfer.
+    for {day, before, expected} <- [
+          {~D[2026-04-01], "400.00", ["400.00", "600.00", "400.00"]},
+          {~D[2026-05-01], "1000.00", ["1000.00", "0.00", "1000.00"]},
+          {~D[2026-06-01], "0.00", ["0.00", "1000.00"]}
+        ] do
+      Ash.Seed.seed!(CostInvoice, %{
+        seller: "Acme Sp. z o.o.",
+        invoice_identifier: "FV/2/2026",
+        sale_date: day,
+        issue_date: day,
+        amount: Money.new!(:PLN, "-1000.00"),
+        paid_before_issue: Decimal.new(before),
+        organization_id: organization_id
+      })
+
+      assert counted.(day) == expected
+    end
   end
 
   test "a settlement invoice whose advance exceeds it lowers income by the refund" do

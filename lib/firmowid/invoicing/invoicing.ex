@@ -2297,7 +2297,8 @@ defmodule Firmowid.Invoicing do
   @doc """
   Undoes the unlinking of a transaction: links it to the invoices `invoice_links/1` recorded before, all
   or none. When it has an invoice again, someone decided anew meanwhile, so nothing is written and the
-  result is `:linked_meanwhile`.
+  result is `:linked_meanwhile`. An invoice that needs less than before takes only that
+  (`Changes.AssignTransferAmounts`).
   """
   @spec restore_invoice_links(Ash.UUID.t(), [invoice_link()], Scope.t()) ::
           {:ok, :restored | :linked_meanwhile} | {:error, term()}
@@ -2308,7 +2309,11 @@ defmodule Firmowid.Invoicing do
         with :ok <- lock_for_linking(transaction_id, links, scope),
              {:ok, %{cost_invoices: [], sales_invoices: []}} <-
                load_transaction_with_linked_invoices(transaction_id, scope),
-             {:ok, _invoices} <- connect_transaction_to_invoices(transaction_id, links, scope) do
+             {:ok, _invoices} <-
+               reduce_invoices(
+                 links,
+                 &connect_invoice(&1, transaction_id, scope: scope, context: %{restored?: true})
+               ) do
           :restored
         else
           {:ok, %Transaction{}} -> :linked_meanwhile

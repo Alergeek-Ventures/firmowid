@@ -31,7 +31,7 @@ defmodule FirmowidWeb.Invoicing.Components.BankTransferModal do
 
   attr :amount, :any,
     default: nil,
-    doc: "the amount due of a sales invoice's latest version, or what is left of an invoice paid in part"
+    doc: "the amount due of a sales invoice's latest version, or what is left to pay of an invoice"
 
   attr :account_change, :any,
     default: nil,

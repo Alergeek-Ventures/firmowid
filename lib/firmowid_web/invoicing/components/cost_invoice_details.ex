@@ -352,6 +352,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         </:left>
         <:right>
           <.payment_panel
+            settlement={settlement_key(@invoice)}
             invoice={@invoice}
             potential_transactions={@potential_transactions}
             announced_change={@announced_change}
@@ -412,13 +413,16 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
   # Which payment panel shows: the summary above changes along with it.
   defp settlement_key(%{skip_invoicing: true}), do: "skipped"
-  defp settlement_key(%{unpaid_rest: %Money{}}), do: "partly_paid"
 
-  defp settlement_key(%{transactions: [_ | _]} = invoice),
-    do: if(Refund.missing_payment(invoice), do: "open", else: "matched")
+  defp settlement_key(invoice) do
+    cond do
+      InvoicePage.partly_paid?(invoice) -> "partly_paid"
+      invoice.transactions == [] or Refund.missing_payment(invoice) != nil -> "open"
+      true -> "matched"
+    end
+  end
 
-  defp settlement_key(_invoice), do: "open"
-
+  attr :settlement, :string, required: true, doc: "`settlement_key/1` of the invoice"
   attr :invoice, CostInvoice, required: true
   attr :potential_transactions, :list, required: true
   attr :announced_change, :any, required: true
@@ -432,7 +436,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   attr :assistant?, :boolean, required: true
   attr :return_to, :string, default: nil
 
-  defp payment_panel(%{invoice: %{skip_invoicing: true}} = assigns) do
+  defp payment_panel(%{settlement: "skipped"} = assigns) do
     ~H"""
     <InvoicePage.panel
       id="invoice-payment"
@@ -455,7 +459,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     """
   end
 
-  defp payment_panel(%{invoice: %{unpaid_rest: %Money{}}} = assigns) do
+  defp payment_panel(%{settlement: "partly_paid"} = assigns) do
     %{invoice: invoice, potential_transactions: candidates} = assigns
     linked = MapSet.new(invoice.transactions, & &1.id)
 
@@ -491,11 +495,13 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         note={
           @invoice.effective_due_date && gettext("due %{date}", date: @invoice.effective_due_date)
         }
-        remark={gettext("%{amount} left", amount: @invoice.unpaid_rest)}
+        remark={gettext("%{amount} left", amount: @invoice.outstanding_amount)}
         accent="rust"
         flat
       />
+      <.paid_before_issue_note invoice={@invoice} />
       <InvoicePage.payments
+        :if={@invoice.transactions != []}
         invoice={@invoice}
         return_to={Navigation.cost_invoice_show_path(@invoice, @return_to)}
       >
@@ -621,6 +627,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         change={@announced_change}
         read_from_document?={@invoice.invoice_source == "document"}
       />
+      <.paid_before_issue_note invoice={@invoice} />
       <InvoicePage.panel_text>
         <%= cond do %>
           <% not @bank_connected? and @potential_transactions == [] -> %>
@@ -660,7 +667,9 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
         potential_transactions={@potential_transactions}
         name_field={if(refund?(@invoice), do: :debtor_name, else: :creditor_name)}
       />
+      <%!-- Without a bank the options only mark the invoice as paid. --%>
       <InvoicePage.other_options
+        :if={@bank_connected? or not InvoicePage.paid_before_issue?(@invoice)}
         invoice={@invoice}
         is_cost_invoice
         refund?={refund?(@invoice)}
@@ -711,6 +720,22 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
     with %Money{} = part <- InvoicePage.link_part(invoice, transaction), do: Money.negate!(part)
   end
 
+  attr :invoice, CostInvoice, required: true
+
+  # Says why less is to be paid than the invoice is for, or nothing.
+  defp paid_before_issue_note(assigns) do
+    ~H"""
+    <InvoicePage.panel_text :if={
+      Money.negative?(@invoice.effective_amount) and
+        Decimal.positive?(@invoice.effective_paid_before_issue)
+    }>
+      {gettext("According to the invoice, %{amount} was paid before it was issued.",
+        amount: Money.new!(@invoice.effective_amount.currency, @invoice.effective_paid_before_issue)
+      )}
+    </InvoicePage.panel_text>
+    """
+  end
+
   attr :transaction_id, :string, required: true
 
   defp disconnect_button(assigns) do
@@ -737,11 +762,11 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
   defp transfer_details(assigns) do
     ~H"""
     <.live_component
-      :if={Money.negative?(@invoice.effective_amount)}
+      :if={Money.positive?(@invoice.outstanding_amount)}
       id="bank-transfer-modal"
       module={BankTransferModal}
       invoice={@invoice}
-      amount={@invoice.unpaid_rest}
+      amount={@invoice.outstanding_amount}
       account_change={@account_change}
     />
     """
@@ -755,13 +780,29 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
 
     {tone, label} =
       cond do
-        assigns.invoice.skip_invoicing -> skipped
-        assigns.invoice.unpaid_rest -> {"partial", pgettext("invoice status", "Partly paid")}
-        assigns.invoice.transactions != [] -> matched_badge(assigns.invoice)
-        overpaid?(assigns.invoice) -> {"neutral", gettext("Expected refund")}
-        refund?(assigns.invoice) -> {"neutral", gettext("Correction")}
-        overdue?(assigns.invoice) -> {"danger", gettext("Overdue")}
-        true -> {"neutral", gettext("Awaiting payment")}
+        assigns.invoice.skip_invoicing ->
+          skipped
+
+        InvoicePage.partly_paid?(assigns.invoice) ->
+          {"partial", pgettext("invoice status", "Partly paid")}
+
+        assigns.invoice.transactions != [] ->
+          matched_badge(assigns.invoice)
+
+        InvoicePage.paid_before_issue?(assigns.invoice) ->
+          {"success", pgettext("invoice status", "Paid")}
+
+        overpaid?(assigns.invoice) ->
+          {"neutral", gettext("Expected refund")}
+
+        refund?(assigns.invoice) ->
+          {"neutral", gettext("Correction")}
+
+        overdue?(assigns.invoice) ->
+          {"danger", gettext("Overdue")}
+
+        true ->
+          {"neutral", gettext("Awaiting payment")}
       end
 
     assigns = assign(assigns, tone: tone, label: label)
@@ -799,10 +840,10 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       refunded?(invoice) ->
         pgettext("invoice amount", "Refunded")
 
-      Refund.missing_payment(invoice) || (invoice.unpaid_rest && open?(invoice)) ->
+      payment_missing?(invoice) ->
         gettext("To pay")
 
-      invoice.transactions != [] ->
+      invoice.transactions != [] or InvoicePage.paid_before_issue?(invoice) ->
         pgettext("invoice amount", "Paid")
 
       refund?(invoice) ->
@@ -811,6 +852,12 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       true ->
         gettext("To pay")
     end
+  end
+
+  # A part was paid and the rest is still to be.
+  defp payment_missing?(invoice) do
+    Refund.missing_payment(invoice) != nil or
+      (InvoicePage.partly_paid?(invoice) and not invoice.skip_invoicing)
   end
 
   # The seller refunds a cost invoice with a positive amount: mostly a correction.
@@ -825,10 +872,18 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       Refund.owed(invoice) == nil
   end
 
-  defp total(%{transactions: []} = invoice), do: invoice.effective_amount
-  defp total(%{skip_invoicing: false, unpaid_rest: %Money{} = rest}), do: Money.negate!(rest)
+  defp total(invoice) do
+    cond do
+      not invoice.skip_invoicing and InvoicePage.partly_paid?(invoice) ->
+        Money.negate!(invoice.outstanding_amount)
 
-  defp total(invoice), do: Refund.owed(invoice) || Refund.missing_payment(invoice) || invoice.effective_amount
+      invoice.transactions == [] ->
+        invoice.effective_amount
+
+      true ->
+        Refund.owed(invoice) || Refund.missing_payment(invoice) || invoice.effective_amount
+    end
+  end
 
   # The seller sent it, so it is a refund.
   defp incoming?(transaction), do: Money.positive?(transaction.amount)
@@ -845,13 +900,17 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
       invoice.effective_payment_method in [nil, :bank_transfer]
   end
 
-  defp open?(invoice), do: not invoice.skip_invoicing and (invoice.transactions == [] or invoice.unpaid_rest != nil)
+  defp open?(invoice) do
+    not invoice.skip_invoicing and not InvoicePage.paid_before_issue?(invoice) and
+      (invoice.transactions == [] or InvoicePage.partly_paid?(invoice))
+  end
 
   defp overdue?(invoice), do: open?(invoice) and past_due?(invoice)
 
-  # A refund has no date the company would be late with.
+  # A refund or a cancelled invoice has no date the company would be late with.
   defp past_due?(invoice) do
-    not refund?(invoice) and invoice.effective_due_date != nil and
+    Money.negative?(invoice.effective_amount) and not InvoicePage.paid_before_issue?(invoice) and
+      invoice.effective_due_date != nil and
       Date.before?(invoice.effective_due_date, LocalDate.today())
   end
 

@@ -630,6 +630,26 @@ defmodule FirmowidWeb.Invoicing.Components.InvoicePage do
   @spec paid_amount(CostInvoice.t() | SalesInvoice.t()) :: Money.t()
   def paid_amount(invoice), do: Money.sub!(whole_amount(invoice), invoice.outstanding_amount)
 
+  @doc """
+  Whether a cost invoice waits for the rest after a part was paid: by the linked transfers or, as its
+  seller says, before the issue. It ignores the skip flag.
+  """
+  @spec partly_paid?(CostInvoice.t()) :: boolean()
+  def partly_paid?(%CostInvoice{transactions: [], outstanding_amount: left} = invoice),
+    do: Money.positive?(left) and Money.compare!(left, whole_amount(invoice)) == :lt
+
+  def partly_paid?(%CostInvoice{outstanding_amount: left}), do: Money.positive?(left)
+
+  @doc """
+  Whether the seller of a cost invoice says that all of it was paid before the issue, and no transfer is
+  linked yet: one may still be matched.
+  """
+  @spec paid_before_issue?(CostInvoice.t()) :: boolean()
+  def paid_before_issue?(%CostInvoice{transactions: transactions} = invoice) do
+    transactions == [] and Money.negative?(invoice.effective_amount) and
+      Money.zero?(invoice.outstanding_amount)
+  end
+
   @doc "Draws how much of an invoice is paid as a small ring, in the colour of the text beside it."
   @spec paid_ring(map()) :: Rendered.t()
   attr :invoice, :any, required: true, doc: "a `SalesInvoice` or a `CostInvoice`"

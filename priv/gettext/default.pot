@@ -1740,6 +1740,12 @@ msgstr ""
 msgid "Accommodation"
 msgstr ""
 
+#: lib/firmowid_web/invoicing/components/cost_invoice_details.ex
+#: lib/firmowid_web/invoicing/components/entries_table.ex
+#, elixir-autogen, elixir-format
+msgid "According to the invoice, %{amount} was paid before it was issued."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_review.ex
 #, elixir-autogen, elixir-format
 msgid "According to the invoices in Firmowid, domestic sales in %{year} will be %{total} after this invoice. That leaves %{difference} to the %{limit} limit."

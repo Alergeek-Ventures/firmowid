@@ -17,13 +17,16 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
   require Ash.Query
 
   @typedoc """
-  What to do with an unpaid invoice that has copies: `:settled` has one that is already paid,
-  `:copy` yields to a better one (that already paid in part, that from KSeF, or the first added), and
-  `:first` is the best one.
+  What to do with an unpaid invoice that has copies: `:settled` has one that is already paid, or the
+  transfers linked to the copies pay it together, `:copy` yields to a better one (that already paid in
+  part, that from KSeF, or the first added), and `:first` is the best one.
   """
   @type role :: :settled | :copy | :first
 
-  @doc "Returns the role of each invoice that has a copy, by its id. Needs `effective_amount` and `unpaid_rest` loaded."
+  @doc """
+  Returns the role of each invoice that has a copy, by its id. Needs `effective_amount`,
+  `effective_paid_before_issue`, `outstanding_amount` and `unpaid_rest` loaded.
+  """
   @spec roles([CostInvoice.t()], Scope.t()) :: %{Ash.UUID.t() => role()}
   def roles(invoices, scope) do
     keyed = for invoice <- invoices, key = key(invoice), do: {invoice, key}
@@ -38,7 +41,7 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
 
   defp role(invoice, copies) do
     cond do
-      Enum.any?(copies, &paid?(&1, invoice)) -> :settled
+      Enum.any?(copies, &paid?(&1, invoice)) or paid_together?(invoice, copies) -> :settled
       Enum.any?(copies, &(rank(&1) < rank(invoice))) -> :copy
       true -> :first
     end
@@ -59,6 +62,21 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
 
     copy.calculations.matched? or
       (copy.paid_before_issue != nil and Decimal.gte?(copy.paid_before_issue, due))
+  end
+
+  # Whether the transfers linked to the copies pay all that those of the invoice left. When only some of
+  # the copies say what was paid before the issue, a transfer of another may be that very payment, so what
+  # the invoice says of it does not count.
+  defp paid_together?(%{outstanding_amount: %Money{currency: currency} = left} = invoice, copies) do
+    before = invoice.effective_paid_before_issue
+
+    left =
+      if Enum.all?(copies, &Decimal.equal?(&1.effective_paid_before_issue, before)),
+        do: left,
+        else: Money.add!(left, Money.new!(currency, before))
+
+    paid = for %{transferred_amount: %Money{currency: ^currency} = paid} <- copies, do: paid
+    Money.compare!(Enum.reduce(paid, Money.zero(left), &Money.add!/2), left) != :lt
   end
 
   defp absolute(money), do: money |> Money.to_decimal() |> Decimal.abs()
@@ -105,7 +123,7 @@ defmodule Firmowid.Invoicing.RepeatedInvoice do
           exists(correction_invoices, exists(transactions, true))
       )
     )
-    |> Ash.Query.load(:unpaid_rest)
+    |> Ash.Query.load([:effective_paid_before_issue, :unpaid_rest, :transferred_amount])
     |> then(&CostInvoice.list!(query: &1, scope: scope))
     |> Enum.filter(&key/1)
     |> Enum.group_by(&key/1)

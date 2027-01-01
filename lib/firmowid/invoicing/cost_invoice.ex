@@ -307,11 +307,10 @@ defmodule Firmowid.Invoicing.CostInvoice do
                 filter:
                   expr(
                     effective_due_date < ^arg(:overdue_on) and
-                      effective_amount[:amount] < 0 and
+                      outstanding_amount[:amount] > 0 and
                       effective_payment_method == :bank_transfer and
                       skip_invoicing == false and
                       awaiting_history_reconciliation == false and
-                      (not exists(transactions, true) or outstanding_amount[:amount] > 0) and
                       not exists(correction_invoices, exists(transactions, true))
                   )
               ) do

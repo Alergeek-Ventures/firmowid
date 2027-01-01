@@ -41,15 +41,15 @@ sources:
 
 - Odznaka na stronie faktury ma kolejność: najpierw pominięcie, potem „Częściowo”, „Oczekiwany zwrot”, przy podpiętych przelewach „Zwrócono”, „Czeka na płatność” albo „Zapłacono”, potem „Korekta”, potem „Po terminie”, a na końcu „Czeka na płatność”. Gdy bank nie jest podłączony, pominięta faktura ze zwrotem do rozliczenia pokazuje odznakę „Zwrot rozliczony”, a zwykła faktura — „Opłacona poza bankiem”.
 - **„Pominięta”** pokazuje fakturę z wyłączonym wyszukiwaniem płatności, rozliczoną poza Firmowidem. Automat jej nie dopasuje do przelewu, a bez podłączonego banku zwykłą fakturę oznacza przycisk „Oznacz jako opłaconą”, zwrot potwierdza „Potwierdź zwrot”, a cofnięcie rozliczenia zwrotu to „Cofnij rozliczenie zwrotu”.
-- Pominięcie cofasz tym samym przyciskiem na stronie faktury, a cofać je może rola „księgowość” albo „admin”.
+- Pominięcie cofa tym samym przyciskiem na stronie faktury rola „księgowość” albo „admin”.
 - Korekta powiązana z fakturą pierwotną nie ma własnego pominięcia.
-- **„Częściowo”** pokazuje fakturę z przelewami na część kwoty. Czeka ona na resztę: na liście ma etykietę „Zostało …”. Przelew w innej walucie rozlicza fakturę w całości.
-- **„Zapłacono”** pokazuje pozostałą fakturę z podpiętym przelewem. **„Zwrócono”** pokazuje fakturę z dodatnią kwotą po korektach, której dopasowane wpływy rozliczają cały zwrot.
+- **„Częściowo”** pokazuje fakturę, której część pokryły przelewy albo, według dokumentu, zapłata przed wystawieniem. Czeka ona na resztę: na liście ma etykietę „Zostało …”. Przelew w innej walucie rozlicza fakturę w całości.
+- **„Zapłacono”** pokazuje pozostałą fakturę z podpiętym przelewem albo, według dokumentu, zapłaconą w całości przed wystawieniem. **„Zwrócono”** pokazuje fakturę z dodatnią kwotą po korektach, której dopasowane wpływy rozliczają cały zwrot.
 - **„Oczekiwany zwrot”** pokazuje fakturę, której własna kwota jest dodatnia, a dokument stwierdza zwrot, albo dopasowaną, gdy sprzedawca jeszcze oddaje pieniądze. **„Korekta”** pokazuje pozostałą fakturę z dodatnią kwotą efektywną.
 - Zwrot od sprzedawcy Firmowid proponuje do faktury pierwotnej, także zapłaconej, a bez niej do korekty (plik szukanie-platnosci).
 - **„Po terminie”** pokazuje otwartą fakturę, której termin płatności minął przed dzisiejszą datą w Polsce.
 - **„Czeka na płatność”** pokazuje otwartą fakturę przed terminem płatności albo bez daty terminu, a także obniżoną korektą fakturę z samym zwrotem sprzedawcy przy niedodatniej kwocie po korektach.
-- Etykieta „Do zapłaty” pokazuje fakturę bez podpiętej zapłaty, która nie jest korektą zwrotu. Bez podłączonego banku pominięta faktura ma etykietę „Zapłacono”, a pominięty zwrot „Zwrócono”. „Razem do zwrotu” oznacza, ile sprzedawca ma jeszcze oddać.
+- Etykieta „Do zapłaty” pokazuje, ile zostało do zapłaty. Bez podłączonego banku pominięta faktura ma etykietę „Zapłacono”, a pominięty zwrot „Zwrócono”. „Razem do zwrotu” oznacza, ile sprzedawca ma jeszcze oddać.
 
 ## Co dzieje się samo
 
@@ -92,8 +92,8 @@ sources:
 - Źródło faktury: `invoice_source` i `is_ksef_imported` z `list_cost_invoice_records`.
 - Pytanie o sumę kosztów: sumuj `effective_amount` przy argumencie `merge_corrections`, a nie `amount`.
 - Korekta w innej walucie: `effective_amount` spada do `amount`, gdy najnowsza korekta ma inną walutę.
-- Status rozliczenia: `reconciliation_status` to `matched` dopiero, gdy przelewy pokrywają całą kwotę; przy części zostaje `pending`, a resztę podaje `outstanding_amount`. Stawia dopasowanie przed pominięciem, kolejność odznaki — `skip_invoicing` przed podpiętymi transakcjami.
-- Przeterminowanie z filtra: węższy warunek `overdue_on` wymaga kwoty ujemnej, przelewu bankowego, reszty do zapłaty, braku transakcji na korektach, braku pominięcia i oczekiwania na historię.
+- Status rozliczenia: `reconciliation_status` to `matched` z przelewem i zerowym `outstanding_amount` (reszta po przelewach i przedpłacie); inaczej `skipped` albo `pending`. Stawia dopasowanie przed pominięciem, kolejność odznaki — `skip_invoicing` przed podpiętymi transakcjami.
+- Przeterminowanie z filtra: węższy warunek `overdue_on` wymaga przelewu bankowego, reszty do zapłaty, braku transakcji na korektach, braku pominięcia i oczekiwania na historię.
 - Pytanie o kandydatów przelewu: propozycje dla człowieka biorą szersze okno wyszukiwania niż automatyczne dopasowanie, także przelew, którego tytuł wymienia fakturę. Kwotę porównuje się w walucie faktury, a przy różnych walutach po przeliczeniu na PLN.
 - Przelew: `suggest_cost_invoice_transactions` z id faktury pierwotnej zwraca połączone przelewy i kandydatów z okna; resztę opisuje plik szukanie-platnosci.
 - Pytanie o odpięcie przelewu: narzędzie bezpośrednie `disconnect_cost_invoice_transactions` odpina przelewy z `transaction_ids`; asystent nie ma narzędzia do usunięcia wszystkich połączeń naraz.
@@ -104,7 +104,7 @@ sources:
 - Pytanie o zużycie limitu OCR: w skrypcie użyj `get_plan_usage` i pól `ocr_documents` oraz `limits`. Operacja wymaga roli „admin”.
 - Pytanie o to, czy faktura była w zestawieniu: łącz `is_in_ksef_digest` oraz `ksef_invoice_digest_item` z `list_ksef_invoice_digests`.
 - Usunięcie faktury: narzędzie bezpośrednie `delete_cost_invoice` raz dla każdej, po zatwierdzeniu, tylko rola „admin”, tylko fakturę z `is_deletable` (z pliku). Plik i połączenia znikają bezpowrotnie; przy fakturze z KSeF zaproponuj pominięcie.
-- Pominięcie faktury: narzędzia bezpośrednie `skip_cost_invoice` i `restore_cost_invoice` osobno dla każdej; kilka wywołań w jednej turze trafia na jedną kartę. Fakturę z podpiętym przelewem najpierw odepnij, poczekaj na zatwierdzenie i dopiero potem zaproponuj pominięcie, bo na wspólnej karcie dostanie odmowę. Zamiast korekty wybierz fakturę pierwotną.
+- Pominięcie faktury: narzędzia bezpośrednie `skip_cost_invoice` i `restore_cost_invoice` osobno dla każdej; kilka wywołań w jednej turze trafia na jedną kartę. Fakturę opłaconą przelewem w całości najpierw odepnij, poczekaj na zatwierdzenie i dopiero potem zaproponuj pominięcie, bo na wspólnej karcie dostanie odmowę. Zamiast korekty wybierz fakturę pierwotną.
 - Załączony plik: dodaj go narzędziem `add_cost_invoice_from_attachment` z `attachment_id` z wiadomości, osobno dla każdego pliku. Dodanie czeka na zatwierdzenie użytkownika.
 - Plik do wskazanego przelewu: znajdź przelew i przekaż jego identyfikator w `transaction_id`. Faktura połączy się z nim przy wyniku powyżej 0,9. Gdy przelewu nie ma, powiedz to i zapytaj, czy dodać fakturę bez niego.
 - Po zatwierdzeniu wywołaj raz `wait_for_cost_invoice_files` z `file_id` plików `reading` (`already_added` ma puste `file_id` i nie wymaga czekania). `added` podaje fakturę i połączone przelewy, `failed` powód w `error`.
