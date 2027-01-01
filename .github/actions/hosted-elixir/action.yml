@@ -1,0 +1,90 @@
+name: Set up Elixir on a GitHub-hosted runner
+description: >-
+  Gives a GitHub-hosted runner what devenv and the build cache give the project's own ones: the newest
+  commit with a published translation catalog, the test services, the toolchain and the dependencies.
+  The repository must be checked out in ./app. Nothing of the application is compiled yet.
+runs:
+  using: composite
+  steps:
+    # The translation service needs a key, so this takes the catalog that main published. Not every
+    # commit has one: on main the newest commit that has is the one to test. Elsewhere the head is
+    # tested with the catalog of its newest ancestor that has one.
+    - name: Check out the newest commit with a published translation catalog
+      shell: bash
+      working-directory: app
+      run: |
+        set -euo pipefail
+        for commit in $(git rev-list --first-parent HEAD); do
+          if curl -fsSL --retry 3 -o "$RUNNER_TEMP/catalog.tar.gz" "https://github.com/$GITHUB_REPOSITORY/releases/download/translation-snapshots/$commit.tar.gz"; then
+            if [ "$GITHUB_REF_NAME" = main ]; then
+              git checkout --quiet --detach "$commit"
+            fi
+            mkdir -p priv/gettext
+            tar -xzf "$RUNNER_TEMP/catalog.tar.gz" -C priv/gettext
+            git log -1 --format='Testing %h %s'
+            exit 0
+          fi
+        done
+        echo "::error::None of the last commits has a published translation catalog"
+        exit 1
+
+    - name: Start test services
+      shell: bash
+      working-directory: app
+      run: |
+        set -euo pipefail
+        database=$(grep 'image:.*paradedb/paradedb' local/compose.yml | sed 's/.*image: *//')
+        storage=$(sed -n 's/^FROM //p' deployment/Containerfile.seaweedfs)
+        docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_DB=firmowid_test "$database"
+        docker run -d --name seaweedfs -p 127.0.0.1:8333:8333 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY "$storage" server -s3
+
+    - name: Read the pinned Erlang and Elixir
+      id: versions
+      shell: bash
+      working-directory: app
+      run: |
+        {
+          echo "elixir=$(sed -n 's/^elixir \([0-9.]*\).*/\1/p' .tool-versions)"
+          echo "otp=$(sed -n 's/^erlang //p' .tool-versions)"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Set up Erlang and Elixir
+      uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      with:
+        elixir-version: ${{ steps.versions.outputs.elixir }}
+        otp-version: ${{ steps.versions.outputs.otp }}
+        version-type: strict
+        install-hex: false
+        install-rebar: false
+
+    # devenv provides these on the project's own runners.
+    - name: Install Rust, Hex, rebar, qpdf and xsltproc
+      shell: bash
+      working-directory: app
+      run: |
+        set -euo pipefail
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends qpdf xsltproc > /dev/null
+        rust=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' native/script/Cargo.toml)
+        rustup toolchain install "$rust" --profile minimal
+        rustup default "$rust"
+        mix local.hex "$(sed -n 's/^ARG HEX_VERSION="\(.*\)"/\1/p' deployment/Containerfile.app)" --force
+        mix local.rebar --force
+
+    # As in deployment/Containerfile.app: OTP's httpc refuses GitHub's long redirect headers.
+    - name: Fetch dependencies and precompiled NIFs
+      shell: bash
+      working-directory: app
+      run: |
+        set -euo pipefail
+        mix deps.get --check-locked
+        fetch() { mkdir -p "$1" && curl -fsSL --retry 3 -o "$1/$3" "$2/$3"; }
+        latest() { grep -o "$1" "$2" | sort -V | tail -n 1; }
+        mdex=$(latest "libmdex_native_nif-v[0-9.]*-nif-2.15-x86_64-unknown-linux-gnu.so.tar.gz" deps/mdex_native/checksum-Elixir.MDExNative.Native.exs)
+        vix=$(latest "vix-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/vix/checksum.exs)
+        lazy_html=$(latest "lazy_html-nif-[0-9.]*-x86_64-linux-gnu-[0-9.]*.tar.gz" deps/lazy_html/checksum.exs)
+        fetch ~/.cache/rustler_precompiled "https://github.com/leandrocp/mdex_native/releases/download/v$(echo "$mdex" | cut -d- -f2 | cut -c2-)" "$mdex"
+        fetch ~/.cache/elixir_make "https://github.com/akash-akya/vix/releases/download/v$(basename "${vix##*-}" .tar.gz)" "$vix"
+        fetch ~/.cache/elixir_make "https://github.com/dashbitco/lazy_html/releases/download/v$(basename "${lazy_html##*-}" .tar.gz)" "$lazy_html"
+        printf '%s\n' "RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH=$HOME/.cache/rustler_precompiled" "ELIXIR_MAKE_CACHE_DIR=$HOME/.cache/elixir_make" >> "$GITHUB_ENV"
+        printf '%s\n' "SECRET_KEY_BASE=$(openssl rand -base64 48)" "CLOAK_VAULT_KEY=$(openssl rand -base64 32)" "OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
