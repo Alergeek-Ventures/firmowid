@@ -5,7 +5,9 @@ defmodule Firmowid.Billing.StripeEvents do
   Every event about a subscription (`customer.subscription.created|updated|deleted`, which also
   cover a completed Checkout) reads the Stripe subscription again and makes the organization's
   plan follow its current state (`Organization :follow_stripe_subscription`), so a repeated or
-  late event changes nothing. The organization comes from the metadata of the subscription, or
+  late event changes nothing. Two events can be applied at once, and the slower one can hold a
+  state Stripe has left since, so `sync/1` starts again when the organization changed before it
+  saved, or the subscription after that. The organization comes from the metadata of the subscription, or
   of its customer, so a subscription a superuser creates in the Stripe Dashboard is followed like
   one bought in Checkout; an organization this environment does not know (another environment
   sharing the Stripe account) is ignored.
@@ -19,6 +21,8 @@ defmodule Firmowid.Billing.StripeEvents do
   the invoices come from that integration.
   """
 
+  alias Ash.Error.Changes.StaleRecord
+  alias Ash.Error.Invalid
   alias Firmowid.Billing
   alias Firmowid.Billing.StripeTerms
   alias Firmowid.Billing.Workers.PaymentFailedWorker
@@ -52,20 +56,39 @@ defmodule Firmowid.Billing.StripeEvents do
   """
   @spec sync(String.t()) :: {:ok, Firmowid.Core.Organization.t() | :foreign} | {:error, term()}
   def sync(stripe_id) do
-    with {:ok, stripe} <-
-           StripeTerms.request(:get, "/v1/subscriptions/#{stripe_id}", %{expand: ["customer"]}),
-         # `{:ok, :foreign}` does not match and is returned as it is.
-         {:ok, %{id: _id} = organization} <- organization(organization_id(stripe)),
+    with {:ok, stripe} <- subscription(stripe_id), do: follow(organization_id(stripe), stripe_id)
+  end
+
+  # Whoever saves last reads Stripe after every other save, so the plan ends as Stripe has it.
+  # A lock instead would have to be held, with its database connection, through the calls to Stripe.
+  defp follow(organization_id, stripe_id) do
+    # The organization is read before Stripe: a change made since then may be newer than the answer,
+    # and saving refuses it as stale. `{:ok, :foreign}` does not match and is returned as it is.
+    with {:ok, %{id: _id} = organization} <- organization(organization_id),
+         {:ok, stripe} <- subscription(stripe_id),
          {:ok, organization} <-
            Core.follow_organization_stripe_subscription(
              organization,
              stripe,
              scope: Billing.scope(organization.id)
            ),
-         {:ok, _job} <- remind_of_trial_end(organization.id, stripe) do
-      {:ok, organization}
+         {:ok, current} <- subscription(stripe_id) do
+      if followed(current) == followed(stripe) do
+        with {:ok, _job} <- remind_of_trial_end(organization.id, current), do: {:ok, organization}
+      else
+        follow(organization_id, stripe_id)
+      end
+    else
+      {:error, %Invalid{errors: [%StaleRecord{}]}} -> follow(organization_id, stripe_id)
+      other -> other
     end
   end
+
+  defp subscription(stripe_id), do: StripeTerms.request(:get, "/v1/subscriptions/#{stripe_id}", %{expand: ["customer"]})
+
+  # What the organization takes from a subscription (`Firmowid.Core.Changes.FollowStripeSubscription`).
+  defp followed(%{"status" => status, "customer" => customer, "items" => %{"data" => items}}),
+    do: {status, customer["id"], customer["deleted"], Enum.map(items, & &1["price"]["lookup_key"])}
 
   defp remind_of_trial_end(organization_id, %{"status" => "trialing"} = stripe),
     do: TrialEndingWorker.schedule(organization_id, stripe)

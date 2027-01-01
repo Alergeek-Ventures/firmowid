@@ -247,6 +247,9 @@ defmodule Firmowid.Core.Organization do
 
       argument :stripe_subscription, :map, allow_nil?: false
 
+      # The change compares the locked row with the caller's record; the lock is the one of
+      # `:update_billing_plan`.
+      change get_and_lock("FOR NO KEY UPDATE")
       change FollowStripeSubscription
       pipe_through [:plan_change]
     end

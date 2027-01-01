@@ -11,16 +11,35 @@ defmodule Firmowid.Core.Changes.FollowStripeSubscription do
   subscription that is over and is not the organization's (ended by a plan set by hand, or never
   the one it followed) changes nothing, and neither does one whose first payment is still
   pending.
+
+  The caller reads the organization before the subscription. When another event or a plan set by
+  hand changed its plan or subscription since, the answer may be older than that change: the
+  action, which locks the row first, fails with `StaleRecord`.
   """
 
   use Ash.Resource.Change
 
+  alias Ash.Error.Changes.StaleRecord
   alias Firmowid.Billing.StripeTerms
 
-  @doc "Sets the plan and the subscription id from the Stripe subscription."
+  @followed [:billing_plan, :stripe_subscription_id]
+
+  @doc "Sets the plan and the subscription id from the Stripe subscription, unless the record is stale."
   @spec change(Ash.Changeset.t(), keyword(), Ash.Resource.Change.Context.t()) :: Ash.Changeset.t()
   @impl true
-  def change(changeset, _opts, _context) do
+  def change(%{data: read} = changeset, _opts, _context) do
+    Ash.Changeset.before_action(changeset, fn %{data: locked} = changeset ->
+      if Map.take(read, @followed) == Map.take(locked, @followed),
+        do: follow_subscription(changeset),
+        else:
+          Ash.Changeset.add_error(
+            changeset,
+            StaleRecord.exception(resource: changeset.resource, filter: Map.take(read, @followed))
+          )
+    end)
+  end
+
+  defp follow_subscription(changeset) do
     %{
       "id" => id,
       "status" => status,

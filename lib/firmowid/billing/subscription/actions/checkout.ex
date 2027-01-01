@@ -7,8 +7,12 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
 
   A purchase is refused for the organization that sells Firmowid (it has no Stripe customer), one
   that already pays and one whose plan was granted by hand. The first purchase starts with the
-  free 60 days. A customer has one open session at a time: opening a checkout expires the one
-  left open before, so two of them cannot both be paid into two subscriptions.
+  free 60 days.
+
+  A customer has one session to pay at a time, so two of them cannot both be paid into two
+  subscriptions: a purchase opens its session, expires every open one but the newest, makes sure
+  that none was paid meanwhile, and only then returns its URL. Of two purchases made at once one
+  leads to an expired page.
 
   The subscription carries the customer's metadata, so its events find the organization even
   after its customer was deleted at Stripe, and PostHog links customers created before the
@@ -43,13 +47,14 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
          {:ok, customer_id} <- Customer.ensure(organization),
          {:ok, price} <- StripeTerms.price(plan, billing_period),
          {:ok, trial?} <- TrialAvailable.available?(organization),
-         :ok <- expire_open_sessions(customer_id),
          {:ok, %{"url" => url}} <-
            StripeTerms.request(
              :post,
              "/v1/checkout/sessions",
              params(input, organization, customer_id, price, trial?)
-           ) do
+           ),
+         :ok <- expire_older_sessions(customer_id),
+         :ok <- check_not_subscribed(customer_id) do
       {:ok, url}
     end
   end
@@ -57,7 +62,7 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
   defp check(organization) do
     cond do
       is_binary(organization.stripe_subscription_id) ->
-        refuse(gettext_noop("This company already pays for a plan. Change it in the subscription settings."))
+        refuse_paying()
 
       organization.plan_granted? ->
         refuse(gettext_noop("This company's plan was granted, so there is nothing to buy."))
@@ -67,20 +72,53 @@ defmodule Firmowid.Billing.Subscription.Actions.Checkout do
     end
   end
 
+  defp refuse_paying,
+    do: refuse(gettext_noop("This company already pays for a plan. Change it in the subscription settings."))
+
   defp refuse(message), do: {:error, InvalidChanges.exception(message: message)}
 
-  defp expire_open_sessions(customer_id) do
-    with {:ok, %{"data" => sessions}} <-
-           StripeTerms.request(:get, "/v1/checkout/sessions", %{
+  # Listing after the session was opened shows it to every purchase that opens a later one, and
+  # the order is the same for all of them, so they all keep the same session.
+  defp expire_older_sessions(customer_id) do
+    with {:ok, sessions} <-
+           StripeTerms.list(&StripeTerms.request(:get, &1, &2), "/v1/checkout/sessions", %{
              customer: customer_id,
              status: :open
            }) do
-      Enum.reduce_while(sessions, :ok, fn %{"id" => session_id}, :ok ->
-        case StripeTerms.request(:post, "/v1/checkout/sessions/#{session_id}/expire") do
-          {:ok, _expired} -> {:cont, :ok}
+      sessions
+      |> Enum.sort_by(&{&1["created"], &1["id"]}, :desc)
+      |> Enum.drop(1)
+      |> Enum.reduce_while(:ok, fn %{"id" => session_id}, :ok ->
+        case expire(session_id) do
+          :ok -> {:cont, :ok}
           {:error, error} -> {:halt, {:error, error}}
         end
       end)
+    end
+  end
+
+  # Stripe refuses to expire a session that another purchase has expired or the buyer has paid.
+  defp expire(session_id) do
+    with {:error, error} <-
+           StripeTerms.request(:post, "/v1/checkout/sessions/#{session_id}/expire"),
+         {:ok, %{"status" => "open"}} <-
+           StripeTerms.request(:get, "/v1/checkout/sessions/#{session_id}") do
+      {:error, error}
+    else
+      {:ok, _closed} -> :ok
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # An earlier session may have been paid since `check/1`, before its event reached the organization.
+  defp check_not_subscribed(customer_id) do
+    with {:ok, subscriptions} <-
+           StripeTerms.list(&StripeTerms.request(:get, &1, &2), "/v1/subscriptions", %{
+             customer: customer_id
+           }) do
+      if Enum.any?(subscriptions, &(StripeTerms.lifecycle(&1["status"]) == :live)),
+        do: refuse_paying(),
+        else: :ok
     end
   end
 
