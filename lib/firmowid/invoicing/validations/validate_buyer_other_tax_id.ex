@@ -3,8 +3,11 @@ defmodule Firmowid.Invoicing.Validations.ValidateBuyerOtherTaxId do
   Allows `buyer_other_tax_id` only on a company in another EU country with a tax ID and no PESEL.
 
   The mark says that such a company is identified by a tax ID other than its EU VAT number
-  (FA(3) `KodKraju`+`NrID`), which its country alone would not tell. For every other buyer
-  the kind of its tax ID follows from its country and type, and the mark would contradict it.
+  (FA(3) `KodKraju`+`NrID`), which its country alone would not tell. An imported document may leave
+  out the country of such a number, and the mark then tells its buyer from one without a country,
+  who is taken to be Polish. For every other buyer the kind of its tax ID follows from its country
+  and type, and the mark would contradict it. The atomic rule and the constraint allow a missing
+  country too, as SQL compares it with the list to NULL.
   `check_constraint/0` states the same rule for the resource's database check constraint.
   """
   use Ash.Resource.Validation
@@ -28,7 +31,8 @@ defmodule Firmowid.Invoicing.Validations.ValidateBuyerOtherTaxId do
       Map.new(@fields, &{&1, Ash.Changeset.get_attribute(changeset, &1)})
 
     if other_tax_id? != true or
-         (type == :company and country in @countries and present?(id) and not present?(pesel)),
+         (type == :company and (is_nil(country) or country in @countries) and present?(id) and
+            not present?(pesel)),
        do: :ok,
        else: {:error, field: :buyer_other_tax_id, message: message()}
   end

@@ -717,7 +717,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # The country of a buyer's other tax ID (NrID): FA(3) makes it optional, and then the tax ID is
-  # taken to be of the address's country.
+  # taken to be of the address's country. Without an address too it is unknown.
   defp nr_id_country(doc) do
     CountryCodes.normalize(
       text(doc, "/Faktura/Podmiot2/DaneIdentyfikacyjne/KodKraju") ||
@@ -725,12 +725,16 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     )
   end
 
+  defp mark_other_tax_id?(country), do: is_nil(country) or country in CountryCodes.other_tax_id_countries()
+
   # FA(3) holds the buyer's name in one element; a Polish buyer without a tax ID is a consumer.
   # A document may state neither a tax ID nor an address; that buyer is taken to be a Polish one too.
   # The tax ID's country and the address's may differ; the address country is kept only then.
   # Firmowid derives the kind of a tax ID from its country, so an EU company identified by
   # another number than its EU VAT number (NrID) is marked, and its corrections repeat that number
-  # as NrID rather than as an EU VAT number, which would name another buyer.
+  # as NrID rather than as an EU VAT number, which would name another buyer. So is one whose
+  # number states no country.
+  # A consumer named by one word, such as "Konsument", has it as the surname and no given name.
   defp buyer(doc) do
     id = "/Faktura/Podmiot2/DaneIdentyfikacyjne"
     name = text(doc, "#{id}/Nazwa")
@@ -746,7 +750,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
         nr_id = text(doc, "#{id}/NrID") ->
           country = nr_id_country(doc)
-          {nr_id, country, country in CountryCodes.other_tax_id_countries()}
+          {nr_id, country, mark_other_tax_id?(country)}
 
         true ->
           {nil, address_country || "PL", false}
@@ -784,13 +788,14 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   end
 
   # The foreign template shows VAT as not applicable, so it only fits a document without any,
-  # including a correction's lines before it.
+  # including a correction's lines before it. A settlement invoice may state its VAT only in its totals,
+  # which its items then come from.
   defp invoice_type(kind, items, doc, standalone?) do
     rates =
       cond do
         kind == :advance or standalone? -> Enum.map(items, & &1.vat_rate)
         is_correction_kind(kind) -> correction_rates(doc)
-        true -> item_vat_rates(doc)
+        true -> item_vat_rates(doc) ++ Enum.map(items, & &1.vat_rate)
       end
 
     # A line of the margin scheme has no rate.

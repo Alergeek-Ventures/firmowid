@@ -822,7 +822,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       validate {Validations.ValidateEuVatNumber,
                 confirmation_argument: :confirm_corrected_buyer_vat_id, other_tax_id_field: :buyer_other_tax_id}
 
-      pipe_through [:buyer_name, :internal_note]
+      pipe_through [:buyer_name_in_ksef, :internal_note]
     end
 
     create :import_from_ksef do
@@ -901,7 +901,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
       validate {Validations.CompleteInvoice, as_in_ksef?: true}
 
-      pipe_through [:buyer_tax_id, :buyer_name]
+      pipe_through [:buyer_tax_id, :buyer_name_in_ksef]
     end
 
     update :revise do
@@ -2269,6 +2269,15 @@ defmodule Firmowid.Invoicing.SalesInvoice do
                 surname_field: :buyer_surname}
     end
 
+    pipeline :buyer_name_in_ksef do
+      validate {Validations.ValidateNameFields,
+                type_field: :buyer_type,
+                full_name_field: :buyer_full_name,
+                given_name_field: :buyer_given_name,
+                surname_field: :buyer_surname,
+                as_in_ksef?: true}
+    end
+
     pipeline :internal_note do
       validate string_length(:internal_note, max: 10_000) do
         where present(:internal_note)
@@ -2636,6 +2645,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
 
                   buyer_type == :company ->
                     buyer_full_name
+
+                  # An imported consumer may be named by one word.
+                  is_nil(buyer_given_name) ->
+                    buyer_surname
 
                   true ->
                     buyer_given_name <> " " <> buyer_surname

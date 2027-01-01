@@ -55,7 +55,7 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
         :outstanding_amount,
         :effective_buyer_display_name_label,
         corrections: [:issue_date, :due_date],
-        latest_correction: [:buyer_type, :buyer_country]
+        latest_correction: [:buyer_type, :buyer_country, :buyer_other_tax_id]
       ])
 
     SalesInvoice.list(
@@ -99,7 +99,9 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
 
   defp covered(%{buyer_type: :individual}, _amount_due), do: {:error, :private_buyer}
 
-  # An invoice without a country is a domestic one, as in the rest of invoicing.
+  defp covered(%{buyer_other_tax_id: true}, _amount_due), do: {:error, :foreign_buyer}
+
+  # An invoice without a country is otherwise a domestic one, as in the rest of invoicing.
   defp covered(%{buyer_country: country}, _amount_due) when country not in [nil, "PL"], do: {:error, :foreign_buyer}
 
   defp covered(_invoice, %Money{currency: currency}) when currency != :PLN, do: {:error, :foreign_currency}

@@ -599,6 +599,53 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
         assert :ok = validate_xml(xml, model)
       end
 
+      # A consumer named by one word, and a buyer whose tax ID states no country.
+      # The latter is not a domestic buyer, whose reverse charge has the rate "oo".
+      for {buyer, change, expected} <- [
+            {%{buyer_type: :individual, buyer_country: "PL", buyer_surname: "Konsument"}, %{}, ["<BrakID>1</BrakID>"]},
+            {%{buyer_id: "987654321", buyer_country: nil, buyer_other_tax_id: true}, %{is_reverse_charge: true},
+             ["<NrID>987654321</NrID>", "<P_12>np I</P_12>"]}
+          ] do
+        original =
+          [org_id: admin.member.organization_id]
+          |> build_eu_vat_invoice()
+          |> Ash.Seed.update!(Map.merge(%{buyer_id: nil, buyer_address: nil}, buyer))
+          |> simulate_ksef_submission(with_ksef_number: true)
+
+        correct = fn change ->
+          Oban.Testing.with_testing_mode(:manual, fn ->
+            Firmowid.Invoicing.correct_sales_invoice(
+              Map.merge(
+                %{
+                  original_invoice_id: original.id,
+                  invoice_number: "FK/#{System.unique_integer([:positive])}/2026",
+                  buyer_email: "biuro@example.com",
+                  sales_invoice_items:
+                    Enum.map(
+                      original.sales_invoice_items,
+                      &Map.take(&1, [:index, :name, :quantity, :unit, :unit_price, :vat_rate])
+                    )
+                },
+                change
+              ),
+              scope: scope
+            )
+          end)
+        end
+
+        # The country of an address the invoice does not state changes nothing.
+        assert {:error, %{errors: errors}} = correct.(%{buyer_address_country: "FR"})
+
+        assert Enum.any?(errors, &(&1.field == :buyer_address))
+
+        assert {:ok, correction} = correct.(change)
+        xml = correction |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+        for element <- expected, do: assert(xml =~ element)
+        refute xml =~ "<Podmiot2K>"
+        assert :ok = validate_xml(xml, model)
+      end
+
       # An account may be left out, but a stated one still has FA(3)'s 10 to 34 characters.
       # An address may be missing, but a correction cannot remove the one its invoice states.
       original =
