@@ -326,17 +326,38 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
        ) do
     Logger.info("Verifying KSeF submission for sales invoice #{sales_invoice_id}")
 
-    opts = [scope: scope]
-    sales_invoice = SalesInvoice.by_id!(sales_invoice_id, opts)
-
     result =
       with :ok <- ensure_connected(scope.tenant),
            {:ok, access_token} <- SessionWorker.get_access_token(scope.tenant) do
         ApiClient.get_invoice_status(access_token, session_reference, invoice_reference)
       end
 
-    handle_verification_result(result, sales_invoice, job, scope)
+    # Read after KSeF answered: another verification may have withdrawn the invoice meanwhile.
+    sales_invoice = SalesInvoice.by_id!(sales_invoice_id, scope: scope)
+
+    if refusal?(result) and
+         not awaiting_answer?(sales_invoice, result, {session_reference, invoice_reference}) do
+      Logger.info("Ignoring KSeF's refusal of an earlier sending", invoice_id: sales_invoice_id)
+      :ok
+    else
+      handle_verification_result(result, sales_invoice, job, scope)
+    end
   end
+
+  # The answers that withdraw the invoice or send it again.
+  defp refusal?(:retry), do: true
+  defp refusal?({:error, {:invoice_duplicate, _ksef_number, _session}}), do: true
+  defp refusal?({:error, {:invoice_processing_failed, _code, _status}}), do: true
+  defp refusal?(_result), do: false
+
+  # An interrupted submission schedules its verification twice. Once the first one withdrew the
+  # invoice, it may be issued and sent again, and a refusal of the old sending says nothing about it.
+  # A duplicate that already gave the invoice its number goes on, to finish an interrupted confirmation.
+  defp awaiting_answer?(%{ksef_number: number}, {:error, {:invoice_duplicate, number, _session}}, _sending)
+       when is_binary(number), do: true
+
+  defp awaiting_answer?(invoice, _result, {session_reference, invoice_reference}),
+    do: pending_verification_context(invoice) == {:ok, session_reference, invoice_reference}
 
   # Without a usable credential no session can be renewed (a reconnecting one has no refresh token yet),
   # and a reauthentication job would only cancel.
@@ -397,44 +418,41 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
   defp handle_verification_result(:retry, invoice, job, scope) do
     resends = Map.get(job.args, "resends", 0)
 
-    cond do
-      # A repeated run of this job finds the invoice already sent again or withdrawn.
-      invoice.ksef_invoice_checksum != pending_invoice_reference(job.args["invoice_reference"]) ->
-        :ok
+    if resends < @max_resends do
+      Logger.warning("KSeF asked to resubmit the invoice; sending it again",
+        invoice_id: invoice.id,
+        operation: "verification"
+      )
 
-      resends < @max_resends ->
-        Logger.warning("KSeF asked to resubmit the invoice; sending it again",
-          invoice_id: invoice.id,
-          operation: "verification"
+      record_failure(invoice, :retry, job, scope, will_retry: true)
+
+      {:ok, _job} =
+        Ash.transact(
+          SalesInvoice,
+          fn ->
+            unlock_invoice(invoice, scope)
+
+            invoice
+            |> new_submission(
+              %{
+                "organization_id" => scope.tenant,
+                "resends" => resends + 1,
+                "issued_by" => job.args["issued_by"]
+              },
+              schedule_in: @resend_delay_seconds
+            )
+            |> Firmowid.Oban.insert!(skip_organization_id: true)
+          end,
+          tenant: scope.tenant
         )
 
-        record_failure(invoice, :retry, job, scope, will_retry: true)
-
-        {:ok, _job} =
-          Ash.transact(
-            SalesInvoice,
-            fn ->
-              unlock_invoice(invoice, scope)
-
-              invoice
-              |> new_submission(
-                %{
-                  "organization_id" => scope.tenant,
-                  "resends" => resends + 1,
-                  "issued_by" => job.args["issued_by"]
-                },
-                schedule_in: @resend_delay_seconds
-              )
-              |> Firmowid.Oban.insert!(skip_organization_id: true)
-            end,
-            tenant: scope.tenant
-          )
-
-      true ->
-        withdraw_failed_submission(invoice.id, :retry, job, scope)
+      :ok
+    else
+      # Cancelled like any final failure: without a record of the attempt, only the job's state
+      # tells `SubmissionInfo` that a correction deleted here was ever sent.
+      withdraw_failed_submission(invoice.id, :retry, job, scope)
+      {:cancel, :retry}
     end
-
-    :ok
   end
 
   defp handle_verification_result({:error, {:invoice_duplicate, ksef_number, session} = reason}, invoice, job, scope) do
@@ -532,6 +550,18 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
     with {:ok, %{ksef_number: nil} = invoice} <- result,
          do: record_failure(invoice, reason, job, scope, will_retry: false)
 
+    # All or nothing: a repeated verification leaves alone an invoice that no longer waits for KSeF,
+    # so it would not finish a withdrawal interrupted halfway.
+    # The tenant comes from the job, where it has no type: `Ash.transact/3` declares it a module, so
+    # Dialyzer rejects `scope.tenant`, which it knows here to be a string.
+    {:ok, :ok} =
+      Ash.transact(SalesInvoice, fn -> withdraw(result, reason, job, scope) end, tenant: job.args["organization_id"])
+
+    Ksef.broadcast_ksef_status(scope.tenant, sales_invoice_id, :failed)
+    :ok
+  end
+
+  defp withdraw(result, reason, job, scope) do
     case result do
       # Issued in offline24 mode, so possibly already in the buyer's hands: it keeps its number.
       # A rejected document is remembered, so sending it again corrects it technically.
@@ -543,16 +573,12 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
 
         unlock_invoice(invoice, scope)
 
-        Logger.info("Unlocked an offline24 invoice KSeF did not accept",
-          invoice_id: sales_invoice_id
-        )
+        Logger.info("Unlocked an offline24 invoice KSeF did not accept", invoice_id: invoice.id)
 
       {:ok, %{ksef_number: nil, is_correction: false} = invoice} ->
         SalesInvoice.return_to_draft!(invoice, scope: scope)
 
-        Logger.info("Returned invoice KSeF did not accept to a draft",
-          invoice_id: sales_invoice_id
-        )
+        Logger.info("Returned invoice KSeF did not accept to a draft", invoice_id: invoice.id)
 
       {:ok, %{ksef_number: nil, is_correction: true} = invoice} ->
         invoice
@@ -562,8 +588,6 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
       _accepted_or_missing ->
         :ok
     end
-
-    Ksef.broadcast_ksef_status(scope.tenant, sales_invoice_id, :failed)
 
     with {:ok, %{ksef_number: nil} = invoice} <- result,
          do: UnsentInvoiceEmailWorker.schedule_after_failure(invoice, job.args["issued_by"])
