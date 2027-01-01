@@ -109,13 +109,15 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
          |> put_flash(:success, gettext("The counterparty was deleted."))
          |> push_navigate(to: Navigation.counterparty_return_path(socket.assigns.params))}
 
-      # An invoice or a project named it since the page was opened.
+      # Something began to use it since the page was opened.
       {:error, _error} ->
         {:noreply,
          socket
          |> put_flash(
            :error,
-           gettext("Could not delete the counterparty. One with invoices or projects stays.")
+           gettext(
+             "This counterparty is in use: by an invoice, a project, a third party or a merged duplicate. Archive it instead of deleting it."
+           )
          )
          |> assign_counterparty_page(socket.assigns.counterparty)}
     end
@@ -152,6 +154,14 @@ defmodule FirmowidWeb.Management.Views.Counterparty do
   end
 
   def handle_info(%Broadcast{}, socket), do: {:noreply, socket}
+
+  # A counterparty with third parties cannot be deleted, so the button comes and goes with them.
+  def handle_info(:third_parties_changed, socket) do
+    %{counterparty: counterparty, can_archive?: can_archive?, ash_scope: scope} = socket.assigns
+    load = if can_archive?, do: [:used?], else: []
+
+    {:noreply, assign(socket, :counterparty, Ash.load!(counterparty, load, scope: scope))}
+  end
 
   @impl true
   def render(assigns) do

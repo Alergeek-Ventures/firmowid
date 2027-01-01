@@ -1257,11 +1257,6 @@ msgstr ""
 msgid "A correction is settled with the invoice it corrects. Choose that invoice instead."
 msgstr ""
 
-#: lib/firmowid/invoicing/counterparty/removal.ex
-#, elixir-autogen, elixir-format
-msgid "A counterparty with invoices or projects cannot be deleted. Archive it or merge it instead."
-msgstr ""
-
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "A counterparty with this number is already saved: %{counterparty}."
@@ -6935,11 +6930,6 @@ msgstr ""
 #: lib/firmowid_web/settings/views/index.ex
 #, elixir-autogen, elixir-format
 msgid "Could not delete the business trip."
-msgstr ""
-
-#: lib/firmowid_web/management/views/counterparty.ex
-#, elixir-autogen, elixir-format
-msgid "Could not delete the counterparty. One with invoices or projects stays."
 msgstr ""
 
 #: lib/firmowid_web/delegations/views/delegation.ex
@@ -24548,6 +24538,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit.ex
 #, elixir-autogen, elixir-format
 msgid "This correction cannot be edited — a newer correction exists."
+msgstr ""
+
+#: lib/firmowid/invoicing/counterparty/removal.ex
+#: lib/firmowid_web/management/views/counterparty.ex
+#, elixir-autogen, elixir-format
+msgid "This counterparty is in use: by an invoice, a project, a third party or a merged duplicate. Archive it instead of deleting it."
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/merge_duplicate.ex
