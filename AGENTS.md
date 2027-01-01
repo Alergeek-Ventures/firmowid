@@ -421,6 +421,10 @@ check that accepts it. When you add or rename a CI step, give it a plant, or an
 exemption with its reason, in `.github/canary/plants.json` in the same pull
 request.
 
+Every night `.github/workflows/nightly.yml` builds main from nothing and runs the seeds and the
+whole test suite on that build. All red checks of a night share one GitHub issue labelled
+`nightly`; the first green night closes it.
+
 ## Guides, feature and help pages
 
 The pages under `/poradnik`, `/funkcje` and `/pomoc` are Markdown files in
