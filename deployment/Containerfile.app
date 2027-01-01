@@ -81,8 +81,9 @@ ARG SOURCE_COMMIT
 # because mix deps.compile runs several processes.
 RUN test -s priv/gettext/pl/LC_MESSAGES/default.po || MIX_OS_CONCURRENCY_LOCK=0 elixir scripts/accent.exs export --version "$SOURCE_COMMIT" --wait-seconds 300
 
-# Dependencies compile before fetching translations; app compile follows the fetch.
-RUN mix compile
+# Dependencies compile before fetching translations; app compile follows the fetch. Some warnings
+# exist only here: code that calls a dev or test dependency compiles cleanly everywhere else.
+RUN mix compile --warnings-as-errors
 
 RUN mix localize.setup
 
