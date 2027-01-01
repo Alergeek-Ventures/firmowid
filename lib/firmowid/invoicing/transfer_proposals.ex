@@ -21,6 +21,7 @@ defmodule Firmowid.Invoicing.TransferProposals do
   alias Firmowid.Finances
   alias Firmowid.Finances.AccountNumber
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Finances.TransactionProposal
   alias Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.CostInvoice
@@ -46,7 +47,7 @@ defmodule Firmowid.Invoicing.TransferProposals do
   """
   @spec refresh(Scope.t()) :: :ok
   def refresh(scope) do
-    stored = Finances.list_transaction_proposals!(%{}, scope: scope)
+    stored = stored(scope)
     by_transfer = Map.new(stored, &{&1.transaction_id, &1})
 
     told =
@@ -67,6 +68,17 @@ defmodule Firmowid.Invoicing.TransferProposals do
         do: proposal |> Finances.withdraw_transaction_proposal(scope: scope) |> allow_changed()
 
     :ok
+  end
+
+  # The pending ones also of the transfers settled meanwhile, which somebody may return to pending.
+  defp stored(scope) do
+    query =
+      Ash.Query.filter(
+        TransactionProposal,
+        state == :pending or transaction.reconciliation_status == :pending
+      )
+
+    Finances.read_transaction_proposals!(query: query, scope: scope)
   end
 
   # Proposing it would change nothing, and this runs every hour.
@@ -121,7 +133,9 @@ defmodule Firmowid.Invoicing.TransferProposals do
       OwnAccounts.transfer?(transfer, own_accounts) ->
         %{kind: :own_transfer, reason: :own_account}
 
-      outgoing? and MapSet.member?(payout_accounts, AccountNumber.key(transfer.creditor_account)) ->
+      # Salaries are linked only to transfers in PLN.
+      outgoing? and Money.to_currency_code(transfer.amount) == :PLN and
+          MapSet.member?(payout_accounts, AccountNumber.key(transfer.creditor_account)) ->
         %{kind: :salary, reason: :payout_account}
 
       true ->
@@ -181,7 +195,7 @@ defmodule Firmowid.Invoicing.TransferProposals do
     |> MapSet.new(&payee/1)
   end
 
-  # The names on cost invoices and on the payments the company expects to make.
+  # The names on cost invoices and on the payments the company expects or expected to make.
   defp documented(scope) do
     sellers =
       %{}
@@ -192,26 +206,30 @@ defmodule Firmowid.Invoicing.TransferProposals do
       |> Enum.flat_map(&[&1.seller, &1.seller_display_name])
 
     expected =
-      for %{amount: amount, counterparty_name: name} <-
-            Finances.list_expected_transactions!(%{fulfilled: false}, scope: scope),
+      for %{amount: amount} = payment <-
+            Finances.list_expected_transactions!(%{pending_at_bank: false}, scope: scope),
           Money.negative?(amount),
-          do: name
+          do: payment.counterparty_name || payment.description
 
-    keys = for name <- sellers ++ expected, key = key(name), uniq: true, do: key
+    keys = for name <- sellers ++ expected, key = key(name), uniq: true, do: joined(key)
     %{keys: keys, pieces: keys |> Enum.flat_map(&pieces/1) |> MapSet.new()}
   end
 
   # A bank writes "ACME SP Z O O WARSZAWA" for the seller "Acme". Taking two payees for one only
   # means that Firmowid does not propose.
   defp documented?(payee, %{keys: keys, pieces: pieces}) do
+    payee = joined(payee)
+
     Enum.any?(keys, &(String.contains?(payee, &1) or String.contains?(&1, payee))) or
       Enum.any?(pieces(payee), &MapSet.member?(pieces, &1))
   end
 
-  # Every run of @shared_characters characters of the name, spaces aside; a shorter name has none.
+  # "Foto Lux" is "Fotolux".
+  defp joined(key), do: String.replace(key, " ", "")
+
+  # Every run of @shared_characters characters of the name; a shorter name has none.
   defp pieces(key) do
     key
-    |> String.replace(" ", "")
     |> String.graphemes()
     |> Enum.chunk_every(@shared_characters, 1, :discard)
     |> Enum.map(&Enum.join/1)

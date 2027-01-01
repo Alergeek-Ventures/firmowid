@@ -111,6 +111,48 @@ defmodule Firmowid.Invoicing.TransferProposalsTest do
     assert Map.keys(proposed(admin)) == [parking.id]
   end
 
+  test "an expected payment tells, as an invoice does, that a payee has documents", context do
+    %{admin: admin, program: program} = context
+
+    for payee <- ["Leasing Wzór", "Foto Lux", "Kiosk Wzór"] do
+      skip_three!(context, payee)
+      transfer!(context, payee)
+    end
+
+    expect =
+      &Finances.create_manual_expected_transaction!(Map.put(&1, :date, ~D[2026-11-05]),
+        scope: admin
+      )
+
+    expect.(%{description: "Leasing Wzór", amount: Money.new!(:PLN, "-60.00")})
+
+    expect.(%{
+      description: "Zdjęcia",
+      counterparty_name: "Fotolux",
+      amount: Money.new!(:PLN, "-60.00")
+    })
+
+    TransferProposals.refresh(program)
+    assert [{:no_invoice, :payee_history, nil}] = Map.values(proposed(admin))
+  end
+
+  test "takes back what no longer holds also while the transfer is settled, and no payout in euros",
+       context do
+    %{admin: admin, program: program} = context
+    Ash.Seed.update!(context.member, %{bank_account_number: @payout_account})
+    payout = transfer!(context, "Jan Kowalski", %{creditor_account: @payout_account})
+    euros = transfer!(context, "Jan Kowalski", %{creditor_account: @payout_account})
+    Ash.Seed.update!(euros, %{amount: Money.new!(:EUR, "-30.00")})
+    TransferProposals.refresh(program)
+    assert Map.keys(proposed(admin)) == [payout.id]
+
+    skipped = Finances.skip_transaction_for_matching!(payout, scope: admin)
+    Ash.Seed.update!(context.member, %{bank_account_number: nil})
+    TransferProposals.refresh(program)
+    Finances.restore_transaction_for_matching!(skipped, scope: admin)
+    assert proposed(admin) == %{}
+  end
+
   defp company! do
     admin = admin_fixture()
     tenant = admin.member.organization_id
