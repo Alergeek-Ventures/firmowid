@@ -1,0 +1,7 @@
+# Heading, introduction and breadcrumb name of /blog. News is Polish only, so this text is not translated.
+heading: Nowości w Firmowidzie
+breadcrumb: Nowości
+# Title and description for search results; the page itself shows the heading and intro.
+title: "Nowości w Firmowidzie: nowe funkcje i zmiany"
+description: "Co nowego w Firmowidzie: najważniejsze funkcje i zmiany z każdego miesiąca, co dzięki nim zrobisz i gdzie je znajdziesz."
+intro: Raz w miesiącu opisujemy najważniejsze nowe funkcje i zmiany. Przy każdej piszemy, co możesz dzięki niej zrobić i gdzie ją znajdziesz.

@@ -24,6 +24,7 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
   alias Firmowid.Core
   alias FirmowidWeb.Core.Endpoint
   alias FirmowidWeb.Infrastructure.UserAuth
+  alias FirmowidWeb.Landing.Utilities.Guides
 
   @dir Application.app_dir(:firmowid, "priv/static/landing")
   @translations_dir Application.app_dir(:firmowid, "priv/landing/translations")
@@ -140,9 +141,12 @@ defmodule FirmowidWeb.Landing.Controllers.Preview do
       |> String.replace("__CSRF_TOKEN__", get_csrf_token())
       |> String.replace("__YEAR__", to_string(Date.utc_today().year))
       |> String.replace("__TELEMETRY_SCRIPT__", telemetry_script(conn))
+      |> then(&if Guides.news?(), do: &1, else: remove_news_link(&1))
 
     html(conn, page)
   end
+
+  defp remove_news_link(page), do: String.replace(page, ~r{<a href="/blog">[^<]*</a>}, "")
 
   # The script reads its settings from its own data attributes, as on every other page.
   defp telemetry_script(conn) do

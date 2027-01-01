@@ -435,7 +435,7 @@ whole test suite on that build. All red checks of a night share one GitHub issue
 
 ## Guides, feature and help pages
 
-The pages under `/poradnik`, `/funkcje` and `/pomoc` are Markdown files in
+The pages under `/poradnik`, `/funkcje`, `/pomoc` and `/blog` are Markdown files in
 `priv/guides`; `FirmowidWeb.Landing.Utilities.Guides` documents their front
 matter. They compile into the release, so an edit reaches production with a
 deploy.
@@ -457,6 +457,9 @@ deploy.
   closest first, from any category. They are the list under the guide; add a
   fourth when one of them is not published yet. Add a new guide to the lists of
   the guides it belongs with, because a test requires a link to every guide.
+- The monthly news is `priv/guides/blog/<month>-<year>.md`, such as
+  `styczen-2027.md`, without `category` and `read_next`. Until the first entry goes
+  live, `/blog` returns 404 and the footer and the sidebar do not link to it.
 - Format the Markdown with `oxfmt priv/guides`; CI and `mix check` reject
   unformatted guides.
 

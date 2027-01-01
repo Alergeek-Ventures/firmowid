@@ -1,6 +1,6 @@
 defmodule FirmowidWeb.Landing.Utilities.GuideStructuredData do
   @moduledoc """
-  JSON-LD nodes for the guide index and guide articles: Article, BreadcrumbList,
+  JSON-LD nodes for the guide, help and news indexes and their articles: Article, BreadcrumbList,
   FAQPage and the index's ItemList. The root layout adds them to the site graph.
   """
 
@@ -13,12 +13,17 @@ defmodule FirmowidWeb.Landing.Utilities.GuideStructuredData do
 
   @doc """
   Returns the nodes for a page: an article's nodes when `:article` is set, the
-  index's ItemList when `:guide_categories` is set, and none on other pages.
+  index's ItemList when `:guide_categories` or `:news` is set, and none on other pages.
   """
   @spec nodes(map(), context()) :: [map()]
   def nodes(assigns, context) do
-    article_nodes(assigns[:article], context) ++ index_nodes(assigns[:guide_categories], context)
+    article_nodes(assigns[:article], context) ++ index_nodes(listed(assigns), context)
   end
+
+  defp listed(%{guide_categories: categories}), do: Enum.flat_map(categories, fn {_category, guides} -> guides end)
+
+  defp listed(%{news: news}), do: news
+  defp listed(_assigns), do: nil
 
   defp article_nodes(nil, _context), do: []
 
@@ -28,9 +33,7 @@ defmodule FirmowidWeb.Landing.Utilities.GuideStructuredData do
 
   defp index_nodes(nil, _context), do: []
 
-  defp index_nodes(guide_categories, %{url: url, base_url: base_url}) do
-    guides = Enum.flat_map(guide_categories, fn {_category, guides} -> guides end)
-
+  defp index_nodes(guides, %{url: url, base_url: base_url}) do
     [
       %{
         "@type" => "ItemList",

@@ -16,6 +16,7 @@ Firmowid to aplikacja webowa dla firm, prowadzona przez Alergeek Ventures sp. z 
 - [O nas](https://firmowid.pl/o-nas): zespół, historia produktu, model biznesowy i bezpieczeństwo danych
 - [Poradnik](https://firmowid.pl/poradnik): poradniki o KSeF i fakturowaniu dla JDG i małych firm, ze źródłami i datą aktualizacji
 - [Pomoc](https://firmowid.pl/pomoc): instrukcje krok po kroku do Firmowida, ze zrzutami ekranu
+- [Nowości](https://firmowid.pl/blog): najważniejsze nowe funkcje i zmiany w Firmowidzie, co miesiąc
 - [Historia Bonobo](https://firmowid.pl/historie/bonobo): jak księgarnia i kawiarnia z Krakowa prowadzi faktury kosztowe z KSeF, zdjęcia faktur i przelewy w Firmowidzie
 - [Integracje i dostawcy](https://firmowid.pl/integracje): zewnętrzne usługi, z których korzysta Firmowid (m.in. KSeF, bank, Stripe, aplikacje AI), jakie dane do nich trafiają i kto je włącza
 - [Kontakt](https://firmowid.pl/kontakt): adres kontakt@firmowid.pl i dane rejestrowe spółki Alergeek Ventures sp. z o.o.

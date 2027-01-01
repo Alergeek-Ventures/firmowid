@@ -102,6 +102,36 @@ defmodule FirmowidWeb.Landing.Views.GuidesTest do
     assert html =~ "<h1>#{help.heading}</h1>"
   end
 
+  # Until the first entry goes live on its date, nothing may link to the empty page.
+  test "the news index, its links and the sitemap appear with the first published entry", %{
+    conn: conn
+  } do
+    sitemap = conn |> get(~p"/sitemap.xml") |> response(200)
+    llms = build_conn() |> get(~p"/llms.txt") |> response(200)
+
+    footers =
+      for path <- [~p"/", ~p"/cennik"], do: build_conn() |> get(path) |> html_response(200)
+
+    if Guides.news?() do
+      html = build_conn() |> get(~p"/blog") |> html_response(200)
+
+      for entry <- Guides.in_section(:news) do
+        assert html =~ ~s(href="#{entry.path}")
+        assert sitemap =~ "#{entry.path}</loc>"
+        assert build_conn() |> get(entry.path) |> html_response(200)
+      end
+
+      assert sitemap =~ "/blog</loc>"
+      assert llms =~ "firmowid.pl/blog)"
+      for footer <- footers, do: assert(footer =~ ~s(href="/blog"))
+    else
+      assert_error_sent 404, fn -> get(build_conn(), ~p"/blog") end
+      refute sitemap =~ "/blog"
+      refute llms =~ "firmowid.pl/blog)"
+      for footer <- footers, do: refute(footer =~ "/blog")
+    end
+  end
+
   test "a help article has no read-next list", %{conn: conn} do
     html = conn |> get(~p"/pomoc/polaczenie-z-ksef") |> html_response(200)
 
