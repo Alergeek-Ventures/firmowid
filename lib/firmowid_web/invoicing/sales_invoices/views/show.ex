@@ -6,6 +6,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
   alias Ash.Notifier.Notification
   alias Firmowid.Analysis.EntityTag
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Actions.ClientLink
   alias Firmowid.Invoicing.FailureReporter
   alias Firmowid.Invoicing.InvoiceMatching
   alias Firmowid.Invoicing.SalesInvoice
@@ -249,14 +250,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Show do
 
     # The same check that shows the copy icon to a member who may create a link.
     if invoice.share_token || Ash.can?({SalesInvoice, :revise}, socket.assigns.current_user) do
-      {:ok, url} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
-      updated_invoice = refresh_invoice(socket)
+      case ClientLink.validate_linkable(invoice, scope) do
+        :ok ->
+          {:ok, url} = SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
+          updated_invoice = refresh_invoice(socket)
 
-      {:noreply,
-       socket
-       |> assign(:invoice, updated_invoice)
-       |> push_event("copy-to-clipboard", %{text: url})
-       |> put_flash(:success, gettext("Link copied to the clipboard."))}
+          {:noreply,
+           socket
+           |> assign(:invoice, updated_invoice)
+           |> push_event("copy-to-clipboard", %{text: url})
+           |> put_flash(:success, gettext("Link copied to the clipboard."))}
+
+        {:error, error} ->
+          {:noreply, put_flash(socket, :error, FormHelpers.error_text(error))}
+      end
     else
       {:noreply,
        socket

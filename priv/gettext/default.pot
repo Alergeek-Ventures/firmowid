@@ -1205,6 +1205,11 @@ msgstr ""
 msgid "A civil partnership has at least two partners."
 msgstr ""
 
+#: lib/firmowid/invoicing/actions/client_link.ex
+#, elixir-autogen, elixir-format
+msgid "A collective correction has no client link. Share the invoices it corrects instead."
+msgstr ""
+
 #: lib/firmowid/invoicing/changes/merge_duplicate.ex
 #, elixir-autogen, elixir-format
 msgid "A company and a private individual cannot be merged."
@@ -1247,7 +1252,6 @@ msgid "A correction cannot change the invoice's currency."
 msgstr ""
 
 #: lib/firmowid/invoicing/changes/validate_transaction_availability.ex
-#: lib/firmowid/invoicing/sales_invoice.ex
 #: lib/firmowid/invoicing/validations/settled_on_its_own.ex
 #, elixir-autogen, elixir-format
 msgid "A correction is settled with the invoice it corrects. Choose that invoice instead."
@@ -16154,7 +16158,6 @@ msgid "Only an issued invoice can be skipped."
 msgstr ""
 
 #: lib/firmowid/invoicing/actions/client_link.ex
-#: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
 msgid "Only an issued invoice can have a client link."
 msgstr ""

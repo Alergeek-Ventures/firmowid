@@ -35,6 +35,7 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   alias Firmowid.Finances.BankSync
   alias Firmowid.Finances.Changes.ConnectDelegation
   alias Firmowid.Invoicing
+  alias Firmowid.Invoicing.Actions.ClientLink
   alias Firmowid.Invoicing.Actions.PaymentMatchRefusal
   alias Firmowid.Invoicing.Actions.PaymentReminder
   alias Firmowid.Invoicing.Actions.SendInvoiceEmail
@@ -457,10 +458,15 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   # A link that exists already is worth approving too: the user asked for its address.
   defp preview("create_sales_invoice_client_link", %{"input" => %{"invoice_id" => id}}, scope) do
     with {:ok, invoice} <- read(:sales, id, scope) do
-      if is_nil(invoice.invoice_number) do
-        {:refused, [{:sales, id}], gettext("Only an issued invoice can have a client link.")}
-      else
-        shared_link(invoice, scope)
+      case ClientLink.validate_linkable(invoice, scope) do
+        :ok ->
+          shared_link(invoice, scope)
+
+        {:error, %InvalidArgument{message: reason}} ->
+          {:refused, [{:sales, id}], Gettext.gettext(Firmowid.Gettext, reason)}
+
+        {:error, _error} ->
+          :error
       end
     end
   end
