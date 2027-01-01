@@ -793,6 +793,19 @@ jobs:
         run: mix design.tokens --check
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
+      # A resource changed without mix ash.codegen. It compares the compiled resources with
+      # priv/resource_snapshots, not with the migrations themselves, and needs no database.
+      - name: Check that the resources match their snapshots
+        env:
+          KSEF_ENV: test
+          MCP_RESOURCE_URL: http://localhost:4002/mcp
+        run: |
+          # config/runtime.exs demands these, and the check uses none of them.
+          SECRET_KEY_BASE=$(openssl rand -base64 48) CLOAK_VAULT_KEY=$(openssl rand -base64 32) OAUTH2_SIGNING_SECRET=$(openssl rand -base64 48)
+          export SECRET_KEY_BASE CLOAK_VAULT_KEY OAUTH2_SIGNING_SECRET
+          mix ash.codegen --check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+
       - name: Check Credo
         run: mix credo --strict
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

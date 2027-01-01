@@ -411,6 +411,23 @@
       ]
     },
     {
+      "id": "resource-without-codegen",
+      "group": "static",
+      "file": ".github/workflows/ci.yml",
+      "job": "static",
+      "step": "Check that the resources match their snapshots",
+      "edit": [
+        {
+          "file": "lib/firmowid/core/organization.ex",
+          "find": "\\n  attributes do\\n",
+          "replace": "\n  attributes do\n    attribute :zz_canary, :string\n\n"
+        }
+      ],
+      "markers": [
+        "Pending Code Generation Detected"
+      ]
+    },
+    {
       "id": "credo-custom-checks",
       "group": "static",
       "file": ".github/workflows/ci.yml",
