@@ -1651,7 +1651,7 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     end
 
     action :calculate_late_payment_interest, Firmowid.Invoicing.Types.LatePaymentClaims do
-      description "Work out the statutory interest and compensation for overdue, unpaid invoices as of today."
+      description "Work out the statutory interest and compensation for overdue invoices not paid whole, as of today."
 
       argument :invoice_ids, {:array, :uuid_v7},
         allow_nil?: false,

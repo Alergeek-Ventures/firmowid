@@ -1090,8 +1090,8 @@ defmodule Firmowid.Invoicing do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "Work out, as of today, the statutory interest and compensation the company may claim for overdue, " <>
-                    "unpaid sales invoices to businesses. Call it before you write any demand for payment (wezwanie do " <>
+      description "Work out, as of today, the statutory interest and compensation the company may claim for overdue " <>
+                    "sales invoices to businesses that are unpaid or paid only in part. Call it before you write any demand for payment (wezwanie do " <>
                     "zapłaty) and whenever interest for late payment comes up, and give its amounts with the invoice's; " <>
                     "never use rates of your own. Get the invoices from list_sales_invoices with overdue_on today and pick the client's by the buyer's " <>
                     "name: query does not find an inflected Polish name. " <>
@@ -1103,10 +1103,13 @@ defmodule Firmowid.Invoicing do
                     "the goods or services were delivered, the buyer acts as a business or a public body, and the date on the " <>
                     "invoice is the agreed one; compensation belongs to a commercial transaction (art. 10 ust. 3), so when several invoices come from one " <>
                     "contract say that the user should check whether it is due for each. " <>
-                    "Unpaid means no transfer is linked in Firmowid: before writing a demand for payment check " <>
+                    "Of an invoice paid in part, amount_due is what is still left, and late_payments lists the parts that came " <>
+                    "late with the interest until the day each was booked; interest is all of it. Payments count toward the " <>
+                    "invoice, not the interest first, which art. 451 § 1 of the Civil Code also lets the creditor choose. " <>
+                    "What is paid means the transfers linked in Firmowid: before writing a demand for payment check " <>
                     "suggest_sales_invoice_transactions for each invoice and say how fresh the bank data in " <>
                     "bank_accounts is. When the user wants the letter, write it in the conversation to copy, addressed to " <>
-                    "the client and without your remarks to the user; Firmowid sends nothing. not_calculated lists the other invoices: nothing_overdue is paid, also in part, " <>
+                    "the client and without your remarks to the user; Firmowid sends nothing. not_calculated lists the other invoices: nothing_overdue is paid whole, " <>
                     "skipped, a draft, cancelled, not due yet, not payable by transfer, waiting for its payment history to " <>
                     "be checked, or unknown, so do not say it is paid; payment_term_unclear means the due date is the " <>
                     "issue date or corrections give another one, so Firmowid cannot tell what term was agreed; private_buyer, foreign_buyer and " <>

@@ -122,7 +122,7 @@ sources:
 - Zagraniczny nabywca z unijnym numerem VAT dostaje stałą stawkę „np II”, a nabywca spoza Unii stałą stawkę „np I”. Nabywca z Unii bez numeru VAT dostaje polskie stawki.
 - Pytanie o zwolnienie VAT: podstawa to art. 113, art. 43, art. 82 ust. 3 albo dyrektywa 2006/112/WE, a „inna podstawa” wymaga własnego tekstu do 256 znaków.
 - Pytanie o walutę: przeliczenie pozycji jest w `currency_rate` (puste w PLN).
-- Odsetki za opóźnienie albo wezwanie do zapłaty: faktury znajdź przez `overdue_on` bez `query`, a kwotę odsetek policz `calculate_late_payment_interest` tylko dla faktury w całości niezapłaconej. Fakturę zapłaconą częściowo to narzędzie odrzuca jako częściowo zapłaconą, więc nie podawaj z niego kwoty odsetek dla reszty. Napisz: „zgodnie z prawem możesz zażądać odsetek”. Treść pisma napisz w rozmowie, bo aplikacja jej nie wysyła.
+- Odsetki za opóźnienie albo wezwanie do zapłaty: faktury znajdź przez `overdue_on` bez `query`, a kwotę odsetek policz `calculate_late_payment_interest`. Przy fakturze zapłaconej częściowo narzędzie liczy odsetki od reszty do dziś i od każdej części wpłaconej po terminie do dnia jej wpłaty; `amount_due` to kwota, która została do zapłaty. Faktury zapłaconej w całości, także po terminie, nie liczy. Napisz: „zgodnie z prawem możesz zażądać odsetek”. Treść pisma napisz w rozmowie, bo aplikacja jej nie wysyła.
 
 ## Jak to zrobić
 

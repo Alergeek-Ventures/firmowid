@@ -5,7 +5,7 @@ defmodule Firmowid.Invoicing.LatePayment do
   Dz.U. 2023 poz. 1790 (https://api.sejm.gov.pl/eli/acts/DU/2023/1790/text.pdf).
 
     * Interest without a demand from the day the payment fell due to the day it is paid (art. 7
-      and 8), at a rate announced for each half-year.
+      and 8), at a rate announced for each half-year. Each part paid late has its own such day.
     * Compensation for the cost of recovery: 40, 70 or 100 euro, by the amount owed (art. 10).
 
   A payment term that ends on a Saturday or a day off ends on the next working day (art. 115 of

@@ -18,7 +18,11 @@ defmodule Firmowid.Invoicing.Types.LatePaymentClaims do
                 invoice_id: [type: :uuid, allow_nil?: false],
                 invoice_number: [type: :string, allow_nil?: false],
                 buyer: [type: :string],
-                amount_due: [type: AshMoney.Types.Money, allow_nil?: false],
+                amount_due: [
+                  type: AshMoney.Types.Money,
+                  allow_nil?: false,
+                  description: "What is still left to pay, without the payments that came."
+                ],
                 due_date: [
                   type: :date,
                   allow_nil?: false,
@@ -30,21 +34,32 @@ defmodule Firmowid.Invoicing.Types.LatePaymentClaims do
                   description: "due_date, or the next working day when it falls on a day off."
                 ],
                 days_late: [type: :integer, allow_nil?: false],
-                interest: [type: AshMoney.Types.Money, allow_nil?: false],
+                interest: [
+                  type: AshMoney.Types.Money,
+                  allow_nil?: false,
+                  description: "All of it: interest_on_amount_due and the interest of every late payment."
+                ],
+                interest_on_amount_due: [type: AshMoney.Types.Money, allow_nil?: false],
                 interest_periods: [
+                  type: {:array, Firmowid.Invoicing.Types.InterestPeriod},
+                  allow_nil?: false,
+                  description: "How interest_on_amount_due was computed."
+                ],
+                late_payments: [
                   type: {:array, :map},
                   allow_nil?: false,
+                  description:
+                    "The parts of the invoice paid after last_day_to_pay, each with the interest until its day, calculated_on at the latest.",
                   constraints: [
                     items: [
                       fields: [
-                        from: [type: :date, allow_nil?: false],
-                        to: [type: :date, allow_nil?: false],
-                        days: [type: :integer, allow_nil?: false],
-                        annual_rate_percent: [type: :decimal, allow_nil?: false],
-                        source: [
-                          type: :string,
-                          allow_nil?: false,
-                          description: "Where the rate was announced."
+                        amount: [type: AshMoney.Types.Money, allow_nil?: false],
+                        paid_on: [type: :date, allow_nil?: false],
+                        days_late: [type: :integer, allow_nil?: false],
+                        interest: [type: AshMoney.Types.Money, allow_nil?: false],
+                        interest_periods: [
+                          type: {:array, Firmowid.Invoicing.Types.InterestPeriod},
+                          allow_nil?: false
                         ]
                       ]
                     ]
@@ -78,7 +93,6 @@ defmodule Firmowid.Invoicing.Types.LatePaymentClaims do
                   constraints: [
                     one_of: [
                       :nothing_overdue,
-                      :partially_paid,
                       :payment_term_unclear,
                       :private_buyer,
                       :foreign_buyer,
