@@ -77,7 +77,7 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
   end
 
   @doc "Whether the bank data of the transfer is still what the proposal was made for."
-  @spec current?(Ash.Resource.record(), Transaction.t()) :: boolean()
+  @spec current?(Ash.Resource.Record.t(), Transaction.t()) :: boolean()
   def current?(proposal, transaction) do
     answer = [
       proposal.kind,

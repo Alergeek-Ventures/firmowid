@@ -238,7 +238,11 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
   end
 
   @doc "Whether the amount tells this salary: a transfer to the employee's account is suggested without it."
-  @spec within_tolerance?(%{expected_amount: Money.t(), difference: Money.t()}) :: boolean()
+  @spec within_tolerance?(%{
+          required(:expected_amount) => Money.t(),
+          required(:difference) => Money.t(),
+          optional(atom()) => term()
+        }) :: boolean()
   def within_tolerance?(%{expected_amount: expected_amount, difference: difference}) do
     expected = Money.to_decimal(expected_amount)
     tolerance = Decimal.max(@minimum_tolerance, Decimal.mult(expected, @relative_tolerance))
