@@ -347,11 +347,59 @@ defmodule Firmowid.Blobs.BlobsTest do
       {:ok, path} = Briefly.create(extname: ".png")
       File.cp!("priv/static/images/favicon.png", path)
 
-      assert {:ok, %Blob{}} =
+      assert {:ok, %Blob{id: id} = blob} =
                Blobs.create_or_retry_cost_invoice_blob(path, "image/png", "photo.png", scope: scope)
 
-      assert {:ok, :blob_reprocessing_started} =
-               Blobs.create_or_retry_cost_invoice_blob(path, "image/png", "photo-again.png", scope: scope)
+      send_again = fn opts ->
+        Blobs.create_or_retry_cost_invoice_blob(
+          path,
+          "image/png",
+          "photo-again.png",
+          [scope: scope] ++ opts
+        )
+      end
+
+      assert {:ok, :blob_reprocessing_started} = send_again.([])
+
+      # A newer graphics library would encode the same photo into other bytes.
+      reencoded = Ash.Seed.update!(blob, %{blob_checksum: "encoded by an older library"})
+      assert {:ok, :blob_reprocessing_started} = send_again.([])
+      assert {:ok, :blob_reprocessing_started} = send_again.(replaces: id)
+
+      # A file stored before the checksum of the sent file was kept.
+      Ash.Seed.update!(reencoded, %{blob_checksum: blob.blob_checksum, source_checksum: nil})
+      assert {:ok, :blob_reprocessing_started} = send_again.([])
+
+      assert [%{id: ^id}] = Blobs.list_unread_cost_files!(scope: scope)
+    end
+
+    test "reads a photo stored smaller as a picture, which is not the same file", %{scope: scope} do
+      stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
+
+      {:ok, path} = Briefly.create(extname: ".png")
+      1200 |> Image.new!(600, color: :white) |> Image.write!(path)
+
+      assert {:ok, %Blob{id: picture_id}} =
+               Blobs.create_or_reuse_blob(path, "image/png", "picture.png", scope: scope)
+
+      assert {:ok, %Blob{id: id}} =
+               Blobs.create_or_retry_cost_invoice_blob(path, "image/png", "photo.png", scope: scope)
+
+      assert id != picture_id
+    end
+
+    test "reads a photo that is already stored untouched as an attachment", %{scope: scope} do
+      stub_openai_document_extraction({:ok, %{"document_type" => "invalid"}})
+      path = "priv/static/images/favicon.png"
+
+      # Leave requests store their document this way.
+      assert {:ok, %Blob{id: attachment_id}} =
+               Blobs.create_or_reuse_blob(path, "binary/octet-stream", "photo.png", scope: scope)
+
+      assert {:ok, %Blob{id: id}} =
+               Blobs.create_or_retry_cost_invoice_blob(path, "image/png", "photo.png", scope: scope)
+
+      assert id != attachment_id
     end
 
     test "marks a PDF matching an imported KSeF invoice as a duplicate", %{

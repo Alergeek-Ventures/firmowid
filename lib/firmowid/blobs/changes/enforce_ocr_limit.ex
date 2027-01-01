@@ -13,11 +13,8 @@ defmodule Firmowid.Blobs.Changes.EnforceOcrLimit do
 
   alias Firmowid.Billing.PlanCatalog
   alias Firmowid.Blobs
-  alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.UploadFingerprint
   alias Firmowid.Core
-
-  require Ash.Query
 
   @impl true
   def change(changeset, _opts, context) do
@@ -47,17 +44,12 @@ defmodule Firmowid.Blobs.Changes.EnforceOcrLimit do
   end
 
   defp stored?(changeset, opts) do
-    checksum =
-      UploadFingerprint.normalized_checksum(
-        Ash.Changeset.get_argument(changeset, :upload_path),
-        Ash.Changeset.get_argument(changeset, :content_type),
-        Ash.Changeset.get_argument(changeset, :processing_target)
-      )
-
-    # Only whether the file exists is read, whoever may read it.
-    Ash.exists?(
-      Ash.Query.filter(Blob, blob_checksum == ^checksum),
-      Keyword.put(opts, :authorize?, false)
+    changeset
+    |> Ash.Changeset.get_argument(:upload_path)
+    |> UploadFingerprint.checksums(
+      Ash.Changeset.get_argument(changeset, :content_type),
+      Ash.Changeset.get_argument(changeset, :processing_target)
     )
+    |> Blobs.same_file_stored?(opts)
   end
 end

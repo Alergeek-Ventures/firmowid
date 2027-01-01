@@ -1,13 +1,19 @@
 defmodule Firmowid.Blobs.Changes.UploadToS3 do
   @moduledoc """
-  Preprocesses the uploaded file, computes a SHA-256 checksum, uploads to S3,
-  and sets `blob_path`, `blob_checksum`, and `original_filename` on the changeset.
+  Preprocesses the uploaded file, computes its SHA-256 checksums, uploads to S3,
+  and sets `blob_path`, `blob_checksum`, `source_checksum`, and `original_filename`
+  on the changeset.
+
+  A file the organization already holds is refused before the upload, with the
+  error the unique index on `blob_checksum` gives. The index alone would miss an
+  image the graphics library now encodes differently; it still decides between
+  two uploads of one file at the same moment.
 
   The upload runs as a `before_action` hook, so it happens before the DB insert:
   if the upload fails, no orphaned record is created. The other way around, an
   `after_transaction` hook deletes the freshly uploaded object when the create
-  then fails — a duplicate checksum hits the unique index only at the insert —
-  so a failed create leaves no orphaned S3 object behind either. If that cleanup
+  then fails — of two simultaneous uploads of one file, the second hits the
+  unique index only at the insert — so a failed create leaves no orphaned S3 object behind either. If that cleanup
   itself fails, the returned error carries the create's own error and the
   cleanup failure together.
 
@@ -19,6 +25,7 @@ defmodule Firmowid.Blobs.Changes.UploadToS3 do
   """
   use Ash.Resource.Change
 
+  alias Firmowid.Blobs
   alias Firmowid.Blobs.UploadFingerprint
   alias Firmowid.S3Client
 
@@ -40,7 +47,7 @@ defmodule Firmowid.Blobs.Changes.UploadToS3 do
   ]
 
   @impl true
-  def change(changeset, _opts, _context) do
+  def change(changeset, _opts, context) do
     # The blob key the compensation must delete exists only after the upload
     # runs, but a hook registered inside a `before_action` is not called when
     # the action fails (Ash runs `after_transaction` hooks from the changeset
@@ -53,28 +60,20 @@ defmodule Firmowid.Blobs.Changes.UploadToS3 do
 
     changeset
     |> Ash.Changeset.before_action(fn changeset ->
-      blob_id = Ash.Changeset.get_attribute(changeset, :id)
+      {upload_path, checksums} =
+        UploadFingerprint.prepare_upload(
+          Ash.Changeset.get_argument(changeset, :upload_path),
+          Ash.Changeset.get_argument(changeset, :content_type),
+          Ash.Changeset.get_argument(changeset, :processing_target)
+        )
 
-      upload_path = Ash.Changeset.get_argument(changeset, :upload_path)
-      content_type = Ash.Changeset.get_argument(changeset, :content_type)
-      original_filename = Ash.Changeset.get_argument(changeset, :original_filename)
-      processing_target = Ash.Changeset.get_argument(changeset, :processing_target)
-      organization_id = changeset.tenant
-
-      served_type = served_type(content_type, original_filename)
-
-      {upload_path, blob_checksum} =
-        UploadFingerprint.prepare_upload(upload_path, content_type, processing_target)
-
-      blob_path = "#{organization_id}/#{blob_id}.#{served_type |> MIME.extensions() |> hd()}"
-
-      S3Client.upload_file!(upload_path, blob_path, content_type: sent_type(served_type))
-      Process.put(uploaded_key, blob_path)
-
-      changeset
-      |> Ash.Changeset.force_change_attribute(:blob_path, blob_path)
-      |> Ash.Changeset.force_change_attribute(:blob_checksum, blob_checksum)
-      |> Ash.Changeset.force_change_attribute(:original_filename, original_filename)
+      if Blobs.same_file_stored?(checksums, Ash.Context.to_opts(context)),
+        do:
+          Ash.Changeset.add_error(changeset,
+            field: :blob_checksum,
+            message: "has already been taken"
+          ),
+        else: upload(changeset, upload_path, checksums, uploaded_key)
     end)
     |> Ash.Changeset.after_transaction(fn
       _changeset, {:ok, _} = result ->
@@ -87,6 +86,25 @@ defmodule Firmowid.Blobs.Changes.UploadToS3 do
           blob_path -> delete_uploaded_object(blob_path, error)
         end
     end)
+  end
+
+  defp upload(changeset, upload_path, checksums, uploaded_key) do
+    blob_id = Ash.Changeset.get_attribute(changeset, :id)
+    original_filename = Ash.Changeset.get_argument(changeset, :original_filename)
+
+    served_type =
+      changeset |> Ash.Changeset.get_argument(:content_type) |> served_type(original_filename)
+
+    blob_path = "#{changeset.tenant}/#{blob_id}.#{served_type |> MIME.extensions() |> hd()}"
+
+    S3Client.upload_file!(upload_path, blob_path, content_type: sent_type(served_type))
+    Process.put(uploaded_key, blob_path)
+
+    changeset
+    |> Ash.Changeset.force_change_attribute(:blob_path, blob_path)
+    |> Ash.Changeset.force_change_attribute(:blob_checksum, checksums.blob_checksum)
+    |> Ash.Changeset.force_change_attribute(:source_checksum, checksums.source_checksum)
+    |> Ash.Changeset.force_change_attribute(:original_filename, original_filename)
   end
 
   # Only a 2xx response counts as deleted: Req hands S3 error responses (403,

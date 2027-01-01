@@ -19,6 +19,7 @@ defmodule Firmowid.Blobs do
   alias Firmowid.Scope
   alias Firmowid.SystemActor
 
+  require Ash.Expr
   require Ash.Query
 
   tools do
@@ -132,44 +133,69 @@ defmodule Firmowid.Blobs do
   @doc """
   Finds an existing blob by checksum within the given scope, along with its linked CostInvoice (if any).
 
-  Used by both manual upload and KSeF flows to resolve duplicate blob conflicts.
+  Used by the KSeF flow, whose XML is stored as it came, to resolve duplicate blob conflicts.
   The query is scoped to the organization via the scope's tenant.
   """
   @spec find_blob_with_cost_invoice(String.t(), keyword()) ::
           {:ok, Blob.t(), CostInvoice.t() | nil} | {:error, :not_found}
   def find_blob_with_cost_invoice(checksum, opts) do
-    with {:ok, blob} <- find_blob_by_checksum(checksum, opts) do
-      cost_invoice =
-        case Invoicing.get_cost_invoice_by_blob_id(blob.id, opts) do
-          {:ok, invoice} -> invoice
-          {:error, _} -> nil
-        end
-
-      {:ok, blob, cost_invoice}
+    with {:ok, blob} <- Blob |> Ash.Query.filter(blob_checksum == ^checksum) |> read_blob(opts) do
+      {:ok, blob, linked_cost_invoice(blob, opts)}
     end
   end
 
   @doc """
-  Finds an existing blob by checksum within the given scope.
+  Finds the stored file an upload repeats, by the checksums `UploadFingerprint` gives
+  for the upload.
 
   Used to safely reuse an existing organization-scoped blob instead of failing
-  on duplicate checksum uploads.
+  on duplicate uploads.
   """
-  @spec find_blob_by_checksum(String.t(), keyword()) :: {:ok, Blob.t()} | {:error, :not_found}
-  def find_blob_by_checksum(checksum, opts) do
-    blob_query =
-      Blob
-      |> Ash.Query.filter(blob_checksum == ^checksum)
-      |> Ash.Query.for_read(:read, %{}, opts)
+  @spec find_same_file(UploadFingerprint.checksums(), keyword()) ::
+          {:ok, Blob.t()} | {:error, :not_found}
+  def find_same_file(checksums, opts) do
+    # Two blobs can match when the graphics library changed between them: one holds the
+    # file that was sent, the other only the same stored bytes.
+    checksums
+    |> same_file_query()
+    |> Ash.Query.sort([
+      {Ash.Expr.calc(source_checksum == ^checksums.source_checksum, type: :boolean), :desc_nils_last}
+    ])
+    |> Ash.Query.limit(1)
+    |> read_blob(opts)
+  end
 
-    case Ash.read_one(blob_query, opts) do
+  @doc """
+  Whether the organization already holds the file, whoever may read it.
+  """
+  @spec same_file_stored?(UploadFingerprint.checksums(), keyword()) :: boolean()
+  def same_file_stored?(checksums, opts) do
+    checksums |> same_file_query() |> Ash.exists?(Keyword.put(opts, :authorize?, false))
+  end
+
+  defp same_file_query(%{blob_checksum: blob_checksum, source_checksum: source_checksum}) do
+    Ash.Query.filter(
+      Blob,
+      source_checksum == ^source_checksum or blob_checksum == ^blob_checksum
+    )
+  end
+
+  defp read_blob(query, opts) do
+    case query |> Ash.Query.for_read(:read, %{}, opts) |> Ash.read_one(opts) do
       {:ok, %Blob{} = blob} -> {:ok, blob}
       _ -> {:error, :not_found}
     end
   end
 
+  defp linked_cost_invoice(blob, opts) do
+    case Invoicing.get_cost_invoice_by_blob_id(blob.id, opts) do
+      {:ok, invoice} -> invoice
+      {:error, _} -> nil
+    end
+  end
+
   @doc """
-  Creates a blob or reuses an existing one with the same checksum.
+  Creates a blob or reuses an existing one that holds the same file.
 
   Makes uploads idempotent within an organization (avatars, leave attachments,
   etc.), including when the same file was uploaded previously.
@@ -183,9 +209,9 @@ defmodule Firmowid.Blobs do
 
       {:error, %Invalid{} = error} ->
         if blob_checksum_conflict?(error) do
-          checksum = UploadFingerprint.normalized_checksum(path, content_type, :none)
+          checksums = UploadFingerprint.checksums(path, content_type, :none)
 
-          case find_blob_by_checksum(checksum, stored_file_opts(opts)) do
+          case find_same_file(checksums, stored_file_opts(opts)) do
             {:ok, blob} -> {:ok, blob}
             {:error, :not_found} -> {:error, error}
           end
@@ -255,9 +281,11 @@ defmodule Firmowid.Blobs do
     opts = Keyword.update(opts, :processing_metadata, kept, &Map.merge(kept, &1))
 
     # The same file sent once more is read again, and stays.
+    checksums = UploadFingerprint.checksums(path, content_type, :cost_invoice)
+
     same_file? =
-      UploadFingerprint.normalized_checksum(path, content_type, :cost_invoice) ==
-        replaced.blob_checksum
+      replaced.source_checksum == checksums.source_checksum or
+        replaced.blob_checksum == checksums.blob_checksum
 
     with {:ok, result} <- store_cost_invoice_file(path, content_type, original_filename, opts),
          :ok <- if(same_file?, do: :ok, else: discard_replaced(replaced, opts)) do
@@ -290,8 +318,8 @@ defmodule Firmowid.Blobs do
 
       {:error, %Invalid{} = error} ->
         if blob_checksum_conflict?(error) do
-          checksum = UploadFingerprint.normalized_checksum(path, content_type, :cost_invoice)
-          handle_duplicate_cost_invoice_blob(checksum, processing_metadata, scope)
+          checksums = UploadFingerprint.checksums(path, content_type, :cost_invoice)
+          handle_duplicate_cost_invoice_blob(checksums, processing_metadata, scope)
         else
           {:error, error}
         end
@@ -301,12 +329,17 @@ defmodule Firmowid.Blobs do
     end
   end
 
-  defp handle_duplicate_cost_invoice_blob(checksum, processing_metadata, %Scope{} = scope) do
+  defp handle_duplicate_cost_invoice_blob(checksums, processing_metadata, %Scope{} = scope) do
     opts = [scope: scope]
 
-    case find_blob_with_cost_invoice(checksum, opts) do
-      {:ok, blob, cost_invoice} ->
-        recover_duplicate_cost_invoice_blob(blob, cost_invoice, processing_metadata, opts)
+    case find_same_file(checksums, opts) do
+      {:ok, blob} ->
+        recover_duplicate_cost_invoice_blob(
+          blob,
+          linked_cost_invoice(blob, opts),
+          processing_metadata,
+          opts
+        )
 
       {:error, :not_found} ->
         {:error, :blob_already_exists}
