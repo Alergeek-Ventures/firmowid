@@ -10,7 +10,7 @@ defmodule Firmowid.Finances.Transaction.Persistence do
       # The transfer stays a salary of its month when the employee's account is deleted.
       reference :salary_user, on_delete: :nilify
       # The person is the membership, which outlives the account.
-      reference :salary_member, on_delete: :nilify
+      reference :salary_member, match_tenant?: true, on_delete: {:nilify, [:salary_member_id]}
       # Only a cancelled trip can be deleted; its transfer then waits for matching again.
       reference :delegation, on_delete: :nilify
       # A refund whose overpaid transfer is gone waits for matching again.
