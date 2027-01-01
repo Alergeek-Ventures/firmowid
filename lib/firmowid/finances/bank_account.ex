@@ -39,6 +39,11 @@ defmodule Firmowid.Finances.BankAccount do
     identity_index_names unique_default_per_currency: "bank_accounts_organization_id_currency_is_default_index"
 
     identity_wheres_to_sql unique_default_per_currency: "is_default = true"
+
+    custom_indexes do
+      # The target of references with `match_tenant?`.
+      index [:id], unique: true, concurrently: true
+    end
   end
 
   events do

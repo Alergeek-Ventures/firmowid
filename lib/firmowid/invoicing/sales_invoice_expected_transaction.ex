@@ -21,9 +21,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceExpectedTransaction do
     repo Firmowid.Repo
 
     references do
-      reference :sales_invoice, on_delete: :delete
+      reference :sales_invoice, match_tenant?: true, on_delete: :delete
       # The default name is longer than PostgreSQL's 63-character limit.
       reference :expected_transaction,
+        match_tenant?: true,
         on_delete: :delete,
         name: "sales_invoices_expected_transactions_expected_fkey"
     end

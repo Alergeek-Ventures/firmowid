@@ -51,6 +51,10 @@ defmodule Firmowid.Invoicing.SalesInvoiceItem do
     table "sales_invoice_items"
     repo Firmowid.Repo
 
+    references do
+      reference :sales_invoice, match_tenant?: true, on_delete: :delete
+    end
+
     custom_statements do
       statement :remove_redundant_item_names_trigger do
         up "DROP TRIGGER IF EXISTS sales_invoice_items_update_names ON sales_invoice_items;"

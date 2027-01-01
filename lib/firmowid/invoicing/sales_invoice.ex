@@ -214,6 +214,10 @@ defmodule Firmowid.Invoicing.SalesInvoice do
     table "sales_invoices"
     repo Firmowid.Repo
 
+    references do
+      reference :corrected_invoice, match_tenant?: true, on_delete: :restrict
+    end
+
     custom_statements do
       statement :allow_pending_sales_invoice_entity_tags do
         up "DROP TRIGGER sales_invoice_entity_tag_taggable_trigger ON sales_invoice_entity_tags;"

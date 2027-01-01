@@ -23,9 +23,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceSettlementEntry do
 
     references do
       reference :organization, on_delete: :delete
-      reference :sales_invoice, on_delete: :delete
+      reference :sales_invoice, match_tenant?: true, on_delete: :delete
       # The advance a deduction settles outlives it: deleting one never trips over the other.
-      reference :advance_invoice, on_delete: :nilify
+      reference :advance_invoice, match_tenant?: true, on_delete: {:nilify, [:advance_invoice_id]}
     end
 
     custom_indexes do

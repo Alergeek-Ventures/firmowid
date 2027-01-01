@@ -37,9 +37,9 @@ defmodule Firmowid.Finances.TransactionProposal do
 
     references do
       reference :organization, on_delete: :delete
-      reference :transaction, on_delete: :delete
-      reference :cost_invoice, on_delete: :delete
-      reference :sales_invoice, on_delete: :delete
+      reference :transaction, match_tenant?: true, on_delete: :delete
+      reference :cost_invoice, match_tenant?: true, on_delete: :delete
+      reference :sales_invoice, match_tenant?: true, on_delete: :delete
       reference :salary_member, match_tenant?: true, on_delete: {:nilify, [:salary_member_id]}
     end
 

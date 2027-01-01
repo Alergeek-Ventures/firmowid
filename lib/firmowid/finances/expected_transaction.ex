@@ -59,7 +59,12 @@ defmodule Firmowid.Finances.ExpectedTransaction do
 
     references do
       reference :organization, on_delete: :delete
-      reference :bank_account, on_delete: :delete, index?: true
+      reference :bank_account, match_tenant?: true, on_delete: :delete, index?: true
+    end
+
+    custom_indexes do
+      # The target of references with `match_tenant?`.
+      index [:id], unique: true, concurrently: true
     end
   end
 
