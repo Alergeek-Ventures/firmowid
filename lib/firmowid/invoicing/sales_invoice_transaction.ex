@@ -35,6 +35,13 @@ defmodule Firmowid.Invoicing.SalesInvoiceTransaction do
     custom_indexes do
       index [:sales_invoice_id]
     end
+
+    # An empty amount passes.
+    check_constraints do
+      check_constraint :amount, "sales_invoices_transactions_amount_not_negative",
+        check: "(amount).amount >= 0",
+        message: "cannot be negative"
+    end
   end
 
   code_interface do

@@ -108,6 +108,24 @@ defmodule Firmowid.Invoicing.PartialPaymentsTest do
     end
   end
 
+  test "the database refuses a part below zero", context do
+    link = %{
+      sales_invoice_id: invoice!("1000.00", context).id,
+      transaction_id: transfer!("1230.00", context).id,
+      amount: pln("-0.01")
+    }
+
+    assert {:error, error} = SalesInvoiceTransaction.create(link, scope: context.scope)
+    assert Exception.message(error) =~ "cannot be negative"
+
+    link = SalesInvoiceTransaction.create!(%{link | amount: pln("0.00")}, scope: context.scope)
+
+    assert {:error, error} =
+             SalesInvoiceTransaction.set_amount(link, %{amount: pln("-0.01")}, scope: context.scope)
+
+    assert Exception.message(error) =~ "cannot be negative"
+  end
+
   test "the invoice's page lists another part that names it, but not the part already linked",
        context do
     invoice = invoice!("1000.00", context)
