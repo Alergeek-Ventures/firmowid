@@ -18,9 +18,11 @@ defmodule Firmowid.LocalDate do
   @spec today() :: Date.t()
   def today, do: of(now())
 
-  @doc "Returns the date in Poland at a moment in time."
-  @spec of(DateTime.t()) :: Date.t()
+  @doc "Returns the date in Poland at a moment in time; one stored without its zone is in UTC."
+  @spec of(DateTime.t() | NaiveDateTime.t()) :: Date.t()
   def of(%DateTime{} = moment), do: moment |> DateTime.shift_zone!(@timezone) |> DateTime.to_date()
+
+  def of(%NaiveDateTime{} = moment), do: moment |> DateTime.from_naive!("Etc/UTC") |> of()
 
   @doc "Returns the moment the date begins in Poland: midnight."
   @spec start_of(Date.t()) :: DateTime.t()

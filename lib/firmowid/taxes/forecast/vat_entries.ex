@@ -8,7 +8,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   its advances already paid, a correction as the change it makes on its issue
   date, or on the corrected invoice's sale date when its document says so. Cost
   invoices count on the latest of their sale date, issue date and the day KSeF
-  stored them. Cash accounting moves an invoice to the days of its linked bank
+  stored them in Poland. Cash accounting moves an invoice to the days of its linked bank
   transfers; an invoice in another currency uses the VAT its document states in
   PLN, or converts at its lines' exchange rates when it states none. A refund from the tax office is an incoming skipped transfer.
   See `Firmowid.Taxes.TaxYear.Actions.Forecast` for the rules and simplifications.
@@ -19,6 +19,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
   alias Firmowid.Invoicing.CostInvoice
   alias Firmowid.Invoicing.CurrencyRates
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.LocalDate
   alias Firmowid.Taxes.Forecast.Corrections
   alias Firmowid.Taxes.Forecast.PublicOffices
   alias Firmowid.Taxes.Forecast.SettledAdvances
@@ -98,7 +99,7 @@ defmodule Firmowid.Taxes.Forecast.VatEntries do
     do: Enum.max([invoice.sale_date, invoice.issue_date], Date)
 
   def cost_date(%{ksef_permanent_storage_date: stored_at} = invoice),
-    do: Enum.max([invoice.sale_date, invoice.issue_date, NaiveDateTime.to_date(stored_at)], Date)
+    do: Enum.max([invoice.sale_date, invoice.issue_date, LocalDate.of(stored_at)], Date)
 
   # A collective correction has no single corrected invoice to compare with. Its own lines are
   # the VAT differences it divides among the invoices it corrects.
