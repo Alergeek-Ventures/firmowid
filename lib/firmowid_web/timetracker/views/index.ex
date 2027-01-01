@@ -217,16 +217,19 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     timezone = socket.assigns.timezone
     member_id = socket.assigns.current_user.member.id
 
+    listed_from = LocalDate.start_of(after_date)
+
     {:ok, sessions} =
-      Session.list_user_sessions(%{after_date: after_date}, scope: scope)
+      Session.list_user_sessions(%{},
+        query: [filter: [start_datetime: [greater_than_or_equal: listed_from]]],
+        scope: scope
+      )
 
     sessions = Enum.map(sessions, &to_local_time(&1, timezone))
 
-    before_dt = DateTime.new!(after_date, ~T[00:00:00])
-
     next_sessions_after =
       socket
-      |> week_starts(%{member_id: member_id, started_to: before_dt}, 1)
+      |> week_starts(%{member_id: member_id, started_to: listed_from}, 1)
       |> List.first()
 
     {today_sessions, rest_sessions} =
@@ -320,7 +323,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
     end)
   end
 
-  # Mondays of the newest weeks with matching sessions, as dates in the user's timezone.
+  # Mondays of the newest weeks in Poland with matching sessions.
   defp week_starts(socket, filters, limit) do
     filters
     |> Timetracker.list_sessions!(
@@ -333,12 +336,7 @@ defmodule FirmowidWeb.Timetracker.Views.Index do
         limit: limit
       ]
     )
-    |> Enum.map(fn session ->
-      session.week_start
-      |> DateTime.from_naive!("Etc/UTC")
-      |> DateTime.shift_zone!(socket.assigns.timezone)
-      |> DateTime.to_date()
-    end)
+    |> Enum.map(&NaiveDateTime.to_date(&1.week_start))
   end
 
   # Neighbouring sessions of one task share a row, even when only some were
