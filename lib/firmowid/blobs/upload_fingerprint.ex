@@ -4,34 +4,50 @@ defmodule Firmowid.Blobs.UploadFingerprint do
 
   Ensures any code that needs to identify an uploaded file uses the same
   normalization steps as the blob creation pipeline.
+
+  A file has two checksums. `blob_checksum` is of the bytes that are stored: for an
+  image these come out of the graphics library, so an update of libvips, libpng or
+  zlib can change them. `source_checksum` is of the bytes that were sent and stays the
+  same. For an image it also says what was done to it, the format it was encoded in and
+  the side it was shrunk to (`…-png`, `…-png-1000`): the photo stored untouched as an
+  attachment, or smaller as a picture, is not the file a cost invoice is read from.
+  Blobs stored before `source_checksum` existed have only the first one.
   """
+
+  @type checksums :: %{blob_checksum: String.t(), source_checksum: String.t()}
 
   @image_extensions ["jpg", "jpeg", "png", "gif"]
   @max_decoded_image_bytes 256 * 1024 * 1024
 
   @doc """
-  Preprocesses a file the same way blob uploads do and returns its checksum.
+  Preprocesses a file the same way blob uploads do and returns its checksums.
   `processing_target` is the blob's (`:none` for a file that is only stored):
   it decides how far an image is shrunk, so it must match the upload's.
   """
-  @spec normalized_checksum(String.t(), String.t(), atom()) :: String.t()
-  def normalized_checksum(upload_path, content_type, processing_target) do
-    upload_path
-    |> Path.expand()
-    |> preprocess_file(extension_for(content_type), processing_target)
-    |> compute_checksum()
+  @spec checksums(String.t(), String.t(), atom()) :: checksums()
+  def checksums(upload_path, content_type, processing_target) do
+    {_normalized_path, checksums} = prepare_upload(upload_path, content_type, processing_target)
+    checksums
   end
 
   @doc """
-  Preprocesses a file for upload and returns the normalized path plus checksum.
-  `processing_target` is the blob's, as in `normalized_checksum/3`.
+  Preprocesses a file for upload and returns the normalized path plus checksums.
+  `processing_target` is the blob's, as in `checksums/3`.
   """
-  @spec prepare_upload(String.t(), String.t(), atom()) :: {String.t(), String.t()}
+  @spec prepare_upload(String.t(), String.t(), atom()) :: {String.t(), checksums()}
   def prepare_upload(upload_path, content_type, processing_target) do
-    normalized_path =
-      preprocess_file(Path.expand(upload_path), extension_for(content_type), processing_target)
+    source_path = Path.expand(upload_path)
 
-    {normalized_path, compute_checksum(normalized_path)}
+    {normalized_path, treatment} =
+      preprocess_file(source_path, extension_for(content_type), processing_target)
+
+    source_checksum = compute_checksum(source_path)
+
+    {normalized_path,
+     %{
+       blob_checksum: compute_checksum(normalized_path),
+       source_checksum: source_checksum <> treatment
+     }}
   end
 
   defp extension_for(content_type) do
@@ -40,11 +56,12 @@ defmodule Firmowid.Blobs.UploadFingerprint do
     |> List.first("bin")
   end
 
+  # Returns the path of the bytes to store and what `source_checksum` says was done to them.
   defp preprocess_file(path, extension, processing_target) when extension in @image_extensions do
     shrink_image(path, extension, max_image_side(processing_target))
   end
 
-  defp preprocess_file(path, _extension, _processing_target), do: path
+  defp preprocess_file(path, _extension, _processing_target), do: {path, ""}
 
   # The longer side of a stored image. An image read as a document (in practice a
   # photo or scan of a cost invoice) keeps 2000 px: at 1000 px the digits of a NIP or
@@ -101,7 +118,7 @@ defmodule Firmowid.Blobs.UploadFingerprint do
 
       File.write!(path, binary_data)
 
-      path
+      {path, if(scale < 1.0, do: "-#{image_extension}-#{max_side}", else: "-#{image_extension}")}
     end
   end
 end

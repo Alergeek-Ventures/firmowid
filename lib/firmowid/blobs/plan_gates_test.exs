@@ -61,7 +61,7 @@ defmodule Firmowid.Blobs.PlanGatesTest do
 
       seed_blob!(admin, :cost_invoice,
         processing_state: :failed,
-        blob_checksum: UploadFingerprint.normalized_checksum(path, "text/plain", :cost_invoice)
+        blob_checksum: UploadFingerprint.checksums(path, "text/plain", :cost_invoice).blob_checksum
       )
 
       assert {:error, error} =

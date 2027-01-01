@@ -6,6 +6,10 @@ defmodule Firmowid.Blobs.Blob.Persistence do
     table "blobs"
     repo Firmowid.Repo
 
+    custom_indexes do
+      index [:source_checksum], concurrently: true
+    end
+
     custom_statements do
       statement :recalculate_byte_checksums do
         code? true

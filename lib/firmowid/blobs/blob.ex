@@ -307,6 +307,11 @@ defmodule Firmowid.Blobs.Blob do
 
     attribute :blob_path, :string, public?: true, allow_nil?: false
     attribute :blob_checksum, :string, public?: true, allow_nil?: false
+
+    attribute :source_checksum, :string do
+      description "The checksum of the file as it was sent (`Firmowid.Blobs.UploadFingerprint`); nil for files stored before it was kept."
+    end
+
     attribute :original_filename, :string, public?: true, allow_nil?: false
 
     attribute :processing_target, :atom,

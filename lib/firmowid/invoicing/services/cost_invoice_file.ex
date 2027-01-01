@@ -59,8 +59,9 @@ defmodule Firmowid.Invoicing.Services.CostInvoiceFile do
           processing_metadata: if(transaction_id, do: %{"transaction_id" => transaction_id}, else: %{})
         )
         |> result(transaction_id, fn ->
-          checksum = UploadFingerprint.normalized_checksum(path, content_type, :cost_invoice)
-          Blobs.find_blob_by_checksum(checksum, scope: scope)
+          path
+          |> UploadFingerprint.checksums(content_type, :cost_invoice)
+          |> Blobs.find_same_file(scope: scope)
         end)
       end
     after
