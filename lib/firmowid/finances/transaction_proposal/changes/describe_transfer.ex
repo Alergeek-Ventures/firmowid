@@ -26,6 +26,8 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
     :revolut_transaction_code
   ]
 
+  @answer_fields [:kind, :reason, :cost_invoice_id, :sales_invoice_id]
+
   # An upsert writes only what the changeset names, and the answer it replaces may have had these.
   @of_one_answer [
     :cost_invoice_id,
@@ -39,11 +41,7 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
   def change(changeset, _opts, %{tenant: tenant} = context) do
     case Changeset.get_argument(changeset, :transaction) do
       %Transaction{organization_id: ^tenant} = transaction ->
-        answer =
-          Enum.map(
-            [:kind, :reason, :cost_invoice_id, :sales_invoice_id],
-            &Changeset.get_attribute(changeset, &1)
-          )
+        answer = Map.new(@answer_fields, &{&1, Changeset.get_attribute(changeset, &1)})
 
         changeset
         |> Changeset.force_change_attributes(Map.new(@of_one_answer, &{&1, Changeset.get_attribute(changeset, &1)}))
@@ -78,19 +76,15 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
 
   @doc "Whether the bank data of the transfer is still what the proposal was made for."
   @spec current?(Ash.Resource.Record.t(), Transaction.t()) :: boolean()
-  def current?(proposal, transaction) do
-    answer = [
-      proposal.kind,
-      proposal.reason,
-      proposal.cost_invoice_id,
-      proposal.sales_invoice_id
-    ]
+  def current?(proposal, transaction), do: proposal.fingerprint == fingerprint(proposal, transaction)
 
-    proposal.fingerprint == fingerprint(answer, transaction)
-  end
-
-  defp fingerprint(answer, transaction) do
-    (Enum.map(answer, &to_string/1) ++ bank_data(transaction))
+  @doc """
+  Names an answer, given as the attributes of a proposal or the proposal itself, and the bank data of the
+  transfer it was given for.
+  """
+  @spec fingerprint(map(), Transaction.t()) :: String.t()
+  def fingerprint(answer, transaction) do
+    (Enum.map(@answer_fields, &to_string(Map.get(answer, &1))) ++ bank_data(transaction))
     |> Jason.encode!()
     |> then(&:crypto.hash(:sha256, &1))
     |> Base.encode16(case: :lower)

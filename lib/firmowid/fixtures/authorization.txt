@@ -495,6 +495,7 @@ read read | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_com
 update apply | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
 update reject | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
 update undo | all: admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key | some: accountant
+update withdraw | nobody
 
 === Firmowid.Guidance.Delivery
 create record | nobody

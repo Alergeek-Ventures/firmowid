@@ -6,7 +6,7 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
 
     * `"matching"` (cron) — enqueues one `"match_organization"` job per organization,
     * `"match_organization"` — matches all pending cost and sales invoices of one
-      organization.
+      organization, and then proposes answers for the transfers left (`Firmowid.Invoicing.TransferProposals`).
 
   Matching after a new cost invoice or a bank sync runs in the listeners of
   `Firmowid.Invoicing.Signals.cost_invoice_created` and
@@ -18,6 +18,7 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
   alias Firmowid.Core.Organization
   alias Firmowid.Invoicing.HistoryReconciliation
   alias Firmowid.Invoicing.InvoiceMatching
+  alias Firmowid.Invoicing.TransferProposals
   alias Firmowid.Invoicing.Workers.HistoryReconciliationWorker
   alias Firmowid.Scope
   alias Firmowid.SystemActor
@@ -75,6 +76,9 @@ defmodule Firmowid.Invoicing.Workers.MatchingWorker do
     # Both sides are matched before the job fails.
     costs = InvoiceMatching.match_cost_invoices(scope)
     sales = InvoiceMatching.match_sales_invoices(scope)
-    InvoiceMatching.combine_results([costs, sales])
+
+    # What matching left for a person. After a failure the next run that succeeds does it.
+    with :ok <- InvoiceMatching.combine_results([costs, sales]),
+         do: TransferProposals.refresh(scope)
   end
 end

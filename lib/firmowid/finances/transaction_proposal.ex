@@ -58,7 +58,7 @@ defmodule Firmowid.Finances.TransactionProposal do
       description "List proposals. A pending one whose transfer was settled another way is left out."
 
       argument :ids, {:array, :uuid}
-      argument :state, :atom, constraints: [one_of: [:pending, :applied, :rejected]]
+      argument :state, :atom, constraints: [one_of: [:pending, :applied, :rejected, :withdrawn]]
       argument :batch_id, :uuid, description: "Only the proposals applied together in this batch."
 
       filter expr(state != :pending or transaction.reconciliation_status == :pending)
@@ -113,9 +113,16 @@ defmodule Firmowid.Finances.TransactionProposal do
       ]
 
       upsert_condition expr(
-                         fingerprint != upsert_conflict(:fingerprint) and
+                         (state == :withdrawn or fingerprint != upsert_conflict(:fingerprint)) and
                            not has(rejected_fingerprints, upsert_conflict(:fingerprint))
                        )
+    end
+
+    update :withdraw do
+      description "Take back a pending proposal that no longer holds. Proposing it again brings it back."
+      accept []
+      change filter(expr(state == :pending))
+      change set_attribute(:state, :withdrawn)
     end
 
     update :apply do
@@ -181,9 +188,9 @@ defmodule Firmowid.Finances.TransactionProposal do
   end
 
   policies do
-    # The matching program proposes what it found. It never applies anything.
+    # The matching program proposes what it found and takes it back. It never applies anything.
     bypass {SystemActorRole, roles: [:invoice_matcher]} do
-      authorize_if action([:read, :list, :propose])
+      authorize_if action([:read, :list, :propose, :withdraw])
     end
 
     policy Firmowid.Checks.IsSystemActor do
@@ -191,7 +198,7 @@ defmodule Firmowid.Finances.TransactionProposal do
     end
 
     # Those who may skip a transfer and link it to an invoice. Salaries are for administrators.
-    policy action_type([:read, :update]) do
+    policy action([:read, :list, :apply, :undo, :reject]) do
       authorize_if {ActorRole, role: :admin}
       forbid_unless {AtLeastRole, role: :accountant}
       authorize_if expr(kind != :salary)
@@ -247,7 +254,7 @@ defmodule Firmowid.Finances.TransactionProposal do
       allow_nil? false
       public? true
       default :pending
-      constraints one_of: [:pending, :applied, :rejected]
+      constraints one_of: [:pending, :applied, :rejected, :withdrawn]
     end
 
     attribute :batch_id, :uuid do

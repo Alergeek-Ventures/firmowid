@@ -693,6 +693,7 @@ defmodule Firmowid.Finances do
       define :list_transaction_proposals, action: :list
       define :get_transaction_proposal, action: :read, get_by: [:id], not_found_error?: false
       define :propose_transaction_answer, action: :propose, args: [:transaction]
+      define :withdraw_transaction_proposal, action: :withdraw
       define :apply_transaction_proposal, action: :apply, args: [:batch_id]
       define :undo_transaction_proposal, action: :undo
       define :reject_transaction_proposal, action: :reject
