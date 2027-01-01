@@ -87,6 +87,32 @@ defmodule Firmowid.Finances.TransactionProposalTest do
     assert transfers(context) == before
     assert listed(admin, %{state: :pending}) == ids(proposals)
     assert %{undone: 0} = Finances.undo_transaction_proposal_batch!(batch_id, scope: admin)
+
+    # Undoing is no answer, so the same proposals still hold, the invoice's too.
+    assert %{applied: 5} = apply_many!(proposals, admin)
+  end
+
+  test "another answer takes nothing over from the one it replaces", context do
+    invoice = cost_invoice!(context, "-30.00")
+    transfer = transfer!(context)
+    propose!(context, transfer, :connect_invoice, :invoice_match, %{cost_invoice_id: invoice.id})
+    tax = propose!(context, transfer, :tax, :public_levy)
+
+    assert tax.cost_invoice_id == nil
+    assert %{applied: 1} = apply_many!([tax], context.accountant)
+  end
+
+  test "undoes only what the caller saw applied", context do
+    %{accountant: accountant} = context
+    proposal = propose!(context, transfer!(context), :tax, :public_levy)
+    %{batch_id: first} = apply_many!([proposal], accountant)
+    applied = Finances.get_transaction_proposal!(proposal.id, scope: accountant)
+    assert {:error, _} = Finances.undo_transaction_proposal(proposal, scope: accountant)
+
+    Finances.undo_transaction_proposal_batch!(first, scope: accountant)
+    apply_many!([proposal], accountant)
+    assert {:error, _} = Finances.undo_transaction_proposal(applied, scope: accountant)
+    assert statuses(context, [proposal]) == [:skipped]
   end
 
   test "leaves alone a transfer settled since it was proposed or changed since it was applied",
@@ -204,6 +230,11 @@ defmodule Firmowid.Finances.TransactionProposalTest do
     assert listed(admin, %{}) == ids([payout, tax])
     assert listed(accountant, %{}) == [tax.id]
     assert {:error, _} = Finances.reject_transaction_proposal(payout, scope: accountant)
+    # Nor can another answer carry the reason.
+    assert_raise Invalid, fn ->
+      propose!(context, transfer!(context), :no_invoice, :payout_account)
+    end
+
     # As with an id that never existed.
     unknown = Ash.UUIDv7.generate()
 

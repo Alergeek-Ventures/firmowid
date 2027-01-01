@@ -3,6 +3,9 @@ defmodule Firmowid.Invoicing.Changes.RecordManualMatch do
   Records an invoice-transaction connection change as manual in the event log, with the
   acting user, unless the caller already supplied match metadata (automatic matching does).
 
+  `undoes_proposal?: true` in the context of the changeset marks an unlinking that only takes an applied
+  proposal back (`Firmowid.Finances.TransactionProposal`), which is no refusal of the pair.
+
   With `current_transactions?: true` it also records the IDs of the currently connected
   transactions, for actions that disconnect all of them without listing them.
   """
@@ -16,7 +19,8 @@ defmodule Firmowid.Invoicing.Changes.RecordManualMatch do
     if Map.has_key?(changeset.context, :ash_events_metadata) do
       changeset
     else
-      metadata = %{source: :manual, matched_by: matcher_id(context.actor)}
+      source = if changeset.context[:undoes_proposal?], do: :undone_proposal, else: :manual
+      metadata = %{source: source, matched_by: matcher_id(context.actor)}
 
       metadata =
         if opts[:current_transactions?] do

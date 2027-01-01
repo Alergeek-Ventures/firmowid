@@ -46,9 +46,10 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.SettleTransfer do
 
   # The transfer and the invoice first, as whatever links them does, and the proposal last. The
   # invoice cannot have changed since the proposal was read: then the proposal would have a new id.
-  defp lock(%{transaction_id: transaction_id} = proposal, scope) do
+  # Nor may it have been applied or undone since: that is another decision than the one the caller saw.
+  defp lock(%{transaction_id: transaction_id, state: state, batch_id: batch_id} = proposal, scope) do
     with :ok <- Invoicing.lock_for_linking(transaction_id, invoice_refs(proposal), scope),
-         {:ok, %{} = locked} <-
+         {:ok, %{state: ^state, batch_id: ^batch_id} = locked} <-
            Finances.get_transaction_proposal(proposal.id,
              query: [lock: :for_update],
              scope: scope
@@ -60,7 +61,7 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.SettleTransfer do
            ) do
       {:ok, locked, transfer}
     else
-      {:ok, nil} -> :stale
+      {:ok, _gone_or_changed} -> :stale
       {:error, error} -> {:error, error}
     end
   end
@@ -152,12 +153,22 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.SettleTransfer do
 
   defp take_back(%{kind: :connect_invoice, cost_invoice_id: id}, transfer, scope) when is_binary(id) do
     with %{} = invoice <- Enum.find(transfer.cost_invoices, :stale, &(&1.id == id)),
-         do: Invoicing.disconnect_cost_invoice_transactions(invoice, [transfer.id], scope: scope)
+         do:
+           Invoicing.disconnect_cost_invoice_transactions(
+             invoice,
+             [transfer.id],
+             unlinking(scope)
+           )
   end
 
   defp take_back(%{kind: :connect_invoice, sales_invoice_id: id}, transfer, scope) do
     with %{} = invoice <- Enum.find(transfer.sales_invoices, :stale, &(&1.id == id)),
-         do: Invoicing.disconnect_sales_invoice_transactions(invoice, [transfer.id], scope: scope)
+         do:
+           Invoicing.disconnect_sales_invoice_transactions(
+             invoice,
+             [transfer.id],
+             unlinking(scope)
+           )
   end
 
   defp take_back(
@@ -167,4 +178,7 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.SettleTransfer do
        ), do: Finances.disconnect_transaction_salary(transfer, scope: scope)
 
   defp take_back(_proposal, _changed_since, _scope), do: :stale
+
+  # Unlinking says that the pair does not belong together. Undoing does not: rejecting the proposal does.
+  defp unlinking(scope), do: [scope: scope, context: %{undoes_proposal?: true}]
 end

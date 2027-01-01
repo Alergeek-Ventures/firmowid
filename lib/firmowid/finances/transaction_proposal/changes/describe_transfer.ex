@@ -21,8 +21,18 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
     :debtor_name,
     :debtor_account,
     :booking_date,
+    :value_date,
     :remittance_information_unstructured,
     :revolut_transaction_code
+  ]
+
+  # An upsert writes only what the changeset names, and the answer it replaces may have had these.
+  @of_one_answer [
+    :cost_invoice_id,
+    :sales_invoice_id,
+    :batch_id,
+    :salary_member_id,
+    :salary_month
   ]
 
   @impl true
@@ -36,6 +46,7 @@ defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
           )
 
         changeset
+        |> Changeset.force_change_attributes(Map.new(@of_one_answer, &{&1, Changeset.get_attribute(changeset, &1)}))
         |> Changeset.force_change_attribute(:transaction_id, transaction.id)
         |> Changeset.force_change_attribute(:fingerprint, fingerprint(answer, transaction))
         |> Changeset.before_action(&require_unchanged(&1, transaction, %Scope{actor: context.actor, tenant: tenant}))
