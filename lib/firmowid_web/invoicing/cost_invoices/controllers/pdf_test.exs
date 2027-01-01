@@ -8,6 +8,7 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
 
   alias Firmowid.Blobs
   alias Firmowid.Invoicing.CostInvoice
+  alias Firmowid.Ksef.Credential
   alias Firmowid.Scope
   alias FirmowidWeb.Invoicing.Utilities.Navigation
 
@@ -105,6 +106,36 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
     pdf = get(conn, Navigation.cost_invoice_pdf_path(invoice))
     assert response(pdf, 200) =~ "%PDF-"
     assert ["attachment;" <> _] = get_resp_header(pdf, "content-disposition")
+  end
+
+  test "the first PDF of a KSeF invoice without its file fetches the file and has the KSeF code",
+       %{
+         conn: conn
+       } do
+    user = admin_fixture()
+    invoice = invoice(user, blob_id: nil)
+    xml = fa3_xml("FV/1/2026")
+    connect_to_ksef!(user.member.organization_id)
+
+    Req.Test.stub(:ksef_api, fn conn ->
+      conn
+      |> Plug.Conn.put_resp_header("x-ms-meta-hash", Base.encode64(:crypto.hash(:sha256, xml)))
+      |> Plug.Conn.send_resp(200, xml)
+    end)
+
+    test = self()
+
+    Req.Test.stub(:gotenberg, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      send(test, {:rendered, body})
+      Plug.Conn.send_resp(conn, 200, "%PDF-1.4")
+    end)
+
+    pdf = conn |> log_in_user(user) |> get(Navigation.cost_invoice_pdf_path(invoice))
+    assert response(pdf, 200) =~ "%PDF-"
+    assert_received {:rendered, html}
+    assert html =~ "FV/1/2026"
+    assert html =~ "Sprawdź w KSeF"
   end
 
   test "rejects foreign and unknown IDs and does not use another tenant's matching original", %{
@@ -234,18 +265,32 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Controllers.PdfTest do
            |> redirected_to()
   end
 
+  defp connect_to_ksef!(organization_id) do
+    Ash.Seed.seed!(Credential, %{
+      organization_id: organization_id,
+      status: :working,
+      auth_type: :token,
+      credentials: "token"
+    })
+
+    Cachex.put(:ksef, {:access_token, organization_id}, "access-token")
+  end
+
+  defp fa3_xml(number) do
+    """
+    <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+      <Podmiot1><DaneIdentyfikacyjne><NIP>1234567890</NIP><Nazwa>Acme</Nazwa></DaneIdentyfikacyjne></Podmiot1>
+      <Podmiot2><DaneIdentyfikacyjne><NIP>0987654321</NIP><Nazwa>Example</Nazwa></DaneIdentyfikacyjne></Podmiot2>
+      <Fa><KodWaluty>PLN</KodWaluty><P_1>2026-01-10</P_1><P_2>#{number}</P_2><P_15>100.00</P_15><RodzajFaktury>VAT</RodzajFaktury></Fa>
+    </Faktura>
+    """
+  end
+
   defp invoice(user, overrides \\ []) do
     scope = %Scope{actor: user, tenant: user.member.organization_id}
     number = "test-#{System.unique_integer([:positive])}"
 
-    xml =
-      Keyword.get(overrides, :xml, """
-      <Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
-        <Podmiot1><DaneIdentyfikacyjne><NIP>1234567890</NIP><Nazwa>Acme</Nazwa></DaneIdentyfikacyjne></Podmiot1>
-        <Podmiot2><DaneIdentyfikacyjne><NIP>0987654321</NIP><Nazwa>Example</Nazwa></DaneIdentyfikacyjne></Podmiot2>
-        <Fa><KodWaluty>PLN</KodWaluty><P_1>2026-01-10</P_1><P_2>#{number}</P_2><P_15>100.00</P_15><RodzajFaktury>VAT</RodzajFaktury></Fa>
-      </Faktura>
-      """)
+    xml = Keyword.get(overrides, :xml, fa3_xml(number))
 
     {extension, content_type, content} =
       Keyword.get(overrides, :file, {".xml", "application/xml", xml})
