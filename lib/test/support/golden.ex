@@ -1,12 +1,12 @@
 defmodule Firmowid.Test.Support.Golden do
   @moduledoc """
-  Compares computed amounts with a text file kept in the repository, so that a change of any of
-  them shows in the pull request's diff.
+  Compares computed results, such as amounts or access rights, with a text file kept in the
+  repository, so that a change of any of them shows in the pull request's diff.
 
-  A test renders its made-up cases to lines and calls `assert_golden/2`. The file is not a claim
-  that the amounts are right, only that they have not changed unnoticed: whoever changes them
+  A test renders its cases to lines and calls `assert_golden/2`. The file is not a claim that
+  the results are right, only that they have not changed unnoticed: whoever changes them
   rewrites the file with `UPDATE_GOLDEN=1 mix test <the test file>` and explains each changed
-  amount in the pull request (see "Golden files" in AGENTS.md).
+  line in the pull request (see "Golden files" in AGENTS.md).
   """
   import ExUnit.Assertions, only: [flunk: 1]
 
@@ -79,7 +79,7 @@ defmodule Firmowid.Test.Support.Golden do
     #{details}
 
     If your change is meant to do this, rewrite the file with UPDATE_GOLDEN=1, read its diff and say
-    in the pull request why each amount changed. Otherwise your change has a side effect: fix it.
+    in the pull request why each line changed. Otherwise your change has a side effect: fix it.
     """
   end
 end

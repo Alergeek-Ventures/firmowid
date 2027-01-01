@@ -288,6 +288,14 @@ that they are right, only that they have not changed unnoticed.
   never merge the two by hand.
 - Cases are invented. Never take one from production.
 
+`lib/firmowid/fixtures/authorization.txt` lists who may run each action and read each
+protected field. Adding an action or changing who passes a policy changes it: rewrite it with
+`UPDATE_GOLDEN=1 mix test lib/firmowid/authorization_golden_test.exs`, read its diff and, when
+an existing line changed, say in the PR description who gained or lost what. Access you did not
+mean to give is a bug in the policy: fix the policy, not the file. "some" does not say
+on what condition: a wider filter or a dropped condition of the call (its arguments, a recent
+sign-in) can leave the line unchanged, so test that yourself.
+
 ## Error reporting
 
 Let errors bubble up through the Elixir layers and reach the Sentry handlers at
