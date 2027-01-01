@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
 
   alias Firmowid.Invoicing.Services.Timeline
   alias Firmowid.Ksef.SubmissionInfo
+  alias Firmowid.LocalDate
 
   attr :invoice, :map, required: true
   attr :invoice_type, :atom, required: true, values: [:sales, :cost]
@@ -368,8 +369,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceTimeline do
   defp event_dot_styles(_), do: "bg-grey-200"
 
   defp format_datetime(nil), do: ""
-  defp format_datetime(%DateTime{} = dt), do: Calendar.strftime(dt, "%d.%m.%Y")
-  defp format_datetime(%NaiveDateTime{} = dt), do: Calendar.strftime(dt, "%d.%m.%Y")
+  defp format_datetime(moment), do: moment |> LocalDate.of() |> Calendar.strftime("%d.%m.%Y")
 
   defp delivery_error(nil), do: gettext("Failed to send the email message")
 
