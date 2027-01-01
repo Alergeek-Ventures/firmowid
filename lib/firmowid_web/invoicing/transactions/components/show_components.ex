@@ -1165,7 +1165,7 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
       meta:
         if(refunds?,
           do: invoice_information(gettext("Seller's refund"), number, source),
-          else: invoice_information(number, source, due_note(invoice.effective_due_date))
+          else: invoice_information(number, source, cost_due_note(invoice))
         ),
       meta_extra: blank_to_nil(invoice.description),
       amount: ParametrizedResult.invoice_amount(invoice),
@@ -1197,6 +1197,10 @@ defmodule FirmowidWeb.Invoicing.Transactions.Components.ShowComponents do
 
   defp blank_to_nil(value) when value in [nil, "", "—"], do: nil
   defp blank_to_nil(value), do: value
+
+  # Nothing is due of an invoice whose seller says it was paid before the issue.
+  defp cost_due_note(invoice),
+    do: if(Money.positive?(invoice.outstanding_amount), do: due_note(invoice.effective_due_date))
 
   # "due <date>" until the due date has passed (strictly before today, as on the invoice pages).
   defp due_note(nil), do: nil

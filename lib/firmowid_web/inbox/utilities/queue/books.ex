@@ -160,6 +160,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   @cost_loads [
     :effective_due_date,
     :effective_amount,
+    :outstanding_amount,
     :unpaid_rest,
     :effective_seller_display_name,
     :effective_seller,
@@ -216,10 +217,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       query: [sort: [updated_at: :desc]],
       load: @cost_loads
     )
-    # The seller refunds a positive amount.
     |> Enum.filter(
       &((&1.effective_due_date && Date.before?(&1.effective_due_date, today)) and
-          not Money.positive?(&1.effective_amount))
+          Money.positive?(&1.outstanding_amount))
     )
     |> Enum.map(&payable_item(&1, nil, true, today))
   end
@@ -235,7 +235,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
 
   # An overdue invoice is a new stage: putting it aside before its due date does not hide it after.
   defp payable_item(invoice, account_change, late?, today) do
-    amount = money(invoice_amount(invoice))
+    amount = money(invoice.outstanding_amount)
 
     %{
       id: if(late?, do: "overdue-cost-#{invoice.id}", else: "due-cost-#{invoice.id}"),
@@ -257,7 +257,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
             %{
               label: gettext("Amount"),
               value: amount,
-              copy: plain_amount(invoice_amount(invoice))
+              copy: plain_amount(invoice.outstanding_amount)
             },
             copied(gettext("Title"), CostInvoice.transfer_title(invoice))
           ],
@@ -395,7 +395,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
       issued_on: invoice.issue_date,
       side: side(invoice),
       party: counterparty_name(invoice),
-      total: money(invoice_total(invoice)),
+      total: money(invoice_total(invoice, transaction)),
       due_on: invoice.effective_due_date,
       href: invoice_show_path(invoice),
       lines: invoice |> invoice_lines() |> Enum.take(@sheet_lines),
@@ -414,10 +414,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Books do
   defp side(%CostInvoice{}), do: :cost
   defp side(%SalesInvoice{}), do: :sales
 
-  defp invoice_total(%SalesInvoice{} = invoice), do: invoice.effective_amount_due
-  defp invoice_total(%CostInvoice{} = invoice), do: invoice_amount(invoice)
+  # A cost to pay shows what is left of it; beside a transfer, the amount the two were compared by.
+  defp invoice_total(%SalesInvoice{} = invoice, _transaction), do: invoice.effective_amount_due
+  defp invoice_total(%CostInvoice{} = invoice, nil), do: invoice.outstanding_amount
+  defp invoice_total(%CostInvoice{} = invoice, _transaction), do: invoice_amount(invoice)
 
-  # What is still owed: earlier transfers may have paid a part.
+  # What a payment of the invoice is expected to be: earlier transfers may have paid a part.
   defp invoice_amount(%SalesInvoice{} = invoice), do: invoice.outstanding_amount
   defp invoice_amount(%CostInvoice{} = invoice), do: ParametrizedResult.invoice_amount(invoice)
 

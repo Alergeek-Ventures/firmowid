@@ -24,6 +24,9 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
   asks for the rest only, so a transfer booked before that day pays nothing of it. One of the same day does
   only when it is exactly the rest, and not also exactly what was paid before.
 
+  Undoing an unlinking states the part the link had (`restored?` in the context). A correction may have
+  lowered the invoice since, so the link comes back with no more than the invoice still needs.
+
   Runs after `ValidateTransactionAvailability`, which locks the transactions. The invoice is locked
   here, so two links made at once cannot both take the same money.
   """
@@ -93,6 +96,18 @@ defmodule Firmowid.Invoicing.Changes.AssignTransferAmounts do
       {:error, message} ->
         Ash.Changeset.add_error(changeset, field: :transaction_ids, message: message)
     end
+  end
+
+  defp link_parts(
+         transactions,
+         %{outstanding_amount: %Money{currency: currency} = left} = invoice,
+         %Money{currency: currency} = stated,
+         %{restored?: true},
+         _automatic?
+       ) do
+    if Money.positive?(left),
+      do: parts(transactions, invoice, smaller(stated, left)),
+      else: given_parts(transactions, invoice, fn _transaction -> Money.zero(left) end)
   end
 
   defp link_parts(transactions, invoice, stated, _context, _automatic?) when stated != nil,

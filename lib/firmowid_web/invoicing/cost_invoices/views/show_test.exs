@@ -133,6 +133,31 @@ defmodule FirmowidWeb.Invoicing.CostInvoices.Views.ShowTest do
              []
   end
 
+  test "asks only for what the seller does not say was paid before the issue", %{conn: conn} do
+    admin = admin_fixture()
+    conn = log_in_user(conn, admin)
+    part = cost_invoice_fixture!(admin, %{paid_before_issue: Decimal.new("40.00")})
+    whole = cost_invoice_fixture!(admin, %{paid_before_issue: Decimal.new("100.00")})
+
+    {:ok, view, _html} = live(conn, ~p"/kosztowe/#{part.id}")
+    assert has_element?(view, "#invoice-status-badge", "Częściowo")
+    assert has_element?(view, "#invoice-paid-share", ~r/zostało 60,00\s/u)
+    assert has_element?(view, "#transfer-amount", "60,00")
+
+    {:ok, view, _html} = live(conn, ~p"/kosztowe/#{whole.id}")
+    assert has_element?(view, "#invoice-status-badge", "Zapłacono")
+    refute has_element?(view, "#show-transfer-details-button")
+    refute has_element?(view, "#invoice-skip-button")
+    # The payment itself is still to be matched.
+    assert has_element?(view, "#invoice-payment[data-state=open]")
+
+    {:ok, list, _html} = live(conn, ~p"/fakturowanie?filtr=faktury")
+    render_async(list)
+    assert has_element?(list, "#status-#{part.id}", ~r/Zostało 60\s/u)
+    # Without a bank there is no transfer to match, so nobody marks it as paid by hand.
+    assert has_element?(list, "#status-#{whole.id}", "Komplet")
+  end
+
   test "shows flash when transaction connect fails", %{conn: conn} do
     admin = admin_fixture()
     invoice = cost_invoice_fixture!(admin)

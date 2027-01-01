@@ -1475,6 +1475,11 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
         %SalesInvoice{is_settled_by_advances: true} ->
           gettext("The advances covered the full amount, so nothing is left to pay.")
 
+        %CostInvoice{transactions: []} = invoice ->
+          gettext("According to the invoice, %{amount} was paid before it was issued.",
+            amount: Money.abs(invoice.effective_amount)
+          )
+
         _ ->
           gettext(
             "The transaction and the document were matched - this means the invoice is paid and ready to be booked."
@@ -1620,7 +1625,12 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   end
 
   defp render_cell(%{column: "status"} = assigns) do
-    assigns = assign(assigns, :status, status_for_entry(assigns.invoicing_entry))
+    status =
+      if paid_without_bank?(assigns),
+        do: "matched",
+        else: status_for_entry(assigns.invoicing_entry)
+
+    assigns = assign(assigns, :status, status)
 
     ~H"""
     <.render_cell
@@ -1882,7 +1892,15 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp paid_label(%{bank_connected: false, matching_visible: true, invoicing_entry: %{skip_invoicing: true} = invoice}),
     do: invoice |> refund?() |> settled_label()
 
+  defp paid_label(%{matching_visible: true} = assigns), do: if(paid_without_bank?(assigns), do: settled_label(false))
+
   defp paid_label(_assigns), do: nil
+
+  # Without a bank no transfer is to be matched, so what was paid before the issue needs nothing more.
+  defp paid_without_bank?(%{bank_connected: false, invoicing_entry: %CostInvoice{skip_invoicing: false} = invoice}),
+    do: InvoicePage.paid_before_issue?(invoice)
+
+  defp paid_without_bank?(_assigns), do: false
 
   # The status of an invoice settled by hand. The page says "Refund settled", which the column has no
   # room for, so a refund takes the word the page puts beside its amount.
@@ -1914,8 +1932,9 @@ defmodule FirmowidWeb.Invoicing.Components.EntriesTable do
   defp status_for_entry(%{skip_invoicing: true}), do: "skipped"
 
   defp status_for_entry(%CostInvoice{reconciliation_status: :matched}), do: "matched"
-  defp status_for_entry(%CostInvoice{transactions: [_ | _]}), do: "partly_paid"
-  defp status_for_entry(%CostInvoice{}), do: "unmatched"
+
+  defp status_for_entry(%CostInvoice{} = invoice),
+    do: if(InvoicePage.partly_paid?(invoice), do: "partly_paid", else: "unmatched")
 
   defp status_for_entry(_), do: "unmatched"
 

@@ -3,6 +3,7 @@ defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
 
   import Firmowid.AccountsFixtures
   import Firmowid.FinancesFixtures
+  import Firmowid.InvoicingFixtures, only: [unlink_transfer!: 2]
 
   alias Firmowid.Finances.Transaction
   alias Firmowid.Invoicing
@@ -84,6 +85,37 @@ defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
 
       assert status(invoice, context) == :skipped
       assert to_pay(context) == %{}
+    end
+
+    test "asks only for what was not paid before the issue, also before any transfer", context do
+      part = invoice!("-1000.00", context, %{paid_before_issue: Decimal.new("400.00")})
+      whole = invoice!("-1000.00", context, %{paid_before_issue: Decimal.new("1000.00")})
+
+      assert to_pay(context) == %{part.id => pln("600.00")}
+      assert overdue(context) == [part.id]
+      assert [%{amount: "600,00" <> _}] = InboxCosts.list(:waiting, context.scope)
+      # Its payment is still to be matched.
+      assert status(whole, context) == :pending
+
+      for invoice <- [part, whole],
+          do: Invoicing.skip_cost_invoice!(invoice, scope: context.scope)
+
+      assert [%{amount: "600,00" <> _}] = InboxCosts.list(:skipped, context.scope)
+    end
+
+    test "counts a payment before the issue once when only one of two copies states it",
+         context do
+      attrs = %{invoice_identifier: "FV/1", seller_nip: "1234563218"}
+      silent = invoice!("-100.00", context, attrs)
+      stated = Map.merge(attrs, %{ksef_number: "KSEF-1", paid_before_issue: Decimal.new("40.00")})
+      stated = invoice!("-100.00", context, stated)
+
+      before = transfer!("-40.00", context, %{booking_date: Date.add(silent.issue_date, -1)})
+      connect!(silent, before, context)
+      connect!(stated, transfer!("-20.00", context), context)
+
+      assert [left] = Invoicing.list_payables!(%{}, scope: context.scope).totals
+      assert Money.equal?(left, pln("40.00"))
     end
 
     test "is closed by itself only by a transfer that names it and pays exactly the rest",
@@ -227,23 +259,42 @@ defmodule Firmowid.Invoicing.CostPartialPaymentsTest do
       [first, second] = invoices = for _ <- 1..2, do: invoice!("-700.00", context)
       for invoice <- invoices, do: connect!(invoice, transfer, context)
 
-      links =
-        transfer
-        |> Ash.load!([:cost_invoices_join_assoc, :sales_invoices_join_assoc],
-          scope: context.scope
-        )
-        |> Invoicing.invoice_links()
-
-      assert {:ok, _transaction} =
-               Invoicing.disconnect_transaction_from_all_invoices(transfer, context.scope)
-
-      assert {:ok, :restored} =
-               Invoicing.restore_invoice_links(transfer.id, Enum.reverse(links), context.scope)
+      links = unlink!(transfer, context)
+      assert undo(transfer, Enum.reverse(links), context) == {:ok, :restored}
 
       assert parts(first, context) == %{transfer.id => pln("700.00")}
       assert parts(second, context) == %{transfer.id => pln("300.00")}
     end
+
+    test "comes back as what the invoice still needs when a correction lowered it", context do
+      number = "1234563218-20270107-62EAFD400000-C1"
+      invoice = invoice!("-100.00", context, %{ksef_number: number})
+      first = transfer!("-60.00", context)
+      second = transfer!("-40.00", context)
+      for transfer <- [first, second], do: connect!(invoice, transfer, context)
+
+      correction = %{invoice_type: :kor, original_invoice_ksef_number: number}
+      invoice!("20.00", context, correction)
+      links = unlink!(second, context)
+      assert undo(second, links, context) == {:ok, :restored}
+      assert parts(invoice, context) == %{first.id => pln("60.00"), second.id => pln("20.00")}
+
+      # What the second has left pays another invoice.
+      other = invoice!("-50.00", context)
+      connect!(other, second, context)
+      assert parts(other, context) == %{second.id => pln("20.00")}
+
+      # A correction that cancels the invoice leaves nothing for the first to pay.
+      invoice!("80.00", context, correction)
+      links = unlink!(first, context)
+      assert undo(first, links, context) == {:ok, :restored}
+      assert parts(invoice, context)[first.id] == pln("0.00")
+    end
   end
+
+  defp unlink!(transfer, %{scope: scope}), do: unlink_transfer!(transfer, scope)
+
+  defp undo(transfer, links, %{scope: scope}), do: Invoicing.restore_invoice_links(transfer.id, links, scope)
 
   defp connect!(invoice, transfer, context) do
     {:ok, invoice} = connect(invoice, transfer, context)

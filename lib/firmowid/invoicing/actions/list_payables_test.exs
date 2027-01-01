@@ -222,6 +222,10 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
       ksef_number: "KSEF-6"
     )
 
+    # Its transfers went to both copies.
+    pay!(scope, invoice!(org_id, "FV 9/2026", due: ~D[2026-12-17]), "-60")
+    pay!(scope, invoice!(org_id, "FV 9/2026", due: ~D[2026-12-17], ksef_number: "KSEF-9"), "-40")
+
     # The same number of another seller, or of another month for the same amount, is another invoice.
     invoice!(org_id, "FV1/2026", due: ~D[2026-12-14], amount: "-7", seller_nip: "1111111111")
     pay!(scope, invoice!(org_id, "FV/5", due: ~D[2026-12-04]))
@@ -238,7 +242,9 @@ defmodule Firmowid.Invoicing.Actions.ListPayablesTest do
              %{title: "KSEF-5, FV/5", warnings: []},
              %{title: "KSEF-6, FV 6/2026", warnings: [:added_twice, :partly_paid]},
              %{title: "KSEF-7, FV 7/2026", warnings: [:other_copy_paid]},
-             %{title: "FV 8/2026"}
+             %{title: "FV 8/2026"},
+             %{title: "FV 9/2026", warnings: [_, :other_copy_paid]},
+             %{title: "KSEF-9, FV 9/2026", warnings: [:other_copy_paid]}
            ] = result.payables
 
     assert [total] = result.totals

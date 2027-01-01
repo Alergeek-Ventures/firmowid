@@ -52,6 +52,7 @@ defmodule Firmowid.Invoicing.CostInvoiceTransfers do
           scope: scope,
           load: [
             :effective_amount,
+            :effective_paid_before_issue,
             :outstanding_amount,
             :unpaid_rest,
             :effective_due_date,

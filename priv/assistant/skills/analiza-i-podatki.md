@@ -57,7 +57,7 @@ sources:
 
 ## Co dzieje się samo
 
-- Do sum wchodzą faktury z dopasowanym przelewem spoza własnych kont, faktury z oczekiwaną płatnością albo oznaczeniem pomijającym fakturowanie oraz przelewy pominięte bez połączenia spoza własnych kont i przypięte do wynagrodzeń i delegacji.
+- Do sum wchodzą faktury z dopasowanym przelewem spoza własnych kont, faktury z oczekiwaną płatnością albo oznaczeniem pomijającym fakturowanie, zapłacona przed wystawieniem część faktury kosztowej oraz przelewy pominięte bez połączenia spoza własnych kont i przypięte do wynagrodzeń i delegacji.
 - Samodzielny przelew między własnymi kontami nie wchodzi do przychodów ani kosztów. Aplikacja rozpoznaje też własny przelew po nazwie firmy i przelew walutowy oznaczony przez bank.
 - Faktura rozliczeniowa, której zaliczki przewyższają jej kwotę, oraz ujemna korekta samodzielna obniżają przychody. Fakturę kosztową nadpłaconą wcześniej aplikacja liczy tylko kwotą jej korekt, a bez korekt wcale.
 - Faktura liczy się w miesiącu sprzedaży, samotny przelew w miesiącu księgowania, a wynagrodzenie w miesiącu wynagrodzenia.
@@ -114,7 +114,7 @@ sources:
 - Pytanie o regułę kontrahenta: tylko w `run_script` użyj `list_counterparty_categories`, a `category` działa też dla przyszłych wpisów.
 - Pytanie o podział wpisu: `allocation` podaje udziały `amount_pln` rodzajów `project`, `shared_cost`, `company`, `taxes` albo `unassigned`. Udziały dokumentu obniżającego przychody są ujemne.
 - Pytanie o tagi wpisu: tylko w `run_script` użyj `list_entity_tags`, a `assignment_source` rozróżnia tag ręczny i nadany przez Firmowid.
-- Pytanie o nieobecny przelew własny albo fakturę spoza sumy: brak wpisu nie dowodzi braku przelewu, bo faktura bez przelewu spoza własnych kont, bez `expected_transactions` i bez `skip_invoicing` w `list_analysis_entries` nie występuje.
+- Pytanie o nieobecny przelew własny albo fakturę: brak wpisu nie dowodzi braku przelewu. Faktura w `list_analysis_entries` wymaga przelewu spoza własnych kont, `expected_transactions`, `skip_invoicing` albo przedpłaty kosztu.
 - Pensja w projekcie: `allocation` wynika z czasu pracy; przelewów wynagrodzeń nie tagujesz ręcznie.
 - Pytanie o wynik projektu z Trendów: sumuj wyłącznie udziały bezpośrednie projektu, bez kosztów firmy, kosztów wspólnych, podatków i `unassigned`.
 - Pytanie o nieopłacone faktury: `list_analysis_entries` nie podaje ich sum; „Nieopłacone przychody” i „Nieopłacone wydatki” pochodzą z ekranu analizy, a dla całej firmy w miesiącach podaje je w `run_script` `list_analysis_months` jako `unpaid_income` i `unpaid_costs`. Są to kwoty jeszcze do zapłaty, więc przy częściowo opłaconej fakturze jest to tylko reszta.

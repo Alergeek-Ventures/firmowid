@@ -883,11 +883,17 @@ defmodule Firmowid.Analysis do
       args
       |> Map.put(:merge_corrections, true)
       |> Invoicing.list_cost_invoices!(
-        load: [:effective_amount, :unpaid_rest],
+        load: [
+          :effective_amount,
+          :effective_paid_before_issue,
+          :outstanding_amount,
+          :unpaid_rest,
+          :transactions
+        ],
         scope: analysis_scope
       )
       |> Enum.flat_map(&known_cost/1)
-      |> Enum.map(&unpaid_cost/1)
+      |> Enum.flat_map(&unpaid_cost/1)
       |> Enum.split_with(&Money.positive?(&1.effective_amount))
 
     %{
@@ -982,6 +988,8 @@ defmodule Firmowid.Analysis do
           :effective_account_number,
           :effective_sale_date,
           :effective_amount,
+          :effective_paid_before_issue,
+          :outstanding_amount,
           :unpaid_rest
         ],
         scope: analysis_scope
@@ -1032,18 +1040,34 @@ defmodule Firmowid.Analysis do
   defp received_income(%SalesInvoice{} = invoice), do: [invoice]
 
   # The same for costs. What was paid is all but the rest, so it also holds what the seller says was
-  # paid before the issue.
-  defp paid_cost(%CostInvoice{unpaid_rest: %Money{} = rest, skip_invoicing: false} = invoice) do
-    paid = Money.add!(invoice.effective_amount, rest)
-    if Money.zero?(paid), do: [], else: [%{invoice | effective_amount: paid}]
+  # paid before the issue, which counts without a transfer too.
+  defp paid_cost(%CostInvoice{skip_invoicing: false} = invoice) do
+    if partly_paid?(invoice) do
+      paid = Money.add!(invoice.effective_amount, invoice.outstanding_amount)
+      if Money.zero?(paid), do: [], else: [%{invoice | effective_amount: paid}]
+    else
+      [invoice]
+    end
   end
 
   defp paid_cost(%CostInvoice{} = invoice), do: [invoice]
 
-  defp unpaid_cost(%CostInvoice{unpaid_rest: %Money{} = rest} = invoice),
-    do: %{invoice | effective_amount: Money.negate!(rest)}
+  defp unpaid_cost(%CostInvoice{} = invoice) do
+    cond do
+      not partly_paid?(invoice) -> [invoice]
+      Money.zero?(invoice.outstanding_amount) -> []
+      true -> [%{invoice | effective_amount: Money.negate!(invoice.outstanding_amount)}]
+    end
+  end
 
-  defp unpaid_cost(%CostInvoice{} = invoice), do: invoice
+  # Also one paid whole before the issue that has no transfer yet.
+  defp partly_paid?(%CostInvoice{} = invoice), do: invoice.unpaid_rest != nil or only_paid_before_issue?(invoice)
+
+  # The seller says that the invoice, or a part of it, was paid before the issue, and no transfer is linked.
+  defp only_paid_before_issue?(%CostInvoice{transactions: transactions} = invoice) do
+    transactions == [] and Money.negative?(invoice.effective_amount) and
+      Decimal.positive?(invoice.effective_paid_before_issue)
+  end
 
   # An overpaid invoice states neither a cost nor an income (FIR-698), but its corrections do.
   defp known_cost(%CostInvoice{} = invoice) do
@@ -1115,6 +1139,9 @@ defmodule Firmowid.Analysis do
   # Paid on issue: its payment counts once, through the invoice, while the payout that fulfils the
   # expectation is matched and never counted on its own.
   defp analysis_relevant_invoice?(%{expected_transactions: [_ | _]}, _own_accounts), do: true
+
+  defp analysis_relevant_invoice?(%CostInvoice{transactions: []} = invoice, _own_accounts),
+    do: only_paid_before_issue?(invoice)
 
   defp analysis_relevant_invoice?(%{transactions: transactions}, own_accounts) when is_list(transactions) do
     Enum.any?(transactions, &(not OwnAccounts.transfer?(&1, own_accounts)))

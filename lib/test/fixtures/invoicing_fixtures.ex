@@ -8,6 +8,7 @@ defmodule Firmowid.InvoicingFixtures do
 
   import Ecto.Query, only: [from: 2]
 
+  alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Ksef.Credential
 
@@ -85,6 +86,18 @@ defmodule Firmowid.InvoicingFixtures do
 
     encode.(%{"alg" => "none", "typ" => "JWT"}) <>
       "." <> encode.(%{"exp" => DateTime.to_unix(expires_at)}) <> ".signature"
+  end
+
+  @doc "Unlinks a transfer from all its invoices and returns what `Invoicing.restore_invoice_links/3` needs."
+  @spec unlink_transfer!(Firmowid.Finances.Transaction.t(), Firmowid.Scope.t()) :: [
+          Invoicing.invoice_link()
+        ]
+  def unlink_transfer!(transfer, scope) do
+    transfer =
+      Ash.load!(transfer, [:cost_invoices_join_assoc, :sales_invoices_join_assoc], scope: scope)
+
+    {:ok, _transaction} = Invoicing.disconnect_transaction_from_all_invoices(transfer, scope)
+    Invoicing.invoice_links(transfer)
   end
 
   @doc "Seeds a sales invoice with its line items in the organization given by `:scope` or `:tenant`."
