@@ -1,7 +1,8 @@
 defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
   @moduledoc """
-  Transfers that paid for something without an invoice in Firmowid, from the month being closed and
-  every month before it: one leaves when somebody settles it, not because time passed.
+  Transfers that paid for something without an invoice in Firmowid, from the month being closed and,
+  in the section `:earlier`, from every month before it: one leaves when somebody settles it, not
+  because time passed.
   """
 
   use Gettext, backend: Firmowid.Gettext
@@ -48,7 +49,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
 
     for transaction <- transactions,
         not MapSet.member?(awaiting_ksef, transaction.id),
-        do: transaction |> item() |> tell_day(transaction.booking_date, closed, today)
+        do: transaction |> item() |> place(transaction.booking_date, closed, today)
   end
 
   @doc """
@@ -178,11 +179,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.MissingInvoices do
 
   defp polish_account?(account), do: String.match?(AccountNumber.key(account) || "", ~r/^\d{26}$/)
 
-  # Under "Closing <month>" only a transfer of an earlier month needs its date.
-  defp tell_day(item, booking_date, closed, today) do
+  # A transfer of the month being closed belongs to its section, which names the month; an earlier one
+  # tells its day.
+  defp place(item, booking_date, closed, today) do
     if Date.before?(booking_date, closed) do
       format = if booking_date.year == today.year, do: "%d.%m", else: "%d.%m.%Y"
-      Map.put(item, :date_range, Calendar.strftime(booking_date, format))
+      Map.merge(item, %{section: :earlier, date_range: Calendar.strftime(booking_date, format)})
     else
       item
     end

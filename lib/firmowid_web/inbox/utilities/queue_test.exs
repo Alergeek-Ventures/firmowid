@@ -204,16 +204,30 @@ defmodule FirmowidWeb.Inbox.Utilities.QueueTest do
     assert missing == [fee.id]
   end
 
-  test "a transfer without an invoice stays until it is skipped, and tells its date once its month closes" do
+  test "a transfer without an invoice joins those of earlier months, one item together, once its month closes" do
     {scope, organization, account} = company!()
     transfer = transfer!(account, %{creditor_name: "Example Ltd", booking_date: ~D[2026-11-30]})
+
+    for day <- [~D[2026-10-31], ~D[2025-03-02]],
+        do: transfer!(account, %{creditor_name: "Example Ltd", booking_date: day})
+
     find = fn today -> item(scope, organization, today, "missing-invoice-#{transfer.id}") end
 
-    closing = find.(~D[2026-12-10])
-    assert closing
-    refute closing[:date_range]
+    count = fn today ->
+      Queue.count(
+        for %{id: "missing-invoice-" <> _id} = item <-
+              Queue.items(:company, scope, organization, today),
+            do: item
+      )
+    end
 
-    assert %{date_range: "30.11"} = find.(~D[2026-12-11])
+    closing = find.(~D[2026-12-10])
+    assert closing.section == :month
+    refute closing[:date_range]
+    assert count.(~D[2026-12-10]) == 2
+
+    assert %{section: :earlier, date_range: "30.11"} = find.(~D[2026-12-11])
+    assert count.(~D[2026-12-11]) == 1
     assert %{date_range: "30.11.2026", decisions: [skip]} = find.(~D[2030-01-11])
 
     assert {:done, _message} = Decisions.take(skip, scope)

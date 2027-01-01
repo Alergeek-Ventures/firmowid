@@ -257,12 +257,13 @@ defmodule Firmowid.Finances do
                   destructive_hint: false,
                   open_world_hint: false
 
-      description "Tell which invoices the company still has to collect: outgoing payments without an invoice, exactly " <>
-                    "as the inbox (/skrzynka) counts them, summed up by who was paid, the largest first. Pass month when " <>
-                    "the user asks about one. Taxes, payouts to the team, transfers between own accounts, skipped " <>
-                    "payments and those put aside in the inbox are left out, and so are payments of the last week whose " <>
-                    "invoice should still arrive from KSeF, and payments that fit a cost invoice or an expected payment, " <>
-                    "which wait to be confirmed. Payments after covered_until are not counted yet: say so when the month " <>
+      description "Tell which invoices the company still has to collect: outgoing payments without an invoice, as the " <>
+                    "inbox (/skrzynka) finds them, summed up by who was paid, the largest first. Pass month when " <>
+                    "the user asks about one. Without it every past month counts, each payment apart, while the inbox " <>
+                    "counts all those from before the month being closed as one item. Taxes, payouts to the team, " <>
+                    "transfers between own accounts, skipped payments and those put aside in the inbox one by one are " <>
+                    "left out, and so are payments of the last week whose invoice should still arrive from KSeF, and " <>
+                    "payments that fit a cost invoice or an expected payment, which wait to be confirmed. Payments after covered_until are not counted yet: say so when the month " <>
                     "asked about ends later. Give the sums per currency, then name the payees. Mention without_payee apart: those " <>
                     "payments name no recipient, so tell what their titles say. Do not guess where an invoice can be " <>
                     "found. Changes nothing. Requires an accountant or administrator."

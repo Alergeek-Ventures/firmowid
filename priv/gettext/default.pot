@@ -8865,6 +8865,12 @@ msgstr ""
 msgid "Each register receives the number needed for the lookup: the NIP goes to the VAT white list, CEIDG and GUS, the KRS number saved for the counterparty or found in the VAT white list or GUS goes to KRS, and the country and EU VAT number go to VIES. These are the numbers of your company and of your counterparties. When a user checks an account before paying, the VAT white list also receives that account's number."
 msgstr ""
 
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgctxt "inbox section"
+msgid "Earlier months"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/delegations_list.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/summary.ex
 #: lib/firmowid_web/management/views/counterparty.ex
@@ -20764,6 +20770,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Sort chronologically"
 msgstr ""
+
+#: lib/firmowid_web/inbox/utilities/queue.ex
+#, elixir-autogen, elixir-format
+msgid "Sort out the rest: %{count} transfer from earlier months"
+msgid_plural "Sort out the rest: %{count} transfers from earlier months"
+msgstr[0] ""
+msgstr[1] ""
 
 #: lib/firmowid_web/payroll/components/payout_estimates.ex
 #, elixir-autogen, elixir-format

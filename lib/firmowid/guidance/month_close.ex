@@ -23,7 +23,6 @@ defmodule Firmowid.Guidance.MonthClose do
   alias Firmowid.Scope
   alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
-  alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   # An organization created just before the first of the month closes nothing yet.
   @settled_days 7
@@ -65,21 +64,14 @@ defmodule Firmowid.Guidance.MonthClose do
       else: %{variant: :items, today: today, sections: sections}
   end
 
-  # Items for information only ask nothing of the company.
+  # Items for information only ask nothing of the company, and earlier months are not being closed.
   defp sections(scope, today) do
     {waiting, _put_aside} = scope |> Books.items(today) |> Queue.split_put_aside(scope)
 
-    closed = Item.closing_month(today)
-
     waiting
-    |> Enum.reject(&(&1.section == :info or missing_invoice_before?(&1, closed)))
+    |> Enum.reject(&(&1.section in [:earlier, :info]))
     |> Queue.by_section()
   end
-
-  defp missing_invoice_before?(%{id: "missing-invoice-" <> _id, paid_on: paid_on}, closed),
-    do: Date.before?(paid_on, closed)
-
-  defp missing_invoice_before?(_item, _closed), do: false
 
   # Only an account connected through the bank syncs the transfers the inbox compares; an
   # account added by hand does not.

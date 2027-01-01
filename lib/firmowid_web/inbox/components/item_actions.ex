@@ -165,12 +165,11 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
         <span class="text-black">{label}</span>
         <span class="text-grey-600">{Queue.short_date(Date.add(@today, days), @today)}</span>
       </.menu_item>
-      <%!-- Of a payment that does not match, "Not this invoice" says the same. --%>
-      <div :if={!@item[:not_this]} class="pt-1 pb-0.75" role="separator">
+      <div :if={removable?(@item)} class="pt-1 pb-0.75" role="separator">
         <div class="h-px bg-grey-200"></div>
       </div>
       <.menu_item
-        :if={!@item[:not_this]}
+        :if={removable?(@item)}
         tone="danger"
         class="flex-col items-start gap-y-1 py-2"
         phx-click={leave(@item.id, "snooze_item")}
@@ -252,7 +251,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
           </span>
         </.button>
         <.button
-          :if={!@item[:not_this]}
+          :if={removable?(@item)}
           type="button"
           variant="unstyled"
           phx-click={leave(@item.id, "snooze_item") |> hide_snooze_sheet(@item.id)}
@@ -267,6 +266,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemActions do
   end
 
   defp snooze_options, do: [{7, gettext("In a week")}, {30, gettext("In a month")}, {90, gettext("In 3 months")}]
+
+  # Of a payment that does not match, "Not this invoice" says the same.
+  defp removable?(item), do: !item[:not_this] and !item[:returns?]
 
   defp hide_for_good_note(%{id: "expected-invoice-" <> _id}), do: gettext("It will not come back to the inbox.")
 

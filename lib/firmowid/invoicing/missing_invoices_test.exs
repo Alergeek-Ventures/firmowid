@@ -57,6 +57,8 @@ defmodule Firmowid.Invoicing.MissingInvoicesTest do
     transfer(account, day, "703.00", %{debtor_name: "Klient Wzór"})
     put_aside = transfer(account, day, "-704.00", %{creditor_name: "Hotel Wzór"})
     Core.snooze_inbox_item!("missing-invoice-#{put_aside.id}", nil, scope: accountant)
+    # The item all these transfers of earlier months are in the inbox hides none of them here.
+    Core.snooze_inbox_item!("earlier-missing-invoices", 30, scope: accountant)
 
     transfer(account, day, "-18.00", %{remittance_information_unstructured: "Prowizja"})
     transfer(account, day, "-705.00", %{creditor_account: payout_account})

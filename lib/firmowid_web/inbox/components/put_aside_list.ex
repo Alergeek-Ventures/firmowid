@@ -223,6 +223,7 @@ defmodule FirmowidWeb.Inbox.Components.PutAsideList do
           </.button>
           <div class="flex @max-[27.5rem]:col-start-3 @max-[27.5rem]:row-start-1 @max-[27.5rem]:size-5 @max-[27.5rem]:items-center @max-[27.5rem]:justify-center @max-[27.5rem]:self-start">
             <.icon_button
+              :if={!@item[:returns?]}
               id={"put-aside-#{@item.id}-remove"}
               label={gettext("Remove notification")}
               variant="destructive"
