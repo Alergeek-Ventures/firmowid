@@ -14,6 +14,7 @@ defmodule Firmowid.Blobs.Validations.ReadableBlob do
   use Gettext, backend: Firmowid.Gettext
 
   alias Firmowid.Blobs.Blob
+  alias Firmowid.Core.Organization
 
   require Ash.Query
 
@@ -28,7 +29,11 @@ defmodule Firmowid.Blobs.Validations.ReadableBlob do
       blob_id ->
         case Blob
              |> Ash.Query.filter(id == ^blob_id)
-             |> Ash.exists(Ash.Context.to_opts(context)) do
+             |> Ash.exists(
+               context
+               |> Ash.Context.to_opts()
+               |> Keyword.put(:tenant, organization_id(changeset))
+             ) do
           {:ok, true} ->
             :ok
 
@@ -40,4 +45,8 @@ defmodule Firmowid.Blobs.Validations.ReadableBlob do
         end
     end
   end
+
+  # An organization is its own tenant, whichever one the actor is in.
+  defp organization_id(%{data: %Organization{id: id}}), do: id
+  defp organization_id(%{tenant: tenant}), do: tenant
 end

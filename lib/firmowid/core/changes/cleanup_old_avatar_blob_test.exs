@@ -4,6 +4,7 @@ defmodule Firmowid.Core.Changes.CleanupOldAvatarBlobTest do
 
   import Firmowid.AccountsFixtures
 
+  alias Ash.Error.Invalid
   alias Firmowid.Blobs
   alias Firmowid.Core
   alias Firmowid.Core.Member
@@ -50,12 +51,38 @@ defmodule Firmowid.Core.Changes.CleanupOldAvatarBlobTest do
 
       assert updated_member.avatar_blob_id == second_blob.id
 
-      assert_raise Ash.Error.Invalid, fn ->
+      assert_raise Invalid, fn ->
         Blobs.get_blob!(first_blob.id, scope: scope)
       end
 
       assert Blobs.get_blob!(second_blob.id, scope: scope).id == second_blob.id
     end
+  end
+
+  test "an organization takes only its own file as its logo" do
+    admin = admin_fixture()
+    other = admin_fixture()
+    scope = %Scope{actor: admin, tenant: admin.member.organization_id}
+    other_scope = %Scope{actor: other, tenant: other.member.organization_id}
+    organization = Core.get_organization!(scope.tenant, scope: scope)
+    image = File.read!("priv/static/images/favicon.png")
+    own = create_blob!(scope, image, "logo.png", "image/png")
+    foreign = create_blob!(other_scope, image, "logo.png", "image/png")
+
+    assert {:error, %Invalid{errors: [%{field: :avatar_blob_id}]}} =
+             Core.update_organization_avatar(organization, %{avatar_blob_id: foreign.id}, scope: scope)
+
+    # A superuser may change any organization, whichever one they are in.
+    superuser = %{scope | actor: %{admin | system_role: :superuser}}
+    other_organization = Core.get_organization!(other_scope.tenant, scope: other_scope)
+
+    assert {:error, %Invalid{errors: [%{field: :avatar_blob_id}]}} =
+             Core.update_organization_avatar(other_organization, %{avatar_blob_id: own.id}, scope: superuser)
+
+    assert {:ok, %{avatar_blob_id: avatar_blob_id}} =
+             Core.update_organization_avatar(organization, %{avatar_blob_id: own.id}, scope: scope)
+
+    assert avatar_blob_id == own.id
   end
 
   # A text file has no picture copies to make, so the copies job is not run.

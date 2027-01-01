@@ -20,6 +20,7 @@ defmodule Firmowid.Analysis.EntityTag do
       Firmowid.Analysis.EntityTag.Policies
     ]
 
+  alias Firmowid.Analysis.Validations.OwnEntry
   alias Firmowid.Invoicing
   alias Firmowid.Scope
 
@@ -115,6 +116,8 @@ defmodule Firmowid.Analysis.EntityTag do
         allow_nil?: false,
         constraints: [one_of: [:sales_invoice, :cost_invoice, :transaction]]
 
+      validate OwnEntry, only_when_valid?: true
+
       change set_attribute(:assignment_source, :jev)
 
       change fn changeset, _context ->
@@ -131,6 +134,8 @@ defmodule Firmowid.Analysis.EntityTag do
       argument :entity_type, :atom,
         allow_nil?: false,
         constraints: [one_of: [:sales_invoice, :cost_invoice, :transaction]]
+
+      validate OwnEntry, only_when_valid?: true
 
       change fn changeset, _context ->
         type = Ash.Changeset.get_argument(changeset, :entity_type)

@@ -27,6 +27,7 @@ defmodule Firmowid.Core.Organization do
   alias Firmowid.Billing.PlanLimits
   alias Firmowid.Blobs.Blob
   alias Firmowid.Blobs.Validations.NotDocumentBlob
+  alias Firmowid.Blobs.Validations.ReadableBlob
   alias Firmowid.Checks.ActorRole
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.PlanIncludes
@@ -298,7 +299,9 @@ defmodule Firmowid.Core.Organization do
       accept [:avatar_blob_id]
       require_atomic? false
 
-      validate NotDocumentBlob
+      validate ReadableBlob
+      # Says nothing about a file the actor may not read.
+      validate NotDocumentBlob, only_when_valid?: true
 
       change CleanupOldAvatarBlob
       change GenerateAvatarVariants

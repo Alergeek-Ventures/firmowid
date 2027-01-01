@@ -42,6 +42,12 @@ defmodule Firmowid.Invoicing.WizardState do
 
     references do
       reference :organization, on_delete: :delete, index?: true
+
+      reference :counterparty,
+        match_tenant?: true,
+        on_delete: {:nilify, [:counterparty_id]},
+        index?: true
+
       reference :pro_forma, on_delete: :nilify, index?: true
       reference :expected_invoice, on_delete: :nilify, index?: true
       reference :transaction, on_delete: :nilify, index?: true
@@ -573,6 +579,12 @@ defmodule Firmowid.Invoicing.WizardState do
       attribute_type :uuid_v7
       attribute_writable? true
       public? true
+    end
+
+    belongs_to :counterparty, Firmowid.Invoicing.Counterparty do
+      allow_nil? true
+      define_attribute? false
+      source_attribute :counterparty_id
     end
 
     # The pro forma whose invoice this is, and the transfer that paid it. Issuing links both.

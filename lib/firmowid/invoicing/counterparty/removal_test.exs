@@ -255,6 +255,38 @@ defmodule Firmowid.Invoicing.Counterparty.RemovalTest do
     end
   end
 
+  test "an unfinished invoice takes only a counterparty of its organization", %{scope: scope} do
+    other = admin_fixture()
+
+    foreign =
+      company!(%Scope{actor: other, tenant: other.member.organization_id}, %{full_name: "Acme"})
+
+    own = company!(scope, %{full_name: "Acme"})
+    wizard = seed!(scope, WizardState, %{})
+
+    for write <- [&WizardState.update_counterparty/3, &WizardState.populate_from_invoice/3] do
+      assert {:error, %Invalid{errors: [%{field: :counterparty_id}]}} =
+               write.(wizard, buyer(foreign), scope: scope)
+
+      assert {:ok, %{counterparty_id: counterparty_id}} = write.(wizard, buyer(own), scope: scope)
+      assert counterparty_id == own.id
+    end
+
+    Repo.query!("DELETE FROM counterparties WHERE id = $1", [Ecto.UUID.dump!(own.id)])
+    assert %{counterparty_id: nil} = reload(wizard)
+  end
+
+  defp buyer(counterparty) do
+    %{
+      counterparty_id: counterparty.id,
+      buyer_type: :company,
+      buyer_full_name: "Acme",
+      buyer_country: "PL",
+      buyer_id: @nip,
+      buyer_address: "ul. Testowa 1, 00-001 Warszawa"
+    }
+  end
+
   test "suggests as duplicates the same or similar names where one has no number", %{scope: scope} do
     for attrs <- [
           %{full_name: "Acme Sp. z o.o.", tax_id: @nip},
