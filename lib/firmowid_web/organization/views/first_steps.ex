@@ -830,7 +830,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     <div class="flex w-full flex-col gap-3">
       <.error_toast
         :if={@failure}
-        title={gettext("KSeF rejected the file.")}
+        title={failure_title(@failure)}
         text={failure_message(@failure)}
         on_close="dismiss_ksef_error"
       />
@@ -1162,7 +1162,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     Enum.filter(entries, &String.ends_with?(String.downcase(&1.client_name || ""), extension))
   end
 
-  attr :title, :string, required: true
+  attr :title, :string, default: nil
   attr :text, :string, required: true
   attr :on_close, :string, required: true
 
@@ -1174,7 +1174,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     >
       <Lucideicons.circle_alert class="mt-0.5 size-4 shrink-0 text-brick-700" aria-hidden="true" />
       <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-brick-700">
-        <p class="font-medium">{@title}</p>
+        <p :if={@title} class="font-medium">{@title}</p>
         <p class="">{@text}</p>
       </div>
       <.button
@@ -1374,6 +1374,10 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   defp request_upload_error(:not_accepted), do: gettext("Only .xml files are allowed.")
   defp request_upload_error(error), do: present_upload_error(error)
 
+  # KSeF that did not answer has rejected nothing.
+  defp failure_title(%{reason: :connection_failed}), do: nil
+  defp failure_title(_failure), do: gettext("KSeF rejected the file.")
+
   defp failure_message(%{reason: :certificate_limit_exhausted}),
     do: gettext("The KSeF certificate limit has been reached.")
 
@@ -1382,6 +1386,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   defp failure_message(%{reason: :authentication_failed}), do: gettext("KSeF authentication failed.")
+
+  defp failure_message(%{reason: :connection_failed}), do: gettext("Could not connect to KSeF. Please try again.")
 
   defp failure_message(%{reason: :request_expired}) do
     gettext(

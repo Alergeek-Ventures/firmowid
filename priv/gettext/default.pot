@@ -6899,6 +6899,7 @@ msgstr ""
 
 #: lib/firmowid_ui/components/ksef_connection.ex
 #: lib/firmowid_ui/ksef/connection.ex
+#: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Could not connect to KSeF. Please try again."
 msgstr ""
