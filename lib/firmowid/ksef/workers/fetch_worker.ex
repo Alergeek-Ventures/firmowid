@@ -207,13 +207,15 @@ defmodule Firmowid.Ksef.Workers.FetchWorker do
 
     filters = %{"subjectType" => export["subject_type"], "dateRange" => date_range}
 
-    encryption_data = %{
-      "encryptedSymmetricKey" => encryption_data.key |> Encryption.encrypt_symmetric_key() |> Base.encode64(),
-      "initializationVector" => Base.encode64(encryption_data.iv)
-    }
+    with {:ok, encrypted_key} <- Encryption.encrypt_symmetric_key(encryption_data.key) do
+      encryption_data = %{
+        "encryptedSymmetricKey" => Base.encode64(encrypted_key),
+        "initializationVector" => Base.encode64(encryption_data.iv)
+      }
 
-    session = SessionWorker.get_access_token!(organization_id)
-    ApiClient.initiate_invoice_export(session, filters, encryption_data)
+      session = SessionWorker.get_access_token!(organization_id)
+      ApiClient.initiate_invoice_export(session, filters, encryption_data)
+    end
   end
 
   defp process_downloaded_package(%{"parts" => []} = package, args, scope, job) do

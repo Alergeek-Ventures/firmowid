@@ -10,12 +10,14 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
       sends nothing when it was accepted, sent again, issued outside KSeF or deleted. A correction
       issued online is deleted when it fails, so its case belongs to the invoice it corrected: a
       correction issued since closes it.
-    * an invoice KSeF has not confirmed for two hours (`"waiting"`).
+    * an invoice KSeF has not confirmed for two hours: `"waiting"`, or `"disconnected"` when the
+      company's connection ended, so nobody can ask KSeF about it.
 
   A company gets one e-mail about a case, however many times the invoice fails: the attempt it was
   about is marked (`SalesInvoiceKsefSubmission.mark_emailed`), and the case ends when KSeF accepts
   the invoice. One more may precede it, that the invoice waits: it says there is nothing to do, so
-  a later refusal must not stay unsaid. After an e-mail about a failure none says that it waits.
+  a later refusal must not stay unsaid, and neither must a connection that ended since. After an
+  e-mail about a failure or the connection none says that the invoice waits.
 
   While the Ministry of Finance announces an outage, an e-mail about something only KSeF can
   finish waits for its end: sending again would fail, and the outage is news of its own.
@@ -76,9 +78,11 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
   @spec schedule_if_waiting_long(SalesInvoice.t(), DateTime.t(), Ash.UUID.t() | nil) :: :ok
   def schedule_if_waiting_long(%SalesInvoice{} = invoice, sent_at, issued_by) do
     if DateTime.diff(DateTime.utc_now(), sent_at, :hour) in @wait_hours..@waiting_window_hours do
+      connected? = Ksef.connected?(scope(invoice.organization_id, :sales_invoice_processor))
+
       insert!(
         %{
-          case: "waiting",
+          case: if(connected?, do: "waiting", else: "disconnected"),
           organization_id: invoice.organization_id,
           invoice_id: invoice.id,
           session_reference: invoice.ksef_session_reference_number,
@@ -86,7 +90,12 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
           issued_by: issued_by
         },
         schedule_in: @deploy_overlap_seconds,
-        unique: [period: :infinity, keys: [:case, :invoice_id], states: :successful]
+        # That it waits is worth saying only when nothing else was said about the invoice.
+        unique: [
+          period: :infinity,
+          keys: if(connected?, do: [:invoice_id], else: [:case, :invoice_id]),
+          states: :successful
+        ]
       )
     end
 
@@ -111,7 +120,7 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
         number: attempt.invoice_number,
         correction?: args["deleted_correction"] or invoice.is_correction,
         corrected_number: if(args["deleted_correction"], do: invoice.invoice_number),
-        buyer: invoice.effective_buyer_display_name_label,
+        buyer: attempt.buyer_name,
         connected?: Ksef.connected?(scope),
         sent_at: attempt.submitted_at
       }
@@ -123,12 +132,14 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
     end
   end
 
-  def perform(%Oban.Job{args: %{"case" => "waiting", "organization_id" => organization_id} = args}) do
+  def perform(%Oban.Job{args: %{"case" => waiting, "organization_id" => organization_id} = args})
+      when waiting in ["waiting", "disconnected"] do
     scope = scope(organization_id, :sales_invoice_processor)
     connected? = Ksef.connected?(scope)
     {:ok, sent_at, _offset} = DateTime.from_iso8601(args["sent_at"])
 
-    with {:ok, invoice} <- waiting_invoice(args, scope),
+    with :ok <- same_connection(waiting, connected?),
+         {:ok, invoice} <- waiting_invoice(args, scope),
          {:ok, failures} <- open_failures(case_of(invoice), scope),
          :ok <- not_emailed(failures),
          :ok <- no_outage(if(connected?, do: :ksef, else: :connection), scope) do
@@ -150,6 +161,11 @@ defmodule Firmowid.Ksef.Workers.UnsentInvoiceEmailWorker do
       )
     end
   end
+
+  # The next hourly check of the invoice schedules the e-mail that is true now.
+  defp same_connection("waiting", true), do: :ok
+  defp same_connection("disconnected", false), do: :ok
+  defp same_connection(_case, _connected?), do: {:cancel, :connection_changed}
 
   # A correction issued online is deleted when it fails, so its case belongs to the invoice it corrected.
   defp case_of(%{is_correction: true, ksef_offline_xml: nil} = correction), do: {correction.corrected_invoice_id, true}

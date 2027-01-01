@@ -74,15 +74,17 @@ defmodule Firmowid.Ksef.Services.Encryption do
   end
 
   @doc "Encrypts data with KSeF's token encryption RSA public key (OAEP SHA-256)."
-  @spec encrypt_with_rsa_public_key(binary()) :: binary()
+  @spec encrypt_with_rsa_public_key(binary()) :: {:ok, binary()} | {:error, term()}
   def encrypt_with_rsa_public_key(data) do
-    encrypt_with_certificate(data, ApiClient.ksef_public_key())
+    with {:ok, certificate} <- ApiClient.ksef_public_key(),
+         do: {:ok, encrypt_with_certificate(data, certificate)}
   end
 
   @doc "Encrypts data with KSeF's symmetric key encryption RSA public key (OAEP SHA-256)."
-  @spec encrypt_symmetric_key(binary()) :: binary()
+  @spec encrypt_symmetric_key(binary()) :: {:ok, binary()} | {:error, term()}
   def encrypt_symmetric_key(data) do
-    encrypt_with_certificate(data, ApiClient.symmetric_key_public_key())
+    with {:ok, certificate} <- ApiClient.symmetric_key_public_key(),
+         do: {:ok, encrypt_with_certificate(data, certificate)}
   end
 
   defp encrypt_with_certificate(data, certificate) do

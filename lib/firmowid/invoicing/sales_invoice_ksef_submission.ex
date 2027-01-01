@@ -68,6 +68,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
         :sales_invoice_id,
         :corrected_invoice_id,
         :invoice_number,
+        :buyer_name,
         :session_reference,
         :submitted_at,
         :finished_at,
@@ -147,6 +148,9 @@ defmodule Firmowid.Invoicing.SalesInvoiceKsefSubmission do
 
     # The number the invoice was sent under; KSeF's refusal takes it away from the invoice.
     attribute :invoice_number, :string, public?: true
+
+    # Whom the document sent named, which a draft may change since; empty in older records.
+    attribute :buyer_name, :string
     attribute :session_reference, :string, public?: true
     attribute :submitted_at, :utc_datetime_usec, allow_nil?: false, public?: true
     attribute :finished_at, :utc_datetime_usec, allow_nil?: false, public?: true

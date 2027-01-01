@@ -609,6 +609,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorker do
         sales_invoice_id: invoice.id,
         corrected_invoice_id: invoice.corrected_invoice_id,
         invoice_number: invoice.invoice_number,
+        buyer_name: InvoiceRenderer.buyer_name(invoice),
         session_reference: job.args["session_reference"] || invoice.ksef_session_reference_number,
         submitted_at: sent_at(job),
         finished_at: DateTime.utc_now()

@@ -73,12 +73,15 @@ defmodule Firmowid.Ksef.UnsentInvoiceEmail do
       |> subject(subject_line(notice.cause, organization.display_name))
       |> html_body(html(assigns))
       |> text_body(text(assigns))
-      |> put_provider_option(:idempotency_key, "#{delivery_id(notice)}-#{address}")
+      |> put_provider_option(:idempotency_key, "#{delivery_id(notice)}-#{fingerprint(address)}")
     end)
   end
 
-  defp delivery_id(%{attempt: nil, invoice_id: id}), do: "waiting-invoice-#{id}"
+  defp delivery_id(%{attempt: nil, cause: cause, invoice_id: id}), do: "#{cause}-invoice-#{id}"
   defp delivery_id(%{attempt: attempt}), do: "unsent-invoice-#{attempt.id}"
+
+  # Resend takes a key of at most 256 characters, and an address alone may have 254.
+  defp fingerprint(address), do: :sha256 |> :crypto.hash(address) |> Base.encode16(case: :lower)
 
   defp html(assigns) do
     to_html(~H"""

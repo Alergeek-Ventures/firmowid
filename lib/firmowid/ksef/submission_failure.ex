@@ -63,6 +63,7 @@ defmodule Firmowid.Ksef.SubmissionFailure do
   defp cause(:forbidden), do: :permissions
   defp cause(reason) when reason in [:refresh_token_expired, :unauthorized], do: :connection
   defp cause(reason) when reason in [:retry, :rate_limited], do: :ksef
+  defp cause({:public_key_unavailable, _reason}), do: :ksef
   defp cause(%module{}) when module in [Req.TransportError, Req.HTTPError], do: :ksef
   defp cause(_reason), do: :firmowid
 
