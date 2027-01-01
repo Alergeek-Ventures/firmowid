@@ -9,6 +9,10 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
   Sessions are per organization: the access token is cached under the organization ID and
   the encrypted refresh token rides in the organization's scheduled reauthentication job.
+
+  A working connection that fails to sign in is picked up again by the next fetch
+  (`Firmowid.Ksef.Workers.FetchDispatcher`). Nothing else retries a first connection, and its
+  credential blocks another one, so this worker keeps trying for about a day and then deletes it.
   """
 
   use Oban.Worker,
@@ -46,6 +50,10 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
   @certificate_refresh_snooze_seconds 300
   @certificate_refresh_snoozes 24
+
+  # About a day of retries (288 x 5 min) for a first connection made while KSeF is down.
+  @first_connection_snooze_seconds 300
+  @first_connection_snoozes 288
 
   @doc "Enqueues a KSeF session authentication worker for the given organization."
   @spec enqueue(Ash.UUID.t()) :: {:ok, Oban.Job.t()} | {:error, term()}
@@ -85,9 +93,8 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
 
       # Includes a missing credential or one in another state: the organization's session is not
       # renewed then, so the Oban integration must report it like any other failure.
-      {:error, reason} = error ->
-        maybe_unauthenticate(scope, reason, job)
-        error
+      {:error, reason} ->
+        handle_failure(scope, reason, job)
     end
   end
 
@@ -308,11 +315,32 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
     attempt >= max_attempts
   end
 
-  defp maybe_unauthenticate(scope, reason, job) do
-    if final_attempt?(job) and terminal_auth_failure?(reason) do
-      delete_failed_credential(scope, :authentication_failed)
+  defp handle_failure(scope, reason, job) do
+    credential = Credential.get_internal!(scope: scope)
+    first_connection? = match?(%Credential{status: :authenticating}, credential)
+    refusal = refusal(reason, first_connection?)
+
+    cond do
+      first_connection? and is_nil(refusal) and snooze_first_connection?(job) ->
+        Logger.warning(
+          "First KSeF connection keeps retrying: error_kind=#{ErrorKind.classify(reason)}",
+          organization_id: scope.tenant
+        )
+
+        {:snooze, @first_connection_snooze_seconds}
+
+      final_attempt?(job) and (first_connection? or refusal != nil) ->
+        delete_failed_credential(scope, refusal || :connection_failed)
+        {:error, reason}
+
+      true ->
+        {:error, reason}
     end
   end
+
+  # Snoozing gives the attempt back. It starts at the second failure, not the last one, so that a
+  # run a deploy cuts off still has an attempt left and Oban's Lifeline returns the job.
+  defp snooze_first_connection?(job), do: job.attempt > 1 and Map.get(job.meta, "snoozed", 0) < @first_connection_snoozes
 
   defp delete_failed_credential(scope, reason) do
     if credential = Credential.get_internal!(scope: scope) do
@@ -320,9 +348,18 @@ defmodule Firmowid.Ksef.Workers.SessionWorker do
     end
   end
 
-  defp terminal_auth_failure?(:refresh_token_expired), do: true
-  defp terminal_auth_failure?(:unauthorized), do: true
-  defp terminal_auth_failure?(:forbidden), do: true
-  defp terminal_auth_failure?({:authentication_failed, _message}), do: true
-  defp terminal_auth_failure?(_reason), do: false
+  # The reason a credential is deleted with when KSeF refused it, nil when a retry can help.
+  defp refusal(:refresh_token_expired, _first_connection?), do: :authentication_failed
+  defp refusal(:unauthorized, _first_connection?), do: :authentication_failed
+  defp refusal(:forbidden, _first_connection?), do: :authentication_failed
+  defp refusal({:authentication_failed, _message}, _first_connection?), do: :authentication_failed
+
+  # A working credential has signed in before, so these do not delete it.
+  defp refusal(:certificate_expired, true), do: :invalid_credentials
+  defp refusal(:invalid_context_nip, true), do: :authentication_failed
+
+  defp refusal({:unexpected_response, status, _body}, true) when status in 400..499 and status != 408,
+    do: :authentication_failed
+
+  defp refusal(_reason, _first_connection?), do: nil
 end

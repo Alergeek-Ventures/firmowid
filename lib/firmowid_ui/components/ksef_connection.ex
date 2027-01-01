@@ -686,6 +686,8 @@ defmodule FirmowidUI.Components.KsefConnection do
 
   defp credential_failure_message(:authentication_failed), do: gettext("KSeF authentication failed.")
 
+  defp credential_failure_message(:connection_failed), do: gettext("Could not connect to KSeF. Please try again.")
+
   defp credential_failure_message(:request_expired) do
     gettext(
       "KSeF accepts an access request for 10 minutes after the download. Download a new one, sign it and upload it."
