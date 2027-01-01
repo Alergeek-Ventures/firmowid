@@ -532,6 +532,23 @@
       ]
     },
     {
+      "id": "test-warning",
+      "group": "test",
+      "file": ".github/workflows/elixir-build-and-test.yml",
+      "job": "build",
+      "step": "Run tests with LCOV coverage report",
+      "narrow": [
+        "mix coveralls.lcov",
+        "mix coveralls.lcov lib/firmowid/zz_canary_test.exs"
+      ],
+      "control": false,
+      "patch": "test-warning.patch",
+      "markers": [
+        "zz_canary_unused/0 is unused",
+        "due to warnings while using the --warnings-as-errors option"
+      ]
+    },
+    {
       "id": "test-timeout",
       "group": "test",
       "file": ".github/workflows/elixir-build-and-test.yml",

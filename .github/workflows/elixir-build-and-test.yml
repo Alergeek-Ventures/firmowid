@@ -222,13 +222,16 @@ jobs:
         id: tests
         run: |
           set -o pipefail
-          bash scripts/ci-test.sh mix coveralls.lcov 2>&1 | tee coveralls.log
+          # The setup compiles lib with warnings as errors, but the test files compile only here.
+          bash scripts/ci-test.sh mix coveralls.lcov --warnings-as-errors 2>&1 | tee coveralls.log
 
       # Guides and landing pages compile into the FirmowidWeb.Landing modules, which the
-      # landing tests render.
+      # landing tests render. llms.txt is content too; the agent discovery test reads it.
       - name: Run landing tests
         if: inputs.content-only
-        run: bash scripts/ci-test.sh mix test lib/firmowid_web/landing
+        run: >-
+          bash scripts/ci-test.sh mix test --warnings-as-errors lib/firmowid_web/landing
+          lib/firmowid_web/infrastructure/controllers/agent_discovery_test.exs
 
       - name: Run paired coverage benchmark on this runner
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.coverage-benchmark }}
