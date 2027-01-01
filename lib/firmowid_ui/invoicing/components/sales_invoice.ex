@@ -1500,23 +1500,25 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <%= if @sales_invoice.invoice_note && @sales_invoice.invoice_note != "" do %>
         <div class="pdf-keep-together mt-4 text-[10px]/[14px]">
           <h3 class="mb-2 text-[8px] font-bold text-grey-700/70 uppercase">Uwagi / Notes</h3>
-          <div class="whitespace-pre-line">{@sales_invoice.invoice_note}</div>
+          <div class="wrap-anywhere whitespace-pre-line">{@sales_invoice.invoice_note}</div>
         </div>
       <% end %>
 
-      <div :if={@body_chrome && @firmowid_branding} class="mt-auto mr-auto pt-4">
+      <%!-- The codes take their own space, so a document of any length ends above them. --%>
+      <div
+        :if={@body_chrome && (@firmowid_branding || ksef_codes?(@sales_invoice))}
+        class="mt-auto flex items-end justify-between pt-4"
+      >
         <.footer
+          :if={@firmowid_branding}
           footer_logo_data_uri={@footer_logo_data_uri}
           invoice_type={@sales_invoice.invoice_type}
           pro_forma?={pro_forma?(@sales_invoice)}
           firmowid_branding
         />
-      </div>
-      <div
-        :if={@body_chrome && ksef_codes?(@sales_invoice)}
-        class="absolute right-8 bottom-8 print:right-0 print:bottom-0"
-      >
-        <.ksef_codes sales_invoice={@sales_invoice} />
+        <div :if={ksef_codes?(@sales_invoice)} class="ml-auto">
+          <.ksef_codes sales_invoice={@sales_invoice} />
+        </div>
       </div>
     </Print.a4_page>
 

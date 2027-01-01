@@ -7,8 +7,10 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
     * `:as_in_ksef?` — the buyer's tax ID and the payment details come from a document KSeF
       stores: an imported invoice, or a correction, which inherits them from the corrected
       invoice. FA(3) lets that document omit the buyer's tax ID (`BrakID`) and address, the
-      payment method and the account for a transfer, which Firmowid asks for when it issues an
-      invoice itself. A correction keeps the address its corrected invoice states.
+      country of a tax ID other than a NIP or an EU VAT number (`NrID`), the payment method and
+      the account for a transfer, which Firmowid asks for when it issues an invoice itself. A
+      correction keeps the address its corrected invoice states, and the country of an address
+      needs the address.
   """
   use Ash.Resource.Validation
   use Gettext, backend: Firmowid.Gettext
@@ -92,8 +94,8 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
         else: @required_fields
 
     fields =
-      if Keyword.get(opts, :as_in_ksef?, false) and not corrects_stated_address?(changeset),
-        do: fields -- [:buyer_address],
+      if Keyword.get(opts, :as_in_ksef?, false),
+        do: fields |> address_in_ksef(changeset) |> country_in_ksef(changeset),
         else: fields
 
     # FA(3) states another payment method as free text instead of a payment method code, and an
@@ -102,6 +104,28 @@ defmodule Firmowid.Invoicing.Validations.CompleteInvoice do
          not blank?(Ash.Changeset.get_attribute(changeset, :payment_description)),
        do: fields -- [:payment_method],
        else: fields
+  end
+
+  # The document states a country only with the address, so without one the country of the address
+  # would be lost.
+  defp address_in_ksef(fields, changeset) do
+    if corrects_stated_address?(changeset) or
+         not blank?(Ash.Changeset.get_attribute(changeset, :buyer_address_country)),
+       do: fields,
+       else: fields -- [:buyer_address]
+  end
+
+  # A tax ID of an unknown country leaves the buyer without one, so an address needs its own.
+  defp country_in_ksef(fields, changeset) do
+    country_unknown? =
+      Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id) == true and
+        blank?(Ash.Changeset.get_attribute(changeset, :buyer_country))
+
+    cond do
+      not country_unknown? -> fields
+      blank?(Ash.Changeset.get_attribute(changeset, :buyer_address)) -> fields -- [:buyer_country]
+      true -> [:buyer_address_country | fields -- [:buyer_country]]
+    end
   end
 
   # Set by `Changes.PrepareCorrection`; an import has no such reference.

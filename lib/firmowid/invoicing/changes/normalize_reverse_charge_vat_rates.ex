@@ -54,10 +54,15 @@ defmodule Firmowid.Invoicing.Changes.NormalizeReverseChargeVatRates do
   @doc "The rate every line takes under reverse charge, or without it a line marked `oo`."
   @spec target_rate(Ash.Changeset.t(), boolean() | nil) :: String.t()
   def target_rate(changeset, is_reverse_charge) do
-    buyer_country = Ash.Changeset.get_attribute(changeset, :buyer_country) || "PL"
     buyer_pesel = Ash.Changeset.get_attribute(changeset, :buyer_pesel)
     buyer_type = Ash.Changeset.get_attribute(changeset, :buyer_type)
     other_tax_id? = Ash.Changeset.get_attribute(changeset, :buyer_other_tax_id)
+
+    # A buyer without a country is a Polish one, unless an imported tax ID of an unknown country
+    # names them.
+    buyer_country =
+      Ash.Changeset.get_attribute(changeset, :buyer_country) ||
+        if(other_tax_id? != true, do: "PL")
 
     if is_reverse_charge do
       buyer_id_type =

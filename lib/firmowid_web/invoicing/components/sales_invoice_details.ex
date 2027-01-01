@@ -107,6 +107,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
           :buyer_id,
           :buyer_pesel,
           :buyer_country,
+          :buyer_other_tax_id,
           :counterparty_id,
           sales_invoice_items: [:net_value, :vat_value, :gross_value]
         ],
@@ -1384,6 +1385,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
 
   # A Polish NIP gets its label; a foreign identifier (EU VAT, EIN) already says what it is.
   defp buyer_id_note(%{buyer_id: nil}), do: nil
+  defp buyer_id_note(%{buyer_id: id, buyer_other_tax_id: true}), do: id
 
   defp buyer_id_note(%{buyer_id: id, buyer_country: country}) when country in [nil, "PL"],
     do: gettext("NIP %{nip}", nip: id)

@@ -904,6 +904,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
     {:noreply, put_flash(socket, :error, get_error_message(error))}
   end
 
+  # An imported invoice may state neither the country of the buyer's tax ID nor an address, so a
+  # correction that adds one says its country.
+  defp address_country_choice?(invoice), do: is_binary(invoice.invoice_number) and is_nil(invoice.buyer_country)
+
   # The form has no field to show this one next to.
   defp form_error_message(form) do
     case Enum.find(form.source.errors, &match?(%{field: :outside_ksef}, &1)) do

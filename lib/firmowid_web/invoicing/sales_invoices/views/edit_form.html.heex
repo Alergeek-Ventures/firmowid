@@ -565,7 +565,10 @@
             />
 
             <%!-- Kept as it is: the wizard sets it for a draft and a correction keeps it. --%>
-            <div :if={@form[:buyer_address_country].value} class="space-y-1">
+            <div
+              :if={@form[:buyer_address_country].value && not address_country_choice?(@invoice)}
+              class="space-y-1"
+            >
               <p class="text-sm text-grey-600">{gettext("Address country")}</p>
               <p class="font-medium text-grey-900">
                 {Firmowid.Invoicing.CountryCodes.country_name(
@@ -577,7 +580,14 @@
             <%!-- A correction keeps the buyer's country (Changes.PrepareCorrection), so it is no choice. --%>
             <%= cond do %>
               <% @invoice.invoice_number -> %>
-                <div class="space-y-1">
+                <.searchable_select
+                  :if={address_country_choice?(@invoice)}
+                  field={@form[:buyer_address_country]}
+                  options={@country_options}
+                  prompt={gettext("Choose a country")}
+                  aria-label={gettext("Address country")}
+                />
+                <div :if={@invoice.buyer_country} class="space-y-1">
                   <p class="text-sm text-grey-600">
                     {pgettext("sales invoice creator", "Country")}
                   </p>

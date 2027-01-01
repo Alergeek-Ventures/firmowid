@@ -484,7 +484,7 @@ defmodule Firmowid.Ksef.Services.InvoiceRenderer do
   def buyer_name(%{buyer_display_name: name}) when is_binary(name) and name != "", do: name
 
   def buyer_name(%{buyer_type: :individual, buyer_given_name: given_name, buyer_surname: surname})
-      when is_binary(given_name) and is_binary(surname) do
+      when is_binary(surname) do
     full_name = String.trim("#{given_name} #{surname}")
     if full_name == "", do: nil, else: full_name
   end

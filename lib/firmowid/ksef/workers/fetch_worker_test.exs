@@ -1394,6 +1394,44 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Decimal.equal?(vat, Decimal.new("8.04"))
   end
 
+  # The foreign template states VAT as not applicable, while a settlement invoice may state its VAT
+  # only in its totals.
+  test "gives a foreign buyer's settlement invoice without lines the template of its totals", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+
+    cases = [
+      {"TAXED", "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1>", "123.00", :poland},
+      {"UNTAXED", "<P_13_8>100.00</P_13_8>", "100.00", :foreign}
+    ]
+
+    assert :ok =
+             cases
+             |> Enum.map(fn {name, groups, gross, _type} ->
+               %{
+                 ksef_number: "KSEF-ROZ-#{name}-#{suffix}",
+                 xml:
+                   sales_invoice_xml("ROZ-#{name}/#{suffix}",
+                     kind: "ROZ",
+                     buyer: @foreign_buyer_xml,
+                     rows: "",
+                     groups_xml: groups,
+                     gross_total: gross,
+                     advances_xml:
+                       "<FakturaZaliczkowa><NrKSeFZN>1</NrKSeFZN><NrFaZaliczkowej>ZAL/9/2026</NrFaZaliczkowej></FakturaZaliczkowa>"
+                   ),
+                 permanent_storage_date: "2026-03-08T09:00:00Z"
+               }
+             end)
+             |> import_sales_package!(organization_id)
+
+    for {name, _groups, _gross, type} <- cases do
+      invoice = imported_invoice("KSEF-ROZ-#{name}-#{suffix}", organization_id)
+      assert {name, invoice.invoice_type} == {name, type}
+    end
+  end
+
   # A correction of an advance invoice (KOR_ZAL) that states only its order changes the advance's
   # groups, so an advance imported from its order rows takes the change as a "Zaliczka" line.
   test "imports a correction of an advance invoice that states only its order", %{
@@ -4425,7 +4463,10 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
 
     [
       {"CONSUMER/#{suffix}", "<BrakID>1</BrakID><Nazwa>Jan Kowalski</Nazwa>"},
-      {"COMPANY/#{suffix}", "<NIP>5260250274</NIP><Nazwa>Kupiec Sp. z o.o.</Nazwa>"}
+      {"ONE-WORD/#{suffix}", "<BrakID>1</BrakID><Nazwa>Konsument</Nazwa>"},
+      {"COMPANY/#{suffix}", "<NIP>5260250274</NIP><Nazwa>Kupiec Sp. z o.o.</Nazwa>"},
+      # FA(3) makes the country of another tax ID optional.
+      {"NO-COUNTRY/#{suffix}", "<NrID>987654321</NrID><Nazwa>Acme Ltd</Nazwa>"}
     ]
     |> Enum.map(fn {number, buyer} ->
       %{
@@ -4449,6 +4490,23 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
              buyer_address: nil
            } =
              invoices["CONSUMER/#{suffix}"]
+
+    assert %{
+             buyer_type: :individual,
+             buyer_display_name: "Konsument",
+             buyer_given_name: nil,
+             buyer_surname: "Konsument",
+             buyer_country: "PL"
+           } =
+             invoices["ONE-WORD/#{suffix}"]
+
+    assert %{
+             buyer_type: :company,
+             buyer_id: "987654321",
+             buyer_other_tax_id: true,
+             buyer_country: nil
+           } =
+             invoices["NO-COUNTRY/#{suffix}"]
 
     assert %{
              buyer_type: :company,
