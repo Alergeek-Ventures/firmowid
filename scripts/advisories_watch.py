@@ -5,7 +5,7 @@ Usage, inside devenv: python3 scripts/advisories_watch.py ROOT > report.json
 
 ROOT is a plain export of main, not a git checkout. It prints {"entries": [...], "failed": [...]}
 and exits 0 even when a source fails; the failure lands in "failed" and the other sources are
-still reported. Only package names and versions leave the machine. An entry's key changes when
+still reported. Only public names, versions, digests and commits leave the machine. An entry's key changes when
 a CVE or a fixed version appears under it. .agents/skills/vulnerability-response/SKILL.md says what
 to do with an entry.
 
@@ -28,21 +28,31 @@ tools that scripts/deps_update.py lists in NPM_TOOLS through OSV, without their 
 and Hex and tunnel-client at their versions in devenv.nix through their GitHub security advisories.
 Every CVE is marked exploited when it is in CISA's Known Exploited Vulnerabilities catalogue,
 cached for 6 hours and loaded first so image findings can be kept by it;
-FIRMOWID_WATCH_KEV_URL overrides its address. Native libraries bundled in precompiled Hex
-packages, such as lexbor in lazy_html, are not seen. An OS release unknown to the locked Trivy looks clean.
+FIRMOWID_WATCH_KEV_URL overrides its address.
+
+Two Hex packages come as precompiled files with libraries inside, which mix.lock does not name. Both
+are read from the Hex archive that mix.lock pins: the Rust crates of mdex_native through osv-scanner,
+only those that Cargo compiles into the variant Containerfile.app downloads (its Cargo.lock also lists
+the crates of other variants and build tools), and lexbor in lazy_html at its pinned commit through
+the GitHub security advisories of lexbor/lexbor. vix's own libvips is not read: production uses
+Alpine's, which is in the application image. C code that other Hex packages carry and compile, such as
+argon2_elixir, is not seen. An OS release unknown to the locked Trivy looks clean.
 The application's SBOM assumes a deploy on the day it is built; on days without one, production still
 runs the previous day's packages.
 """
 
 import ast
+import base64
 import datetime
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.request
@@ -66,10 +76,21 @@ def run(*command, cwd=None, check=True, timeout=None):
     return result
 
 
-def fetch(url, body=None):
+def devenv_run(root, *command, **options):
+    """Runs a tool of devenv.nix, also when the script was started outside devenv."""
+    if not shutil.which(command[0]):
+        command = ("devenv", "shell", "--", *command)
+    return run(*command, cwd=root, timeout=600, **options)
+
+
+def download(url, body=None):
     request = urllib.request.Request(url, data=body and body.encode(), headers={"User-Agent": "firmowid-watch"})
     with urllib.request.urlopen(request, timeout=60) as response:
-        return json.load(response)
+        return response.read()
+
+
+def fetch(url, body=None):
+    return json.loads(download(url, body))
 
 
 def github(path):
@@ -168,16 +189,18 @@ def lockfile_entries(root):
     missing = [file for file in LOCKFILES if not (root / file).exists()]
     if missing:
         raise RuntimeError(f"missing lockfiles: {', '.join(missing)}")
-    command = ["osv-scanner", "scan", "source", "--config=osv-scanner.toml", "--format=json"]
-    command += [f"--lockfile={file}" for file in LOCKFILES]
-    if not shutil.which("osv-scanner"):
-        command = ["devenv", "shell", "--", *command]
-    result = run(*command, cwd=root, check=False, timeout=600)
+    return osv_scanner_entries(root, LOCKFILES, lambda path: str(Path(path).relative_to(root)))
+
+
+def osv_scanner_entries(root, lockfiles, label):
+    """label turns the path of a scanned lockfile into the source of its entries."""
+    result = devenv_run(root, "osv-scanner", "scan", "source", "--config=osv-scanner.toml", "--format=json",
+                        *(f"--lockfile={file}" for file in lockfiles), check=False)
     if result.returncode not in (0, 1):
         raise RuntimeError(f"osv-scanner failed: {(result.stderr or result.stdout)[-2000:]}")
     found = []
     for source in json.loads(result.stdout).get("results") or []:
-        lockfile = str(Path(source["source"]["path"]).relative_to(root))
+        lockfile = label(source["source"]["path"])
         for package in source["packages"]:
             name, version = package["package"]["name"], package["package"]["version"]
             for vulnerability in package.get("vulnerabilities") or []:
@@ -187,6 +210,58 @@ def lockfile_entries(root):
                                    vulnerability.get("published"), vulnerability.get("summary") or vid,
                                    malicious=any(i.startswith("MAL-") for i in ids)))
     return found
+
+
+# ── Libraries inside precompiled Hex packages ────────────────────────────────
+
+
+def hex_files(root, name, *paths):
+    """Texts of files in the archive of a Hex package, which must have the checksum in mix.lock."""
+    pin = re.search(rf'^  "{name}": \{{:hex, :{name}, "([^"]+)".*"([0-9a-f]{{64}})"\}},?$', (root / "mix.lock").read_text(), re.M)
+    if not pin:
+        raise RuntimeError(f"no pin of {name} in mix.lock")
+    version, checksum = pin.groups()
+    data = download(f"https://repo.hex.pm/tarballs/{name}-{version}.tar")
+    if hashlib.sha256(data).hexdigest() != checksum:
+        raise RuntimeError(f"{name} {version} from Hex does not have the checksum in mix.lock")
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive, tarfile.open(fileobj=archive.extractfile("contents.tar.gz")) as contents:
+        return [contents.extractfile(path).read().decode() for path in paths]
+
+
+def mdex_native_entries(root):
+    if "-unknown-linux-musl.so.tar.gz" not in (root / "deployment/Containerfile.app").read_text():
+        raise RuntimeError("Containerfile.app downloads another variant of mdex_native: change the target and features here")
+    crate = "native/mdex_native_nif"
+    manifest, lock = hex_files(root, "mdex_native", f"{crate}/Cargo.toml", f"{crate}/Cargo.lock")
+    with tempfile.TemporaryDirectory() as tmp:
+        # Only these two files and an empty library: Cargo reads manifests here and compiles nothing.
+        (Path(tmp) / "src").mkdir()
+        (Path(tmp) / "src/lib.rs").touch()
+        (Path(tmp) / "Cargo.toml").write_text(manifest)
+        lockfile = Path(tmp) / "Cargo.lock"
+        lockfile.write_text(lock)
+        # The features are those of MDExNative.Native without a syntax highlighter.
+        tree = devenv_run(root, "cargo", "tree", "--locked", f"--manifest-path={tmp}/Cargo.toml", "--target=x86_64-unknown-linux-musl",
+                          "--no-default-features", "--features=nif_version_2_15", "--edges=normal,no-proc-macro", "--prefix=none", "--format={p}")
+        compiled = {tuple(line.replace(" v", " ", 1).split()[:2]) for line in tree.stdout.splitlines() if line.strip()}
+        head, *packages = lock.split("[[package]]\n")
+        kept = [p for p in packages if re.match(r'name = "([^"]+)"\nversion = "([^"]+)"', p).groups() in compiled]
+        if not kept or len(kept) != len(compiled):
+            raise RuntimeError(f"{len(kept)} packages in Cargo.lock of mdex_native for {len(compiled)} in cargo tree")
+        lockfile.write_text("[[package]]\n".join([head, *kept]))
+        return osv_scanner_entries(root, [lockfile], lambda path: "mdex_native")
+
+
+def lexbor_entries(root):
+    [mixfile] = hex_files(root, "lazy_html", "mix.exs")
+    pin = re.search(r'@lexbor_git_sha "([0-9a-f]{40})"', mixfile)
+    if not pin:
+        raise RuntimeError("no lexbor commit in mix.exs of lazy_html")
+    file = github(f"repos/lexbor/lexbor/contents/version?ref={pin[1]}")[0]
+    version = re.fullmatch(r"LEXBOR_VERSION=(\d+\.\d+\.\d+)", base64.b64decode(file["content"]).decode().strip())
+    if not version:
+        raise RuntimeError(f"no version in lexbor at {pin[1]}")
+    return repo_advisory_entries("lexbor/lexbor", "lexbor", version[1], 1, lambda v: True)
 
 
 # ── Container images ─────────────────────────────────────────────────────────
@@ -683,6 +758,8 @@ def main():
     except Exception as error:
         failed.append({"source": "kev", "error": oneline(error)[:500]})
     collect("lockfiles", lambda: lockfile_entries(root))
+    collect("mdex_native", lambda: mdex_native_entries(root))
+    collect("lexbor", lambda: lexbor_entries(root))
     for name, fn in image_tasks(root, exploited):
         collect(name, fn)
     collect("erlang-otp-elixir", lambda: runtime_entries(root))
