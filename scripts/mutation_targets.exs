@@ -16,7 +16,11 @@
   %{
     name: "Net pay",
     files: ["lib/firmowid/payroll/payout_calculation.ex", "lib/firmowid/statutory_amounts.ex"],
-    support: ["lib/test/support/golden.ex", "lib/firmowid/statutory_amounts.ex"],
+    support: [
+      "lib/test/support/golden.ex",
+      "lib/firmowid/local_date.ex",
+      "lib/firmowid/statutory_amounts.ex"
+    ],
     tests: [
       "lib/firmowid/payroll/payout_calculation_test.exs",
       "lib/firmowid/payroll/payout_calculation_golden_test.exs"
