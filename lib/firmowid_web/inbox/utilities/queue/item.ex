@@ -10,7 +10,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
   alias Firmowid.Invoicing.SellerAccount
   alias FirmowidWeb.Settings.Utilities.TaxSettings
 
-  @type section :: :fix | :today | :soon | :month | :info
+  @type section :: :fix | :today | :soon | :month | :earlier | :info
   @type category :: :sales | :transactions | :payments | :team | :settings
   @type decision :: %{
           required(:action) => atom(),
@@ -55,6 +55,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           issued: [%{date: String.t(), number: String.t(), amount: String.t()}],
           planned: [%{date: String.t(), amount: String.t()}]
         }
+  @typedoc "A `permanent?` item cannot be put aside; one that `returns?` only until a day, not for good."
   @type t :: %{
           optional(:decisions) => [decision()],
           optional(:date_range) => String.t(),
@@ -75,6 +76,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue.Item do
           optional(:invoice_for) => transaction_id :: String.t(),
           optional(:not_this) => String.t(),
           optional(:permanent?) => boolean(),
+          optional(:returns?) => boolean(),
           optional(:page) => %{label: String.t(), href: String.t()},
           optional(:differences) => [TaxSettings.difference()],
           optional(:action) => String.t(),

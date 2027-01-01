@@ -9,6 +9,9 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   payment due later than that is not in the inbox yet. A category says which part of the company an
   item concerns; the inbox filters by it.
 
+  Transfers without an invoice from before that month (`:earlier`) are one matter, however many there
+  are: they share a row, count as one and are put aside together.
+
   Each part of the company builds its own items, in the modules under this one. Reads are
   policy-scoped domain reads. Each item carries what its opened row shows (`:facts`, `:invoice`)
   and either a decision to take in place or the page where it is dealt with. Items for
@@ -32,8 +35,12 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   alias FirmowidWeb.Inbox.Utilities.Queue.Team
   alias FirmowidWeb.Inbox.Utilities.Queue.UnreadFiles
 
-  @sections [:fix, :today, :soon, :month, :info]
+  @sections [:fix, :today, :soon, :month, :earlier, :info]
   @categories [:sales, :transactions, :payments, :team, :settings]
+
+  # The one item all of `:earlier` is. Constant, so that it stays aside until the chosen day also when
+  # another month closes meanwhile.
+  @earlier_id "earlier-missing-invoices"
 
   @doc """
   Items of one layer: the company's (`:company`) or the member's own (`:me`).
@@ -64,7 +71,8 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   @doc """
   Splits items into those to show and those the company put aside
-  (`Firmowid.Core.InboxSnooze`), each of the latter with its snooze.
+  (`Firmowid.Core.InboxSnooze`), each of the latter with its snooze. The transfers of earlier months
+  put aside together are one item there (`earlier_item/1`).
   """
   @spec split_put_aside([Item.t()], Ash.Scope.t()) :: {[Item.t()], [{Item.t(), InboxSnooze.t()}]}
   def split_put_aside([], _scope), do: {[], []}
@@ -73,7 +81,48 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
     snoozes = Map.new(Core.list_inbox_snoozes!(scope: scope), &{&1.item_id, &1})
 
     {put_aside, shown} = Enum.split_with(items, &Map.has_key?(snoozes, &1.id))
-    {shown, Enum.map(put_aside, &{&1, Map.fetch!(snoozes, &1.id)})}
+    put_aside = Enum.map(put_aside, &{&1, Map.fetch!(snoozes, &1.id)})
+
+    case {snoozes[@earlier_id], Enum.split_with(shown, &(&1.section == :earlier))} do
+      {%InboxSnooze{} = snooze, {[_ | _] = earlier, others}} ->
+        {others, put_aside ++ [{earlier_item(length(earlier)), snooze}]}
+
+      _none_or_shown ->
+        {shown, put_aside}
+    end
+  end
+
+  @doc "The item that `count` transfers of earlier months are together, to put aside or bring back."
+  @spec earlier_item(pos_integer()) :: Item.t()
+  def earlier_item(count) do
+    %{
+      id: @earlier_id,
+      section: :earlier,
+      category: :transactions,
+      icon: "arrow-left-right",
+      title: group_title(@earlier_id, count),
+      context: nil,
+      person: nil,
+      # Removed for good, it would take every later transfer with it.
+      returns?: true
+    }
+  end
+
+  @doc """
+  Items by the row they take: an item alone, or a group (`group_id/1`) with its items, in the place of
+  the first of them. A single item of a group stands alone, except a transfer of an earlier month.
+  """
+  @spec rows([Item.t()]) :: [Item.t() | {String.t(), [Item.t(), ...]}]
+  def rows(items) do
+    row_id = &(group_id(&1) || &1.id)
+    by_row = Enum.group_by(items, row_id)
+
+    for id <- items |> Enum.map(row_id) |> Enum.uniq() do
+      case by_row[id] do
+        [item] when id != @earlier_id -> item
+        group -> {id, group}
+      end
+    end
   end
 
   @doc """
@@ -108,10 +157,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   @doc """
   The row an item shares with others of its kind: costs that reached Firmowid long overdue, payments
-  recommended for invoices that are not overdue, and transfers without an invoice. `nil` for the
-  others.
+  recommended for invoices that are not overdue, and transfers without an invoice, those of earlier
+  months apart. `nil` for the others.
   """
   @spec group_id(Item.t()) :: String.t() | nil
+  def group_id(%{section: :earlier}), do: @earlier_id
   def group_id(%{overdue_cost: %{arrived_late?: true}}), do: "old-costs"
   def group_id(%{id: "match-" <> _id}), do: "matches"
   def group_id(%{id: "missing-invoice-" <> _id}), do: "missing-invoices"
@@ -126,6 +176,16 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   def group_title("missing-invoices", count),
     do: ngettext("%{count} transfer without an invoice", "%{count} transfers without invoices", count)
+
+  # TODO(design-review): the name of this item and its place, a section of its own under the closed
+  # month; alternative: the last row of that month's section.
+  def group_title(@earlier_id, count) do
+    ngettext(
+      "Sort out the rest: %{count} transfer from earlier months",
+      "Sort out the rest: %{count} transfers from earlier months",
+      count
+    )
+  end
 
   @doc """
   What the shared row of a group offers to ask the assistant about all its items, and the note that
@@ -144,7 +204,14 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
 
   @doc "How many items wait for someone; those for information only do not."
   @spec count([Item.t()]) :: non_neg_integer()
-  def count(items), do: Enum.count(items, &(&1.section != :info))
+  def count(items), do: items |> Enum.reject(&(&1.section == :info)) |> size()
+
+  @doc "How many items these are, with all the transfers of earlier months as one."
+  @spec size([Item.t()]) :: non_neg_integer()
+  def size(items) do
+    {earlier, others} = Enum.split_with(items, &(&1.section == :earlier))
+    length(others) + min(length(earlier), 1)
+  end
 
   @doc "Every section, in order."
   @spec sections() :: [Item.section()]
@@ -157,9 +224,11 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   @doc "The categories the items fall into, in order, each with how many it has."
   @spec categories([Item.t()]) :: [{Item.category(), pos_integer()}]
   def categories(items) do
-    counts = items |> Enum.reject(&(&1.section == :info)) |> Enum.frequencies_by(& &1.category)
+    by_category = items |> Enum.reject(&(&1.section == :info)) |> Enum.group_by(& &1.category)
 
-    for category <- @categories, counts[category], do: {category, counts[category]}
+    for category <- @categories,
+        of_category = by_category[category],
+        do: {category, size(of_category)}
   end
 
   @doc "Human name of a category."
@@ -175,6 +244,7 @@ defmodule FirmowidWeb.Inbox.Utilities.Queue do
   def section_label(:fix, _today), do: pgettext("inbox section", "To fix")
   def section_label(:today, _today), do: pgettext("inbox section", "Today and overdue")
   def section_label(:soon, _today), do: pgettext("inbox section", "Coming days")
+  def section_label(:earlier, _today), do: pgettext("inbox section", "Earlier months")
   def section_label(:info, _today), do: gettext("Information")
 
   def section_label(:month, today) do

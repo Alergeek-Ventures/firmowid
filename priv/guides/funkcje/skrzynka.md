@@ -34,28 +34,29 @@ Kliknięty wiersz rozwija się na liście i pokazuje szczegóły sprawy oraz wsz
 
 ## Co trafia do Skrzynki
 
-Sprawy są ułożone według terminu, zawsze w tej samej kolejności: „Do naprawy”, „Dziś i po terminie”, „Najbliższe dni”, zamknięcie miesiąca i „Informacje”. Sprawa z terminem trafia na listę siedem dni wcześniej. Filtr „Pokaż tylko” zawęża listę do jednej kategorii: „Sprzedaż”, „Transakcje”, „Do zapłaty”, „Zespół” albo „Ustawienia”.
+Sprawy są ułożone według terminu, zawsze w tej samej kolejności: „Do naprawy”, „Dziś i po terminie”, „Najbliższe dni”, zamknięcie miesiąca, „Wcześniejsze miesiące” i „Informacje”. Sprawa z terminem trafia na listę siedem dni wcześniej. Filtr „Pokaż tylko” zawęża listę do jednej kategorii: „Sprzedaż”, „Transakcje”, „Do zapłaty”, „Zespół” albo „Ustawienia”.
 
-| Sekcja              | Sprawa                                                             | Co robisz                                 |
-| ------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| Do naprawy          | KSeF nie jest połączony albo połączenie wygasło                    | „Połącz” albo „Odnów”                     |
-| Do naprawy          | bank przestał pobierać transakcje                                  | „Odnów”                                   |
-| Do naprawy          | plik z fakturą kosztową, którego nie udało się odczytać            | „Odczytaj” albo „Dodaj plik”              |
-| Do naprawy          | faktura, której nie udało się wystawić automatycznie               | widzisz powód i poprawiasz dane           |
-| Dziś i po terminie  | faktura sprzedażowa po terminie, także opłacona częściowo          | „Skopiuj przypomnienie dla klienta”       |
-| Dziś i po terminie  | faktura kosztowa do zapłaty, z danymi do przelewu                  | „Zapłać” albo „Pomiń”                     |
-| Dziś i po terminie  | wniosek urlopowy z liczbą dni                                      | „Akceptuj” albo „Odrzuć”                  |
-| Dziś i po terminie  | prośba o zmianę ewidencji godzin, polecenie wyjazdu służbowego     | „Sprawdź”                                 |
-| Dziś i po terminie  | dane firmy różnią się od rejestrów, NIP kontrahenta do sprawdzenia | „Sprawdź”                                 |
-| Najbliższe dni      | faktura kosztowa z terminem w ciągu tygodnia, podatki i ZUS        | „Zapłać”                                  |
-| Najbliższe dni      | faktura do wystawienia z prognozy albo z cyklu                     | „Wystaw” albo „Pomiń tę fakturę”          |
-| Najbliższe dni      | Twoja umowa do podpisu, Twoja delegacja do rozliczenia             | „Podpisz”, „Rozlicz”                      |
-| Zamknięcie miesiąca | przelew, który pasuje do faktury                                   | „Zatwierdź” albo „To nie ta faktura”      |
-| Zamknięcie miesiąca | przelew bez faktury kosztowej                                      | „Dodaj fakturę” albo „Nie będzie faktury” |
-| Zamknięcie miesiąca | brak comiesięcznej faktury od stałego dostawcy                     | dodajesz fakturę, gdy dotrze              |
-| Informacje          | faktura wystawiona automatycznie, decyzja o Twoim urlopie          | nic, wpis jest widoczny przez tydzień     |
+| Sekcja                | Sprawa                                                             | Co robisz                                 |
+| --------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| Do naprawy            | KSeF nie jest połączony albo połączenie wygasło                    | „Połącz” albo „Odnów”                     |
+| Do naprawy            | bank przestał pobierać transakcje                                  | „Odnów”                                   |
+| Do naprawy            | plik z fakturą kosztową, którego nie udało się odczytać            | „Odczytaj” albo „Dodaj plik”              |
+| Do naprawy            | faktura, której nie udało się wystawić automatycznie               | widzisz powód i poprawiasz dane           |
+| Dziś i po terminie    | faktura sprzedażowa po terminie, także opłacona częściowo          | „Skopiuj przypomnienie dla klienta”       |
+| Dziś i po terminie    | faktura kosztowa do zapłaty, z danymi do przelewu                  | „Zapłać” albo „Pomiń”                     |
+| Dziś i po terminie    | wniosek urlopowy z liczbą dni                                      | „Akceptuj” albo „Odrzuć”                  |
+| Dziś i po terminie    | prośba o zmianę ewidencji godzin, polecenie wyjazdu służbowego     | „Sprawdź”                                 |
+| Dziś i po terminie    | dane firmy różnią się od rejestrów, NIP kontrahenta do sprawdzenia | „Sprawdź”                                 |
+| Najbliższe dni        | faktura kosztowa z terminem w ciągu tygodnia, podatki i ZUS        | „Zapłać”                                  |
+| Najbliższe dni        | faktura do wystawienia z prognozy albo z cyklu                     | „Wystaw” albo „Pomiń tę fakturę”          |
+| Najbliższe dni        | Twoja umowa do podpisu, Twoja delegacja do rozliczenia             | „Podpisz”, „Rozlicz”                      |
+| Zamknięcie miesiąca   | przelew, który pasuje do faktury                                   | „Zatwierdź” albo „To nie ta faktura”      |
+| Zamknięcie miesiąca   | przelew bez faktury kosztowej                                      | „Dodaj fakturę” albo „Nie będzie faktury” |
+| Zamknięcie miesiąca   | brak comiesięcznej faktury od stałego dostawcy                     | dodajesz fakturę, gdy dotrze              |
+| Wcześniejsze miesiące | wszystkie starsze przelewy bez faktury jako jedna sprawa           | rozliczasz po kolei albo „Odłóż”          |
+| Informacje            | faktura wystawiona automatycznie, decyzja o Twoim urlopie          | nic, wpis jest widoczny przez tydzień     |
 
-Przy fakturze widać kwotę i termin, a po terminie liczbę dni zwłoki. Faktura kosztowa pojawia się tydzień przed terminem płatności. Po rozwinięciu wiersza skopiujesz odbiorcę, numer rachunku, kwotę i tytuł przelewu. Firmowid nie zleca przelewów, więc płacisz w swoim banku. Sekcja zamknięcia miesiąca przez pierwsze dziesięć dni nowego miesiąca dotyczy jeszcze poprzedniego.
+Przy fakturze widać kwotę i termin, a po terminie liczbę dni zwłoki. Faktura kosztowa pojawia się tydzień przed terminem płatności. Po rozwinięciu wiersza skopiujesz odbiorcę, numer rachunku, kwotę i tytuł przelewu. Firmowid nie zleca przelewów, więc płacisz w swoim banku. Sekcja zamknięcia miesiąca przez pierwsze dziesięć dni nowego miesiąca dotyczy jeszcze poprzedniego. Przelewy bez faktury, których do tego czasu nie rozliczysz, przechodzą do sekcji „Wcześniejsze miesiące” i liczą się tam razem jako jedna sprawa.
 
 Podobne sprawy są zebrane w jednym wierszu, na przykład przelewy pasujące do faktur, przelewy bez faktur i stare faktury kosztowe, które dotarły długo po terminie. W każdej sekcji widać dziesięć spraw, a resztę rozwija przycisk „Pokaż jeszcze”. Pole „Szukaj w skrzynce” przeszukuje sprawy na liście. Fakturę, przelew albo kontrahenta znajdziesz z każdego ekranu skrótem ⌘K albo Ctrl K.
 
@@ -153,7 +154,7 @@ Nie. Widzi tylko swoje sprawy w warstwie „Ty”. Szczegóły są w sekcji [Fir
 
 ### Czy mogę odłożyć sprawę?
 
-Tak: na tydzień, miesiąc albo 3 miesiące. Odłożona sprawa jest ukryta dla całej firmy i można ją przywrócić. „Usuń powiadomienie” ukrywa ją na stałe.
+Tak: na tydzień, miesiąc albo 3 miesiące. Odłożona sprawa jest ukryta dla całej firmy i można ją przywrócić. „Usuń powiadomienie” ukrywa ją na stałe. Starszych przelewów bez faktury nie usuniesz na stałe razem, tylko pojedynczo.
 
 ### Jak zaakceptować urlop?
 

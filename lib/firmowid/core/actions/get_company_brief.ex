@@ -33,7 +33,7 @@ defmodule Firmowid.Core.Actions.GetCompanyBrief do
 
     {:ok,
      %{
-       waiting_count: length(items),
+       waiting_count: Queue.count(items),
        waiting: Enum.map(Queue.by_section(items), &section(&1, today)),
        since: since,
        new_cost_invoices: new_cost_invoices(scope, since),
@@ -53,30 +53,13 @@ defmodule Firmowid.Core.Actions.GetCompanyBrief do
   defp section({section, items}, today) do
     %{
       section: Queue.section_label(section, today),
-      count: length(items),
-      first: items |> rows() |> Enum.take(@named)
+      count: Queue.size(items),
+      first: items |> Queue.rows() |> Enum.take(@named) |> Enum.map(&row/1)
     }
   end
 
-  # As in the inbox, items of one group share a row, where the first of them stands, unless there is
-  # only one.
-  defp rows(items) do
-    row_id = &(Queue.group_id(&1) || &1.id)
-    by_row = Enum.group_by(items, row_id)
-
-    for id <- items |> Enum.map(row_id) |> Enum.uniq() do
-      case by_row[id] do
-        [item] ->
-          row(item)
-
-        [first | _] = group ->
-          %{
-            title: Queue.group_title(id, length(group)),
-            category: Queue.category_label(first.category)
-          }
-      end
-    end
-  end
+  defp row({group_id, [first | _] = group}),
+    do: %{title: Queue.group_title(group_id, length(group)), category: Queue.category_label(first.category)}
 
   # The inbox writes days without their year, which a model would have to guess, so whole dates leave.
   defp row(item) do

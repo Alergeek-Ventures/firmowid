@@ -340,6 +340,9 @@ defmodule FirmowidWeb.Inbox.Views.Index do
     item && Queue.group_id(item)
   end
 
+  # The transfers of earlier months are put aside by the id of the row they share.
+  defp waits?(id, items), do: Enum.any?(items, &(&1.id == id or (&1.section == :earlier and Queue.group_id(&1) == id)))
+
   defp undo(id, nil, scope) do
     with %{} = snooze <- Core.get_inbox_snooze!(id, scope: scope, not_found_error?: false),
          do: Core.restore_inbox_item!(snooze, scope: scope)
@@ -546,7 +549,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   # Without `days` the item is put aside for good.
   def handle_event("snooze_item", %{"id" => id} = params, socket) do
-    if Enum.any?(socket.assigns.items, &(&1.id == id)) do
+    if waits?(id, socket.assigns.items) do
       days = params["days"] && String.to_integer(params["days"])
       Core.snooze_inbox_item!(id, days, scope: socket.assigns.ash_scope)
       put_aside_toast(id, days, socket.assigns.today)
@@ -864,7 +867,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
           %{
             id: section,
-            count: length(items),
+            count: Queue.size(items),
             rows: if(expanded?, do: rows, else: Enum.take(rows, @folded)),
             more: max(length(rows) - @folded, 0),
             expanded?: expanded?
@@ -1171,6 +1174,13 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         item={item}
         today={@today}
       />
+      <%= for section <- @sections, %{put_aside: %{} = item, open?: true} <- section.rows do %>
+        <.snooze_sheet
+          :if={!@showing_put_aside? and is_nil(@calendar)}
+          item={item}
+          today={@today}
+        />
+      <% end %>
     </div>
     """
   end
@@ -1229,18 +1239,12 @@ defmodule FirmowidWeb.Inbox.Views.Index do
   defp office_fold?(assigns),
     do: is_nil(assigns.calendar) and assigns.items == [] and assigns.layer == :company and assigns.presence != []
 
-  # The rows of `queue_section/1`. Items of one group share a row, in the place of the first of them,
-  # unless there is only one.
+  # The rows of `queue_section/1`.
   defp rows(items, assigns) do
-    row_id = &(Queue.group_id(&1) || &1.id)
-    by_row = Enum.group_by(items, row_id)
-
-    for id <- items |> Enum.map(row_id) |> Enum.uniq() do
-      case by_row[id] do
-        [item] -> row(item, assigns)
-        group -> group(id, group, assigns)
-      end
-    end
+    Enum.map(Queue.rows(items), fn
+      {id, group} -> group(id, group, assigns)
+      item -> row(item, assigns)
+    end)
   end
 
   defp row(item, assigns) do
@@ -1268,7 +1272,7 @@ defmodule FirmowidWeb.Inbox.Views.Index do
 
   defp invoice_upload(_item, _assigns), do: nil
 
-  defp group(id, items, assigns) do
+  defp group(id, [first | _] = items, assigns) do
     # The assistant answers for the whole group, not for the items a search left of it.
     asked = if assigns.assistant? and assigns.query == "", do: Queue.group_question(id)
     {note, items} = if asked, do: {asked.note, items}, else: shared_note(items)
@@ -1285,6 +1289,11 @@ defmodule FirmowidWeb.Inbox.Views.Index do
         |> Enum.join(", "),
       note: note,
       question: asked[:question],
+      # Like the assistant, putting aside concerns all of them, not what a search left.
+      put_aside:
+        if(first.section == :earlier and assigns.query == "",
+          do: Queue.earlier_item(length(items))
+        ),
       rows: Enum.map(shown, &row(&1, assigns)),
       more: min(length(rest), @group_page),
       open?: id in [assigns.open, group_of(assigns.open, assigns.items)]

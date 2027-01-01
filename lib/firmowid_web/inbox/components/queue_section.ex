@@ -10,8 +10,8 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
 
   @doc """
   A section with its header and rows. A row is an item (`%{id, item, open?, fresh?, upload}`) or a
-  group of them (`%{id, count, names, note, question, rows, more, open?}`, the first `rows` and how
-  many `more` one click adds) and carries all that changes in it, so opening one sends that row
+  group of them (`%{id, count, names, note, question, put_aside, rows, more, open?}`, the first `rows`
+  and how many `more` one click adds) and carries all that changes in it, so opening one sends that row
   alone.
   """
   attr :section, :map,
@@ -285,6 +285,8 @@ defmodule FirmowidWeb.Inbox.Components.QueueSection do
       names={@row.names}
       note={@row.note}
       question={@row.question}
+      put_aside={@row.put_aside}
+      today={@today}
       open?={@row.open?}
       layer={@layer}
     >

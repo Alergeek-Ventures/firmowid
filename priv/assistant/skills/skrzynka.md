@@ -8,6 +8,7 @@ sources:
   - lib/firmowid/invoicing/actions/payment_match_refusal.ex
   - lib/firmowid_web/inbox/utilities/queue.ex
   - lib/firmowid_web/inbox/utilities/queue/books.ex
+  - lib/firmowid_web/inbox/utilities/queue/missing_invoices.ex
   - lib/firmowid_web/inbox/utilities/queue/unread_files.ex
   - lib/firmowid/blobs/blob/unread_cost_files.ex
   - lib/firmowid_web/inbox/utilities/queue/item.ex
@@ -24,6 +25,7 @@ sources:
 - Skrzynka jest na stronie „Skrzynka” (/skrzynka) i zbiera sprawy, które czekają na decyzję.
 - Sekcja „Do naprawy” pokazuje to, co przestało działać albo się nie udało, „Dziś i po terminie” to, co pilne, a „Najbliższe dni” to, co ma termin w ciągu tygodnia.
 - Sekcja „Zamknięcie” z nazwą miesiąca zbiera sprawy potrzebne do zamknięcia tego miesiąca, a „Informacje” to, co wystarczy przeczytać.
+- Przez pierwsze dziesięć dni miesiąca skrzynka zamyka jeszcze poprzedni miesiąc.
 - Kliknięcie wiersza otwiera szczegóły sprawy i przycisk „Odłóż”. Większości spraw, które trzeba naprawić albo ustawić, na przykład zerwanego połączenia z bankiem, nie da się odłożyć. Plik, którego nie udało się odczytać, można.
 - Koszty i przelewy firmy widzą w skrzynce role „księgowość” i „admin”.
 - Administrator w skrzynce firmy może przełączyć „Sprawy” na „Kalendarz” (`/skrzynka?widok=kalendarz`): na starcie pięć najbliższych tygodni, a strzałkami wybiera miesiąc (`miesiac=RRRR-MM`, od roku wstecz do 13 miesięcy w przód), natomiast „Dzisiaj” wraca do tych pięciu tygodni; kalendarz zajmuje całą szerokość strony.
@@ -46,7 +48,9 @@ sources:
 - Koszty, które trafiły do Firmowida ponad dwa tygodnie po terminie, skrzynka zwija w jeden wiersz z przyciskiem „Zapytaj”, gdy są co najmniej dwa. Kliknięcie wiersza rozwija te koszty.
 - Koszt, do którego pasuje przelew, ma w skrzynce osobną sprawę: potwierdzenie tego przelewu.
 - Rozwinięty wiersz przelewu bez faktury ma przycisk „Dodaj fakturę”. Po odczytaniu pliku Firmowid łączy fakturę z przelewem sam albo prosi o potwierdzenie tego połączenia w tym wierszu.
-- Wydatek bez faktury z zamykanego miesiąca albo wcześniejszy, z nazwanym odbiorcą, zostaje w skrzynce, dopóki ktoś go nie rozliczy. Wśród wydatków bez faktury skrzynka nie pokazuje podatków, przelewów własnych ani wypłat dla zespołu. Podatki i ZUS z prognozy pokazuje osobno, od tygodnia przed terminem.
+- Wydatek bez faktury z nazwanym odbiorcą zostaje w skrzynce, dopóki ktoś go nie rozliczy. Z takich wydatków sekcja „Zamknięcie” pokazuje tylko te z zamykanego miesiąca. Proponowane dopasowanie przelewu do faktury może w niej być także ze starszego miesiąca.
+- Wszystkie starsze wydatki bez faktury to jedna sprawa „Uporządkuj resztę” w sekcji „Wcześniejsze miesiące”, z liczbą przelewów w nazwie. Licznik skrzynki dolicza za nie 1. Kliknięcie pokazuje listę przelewów z datami, po 50, a każdy rozlicza się tak samo jak przelew z zamykanego miesiąca.
+- Gdy skrzynka przechodzi do kolejnego miesiąca, nierozliczone wydatki z poprzedniego trafiają do tej sprawy i nie znikają. Wśród wydatków bez faktury skrzynka nie pokazuje podatków, przelewów własnych ani wypłat dla zespołu. Podatki i ZUS z prognozy pokazuje osobno, od tygodnia przed terminem.
 - Koszt opłacony poza Firmowidem trzeba pominąć. Faktura znika wtedy ze skrzynki, dostaje status „Pominięta”, wchodzi do kosztów w analizie, a Firmowid nie szuka już do niej przelewu.
 - Rozwinięty wiersz nieopłaconej faktury kosztowej i przeterminowanej faktury sprzedażowej ma przycisk „Pomiń”. Pominięcie cofniesz od razu z komunikatu, przyciskiem „Cofnij pominięcie” na stronie faktury albo z asystentem. Nieopłacona faktura po terminie wraca wtedy do skrzynki.
 
@@ -61,6 +65,7 @@ sources:
 ## Odkładanie i usuwanie
 
 - „Odłóż” chowa sprawę na tydzień, miesiąc albo trzy miesiące, a potem sprawa wraca sama.
+- Sprawę „Uporządkuj resztę” można odłożyć w całości, ale nie da się jej usunąć na stałe. Pojedynczy przelew z jej listy można.
 - „Usuń powiadomienie” chowa sprawę na stałe. Koszt usunięty przed terminem wraca jednak do skrzynki, gdy nie zostanie opłacony na czas.
 - Jedno i drugie działa dla całej firmy, nie tylko dla osoby, która kliknęła.
 - „Usuń powiadomienie” przy koszcie nie zmienia faktury: nadal czeka na płatność, a Firmowid szuka do niej przelewu. Gdy znajdzie pasujący, pokaże go w skrzynce do potwierdzenia. Fakturę opłaconą poza Firmowidem lepiej pominąć.

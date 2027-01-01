@@ -236,7 +236,7 @@ defmodule Firmowid.Finances.Transaction do
     end
 
     action :missing_invoices, Types.MissingInvoices do
-      description "Sum up the outgoing payments still without an invoice by who was paid, as the inbox counts them."
+      description "Sum up the outgoing payments still without an invoice by who was paid, as the inbox finds them."
       allow_nil? false
 
       argument :month, :date,

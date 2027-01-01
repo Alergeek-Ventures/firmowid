@@ -3,14 +3,15 @@ defmodule Firmowid.Invoicing.MissingInvoices do
   The invoices a company still has to collect, summed up by who was paid: what is left to ask the
   sellers for before the books of a month go to the accountant.
 
-  They come from the inbox itself, without those put aside, so the assistant and AI clients speak of
-  the ones the user sees. The transfers that name no recipient are told apart, as the inbox does not
-  show them.
+  They come from the inbox itself, without those put aside one by one, so the assistant and AI clients
+  speak of the ones the user sees. The transfers of earlier months, one item there, count each here,
+  also while that item is put aside: who asks about such a month has to hear of them. The transfers
+  that name no recipient are told apart, as the inbox does not show them.
   """
 
+  alias Firmowid.Core
   alias Firmowid.LocalDate
   alias Firmowid.Scope
-  alias FirmowidWeb.Inbox.Utilities.Queue
   alias FirmowidWeb.Inbox.Utilities.Queue.Books
   alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
@@ -25,10 +26,11 @@ defmodule Firmowid.Invoicing.MissingInvoices do
   def summary(month, scope) do
     today = LocalDate.today()
     {items, unnamed} = Books.missing_invoices(scope, today)
-    {items, _put_aside} = Queue.split_put_aside(items, scope)
+    put_aside = MapSet.new(Core.list_inbox_snoozes!(scope: scope), & &1.item_id)
 
     named =
       for item <- items,
+          item.id not in put_aside,
           do: Map.merge(item.paid_transfer, %{payee: item.person, booked_on: item.paid_on})
 
     unnamed =

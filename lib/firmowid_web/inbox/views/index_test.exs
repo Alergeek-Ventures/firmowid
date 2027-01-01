@@ -28,6 +28,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
   alias Firmowid.Taxes
   alias Firmowid.Timetracker
   alias FirmowidWeb.Inbox.Utilities.Decisions
+  alias FirmowidWeb.Inbox.Utilities.Queue.Item
 
   test "an admin without KSeF lands on the inbox, which leads to the KSeF settings", %{conn: conn} do
     admin = admin_fixture()
@@ -541,6 +542,7 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
     item = "#item-missing-invoice-#{transaction.id}"
+    open_item(view, "earlier-missing-invoices")
     open_item(view, "missing-invoice-#{transaction.id}")
     assert has_element?(view, "#{item}-upload", "Dodaj fakturę")
 
@@ -598,6 +600,75 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
     assert transactions_of(invoice, scope) == [transaction.id]
     refute has_element?(view, item)
+  end
+
+  test "transfers of earlier months without an invoice are one item, settled one by one or put aside together",
+       %{conn: conn} do
+    admin = admin_fixture()
+    organization_id = admin.member.organization_id
+    account = bank_account_fixture_for_organization!(organization_id)
+    closed = Item.closing_month(LocalDate.today())
+
+    transfer = fn name, day ->
+      Ash.Seed.seed!(Transaction, %{
+        bank_account_id: account.id,
+        organization_id: organization_id,
+        amount: Money.new!(:PLN, "-100.00"),
+        creditor_name: name,
+        booking_date: day,
+        value_date: day
+      })
+    end
+
+    # Abroad, so that no invoice is awaited from KSeF.
+    closing = transfer.("Example Ltd", closed)
+    [settled, last] = for back <- [1, 20], do: transfer.("Sklep #{back}", Date.add(closed, -back))
+
+    earlier = "earlier-missing-invoices"
+
+    count = fn view ->
+      view
+      |> element("h1")
+      |> render()
+      |> then(&Regex.run(~r/(\d+) spraw/, &1))
+      |> Enum.at(1)
+      |> String.to_integer()
+    end
+
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/skrzynka")
+    assert has_element?(view, "#inbox-section-month #item-missing-invoice-#{closing.id}")
+
+    assert has_element?(
+             view,
+             "#inbox-section-earlier #item-#{earlier}-toggle",
+             "2 przelewy z wcześniejszych miesięcy"
+           )
+
+    all = count.(view)
+
+    open_item(view, earlier)
+    open_item(view, "missing-invoice-#{settled.id}")
+
+    render_hook(view, "decide_item", %{
+      "id" => "missing-invoice-#{settled.id}",
+      "decision" => "skip_transaction"
+    })
+
+    # The last one is still of an earlier month, so it does not stand on its own.
+    assert has_element?(view, "#item-#{earlier}-toggle", "1 przelew z wcześniejszych miesięcy")
+    assert has_element?(view, "#item-#{earlier} #item-missing-invoice-#{last.id}")
+    assert count.(view) == all
+
+    refute has_element?(view, "#item-#{earlier}-snooze", "Usuń powiadomienie")
+    render_hook(view, "snooze_item", %{"id" => earlier, "days" => "30"})
+    refute has_element?(view, "#inbox-section-earlier")
+    assert count.(view) == all - 1
+
+    view |> element("#inbox-put-aside-toggle") |> render_click()
+    assert has_element?(view, "#put-aside-#{earlier}", "1 przelew z wcześniejszych miesięcy")
+    refute has_element?(view, "#put-aside-#{earlier}-remove")
+    view |> element("#put-aside-#{earlier}-restore") |> render_click()
+    assert has_element?(view, "#item-#{earlier}")
   end
 
   test "costs that arrived long overdue share a row, which asks the assistant about them and opens them to pay",
@@ -1057,7 +1128,15 @@ defmodule FirmowidWeb.Inbox.Views.IndexTest do
 
   defp to_pay?(view, invoice), do: has_element?(view, "#item-overdue-cost-#{invoice.id}")
 
-  defp misses_invoice?(view, transfer), do: has_element?(view, "#item-missing-invoice-#{transfer.id}")
+  # These transfers are of earlier months, whose rows show once their item is open.
+  defp misses_invoice?(view, transfer) do
+    earlier = "earlier-missing-invoices"
+
+    if has_element?(view, "#item-#{earlier}-toggle[aria-expanded=false]"),
+      do: open_item(view, earlier)
+
+    has_element?(view, "#item-missing-invoice-#{transfer.id}")
+  end
 
   defp seed_correction!(original, number, issue_date, due_date, amount) do
     Ash.Seed.seed!(CostInvoice, %{

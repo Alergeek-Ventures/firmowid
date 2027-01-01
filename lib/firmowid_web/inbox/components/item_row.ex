@@ -9,7 +9,7 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
   import FirmowidWeb.DesignSystem.Components.InvoicingBadges, only: [bank_badge: 1]
 
   import FirmowidWeb.Inbox.Components.ItemActions,
-    only: [better_file_button: 1, decide: 2, size_styles: 1]
+    only: [better_file_button: 1, decide: 2, size_styles: 1, snooze_menu: 1]
 
   import FirmowidWeb.Inbox.Components.ItemPanel, only: [item_panel: 1, panel_styles: 0]
   import Phoenix.Component, except: [link: 1]
@@ -190,6 +190,11 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
     default: nil,
     doc: "what its button asks the assistant about all of them"
 
+  attr :put_aside, :map,
+    default: nil,
+    doc: "the item all of them are, when they are put aside together"
+
+  attr :today, Date, required: true, doc: "see `item_row/1`"
   attr :open?, :boolean, required: true
   attr :layer, :atom, default: :me, values: [:company, :me], doc: "see `item_row/1`"
   slot :inner_block, required: true, doc: "the list, shown while the row is open"
@@ -241,6 +246,9 @@ defmodule FirmowidWeb.Inbox.Components.ItemRow do
           ]}>
             <div :if={@note}>
               <p class="max-w-prose px-4 pt-1 pb-3 text-sm role-secondary">{@note}</p>
+            </div>
+            <div :if={@put_aside} class="flex px-4 pb-3">
+              <.snooze_menu item={@put_aside} today={@today} layer={@layer} />
             </div>
             {render_slot(@inner_block)}
           </div>

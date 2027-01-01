@@ -489,6 +489,8 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
         missing_invoice("4", "PKP Intercity", "169,00 zł", today),
         missing_invoice("5", "Shell", "310,15 zł", today),
         missing_invoice("6", "Media Expert", "1 899,00 zł", today),
+        earlier_missing_invoice("7", "Shell", "284,50 zł", today, "28.09"),
+        earlier_missing_invoice("8", "Castorama", "79,90 zł", today, "14.08"),
         hours_change("1", "Marta Zielińska", today, "Zapomniałam dodać sobotniego dyżuru."),
         delegation("1", :submitted, "Piotr Kamiński", "Targi w Poznaniu")
       ],
@@ -1013,6 +1015,9 @@ defmodule FirmowidWeb.Development.Views.InboxScenarios do
       href: "#"
     }
   end
+
+  defp earlier_missing_invoice(id, seller, amount, today, day),
+    do: id |> missing_invoice(seller, amount, today) |> Map.merge(%{section: :earlier, date_range: day})
 
   defp missing_invoice(id, seller, amount, today) do
     account = %{institution_name: "mBank"}
