@@ -14,7 +14,12 @@ defmodule Firmowid.Finances.Transaction.Persistence do
       # Only a cancelled trip can be deleted; its transfer then waits for matching again.
       reference :delegation, on_delete: :nilify
       # A refund whose overpaid transfer is gone waits for matching again.
-      reference :refunded_transaction, on_delete: :nilify, index?: true
+      reference :refunded_transaction,
+        match_tenant?: true,
+        on_delete: {:nilify, [:refunded_transaction_id]},
+        index?: true
+
+      reference :bank_account, match_tenant?: true, on_delete: :delete
     end
 
     custom_indexes do

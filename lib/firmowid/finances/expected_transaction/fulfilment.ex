@@ -21,8 +21,8 @@ defmodule Firmowid.Finances.ExpectedTransaction.Fulfilment do
     repo Firmowid.Repo
 
     references do
-      reference :expected_transaction, on_delete: :delete
-      reference :transaction, on_delete: :delete
+      reference :expected_transaction, match_tenant?: true, on_delete: :delete
+      reference :transaction, match_tenant?: true, on_delete: :delete
     end
   end
 

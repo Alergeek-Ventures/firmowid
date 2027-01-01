@@ -23,8 +23,8 @@ defmodule Firmowid.Invoicing.SalesInvoiceCorrectionShare do
 
     references do
       reference :organization, on_delete: :delete
-      reference :correction, on_delete: :delete
-      reference :sales_invoice, on_delete: :delete
+      reference :correction, match_tenant?: true, on_delete: :delete
+      reference :sales_invoice, match_tenant?: true, on_delete: :delete
     end
 
     custom_indexes do
