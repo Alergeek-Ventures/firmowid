@@ -13,6 +13,7 @@ defmodule Firmowid.Analysis.EntryCategory do
     authorizers: [Ash.Policy.Authorizer]
 
   alias Firmowid.Analysis.IndustryTemplate
+  alias Firmowid.Analysis.Validations.OwnEntry
   alias Firmowid.Checks.AtLeastRole
   alias Firmowid.Checks.SystemActorRole
   alias Firmowid.Resource
@@ -45,6 +46,8 @@ defmodule Firmowid.Analysis.EntryCategory do
       upsert_identity :unique_entry
       upsert_fields [:category, :probability, :probabilities, :updated_at]
       change RecalculateForecasts
+
+      validate OwnEntry, only_when_valid?: true, where: present([:entity_type, :resource_id])
 
       validate fn changeset, _context ->
         category = Ash.Changeset.get_attribute(changeset, :category)

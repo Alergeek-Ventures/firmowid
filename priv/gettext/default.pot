@@ -30173,6 +30173,7 @@ msgstr ""
 msgid "must be today or later"
 msgstr ""
 
+#: lib/firmowid/analysis/validations/own_entry.ex
 #: lib/firmowid/blobs/validations/readable_blob.ex
 #, elixir-autogen, elixir-format
 msgid "must belong to the organization"

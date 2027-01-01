@@ -17,13 +17,13 @@ defmodule Firmowid.Invoicing.Counterparty do
   """
   use Ash.Resource,
     domain: Firmowid.Invoicing,
-    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     simple_notifiers: [
       Firmowid.Core.Notifiers.InboxChanged,
       Firmowid.Invoicing.Notifiers.CounterpartyCreated
     ],
     fragments: [
+      Firmowid.Invoicing.Counterparty.Persistence,
       Firmowid.Invoicing.Counterparty.AssistantActions,
       Firmowid.Invoicing.Counterparty.VatIdCheck,
       Firmowid.Invoicing.Counterparty.RegisterNumbers,
@@ -65,16 +65,6 @@ defmodule Firmowid.Invoicing.Counterparty do
   @spec current_id(t()) :: Ash.UUID.t()
   def current_id(%{merged_into_id: nil, id: id}), do: id
   def current_id(%{merged_into_id: merged_into_id}), do: merged_into_id
-
-  postgres do
-    table "counterparties"
-    repo Firmowid.Repo
-
-    references do
-      # A merged one is an empty pointer, so it goes with the counterparty it points at.
-      reference :merged_into, on_delete: :delete, index?: true
-    end
-  end
 
   code_interface do
     define :read, action: :read
