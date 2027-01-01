@@ -1717,6 +1717,121 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert Invoicing.list_skipped_ksef_sales_invoices!(scope: sales_invoice_scope(organization_id)) == []
   end
 
+  # A change of VAT alone does not tell 23% from 22% or 8% from 7%, which share a total in FA(3), so the
+  # advance's own line does.
+  test "changes only the VAT of a group advance invoice at 22% or 7%", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+
+    cases = [
+      {"22", 1, "6.60", "36.60", "5.70", "35.70"},
+      {"7", 2, "2.10", "32.10", "1.20", "31.20"}
+    ]
+
+    assert :ok =
+             cases
+             |> Enum.flat_map(fn {rate, group, vat, gross, _vat_after, _gross_after} ->
+               advance_ksef_number = "KSEF-ZAL-#{rate}-#{suffix}"
+
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml:
+                     sales_invoice_xml("ZAL-#{rate}/#{suffix}",
+                       kind: "ZAL",
+                       rows: "",
+                       groups_xml: "<P_13_#{group}>30.00</P_13_#{group}><P_14_#{group}>#{vat}</P_14_#{group}>",
+                       gross_total: gross
+                     ),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: "KSEF-KOR-ZAL-#{rate}-#{suffix}",
+                   xml:
+                     sales_invoice_xml("KOR-ZAL-#{rate}/#{suffix}",
+                       kind: "KOR_ZAL",
+                       corrects: advance_ksef_number,
+                       rows: "",
+                       groups_xml: "<P_13_#{group}>0.00</P_13_#{group}><P_14_#{group}>-0.90</P_14_#{group}>",
+                       gross_total: "-0.90",
+                       amount_before: gross
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ]
+             end)
+             |> import_sales_package!(organization_id)
+
+    for {rate, _group, _vat, _gross, vat_after, gross_after} <- cases do
+      correction = imported_invoice("KSEF-KOR-ZAL-#{rate}-#{suffix}", organization_id)
+
+      assert line_amounts(correction, organization_id) ==
+               [{"Zaliczka (stawka #{rate})", "1", "30.00", "30.00", vat_after, gross_after}]
+
+      assert Enum.map(correction.sales_invoice_items, & &1.vat_rate) == [rate]
+    end
+  end
+
+  # Such a correction, for example of the buyer's data, states neither a rate nor an amount to take its
+  # template from.
+  test "gives a correction that changes no amount the template of the invoice it corrects", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+
+    cases = [
+      {"TAXED", "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1>", "23", "123.00", [buyer: @foreign_buyer_xml], :poland},
+      # The buyer's country, which the parser would choose by, changes to Poland.
+      {"UNTAXED", "<P_13_8>100.00</P_13_8>", "np I", "100.00", [], :foreign}
+    ]
+
+    assert :ok =
+             cases
+             |> Enum.flat_map(fn {name, groups, rate, gross, buyer, _type} ->
+               ksef_number = "KSEF-DATA-#{name}-#{suffix}"
+
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml:
+                     sales_invoice_xml("FV-DATA-#{name}/#{suffix}",
+                       buyer: @foreign_buyer_xml,
+                       rows:
+                         "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>Usługa</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+                           "<P_9A>100.00</P_9A><P_11>100.00</P_11><P_12>#{rate}</P_12></FaWiersz>",
+                       groups_xml: groups,
+                       gross_total: gross
+                     ),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: "KSEF-KOR-DATA-#{name}-#{suffix}",
+                   xml:
+                     sales_invoice_xml(
+                       "KOR-DATA-#{name}/#{suffix}",
+                       [
+                         kind: "KOR",
+                         corrects: ksef_number,
+                         rows: "",
+                         groups_xml: "",
+                         gross_total: "0"
+                       ] ++ buyer
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ]
+             end)
+             |> import_sales_package!(organization_id)
+
+    for {name, _groups, _rate, _gross, _buyer, type} <- cases do
+      invoice = imported_invoice("KSEF-DATA-#{name}-#{suffix}", organization_id)
+      correction = imported_invoice("KSEF-KOR-DATA-#{name}-#{suffix}", organization_id)
+
+      assert {name, invoice.invoice_type, correction.invoice_type} == {name, type, type}
+    end
+  end
+
   # The foreign template states VAT as not applicable, so a correction that states no line takes its
   # template from the rate groups it changes.
   test "imports a lineless correction of a foreign buyer's advance by the rates it changes", %{
@@ -2997,6 +3112,60 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
       %{documents: true} |> SalesInvoice.list!(scope: scope) |> Enum.map(& &1.invoice_number)
 
     assert "KOR-COL/#{suffix}" in documents
+  end
+
+  test "imports a collective correction that changes only the VAT", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    numbers = ["KSEF-VAT-ONLY-1-#{suffix}", "KSEF-VAT-ONLY-2-#{suffix}"]
+    correction_ksef_number = "KSEF-COLLECTIVE-VAT-#{suffix}"
+
+    invoices =
+      for {ksef_number, index} <- Enum.with_index(numbers, 1) do
+        %{
+          ksef_number: ksef_number,
+          xml:
+            sales_invoice_xml("FV-VAT-ONLY-#{index}/#{suffix}",
+              lines: [{"A", "#{index}00.00", false}]
+            ),
+          permanent_storage_date: "2026-03-07T09:00:0#{index}Z"
+        }
+      end
+
+    correction = %{
+      ksef_number: correction_ksef_number,
+      xml:
+        sales_invoice_xml("KOR-COL-VAT/#{suffix}",
+          kind: "KOR",
+          corrects: numbers,
+          rows: "",
+          groups_xml: "<P_13_1>0.00</P_13_1><P_14_1>-0.90</P_14_1>",
+          gross_total: "-0.90"
+        ),
+      permanent_storage_date: "2026-03-08T09:00:00Z"
+    }
+
+    assert :ok = import_sales_package!(invoices ++ [correction], organization_id)
+
+    correction =
+      correction_ksef_number
+      |> imported_invoice(organization_id)
+      |> Ash.load!([:net_value, :vat_value, :gross_value, :given_correction_shares],
+        scope: sales_invoice_scope(organization_id)
+      )
+
+    assert line_amounts(correction, organization_id) ==
+             [{"Korekta (stawka 23)", "1", "0.00", "0.00", "-0.90", "-0.90"}]
+
+    assert Decimal.equal?(correction.net_value, "0")
+    assert Decimal.equal?(correction.vat_value, "-0.90")
+    assert Decimal.equal?(correction.gross_value, "-0.90")
+
+    # In proportion to the invoices' net of 100.00 and 200.00.
+    assert correction.given_correction_shares
+           |> Enum.map(&Decimal.to_string(&1.gross, :normal))
+           |> Enum.sort() == ["-0.30", "-0.60"]
   end
 
   test "imports a correction of an invoice issued outside KSeF on its own", %{

@@ -43,6 +43,30 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     assert html =~ "Wartość brutto"
   end
 
+  test "a correction of the VAT alone prints the line before and after it" do
+    scope = scope()
+    original = polish_invoice!(scope)
+
+    correction =
+      correction!(original, scope, "23", %{
+        name: "Line",
+        stated_net_value: Decimal.new("100.00"),
+        stated_vat_value: Decimal.new("22.00"),
+        stated_gross_value: Decimal.new("122.00")
+      })
+
+    rows =
+      correction
+      |> render_correction(original)
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("tbody tr.align-top")
+      |> Enum.map(&LazyHTML.text/1)
+
+    assert [before_row, after_row] = rows
+    assert before_row =~ "123,00"
+    assert after_row =~ "122,00"
+  end
+
   test "a correction with no invoice to correct prints the differences it states" do
     scope = scope()
     correction = standalone_correction!(scope)
@@ -125,7 +149,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     |> load!(scope)
   end
 
-  defp correction!(original, scope, vat_rate) do
+  defp correction!(original, scope, vat_rate, item_attrs \\ %{}) do
     %{
       invoice_number: "KZ/UI/#{System.unique_integer([:positive])}",
       issue_date: ~D[2026-01-11],
@@ -147,13 +171,16 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
       corrected_invoice_id: original.id,
       correction_reason: "Corrected line",
       sales_invoice_items: [
-        %{
-          name: "Corrected line",
-          quantity: Decimal.new("1"),
-          unit: "szt",
-          unit_price: Decimal.new("100"),
-          vat_rate: vat_rate
-        }
+        Map.merge(
+          %{
+            name: "Corrected line",
+            quantity: Decimal.new("1"),
+            unit: "szt",
+            unit_price: Decimal.new("100"),
+            vat_rate: vat_rate
+          },
+          item_attrs
+        )
       ]
     }
     |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
