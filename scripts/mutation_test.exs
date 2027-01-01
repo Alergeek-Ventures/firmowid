@@ -10,7 +10,10 @@
 # scripts/mutation_targets.exs lists the targets and what was decided about undetected changes. The
 # script exits with 1 when a target detects less than its level there.
 
-Mix.install([:decimal, :ex_money], lockfile: Path.expand("../mix.lock", __DIR__))
+Mix.install([:decimal, :ex_money, :tz], lockfile: Path.expand("../mix.lock", __DIR__))
+
+# As in config/config.exs: a test asks for today's date in Poland.
+Calendar.put_time_zone_database(Tz.TimeZoneDatabase)
 
 defmodule Mutations do
   @moduledoc "Lists the small changes that can be made to a source file."
