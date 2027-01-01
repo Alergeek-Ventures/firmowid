@@ -21,7 +21,8 @@ defmodule Firmowid.Payroll.UserSalary do
     repo Firmowid.Repo
 
     references do
-      reference :member, on_delete: :delete
+      reference :member, match_tenant?: true, on_delete: :delete
+      reference :employment_contract, match_tenant?: true
     end
   end
 

@@ -5,7 +5,7 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
     otp_app: :firmowid,
     domain: Firmowid.Payroll,
     authorizers: [Ash.Policy.Authorizer],
-    data_layer: AshPostgres.DataLayer,
+    fragments: [Firmowid.Payroll.UserEmploymentContract.Persistence],
     extensions: [AshStateMachine, AshOban]
 
   alias AshOban.Checks.AshObanInteraction
@@ -33,15 +33,6 @@ defmodule Firmowid.Payroll.UserEmploymentContract do
     :payout_day,
     :payout_month_offset
   ]
-
-  postgres do
-    table "user_employment_contracts"
-    repo Firmowid.Repo
-
-    references do
-      reference :member, on_delete: :delete
-    end
-  end
 
   state_machine do
     state_attribute :status

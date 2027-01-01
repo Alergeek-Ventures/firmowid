@@ -8,6 +8,8 @@ defmodule Firmowid.Blobs.Blob.Persistence do
 
     custom_indexes do
       index [:source_checksum], concurrently: true
+      # The target of references with `match_tenant?`.
+      index [:id], unique: true, concurrently: true
     end
 
     custom_statements do

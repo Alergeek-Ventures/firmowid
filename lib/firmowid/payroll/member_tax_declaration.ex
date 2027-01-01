@@ -38,9 +38,9 @@ defmodule Firmowid.Payroll.MemberTaxDeclaration do
     repo Firmowid.Repo
 
     references do
-      reference :member, on_delete: :delete
+      reference :member, match_tenant?: true, on_delete: :delete
       reference :organization, on_delete: :delete
-      reference :source_blob, on_delete: :nilify
+      reference :source_blob, match_tenant?: true, on_delete: {:nilify, [:source_blob_id]}
     end
   end
 

@@ -40,7 +40,7 @@ defmodule Firmowid.Finances.TransactionProposal do
       reference :transaction, on_delete: :delete
       reference :cost_invoice, on_delete: :delete
       reference :sales_invoice, on_delete: :delete
-      reference :salary_member, on_delete: :nilify
+      reference :salary_member, match_tenant?: true, on_delete: {:nilify, [:salary_member_id]}
     end
 
     custom_indexes do
