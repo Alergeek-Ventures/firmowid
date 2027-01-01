@@ -2,11 +2,11 @@ defmodule Firmowid.Finances.Transaction do
   @moduledoc "Bank transaction synced from GoCardless, with internal notes and invoice matching."
   use Ash.Resource,
     domain: Firmowid.Finances,
-    data_layer: AshPostgres.DataLayer,
     notifiers: [Ash.Notifier.PubSub],
     simple_notifiers: [Firmowid.Core.Notifiers.InboxChanged],
     fragments: [
       Firmowid.Finances.Transaction.Assignments,
+      Firmowid.Finances.Transaction.Persistence,
       Firmowid.Finances.Transaction.Policies,
       Firmowid.Finances.Transaction.Refunds,
       Firmowid.Finances.Transaction.Calculations
@@ -38,34 +38,6 @@ defmodule Firmowid.Finances.Transaction do
     :revolut_transaction_code,
     :bank_account_id
   ]
-
-  postgres do
-    table "transactions"
-    repo Firmowid.Repo
-
-    references do
-      # The transfer stays a salary of its month when the employee's account is deleted.
-      reference :salary_user, on_delete: :nilify
-      # The person is the membership, which outlives the account.
-      reference :salary_member, on_delete: :nilify
-      # Only a cancelled trip can be deleted; its transfer then waits for matching again.
-      reference :delegation, on_delete: :nilify
-      # A refund whose overpaid transfer is gone waits for matching again.
-      reference :refunded_transaction, on_delete: :nilify, index?: true
-    end
-
-    custom_statements do
-      statement :allow_pending_transaction_entity_tags do
-        up "DROP TRIGGER transaction_entity_tag_taggable_trigger ON transaction_entity_tags;"
-
-        down """
-        CREATE TRIGGER transaction_entity_tag_taggable_trigger
-        BEFORE INSERT ON transaction_entity_tags
-        FOR EACH ROW EXECUTE FUNCTION check_transaction_entity_tag_taggable();
-        """
-      end
-    end
-  end
 
   code_interface do
     define :read, action: :read
