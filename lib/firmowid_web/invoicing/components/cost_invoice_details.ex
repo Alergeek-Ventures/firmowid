@@ -295,7 +295,7 @@ defmodule FirmowidWeb.Invoicing.Components.CostInvoiceDetails do
                   note={
                     @invoice.ksef_permanent_storage_date &&
                       gettext("assigned %{date}",
-                        date: NaiveDateTime.to_date(@invoice.ksef_permanent_storage_date)
+                        date: LocalDate.of(@invoice.ksef_permanent_storage_date)
                       )
                   }
                   piece_id="ksef-id"
