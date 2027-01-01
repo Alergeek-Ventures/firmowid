@@ -691,6 +691,7 @@ defmodule Firmowid.Finances do
 
     resource TransactionProposal do
       define :list_transaction_proposals, action: :list
+      define :read_transaction_proposals, action: :read
       define :get_transaction_proposal, action: :read, get_by: [:id], not_found_error?: false
       define :propose_transaction_answer, action: :propose, args: [:transaction]
       define :withdraw_transaction_proposal, action: :withdraw
