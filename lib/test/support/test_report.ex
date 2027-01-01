@@ -98,6 +98,12 @@ defmodule Firmowid.TestReport do
       message =~ "DBConnection.ConnectionError" and message =~ "connection not available" ->
         "database_pool"
 
+      # Postgrex cancels a query that misses its deadline. The test then reads the server's answer to
+      # that, or the closed connection, whichever comes first.
+      message =~
+          ~r/57014 \(query_canceled\) canceling statement due to user request|DBConnection\.ConnectionError.*connection was closed by the pool/s ->
+        "query_timeout"
+
       message =~ "expected async processes to finish within" ->
         "render_async"
 
