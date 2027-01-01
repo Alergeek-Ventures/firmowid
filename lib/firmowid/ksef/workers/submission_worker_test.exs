@@ -213,7 +213,7 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
         scope: ksef_scope(invoice.organization_id)
       )
 
-      assert :ok =
+      assert {:cancel, :retry} =
                verify!(invoice, args: %{"session_reference" => "SECOND-SESSION", "resends" => 3})
 
       withdrawn =
@@ -245,6 +245,40 @@ defmodule Firmowid.Ksef.Workers.SubmissionWorkerTest do
     kept = SalesInvoice.by_id!(invoice.id, scope: scope_for(admin))
     assert kept.locked_at == invoice.locked_at
     assert kept.ksef_invoice_checksum == "pending_ref:RESENT-REF"
+  end
+
+  for refusal <- [:rejected, :duplicate] do
+    test "a second verification of a #{refusal} sending leaves the invoice issued again alone" do
+      admin = admin_fixture()
+      invoice = submitted_invoice!(admin, %{ksef_invoice_kind: :vat})
+
+      case unquote(refusal) do
+        :rejected -> reject_verification!(invoice.organization_id)
+        :duplicate -> report_duplicate!(invoice.organization_id, "<Faktura>Another</Faktura>")
+      end
+
+      assert {:cancel, _reason} = verify!(invoice)
+      withdrawn = SalesInvoice.by_id!(invoice.id, scope: scope_for(admin))
+      assert is_nil(withdrawn.invoice_number)
+
+      Ash.Seed.update!(withdrawn, %{
+        invoice_number: "FV/ISSUED-AGAIN",
+        locked_at: DateTime.utc_now(:second),
+        ksef_session_reference_number: "SECOND-SESSION",
+        ksef_invoice_checksum: "pending_ref:INVOICE-REF"
+      })
+
+      assert :ok = verify!(invoice)
+
+      assert %{
+               invoice_number: "FV/ISSUED-AGAIN",
+               locked_at: %DateTime{},
+               ksef_number: nil,
+               ksef_session_reference_number: "SECOND-SESSION",
+               ksef_invoice_checksum: "pending_ref:INVOICE-REF",
+               ksef_submissions: [%{session_reference: "SESSION-REF", will_retry: false}]
+             } = SalesInvoice.by_id!(invoice.id, scope: scope_for(admin), load: :ksef_submissions)
+    end
   end
 
   test "keeps checking an invoice of a disconnected organization without reauthenticating" do
