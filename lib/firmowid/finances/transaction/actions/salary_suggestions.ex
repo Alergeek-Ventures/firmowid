@@ -221,27 +221,30 @@ defmodule Firmowid.Finances.Transaction.Actions.SalarySuggestions do
     expected_amount = if estimate, do: estimate.amount, else: salary.monthly_amount
     expected = Money.to_decimal(expected_amount)
     difference = Decimal.abs(Decimal.sub(amount, expected))
+
+    suggestion = %{
+      member_id: member.id,
+      user_id: member.user_id,
+      name: member.name || (member.user && to_string(member.user.email)) || "",
+      month: month,
+      expected_amount: expected_amount,
+      payout_variant: if(estimate, do: estimate.variant),
+      difference: Money.new!(:PLN, difference)
+    }
+
+    if rank = rank(member, recipient, within_tolerance?(suggestion)),
+      do: [{rank, suggestion}],
+      else: []
+  end
+
+  @doc "Whether the amount tells this salary: a transfer to the employee's account is suggested without it."
+  @spec within_tolerance?(%{expected_amount: Money.t(), difference: Money.t()}) :: boolean()
+  def within_tolerance?(%{expected_amount: expected_amount, difference: difference}) do
+    expected = Money.to_decimal(expected_amount)
     tolerance = Decimal.max(@minimum_tolerance, Decimal.mult(expected, @relative_tolerance))
 
-    within_tolerance? =
-      Decimal.compare(expected, 0) == :gt and Decimal.compare(difference, tolerance) != :gt
-
-    if rank = rank(member, recipient, within_tolerance?) do
-      [
-        {rank,
-         %{
-           member_id: member.id,
-           user_id: member.user_id,
-           name: member.name || (member.user && to_string(member.user.email)) || "",
-           month: month,
-           expected_amount: expected_amount,
-           payout_variant: if(estimate, do: estimate.variant),
-           difference: Money.new!(:PLN, difference)
-         }}
-      ]
-    else
-      []
-    end
+    Decimal.compare(expected, 0) == :gt and
+      Decimal.compare(Money.to_decimal(difference), tolerance) != :gt
   end
 
   # Returns nil when the salary should not be suggested.

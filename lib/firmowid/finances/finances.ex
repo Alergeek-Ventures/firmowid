@@ -11,6 +11,7 @@ defmodule Firmowid.Finances do
   alias Firmowid.Finances.ExpectedTransaction
   alias Firmowid.Finances.Requisition
   alias Firmowid.Finances.Transaction
+  alias Firmowid.Finances.TransactionProposal
   alias Firmowid.Scope
 
   require Ash.Query
@@ -686,6 +687,17 @@ defmodule Firmowid.Finances do
       define :suggest_transaction_refunds, action: :refund_suggestions, args: [:transaction_id]
       define :suggest_transaction_invoices, action: :invoice_suggestions, args: [:transaction_id]
       define :list_missing_invoices, action: :missing_invoices
+    end
+
+    resource TransactionProposal do
+      define :list_transaction_proposals, action: :list
+      define :get_transaction_proposal, action: :read, get_by: [:id], not_found_error?: false
+      define :propose_transaction_answer, action: :propose, args: [:transaction]
+      define :apply_transaction_proposal, action: :apply, args: [:batch_id]
+      define :undo_transaction_proposal, action: :undo
+      define :reject_transaction_proposal, action: :reject
+      define :apply_transaction_proposals, action: :apply_many, args: [:ids]
+      define :undo_transaction_proposal_batch, action: :undo_batch, args: [:batch_id]
     end
   end
 

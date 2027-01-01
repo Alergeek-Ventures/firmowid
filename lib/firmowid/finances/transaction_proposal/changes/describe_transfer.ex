@@ -1,0 +1,102 @@
+defmodule Firmowid.Finances.TransactionProposal.Changes.DescribeTransfer do
+  @moduledoc """
+  Ties a proposal to its transfer and to the bank data the transfer had then.
+
+  A transfer settled or changed since it was judged gets no proposal (`StaleRecord`): it would replace the
+  one a person has just applied, and with it the way to undo it.
+  """
+  use Ash.Resource.Change
+
+  alias Ash.Changeset
+  alias Ash.Error.Changes.StaleRecord
+  alias Firmowid.Finances
+  alias Firmowid.Finances.Transaction
+  alias Firmowid.Invoicing
+  alias Firmowid.Scope
+
+  # What the bank sends and a proposal may rest on.
+  @bank_fields [
+    :creditor_name,
+    :creditor_account,
+    :debtor_name,
+    :debtor_account,
+    :booking_date,
+    :remittance_information_unstructured,
+    :revolut_transaction_code
+  ]
+
+  @impl true
+  def change(changeset, _opts, %{tenant: tenant} = context) do
+    case Changeset.get_argument(changeset, :transaction) do
+      %Transaction{organization_id: ^tenant} = transaction ->
+        answer =
+          Enum.map(
+            [:kind, :reason, :cost_invoice_id, :sales_invoice_id],
+            &Changeset.get_attribute(changeset, &1)
+          )
+
+        changeset
+        |> Changeset.force_change_attribute(:transaction_id, transaction.id)
+        |> Changeset.force_change_attribute(:fingerprint, fingerprint(answer, transaction))
+        |> Changeset.before_action(&require_unchanged(&1, transaction, %Scope{actor: context.actor, tenant: tenant}))
+
+      _missing_or_of_another_company ->
+        Changeset.add_error(changeset,
+          field: :transaction,
+          message: "is not a transfer of this organization"
+        )
+    end
+  end
+
+  defp require_unchanged(changeset, judged, scope) do
+    with :ok <- Invoicing.lock_for_linking(judged.id, [], scope),
+         {:ok, current} <-
+           Finances.get_transaction(judged.id,
+             load: [:reconciliation_status],
+             not_found_error?: false,
+             scope: scope
+           ) do
+      if current != nil and current.reconciliation_status == :pending and
+           bank_data(current) == bank_data(judged),
+         do: changeset,
+         else: Changeset.add_error(changeset, StaleRecord.exception(resource: changeset.resource))
+    else
+      {:error, error} -> Changeset.add_error(changeset, error)
+    end
+  end
+
+  @doc "Whether the bank data of the transfer is still what the proposal was made for."
+  @spec current?(Ash.Resource.record(), Transaction.t()) :: boolean()
+  def current?(proposal, transaction) do
+    answer = [
+      proposal.kind,
+      proposal.reason,
+      proposal.cost_invoice_id,
+      proposal.sales_invoice_id
+    ]
+
+    proposal.fingerprint == fingerprint(answer, transaction)
+  end
+
+  defp fingerprint(answer, transaction) do
+    (Enum.map(answer, &to_string/1) ++ bank_data(transaction))
+    |> Jason.encode!()
+    |> then(&:crypto.hash(:sha256, &1))
+    |> Base.encode16(case: :lower)
+  end
+
+  defp bank_data(transaction) do
+    # Not as Money prints it: that depends on the language of whoever runs this.
+    amount =
+      transaction.amount
+      |> Money.to_decimal()
+      |> Decimal.normalize()
+      |> Decimal.to_string(:normal)
+
+    [
+      amount,
+      to_string(Money.to_currency_code(transaction.amount))
+      | Enum.map(@bank_fields, &to_string(Map.fetch!(transaction, &1)))
+    ]
+  end
+end
