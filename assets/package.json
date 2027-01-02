@@ -29,7 +29,7 @@
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
     "esbuild": "0.28.2",
-    "impeccable": "4.13.19",
+    "impeccable": "4.13.21",
     "license-checker": "25.0.1",
     "spdx-satisfies": "6.0.1"
   },
