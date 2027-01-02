@@ -3437,6 +3437,104 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     end
   end
 
+  # Such a correction usually changes no amount and lists no line.
+  test "imports a correction of the invoice number or the seller's data, whose note states them",
+       %{
+         organization_id: organization_id
+       } do
+    suffix = System.unique_integer([:positive])
+    scope = sales_invoice_scope(organization_id)
+
+    number_xml = "<NrFaKorygowany>FV/2/2026</NrFaKorygowany>"
+
+    seller_xml =
+      "<Podmiot1K><PrefiksPodatnika>PL</PrefiksPodatnika>" <>
+        "<DaneIdentyfikacyjne><NIP>7191575524</NIP><Nazwa>Acme Jan Kowalski</Nazwa></DaneIdentyfikacyjne>" <>
+        "<Adres><KodKraju>PL</KodKraju><AdresL1>ul. Dawna 1</AdresL1><AdresL2>00-001 Warszawa</AdresL2></Adres></Podmiot1K>"
+
+    number_note = "Korekta numeru faktury korygowanej: było X, powinno być FV/2/2026."
+
+    seller_note =
+      "Dane sprzedawcy przed korektą: Acme Jan Kowalski, NIP PL7191575524, ul. Dawna 1, 00-001 Warszawa."
+
+    advance = [kind: "ZAL", lines: [{"Zaliczka", "100.00", false}]]
+
+    cases = [
+      {"NR", [], "KOR", number_xml, number_note},
+      {"SELLER", [], "KOR", seller_xml, seller_note},
+      {"ADVANCE", advance, "KOR_ZAL", number_xml <> seller_xml, number_note <> "\n" <> seller_note},
+      {"NR-OUTSIDE", nil, "KOR", number_xml, number_note},
+      {"SELLER-OUTSIDE", nil, "KOR", seller_xml, seller_note},
+      {"ADVANCE-OUTSIDE", nil, "KOR_ZAL", number_xml <> seller_xml, number_note <> "\n" <> seller_note}
+    ]
+
+    for {name, corrected, kind, data_xml, note} <- cases do
+      original_number = "KSEF-DATA-#{name}-#{suffix}"
+      correction_number = "KSEF-KOR-DATA-#{name}-#{suffix}"
+
+      original =
+        if corrected do
+          %{
+            ksef_number: original_number,
+            xml: sales_invoice_xml("FV-DATA-#{name}/#{suffix}", corrected),
+            permanent_storage_date: "2026-03-07T09:00:00Z"
+          }
+        end
+
+      if original, do: assert(:ok = import_sales_package!([original], organization_id))
+      before = imported_invoice(original_number, organization_id)
+
+      correction = %{
+        ksef_number: correction_number,
+        xml:
+          sales_invoice_xml("KOR-DATA-#{name}/#{suffix}",
+            kind: kind,
+            corrects: original && original_number,
+            corrected_data_xml: data_xml,
+            groups_xml: "",
+            rows: "",
+            gross_total: "0"
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+
+      assert {name, :ok} == {name, import_sales_package!([correction], organization_id)}
+
+      imported =
+        correction_number
+        |> imported_invoice(organization_id)
+        |> Ash.load!([:gross_value], scope: scope)
+
+      assert {name, imported.invoice_note} == {name, note}
+      assert imported.seller_display_name == "Other Software Seller"
+
+      if original do
+        # It repeats the state it leaves unchanged, and the corrected invoice stays as it was.
+        assert imported.corrected_invoice_id == before.id
+        assert is_nil(imported.corrected_invoice_number)
+        assert Decimal.equal?(imported.gross_value, "123.00")
+
+        unchanged = [
+          :invoice_number,
+          :seller_display_name,
+          :seller_address,
+          :invoice_note,
+          :updated_at
+        ]
+
+        assert original_number |> imported_invoice(organization_id) |> Map.take(unchanged) ==
+                 Map.take(before, unchanged)
+      else
+        assert is_nil(imported.corrected_invoice_id)
+        right_number = if data_xml =~ "NrFaKorygowany", do: "FV/2/2026", else: "X"
+        assert {name, imported.corrected_invoice_number} == {name, right_number}
+        assert Decimal.equal?(imported.gross_value, 0)
+      end
+    end
+
+    assert Invoicing.list_skipped_ksef_sales_invoices!(scope: scope) == []
+  end
+
   test "imports a correction of an invoice issued outside KSeF on its own", %{
     organization_id: organization_id
   } do
@@ -5038,6 +5136,7 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
         <RodzajFaktury>#{kind}</RodzajFaktury>
         #{opts[:correction_effect_xml]}
         #{if kind in ~w(KOR KOR_ZAL KOR_ROZ), do: corrected_xml(Keyword.get(opts, :corrects))}
+        #{opts[:corrected_data_xml]}
         #{optional_xml("P_15ZK", opts[:amount_before])}
         #{opts[:advances_xml]}
         #{rows}

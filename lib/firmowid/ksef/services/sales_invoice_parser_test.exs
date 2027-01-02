@@ -754,6 +754,40 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParserTest do
     assert Decimal.equal?(attrs.ksef_gross_total, Decimal.new("-24.60"))
   end
 
+  test "states a corrected invoice number and the seller's former data before the footer", %{
+    model: model,
+    org_id: org_id
+  } do
+    original =
+      simulate_ksef_submission(build_domestic_invoice(org_id: org_id), with_ksef_number: true)
+
+    wrong_number = original.invoice_number
+
+    xml =
+      original
+      |> build_correction_invoice()
+      |> render()
+      |> String.replace(
+        "</DaneFaKorygowanej>",
+        "</DaneFaKorygowanej><NrFaKorygowany>FV/2/2026</NrFaKorygowany>" <>
+          "<Podmiot1K><DaneIdentyfikacyjne><NIP>5260250274</NIP><Nazwa>Acme Jan Kowalski</Nazwa></DaneIdentyfikacyjne>" <>
+          "<Adres><KodKraju>DE</KodKraju><AdresL1>Musterstr. 1, 10115 Berlin</AdresL1><GLN>1234567890128</GLN></Adres></Podmiot1K>"
+      )
+      |> String.replace(~r{<Stopka>.*</Stopka>}s, "")
+      |> String.replace(
+        "</Faktura>",
+        "<Stopka><Informacje><StopkaFaktury>Termin 14 dni.</StopkaFaktury></Informacje></Stopka></Faktura>"
+      )
+
+    assert :ok = validate_xml(xml, model)
+    assert {:ok, attrs} = SalesInvoiceParser.parse(xml)
+
+    assert attrs.invoice_note ==
+             "Korekta numeru faktury korygowanej: było #{wrong_number}, powinno być FV/2/2026.\n" <>
+               "Dane sprzedawcy przed korektą: Acme Jan Kowalski, NIP 5260250274, Musterstr. 1, 10115 Berlin, DE, GLN 1234567890128.\n\n" <>
+               "Termin 14 dni."
+  end
+
   test "reads a zero correction of an invoice issued outside KSeF by its lines' rates", %{
     org_id: org_id
   } do

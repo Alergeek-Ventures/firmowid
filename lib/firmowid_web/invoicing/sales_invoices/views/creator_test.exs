@@ -907,7 +907,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     assert has_element?(view, "#flash-error", ~r/marży|margin scheme/)
   end
 
-  test "a copy leaves out the item a correction removed, and takes a cancelled invoice as before",
+  test "a copy leaves out the item an imported correction removed and its note, and takes a cancelled invoice as before",
        %{
          conn: conn
        } do
@@ -921,6 +921,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
       sales_invoice_fixture!(admin, %{
         issue_date: issue_date,
         ksef_number: "KSEF-1",
+        invoice_note: "Note of the sale",
         sales_invoice_items: [kept, removed]
       })
 
@@ -930,6 +931,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
       issue_date: issue_date,
       ksef_number: "KSEF-2",
       locked_at: ~U[2026-01-11 10:00:00Z],
+      invoice_note: "Note of the correction",
       sales_invoice_items: [kept, %{removed | quantity: zero}]
     }
 
@@ -937,7 +939,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.CreatorTest do
     conn = log_in_user(conn, admin)
 
     {:ok, _view, _html} = live(conn, "/sprzedazowe?skopiuj=#{correction_id}")
-    assert [%{name: "Kept"}] = copied_draft!(admin).items
+    assert %{items: [%{name: "Kept"}], invoice_note: "Note of the sale"} = copied_draft!(admin)
 
     # The tile of a recent invoice names the original, not its correction.
     {:ok, draft} =
