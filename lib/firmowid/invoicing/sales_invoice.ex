@@ -424,10 +424,11 @@ defmodule Firmowid.Invoicing.SalesInvoice do
       argument :reconciliation, :atom do
         constraints one_of: [:pending, :matched, :skipped]
 
-        description "Payment matching with bank transactions: pending has no matched payment yet, " <>
-                      "matched is linked to a bank transaction or to the expected payment of an invoice " <>
-                      "paid on issue, or is a settlement invoice its advances cover in full, " <>
-                      "skipped is excluded from matching."
+        description "Payment matching with bank transactions: pending still waits for a payment or for the " <>
+                      "rest of it, so an invoice paid in part is pending unless skipped (outstanding_amount is what is left), " <>
+                      "matched is paid whole by the linked transactions, has the expected payment of an " <>
+                      "invoice paid on issue, or is a paid advance correction or a settlement invoice its " <>
+                      "advances cover in full, skipped is excluded from matching."
       end
 
       argument :submission, :atom do
