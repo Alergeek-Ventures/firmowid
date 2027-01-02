@@ -55,10 +55,9 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
       SalesInvoice
       |> Ash.Query.filter(^SalesInvoice.payable_filter())
       |> Ash.Query.load([
-        :outstanding_amount,
+        :effective_amount_due,
         :effective_buyer_display_name_label,
-        :transactions,
-        :transactions_join_assoc,
+        transactions_join_assoc: [:transaction],
         corrections: [:issue_date, :due_date],
         latest_correction: [:buyer_type, :buyer_country, :buyer_other_tax_id]
       ])
@@ -76,11 +75,10 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
   end
 
   defp compute_one(invoice, today, medical_entity?) do
-    rest = invoice.outstanding_amount
     opts = [public_medical_entity?: medical_entity?]
 
-    with :ok <- covered(invoice.latest_correction || invoice, rest),
-         :ok <- paid_in_pln(invoice),
+    with :ok <- covered(invoice.latest_correction || invoice, invoice.effective_amount_due),
+         {:ok, rest} <- left_to_pay(invoice),
          {:ok, due_date} <- payment_term(invoice),
          last_day_to_pay = LatePayment.last_day_to_pay(due_date),
          :ok <- late(last_day_to_pay, today),
@@ -109,10 +107,8 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
   # A bank may book a transfer on a later day, and its interest then ends today too. So the rates are
   # known here: the delay of a payment is a part of the delay of the rest.
   defp late_payments(invoice, last_day_to_pay, today, opts) do
-    booked = Map.new(invoice.transactions, &{&1.id, &1.booking_date})
-
     invoice.transactions_join_assoc
-    |> Enum.map(&{&1.amount, Map.fetch!(booked, &1.transaction_id)})
+    |> Enum.map(&{&1.amount, &1.transaction.booking_date})
     |> Enum.filter(fn {amount, paid_on} ->
       Money.positive?(amount) and Date.after?(paid_on, last_day_to_pay)
     end)
@@ -142,11 +138,25 @@ defmodule Firmowid.Invoicing.Actions.CalculateLatePaymentInterest do
 
   defp covered(_invoice, _amount_due), do: :ok
 
-  # A correction can change the currency of an invoice after a part of it was paid in the old one.
-  defp paid_in_pln(invoice) do
-    if Enum.all?(invoice.transactions_join_assoc, &match?(%Money{currency: :PLN}, &1.amount)),
-      do: :ok,
-      else: {:error, :foreign_currency}
+  # Worked out from the links that give the late payments too. `outstanding_amount` comes from an
+  # earlier query, so a transfer linked in between would be counted as paid and as still due.
+  defp left_to_pay(%{effective_amount_due: due, transactions_join_assoc: links}) do
+    # A link of zero paid nothing, whatever its currency.
+    paid = for %{amount: amount} <- links, is_nil(amount) or not Money.zero?(amount), do: amount
+
+    cond do
+      # A link without an amount settles the whole invoice.
+      nil in paid ->
+        {:error, :nothing_overdue}
+
+      # A correction can change the currency of an invoice after a part of it was paid in the old one.
+      Enum.any?(paid, &(&1.currency != :PLN)) ->
+        {:error, :foreign_currency}
+
+      true ->
+        left = Enum.reduce(paid, due, &Money.sub!(&2, &1))
+        if Money.positive?(left), do: {:ok, left}, else: {:error, :nothing_overdue}
+    end
   end
 
   # A document imported from KSeF without a term keeps its issue date as the due date, and later

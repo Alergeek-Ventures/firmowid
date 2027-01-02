@@ -183,6 +183,32 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
       assert Money.equal?(claim.interest, Money.new(:PLN, "60.23"))
     end
 
+    test "a correction to PLN of an invoice in euro is computed once nothing was paid in euro", %{
+      admin: admin,
+      scope: scope
+    } do
+      account = bank_account_fixture!(admin, %{currency: "EUR"})
+
+      [paid_nothing, paid_in_part] =
+        invoices = for _ <- 1..2, do: invoice!(scope, %{currency: "EUR"})
+
+      # A second payment of a paid invoice pays nothing of it, also after the first one is unlinked.
+      first = pay!(paid_nothing, Money.new(:EUR, 6150), ~D[2026-12-10], account, scope)
+      pay!(paid_nothing, Money.new(:EUR, 6150), ~D[2026-12-11], account, scope)
+      Invoicing.disconnect_sales_invoice_transactions!(paid_nothing, [first.id], scope: scope)
+      pay!(paid_in_part, Money.new(:EUR, 1150), ~D[2026-12-10], account, scope)
+
+      for invoice <- invoices,
+          do: invoice!(scope, %{ksef_invoice_kind: :kor, corrected_invoice_id: invoice.id})
+
+      assert %{invoices: [claim], not_calculated: [refused]} = calculate!(scope, invoices)
+      assert %{late_payments: []} = claim
+      assert claim.invoice_id == paid_nothing.id
+      assert Money.equal?(claim.amount_due, Money.new(:PLN, 6150))
+      assert Money.equal?(claim.interest, Money.new(:PLN, "60.24"))
+      assert refused == %{invoice_id: paid_in_part.id, reason: :foreign_currency}
+    end
+
     test "corrections change the buyer, and a term they leave unclear is refused", %{scope: scope} do
       correct! = fn invoice, attrs ->
         # A correction imported without a term keeps its issue date as one.
@@ -252,18 +278,22 @@ defmodule Firmowid.Invoicing.LatePaymentTest do
   defp calculate(scope, invoices),
     do: Invoicing.calculate_late_payment_interest(Enum.map(invoices, & &1.id), scope: scope)
 
-  defp pay!(invoice, amount, booked_on, account, scope) do
+  defp pay!(invoice, %Money{} = amount, booked_on, account, scope) do
     transaction =
       Ash.Seed.seed!(Transaction, %{
         bank_account_id: account.id,
         organization_id: scope.tenant,
-        amount: Money.new(:PLN, amount),
+        amount: amount,
         booking_date: booked_on,
         value_date: booked_on
       })
 
     Invoicing.connect_sales_invoice_transactions!(invoice, [transaction.id], scope: scope)
+    transaction
   end
+
+  defp pay!(invoice, amount, booked_on, account, scope),
+    do: pay!(invoice, Money.new(:PLN, amount), booked_on, account, scope)
 
   defp invoice!(scope, attrs) do
     %{
