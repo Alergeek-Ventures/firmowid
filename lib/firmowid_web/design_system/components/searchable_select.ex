@@ -15,11 +15,14 @@ defmodule FirmowidWeb.DesignSystem.Components.SearchableSelect do
   Options use the `Phoenix.HTML.Form.options_for_select/2` shapes `{label, value}` and
   `{group_label, [{label, value}]}`. The chosen value travels in a hidden input, so the form
   receives it like a regular select and `phx-change` fires on every choice.
+
+  `clearable` adds a button that removes the choice, for a field that may stay empty.
   """
   @spec searchable_select(map()) :: Rendered.t()
   attr :field, FormField, required: true
   attr :options, :list, required: true
   attr :prompt, :string, default: nil
+  attr :clearable, :boolean, default: false
   attr :rest, :global, include: ~w(required)
 
   def searchable_select(%{field: field} = assigns) do
@@ -61,9 +64,20 @@ defmodule FirmowidWeb.DesignSystem.Components.SearchableSelect do
           value={@label}
           placeholder={@prompt}
           data-searchable-input
-          class="w-full rounded-lg border border-grey-200 bg-grey-50 px-3 py-1.5 pr-10 text-base/tight text-grey-900 placeholder:text-grey-300 focus:border-grey-700 focus:ring-0 aria-invalid:border-brick-700"
+          class={[
+            "w-full rounded-lg border border-grey-200 bg-grey-50 px-3 py-1.5 text-base/tight text-grey-900 placeholder:text-grey-300 focus:border-grey-700 focus:ring-0 aria-invalid:border-brick-700",
+            if(@clearable, do: "pr-16", else: "pr-10")
+          ]}
           {@rest}
         />
+        <.icon_button
+          :if={@clearable and @value != ""}
+          label={gettext("Remove")}
+          class="absolute top-1/2 right-8 -translate-y-1/2"
+          data-searchable-clear
+        >
+          <Lucideicons.x aria-hidden="true" />
+        </.icon_button>
         <Lucideicons.chevron_down class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-grey-700" />
         <div
           id={"#{@id}-listbox"}
@@ -132,6 +146,10 @@ defmodule FirmowidWeb.DesignSystem.Components.SearchableSelect do
             this.list.addEventListener("click", (event) => {
               const option = event.target.closest("[role=option]");
               if (option) this.choose(option);
+            });
+            // On the root, since the button comes and goes with the choice.
+            this.el.addEventListener("click", (event) => {
+              if (event.target.closest("[data-searchable-clear]")) this.clear();
             });
           },
           updated() {
@@ -209,13 +227,20 @@ defmodule FirmowidWeb.DesignSystem.Components.SearchableSelect do
           },
           choose(option) {
             this.options().forEach((each) => each.setAttribute("aria-selected", String(each === option)));
-
-            if (this.hidden.value !== option.dataset.value) {
-              this.hidden.value = option.dataset.value;
-              this.hidden.dispatchEvent(new Event("input", {bubbles: true}));
-            }
-
+            this.change(option.dataset.value);
             this.close();
+          },
+          clear() {
+            this.options().forEach((each) => each.setAttribute("aria-selected", "false"));
+            this.change("");
+            // The button goes away with the choice, so focus must not stay on it.
+            this.input.focus();
+            this.close();
+          },
+          change(value) {
+            if (this.hidden.value === value) return;
+            this.hidden.value = value;
+            this.hidden.dispatchEvent(new Event("input", {bubbles: true}));
           },
           onKeydown(event) {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {

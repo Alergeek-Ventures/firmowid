@@ -138,7 +138,8 @@ defmodule Firmowid.Ksef.VatRate do
 
   @doc """
   The rate a new line for this buyer identity starts with, the one its rate select shows:
-  the fixed context rate or the context's default.
+  the fixed context rate or the context's default. A buyer without a country is a Polish one,
+  unless an imported tax ID of an unknown country names them.
 
   ## Examples
 
@@ -147,10 +148,13 @@ defmodule Firmowid.Ksef.VatRate do
 
       iex> VatRate.default_rate("DE", nil, :company)
       "np II"
+
+      iex> VatRate.default_rate(nil, nil, :company, true)
+      "np I"
   """
   @spec default_rate(String.t() | nil, String.t() | nil, atom() | nil, boolean()) :: String.t()
   def default_rate(country, buyer_pesel, buyer_type, other_tax_id? \\ false) do
-    country = CountryCodes.normalize(country || "PL")
+    country = CountryCodes.normalize(country || if(other_tax_id? != true, do: "PL"))
     id_type = CountryCodes.tax_id_type(country, buyer_pesel, buyer_type, other_tax_id?)
 
     case available_rates(country, id_type) do

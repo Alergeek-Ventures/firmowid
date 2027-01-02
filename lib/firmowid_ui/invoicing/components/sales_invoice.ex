@@ -352,31 +352,44 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoice do
       <% else %>
         <%!-- An imported invoice may name a buyer without a tax ID (FA(3) BrakID). --%>
         <span :if={@buyer.buyer_id not in [nil, ""]} class="text-[8px]">
-          {cond do
-            @buyer.buyer_other_tax_id == true and @invoice_type == :foreign ->
-              "Nr identyfikacyjny / ID number:"
-
-            @buyer.buyer_other_tax_id == true ->
-              "Nr identyfikacyjny:"
-
-            @invoice_type == :poland ->
-              "NIP:"
-
-            true ->
-              "VAT-ID:"
-          end}
+          {company_tax_id_label(@buyer, @invoice_type)}
         </span>
         <span :if={@buyer.buyer_id not in [nil, ""]} class="text-[10px]">
-          <%!-- An EU VAT number shows its country's prefix; another tax ID is shown as stated. --%>
-          <%= if @invoice_type == :foreign and @buyer.buyer_other_tax_id != true and @buyer.buyer_country do %>
-            {@buyer.buyer_country}{@buyer.buyer_id}
-          <% else %>
-            {@buyer.buyer_id}
-          <% end %>
+          {company_tax_id(@buyer, @invoice_type)}
         </span>
       <% end %>
     </div>
     """
+  end
+
+  # A sale to a company abroad may carry Polish VAT, which puts it on the Polish layout, so there the
+  # kind of the number names it. The bilingual layout names every number but another tax ID a VAT-ID.
+  defp company_tax_id_label(%{buyer_other_tax_id: true}, :foreign), do: "Nr identyfikacyjny / ID number:"
+
+  defp company_tax_id_label(_buyer, :foreign), do: "VAT-ID:"
+
+  defp company_tax_id_label(buyer, :poland) do
+    case company_tax_id_type(buyer) do
+      :nip -> "NIP:"
+      :eu_vat -> "VAT-ID:"
+      _other -> "Nr identyfikacyjny:"
+    end
+  end
+
+  # An EU VAT number shows its country's prefix; another tax ID is shown as stated.
+  defp company_tax_id(%{buyer_other_tax_id: true, buyer_id: id}, :foreign), do: id
+  defp company_tax_id(%{buyer_country: country, buyer_id: id}, :foreign), do: "#{country}#{id}"
+
+  defp company_tax_id(%{buyer_id: id} = buyer, :poland) do
+    if company_tax_id_type(buyer) == :eu_vat,
+      do: CountryCodes.normalize(buyer.buyer_country) <> id,
+      else: id
+  end
+
+  # A company without a country is a Polish one, unless an imported tax ID names it.
+  defp company_tax_id_type(%{buyer_other_tax_id: other_tax_id?, buyer_country: country}) do
+    country = if country in [nil, ""] and other_tax_id? != true, do: "PL", else: country
+    CountryCodes.tax_id_type(country, nil, :company, other_tax_id? == true)
   end
 
   # The country of the buyer's address, when it is outside the country of its tax ID; nil means the
