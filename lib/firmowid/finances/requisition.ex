@@ -9,6 +9,7 @@ defmodule Firmowid.Finances.Requisition do
   use Ash.Resource,
     simple_notifiers: [
       Firmowid.Core.Notifiers.InboxChanged,
+      Firmowid.Finances.Notifiers.BankConnectionCompleted,
       Firmowid.Finances.Notifiers.OnboardingStepCompleted
     ],
     domain: Firmowid.Finances,

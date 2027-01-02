@@ -148,8 +148,8 @@ defmodule FirmowidWeb.BankSync.Views.Create do
   end
 
   # The bank accounts page shows the check running and announces its result.
-  # Checking from the connected render keeps the status check after the accounts
-  # page (which records the acceptance) has a chance to subscribe.
+  # The static render does not start the check, so its result rarely comes before
+  # that page subscribes to it.
   defp handle_bank_return(socket, %{"ref" => requisition_id}) do
     if connected?(socket) do
       requisition_id

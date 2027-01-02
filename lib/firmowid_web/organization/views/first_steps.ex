@@ -1590,10 +1590,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   # The status check accepts a requisition in a background job, so the owner's return
   # alone claims nothing: the acceptance event is what marks the connection completed.
   def handle_info(%Broadcast{topic: "requisition:linked:" <> _}, socket) do
-    {:noreply,
-     socket
-     |> PosthogBusinessEvents.capture(:bank_connection_completed)
-     |> assign_bank()}
+    {:noreply, assign_bank(socket)}
   end
 
   def handle_info(:check_fetch, socket) do
@@ -1643,8 +1640,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     assign(socket, :bank_connection_failed?, true)
   end
 
-  # Only a connected view is subscribed to the acceptance broadcast, so checking
-  # before it exists could accept the requisition with nobody to record it.
+  # The static render does not start the check.
   defp handle_bank_return(socket, %{"ref" => requisition_id}) do
     if connected?(socket) do
       requisition_id
