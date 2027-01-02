@@ -989,6 +989,64 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
            )
   end
 
+  # Without lines the document states only what is left to pay, so that becomes the invoice. Deducting
+  # the advance from it too would count the advance twice.
+  test "imports a settlement invoice without lines at the amount it leaves to pay", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+    advance_ksef_number = "KSEF-ZAL-NO-LINES-#{suffix}"
+
+    settlement = fn ksef_number, net, vat, gross ->
+      %{
+        ksef_number: ksef_number,
+        xml:
+          sales_invoice_xml("#{ksef_number}/FV",
+            kind: "ROZ",
+            rows: "",
+            totals: {Decimal.new(net), Decimal.new(vat)},
+            gross_total: Decimal.new(gross),
+            advances_xml: advances_xml(advance_ksef_number)
+          ),
+        permanent_storage_date: "2026-03-08T09:00:00Z"
+      }
+    end
+
+    assert :ok =
+             import_sales_package!(
+               [
+                 %{
+                   ksef_number: advance_ksef_number,
+                   xml: settlement_advance_xml("ZAL-NO-LINES/#{suffix}"),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 settlement.("KSEF-ROZ-LEFT-#{suffix}", "34.96", "8.04", "43.00"),
+                 settlement.("KSEF-ROZ-PAID-#{suffix}", "0.00", "0.00", "0.00")
+               ],
+               organization_id
+             )
+
+    for {ksef_number, net, vat, gross} <- [
+          {"KSEF-ROZ-LEFT-#{suffix}", "34.96", "8.04", "43.00"},
+          {"KSEF-ROZ-PAID-#{suffix}", "0.00", "0.00", "0.00"}
+        ] do
+      invoice =
+        ksef_number
+        |> imported_invoice(organization_id)
+        |> Ash.load!([:amount_due, :settlement_entries],
+          scope: sales_invoice_scope(organization_id)
+        )
+
+      assert invoice.ksef_invoice_kind == :settlement
+      assert invoice.settlement_entries == []
+      assert Decimal.equal?(Money.to_decimal(invoice.amount_due), Decimal.new(gross))
+      assert invoice.invoice_note == "Rozliczenie faktur zaliczkowych nr #{advance_ksef_number}."
+
+      assert [{"Pozostała część zamówienia (stawka 23)", "1", ^net, ^net, ^vat, ^gross}] =
+               line_amounts(invoice, organization_id)
+    end
+  end
+
   test "settles a settlement invoice its advance covers in full, leaving nothing to match", %{
     organization_id: organization_id
   } do

@@ -16,7 +16,7 @@ defmodule Storybook.Components.SearchableSelect do
 
   def function, do: &FirmowidWeb.DesignSystem.Components.SearchableSelect.searchable_select/1
 
-  def attributes, do: [%Attr{id: :prompt, type: :string}]
+  def attributes, do: [%Attr{id: :prompt, type: :string}, %Attr{id: :clearable, type: :boolean}]
 
   def variations do
     [
@@ -35,6 +35,16 @@ defmodule Storybook.Components.SearchableSelect do
           field: field("DE", "kontrahent-chosen"),
           options: @options,
           prompt: "Wybierz kraj kontrahenta"
+        }
+      },
+      %Variation{
+        id: :clearable,
+        description: "Pole, które może zostać puste",
+        attributes: %{
+          field: field("DE", "kontrahent-clearable"),
+          options: @options,
+          prompt: "Wybierz kraj kontrahenta",
+          clearable: true
         }
       }
     ]

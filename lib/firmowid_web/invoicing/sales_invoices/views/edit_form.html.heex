@@ -72,7 +72,7 @@
           <div class="col-start-2 grid grid-cols-[min-content_1fr] items-start gap-x-5 gap-y-4 py-4">
             <p class="whitespace-nowrap text-grey-700">{gettext("Name")}</p>
             <p>
-              {@form[:buyer_display_name].value}
+              {buyer_name(@form, @invoice.buyer_type)}
             </p>
 
             <%= case @invoice.buyer_id_type do %>
@@ -583,6 +583,7 @@
                 <.searchable_select
                   :if={address_country_choice?(@invoice)}
                   field={@form[:buyer_address_country]}
+                  clearable
                   options={@country_options}
                   prompt={gettext("Choose a country")}
                   aria-label={gettext("Address country")}

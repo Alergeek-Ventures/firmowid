@@ -18531,6 +18531,7 @@ msgctxt "workplace"
 msgid "Remotely"
 msgstr ""
 
+#: lib/firmowid_web/design_system/components/searchable_select.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/management/components/counterparty_parties.ex
 #, elixir-autogen, elixir-format

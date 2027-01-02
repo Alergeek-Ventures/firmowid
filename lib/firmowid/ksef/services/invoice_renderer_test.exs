@@ -673,6 +673,61 @@ defmodule Firmowid.Ksef.Services.InvoiceRendererTest do
     end
   end
 
+  # The import keeps the document's name as the display name too, which the edit form sends back
+  # with the surname the user changed. KSeF must get the name the preview shows.
+  test "a corrected consumer's surname replaces the display name that repeated the old one", %{
+    model: model
+  } do
+    admin = Firmowid.AccountsFixtures.admin_fixture()
+    Firmowid.InvoicingFixtures.connect_ksef!(admin.member.organization_id)
+    scope = %Firmowid.Scope{actor: admin, tenant: admin.member.organization_id}
+
+    for {display_name, kept, name_in_ksef} <- [
+          {"Jan  Kowalski", nil, "Jan Nowak"},
+          {"Jan z Gdyni", "Jan z Gdyni", "Jan z Gdyni"}
+        ] do
+      original =
+        [org_id: admin.member.organization_id]
+        |> build_domestic_invoice()
+        |> Ash.Seed.update!(%{
+          buyer_type: :individual,
+          buyer_id: nil,
+          buyer_full_name: nil,
+          buyer_given_name: "Jan",
+          buyer_surname: "Kowalski",
+          buyer_display_name: display_name
+        })
+        |> simulate_ksef_submission(with_ksef_number: true)
+
+      correction =
+        Oban.Testing.with_testing_mode(:manual, fn ->
+          Firmowid.Invoicing.correct_sales_invoice!(
+            %{
+              original_invoice_id: original.id,
+              invoice_number: "FK/#{System.unique_integer([:positive])}/2026",
+              buyer_given_name: "Jan",
+              buyer_surname: "Nowak",
+              buyer_display_name: display_name,
+              sales_invoice_items:
+                Enum.map(
+                  original.sales_invoice_items,
+                  &Map.take(&1, [:index, :name, :quantity, :unit, :unit_price, :vat_rate])
+                )
+            },
+            scope: scope
+          )
+        end)
+
+      assert correction.buyer_display_name == kept
+
+      xml = correction |> InvoiceRenderer.render_fa3() |> IO.iodata_to_binary()
+
+      assert xml =~ ~r"<Podmiot2>.*<Nazwa>#{name_in_ksef}</Nazwa>.*</Podmiot2>"s
+      assert xml =~ ~r"<Podmiot2K>.*<Nazwa>#{display_name}</Nazwa>.*</Podmiot2K>"s
+      assert :ok = validate_xml(xml, model)
+    end
+  end
+
   test "render_fa3/1 sends a spaced account number without its spaces" do
     # Written in groups, a Polish IBAN has 35 characters, over FA(3)'s limit of 34.
     admin = Firmowid.AccountsFixtures.admin_fixture()

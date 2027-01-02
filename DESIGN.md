@@ -917,7 +917,7 @@ employee and project pages, settings, and the user's own area except Czaso≈õled≈
 | Ticking a box | `input type="checkbox"` | See Inputs. |
 | Month or range | `month_picker`, `month_range_picker` | See Period Picker, also for which periods can be opened. |
 | Year | `year_picker` | Small outline button by default, with the calendar library of the period picker. Cells and which years can be opened: see Period Picker. |
-| A long list of options to type into | `searchable_select` | A select field that narrows its options as the user types. |
+| A long list of options to type into | `searchable_select` | A select field that narrows its options as the user types. `clearable` adds a button that removes the choice, for a field that may stay empty. |
 | Files | `file_upload`, `upload_badge`, `upload_error_messages` | A dashed drop area (its frame and text are rust today); the pulsing badge on a control while files are sent or read; the errors of an upload. |
 | A page's primary actions | `page_actions` | A row on wide screens; on phones a 56px round button in the bottom corner, a "+" that opens the actions when there are several. |
 | Header of an older form page | `header` | Older screens only. Its title is `text-lg`; a page takes `page-title`, a subpage `role-subpage-title`. |

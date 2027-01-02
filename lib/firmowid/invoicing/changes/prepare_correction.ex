@@ -12,7 +12,8 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
   Omitted fields and Ash defaults inherit the latest snapshot, including sale
   and due dates. Explicit values (also nil and false) are preserved, except for
   buyer tax identity fields, which always come from the snapshot, and cash
-  accounting where the invoice has no such choice.
+  accounting where the invoice has no such choice. A display name that only repeated
+  a consumer's name is dropped when the correction changes that name.
 
   Stores the loaded original as `context.corrected_invoice` and the effective
   snapshot as `context.invoice_reference` for read-only preview assembly.
@@ -208,6 +209,7 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
       end)
       |> drop_details_of_another_account(latest_snapshot, account_details_given)
       |> drop_description_of_coded_payment()
+      |> drop_display_name_of_former_name(latest_snapshot)
 
     # Buyer tax identity must stay stable across corrections.
     # We force the identity-driving fields from the latest effective snapshot
@@ -253,4 +255,30 @@ defmodule Firmowid.Invoicing.Changes.PrepareCorrection do
       changeset
     end
   end
+
+  # An import keeps a consumer's name as the display name too, and KSeF is sent the display name
+  # first. Kept, it would state the former name in a correction of that very name. A display name
+  # of its own, or one typed in the correction, stays.
+  defp drop_display_name_of_former_name(changeset, %{buyer_type: :individual} = latest_snapshot) do
+    former_name = words([latest_snapshot.buyer_given_name, latest_snapshot.buyer_surname])
+
+    name =
+      words([
+        Ash.Changeset.get_attribute(changeset, :buyer_given_name),
+        Ash.Changeset.get_attribute(changeset, :buyer_surname)
+      ])
+
+    display_name = Ash.Changeset.get_attribute(changeset, :buyer_display_name)
+
+    if name != former_name and display_name == latest_snapshot.buyer_display_name and
+         words([display_name]) == former_name do
+      Ash.Changeset.force_change_attribute(changeset, :buyer_display_name, nil)
+    else
+      changeset
+    end
+  end
+
+  defp drop_display_name_of_former_name(changeset, _latest_snapshot), do: changeset
+
+  defp words(names), do: Enum.flat_map(names, &String.split(&1 || ""))
 end

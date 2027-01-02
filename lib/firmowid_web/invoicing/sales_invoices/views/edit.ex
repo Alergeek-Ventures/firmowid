@@ -908,6 +908,20 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.Edit do
   # correction that adds one says its country.
   defp address_country_choice?(invoice), do: is_binary(invoice.invoice_number) and is_nil(invoice.buyer_country)
 
+  # As `buyer_display_name_label`, from the fields as typed: the preview may be stale.
+  defp buyer_name(form, buyer_type) do
+    fields =
+      if buyer_type == :company, do: [:buyer_full_name], else: [:buyer_given_name, :buyer_surname]
+
+    case form[:buyer_display_name].value do
+      empty when empty in [nil, ""] ->
+        fields |> Enum.map_join(" ", &(form[&1].value || "")) |> String.trim()
+
+      display_name ->
+        display_name
+    end
+  end
+
   # The form has no field to show this one next to.
   defp form_error_message(form) do
     case Enum.find(form.source.errors, &match?(%{field: :outside_ksef}, &1)) do

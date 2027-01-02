@@ -69,6 +69,30 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     assert after_row =~ "122,00"
   end
 
+  # A sale to a company abroad may carry Polish VAT, and then takes the Polish layout.
+  test "the Polish layout names the buyer's tax ID by its kind" do
+    scope = scope()
+
+    for {buyer, label, number} <- [
+          {%{}, "NIP:", "1111111111"},
+          {%{buyer_country: "DE", buyer_id: "123456789"}, "VAT-ID:", "DE123456789"},
+          {%{buyer_country: "GR", buyer_id: "123456789"}, "VAT-ID:", "EL123456789"},
+          {%{buyer_country: "US", buyer_id: "12-3456789"}, "Nr identyfikacyjny:", "12-3456789"},
+          {%{buyer_country: nil, buyer_id: "987654321", buyer_other_tax_id: true}, "Nr identyfikacyjny:", "987654321"}
+        ] do
+      texts =
+        scope
+        |> polish_invoice!(buyer)
+        |> render_standalone()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("span")
+        |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+
+      # The seller's NIP comes before the buyer's number.
+      assert [^label, ^number] = Enum.slice(texts, Enum.find_index(texts, &(&1 == number)) - 1, 2)
+    end
+  end
+
   test "a correction with no invoice to correct prints the differences it states" do
     scope = scope()
     correction = standalone_correction!(scope)
@@ -153,7 +177,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
     %Scope{actor: admin, tenant: admin.member.organization_id}
   end
 
-  defp polish_invoice!(scope) do
+  defp polish_invoice!(scope, attrs \\ %{}) do
     %{
       invoice_number: "FV/UI/#{System.unique_integer([:positive])}",
       issue_date: ~D[2026-01-10],
@@ -175,6 +199,7 @@ defmodule FirmowidUI.Invoicing.Components.SalesInvoiceTest do
         %{name: "Line", quantity: Decimal.new("1"), unit: "szt", unit_price: Decimal.new("100")}
       ]
     }
+    |> Map.merge(attrs)
     |> InvoicingFixtures.seed_sales_invoice!(scope: scope)
     |> load!(scope)
   end
