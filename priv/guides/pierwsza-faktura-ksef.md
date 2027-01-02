@@ -2,7 +2,7 @@
 title: "Pierwsza faktura w KSeF krok po kroku"
 description: "Jak wystawić pierwszą fakturę w KSeF, sprawdzić status, numer KSeF i UPO, i nie wysłać testu na produkcję."
 published: 2026-10-29
-updated: 2027-01-01
+updated: 2027-01-02
 category: ksef-w-praktyce
 read_next:
   - jak-bezpiecznie-przetestowac-ksef
@@ -68,7 +68,7 @@ Odrzucona faktura nie dostaje numeru KSeF. Przeczytaj komunikat o błędzie, pop
 
 KSeF sprawdza tylko zgodność techniczną. Za kwoty, stawki i dane nabywcy odpowiadasz Ty.
 
-W Firmowidzie fakturę wystawiasz w kreatorze, który otwiera przycisk „Wystaw fakturę” na stronie „Fakturowanie”. Po wystawieniu strona podsumowania pokazuje „Faktura w trakcie wysyłania”, a po przyjęciu „Faktura wysłana do KSeF” i numer KSeF. E-mail z fakturą wychodzi do klienta sam, gdy KSeF nada numer, a w trybie offline24 od razu po wystawieniu. UPO pobierzesz na stronie faktury: kliknij „Pobierz” i wybierz „UPO”.
+W Firmowidzie fakturę wystawiasz w kreatorze, który otwiera przycisk „Wystaw fakturę” na stronie „Fakturowanie”. Po wystawieniu strona podsumowania pokazuje „Faktura w trakcie wysyłania”, a po przyjęciu „Faktura wysłana do KSeF” i numer KSeF. E-mail z fakturą wychodzi do klienta sam, gdy KSeF nada numer, a w trybie offline24 od razu po wystawieniu. Gdy wysyłka się nie uda i po 2 godzinach faktury nadal nie ma w KSeF, dostaniesz e-mail z informacją, co zrobić. UPO pobierzesz na stronie faktury: kliknij „Pobierz” i wybierz „UPO”.
 
 ## Lista kontrolna
 

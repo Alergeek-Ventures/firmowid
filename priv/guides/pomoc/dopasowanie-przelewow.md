@@ -2,7 +2,7 @@
 title: "Jak działa dopasowanie przelewów do faktur w Firmowidzie"
 description: "Kiedy Firmowid sam łączy przelew z fakturą, co bierze pod uwagę, skąd biorą się propozycje i jak zatwierdzić, cofnąć albo pominąć dopasowanie."
 published: 2026-11-18
-updated: 2026-12-30
+updated: 2027-01-02
 category: bank-i-platnosci
 ---
 
@@ -68,12 +68,13 @@ To samo zrobisz od strony przelewu. Na stronie transakcji propozycje są w panel
 Komunikat „Nie znaleźliśmy przelewów pasujących do tej faktury” oznacza, że żaden przelew nie spełnił warunków propozycji. Najczęstsze powody:
 
 - przelew jeszcze nie dotarł, bo synchronizacja z bankiem odbywa się co drugi dzień,
+- bank jeszcze nie zaksięgował przelewu, więc na liście ma on oznaczenie „Niezaksięgowana” i nie da się go połączyć,
 - klient zapłacił inną kwotę i nie podał numeru faktury w tytule, na przykład ratę albo kilka faktur naraz,
 - płatność przyszła gotówką, kartą albo na rachunek, którego nie podłączyłeś.
 
-W pierwszym przypadku wystarczy poczekać. W drugim kliknij „Zapytaj Firmowida”. Otworzy się rozmowa z asystentem, który przeszuka starsze transakcje i potrafi powiązać jeden przelew z kilkoma fakturami. W trzecim użyj przycisku „Pomiń”.
+W dwóch pierwszych przypadkach wystarczy poczekać. W trzecim kliknij „Zapytaj Firmowida”. Otworzy się rozmowa z asystentem, który przeszuka starsze transakcje i potrafi powiązać jeden przelew z kilkoma fakturami. W ostatnim użyj przycisku „Pomiń”.
 
-Na stronie przelewu bez propozycji są przyciski „Znajdź fakturę” i, przy wydatku, „Wgraj fakturę”. Pierwszym wskazujesz fakturę samodzielnie, także spoza propozycji. Drugim wgrywasz PDF albo zdjęcie, a Firmowid połączy fakturę z przelewem, gdy będzie do niego pasować.
+Na stronie niedopasowanego przelewu są przyciski „Znajdź fakturę” i, przy wydatku, „Wgraj fakturę”. Pierwszym wyszukujesz fakturę po numerze albo kontrahencie, także spoza propozycji i opłaconą już w części. Drugim wgrywasz PDF albo zdjęcie, a Firmowid połączy fakturę z przelewem, gdy będzie do niego pasować.
 
 ## Pomijanie i przywracanie
 
@@ -87,13 +88,14 @@ Firmowid pamięta odłączoną parę. Przy kolejnych automatycznych przeglądach
 
 ## Czego Firmowid tu nie robi
 
-- Faktura kosztowa nie ma stanu częściowej zapłaty. Po powiązaniu z przelewem na niższą kwotę jest oznaczona jako zapłacona.
 - Na stronie faktury nie wskażesz przelewu spoza listy propozycji. Starsze transakcje przeszukuje asystent, wywoływany przyciskiem „Zapytaj Firmowida”.
 - Nie rozpoznaje sam opłat bankowych. Zamykasz je przyciskiem „Pomiń”.
 
 ## Wpłata częściowa i nadpłata
 
-Faktura sprzedażowa opłacona w części ma osobny stan częściowej zapłaty, a lista i strona faktury pokazują kwotę, która została do zapłaty. Czeka na resztę wpłaty, a po terminie nadal jest na liście zaległych. Automatyczne przypomnienia o zapłacie do takiej faktury nie wychodzą.
+Faktura opłacona w części ma stan „Częściowo”, a lista i strona faktury pokazują kwotę, która została do zapłaty. Dotyczy to faktur sprzedażowych i kosztowych. Przelew w innej walucie niż faktura zamyka ją w całości.
+
+Faktura sprzedażowa czeka na resztę wpłaty, a po terminie nadal jest na liście zaległych. Automatyczne przypomnienia o zapłacie do takiej faktury nie wychodzą. Przy fakturze kosztowej „Dane do przelewu” i Skrzynka podają tylko brakującą kwotę, więc kolejnej raty nie musisz liczyć. Koszty powiązane z niższym przelewem do 31 grudnia 2026 r. mają stan opłaconych w całości.
 
 Gdy klient zapłaci więcej, niż wynosi faktura, strona przelewu pokazuje nadpłatę. Możesz ją zaliczyć na kolejną fakturę tego klienta albo zwrócić przelewem. Firmowid zaproponuje wtedy połączenie zwrotu z nadpłatą.
 

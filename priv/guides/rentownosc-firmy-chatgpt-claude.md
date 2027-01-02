@@ -2,7 +2,7 @@
 title: "Rentowność firmy w ChatGPT i Claude: jak zapytać AI o wynik"
 description: "Jak Firmowid przekazuje ChatGPT i Claude przychody, koszty, kategorie i projekty firmy przez MCP: jak to działa, co asystent AI policzy i czego nie zrobi."
 published: 2026-12-15
-updated: 2026-12-30
+updated: 2027-01-02
 category: ai-api-i-open-source
 read_next:
   - rentownosc-klienta
@@ -24,15 +24,15 @@ Jak sprawdzić rentowność własnej firmy w ChatGPT albo Claude? Podłączyć F
 
 MCP, czyli Model Context Protocol, to otwarty standard łączenia asystentów AI z programami. Firmowid udostępnia przez niego narzędzie `list_analysis_entries`, które zwraca wpisy z pełnych miesięcy, najwyżej z dwunastu naraz. Wpisem jest faktura sprzedaży, faktura kosztowa, przelew bez faktury albo przelew wynagrodzenia.
 
-| Pole wpisu       | Co zawiera                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| kwota            | kwota dokumentu, a przy sprzedaży opłaconej częściowo to, co wpłynęło. Podana w walucie i w zł, ujemna dla wydatków |
-| miesiąc          | miesiąc, do którego wpis jest liczony                                                                               |
-| kontrahent       | nazwa, NIP i działalność z rejestrów publicznych (PKD)                                                              |
-| kategoria        | na przykład wynagrodzenia, oprogramowanie, lokal, sprzedaż                                                          |
-| źródło kategorii | zatwierdzona przez właściciela, z reguły (pensja, ZUS, podatek) albo z klasyfikatora z pewnością w procentach       |
-| data i opis      | data dokumentu albo przelewu i jego opis lub tytuł                                                                  |
-| podział          | ile kwoty idzie na każdy projekt, koszty wspólne, firmę, podatki albo czeka na przypisanie                          |
+| Pole wpisu       | Co zawiera                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| kwota            | kwota dokumentu, a przy fakturze opłaconej częściowo zapłacona część. Podana w walucie i w zł, ujemna dla wydatków |
+| miesiąc          | miesiąc, do którego wpis jest liczony                                                                              |
+| kontrahent       | nazwa, NIP i działalność z rejestrów publicznych (PKD)                                                             |
+| kategoria        | na przykład wynagrodzenia, oprogramowanie, lokal, sprzedaż                                                         |
+| źródło kategorii | zatwierdzona przez właściciela, z reguły (pensja, ZUS, podatek) albo z klasyfikatora z pewnością w procentach      |
+| data i opis      | data dokumentu albo przelewu i jego opis lub tytuł                                                                 |
+| podział          | ile kwoty idzie na każdy projekt, koszty wspólne, firmę, podatki albo czeka na przypisanie                         |
 
 Firmowid nie podaje gotowej sumy, tylko pojedyncze wpisy. Model może je więc zsumować po miesiącach, kategoriach, kontrahentach albo projektach, zależnie od pytania. Ma to jedną wadę: przy setkach wpisów modele językowe mylą się w rachunkach. Bezpieczniej poprosić o sumy według miesięcy razem z liczbą wpisów i o policzenie ich kodem, czyli analizą danych w ChatGPT albo narzędziem analizy w Claude.
 

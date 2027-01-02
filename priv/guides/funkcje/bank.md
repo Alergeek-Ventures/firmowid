@@ -3,7 +3,7 @@ title: "Program do faktur z integracją bankową i dopasowaniem przelewów"
 meta_title: "Program do faktur z integracją bankową"
 description: "Firmowid pobiera przelewy z banku i sam przypina je do faktur. Od razu widzisz, kto zapłacił, kto się spóźnia i co masz do opłacenia."
 published: 2026-11-18
-updated: 2026-12-30
+updated: 2027-01-02
 landing:
   kicker: "Funkcje · Bank"
   note: "przelew sam trafia do faktury"
@@ -91,9 +91,9 @@ Konto w banku spoza listy dodasz ręcznie po numerze IBAN. Wybierzesz je na fakt
 
 ## Na co dzień
 
-Na liście faktur widać, co masz zapłacić i kto ma zapłacić Tobie. Fakturę kosztową Skrzynka pokazuje tydzień przed terminem płatności, razem z danymi do przelewu. O nowych fakturach w KSeF Firmowid powiadamia też e-mailem, od planu Mini. Przy każdej fakturze jest informacja, czy przelew już do niej trafił, czy czeka propozycja, czy pary jeszcze brakuje.
+Na liście faktur widać, co masz zapłacić i kto ma zapłacić Tobie. Fakturę kosztową Skrzynka pokazuje tydzień przed terminem płatności, razem z danymi do przelewu. O nowych fakturach w KSeF Firmowid powiadamia też e-mailem, od planu Mini. Przy każdej fakturze jest informacja, czy przelew już do niej trafił, czy czeka propozycja, czy pary jeszcze brakuje. Jeśli bank przekazuje też przelewy jeszcze niezaksięgowane, zobaczysz je na liście z oznaczeniem „Niezaksięgowana”. Z fakturą połączą się po zaksięgowaniu.
 
-**Kiedy coś nie pasuje.** Przelew bez pary dostaje listę możliwych faktur. Zatwierdzasz jedną z nich, pomijasz przelew albo prosisz asystenta o pomoc, na przykład przy wpłacie za kilka faktur. Więcej: [Jak działa dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
+**Kiedy coś nie pasuje.** Przelew bez pary dostaje listę możliwych faktur. Zatwierdzasz jedną z nich, wyszukujesz inną przyciskiem „Znajdź fakturę”, pomijasz przelew albo prosisz asystenta o pomoc, na przykład przy wpłacie za kilka faktur. Więcej: [Jak działa dopasowanie przelewów](/pomoc/dopasowanie-przelewow).
 
 **Biuro księgowe.** Opisane faktury pobierasz w jednej paczce ZIP i wysyłasz do biura. Jak ją przygotować: [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
@@ -170,4 +170,4 @@ Tak, na stronie faktury albo przelewu.
 
 ### Co z jedną wpłatą za kilka faktur?
 
-Gdy w tytule są numery faktur, numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Raty też rozliczają się same, gdy mają w tytule numer faktury i razem dają jej kwotę. W pozostałych przypadkach pomoże asystent. Przy fakturze opłaconej w części widać, ile zostało.
+Gdy w tytule są numery faktur, numery KSeF albo identyfikator zbiorczy, Firmowid sam znajduje te faktury i dzieli wpłatę. Raty też rozliczają się same, gdy mają w tytule numer faktury i razem dają jej kwotę. W pozostałych przypadkach pomoże asystent. Przy fakturze opłaconej w części, także kosztowej, widać, ile zostało.

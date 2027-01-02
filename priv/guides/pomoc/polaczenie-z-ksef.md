@@ -2,7 +2,7 @@
 title: "Jak połączyć Firmowid z KSeF: krok po kroku"
 description: "Połączenie Firmowida z KSeF Profilem Zaufanym, certyfikatem albo tokenem, ze zrzutem ekranu przy każdym kroku. Trwa kilka minut."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2027-01-02
 category: faktury-i-ksef
 ---
 
@@ -57,6 +57,8 @@ Token wygenerowany przed 1 stycznia 2027 r. jest ważny do 30 listopada 2027 r.,
 Status zmieni się na **Połączono z KSeF**. Pod nim zobaczysz „Typ autoryzacji”, „Data wygaśnięcia”, „Ostatnie pobranie faktur kosztowych” i wiersz „Tryb offline24”, a niżej przyciski „Rozłącz” i „Pobierz faktury z KSeF”. Od tej chwili możesz wystawiać faktury, a Firmowid pobiera z KSeF faktury od 1 lutego 2026 r. i potem co 2 godziny ([Pobieranie faktur z KSeF](/pomoc/pobieranie-faktur-z-ksef)).
 
 ![Status „Połączono z KSeF”, typ autoryzacji i data wygaśnięcia](/images/guides/pomoc/ksef-6-polaczono.webp)
+
+Gdy po wysłaniu certyfikatu albo tokenu KSeF akurat nie działa, nie musisz nic powtarzać. Firmowid ponawia połączenie co 5 minut przez około dobę. Jeśli przez ten czas się nie uda, zobaczysz „Nie udało się połączyć z KSeF. Spróbuj ponownie.” i połączysz się od nowa.
 
 ## Odnowienie i rozłączenie
 

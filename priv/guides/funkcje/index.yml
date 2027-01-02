@@ -165,7 +165,7 @@ hub:
           href: "/funkcje/skrzynka"
           icon: hero-exclamation-triangle
         - name: "Faktury opłacone częściowo"
-          text: "Wpłata części kwoty zmienia status faktury na „Częściowo”, a Firmowid pokazuje, ile zostało do zapłaty."
+          text: "Zapłata części kwoty zmienia status faktury, sprzedażowej albo kosztowej, na „Częściowo”, a Firmowid pokazuje, ile zostało do zapłaty."
           href: "/funkcje/bank"
           icon: hero-chart-pie
         - name: "Brakujące faktury"

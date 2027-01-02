@@ -2,7 +2,7 @@
 title: "Program do analizy przychodów i kosztów małej firmy"
 description: "Analiza Firmowida pokazuje, ile zostaje z każdych 100 zł przychodu, dzieli koszty na 12 kategorii i liczy wynik miesiąca. Cena, porównanie i ograniczenia."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2027-01-02
 landing:
   kicker: "Funkcje · Analiza"
   note: "ile zostaje ze 100 zł"
@@ -53,7 +53,7 @@ Widok „Podsumowanie” zaczyna się od jednego zdania: „Z każdych 100 zł p
 
 **Szczegóły.** Kliknięcie nazwy kategorii pokazuje kontrahentów, którzy się na nią składają, z kwotami.
 
-**Nieopłacone faktury.** Są pokazane osobno, poza sumą, więc nie zawyżają wyniku. Z faktury sprzedażowej opłaconej częściowo liczy się zapłacona część.
+**Nieopłacone faktury.** Są pokazane osobno, poza sumą, więc nie zawyżają wyniku. Z faktury opłaconej częściowo liczy się zapłacona część.
 
 ## Kategorie kosztów
 
@@ -129,18 +129,18 @@ Stan na 20.11.2026, według stron producentów, ceny za miesiąc przy płatnośc
 
 ## Jak liczy Analiza
 
-|                                  |                                                              |
-| -------------------------------- | ------------------------------------------------------------ |
-| Przychody                        | faktury sprzedażowe opłacone w całości albo w części         |
-| Koszty                           | faktury kosztowe i przelewy bez faktury, opłacone            |
-| Kwoty                            | brutto, w złotych po kursie z dnia                           |
-| Miesiące                         | tylko domknięte: zakończone, najwyżej 2 faktury bez zapłaty  |
-| Faktura trafia do miesiąca       | według daty sprzedaży                                        |
-| Przelewy między własnymi kontami | pomijane                                                     |
-| Kategorie                        | 12 kategorii kosztów, podpowiada AI, zatwierdzasz Ty         |
-| Widoki                           | Podsumowanie, Trendy, filtr projektu                         |
-| Podatki do zapłaty               | poza Analizą: prognozę VAT, CIT, PIT i ZUS pokazuje Skrzynka |
-| Eksport                          | nie                                                          |
+|                                  |                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| Przychody                        | faktury sprzedażowe opłacone w całości albo w części                    |
+| Koszty                           | faktury kosztowe opłacone w całości albo w części, przelewy bez faktury |
+| Kwoty                            | brutto, w złotych po kursie z dnia                                      |
+| Miesiące                         | tylko domknięte: zakończone, najwyżej 2 faktury bez zapłaty             |
+| Faktura trafia do miesiąca       | według daty sprzedaży                                                   |
+| Przelewy między własnymi kontami | pomijane                                                                |
+| Kategorie                        | 12 kategorii kosztów, podpowiada AI, zatwierdzasz Ty                    |
+| Widoki                           | Podsumowanie, Trendy, filtr projektu                                    |
+| Podatki do zapłaty               | poza Analizą: prognozę VAT, CIT, PIT i ZUS pokazuje Skrzynka            |
+| Eksport                          | nie                                                                     |
 
 Zobacz też: [Bank i dopasowanie przelewów](/funkcje/bank) · [Faktury kosztowe](/funkcje/faktury-kosztowe) · [cennik](/cennik)
 
