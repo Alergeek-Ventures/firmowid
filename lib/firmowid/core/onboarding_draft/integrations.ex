@@ -256,10 +256,12 @@ defmodule Firmowid.Core.OnboardingDraft.Integrations do
 
       require_atomic? false
       argument :requisition_id, :uuid, allow_nil?: false
+      argument :institution_id, :string, allow_nil?: false
       validate data_one_of(:bank_state, [:none, :connecting, :failed, :skipped])
       change AsRead
       change set_attribute(:bank_state, :connecting)
       change set_attribute(:bank_requisition_id, arg(:requisition_id))
+      change set_attribute(:bank_institution_id, arg(:institution_id))
       change set_attribute(:last_activity_at, &DateTime.utc_now/0)
     end
 

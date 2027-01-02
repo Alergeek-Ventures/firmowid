@@ -643,7 +643,7 @@ defmodule Firmowid.Core do
 
       define :record_onboarding_draft_bank_start,
         action: :record_bank_start,
-        args: [:requisition_id]
+        args: [:requisition_id, :institution_id]
 
       define :record_onboarding_draft_bank_result,
         action: :record_bank_result,

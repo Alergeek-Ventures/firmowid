@@ -5972,6 +5972,11 @@ msgctxt "inbox action"
 msgid "Connect"
 msgstr ""
 
+#: lib/firmowid_web/organization/components/bank_entry.ex
+#, elixir-autogen, elixir-format
+msgid "Connect %{bank}"
+msgstr ""
+
 #: lib/firmowid_web/auth/components/mcp_consent.ex
 #, elixir-autogen, elixir-format
 msgid "Connect %{client} to Firmowid?"
@@ -13932,6 +13937,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "Logging in..."
+msgstr ""
+
+#: lib/firmowid_web/organization/components/bank_entry.ex
+#, elixir-autogen, elixir-format
+msgid "Login: %{service}"
 msgstr ""
 
 #: lib/firmowid/core/month_close_email.ex
@@ -24454,6 +24464,11 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgctxt "registration"
 msgid "This address already has an account, but the password is wrong. %{log_in}"
+msgstr ""
+
+#: lib/firmowid_web/organization/components/bank_entry.ex
+#, elixir-autogen, elixir-format
+msgid "This bank is on the list twice. If you could not log in, try the other one."
 msgstr ""
 
 #: lib/firmowid_web/delegations/views/delegation.ex

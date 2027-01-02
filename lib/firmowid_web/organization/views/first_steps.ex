@@ -16,6 +16,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   import FirmowidWeb.Auth.Components.AuthPage, only: [auth_field: 1]
   import FirmowidWeb.Auth.Components.ClientLogo, only: [client_logo: 1]
   import FirmowidWeb.Organization.Components.BankCard
+  import FirmowidWeb.Organization.Components.BankEntry
   import FirmowidWeb.Organization.Components.CompanyCard
   import FirmowidWeb.Organization.Components.MobileCardSheet
   import FirmowidWeb.Organization.Components.OnboardingHeader
@@ -224,6 +225,13 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   defp step_panel(%{step: :bank} = assigns) do
+    assigns =
+      assign(
+        assigns,
+        :other_entry,
+        BankPicker.other_entry(assigns.institutions, assigns.returned_institution_id)
+      )
+
     ~H"""
     <div class="flex w-full flex-col gap-6">
       <%!-- KSeF fetches on its own, so the bank step shows how far it has got. --%>
@@ -248,7 +256,9 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
           )
         }
         on_close="dismiss_bank_error"
-      />
+      >
+        <.other_entry_hint :if={@other_entry} institution={@other_entry} event="connect_bank" />
+      </.error_toast>
       <%= if @bank_accounts != [] or @bank_pending? do %>
         <div class="flex flex-col gap-4">
           <h1 class={heading_styles()}>
@@ -350,8 +360,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
               class="flex min-h-12 min-w-0 items-center gap-3 rounded border border-grey-200 bg-white px-3 py-2 text-left text-sm text-grey-900 transition-colors hover:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
             >
               <.bank_card name={institution.name} institution_id={institution.id} />
-              <%!-- Two lines, so banks sharing a first word stay apart on a phone. --%>
-              <span class="line-clamp-2 min-w-0" title={institution.name}>{institution.name}</span>
+              <.bank_label institution={institution} />
             </.button>
           </div>
         </div>
@@ -1165,6 +1174,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   attr :title, :string, default: nil
   attr :text, :string, required: true
   attr :on_close, :string, required: true
+  slot :inner_block, doc: "what to do about it, under the text"
 
   defp error_toast(assigns) do
     ~H"""
@@ -1176,6 +1186,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
       <div class="flex min-w-0 flex-1 flex-col gap-1 text-sm text-brick-700">
         <p :if={@title} class="font-medium">{@title}</p>
         <p class="">{@text}</p>
+        <div :if={@inner_block != []}>{render_slot(@inner_block)}</div>
       </div>
       <.button
         variant="unstyled"
@@ -1448,7 +1459,7 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
     socket =
       socket
       |> assign(:step, step(params, socket.assigns))
-      |> assign(:bank_connection_failed?, false)
+      |> assign(bank_connection_failed?: false, returned_institution_id: params["institution"])
       |> handle_bank_return(params)
 
     socket = if socket.assigns.step == :bank, do: assign_institutions(socket), else: socket
@@ -1462,9 +1473,8 @@ defmodule FirmowidWeb.Organization.Views.FirstSteps do
   end
 
   def handle_event("connect_bank", %{"id" => institution_id, "days" => days}, socket) do
-    # GoCardless appends its own query to the redirect, so it gets none of ours;
-    # the bare ref brings the owner back to the bank step.
-    redirect_url = Endpoint.url() <> OrganizationNavigation.first_steps_path()
+    # GoCardless appends its own query to the redirect, so the bank is named in the path.
+    redirect_url = Endpoint.url() <> OrganizationNavigation.bank_return_path(institution_id)
 
     case Finances.create_requisition(institution_id, String.to_integer(days), redirect_url,
            scope: socket.assigns.ash_scope

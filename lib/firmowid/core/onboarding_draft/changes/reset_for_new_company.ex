@@ -14,7 +14,8 @@ defmodule Firmowid.Core.OnboardingDraft.Changes.ResetForNewCompany do
       changeset
       |> forget([
         :industry,
-        :bank_requisition_id
+        :bank_requisition_id,
+        :bank_institution_id
       ])
       |> Ash.Changeset.atomic_update(:bank_state, :none)
       |> Ash.Changeset.atomic_update(:last_step, :company)
