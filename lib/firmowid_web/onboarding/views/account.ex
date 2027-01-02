@@ -99,13 +99,15 @@ defmodule FirmowidWeb.Onboarding.Views.Account do
 
   defp assign_page(socket, session) do
     flash = socket.assigns.flash
+    params = get_connect_params(socket)
 
     assign(socket,
       # A page of its own, without the app's padding.
       no_padding: true,
       client_ip: session[ClientAddress.session_key()],
-      visitor: PosthogVisitor.from_connect_params(get_connect_params(socket)),
-      counted: nil,
+      visitor: PosthogVisitor.from_connect_params(params),
+      # A reconnect mounts the view again on a screen that was already counted.
+      counted: if(params["_mounts"] != 0, do: socket.assigns.live_action),
       screen: nil,
       email: "",
       code: "",

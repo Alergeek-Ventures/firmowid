@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Onboarding.Views.AccountTest do
   alias Firmowid.Core
   alias Firmowid.Core.Services.CompanyLookupRateLimiter
   alias Firmowid.Test.Support.AuthEmailHelpers
+  alias FirmowidWeb.Onboarding.Views.Account
 
   @moduletag capture_log: true
 
@@ -92,6 +93,32 @@ defmodule FirmowidWeb.Onboarding.Views.AccountTest do
 
     assert entrance.properties["returned_after_error"] == false
     assert entrance.properties["referrer_path"] == "/cennik"
+  end
+
+  # The test client always connects with no earlier mounts, so the view is mounted by hand here.
+  test "a screen is counted when the page opens, and not again when it reconnects" do
+    start_supervised!(
+      PostHog.Supervisor.child_spec(
+        PostHog.Config.validate!(supervisor_name: PostHog, api_key: "phc_test", test_mode: true)
+      )
+    )
+
+    for screen <- [:account, :email, :password], mounts <- [0, 1, 2] do
+      socket = %Phoenix.LiveView.Socket{
+        assigns: %{__changed__: %{}, flash: %{}, live_action: screen},
+        private: %{connect_params: %{"_mounts" => mounts}, live_temp: %{}},
+        transport_pid: self()
+      }
+
+      {:ok, socket} = Account.mount(%{}, %{}, socket)
+      {:noreply, _socket} = Account.handle_params(%{}, "/rejestracja", socket)
+    end
+
+    counted =
+      for %{event: "registration_step_viewed"} = event <- PostHog.Test.all_captured(),
+          do: event.properties["step"]
+
+    assert Enum.sort(counted) == ["account", "email", "password"]
   end
 
   test "the first screen offers Google, a code and a password, and no way that is not one of them" do
