@@ -46,11 +46,11 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
   end
 
   @doc """
-  Builds a self-signed company seal for a NIP, as `{certificate_pem, private_key_pem}`. Only the
-  KSeF test environment accepts it in place of a qualified seal.
+  Builds a self-signed company seal for a NIP, as `{certificate_pem, private_key_pem}`, valid for
+  `validity_days`. Only the KSeF test environment accepts it in place of a qualified seal.
   """
-  @spec company_seal(String.t()) :: {String.t(), String.t()}
-  def company_seal(nip) do
+  @spec company_seal(String.t(), pos_integer()) :: {String.t(), String.t()}
+  def company_seal(nip, validity_days \\ 30) do
     private_key = X509.PrivateKey.new_ec(:secp256r1)
     organization_identifier = "VATPL-" <> nip
     {:rdnSequence, names} = X509.RDNSequence.new("/C=PL/O=Acme Sp. z o.o./CN=Acme")
@@ -64,7 +64,7 @@ defmodule Firmowid.Ksef.KsefTestHelpers do
     certificate =
       X509.Certificate.self_signed(private_key, subject,
         template: :server,
-        validity: 30,
+        validity: validity_days,
         hash: :sha256
       )
 

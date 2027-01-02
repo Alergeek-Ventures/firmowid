@@ -13,6 +13,8 @@ defmodule Firmowid.Seeds.Bytecraft do
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.IdentifierNormalization
   alias Firmowid.Ksef.Credential
+  alias Firmowid.Ksef.CredentialMetadata
+  alias Firmowid.Ksef.KsefTestHelpers
   alias Firmowid.Ksef.Workers.FetchWorker
   alias Firmowid.Repo
   alias Firmowid.Seeds.Helpers
@@ -325,19 +327,21 @@ defmodule Firmowid.Seeds.Bytecraft do
   end
 
   # ===========================================================================
-  # KSeF credential — test environment token for Biuro Cyfrowe (NIP 6161525811)
+  # KSeF credential — a self-signed seal for Biuro Cyfrowe, which only the test environment accepts
   # ===========================================================================
 
-  @ksef_token "20260405-EC-28297E1000-AA3A3DCEA6-57|nip-6161525811|c8948520f70e428f850a668b445c5ba3579da2cb100d43fbb725d377b3eaa819"
-
   defp seed_ksef_credential(bytecraft) do
+    # A certificate with 30 days left would be rolled over by the nightly job.
+    {seal, seal_key} = KsefTestHelpers.company_seal(bytecraft.nip, 365)
+
     Ash.Seed.upsert!(
       Credential,
       %{
         organization_id: bytecraft.id,
         status: :working,
-        auth_type: :token,
-        credentials: @ksef_token
+        auth_type: :certificate,
+        credentials: KsefTestHelpers.certificate_credentials(seal, seal_key),
+        expires_on: CredentialMetadata.valid_until(seal)
       },
       identity: :unique_organization
     )
