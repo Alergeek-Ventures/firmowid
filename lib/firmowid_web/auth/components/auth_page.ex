@@ -381,7 +381,7 @@ defmodule FirmowidWeb.Auth.Components.AuthPage do
           </svg>
         </.button>
       </div>
-      <p :for={message <- @errors} class="mt-1.5 text-sm text-brick-600">{message}</p>
+      <.error :for={message <- @errors}>{message}</.error>
     </div>
     """
   end

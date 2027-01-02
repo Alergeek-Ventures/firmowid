@@ -373,7 +373,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
             phx-submit="save_contract_employment"
             class="mt-2 space-y-4"
           >
-            <div class="space-y-2">
+            <div class="space-y-2 **:data-field-error:pbe-1">
               <.row_input field={@contract_form[:position]} label={gettext("Position")} type="text" />
               <Helpers.settings_field
                 label={gettext("Contract type")}
@@ -505,7 +505,7 @@ defmodule FirmowidWeb.Settings.Components.ProfileTab do
           phx-change="validate_profile_contact"
           class="space-y-4"
         >
-          <div class="space-y-2">
+          <div class="space-y-2 **:data-field-error:pbe-1">
             <.row_input field={@member_form[:phone]} label={gettext("Phone number")} type="tel" />
             <.row_input field={@member_form[:slack_url]} label="Slack" type="url" />
             <.row_input

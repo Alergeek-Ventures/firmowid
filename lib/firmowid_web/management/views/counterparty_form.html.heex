@@ -63,7 +63,10 @@
                 {gettext("Belongs to")}*
               </label>
               <%!-- Keeps room for the error, as `reserve_error` does. --%>
-              <div class="min-h-17.5">
+              <div class={[
+                "min-h-17.5",
+                (used_input?(@form[:unit_of_id]) and @form[:unit_of_id].errors != []) && "pbe-3"
+              ]}>
                 <.searchable_select
                   field={@form[:unit_of_id]}
                   options={@owner_options}
@@ -91,7 +94,14 @@
                   phx-click="fetch_by_nip"
                 />
               </div>
-              <div class="max-xl:col-span-full xl:col-start-2">
+              <%!-- On phones the error starts under its field; a hint stays under the label too. --%>
+              <div class={[
+                "xl:col-start-2",
+                if(used_input?(@form[:tax_id]) and @form[:tax_id].errors != [],
+                  do: "max-md:col-start-2 md:max-xl:col-span-full",
+                  else: "max-xl:col-span-full"
+                )
+              ]}>
                 <RegisterLookup.register_lookup
                   id="counterparty-register-lookup"
                   field={@form[:tax_id]}
@@ -101,7 +111,7 @@
                       do: gettext("Leave empty for a recipient without a NIP, such as a school.")
                   }
                   class={[
-                    "pbs-2",
+                    "pbs-1 max-md:min-h-17",
                     if(@kind == "unit",
                       do: "min-h-14 md:max-lg:min-h-19",
                       else: "min-h-12 md:max-lg:min-h-17"
@@ -132,7 +142,10 @@
               <.input field={@form[:full_name]} reserve_error />
 
               <%!-- The longest label: only "(IDWew)" wraps, so that it does not narrow every field much. --%>
-              <label class="role-label font-normal xl:min-w-42" for={@form[:internal_id].id}>
+              <label
+                class="role-label font-normal max-md:row-span-2 xl:row-span-2 xl:min-w-42"
+                for={@form[:internal_id].id}
+              >
                 {gettext("Internal ID (IDWew)")}
               </label>
               <.input
@@ -141,8 +154,12 @@
                 placeholder="1234563218-00001"
                 show_error={false}
               />
-              <div class="col-span-full">
-                <.error_slot field={@form[:internal_id]} class="min-h-14 pbs-1 max-md:min-h-16">
+              <%!-- Under the field where its column is wide enough, so that the error starts 4px below it. --%>
+              <div class="max-md:col-start-2 md:max-xl:col-span-full xl:col-start-2">
+                <.error_slot
+                  field={@form[:internal_id]}
+                  class="min-h-14 pbs-1 pbe-3 max-md:min-h-22"
+                >
                   <p class="text-xs role-secondary">
                     {gettext(
                       "For a unit without a NIP of its own, such as a school or a branch, to see its invoices in KSeF: the NIP of its owner, a dash and five digits."

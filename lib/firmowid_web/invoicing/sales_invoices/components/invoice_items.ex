@@ -774,7 +774,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
             </div>
 
             <div
-              class="col-span-full grid grid-cols-subgrid gap-y-2"
+              class="col-span-full grid grid-cols-subgrid gap-y-2 **:data-field-error:pbe-1"
               id="items_list"
               phx-hook=".Sortable"
               data-item-suggestions={Jason.encode!(@item_suggestions)}
@@ -1295,7 +1295,10 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoiceItems do
       <p class={@amount_column}>{pgettext("sales invoice settlement", "Amount")}</p>
     </div>
 
-    <div id="settlement_entries" class="col-span-full grid grid-cols-subgrid gap-y-2">
+    <div
+      id="settlement_entries"
+      class="col-span-full grid grid-cols-subgrid gap-y-2 **:data-field-error:pbe-1"
+    >
       <.inputs_for :let={entry} field={@items_form[@field]}>
         <% labels =
           settlement_entry_labels(to_string(entry[:kind].value) == "charge", entry.index + 1) %>

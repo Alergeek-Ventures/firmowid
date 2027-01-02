@@ -138,7 +138,7 @@ defmodule FirmowidWeb.Delegations.Components.SettlementPage do
               balance={@balance}
               balance_label={@balance_label}
             />
-            <.error :if={@submission_failed? and is_nil(@date_change)}>
+            <.error :if={@submission_failed? and is_nil(@date_change)} class="mbs-3">
               {gettext("Could not submit the record. Fill in the required fields.")}
             </.error>
             <.button

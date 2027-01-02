@@ -381,7 +381,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
               <.inputs_for :let={session} field={sessions_form[:start_end_times]}>
                 <.input type="hidden" field={session[:id]} />
                 <%= if overnight_session?(session) do %>
-                  <div class="col-span-full grid grid-cols-subgrid items-center gap-y-2">
+                  <div class="col-span-full grid grid-cols-subgrid items-center gap-y-2 **:data-field-error:pbe-1">
                     <p class={session_label_styles()}>
                       {gettext("Session %{number}", number: session.index + 1)}
                     </p>
@@ -425,7 +425,7 @@ defmodule FirmowidWeb.Timetracker.Components.Session do
                   <div
                     id={"split-block-#{session[:id].value}"}
                     class={[
-                      "group/block col-span-full -mx-2 grid grid-cols-subgrid items-center rounded px-2",
+                      "group/block col-span-full -mx-2 grid grid-cols-subgrid items-center rounded px-2 **:data-field-error:pbe-1",
                       split_transition_styles(),
                       session.index > 0 && "max-lg:border-t max-lg:border-grey-200 max-lg:pt-4",
                       if(split?,

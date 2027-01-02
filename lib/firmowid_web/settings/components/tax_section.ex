@@ -401,7 +401,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
         ]}>
           <div class="max-w-full overflow-x-auto">
             <div class={[
-              "grid items-start gap-2 text-sm",
+              "grid items-start gap-2 text-sm **:data-field-error:pbe-1",
               @legal_form == :civil_partnership && "grid-cols-[repeat(7,auto)]",
               @legal_form == :sole_proprietorship && "grid-cols-[repeat(5,auto)]"
             ]}>
@@ -496,6 +496,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
       <.input
         type="select"
         field={@partner[:member_id]}
+        invalid={invalid?(@partner[:member_id], @submitted?)}
         options={@member_options}
         prompt={gettext("Choose")}
         aria-label={gettext("Person")}
@@ -527,6 +528,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
         <.input
           type="select"
           field={@partner[:income_tax]}
+          invalid={invalid?(@partner[:income_tax], @submitted?)}
           options={select_options(TaxSettings.income_tax_options())}
           prompt={gettext("Choose")}
           aria-label={gettext("Income tax")}
@@ -545,6 +547,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
         <.input
           type="select"
           field={@partner[:lump_sum_rate]}
+          invalid={invalid?(@partner[:lump_sum_rate], @submitted?)}
           options={TaxSettings.lump_sum_rate_options()}
           prompt={gettext("Choose")}
           aria-label={gettext("Lump sum rate")}
@@ -572,6 +575,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
       <.input
         type="select"
         field={@partner[:pit_advances]}
+        invalid={invalid?(@partner[:pit_advances], @submitted?)}
         options={select_options(TaxSettings.period_options())}
         prompt={gettext("Choose")}
         aria-label={pgettext("tax", "Advances")}
@@ -590,6 +594,7 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
       <.input
         type="select"
         field={@partner[:social_insurance]}
+        invalid={invalid?(@partner[:social_insurance], @submitted?)}
         options={select_options(TaxSettings.social_insurance_options())}
         prompt={gettext("Choose")}
         aria-label="ZUS"
@@ -773,16 +778,20 @@ defmodule FirmowidWeb.Settings.Components.TaxSection do
     default: nil,
     doc: "whether the whole form was submitted; a partner row's own form does not know"
 
-  # A choice nobody made sends no input, so its errors also show once the form is submitted.
   defp field_errors(assigns) do
-    %{field: field, submitted?: submitted?} = assigns
-    shown? = (used_input?(field) or submitted?) || field.form.source.submitted_once?
-    errors = if shown?, do: Enum.map(field.errors, &translate_error/1), else: []
-    assigns = assign(assigns, :errors, errors)
+    assigns = assign(assigns, :errors, shown_errors(assigns.field, assigns.submitted?))
 
     ~H"""
     <.error :for={message <- @errors}>{message}</.error>
     """
+  end
+
+  defp invalid?(field, submitted?), do: shown_errors(field, submitted?) != []
+
+  # A choice nobody made sends no input, so its errors also show once the form is submitted.
+  defp shown_errors(field, submitted?) do
+    shown? = (used_input?(field) or submitted?) || field.form.source.submitted_once?
+    if shown?, do: Enum.map(field.errors, &translate_error/1), else: []
   end
 
   attr :number, :integer, required: true
