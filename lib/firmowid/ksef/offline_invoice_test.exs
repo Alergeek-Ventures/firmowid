@@ -307,7 +307,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
 
           # KOD II is checked against the certificate before KSeF has the invoice.
           %{certificate: certificate_code} = Ksef.offline_codes(invoice)
-          assert Req.get!(certificate_code, retry: false).body =~ "Weryfikacja prawidłowa"
+          assert page_text(certificate_code) =~ "Weryfikacja prawidłowa"
 
           [submit] = all_enqueued(worker: SubmissionWorker)
           assert :ok = perform_job(SubmissionWorker, submit.args)
@@ -374,7 +374,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
       # The invoice code the buyer got with the rejected document leads to the corrected one.
       %{invoice: rejected_code} = Ksef.offline_codes(%{corrected | ksef_offline_xml: broken})
 
-      page = Req.get!(rejected_code, retry: false).body
+      page = page_text(rejected_code)
       assert page =~ "Faktura znajduje się w KSeF"
       assert page =~ corrected.ksef_number
     end
@@ -406,6 +406,11 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
           Plug.Conn.send_resp(conn, 503, "")
       end
     end)
+  end
+
+  # KSeF writes Polish letters in its pages as HTML entities, so the page is parsed first.
+  defp page_text(url) do
+    Req.get!(url, retry: false).body |> LazyHTML.from_document() |> LazyHTML.text()
   end
 
   defp poll_until_done(worker, args, attempts_left) do
