@@ -56,16 +56,19 @@ defmodule FirmowidMcp.Utilities.RefreshTokenTransaction do
 
       if response.status == 200 and Enum.map(conn.path_info, &URI.decode/1) == ["token"] do
         %{"access_token" => token} = Jason.decode!(response.resp_body)
-        AccessToken.store!(token, user)
+        {_token, notifications} = AccessToken.store!(token, user, return_notifications?: true)
+        {response, notifications}
+      else
+        {response, []}
       end
-
-      response
     end
     # The transaction holds the grant's company itself, above.
     # credo:disable-for-next-line Checks.RequireTransactionTenant
     |> Repo.transaction()
     |> case do
-      {:ok, response} ->
+      {:ok, {response, notifications}} ->
+        Ash.Notifier.notify(notifications)
+
         response.private[:before_send]
         |> update_in(&List.delete(&1, defer))
         |> Plug.Conn.send_resp()
