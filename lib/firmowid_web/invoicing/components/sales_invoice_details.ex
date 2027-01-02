@@ -1563,7 +1563,9 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
       payment_state: state,
       paid_on_issue?: paid_on_issue?,
       # Advances paid on different days leave an invoice they settle without a date to show.
-      has_payment_term?: not paid_on_issue? and state not in [:settled_by_advances, :collective_correction],
+      has_payment_term?:
+        not paid_on_issue? and
+          state not in [:settled_by_advances, :collective_correction, :refund],
       status: status(state, socket.assigns.bank_connected?),
       open?: state in [:open, :overdue, :partly_paid, :awaiting_ksef, :ksef_failed, :submitting]
     )

@@ -8,6 +8,7 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailFlowTest do
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice.Dispatchers.Communication
+  alias Firmowid.Invoicing.SalesInvoiceCorrectionShare
   alias Firmowid.Invoicing.Workers.SalesInvoiceEmailWorker
   alias Firmowid.InvoicingFixtures
   alias Firmowid.Scope
@@ -414,6 +415,70 @@ defmodule Firmowid.Invoicing.SalesInvoiceEmailFlowTest do
         assert [] == delivery_types_for(original, processor_scope)
         assert [] == delivery_types_for(correction, processor_scope)
       end)
+    end
+  end
+
+  # The public page does not open a collective correction, so a link to it would lead nowhere, and
+  # its invoices settle it, so the client has nothing to pay.
+  test "a collective correction goes with its PDF, no link and no request for payment" do
+    admin = admin_fixture()
+    original = sales_invoice_fixture!(admin, %{})
+
+    correction =
+      sales_invoice_fixture!(admin, %{
+        ksef_invoice_kind: :kor,
+        buyer_email: "anna@example.com",
+        sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new("-20.00")})]
+      })
+
+    Ash.Seed.seed!(SalesInvoiceCorrectionShare, %{
+      correction_id: correction.id,
+      sales_invoice_id: original.id,
+      net: Decimal.new("-20.00"),
+      vat: Decimal.new("-4.60"),
+      gross: Decimal.new("-24.60"),
+      organization_id: original.organization_id
+    })
+
+    drain_swoosh_email_messages()
+
+    assert :ok = perform_sales_invoice_email_job(correction, :invoice_correction)
+    assert_received {:email, email}
+
+    assert [%{content_type: "application/pdf"}] = email.attachments
+
+    for body <- [email.text_body, email.html_body] do
+      refute body =~ "/faktura/"
+      refute body =~ "View invoice"
+      refute body =~ "Due date"
+      refute body =~ "Bank transfer details"
+    end
+
+    assert %{share_token: nil} =
+             Invoicing.get_sales_invoice!(correction.id, scope: scope_for(admin))
+  end
+
+  test "a correction of an invoice issued outside KSeF asks for a payment only when it raises the amount" do
+    admin = admin_fixture()
+
+    for {price, asks?} <- [{"20.00", true}, {"-20.00", false}] do
+      correction =
+        sales_invoice_fixture!(admin, %{
+          ksef_invoice_kind: :kor,
+          corrected_invoice_number: "FV/POZA-KSEF/1",
+          corrected_invoice_date: ~D[2025-12-20],
+          buyer_email: "anna@example.com",
+          sales_invoice_items: [base_item_attrs(%{unit_price: Decimal.new(price)})]
+        })
+
+      drain_swoosh_email_messages()
+
+      assert :ok = perform_sales_invoice_email_job(correction, :invoice_correction)
+      assert_received {:email, %{text_body: text}}
+
+      assert text =~ "/faktura/"
+      assert {price, text =~ "Due date"} == {price, asks?}
+      assert {price, text =~ "Bank transfer details"} == {price, asks?}
     end
   end
 

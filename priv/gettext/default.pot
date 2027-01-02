@@ -23215,6 +23215,11 @@ msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
 #, elixir-autogen, elixir-format
+msgid "The invoice in PDF"
+msgstr ""
+
+#: lib/firmowid_web/assistant/utilities/changes.ex
+#, elixir-autogen, elixir-format
 msgid "The invoice in PDF and the client link"
 msgstr ""
 

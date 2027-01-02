@@ -855,7 +855,7 @@ defmodule Firmowid.Invoicing do
                   open_world_hint: true
 
       description "E-mail an issued sales invoice to its buyer, with the PDF and the client link, only when the user " <>
-                    "asks to send it. Works for an invoice accepted by KSeF, issued offline or issued outside KSeF, " <>
+                    "asks to send it. A collective correction goes without the link. Works for an invoice accepted by KSeF, issued offline or issued outside KSeF, " <>
                     "also when it was sent before; list_sales_invoice_email_deliveries tells whether it was. It " <>
                     "sends no reminder and no own text. The result means the e-mail is queued: whether it was " <>
                     "delivered to the mail provider is on the invoice page. Call it once per invoice. Limits keep " <>
