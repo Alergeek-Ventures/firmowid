@@ -19,7 +19,13 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
   alias Firmowid.Ksef.VatRate
   alias Firmowid.Scope
 
-  @load [:counterparty, :sales_invoice_items, :settlement_entries, :third_parties]
+  @load [
+    :corrected_invoice,
+    :counterparty,
+    :sales_invoice_items,
+    :settlement_entries,
+    :third_parties
+  ]
 
   @buyer_fields [
     :counterparty_id,
@@ -42,7 +48,6 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
     :is_reverse_charge,
     :currency,
     :payment_method,
-    :invoice_note,
     :internal_note
   ]
 
@@ -142,6 +147,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
       ksef_invoice_kind: if(invoice.ksef_invoice_kind == :advance, do: :advance, else: :vat),
       vat_exemption_type: vat_exemption_type,
       vat_exemption_basis: vat_exemption_basis,
+      invoice_note: invoice_note(invoice),
       settlement_entries: Enum.map(invoice.settlement_entries, &Map.take(&1, [:kind, :amount, :reason])),
       # Only the roles an invoice is issued with: the factor and the seller-side roles of an
       # imported invoice are not offered.
@@ -157,6 +163,16 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
         end
     })
   end
+
+  # The note of a correction imported from KSeF, which no session of Firmowid sent, may state the
+  # seller's data or the invoice number before it, so a copy takes the note of the corrected invoice.
+  defp invoice_note(%{ksef_number: number, ksef_session_reference_number: nil} = invoice) when is_binary(number) do
+    if SalesInvoice.correction?(invoice),
+      do: invoice.corrected_invoice && invoice.corrected_invoice.invoice_note,
+      else: invoice.invoice_note
+  end
+
+  defp invoice_note(invoice), do: invoice.invoice_note
 
   @doc """
   The two addresses to choose from when the counterparty's has changed since the invoice, or nil.

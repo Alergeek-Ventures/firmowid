@@ -30,6 +30,11 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   rate group, whether it lists the state before it, only its differences or no lines, and converts at
   the rates its own lines or PLN VAT state.
 
+  A correction of the corrected invoice's number (`NrFaKorygowany`) or of the seller's data
+  (`Podmiot1K`) says so in the invoice's note, before the footer: the corrected invoice itself stays
+  as it was issued. `NrFaKorygowany` is the right number, and the reference to the corrected invoice
+  then states the wrong one.
+
   An invoice under the VAT margin scheme (`PMarzy`) states its sale only in gross, in `P_13_11`: its
   lines have no VAT rate and keep their gross value as the net one, with zero VAT. It may also have
   lines at VAT rates, which stay as they are, but when `P_13_11` is the only total it states, every
@@ -97,17 +102,14 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
     "NoweSrodkiTransportu/P_22" => "new means of transport (P_22)",
     "P_23" => "triangular procedure (P_23)"
   }
-  # Elements the sales invoice cannot keep: an authorized party, a correction of the seller's data or
-  # of the invoice number, the OSS procedure's rates and rarer tax markers, and what a third party
-  # states beyond the data Firmowid keeps of it.
+  # Elements the sales invoice cannot keep: an authorized party, the OSS procedure's rates and rarer
+  # tax markers, and what a third party states beyond the data Firmowid keeps of it.
   @unsupported_elements [
     {"Podmiot3/IDNabywcy", "third party's buyer ID (IDNabywcy)"},
     {"Podmiot3/NrEORI", "third party's EORI number (NrEORI)"},
     {"Podmiot3/Adres/GLN", "third party's GLN"},
     {"Podmiot3/AdresKoresp/GLN", "third party's correspondence GLN"},
     {"PodmiotUpowazniony", "authorized party (PodmiotUpowazniony)"},
-    {"Fa/Podmiot1K", "correction of seller data (Podmiot1K)"},
-    {"Fa/NrFaKorygowany", "corrected invoice number (NrFaKorygowany)"},
     {"Fa/FaWiersz/P_12_XII", "OSS rate (P_12_XII)"},
     {"Fa/FaWiersz/Procedura", "line procedure (Procedura)"},
     {"Fa/FaWiersz/KwotaAkcyzy", "excise duty (KwotaAkcyzy)"},
@@ -147,9 +149,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
   `:sales_invoice_items` nil, a collective one gets one line per VAT rate group, and so does one
   that corrects only invoices issued outside KSeF, which Firmowid cannot link, and a zero one that
   states no amount still gets one zero line per rate group it names. Such a correction of one
-  invoice also keeps its number and date as `:corrected_invoice_number` and
-  `:corrected_invoice_date`. It also reports the amount the document states before the correction
-  (`P_15ZK`) as `:ksef_amount_before`, the advance paid or what was left to pay.
+  invoice also keeps its number (the right one, when the document corrects it) and date as
+  `:corrected_invoice_number` and `:corrected_invoice_date`. It also reports the amount the document
+  states before the correction (`P_15ZK`) as `:ksef_amount_before`, the advance paid or what was left
+  to pay.
   """
   @spec parse(binary()) :: {:ok, map()} | {:error, {:unsupported, String.t()} | term()}
   def parse(xml) when is_binary(xml) do
@@ -206,13 +209,13 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
          margin_scheme: margin_scheme(doc),
          related_parties: text(doc, "/Faktura/Fa/TP") == "1",
          receipt_invoice: text(doc, "/Faktura/Fa/FP") == "1",
-         invoice_note: invoice_note(doc, kind, advances),
+         invoice_note: invoice_note(doc, kind, advances, corrected_invoices),
          correction_reason: text(doc, "/Faktura/Fa/PrzyczynaKorekty"),
          correction_effect: InvoiceRenderer.correction_effect_from_code(text(doc, "/Faktura/Fa/TypKorekty")),
          corrected_invoice_ksef_number: single_corrected_invoice_number(corrected_invoices),
          corrected_invoice_ksef_numbers: corrected_invoices.ksef_numbers,
          corrected_invoice_count: corrected_invoices.count,
-         corrected_invoice_number: corrected_invoice_number(corrected_invoices, standalone?),
+         corrected_invoice_number: corrected_invoice_number(doc, corrected_invoices, standalone?),
          corrected_invoice_date: corrected_invoice_date(corrected_invoices, standalone?),
          corrected_lines: corrected_lines,
          corrected_difference_lines: difference_lines,
@@ -1112,6 +1115,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
     %{
       count: length(references),
+      numbers: Enum.map(references, & &1.number),
       ksef_numbers: references |> Enum.map(& &1.ksef_number) |> Enum.reject(&is_nil/1),
       outside_ksef?: references != [] and Enum.all?(references, &is_nil(&1.ksef_number)),
       outside: Enum.reject(references, & &1.ksef_number)
@@ -1132,8 +1136,12 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # A correction of exactly one invoice issued outside KSeF keeps its number and date, which the
   # document states but Firmowid has no invoice to link it to. One of several cannot name them all.
-  defp corrected_invoice_number(%{count: 1, outside: [%{number: number}]}, true), do: number
-  defp corrected_invoice_number(_references, _standalone?), do: nil
+  # A correction of that number refers to the invoice by the wrong one and states the right one apart.
+  defp corrected_invoice_number(doc, %{count: 1, outside: [%{number: number}]}, true), do: right_number(doc) || number
+
+  defp corrected_invoice_number(_doc, _references, _standalone?), do: nil
+
+  defp right_number(doc), do: text(doc, "/Faktura/Fa/NrFaKorygowany")
 
   defp corrected_invoice_date(%{count: 1, outside: [%{date: date}]}, true), do: date
   defp corrected_invoice_date(_references, _standalone?), do: nil
@@ -1165,20 +1173,61 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceParser do
 
   # A settlement invoice whose lines state only what is left to pay names the advances it settles,
   # before the footer the document states.
-  defp invoice_note(doc, :settlement, advances) do
-    footer = footer(doc)
-
+  defp invoice_note(doc, :settlement, advances, _corrected_invoices) do
     if advances != [] and settles_remainder?(doc, advances) do
       numbers = Enum.map_join(advances, ", ", &(&1.ksef_number || &1.number))
-      note = "Rozliczenie faktur zaliczkowych nr #{numbers}."
-
-      if footer, do: note <> "\n\n" <> footer, else: note
+      note_before_footer(["Rozliczenie faktur zaliczkowych nr #{numbers}."], doc)
     else
-      footer
+      footer(doc)
     end
   end
 
-  defp invoice_note(doc, _kind, _advances), do: footer(doc)
+  # What a correction changes in the corrected invoice's number or the seller's data has no field of
+  # its own, and the corrected invoice keeps what it was issued with, so the note states it.
+  defp invoice_note(doc, kind, _advances, corrected_invoices) when is_correction_kind(kind) do
+    [number_correction(right_number(doc), corrected_invoices.numbers), seller_before(doc)]
+    |> Enum.reject(&is_nil/1)
+    |> note_before_footer(doc)
+  end
+
+  defp invoice_note(doc, _kind, _advances, _corrected_invoices), do: footer(doc)
+
+  defp note_before_footer(sentences, doc) do
+    parts = Enum.reject([Enum.join(sentences, "\n"), footer(doc)], &(&1 in [nil, ""]))
+    if parts != [], do: Enum.join(parts, "\n\n")
+  end
+
+  defp number_correction(nil, _stated), do: nil
+
+  # The document does not say which of several corrected invoices the number belongs to.
+  defp number_correction(right, [wrong]) when wrong != right,
+    do: "Korekta numeru faktury korygowanej: było #{wrong}, powinno być #{right}."
+
+  defp number_correction(right, _stated), do: "Poprawny numer faktury korygowanej: #{right}."
+
+  # Podmiot1K repeats all the seller's data of the corrected invoice; the right ones are in Podmiot1.
+  defp seller_before(doc) do
+    seller = "/Faktura/Fa/Podmiot1K"
+
+    if xpath(doc, tns(sigil_x(seller, ~c"o"))) do
+      country = text(doc, "#{seller}/Adres/KodKraju")
+      gln = text(doc, "#{seller}/Adres/GLN")
+
+      data =
+        Enum.reject(
+          [
+            text(doc, "#{seller}/DaneIdentyfikacyjne/Nazwa"),
+            "NIP #{text(doc, "#{seller}/PrefiksPodatnika")}#{text(doc, "#{seller}/DaneIdentyfikacyjne/NIP")}",
+            address(doc, "#{seller}/Adres"),
+            if(country != "PL", do: country),
+            gln && "GLN #{gln}"
+          ],
+          &is_nil/1
+        )
+
+      "Dane sprzedawcy przed korektą: #{Enum.join(data, ", ")}."
+    end
+  end
 
   # FA(3) allows up to three footers, which the invoice's one note keeps on separate lines.
   defp footer(doc) do
