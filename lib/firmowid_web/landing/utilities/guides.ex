@@ -1,8 +1,8 @@
 defmodule FirmowidWeb.Landing.Utilities.Guides do
   @moduledoc """
-  Public guide articles, feature pages and help articles compiled from Markdown
-  files in `priv/guides` (`/poradnik`), `priv/guides/funkcje` (`/funkcje`) and
-  `priv/guides/pomoc` (`/pomoc`).
+  Public guide articles, feature pages, help articles and monthly news compiled from
+  Markdown files in `priv/guides` (`/poradnik`), `priv/guides/funkcje` (`/funkcje`),
+  `priv/guides/pomoc` (`/pomoc`) and `priv/guides/blog` (`/blog`).
 
   A guide lists in `read_next` the slugs of the guides on the closest topics, the
   closest first, for the list under it (see `read_next/2`).
@@ -20,13 +20,15 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   URL slug. Guide categories, in display order, and the guide index heading and
   introduction are in `priv/guides/categories.yml` and `priv/guides/index.yml`;
   the help index heading, introduction and categories are in
-  `priv/guides/pomoc/index.yml`. Images in the body get their dimensions
+  `priv/guides/pomoc/index.yml`, and the news index heading and introduction in
+  `priv/guides/blog/index.yml`. Images in the body get their dimensions
   and lazy loading. The Markdown steps (Firmowid
   rows, FAQ) live in `FirmowidWeb.Landing.Utilities.GuideMarkdown`.
 
   A page appears on its `published` date in Poland, without a new deploy: until then
   it is missing from the lists and the sitemap, and its address returns 404. In
-  development every page shows, so a scheduled page can be previewed.
+  development every page shows, so a scheduled page can be previewed. The news index
+  and the links to it appear with the first news entry (see `news?/0`).
   """
 
   alias Firmowid.LocalDate
@@ -46,7 +48,7 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           link_label: String.t()
         }
 
-  @type section :: :guide | :feature | :help
+  @type section :: :guide | :feature | :help | :news
 
   @type crumb :: %{name: String.t(), path: String.t()}
 
@@ -124,13 +126,15 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @index_path Path.join(@guides_dir, "index.yml")
   @help_index_path Path.join(@guides_dir, "pomoc/index.yml")
   @features_index_path Path.join(@guides_dir, "funkcje/index.yml")
-  @patterns ["*.md", "funkcje/*.md", "pomoc/*.md"]
+  @news_index_path Path.join(@guides_dir, "blog/index.yml")
+  @patterns ["*.md", "funkcje/*.md", "pomoc/*.md", "blog/*.md"]
   @paths Enum.flat_map(@patterns, &(@guides_dir |> Path.join(&1) |> Path.wildcard()))
 
   @external_resource @categories_path
   @external_resource @index_path
   @external_resource @help_index_path
   @external_resource @features_index_path
+  @external_resource @news_index_path
 
   for path <- @paths do
     @external_resource path
@@ -173,14 +177,20 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
 
   @categories @categories_path |> YamlElixir.read_from_file!() |> Enum.map(to_category)
 
-  help_index = YamlElixir.read_from_file!(@help_index_path)
+  to_index_page = fn index ->
+    %{
+      heading: Map.fetch!(index, "heading"),
+      intro: Map.fetch!(index, "intro"),
+      title: Map.fetch!(index, "title"),
+      description: Map.fetch!(index, "description")
+    }
+  end
 
-  @help_index_page %{
-    heading: Map.fetch!(help_index, "heading"),
-    intro: Map.fetch!(help_index, "intro"),
-    title: Map.fetch!(help_index, "title"),
-    description: Map.fetch!(help_index, "description")
-  }
+  help_index = YamlElixir.read_from_file!(@help_index_path)
+  news_index = YamlElixir.read_from_file!(@news_index_path)
+
+  @help_index_page to_index_page.(help_index)
+  @news_index_page to_index_page.(news_index)
 
   @help_categories help_index |> Map.fetch!("categories") |> Enum.map(to_category)
 
@@ -247,7 +257,8 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @sections %{
     "guides" => {:guide, "/poradnik", "Poradnik", @categories},
     "funkcje" => {:feature, "/funkcje", "Funkcje", []},
-    "pomoc" => {:help, "/pomoc", Map.fetch!(help_index, "heading"), @help_categories}
+    "pomoc" => {:help, "/pomoc", Map.fetch!(help_index, "heading"), @help_categories},
+    "blog" => {:news, "/blog", Map.fetch!(news_index, "breadcrumb"), []}
   }
 
   @guides @paths
@@ -456,9 +467,16 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
   @spec in_section(section()) :: [guide()]
   def in_section(section), do: Enum.filter(@guides, &(&1.section == section and published?(&1)))
 
-  @doc "Lists the paths of pages whose `published` date has not come yet, so static lists can leave them out."
+  @doc "Whether any news is published: until then `/blog` returns 404 and nothing links to it."
+  @spec news?() :: boolean()
+  def news?, do: in_section(:news) != []
+
+  @doc "Lists the paths of pages that are not published yet, so static lists can leave them out."
   @spec scheduled_paths() :: [String.t()]
-  def scheduled_paths, do: for(guide <- @guides, not published?(guide), do: guide.path)
+  def scheduled_paths do
+    scheduled = for guide <- @guides, not published?(guide), do: guide.path
+    if news?(), do: scheduled, else: ["/blog" | scheduled]
+  end
 
   @show_scheduled Application.compile_env(:firmowid, :environment) == :dev
 
@@ -507,6 +525,15 @@ defmodule FirmowidWeb.Landing.Utilities.Guides do
           description: String.t()
         }
   def help_index_page, do: @help_index_page
+
+  @doc "Returns the heading, introduction, search title and description of the news index."
+  @spec news_index_page() :: %{
+          heading: String.t(),
+          intro: String.t(),
+          title: String.t(),
+          description: String.t()
+        }
+  def news_index_page, do: @news_index_page
 
   @doc """
   Lists the categories of a section (`:guide` or `:help`) in display order with

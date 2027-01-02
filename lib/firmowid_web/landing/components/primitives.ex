@@ -11,6 +11,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
 
   alias FirmowidWeb.Infrastructure.Plugs.Locale
   alias FirmowidWeb.Landing.Utilities.DataProcessingTerms
+  alias FirmowidWeb.Landing.Utilities.Guides
   alias FirmowidWeb.Landing.Utilities.Integrations
   alias Phoenix.LiveView.Rendered
 
@@ -423,6 +424,7 @@ defmodule FirmowidWeb.Landing.Components.Primitives do
               <.footer_link href={~p"/faq"}>{gettext("Questions and answers")}</.footer_link>
               <.footer_link href={~p"/pomoc"}>{gettext("Help")}</.footer_link>
               <.footer_link href={~p"/poradnik"}>{gettext("Guides")}</.footer_link>
+              <.footer_link :if={Guides.news?()} href={~p"/blog"}>{gettext("What's new")}</.footer_link>
             </div>
           </div>
 

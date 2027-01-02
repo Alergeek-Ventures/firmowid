@@ -28,13 +28,14 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
   Returns sitemap.xml containing canonical public URLs.
   """
   # sobelow_skip ["XSS.SendResp"]
-  # This XML contains only fixed public paths, compiled guide, feature and help paths and dates, and
+  # This XML contains only fixed public paths, compiled guide, feature, help and news paths and dates, and
   # the configured endpoint URL, never request input; it is served as application/xml.
   def index(conn, _params) do
     entries =
       Enum.map(public_paths(), &{&1, nil}) ++
         Enum.map(
-          Guides.all() ++ Guides.in_section(:feature) ++ Guides.in_section(:help),
+          Guides.all() ++
+            Guides.in_section(:feature) ++ Guides.in_section(:help) ++ Guides.in_section(:news),
           &{&1.path, &1.updated}
         )
 
@@ -62,8 +63,8 @@ defmodule FirmowidWeb.Infrastructure.Controllers.Sitemap do
   end
 
   defp public_paths do
-    if Integrations.published?(),
-      do: @public_paths ++ ["/integracje", "/zasady-powierzenia"],
-      else: @public_paths
+    @public_paths ++
+      if(Guides.news?(), do: ["/blog"], else: []) ++
+      if(Integrations.published?(), do: ["/integracje", "/zasady-powierzenia"], else: [])
   end
 end

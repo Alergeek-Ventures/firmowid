@@ -27579,6 +27579,12 @@ msgstr ""
 msgid "What your organization uses right now."
 msgstr ""
 
+#: lib/firmowid_web/inbox/components/sidebar.ex
+#: lib/firmowid_web/landing/components/primitives.ex
+#, elixir-autogen, elixir-format
+msgid "What's new"
+msgstr ""
+
 #: lib/firmowid_web/development/views/inbox_scenarios.ex
 #: lib/firmowid_web/inbox/utilities/queue/team.ex
 #, elixir-autogen, elixir-format

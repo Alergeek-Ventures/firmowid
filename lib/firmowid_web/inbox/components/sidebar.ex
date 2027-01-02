@@ -25,6 +25,7 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
   alias FirmowidWeb.Inbox.Components.SidebarNav
   alias FirmowidWeb.Inbox.Utilities.Navigation
   alias FirmowidWeb.Infrastructure.Layouts
+  alias FirmowidWeb.Landing.Utilities.Guides
   alias FirmowidWeb.Search.Components.SearchButton
 
   # Off-screen and hidden from focus on phones until the top bar slides it in.
@@ -174,6 +175,23 @@ defmodule FirmowidWeb.Inbox.Components.Sidebar do
         />
       </nav>
       <div class="mt-auto flex flex-col gap-0.5 border-t border-grey-800 pt-11 motion-safe:transition-[padding] motion-safe:duration-250 motion-safe:ease-in-out md:in-data-[sidebar=collapsed]:pt-3">
+        <%!-- A public page, so it opens beside the app. --%>
+        <.link
+          :if={Guides.news?()}
+          id="app-sidebar-news"
+          kind="unstyled"
+          redirect={~p"/blog"}
+          target="_blank"
+          class={link_styles(false)}
+          phx-hook="TippyWhenTruncated"
+          data-tippy-content={gettext("What's new")}
+          data-tippy-placement="right"
+          data-tippy-delay="[300, 0]"
+          data-tippy-truncate-selector="[data-label]"
+        >
+          <Lucideicons.megaphone class="size-4.5 shrink-0" aria-hidden="true" />
+          <span data-label class={label_styles()}>{gettext("What's new")}</span>
+        </.link>
         <.button
           id="app-sidebar-support"
           variant="unstyled"

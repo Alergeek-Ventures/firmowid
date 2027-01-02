@@ -656,6 +656,8 @@ defmodule FirmowidWeb.Core.Router do
       live "/poradnik/:slug", Guides, :show
       live "/pomoc", Guides, :help_index
       live "/pomoc/:slug", Guides, :help
+      live "/blog", Guides, :news_index
+      live "/blog/:slug", Guides, :news
       live "/polityka-prywatnosci", Landing.Views.PrivacyPolicy
       live "/regulamin", Landing.Views.TermsOfService
     end

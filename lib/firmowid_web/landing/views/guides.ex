@@ -2,7 +2,7 @@ defmodule FirmowidWeb.Landing.Views.Guides do
   @moduledoc """
   Public guide list (`/poradnik`) and guide articles (`/poradnik/:slug`), feature
   pages (`/funkcje/:slug`), the help list (`/pomoc`) and help articles
-  (`/pomoc/:slug`).
+  (`/pomoc/:slug`), and the monthly news (`/blog`, `/blog/:slug`).
   """
 
   use FirmowidWeb, :live_view
@@ -51,11 +51,24 @@ defmodule FirmowidWeb.Landing.Views.Guides do
     )
   end
 
+  defp assign_page(socket, :news_index, _params) do
+    if not Guides.news?(), do: raise(Ecto.NoResultsError, queryable: "guides")
+
+    index_page = Guides.news_index_page()
+
+    assign(socket,
+      news: Guides.in_section(:news),
+      index_page: index_page,
+      page_title: index_page.title,
+      meta_description: index_page.description
+    )
+  end
+
   # The open-source page is a feature page served at its own address.
   defp assign_page(socket, :open_source, _params), do: assign_page(socket, :feature, %{"slug" => "open-source"})
 
   defp assign_page(socket, action, %{"slug" => slug}) do
-    section = Map.fetch!(%{show: :guide, feature: :feature, help: :help}, action)
+    section = Map.fetch!(%{show: :guide, feature: :feature, help: :help, news: :news}, action)
 
     case Guides.fetch(slug, section) do
       {:ok, guide} ->
@@ -125,6 +138,24 @@ defmodule FirmowidWeb.Landing.Views.Guides do
     """
   end
 
+  def render(%{live_action: :news_index} = assigns) do
+    ~H"""
+    <.legal_page class={reading_styles()}>
+      <h1>{@index_page.heading}</h1>
+      <p>{@index_page.intro}</p>
+      <article :for={entry <- @news}>
+        <h2><a href={entry.path}>{entry.title}</a></h2>
+        <p>{entry.description}</p>
+        <p class="text-sm text-grey-600">
+          <time datetime={Date.to_iso8601(entry.published)}>
+            {TimeFormatter.format_date(entry.published, :long)}
+          </time>
+        </p>
+      </article>
+    </.legal_page>
+    """
+  end
+
   def render(%{live_action: action} = assigns) when action in [:feature, :open_source] do
     ~H"""
     <.feature_page article={@article} />
@@ -152,7 +183,12 @@ defmodule FirmowidWeb.Landing.Views.Guides do
         </ol>
       </nav>
       <h1>{@article.title}</h1>
-      <p class="text-sm text-grey-600">
+      <p :if={@article.section == :news} class="text-sm text-grey-600">
+        <time datetime={Date.to_iso8601(@article.published)}>
+          {TimeFormatter.format_date(@article.published, :long)}
+        </time>
+      </p>
+      <p :if={@article.section != :news} class="text-sm text-grey-600">
         {gettext("Updated:")}
         <time datetime={Date.to_iso8601(@article.updated)}>
           {TimeFormatter.format_date(@article.updated, :long)}
