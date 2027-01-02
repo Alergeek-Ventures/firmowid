@@ -15,9 +15,12 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthentication do
   use Ash.Resource.Change
 
   alias Ash.Resource.Change.Context
+  alias AshAuthentication.Info
   alias Firmowid.Core.ApiKey
   alias Firmowid.Core.OauthConsent.Disconnection
   alias Firmowid.Core.Token
+  alias Firmowid.Core.Token.Changes.RecordCodeAddress
+  alias Firmowid.Core.User
 
   require Ash.Query
 
@@ -59,14 +62,36 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthentication do
   `keep_jti` leaves one stored token for the caller to revoke itself, such as the
   password reset token the reset action is consuming.
   """
-  @spec revoke(Firmowid.Core.User.t(), Context.t(), String.t() | nil) ::
-          :ok | {:error, term()}
+  @spec revoke(User.t(), Context.t(), String.t() | nil) :: :ok | {:error, term()}
   def revoke(user, context, keep_jti \\ nil) do
     opts = authentication_opts(context)
 
     with :ok <- revoke_sessions(user, keep_jti, opts) do
       destroy_api_keys(user.id, nil, opts)
     end
+  end
+
+  @doc """
+  Revokes the unused sign-in codes sent to the addresses. The codes belong to an address,
+  not to an account (see `Firmowid.Core.Token.Changes.RecordCodeAddress`).
+  """
+  @spec revoke_sign_in_codes([Ash.CiString.t()], Context.t()) :: :ok | {:error, term()}
+  def revoke_sign_in_codes(addresses, context) do
+    addresses = Enum.map(addresses, &RecordCodeAddress.normalize/1)
+
+    Token
+    |> Ash.Query.filter(purpose == "otp" and extra_data["address"] in ^addresses)
+    |> revoke_stored(Info.authentication_subject_name!(User), authentication_opts(context))
+  end
+
+  @doc "Revokes the user's unused password reset links and leaves the sessions."
+  @spec revoke_reset_links(User.t(), Context.t()) :: :ok | {:error, term()}
+  def revoke_reset_links(user, context) do
+    %{resettable: %{password_reset_action_name: reset_action}} = Info.strategy!(User, :password)
+
+    Token
+    |> Ash.Query.filter(extra_data["act"] == ^to_string(reset_action))
+    |> revoke_stored(AshAuthentication.user_to_subject(user), authentication_opts(context))
   end
 
   # Without the caller's tenant: the keys are filtered by organization explicitly.
@@ -77,14 +102,19 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthentication do
   end
 
   defp revoke_sessions(user, keep_jti, opts) do
-    # Notifications make AshAuthentication disconnect the revoked sessions' LiveViews.
     Token
     |> then(fn query ->
       if keep_jti, do: Ash.Query.filter(query, jti != ^keep_jti), else: query
     end)
+    |> revoke_stored(AshAuthentication.user_to_subject(user), opts)
+  end
+
+  # Notifications make AshAuthentication disconnect the revoked sessions' LiveViews.
+  defp revoke_stored(query, subject, opts) do
+    query
     |> Ash.bulk_update(
       :revoke_all_stored_for_subject,
-      %{subject: AshAuthentication.user_to_subject(user)},
+      %{subject: subject},
       Keyword.merge(opts, notify?: true, return_errors?: true, strategy: [:atomic])
     )
     |> result()

@@ -178,6 +178,123 @@ defmodule Firmowid.Core.User.AuthenticationTest do
     end
   end
 
+  describe "links and codes sent before the credentials change" do
+    setup do
+      user = Ash.Seed.update!(user_fixture(), %{confirmed_at: DateTime.utc_now()})
+      %{user: user, email: to_string(user.email), new_email: unique_user_email()}
+    end
+
+    test "a confirmed new address ends them, and the session stays", %{
+      user: user,
+      email: email,
+      new_email: new_email
+    } do
+      reset_token = request_reset_token(email)
+      # Typed in another case than the account stores it.
+      code = request_code(String.upcase(email))
+      new_address_code = request_code(new_email)
+
+      change_email(user, new_email)
+
+      assert {:error, _} = reset_password(reset_token)
+      assert {:error, _} = sign_in_with_code(email, code)
+      assert {:error, _} = sign_in_with_code(new_email, new_address_code)
+      assert {:ok, _user} = session_user(user.__metadata__.token)
+
+      assert {:ok, signed_in} = sign_in_with_code(new_email, request_code(new_email))
+      assert signed_in.id == user.id
+      assert {:ok, reset} = reset_password(request_reset_token(new_email))
+      assert reset.id == user.id
+    end
+
+    test "they work until the new address is confirmed", %{
+      user: user,
+      email: email,
+      new_email: new_email
+    } do
+      reset_token = request_reset_token(email)
+      code = request_code(email)
+
+      Core.change_email!(
+        user,
+        %{email: new_email, current_password: valid_user_password()},
+        actor: user
+      )
+
+      assert {:ok, _user} = sign_in_with_code(email, code)
+      assert {:ok, _user} = reset_password(reset_token)
+    end
+
+    test "a new address leaves another person's links and codes", %{
+      user: user,
+      new_email: new_email
+    } do
+      other = Ash.Seed.update!(user_fixture(), %{confirmed_at: DateTime.utc_now()})
+      reset_token = request_reset_token(to_string(other.email))
+      code = request_code(to_string(other.email))
+
+      change_email(user, new_email)
+
+      assert {:ok, _user} = sign_in_with_code(to_string(other.email), code)
+      assert {:ok, _user} = reset_password(reset_token)
+    end
+
+    test "a changed password ends them", %{user: user, email: email} do
+      reset_token = request_reset_token(email)
+      code = request_code(email)
+      new_password = String.reverse(valid_user_password())
+
+      Core.change_password!(
+        user,
+        %{
+          current_password: valid_user_password(),
+          password: new_password,
+          password_confirmation: new_password
+        },
+        actor: user
+      )
+
+      assert {:error, _} = reset_password(reset_token)
+      assert {:error, _} = sign_in_with_code(email, code)
+      assert {:ok, _user} = sign_in_with_code(email, request_code(email))
+      assert {:ok, _user} = reset_password(request_reset_token(email))
+    end
+
+    test "a password changed on a page opened before the address changed ends them too", %{
+      user: user,
+      new_email: new_email
+    } do
+      change_email(user, new_email)
+      code = request_code(new_email)
+      new_password = String.reverse(valid_user_password())
+
+      # `user` still carries the previous address.
+      Core.change_password!(
+        user,
+        %{
+          current_password: valid_user_password(),
+          password: new_password,
+          password_confirmation: new_password
+        },
+        actor: user
+      )
+
+      assert {:error, _} = sign_in_with_code(new_email, code)
+    end
+
+    test "a password reset ends the other ones and signs in", %{email: email} do
+      other_reset_token = request_reset_token(email)
+      reset_token = request_reset_token(email)
+      code = request_code(email)
+
+      assert {:ok, reset} = reset_password(reset_token)
+      assert {:ok, _user} = session_user(reset.__metadata__.token)
+      assert {:error, _} = reset_password(other_reset_token)
+      assert {:error, _} = sign_in_with_code(email, code)
+      assert {:ok, _user} = sign_in_with_code(email, request_code(email))
+    end
+  end
+
   describe "account authentication" do
     setup do
       admin = admin_fixture()
@@ -304,6 +421,46 @@ defmodule Firmowid.Core.User.AuthenticationTest do
 
       assert_revoked_sign_in(method, sign_in_result)
     end
+  end
+
+  defp request_reset_token(email) do
+    drain_sent_emails()
+
+    :ok =
+      Strategy.action(Info.strategy!(User, :password), :reset_request, %{"email" => email}, [])
+
+    extract_token_from_email!("/resetuj-haslo/")
+  end
+
+  defp reset_password(token) do
+    params = %{"reset_token" => token, "password" => "a password set by a reset"}
+    Strategy.action(Info.strategy!(User, :password), :reset, params, [])
+  end
+
+  defp request_code(email) do
+    drain_sent_emails()
+    :ok = Strategy.action(Info.strategy!(User, :otp), :request, %{"email" => email}, [])
+    extract_code_from_email!()
+  end
+
+  defp sign_in_with_code(email, code),
+    do: Strategy.action(Info.strategy!(User, :otp), :sign_in, %{"email" => email, "otp" => code}, [])
+
+  defp change_email(user, new_email) do
+    drain_sent_emails()
+
+    Core.change_email!(user, %{email: new_email, current_password: valid_user_password()}, actor: user)
+
+    params = %{"confirm" => extract_token_from_email!("/potwierdz-email/")}
+
+    {:ok, changed} =
+      Strategy.action(Info.strategy!(User, :confirm), :confirm, params, actor: user)
+
+    assert to_string(changed.email) == new_email
+  end
+
+  defp session_user(token) do
+    Helpers.authenticate_resource_from_session(User, %{"user_token" => token}, :firmowid, [])
   end
 
   defp await_revocation(:remember_me_before_lock, task, _backend_pid), do: assert({:ok, _user} = Task.await(task, 10_000))

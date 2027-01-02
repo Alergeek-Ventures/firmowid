@@ -68,6 +68,10 @@ defmodule Firmowid.Core.Token do
     change Firmowid.Core.Token.Changes.RecordSignIn,
       on: [:create],
       where: [attribute_equals(:purpose, "user")]
+
+    change Firmowid.Core.Token.Changes.RecordCodeAddress,
+      on: [:create],
+      where: [attribute_equals(:purpose, "otp")]
   end
 
   attributes do
