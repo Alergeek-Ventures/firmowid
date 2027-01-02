@@ -10,6 +10,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
 
   alias Firmowid.Invoicing
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.SalesInvoiceCopy
   alias Firmowid.Ksef.Services.SalesInvoiceImport
   alias Firmowid.Scope
   alias FirmowidUI.Invoicing.Components.SalesInvoice, as: Document
@@ -364,6 +365,99 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
              [{nil, "1000.00"}, {"zw", "60.00"}, {"zw", "40.00"}]
   end
 
+  # The lines in the margin scheme and the exempt ones have the same names, and so do the changes of both, which
+  # state no total for the exempt ones: {name, amount} of each line, without a rate when in the scheme.
+  for {label, before, changes, expected} <- [
+        {"exempt lines told by their amounts before it",
+         [{"Wycieczka", "1000.00"}, {"Wycieczka", "50.00", "zw"}, {"Wycieczka", "30.00", "zw"}],
+         [before: {"Wycieczka", "50.00"}, before: {"Wycieczka", "30.00"}] ++
+           [after: {"Wycieczka", "40.00"}, after: {"Wycieczka", "40.00"}],
+         [{nil, "1000.00"}, {"zw", "40.00"}, {"zw", "40.00"}]},
+        {"exempt lines to the amount of a line in the scheme",
+         [{"Wycieczka", "40.00"}, {"Wycieczka", "50.00", "zw"}, {"Wycieczka", "30.00", "zw"}],
+         [before: {"Wycieczka", "50.00"}, before: {"Wycieczka", "30.00"}] ++
+           [after: {"Wycieczka", "40.00"}, after: {"Wycieczka", "40.00"}],
+         [{nil, "40.00"}, {"zw", "40.00"}, {"zw", "40.00"}]},
+        {"lines it lists in another order after it",
+         [{"Wycieczka", "1000.00"}, {"Wycieczka", "50.00", "zw"}, {"Wycieczka", "30.00", "zw"}],
+         [
+           before: {"Wycieczka", "1000.00"},
+           before: {"Wycieczka", "50.00"},
+           before: {"Wycieczka", "30.00"}
+         ] ++
+           [
+             after: {"Wycieczka", "40.00"},
+             after: {"Wycieczka", "40.00"},
+             after: {"Wycieczka", "900.00"}
+           ], [{"zw", "40.00"}, {"zw", "40.00"}, {nil, "900.00"}]},
+        {"lines told by their place when their amounts are those of other lines",
+         [
+           {"Wycieczka", "40.00"},
+           {"Wycieczka", "50.00", "zw"},
+           {"Wycieczka", "30.00", "zw"},
+           {"Wycieczka", "10.00"}
+         ],
+         for(amount <- ~w[40.00 50.00 30.00 10.00], do: {:before, {"Wycieczka", amount}}) ++
+           for(amount <- ~w[10.00 40.00 40.00 30.00], do: {:after, {"Wycieczka", amount}}),
+         [{nil, "10.00"}, {"zw", "40.00"}, {"zw", "40.00"}, {nil, "30.00"}]},
+        {"many lines in the scheme by differences that do not cancel out",
+         for(name <- ~w[A B C D E F G H I J K L], do: {name, "100.00"}) ++
+           for(name <- ~w[A B C D E F G H I J K L], do: {name, "50.00", "zw"}),
+         for(name <- ~w[A B C D E F G H I J K], do: {:after, {name, "1.00"}}) ++
+           [after: {"L", "-8.50"}],
+         List.duplicate({nil, "101.00"}, 11) ++
+           [{nil, "91.50"}] ++ List.duplicate({"zw", "50.00"}, 12)},
+        {"none of many equal lines", List.duplicate({"Wycieczka", "50.00"}, 11) ++ [{"Wycieczka", "50.00", "zw"}],
+         List.duplicate({:before, {"Wycieczka", "50.00"}}, 11) ++
+           List.duplicate({:after, {"Wycieczka", "50.00"}}, 11), List.duplicate({nil, "50.00"}, 11) ++ [{"zw", "50.00"}]},
+        {"exempt lines told by their total in the complete state after it",
+         [{"Wycieczka", "1000.00"}, {"Wycieczka", "50.00", "zw"}, {"Wycieczka", "30.00", "zw"}],
+         [
+           after: {"Wycieczka", "900.00"},
+           after: {"Wycieczka", "40.00"},
+           after: {"Wycieczka", "40.00"}
+         ], [{nil, "900.00"}, {"zw", "40.00"}, {"zw", "40.00"}]},
+        {"one of two lines of the same name and amount, both listed",
+         [{"Wycieczka", "50.00"}, {"Wycieczka", "50.00", "zw"}],
+         [before: {"Wycieczka", "50.00"}, before: {"Wycieczka", "50.00"}] ++
+           [after: {"Wycieczka", "50.00"}, after: {"Wycieczka", "40.00"}], [{nil, "40.00"}, {"zw", "50.00"}]},
+        {"lines in the scheme by differences that do not cancel out",
+         [{"Wycieczka", "1000.00"}, {"Opieka", "500.00"}] ++
+           [{"Wycieczka", "50.00", "zw"}, {"Opieka", "50.00", "zw"}],
+         [after: {"Wycieczka", "-100.00"}, after: {"Opieka", "30.00"}],
+         [{nil, "900.00"}, {nil, "530.00"}, {"zw", "50.00"}, {"zw", "50.00"}]}
+      ] do
+    test "a correction changes #{label}", %{scope: scope, model: model} do
+      assert %{created: 2, skipped: []} =
+               import_mixed(unquote(Macro.escape(before)), unquote(changes), scope, model)
+
+      items = imported(@correction, scope).sales_invoice_items
+
+      assert Enum.map(items, &{&1.vat_rate, Decimal.to_string(Decimal.round(&1.net_value, 2))}) ==
+               unquote(expected)
+    end
+  end
+
+  for {label, changes} <- [
+        {"differences", [after: {"Wycieczka", "10.00"}, after: {"Opieka", "-10.00"}]},
+        {"lines before it",
+         [before: {"Wycieczka", "50.00"}, before: {"Opieka", "50.00"}] ++
+           [after: {"Wycieczka", "60.00"}, after: {"Opieka", "40.00"}]}
+      ] do
+    test "skips a correction whose #{label} may change the lines in the scheme or the exempt ones",
+         %{scope: scope, model: model} do
+      before =
+        for rate <- [[], ["zw"]],
+            name <- ["Wycieczka", "Opieka"],
+            do: List.to_tuple([name, "50.00" | rate])
+
+      assert %{created: 1, skipped: [%{ksef_number: @correction, reason: reason}]} =
+               import_mixed(before, unquote(changes), scope, model)
+
+      assert reason =~ ~r/same name|tej samej nazwie/
+    end
+  end
+
   # The new line names the rate of a line of another name, in the second case with the same value too.
   for {element, before, after_correction} <- [
         {"P_PMarzyN", "", "100.00"},
@@ -435,6 +529,10 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
 
     assert {margin, net} == {"-1230.00", "1000.00"}
     assert document(invoice) =~ "Wartość netto: 1000,00 zł"
+
+    # A copy would charge VAT on the gross price of the line in the scheme, which the document no longer marks.
+    assert {:error, error} = SalesInvoiceCopy.source(invoice.id, scope)
+    assert Exception.message(error) =~ "margin scheme"
   end
 
   test "a line without a VAT rate gets none only under the scheme", %{scope: scope} do
@@ -482,7 +580,7 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
     import_documents([{@original, xml}], scope)
 
     assert {:error, error} =
-             Firmowid.Invoicing.Services.SalesInvoiceCopy.source(
+             SalesInvoiceCopy.source(
                imported(@original, scope).id,
                scope
              )
@@ -525,6 +623,64 @@ defmodule Firmowid.Ksef.Services.SalesInvoiceMarginSchemeTest do
       Enum.map(documents, fn {ksef_number, xml} -> {ksef_number <> ".xml", xml} end),
       scope
     )
+  end
+
+  # An invoice with these lines and its correction, which names the exempt rate on every line it lists. The
+  # change of the exempt lines' total is zero, so the document leaves it out.
+  defp import_mixed(before, changes, scope, model) do
+    total = fn lines -> Enum.reduce(lines, Decimal.new(0), &Decimal.add(elem(&1, 1), &2)) end
+    {exempt, margin} = Enum.split_with(before, &(tuple_size(&1) == 3))
+
+    original =
+      invoice_xml("P_PMarzy_2",
+        totals: "<P_13_7>#{total.(exempt)}</P_13_7><P_13_11>#{total.(margin)}</P_13_11>",
+        gross: total.(before),
+        rows:
+          Enum.map_join(before, fn
+            {name, amount} ->
+              amount |> gross_row() |> String.replace("Przykładowa sprzedaż", name)
+
+            {name, amount, "zw"} ->
+              exempt_row(name, amount)
+          end)
+      )
+
+    listed = for {:after, line} <- changes, do: line
+    replaced = for {:before, line} <- changes, do: line
+
+    complete? = replaced == [] and length(listed) == length(before)
+
+    change =
+      Decimal.sub(total.(listed), if(complete?, do: total.(before), else: total.(replaced)))
+
+    correction =
+      invoice_xml("P_PMarzy_2",
+        corrects: @original,
+        totals: "<P_13_11>#{change}</P_13_11>",
+        gross: change,
+        rows:
+          Enum.map_join(changes, fn
+            {:before, {name, amount}} ->
+              String.replace(
+                exempt_row(name, amount),
+                "</FaWiersz>",
+                "<StanPrzed>1</StanPrzed></FaWiersz>"
+              )
+
+            {:after, {name, amount}} ->
+              exempt_row(name, amount)
+          end)
+      )
+
+    # A difference in price alone states no quantity.
+    correction =
+      if replaced == [] and not complete?,
+        do: String.replace(correction, "<P_8B>1</P_8B>", ""),
+        else: correction
+
+    for xml <- [original, correction], do: assert(:ok = validate_xml(xml, model))
+
+    import_documents([{@original, original}, {@correction, correction}], scope)
   end
 
   defp imported(ksef_number, scope) do
