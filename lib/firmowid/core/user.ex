@@ -44,6 +44,7 @@ defmodule Firmowid.Core.User do
   alias Firmowid.Core.User.Changes.KeepRememberedChoice
   alias Firmowid.Core.User.Changes.RejectBlockedProviderAccount
   alias Firmowid.Core.User.Changes.RevokeAuthentication
+  alias Firmowid.Core.User.Changes.RevokeEmailedAccessOnEmailChange
   alias Firmowid.Core.User.Changes.SignInWithProvider
   alias Firmowid.Core.UserIdentity
   alias Firmowid.Core.UserRole
@@ -434,6 +435,7 @@ defmodule Firmowid.Core.User do
                    )
              end)
 
+      change RevokeEmailedAccessOnEmailChange
       change AshAuthentication.GenerateTokenChange
 
       metadata :token, :string, allow_nil?: false
@@ -572,6 +574,19 @@ defmodule Firmowid.Core.User do
     end
 
     # ── Sign-in code actions ────────────────────────────────────────
+    # As the OTP strategy defines it, with the address for the code's stored token.
+    action :request_otp do
+      description "Send a sign-in code to an address, whether or not it has an account."
+      argument :email, :ci_string, allow_nil?: false
+
+      prepare fn input, _context ->
+        address = Ash.ActionInput.get_argument(input, :email)
+        Ash.ActionInput.set_context(input, %{shared: %{sign_in_code_address: address}})
+      end
+
+      run AshAuthentication.Strategy.Otp.Request
+    end
+
     # Defined here instead of by the OTP strategy, so that like Google's it never writes an
     # existing account: a skipped conflict returns it with Ash's :upsert_skipped metadata,
     # which tells a sign-in from a new account.

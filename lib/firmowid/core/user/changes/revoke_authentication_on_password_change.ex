@@ -1,7 +1,7 @@
 defmodule Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange do
   @moduledoc """
-  Revokes browser sessions, OAuth connections and personal API keys when an update
-  sets a new password.
+  Revokes browser sessions, OAuth connections, personal API keys, and the unused password
+  reset links and sign-in codes when an update sets a new password.
 
   The password strategy hashes the new password in a `before_action` hook, so a
   `where: changing(:hashed_password)` condition is evaluated too early and never
@@ -13,6 +13,7 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange do
 
   alias Ash.Resource.Change.Context
   alias Firmowid.Core.OauthConsent.Disconnection
+  alias Firmowid.Core.User
   alias Firmowid.Core.User.Changes.RevokeAuthentication
 
   @doc false
@@ -38,6 +39,7 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange do
       fn changeset, user ->
         if Ash.Changeset.changing_attribute?(changeset, :hashed_password) do
           with :ok <- RevokeAuthentication.revoke(user, context, reset_token_jti(changeset)),
+               :ok <- revoke_sign_in_codes(user, context),
                do: {:ok, user}
         else
           {:ok, user}
@@ -45,6 +47,17 @@ defmodule Firmowid.Core.User.Changes.RevokeAuthenticationOnPasswordChange do
       end,
       prepend?: true
     )
+  end
+
+  # Only `:claim_unconfirmed` removes the password. It runs before the strategy checks the
+  # code that proved the mailbox, so revoking the codes would refuse that one.
+  defp revoke_sign_in_codes(%{hashed_password: nil}, _context), do: :ok
+
+  # The stored address, not the record's: a page opened before the address changed still
+  # holds the previous one.
+  defp revoke_sign_in_codes(user, context) do
+    with {:ok, %User{email: email}} <- User.get(user.id, actor: %User{id: user.id, member: nil}),
+         do: RevokeAuthentication.revoke_sign_in_codes([email], context)
   end
 
   defp reset_token_jti(changeset) do
