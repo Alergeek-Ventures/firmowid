@@ -80,8 +80,8 @@ Spraw nie oznacza się jako załatwione. Sprawa znika automatycznie, gdy przesta
 
 | Sprawa                               | Znika, gdy                                                                                          |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Faktura sprzedażowa po terminie      | wpłaty pokryją całą kwotę faktury                                                                   |
-| Faktura kosztowa do zapłaty          | przelewy pokryją całą kwotę albo wybierzesz „Pomiń”, po zapłacie części zostaje sama reszta         |
+| Faktura sprzedażowa po terminie      | wpłaty pokryją całą kwotę albo wybierzesz „Pomiń”                                                   |
+| Faktura kosztowa do zapłaty          | przelewy pokryją całą kwotę albo wybierzesz „Pomiń”. Po zapłacie części zostaje sama reszta         |
 | Faktura z pasującym przelewem        | zatwierdzisz przelew, wybierzesz „To nie ta faktura” albo któreś z nich zostanie rozliczone inaczej |
 | Bank                                 | odnowisz połączenie i transakcje znów się pobierają                                                 |
 | KSeF                                 | połączysz KSeF                                                                                      |
@@ -146,7 +146,7 @@ W sekcji „Do naprawy” pojawia się sprawa z przyciskiem „Odnów”. Pełna
 
 ### Kiedy faktura trafia do Skrzynki?
 
-Faktura kosztowa tydzień przed terminem płatności, a sprzedażowa po terminie, jeśli nie ma dopasowanej wpłaty. Wcześniej pojawia się wtedy, gdy pasuje do niej przelew. Znika, gdy dopasowane przelewy pokryją całą kwotę.
+Faktura kosztowa tydzień przed terminem płatności, a sprzedażowa po terminie, dopóki wpłaty nie pokryją całej kwoty. Wcześniej pojawia się wtedy, gdy pasuje do niej przelew. Znika, gdy dopasowane przelewy pokryją całą kwotę.
 
 ### Czy pracownik widzi faktury firmy?
 

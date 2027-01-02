@@ -93,7 +93,7 @@ Firmowid pamięta odłączoną parę. Przy kolejnych automatycznych przeglądach
 
 ## Wpłata częściowa i nadpłata
 
-Faktura opłacona w części ma stan „Częściowo”, a lista i strona faktury pokazują kwotę, która została do zapłaty. Dotyczy to faktur sprzedażowych i kosztowych. Przelew w innej walucie niż faktura zamyka ją w całości.
+Faktura opłacona w części ma stan „Częściowo”, a lista i strona faktury pokazują kwotę, która została do zapłaty. Dotyczy to faktur sprzedażowych i kosztowych. Przelew w innej walucie niż faktura zamyka ją w całości. Przy automatycznym dopasowaniu Firmowid pomija też drobną różnicę, do 1% kwoty i najwyżej 20 zł, na przykład opłatę bankową.
 
 Faktura sprzedażowa czeka na resztę wpłaty, a po terminie nadal jest na liście zaległych. Automatyczne przypomnienia o zapłacie do takiej faktury nie wychodzą. Przy fakturze kosztowej „Dane do przelewu” i Skrzynka podają tylko brakującą kwotę, więc kolejnej raty nie musisz liczyć. Koszty powiązane z niższym przelewem do 31 grudnia 2026 r. mają stan opłaconych w całości.
 
