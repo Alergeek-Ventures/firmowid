@@ -174,9 +174,10 @@ defmodule Firmowid.SystemActor do
     request a member sent (see `Firmowid.Core.SupportRequest.Actions.Send`). Bound to
     `org_id`, it reads that organization's bank accounts.
 
-  - `:onboarding_tracker` — reports the completed steps of a company's setup after the
-    change commits (see `Firmowid.Analytics.capture_onboarding_step/2`). Bound to
-    `org_id`, it reads that organization's owner and whether its onboarding is pending.
+  - `:onboarding_tracker` — reports the completed steps of a company's setup and its completed
+    bank connections after the change commits (see `Firmowid.Analytics.capture_onboarding_step/2`
+    and `capture_bank_connection_completed/1`). Bound to `org_id`, it reads that organization's
+    owner and whether its onboarding is pending.
 
   - `:wizard_state_expunger` — deletes the sales invoice wizard states of every organization
     that nobody has changed for 30 days (see

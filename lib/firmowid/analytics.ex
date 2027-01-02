@@ -13,8 +13,9 @@ defmodule Firmowid.Analytics do
 
   Business events carry only allowlisted properties.
 
-  A step of a company's setup is reported from a background job, which has no session: such an
-  event cannot tell that a superuser is behind the change (see `capture_onboarding_step/2`).
+  A step of a company's setup and a completed bank connection are reported from a background job,
+  which has no session: such an event names the company's owner and cannot tell that a superuser
+  is behind the change (see `capture_onboarding_step/2`).
 
   The two events about an unfinished sign-up are not only statistics: PostHog workflows turn them
   into Slack messages for the team (see `capture_sign_up_unfinished/2`).
@@ -233,7 +234,7 @@ defmodule Firmowid.Analytics do
   """
   @spec capture_onboarding_step(atom(), term()) :: :ok
   def capture_onboarding_step(step, organization_id) when step in @onboarding_steps do
-    capture_owner_onboarding_step(step, organization_id, true)
+    capture_owner_event(:onboarding_step_completed, organization_id, %{step: step}, true)
   end
 
   def capture_onboarding_step(_step, _organization_id), do: :ok
@@ -247,10 +248,21 @@ defmodule Firmowid.Analytics do
   """
   @spec capture_onboarding_step_after_founding(atom(), term()) :: :ok
   def capture_onboarding_step_after_founding(step, organization_id) when step in @onboarding_steps do
-    capture_owner_onboarding_step(step, organization_id, false)
+    capture_owner_event(:onboarding_step_completed, organization_id, %{step: step}, false)
   end
 
   def capture_onboarding_step_after_founding(_step, _organization_id), do: :ok
+
+  @doc """
+  Captures one completed bank connection, attributed to the company's owner.
+
+  Unlike the bank step of the setup, every connection counts, also one made after the setup. The
+  background job that accepts it does not know which admin connected the bank.
+  """
+  @spec capture_bank_connection_completed(Ash.UUID.t()) :: :ok
+  def capture_bank_connection_completed(organization_id) do
+    capture_owner_event(:bank_connection_completed, organization_id, %{}, false)
+  end
 
   @doc """
   Captures the founding of a company through the sign-up flow: each connection the draft
@@ -482,22 +494,22 @@ defmodule Firmowid.Analytics do
 
   def capture_user_signed_in(_user, _method, _visitor), do: :ok
 
-  # Attributes a setup step to the company's owner. With only_while_pending? a company
-  # that already finished reports nothing, so connecting another bank account later is not
-  # a step of the setup.
-  defp capture_owner_onboarding_step(step, organization_id, only_while_pending?) do
+  # Attributes an event of a background job to the company's owner. With only_while_pending? a
+  # company that already finished its setup reports nothing, so connecting another bank account
+  # later is not a step of the setup.
+  defp capture_owner_event(event, organization_id, properties, only_while_pending?) do
     actor = %SystemActor{org_id: organization_id, role: :onboarding_tracker}
 
     case Core.get_organization(organization_id, actor: actor) do
       {:ok, %Organization{owner_id: owner_id, onboarding_completed_at: completed_at}}
       when not only_while_pending? or is_nil(completed_at) ->
-        capture_user_event(:onboarding_step_completed, owner_id, organization_id, %{step: step})
+        capture_user_event(event, owner_id, organization_id, properties)
 
       _ ->
         :ok
     end
   rescue
-    # The step is reported from the action's own job (a KSeF session, a bank status check),
+    # The event is reported from the action's own job (a KSeF session, a bank status check),
     # which must not fail and retry because of telemetry.
     _ -> :ok
   catch
