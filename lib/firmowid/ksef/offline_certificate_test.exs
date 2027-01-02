@@ -263,7 +263,7 @@ defmodule Firmowid.Ksef.OfflineCertificateTest do
   end
 
   describe "against the KSeF test environment" do
-    @describetag :external
+    @describetag external: :keyless
 
     # KSeF test accepts a self-signed company seal for any valid NIP; a fresh NIP per run keeps
     # clear of its per-taxpayer certificate limits.

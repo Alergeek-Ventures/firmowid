@@ -30,7 +30,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Components.InvoicePartiesKsefTest 
   alias Firmowid.LocalDate
   alias Firmowid.Scope
 
-  @moduletag :external
+  @moduletag external: :keyless
   @moduletag capture_log: true
   @moduletag timeout: 300_000
 

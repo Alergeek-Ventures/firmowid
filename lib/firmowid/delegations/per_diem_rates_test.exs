@@ -4,7 +4,7 @@ defmodule Firmowid.Delegations.PerDiemRatesTest do
   alias Firmowid.Delegations.PerDiemRates
 
   # Calls the Sejm ELI API. Excluded by default; run with `mix check --external`.
-  @moduletag :external
+  @moduletag external: :keyless
 
   test "the regulation has not changed since the rate table was updated" do
     source = PerDiemRates.source()
