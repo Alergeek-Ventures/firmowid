@@ -9,10 +9,12 @@ defmodule FirmowidMcp.Utilities.AccessToken do
 
   @doc """
   Stores a native JWT under the account's subject, with the claims that name the
-  connection it belongs to.
+  connection it belongs to. `opts` go to `Ash.create!/2`: a caller that holds its own
+  transaction passes `return_notifications?: true` and sends them after the commit.
   """
-  @spec store!(String.t(), User.t()) :: Token.t()
-  def store!(token, user) do
+  @spec store!(String.t(), User.t(), keyword()) ::
+          Token.t() | {Token.t(), [Ash.Notifier.Notification.t()]}
+  def store!(token, user, opts \\ []) do
     changeset =
       Token.changeset_to_store_token(
         %{token: token, purpose: "oauth_access", extra_data: claims(token)},
@@ -29,7 +31,7 @@ defmodule FirmowidMcp.Utilities.AccessToken do
     # Native OAuth sub is a raw user ID, unlike AshAuthentication's subject URI.
     |> Ash.Changeset.force_change_attribute(:subject, AshAuthentication.user_to_subject(user))
     |> Ash.Changeset.force_change_attribute(:expires_at, expires_at)
-    |> Ash.create!()
+    |> Ash.create!(opts)
   end
 
   @doc "Checks active registration and its account, retaining native JWT clock skew."
