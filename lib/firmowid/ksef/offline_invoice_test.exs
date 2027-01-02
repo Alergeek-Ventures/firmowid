@@ -280,7 +280,7 @@ defmodule Firmowid.Ksef.OfflineInvoiceTest do
   end
 
   describe "against the KSeF test environment" do
-    @describetag :external
+    @describetag external: :keyless
 
     # KSeF test accepts a self-signed company seal for any valid NIP.
     @tag timeout: 240_000

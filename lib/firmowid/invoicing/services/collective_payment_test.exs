@@ -479,7 +479,7 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
   end
 
   # KSeF test accepts a self-signed company seal for any valid NIP.
-  @tag :external
+  @tag external: :keyless
   @tag timeout: 240_000
   test "reads an identifier created in the KSeF test environment", %{scope: scope} = context do
     scope.tenant

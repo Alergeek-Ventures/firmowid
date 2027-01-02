@@ -1,6 +1,8 @@
-# Tests tagged :external require real third-party credentials (e.g. GoCardless).
-# They are excluded by default so CI and plain `mix test` skip them.
-# Use `mix test --include external` to run them.
+# Tests tagged :external call real third-party services. They are excluded by default, so the checks
+# of a pull request and plain `mix test` skip them. Use `mix test --include external` to run them.
+# Tag a test that needs no credentials (the KSeF test environment, the Sejm API) with
+# `external: :keyless`: .github/workflows/external-services.yml runs those every week. The others
+# (Stripe, GoCardless) run only locally, because this public repository's CI holds no keys for them.
 #
 # The waiting assertions of Phoenix.LiveViewTest (`render_async`, `assert_patch`,
 # `assert_redirect`, `assert_push_event`) and `assert_receive` wait at most
