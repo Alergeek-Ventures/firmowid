@@ -58,6 +58,7 @@ defmodule FirmowidWeb.Core.Router do
   alias Onboarding.Views.Account
   alias Onboarding.Views.Flow
   alias Organization.Controllers.Switch
+  alias Organization.Views.FirstSteps
   alias Timetracker.Controllers.Csv
   alias Transfers.Views.Batch
 
@@ -455,7 +456,8 @@ defmodule FirmowidWeb.Core.Router do
       live "/delegacje/:reference", Delegations.Views.Delegation, :show
 
       # Admin-only pages require the admin themselves (see RequireAdmin).
-      live "/pierwsze-kroki", Organization.Views.FirstSteps, :index
+      live "/pierwsze-kroki", FirstSteps, :index
+      live "/pierwsze-kroki/bank/powrot/:institution", FirstSteps, :index
       live "/limit-planu", Billing.Views.PlanLimit, :index
       live "/zmiana-regulaminu", Terms.Views.Amendment, :index
       live "/ustawienia/bank/dodaj", BankSync.Views.Create, :index

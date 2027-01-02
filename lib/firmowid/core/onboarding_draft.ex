@@ -361,6 +361,11 @@ defmodule Firmowid.Core.OnboardingDraft do
     attribute :bank_requisition_id, :uuid,
       description: "The GoCardless requisition the visitor was sent to the bank with."
 
+    attribute :bank_institution_id, :string,
+      public?: true,
+      description:
+        "The GoCardless id of the bank the visitor last left for. It outlives the requisition, so a second try can offer the bank's other entry."
+
     attribute :founded_organization_id, :uuid,
       description: "The company founded while the KSeF connection was still running."
 

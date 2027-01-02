@@ -15,6 +15,7 @@ sources:
   - lib/firmowid_web/invoicing/views/index.ex
   - lib/firmowid_web/settings/components/company_tab.ex
   - lib/firmowid_web/bank_sync/views/create.ex
+  - lib/firmowid_web/organization/utilities/bank_picker.ex
   - lib/firmowid/invoicing/invoice_matching.ex
   - lib/firmowid/invoicing/matching/certainty.ex
   - lib/firmowid/invoicing/matching/refusals.ex
@@ -37,7 +38,6 @@ sources:
 - Panel „Szczegóły” pokazuje „Nadawcę” albo „Odbiorcę” z rachunkiem strony przeciwnej, „Tytuł przelewu”, „Wykonano”, „Zaksięgowano” i własne konto („Na rachunek” albo „Z rachunku”); obok są panel dopasowania i „Opis wewnętrzny”. Panel delegacji z propozycjami widzi tylko administrator i tylko przy pasującej delegacji, do której łączy wyłącznie administrator.
 - Konta bankowe są na stronie `/ustawienia/konta-bankowe`.
 - Karta konta z przyjętą zgodą pokazuje „Zgoda banku” z datą, do której bank pozwala pobierać przelewy. Przycisk „Synchronizuj teraz” ma tylko konto, które można teraz synchronizować — nie ręczne, wstrzymane przez plan ani z nieprzyjętą zgodą.
-- Podłączenie zaczyna się przyciskiem „Nowe konto” na stronie `/ustawienia/konta-bankowe`, a „Dodaj ręcznie” tworzy konto bez synchronizacji.
 
 ## Statusy i co znaczą
 
@@ -126,9 +126,10 @@ sources:
 ## Jak to zrobić
 
 - Podłączenie banku zaczynasz przyciskiem „Nowe konto” na stronie `/ustawienia/konta-bankowe`, wybierasz bank na stronie `/ustawienia/bank/dodaj` i potwierdzasz przyciskiem „Kliknij, aby potwierdzić połączenie”.
+- PKO, mBank, Erste, BNP Paribas i Nest Bank są na liście dwa razy. Wybierz serwis, w którym się logujesz, np. „Erste Bank Polska Corporate” dla iBiznes24.
 - Logowanie i zgodę wykonujesz w swoim banku, a konto pojawia się po autoryzacji i pierwszej synchronizacji oraz wymaga roli „admin”.
 - Ponowienie połączenia zaczynasz przyciskiem „Połącz ponownie” w menu opcji albo na karcie konta rozłączonego lub z kończącą się zgodą. Wymaga zgody w banku i roli „admin”.
-- Synchronizację uruchamiasz przyciskiem „Synchronizuj teraz” na karcie konta, co wymaga roli „admin”. Karta odświeża się sama po zakończeniu, a drugie kliknięcie nie uruchamia drugiej synchronizacji.
+- Synchronizację uruchamiasz przyciskiem „Synchronizuj teraz” na karcie konta, co wymaga roli „admin”.
 - Konto ręczne tworzysz przyciskiem „Dodaj ręcznie” (nazwa, właściciel, IBAN, waluta, „Zapisz”); nie pobiera przelewów i wymaga roli „admin”.
 - Pierwsze konto w danej walucie aplikacja sama oznacza jako domyślne dla tej waluty. Kolejne konto nie zmienia tego wyboru, a domyślne zmienisz przyciskiem „Domyślne dla <waluta>” w menu konta.
 - Konto usuwasz przyciskiem „Usuń” po potwierdzeniu, co wymaga roli „admin”. Znikają jego transakcje i dopasowania; opłacone nimi faktury i oczekiwane płatności wracają do nieopłaconych, a klient może dostać przypomnienie. Tego nie da się cofnąć.

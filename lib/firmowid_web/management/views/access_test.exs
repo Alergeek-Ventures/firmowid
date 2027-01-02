@@ -69,7 +69,12 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
       for %{path: path, metadata: %{phoenix_live_view: _live}} <-
             Phoenix.Router.routes(Router),
           String.starts_with?(path, "/zarzadzanie") or
-            path in ["/pierwsze-kroki", "/limit-planu", "/ustawienia/bank/dodaj"],
+            path in [
+              "/pierwsze-kroki",
+              "/pierwsze-kroki/bank/powrot/:institution",
+              "/limit-planu",
+              "/ustawienia/bank/dodaj"
+            ],
           do: substitute(path, foreign)
 
     assert paths != []
@@ -469,6 +474,9 @@ defmodule FirmowidWeb.Management.Views.AccessTest do
 
       ":integration" ->
         "api"
+
+      ":institution" ->
+        "MBANK_RETAIL_BREXPLPW"
 
       ":" <> _param ->
         param_id(path, records)

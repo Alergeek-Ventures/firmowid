@@ -168,6 +168,54 @@ defmodule FirmowidWeb.Onboarding.Views.BankTest do
     assert {:ok, %{bank_state: :skipped}} = Core.get_onboarding_draft(token)
   end
 
+  # The same bank is on the list twice, each entry with a login page of its own.
+  test "after an unfinished login the step offers the bank's other entry" do
+    personal = "SANTANDER_PL_WBKPPLPP"
+    corporate = "SANTANDER_PL_CORP_WBKPPLPP"
+
+    Req.Test.stub(:bank_data_institutions, fn conn ->
+      Req.Test.json(
+        conn,
+        for {id, name} <- [
+              {personal, "Erste Bank Polska"},
+              {corporate, "Erste Bank Polska Corporate"}
+            ] do
+          %{"id" => id, "name" => name, "transaction_total_days" => "90", "countries" => ["PL"]}
+        end
+      )
+    end)
+
+    {conn, token} = visitor()
+    draft(token)
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+    assert has_element?(view, "#institution-#{personal}", "Mini Firma")
+    assert has_element?(view, "#institution-#{corporate}", "iBiznes24")
+    refute has_element?(view, "#bank-other-entry")
+
+    # The visitor leaves for the bank and comes back by themselves, without its answer.
+    view |> element("#institution-#{personal}") |> render_click()
+    {:ok, view, _html} = live(conn, "/rejestracja/bank")
+    view |> element("#bank-again") |> render_click()
+    assert has_element?(view, "#bank-other-entry[phx-value-id=#{corporate}]")
+
+    # The second try is cancelled at the bank.
+    view |> element("#institution-#{personal}") |> render_click()
+    restub_status("UA")
+
+    returned =
+      get(
+        conn,
+        "/rejestracja/bank/powrot/#{personal}?ref=#{@requisition_id}&error=UserCancelledSession"
+      )
+
+    {:ok, view, _html} = live(recycle(returned), redirected_to(returned))
+
+    assert {:error, {:redirect, %{to: "https://bank.example/login"}}} =
+             view |> element("#bank-notice #bank-other-entry") |> render_click()
+
+    assert {:ok, %{bank_institution_id: ^corporate}} = Core.get_onboarding_draft(token)
+  end
+
   # The error in the address alone must not fail a requisition GoCardless has linked.
   test "an error parameter does not fail a linked requisition" do
     {conn, token} = visitor()

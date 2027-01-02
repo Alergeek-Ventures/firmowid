@@ -2,8 +2,8 @@ defmodule Firmowid.Finances.Actions.StartOnboardingRequisition do
   @moduledoc """
   Creates the GoCardless requisition for a visitor of the sign-up flow and ties it to their draft.
 
-  No organization exists yet, so nothing is stored but the requisition's id in the draft. The
-  organization founded from the draft adopts it (see `Firmowid.Core.OnboardingDraft.Connections`).
+  No organization exists yet, so nothing is stored but the ids of the requisition and the bank in the
+  draft. The organization founded from the draft adopts it (see `Firmowid.Core.OnboardingDraft.Connections`).
   """
   use Ash.Resource.Actions.Implementation
 
@@ -28,7 +28,7 @@ defmodule Firmowid.Finances.Actions.StartOnboardingRequisition do
 
     with {:ok, requisition} <- ApiClient.create_requisition(institution_id, max_days, return_url),
          {:ok, _draft} <-
-           Core.record_onboarding_draft_bank_start(draft, requisition["id"], scope: scope) do
+           Core.record_onboarding_draft_bank_start(draft, requisition["id"], institution_id, scope: scope) do
       Logger.info("Created requisition",
         requisition_id: requisition["id"],
         institution_id: institution_id

@@ -13,6 +13,7 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
   import FirmowidWeb.DesignSystem.Components.Notice
   import FirmowidWeb.Onboarding.Components.StepPage
   import FirmowidWeb.Organization.Components.BankCard
+  import FirmowidWeb.Organization.Components.BankEntry
 
   alias Firmowid.Core
   alias Firmowid.Core.OnboardingDraft.Steps
@@ -207,14 +208,12 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  defp failed_bank(%{failed_id: id, institutions: institutions}) when is_binary(id),
-    do: Enum.find(institutions, &(&1.id == id))
-
-  defp failed_bank(_assigns), do: nil
+  # The address names the bank for a draft from before it kept the bank itself.
+  defp tried_id(assigns), do: assigns.onboarding_draft.bank_institution_id || assigns.failed_id
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, :failed_bank, failed_bank(assigns))
+    assigns = assign(assigns, :tried_id, tried_id(assigns))
 
     ~H"""
     <.step_page
@@ -304,6 +303,12 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       "cursor-pointer rounded font-medium text-grey-700 underline-offset-4 hover:text-grey-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
 
   defp picker(assigns) do
+    assigns =
+      assign(assigns,
+        failed_bank: Enum.find(assigns.institutions, &(&1.id == assigns.tried_id)),
+        other_entry: BankPicker.other_entry(assigns.institutions, assigns.tried_id)
+      )
+
     ~H"""
     <div class="flex flex-col gap-4">
       <h1 class="page-title lg:max-w-[404px]">
@@ -332,8 +337,15 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       body={failure_body(assigns)}
       dismiss="zamknij"
     />
+    <%!-- Back from a bank that never answered, before the second try. --%>
     <.notice
-      :if={@onboarding_draft.bank_state != :failed}
+      :if={@onboarding_draft.bank_state != :failed and @other_entry}
+      id="bank-other-entry-notice"
+      kind={:info}
+      body={second_try_body(assigns)}
+    />
+    <.notice
+      :if={@onboarding_draft.bank_state != :failed and !@other_entry}
       id="bank-info"
       kind={:info}
       body={
@@ -395,15 +407,14 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
           phx-disable-with
           class={[
             "flex min-h-12 min-w-0 items-center gap-3 rounded border bg-white px-3 py-2 text-left text-sm text-grey-900 transition-colors hover:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black",
-            if(institution.id == @failed_id and @onboarding_draft.bank_state == :failed,
+            if(institution.id == @tried_id and @onboarding_draft.bank_state == :failed,
               do: "border-black",
               else: "border-grey-200"
             )
           ]}
         >
           <.bank_card name={institution.name} institution_id={institution.id} />
-          <%!-- Two lines, so banks sharing a first word stay apart on a phone. --%>
-          <span class="line-clamp-2 min-w-0" title={institution.name}>{institution.name}</span>
+          <.bank_label institution={institution} />
         </.button>
       </div>
     </div>
@@ -423,6 +434,12 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
     """
   end
 
+  defp second_try_body(assigns) do
+    ~H"""
+    <.other_entry_hint institution={@other_entry} event="polacz" />
+    """
+  end
+
   # The skip below the banks is off the screen on most phones, so the message offers it too.
   defp failure_body(assigns) do
     ~H"""
@@ -430,6 +447,9 @@ defmodule FirmowidWeb.Onboarding.Views.Bank do
       "registration",
       "Logging in to the bank was interrupted or expired. Try again, choose another bank or connect the bank later."
     )}
+    <div :if={@other_entry} class="mt-2">
+      <.other_entry_hint institution={@other_entry} event="polacz" />
+    </div>
     <.button
       id="bank-notice-skip"
       variant="unstyled"

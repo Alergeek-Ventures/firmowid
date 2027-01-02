@@ -21,6 +21,10 @@ defmodule FirmowidWeb.Organization.Utilities.Navigation do
   def first_steps_path(nil), do: ~p"/pierwsze-kroki"
   def first_steps_path(step), do: ~p"/pierwsze-kroki?#{[krok: step]}"
 
+  @doc "Returns where the bank sends the owner back to; the bank's own id says which bank it was."
+  @spec bank_return_path(String.t()) :: String.t()
+  def bank_return_path(institution_id), do: ~p"/pierwsze-kroki/bank/powrot/#{institution_id}"
+
   @doc """
   Where the admin of a company still before its first steps is led: they confirm
   the company's details and industry, then go on to the first steps.
