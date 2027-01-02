@@ -55,7 +55,6 @@ defmodule Firmowid.Application do
         {FirmowidMcp.Guest.Limiter, clean_period: to_timeout(minute: 10)},
         Gusex.SessionCache,
         Firmowid.Vault,
-        {Oban, Application.fetch_env!(:firmowid, Oban)},
         # One process for each file downloaded from a client's address, only so many at once.
         {Task.Supervisor, name: Firmowid.Invoicing.FileDownloads, max_children: 4},
         {AshAuthentication.Supervisor, otp_app: :firmowid},
@@ -63,6 +62,9 @@ defmodule Firmowid.Application do
       ] ++
         maybe_gocardless_token_manager() ++
         [
+          # After TokenManager and FileDownloads, which its jobs call: children stop in reverse
+          # order, so a job that finishes during a shutdown still has them.
+          {Oban, Application.fetch_env!(:firmowid, Oban)},
           # Start to serve requests, typically the last entry
           Endpoint
         ]
