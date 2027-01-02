@@ -72,9 +72,10 @@ defmodule Firmowid.SystemActor do
   - `:recurring_invoicer` — adds the occurrences of an organization's recurring invoices and
     issues those of automatic cycles; the invoice itself is issued as `:sales_invoice_processor`.
 
-  - `:cross_tenant_reader` — reads every organization and lists the organizations
-    connected to KSeF. Schedulers use it to enumerate organizations and hand
-    each one to work under an actor bound to that organization.
+  - `:cross_tenant_reader` — reads every organization, lists the organizations
+    connected to KSeF and, for the news email, the active members with their accounts.
+    Schedulers use it to enumerate organizations and hand each one to work under an actor
+    bound to that organization.
 
   - `:ksef_digest` — builds and delivers scheduled KSeF cost-invoice digests.
     Can read invoice and admin-user data required for digest delivery, and its
@@ -168,7 +169,12 @@ defmodule Firmowid.SystemActor do
     welcome email on (see `Firmowid.Guidance`). Bound to `org_id`, it reads that
     organization, lists its members with their names, reads its KSeF connection status, its
     bank accounts and which of its members connected ChatGPT, and reads and records the
-    guidance emails it got.
+    guidance emails it got. It also sends its members the news email and records that
+    (see `Firmowid.Guidance.News`).
+
+  - `:news_opt_out` — turns the news email off, or back on, for `user_id`, whose link in that
+    email was opened (see `Firmowid.Guidance.News.opt_out_user/1`). Can read only that account
+    and change only that choice.
 
   - `:support_request` — describes the organization in the private note of a support
     request a member sent (see `Firmowid.Core.SupportRequest.Actions.Send`). Bound to
@@ -244,6 +250,7 @@ defmodule Firmowid.SystemActor do
           | :billing
           | :stripe_invoicing
           | :guidance_mailer
+          | :news_opt_out
           | :support_request
           | :onboarding_tracker
           | :wizard_state_expunger

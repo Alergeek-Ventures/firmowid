@@ -738,5 +738,12 @@ defmodule Firmowid.Core.Organization do
       authorize? false
       multitenancy :bypass
     end
+
+    first :latest_terms_decision, :terms_decisions, :decision do
+      description "The owner's latest decision on any version of the legal texts."
+      sort inserted_at: :desc, id: :desc
+      authorize? false
+      multitenancy :bypass
+    end
   end
 end

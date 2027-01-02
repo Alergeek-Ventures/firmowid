@@ -640,6 +640,11 @@ defmodule Firmowid.Core.User do
       accept [:guidance_emails_enabled]
     end
 
+    update :set_news_emails do
+      description "Choose whether the account gets the monthly news email (`Firmowid.Guidance.News`)."
+      accept [:news_emails_enabled]
+    end
+
     update :record_sign_in do
       description "Record that the account was just signed in."
       accept []
@@ -749,6 +754,11 @@ defmodule Firmowid.Core.User do
     # is the only name left for an employee whose name was blank.
     bypass [{SystemActorRole, roles: [:account_cleanup]}, action(:read)] do
       authorize_if expr(id == ^actor(:user_id))
+    end
+
+    # The accounts of the members the dispatcher of the news email lists.
+    bypass [{SystemActorRole, roles: [:cross_tenant_reader]}, action(:read)] do
+      authorize_if accessing_from(Member, :user)
     end
 
     # Default :read action — used for loading the current user and explicit admin access.
@@ -897,7 +907,12 @@ defmodule Firmowid.Core.User do
       authorize_if expr(id == ^actor(:user_id))
     end
 
-    bypass action([:set_locale, :set_guidance_emails]) do
+    # The link in the news email turns it off without signing in.
+    bypass [{SystemActorRole, roles: [:news_opt_out]}, action([:read, :set_news_emails])] do
+      authorize_if expr(id == ^actor(:user_id))
+    end
+
+    bypass action([:set_locale, :set_guidance_emails, :set_news_emails]) do
       authorize_if expr(id == ^actor(:id))
     end
 
@@ -969,6 +984,12 @@ defmodule Firmowid.Core.User do
       allow_nil?: false,
       default: true,
       description: "Whether the user gets the guidance emails about using Firmowid."
+
+    attribute :news_emails_enabled, :boolean,
+      public?: true,
+      allow_nil?: false,
+      default: true,
+      description: "Whether the user gets the monthly email about what is new in Firmowid."
 
     # When the account accepted the Terms of Service and the Privacy Policy, on its
     # creation, and which version (see `Firmowid.Core.Terms`); nil for accounts created

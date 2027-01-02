@@ -24,7 +24,7 @@ defmodule Firmowid.Core.Member.Management do
     end
 
     read :active_in_organizations do
-      description "List the active members of the given organizations with their accounts, for a superuser."
+      description "List the active members of the given organizations with their accounts."
       multitenancy :bypass
 
       argument :organization_ids, {:array, :uuid}, allow_nil?: false
@@ -118,6 +118,11 @@ defmodule Firmowid.Core.Member.Management do
   end
 
   policies do
+    # The dispatcher of the news email looks for the people to send it to.
+    bypass [{SystemActorRole, roles: [:cross_tenant_reader]}, action(:active_in_organizations)] do
+      authorize_if always()
+    end
+
     policy action([:active_in_organizations, :of_accounts]) do
       authorize_if actor_attribute_equals(:system_role, :superuser)
     end

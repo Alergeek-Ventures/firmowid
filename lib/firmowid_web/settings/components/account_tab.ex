@@ -521,7 +521,11 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
         guidance:
           to_form(%{"enabled" => assigns.current_user.guidance_emails_enabled},
             as: :guidance_emails
-          )[:enabled]
+          )[:enabled],
+        news:
+          to_form(%{"enabled" => assigns.current_user.news_emails_enabled}, as: :news_emails)[
+            :enabled
+          ]
       )
 
     ~H"""
@@ -544,6 +548,20 @@ defmodule FirmowidWeb.Settings.Components.AccountTab do
               {pgettext(
                 "account settings",
                 "Tips on what else Firmowid can do for you. Applies only to you."
+              )}
+            </p>
+          </form>
+          <form
+            id="news-emails-form"
+            phx-change="set_news_emails"
+            phx-auto-recover="ignore"
+            class="flex flex-col gap-2"
+          >
+            <.switch field={@news} label={pgettext("account settings", "News")} color="teal" />
+            <p class="text-sm role-secondary">
+              {pgettext(
+                "account settings",
+                "An email once a month about what has changed in Firmowid. Applies only to you."
               )}
             </p>
           </form>

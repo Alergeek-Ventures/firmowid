@@ -108,7 +108,7 @@ config :sentry,
   ]
 
 # Configures Swoosh API Client
-config :swoosh, api_client: Swoosh.ApiClient.Req
+config :swoosh, api_client: Firmowid.Mailer.ResendClient
 
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.

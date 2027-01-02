@@ -28,7 +28,7 @@ sources:
 - Sekcja „Dane dostępowe” jest na stronie `/ustawienia/konto`.
 - Sekcja „Zaloguj się przez Google” jest na stronie `/ustawienia/konto`. Sekcja „Inne sposoby logowania” pokazuje tam dostawców poza Google, gdy aplikacja ma ich włączonych.
 - Osoba logująca się może wybrać Google, a gdy aplikacja ma je włączonych, także Facebooka, Microsoft albo Apple. Połączenie dostawcy innego niż Google wymaga świeżego zalogowania.
-- Sekcja „Powiadomienia i prywatność” jest na stronie `/ustawienia/konto`.
+- Sekcja „Powiadomienia i prywatność” jest na stronie `/ustawienia/konto`. Przełącznik „Maile z poradnikami” dotyczy porad o korzystaniu z Firmowida, a „Nowości” maila o zmianach w Firmowidzie, najwyżej raz w miesiącu. Każdy wyłącza je tylko sobie. Maile z nowościami wyłączysz też linkiem na dole takiego maila, bez logowania.
 - Sekcja „Zamykanie konta” jest na stronie `/ustawienia/konto`.
 - Własne dokumenty masz na stronie `/ustawienia/dokumenty`.
 - Dane firmy masz na stronie `/ustawienia/firma`.
