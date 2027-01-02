@@ -31122,6 +31122,11 @@ msgstr ""
 msgid "the fee for a paid Plan for a Billing Period."
 msgstr ""
 
+#: lib/firmowid/invoicing/changes/compose_corrected_items.ex
+#, elixir-autogen, elixir-format
+msgid "the invoice being corrected has items of the same name under the margin scheme and outside it, and the correction does not show which of them it changes"
+msgstr ""
+
 #: lib/firmowid/invoicing/changes/link_corrected_ksef_invoice.ex
 #, elixir-autogen, elixir-format
 msgid "the invoice being corrected is a collective correction of several invoices"

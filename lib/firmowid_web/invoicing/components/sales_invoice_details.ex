@@ -295,7 +295,7 @@ defmodule FirmowidWeb.Invoicing.Components.SalesInvoiceDetails do
             <.menu_item
               :if={
                 @can_write_invoicing? and @payment_state != :collective_correction and
-                  is_nil(@latest_invoice_snapshot.margin_scheme)
+                  not MarginScheme.applies?(@latest_invoice_snapshot)
               }
               navigate={
                 Navigation.sales_invoice_creator_path(%{skopiuj: @latest_invoice_snapshot.id})

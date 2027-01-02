@@ -29,6 +29,8 @@ defmodule Firmowid.Invoicing.MarginScheme do
       ]
     ]
 
+  alias Firmowid.Invoicing.SalesInvoice
+
   # The FA(3) element that marks each scheme.
   @elements %{
     travel_agency: "P_PMarzy_2",
@@ -58,6 +60,16 @@ defmodule Firmowid.Invoicing.MarginScheme do
   @doc "Returns the words that name the scheme on the invoice, in Polish and in English."
   @spec document_text(t()) :: {String.t(), String.t()}
   def document_text(scheme), do: Map.fetch!(@document_texts, scheme)
+
+  @doc """
+  Whether the document has sales under the margin scheme. A correction that ends the scheme no longer marks
+  it, and one of an invoice Firmowid does not hold still has the line it takes away, without a VAT rate.
+  """
+  @spec applies?(map()) :: boolean()
+  def applies?(%{margin_scheme: nil, corrected_invoice_id: nil, sales_invoice_items: items} = document),
+    do: SalesInvoice.correction?(document) and Enum.any?(items, &is_nil(&1.vat_rate))
+
+  def applies?(%{margin_scheme: scheme}), do: not is_nil(scheme)
 
   @doc """
   Whether every line of the document is sold under the margin scheme, so it states no net amount and

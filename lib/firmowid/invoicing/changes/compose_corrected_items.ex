@@ -31,9 +31,9 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   A difference whose amounts fit several VAT rates of one FA(3) group (`other_rates`), such as a
   change of VAT alone, is one at the rate the state before has a line at.
 
-  A line the document may have under the margin scheme or at the rate it names (`stated_rate`) is at that
-  rate when the line it names in the state before is: the one of the same name first, then of the same
-  value.
+  A line the document may have under the margin scheme or at the rate it names (`stated_rate`) is read as
+  `MarginLineRates` tells. When that leaves several different states after the correction, the import is
+  rejected, as the document does not show which lines it changes.
 
   A correction that leaves lines of the margin scheme without marking it itself keeps the scheme of the
   state before, and one that changes no line keeps its template (`invoice_type`). When either state has
@@ -45,6 +45,7 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
 
   alias Ash.Error.Changes.InvalidArgument
   alias Firmowid.Invoicing.SalesInvoice
+  alias Firmowid.Invoicing.Services.MarginLineRates
   alias Firmowid.Invoicing.Services.SalesInvoiceChain
   alias Firmowid.Ksef.VatRate
 
@@ -143,63 +144,61 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   end
 
   defp items_after(before, changeset) do
-    case lines(changeset, :sales_invoice_items, before) do
-      nil ->
-        case lines(changeset, :corrected_difference_lines, before) do
-          nil -> {:ok, Enum.map(before, &Map.take(&1, @item_fields))}
-          lines -> apply_differences(before, Enum.map(lines, &at_rate_before(&1, before)))
-        end
+    document =
+      Map.new(
+        [:sales_invoice_items, :corrected_lines, :corrected_difference_lines],
+        &{&1, Ash.Changeset.get_argument(changeset, &1)}
+      )
 
-      after_items ->
-        case lines(changeset, :corrected_lines, before) do
-          # The document lists the complete state after the correction, with none before it.
-          nil -> {:ok, Enum.map(after_items, &Map.take(&1, copy_fields(after_items)))}
-          lines -> compose_lines(before, after_items, lines)
-        end
+    case MarginLineRates.readings(document, before) do
+      :too_many -> {:error, unclear_lines_error()}
+      [document] -> compose(before, document)
+      documents -> documents |> Stream.map(&compose(before, &1)) |> only_state()
     end
   end
 
-  defp lines(changeset, argument, before) do
-    with lines when is_list(lines) <- Ash.Changeset.get_argument(changeset, argument) do
-      Enum.map(lines, fn line ->
-        {stated, line} = Map.pop(line, :stated_rate)
-
-        if stated && names_line_at?(before, line, stated, argument),
-          do: %{line | vat_rate: stated},
-          else: line
+  # Readings that leave lines of the same name, rate, quantity and value are the same state.
+  defp only_state(results) do
+    states =
+      results
+      |> Stream.filter(&match?({:ok, _items}, &1))
+      |> Stream.uniq_by(fn {:ok, items} ->
+        Enum.frequencies_by(
+          items,
+          &{&1.name, &1.vat_rate, Decimal.normalize(&1.quantity), Decimal.normalize(MarginLineRates.line_value(&1))}
+        )
       end)
+      |> Enum.take(2)
+
+    case states do
+      [] -> results |> Enum.take(1) |> hd()
+      [state] -> state
+      _several -> {:error, unclear_lines_error()}
     end
   end
 
-  # The line of the same name is the one meant, and else that of the same value, which a difference does
-  # not state. A line that names none is under the scheme: one outside it, at a rate the document has no
-  # total for, is not new.
-  defp names_line_at?(before, line, rate, argument) do
-    value = line_value(line)
-
-    same_value? = fn candidate ->
-      argument != :corrected_difference_lines and
-        Decimal.equal?(Decimal.round(candidate.net_value, 2), value)
-    end
-
-    before
-    |> Enum.filter(&(&1.vat_rate in [nil, rate] and (same_name?(&1, line) or same_value?.(&1))))
-    |> Enum.min_by(
-      &{not same_name?(&1, line), not same_value?.(&1), not is_nil(&1.vat_rate)},
-      fn -> %{vat_rate: nil} end
+  defp unclear_lines_error do
+    InvalidArgument.exception(
+      field: :corrected_lines,
+      message:
+        gettext_noop(
+          "the invoice being corrected has items of the same name under the margin scheme and outside it, and the correction does not show which of them it changes"
+        )
     )
-    |> then(&(&1.vat_rate == rate))
   end
 
-  defp line_value(%{net: net}), do: Decimal.round(net, 2)
-  defp line_value(%{stated_gross_value: %Decimal{} = value}), do: Decimal.round(value, 2)
+  defp compose(before, %{sales_invoice_items: nil, corrected_difference_lines: nil}),
+    do: {:ok, Enum.map(before, &Map.take(&1, @item_fields))}
 
-  defp line_value(line) do
-    line.unit_price
-    |> Decimal.mult(line.quantity)
-    |> Decimal.sub(line.discount || 0)
-    |> Decimal.round(2)
-  end
+  defp compose(before, %{sales_invoice_items: nil, corrected_difference_lines: lines}),
+    do: apply_differences(before, Enum.map(lines, &at_rate_before(&1, before)))
+
+  # The document lists the complete state after the correction, with none before it.
+  defp compose(_before, %{sales_invoice_items: after_items, corrected_lines: nil}),
+    do: {:ok, Enum.map(after_items, &Map.take(&1, copy_fields(after_items)))}
+
+  defp compose(before, %{sales_invoice_items: after_items, corrected_lines: lines}),
+    do: compose_lines(before, after_items, lines)
 
   defp compose_lines(before, after_items, lines) do
     with {:ok, positions} <- match_lines(before, lines) do

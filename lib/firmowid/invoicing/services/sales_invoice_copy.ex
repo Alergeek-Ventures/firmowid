@@ -11,6 +11,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
   alias Firmowid.Core
   alias Firmowid.Invoicing.Counterparty
   alias Firmowid.Invoicing.CountryCodes
+  alias Firmowid.Invoicing.MarginScheme
   alias Firmowid.Invoicing.SalesInvoice
   alias Firmowid.Invoicing.SalesInvoiceItem
   alias Firmowid.Invoicing.ThirdPartyRole
@@ -80,15 +81,17 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceCopy do
     end
   end
 
-  defp without_margin_scheme(%{margin_scheme: nil} = invoice), do: {:ok, invoice}
-
-  defp without_margin_scheme(_invoice) do
-    {:error,
-     InvalidArgument.exception(
-       field: :invoice_id,
-       message:
-         gettext_noop("Firmowid does not issue invoices under the VAT margin scheme, so this one cannot be copied.")
-     )}
+  defp without_margin_scheme(invoice) do
+    if MarginScheme.applies?(invoice) do
+      {:error,
+       InvalidArgument.exception(
+         field: :invoice_id,
+         message:
+           gettext_noop("Firmowid does not issue invoices under the VAT margin scheme, so this one cannot be copied.")
+       )}
+    else
+      {:ok, invoice}
+    end
   end
 
   @doc "The complete input of a draft copied from the invoice's `source/2`, with the dates of the new sale."
