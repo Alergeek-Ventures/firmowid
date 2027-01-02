@@ -56,11 +56,11 @@ O tym, kto może pobierać informacje z rachunku bankowego, rozstrzyga ustawa z 
 
 Firmowid, nasz program, [pobiera transakcje z banku przez Open Banking](/funkcje/bank): zwykle co dwa dni, a po kliknięciu „Synchronizuj teraz” od razu. Po każdym pobraniu i dodatkowo co godzinę porównuje przelewy z nieopłaconymi fakturami sprzedażowymi i kosztowymi. Sam łączy tylko pary, co do których prawie nie ma wątpliwości. Przy pozostałych strona faktury pokazuje pasujące przelewy z przyciskiem „Dopasuj”, a decyzja należy do Ciebie. Wyciągów MT940 ani CSV Firmowid nie wczytuje.
 
-| Miejsce w programie | Co tam widać                                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lista faktur        | status „Komplet” przy fakturze z przypiętym przelewem, kwota pozostała do zapłaty przy fakturze opłaconej w części, filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu |
-| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                                                                                    |
-| Skrzynka            | faktura sprzedażowa po terminie z kwotą i przyciskiem „Skopiuj przypomnienie dla klienta”, a przy fakturze z pasującym przelewem prośba o potwierdzenie pary                   |
+| Miejsce w programie | Co tam widać                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lista faktur        | status „Komplet” przy fakturze, którą przelewy pokryły w całości, kwota pozostała do zapłaty przy fakturze opłaconej w części, filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu |
+| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                                                                                               |
+| Skrzynka            | faktura sprzedażowa po terminie z kwotą i przyciskiem „Skopiuj przypomnienie dla klienta”, a przy fakturze z pasującym przelewem prośba o potwierdzenie pary                              |
 
 Propozycje sięgają szerzej niż automat. Pokazują też przelew na inną kwotę albo zaksięgowany do 180 dni po terminie, jeśli jego tytuł wymienia fakturę. Gdy proponowany przelew nie dotyczy faktury, wystarczy odpowiedzieć „To nie ta faktura”. Firmowid zapamiętuje tę odmowę: nie połączy tej pary sam i nie zaproponuje jej ponownie w Skrzynce. Fakturę, której nie ma w propozycjach, wyszukasz na stronie przelewu przyciskiem „Znajdź fakturę”.
 

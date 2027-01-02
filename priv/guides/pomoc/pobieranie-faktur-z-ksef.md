@@ -61,7 +61,7 @@ Przy sprzedaży Firmowid zapisuje tylko te faktury, które potrafi wiernie pokaz
 
 Faktura w procedurze marży ma na liście kwotę brutto i rodzaj marży, na przykład „Marża: biura podróży”. Taka faktura nie podaje VAT-u, więc Firmowid nie liczy podatku od marży i prognoza VAT go nie obejmuje. Faktur w tej procedurze ani ich korekt nie wystawisz w Firmowidzie.
 
-Korekta zbiorcza rozwija się na liście przy każdej fakturze, którą poprawia, z kwotą przypadającą na tę fakturę. W Firmowidzie takiej korekty nie wystawisz.
+Korekta zbiorcza rozwija się na liście przy każdej fakturze, którą poprawia, z kwotą przypadającą na tę fakturę. Gdy brakuje którejś z poprawianych faktur, korekta pojawi się dopiero po jej pobraniu. W Firmowidzie takiej korekty nie wystawisz.
 
 Pominięta faktura pozostaje w KSeF bez zmian. Firmowid zapisuje ją jako brakującą, pokazuje w Skrzynce osobom z rolą fakturowanie, księgowość i admin oraz zgłasza błąd zespołowi Firmowida. Każde kolejne pobieranie zaczyna od najstarszej pominiętej faktury, więc gdy przyczyna zostanie usunięta, faktura zapisze się przy najbliższym pobraniu.
 
