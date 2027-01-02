@@ -635,7 +635,10 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
     end
   end
 
-  defp create_identifier!(invoices, scope) do
+  # KSeF sometimes gives an invoice its number a moment before this endpoint finds it.
+  @ksef_invoice_not_found 71_001
+
+  defp create_identifier!(invoices, scope, attempts_left \\ 15) do
     {:ok, access_token} = SessionWorker.get_access_token(scope.tenant)
 
     response =
@@ -644,7 +647,19 @@ defmodule Firmowid.Invoicing.Services.CollectivePaymentTest do
         json: %{invoices: invoices}
       )
 
-    assert %{status: 201, body: %{"collectiveIdentifierNumber" => identifier}} = response
-    identifier
+    case response.body do
+      %{
+        "exception" => %{
+          "exceptionDetailList" => [%{"exceptionCode" => @ksef_invoice_not_found} | _]
+        }
+      }
+      when attempts_left > 0 ->
+        Process.sleep(2_000)
+        create_identifier!(invoices, scope, attempts_left - 1)
+
+      _created_or_refused ->
+        assert %{status: 201, body: %{"collectiveIdentifierNumber" => identifier}} = response
+        identifier
+    end
   end
 end
