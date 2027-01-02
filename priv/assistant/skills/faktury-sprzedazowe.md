@@ -60,7 +60,7 @@ sources:
 - Firmowid proponuje numer w kolejności: przykład dla tego rodzaju faktur, format ostatniej faktury dla tego rodzaju nabywcy, przykład ogólny, format ostatniej faktury firmy, a na końcu `NN/MM/YYYY`.
 - Propozycja miesięczna to `NN/MM/YYYY` z opcjonalną serią, a roczna to `N/YYYY` albo `PREFIKS/N/YYYY`; prefiks to wielkie litery ASCII.
 - Faktura zaliczkowa dokumentuje wpłatę otrzymaną przed sprzedażą i używa daty sprzedaży jako daty zapłaty.
-- Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta z jednym numerem korygowanej używa kursów faktury korygowanej, a korekty zbiorcza i samodzielna używają świeżych kursów NBP.
+- Nowa faktura w walucie obcej przelicza VAT po każdej pozycji kursem średnim NBP z tabeli A z ostatniego dnia roboczego przed wcześniejszą z dat wystawienia i sprzedaży. Korekta faktury zapisanej w Firmowidzie zwykle bierze jej kursy, a zbiorcza i samodzielna kurs ze swojego dokumentu albo, gdy go brak, NBP.
 - E-mail z fakturą lub korektą idzie po przyjęciu przez KSeF online, od razu przy wystawieniu offline albo od razu przy wystawieniu poza KSeF dla osoby prywatnej.
 - Automatycznie nabywca dostaje e-mail tylko przy zaznaczonej wysyłce do nabywcy, a osoba trzecia według własnego oznaczenia wysyłki.
 - Przypomnienie o zaległości automat wysyła codziennie o 07:15, tylko przy włączonych przypomnieniach w planie. Dokument musi mieć numer, kwotę różną od zera i termin wcześniejszy niż dziś oraz być w KSeF albo wystawiony poza KSeF.
@@ -69,7 +69,7 @@ sources:
 
 ## Czego aplikacja nie robi
 
-- Aplikacja nie wystawia w Firmowidzie korekty faktury zaliczkowej, bo korygowalna jest wyłącznie numerowana faktura VAT bez udziałów korekty zbiorczej.
+- Aplikacja nie wystawia korekty faktury zaliczkowej, bo korygowalna jest wyłącznie numerowana faktura VAT.
 - Faktura z udziałem korekty zbiorczej wymaga korekty z KSeF, bo tu podałaby złą kwotę przed korektą.
 - Korekta w Firmowidzie zachowuje podatkową tożsamość nabywcy, ale importowana z KSeF może zmienić numer VAT.
 - Błędny numer VAT UE naprawia się najpierw poprawą kontrahenta; potwierdzenie przy korekcie powtarzającej numer zaznaczasz ręcznie.
