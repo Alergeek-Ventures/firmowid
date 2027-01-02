@@ -2,7 +2,7 @@
 title: "Kontrahent nie widzi faktury w KSeF? 6 przyczyn i co zrobić"
 description: "Najczęściej to błędny NIP nabywcy: KSeF go nie sprawdza i faktura trafia do innej firmy. Inne przyczyny: plik odrzucony, offline24, brak uprawnień biura."
 published: 2026-11-12
-updated: 2026-12-30
+updated: 2027-01-02
 category: ksef-w-praktyce
 read_next:
   - odrzucona-faktura-ksef
@@ -39,7 +39,7 @@ Jeśli faktura jest z 2026 r., mogła zgodnie z prawem powstać poza KSeF: w ram
 
 Faktura, która ma numer KSeF, jest w systemie. Według art. 106na ustawy o VAT za datę jej otrzymania przez nabywcę uznaje się dzień nadania tego numeru, niezależnie od tego, czy klient zalogował się do KSeF. Osoba prywatna albo firma z zagranicy, która dostaje fakturę poza systemem, otrzymuje ją w dniu, w którym faktura faktycznie do niej dotrze.
 
-Firmowid, nasz [program do KSeF](/ksef), pokazuje przy każdej fakturze stan wysyłki i numer KSeF. Odrzuconą fakturę poprawisz i wystawisz ponownie, a wystawioną w trybie offline24 wyślesz jeszcze raz jednym przyciskiem. Fakturę z trybu offline24 klient dostaje e-mailem od razu, a pozostałe, gdy KSeF nada im numer. Klientowi bez dostępu do KSeF przekażesz PDF z kodem QR albo link do faktury, który otwiera ją bez logowania.
+Firmowid, nasz [program do KSeF](/ksef), pokazuje przy każdej fakturze stan wysyłki i numer KSeF. Gdy po 2 godzinach od nieudanej wysyłki faktury nadal nie ma w KSeF, osoba, która ją wystawiła, dostaje e-mail, więc nie dowiaduje się o tym dopiero od klienta. Odrzuconą fakturę poprawisz i wystawisz ponownie, a wystawioną w trybie offline24 wyślesz jeszcze raz jednym przyciskiem. Fakturę z trybu offline24 klient dostaje e-mailem od razu, a pozostałe, gdy KSeF nada im numer. Klientowi bez dostępu do KSeF przekażesz PDF z kodem QR albo link do faktury, który otwiera ją bez logowania.
 
 ![Sześć przyczyn, dla których klient nie widzi faktury w KSeF: błędny NIP nabywcy (korekta do zera i nowa faktura), plik odrzucony (wysłać ponownie), niewysłana faktura offline24, nabywca bez dostępu do KSeF (PDF z kodem QR), biuro rachunkowe bez uprawnienia i brak powiadomień z KSeF.](/images/guides/kontrahent-nie-widzi-faktury-ksef-przyczyny.webp)
 

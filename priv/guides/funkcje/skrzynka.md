@@ -2,7 +2,7 @@
 title: "Skrzynka: wszystko, co czeka na Ciebie, na jednej liście"
 description: "Skrzynka zbiera na jednej liście faktury po terminie, przelewy do potwierdzenia, wnioski urlopowe, delegacje i pilne sprawy z KSeF i banku. W każdym planie."
 published: 2026-11-18
-updated: 2026-12-30
+updated: 2027-01-02
 landing:
   kicker: "Funkcje · Skrzynka"
   note: "wszystko na jednej liście"
@@ -80,8 +80,8 @@ Spraw nie oznacza się jako załatwione. Sprawa znika automatycznie, gdy przesta
 
 | Sprawa                               | Znika, gdy                                                                                          |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Faktura sprzedażowa po terminie      | wpłata zostanie dopasowana do faktury                                                               |
-| Faktura kosztowa do zapłaty          | przelew zostanie dopasowany do faktury albo wybierzesz „Pomiń”                                      |
+| Faktura sprzedażowa po terminie      | wpłaty pokryją całą kwotę faktury                                                                   |
+| Faktura kosztowa do zapłaty          | przelewy pokryją całą kwotę albo wybierzesz „Pomiń”, po zapłacie części zostaje sama reszta         |
 | Faktura z pasującym przelewem        | zatwierdzisz przelew, wybierzesz „To nie ta faktura” albo któreś z nich zostanie rozliczone inaczej |
 | Bank                                 | odnowisz połączenie i transakcje znów się pobierają                                                 |
 | KSeF                                 | połączysz KSeF                                                                                      |
@@ -146,7 +146,7 @@ W sekcji „Do naprawy” pojawia się sprawa z przyciskiem „Odnów”. Pełna
 
 ### Kiedy faktura trafia do Skrzynki?
 
-Faktura kosztowa tydzień przed terminem płatności, a sprzedażowa po terminie, jeśli nie ma dopasowanej wpłaty. Wcześniej pojawia się wtedy, gdy pasuje do niej przelew. Znika, gdy przelew zostanie dopasowany.
+Faktura kosztowa tydzień przed terminem płatności, a sprzedażowa po terminie, jeśli nie ma dopasowanej wpłaty. Wcześniej pojawia się wtedy, gdy pasuje do niej przelew. Znika, gdy dopasowane przelewy pokryją całą kwotę.
 
 ### Czy pracownik widzi faktury firmy?
 

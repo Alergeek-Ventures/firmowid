@@ -2,7 +2,7 @@
 title: "Analiza: jak czytać Podsumowanie i Trendy"
 description: "Co znaczą liczby w Analizie Firmowida: przychody, koszty, wynik, miesiąc domknięty, pasek 100 zł i nieopłacone faktury poza sumą."
 published: 2026-11-18
-updated: 2026-12-29
+updated: 2027-01-02
 category: analiza
 ---
 
@@ -31,7 +31,7 @@ category: analiza
 | Liczba                           | Co zawiera                                                                                                                                                                    | Czego nie zawiera                                                    |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Przychody                        | opłacone faktury sprzedażowe (brutto, po korektach), zapłacona część faktury opłaconej częściowo, zwroty na fakturach kosztowych, wpływy bez faktury oznaczone jako pominięte | faktur nieopłaconych                                                 |
-| Koszty                           | opłacone faktury kosztowe, wydatki bez faktury oznaczone jako pominięte, przelewy wynagrodzeń                                                                                 | przelewów między własnymi rachunkami, wpisów z kategorią „Pominięte” |
+| Koszty                           | opłacone faktury kosztowe, zapłacona część faktury opłaconej częściowo, wydatki bez faktury oznaczone jako pominięte, przelewy wynagrodzeń                                    | przelewów między własnymi rachunkami, wpisów z kategorią „Pominięte” |
 | Wynik                            | przychody minus koszty                                                                                                                                                        | podatków do zapłaty                                                  |
 | „X ze 100”                       | ile złotych z każdych 100 zł przychodu poszło na daną kategorię                                                                                                               |                                                                      |
 | „Poza sumą: nieopłacone faktury” | faktury przyjęte w KSeF, które czekają na zapłatę                                                                                                                             | nie wpływają na wynik                                                |

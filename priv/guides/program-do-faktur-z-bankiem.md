@@ -2,7 +2,7 @@
 title: "Program do faktur z mBank, PKO, ING, Pekao: wpłata a faktura"
 description: "Moduły faktur w mBanku, PKO, ING, Pekao i czterech innych bankach: ceny oraz to, jak Firmowid sam łączy przelew z fakturą sprzedaży i kosztową."
 published: 2026-12-21
-updated: 2026-12-30
+updated: 2027-01-02
 category: bank-i-platnosci
 read_next:
   - dopasowanie-przelewow-do-faktur
@@ -82,7 +82,7 @@ Każda para dostaje ocenę pewności. Liczy się w niej:
 
 Ocena to liczba od 0 do 1. Firmowid łączy parę sam dopiero przy ocenie co najmniej 0,9989 i tylko wtedy, gdy nic jej nie przeczy, na przykład numer innej faktury w tytule albo druga, równie pewna para. Faktura dostaje wtedy status „Komplet”. Dla przelewów od 29 grudnia 2026 r. łączy też parę o niższej ocenie, jeśli faktura i przelew nie mają żadnej innej możliwej pary. Ocena pochodzi z modelu statystycznego o stałych wagach, więc ta sama para zawsze dostaje ten sam wynik.
 
-Słabsze pary trafiają do propozycji: przy fakturze w panelu „Dopasuj płatność”, a przy przelewie na jego stronie, w obu miejscach z przyciskiem „Dopasuj”. Propozycje sięgają szerzej niż automat. Pokazują też przelew na inną kwotę albo zaksięgowany do 180 dni po terminie, jeśli jego tytuł wymienia fakturę. Odpowiedź „To nie ta faktura” Firmowid zapamiętuje: nie połączy tej pary sam i nie zaproponuje jej ponownie w Skrzynce.
+Słabsze pary trafiają do propozycji: przy fakturze w panelu „Dopasuj płatność”, a przy przelewie na jego stronie, w obu miejscach z przyciskiem „Dopasuj”. Propozycje sięgają szerzej niż automat. Pokazują też przelew na inną kwotę albo zaksięgowany do 180 dni po terminie, jeśli jego tytuł wymienia fakturę. Odpowiedź „To nie ta faktura” Firmowid zapamiętuje: nie połączy tej pary sam i nie zaproponuje jej ponownie w Skrzynce. Fakturę spoza propozycji wyszukasz na stronie przelewu przyciskiem „Znajdź fakturę”.
 
 Przykład: faktura FV 14/12/2026 na 12 300 zł, a dwa dni po terminie wpływa 12 300 zł od tego samego klienta z numerem faktury w tytule. Taka para łączy się bez kliknięcia. Gdy klient wpisze tylko „za usługi”, ta sama wpłata pojawi się jako propozycja.
 
@@ -92,7 +92,7 @@ Na co dzień filtr „Niedopasowane” pokazuje faktury i przelewy bez pary. Na 
 
 ## Jak rozliczyć jeden przelew za kilka faktur?
 
-Gdy tytuł przelewu wymienia faktury, Firmowid rozlicza go sam. Tak jest przy numerach KSeF i identyfikatorze zbiorczym, a dla przelewów od 29 grudnia 2026 r. także przy zwykłych numerach faktur jednego kontrahenta, jeśli ich kwoty sumują się do kwoty przelewu. Trudniejszy jest przelew na 18 450 zł z tytułem „faktury listopad”. Na stronie przelewu klika się wtedy „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po zatwierdzeniu przelew przypina się do każdej z nich. Przy ratach jest odwrotnie: kilka wpłat i jedna faktura. Dopóki faktura sprzedaży nie jest opłacona w całości, ma status „Częściowo” i widać przy niej, ile zostało.
+Gdy tytuł przelewu wymienia faktury, Firmowid rozlicza go sam. Tak jest przy numerach KSeF i identyfikatorze zbiorczym, a dla przelewów od 29 grudnia 2026 r. także przy zwykłych numerach faktur jednego kontrahenta, jeśli ich kwoty sumują się do kwoty przelewu. Trudniejszy jest przelew na 18 450 zł z tytułem „faktury listopad”. Na stronie przelewu klika się wtedy „Zapytaj” i wybiera podpowiedź „To był przelew zbiorczy za kilka dokumentów”. Asystent AI przegląda nieopłacone faktury tego klienta i pokazuje te, które jego zdaniem składają się na tę kwotę. Po zatwierdzeniu przelew przypina się do każdej z nich. Przy ratach jest odwrotnie: kilka wpłat i jedna faktura. Dopóki faktura, sprzedażowa albo kosztowa, nie jest opłacona w całości, ma status „Częściowo” i widać przy niej, ile zostało.
 
 Asystent AI w aplikacji jest w każdym planie, w Darmowym na 5 pytań miesięcznie. Bez limitu pytań ten sam efekt daje [plugin w ChatGPT](/funkcje/chatgpt) albo [połączenie z Claude przez MCP](/funkcje/claude-chatgpt-mcp). Wystarczy napisać na przykład: „Przelew 18 450 zł od klienta z 12 grudnia opłacił trzy faktury z listopada, połącz je”. Narzędzia MCP przypinają przelew dopiero po zgodzie osoby z rolą księgowość albo administrator.
 

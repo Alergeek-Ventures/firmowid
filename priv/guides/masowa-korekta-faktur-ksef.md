@@ -2,7 +2,7 @@
 title: "Masowa korekta faktur w KSeF"
 description: "Sprawdź, jak przygotować serię korekt po znalezieniu tego samego błędu na wielu fakturach i jak kontrolować wysyłkę do KSeF."
 published: 2026-11-06
-updated: 2026-12-30
+updated: 2027-01-02
 category: ksef-w-praktyce
 read_next:
   - korekta-faktury-ksef
@@ -85,7 +85,7 @@ Firmowid wystawia korektę do jednej faktury VAT, więc jedna korekta wskazuje j
 
 Przy serii pomaga asystent. Przygotowuje korekty jedną po drugiej, a Ty zatwierdzasz każdą na karcie. To samo zrobisz przez Claude albo ChatGPT.
 
-Korekty zbiorczej, wysyłki wsadowej ani korekty faktury zaliczkowej Firmowid nie ma.
+Korekty zbiorczej, wysyłki wsadowej ani korekty faktury zaliczkowej Firmowid nie wystawia. Korektę zbiorczą wystawioną w innym programie pobiera z KSeF i pokazuje przy każdej fakturze, której dotyczy.
 
 ## Dalsze czytanie
 

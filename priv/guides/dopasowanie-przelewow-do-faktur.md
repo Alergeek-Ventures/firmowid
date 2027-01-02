@@ -3,7 +3,7 @@ title: "Które programy dopasowują przelewy do faktur: import to nie Open Banki
 meta_title: "Które programy same dopasowują przelewy do faktur"
 description: "Jak automatycznie sprawdzać, które faktury są opłacone: import MT940 a Open Banking, programy, które łączą przelewy z fakturami, i ich darmowe plany."
 published: 2026-11-06
-updated: 2026-12-30
+updated: 2027-01-02
 category: bank-i-platnosci
 read_next:
   - program-do-faktur-z-bankiem
@@ -56,15 +56,15 @@ O tym, kto może pobierać informacje z rachunku bankowego, rozstrzyga ustawa z 
 
 Firmowid, nasz program, [pobiera transakcje z banku przez Open Banking](/funkcje/bank): zwykle co dwa dni, a po kliknięciu „Synchronizuj teraz” od razu. Po każdym pobraniu i dodatkowo co godzinę porównuje przelewy z nieopłaconymi fakturami sprzedażowymi i kosztowymi. Sam łączy tylko pary, co do których prawie nie ma wątpliwości. Przy pozostałych strona faktury pokazuje pasujące przelewy z przyciskiem „Dopasuj”, a decyzja należy do Ciebie. Wyciągów MT940 ani CSV Firmowid nie wczytuje.
 
-| Miejsce w programie | Co tam widać                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lista faktur        | status „Komplet” przy fakturze z przypiętym przelewem, kwota pozostała do zapłaty przy fakturze sprzedażowej opłaconej w części, filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu |
-| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                                                                                                 |
-| Skrzynka            | faktura sprzedażowa po terminie z kwotą i przyciskiem „Skopiuj przypomnienie dla klienta”, a przy fakturze z pasującym przelewem prośba o potwierdzenie pary                                |
+| Miejsce w programie | Co tam widać                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lista faktur        | status „Komplet” przy fakturze z przypiętym przelewem, kwota pozostała do zapłaty przy fakturze opłaconej w części, filtr „Niedopasowane” z liczbą pozycji bez pary w miesiącu |
+| Karta kontrahenta   | filtry „Nieopłacone” i „Opłacone”, czyli od razu widać, który klient zalega                                                                                                    |
+| Skrzynka            | faktura sprzedażowa po terminie z kwotą i przyciskiem „Skopiuj przypomnienie dla klienta”, a przy fakturze z pasującym przelewem prośba o potwierdzenie pary                   |
 
-Propozycje sięgają szerzej niż automat. Pokazują też przelew na inną kwotę albo zaksięgowany do 180 dni po terminie, jeśli jego tytuł wymienia fakturę. Gdy proponowany przelew nie dotyczy faktury, wystarczy odpowiedzieć „To nie ta faktura”. Firmowid zapamiętuje tę odmowę: nie połączy tej pary sam i nie zaproponuje jej ponownie w Skrzynce.
+Propozycje sięgają szerzej niż automat. Pokazują też przelew na inną kwotę albo zaksięgowany do 180 dni po terminie, jeśli jego tytuł wymienia fakturę. Gdy proponowany przelew nie dotyczy faktury, wystarczy odpowiedzieć „To nie ta faktura”. Firmowid zapamiętuje tę odmowę: nie połączy tej pary sam i nie zaproponuje jej ponownie w Skrzynce. Fakturę, której nie ma w propozycjach, wyszukasz na stronie przelewu przyciskiem „Znajdź fakturę”.
 
-Wpłata na część kwoty daje fakturze sprzedażowej status „Częściowo”, a program pokazuje, ile zostało do zapłaty. Fakturę zapłaconą gotówką albo na inne konto oznacza się przyciskiem „Pomiń”, a program uznaje ją za rozliczoną poza systemem. Przelew za kilka faktur Firmowid rozlicza sam, gdy tytuł wymienia te faktury, a ich kwoty sumują się do kwoty przelewu. W pozostałych przypadkach pomaga asystent AI, o czym piszemy w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
+Zapłata części kwoty daje fakturze status „Częściowo”, także kosztowej, a program pokazuje, ile zostało do zapłaty. Fakturę zapłaconą gotówką albo na inne konto oznacza się przyciskiem „Pomiń”, a program uznaje ją za rozliczoną poza systemem. Przelew za kilka faktur Firmowid rozlicza sam, gdy tytuł wymienia te faktury, a ich kwoty sumują się do kwoty przelewu. W pozostałych przypadkach pomaga asystent AI, o czym piszemy w tekście [jeden przelew za kilka faktur](/poradnik/jeden-przelew-za-kilka-faktur).
 
 Konto w banku spoza listy dodaje się ręcznie, po numerze IBAN. Taki rachunek można wskazać na fakturze, ale przelewów z niego program nie pobiera.
 

@@ -3,7 +3,7 @@ title: "Pobieranie faktur z KSeF w Firmowidzie: co, kiedy i z jakiego okresu"
 meta_title: "Pobieranie faktur z KSeF w Firmowidzie: co i kiedy"
 description: "Firmowid sam pobiera z KSeF faktury kosztowe i sprzedażowe: od 1 lutego 2026 r. po połączeniu, potem co 2 godziny. Co trafia na listę, a co jest pomijane."
 published: 2026-11-18
-updated: 2027-01-01
+updated: 2027-01-02
 category: faktury-i-ksef
 ---
 
@@ -50,7 +50,7 @@ Jeśli pobieranie właśnie trwa, przycisk nie uruchomi drugiego. Przy większej
 
 ## Których faktur sprzedażowych Firmowid nie pobierze
 
-Przy sprzedaży Firmowid zapisuje tylko te faktury, które potrafi wiernie pokazać. Pobiera faktury VAT, zaliczkowe i rozliczeniowe oraz ich korekty, także z mechanizmem podzielonej płatności, z faktoringiem, z cenami brutto, w procedurze marży i korekty podające same różnice. Pomija między innymi:
+Przy sprzedaży Firmowid zapisuje tylko te faktury, które potrafi wiernie pokazać. Pobiera faktury VAT, zaliczkowe i rozliczeniowe oraz ich korekty, także z mechanizmem podzielonej płatności, z faktoringiem, z cenami brutto, w procedurze marży, korekty podające same różnice i korekty zbiorcze do kilku faktur. Pomija między innymi:
 
 - faktury uproszczone i inne rodzaje dokumentów,
 - samofakturowanie i procedurę trójstronną,
@@ -60,6 +60,8 @@ Przy sprzedaży Firmowid zapisuje tylko te faktury, które potrafi wiernie pokaz
 - dokumenty z numerem, który w Firmowidzie nosi już inna faktura.
 
 Faktura w procedurze marży ma na liście kwotę brutto i rodzaj marży, na przykład „Marża: biura podróży”. Taka faktura nie podaje VAT-u, więc Firmowid nie liczy podatku od marży i prognoza VAT go nie obejmuje. Faktur w tej procedurze ani ich korekt nie wystawisz w Firmowidzie.
+
+Korekta zbiorcza rozwija się na liście przy każdej fakturze, którą poprawia, z kwotą przypadającą na tę fakturę. W Firmowidzie takiej korekty nie wystawisz.
 
 Pominięta faktura pozostaje w KSeF bez zmian. Firmowid zapisuje ją jako brakującą, pokazuje w Skrzynce osobom z rolą fakturowanie, księgowość i admin oraz zgłasza błąd zespołowi Firmowida. Każde kolejne pobieranie zaczyna od najstarszej pominiętej faktury, więc gdy przyczyna zostanie usunięta, faktura zapisze się przy najbliższym pobraniu.
 

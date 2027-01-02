@@ -2,7 +2,7 @@
 title: "Program do faktur kosztowych z KSeF, ze skanu i z PDF"
 description: "Firmowid pobiera faktury kosztowe z KSeF automatycznie, a te spoza KSeF odczytuje z PDF i ze zdjęcia. Cena, porównanie z innymi programami i ograniczenia."
 published: 2026-11-18
-updated: 2026-12-30
+updated: 2027-01-02
 landing:
   kicker: "Funkcje · Faktury kosztowe"
   note: "przychodzą z KSeF automatycznie"
@@ -49,9 +49,9 @@ Firmowid odczytuje z pliku sprzedawcę, numer faktury, daty, kwotę, walutę i p
 
 **Opis i komentarz.** Każda faktura dostaje krótki opis tego, co kupiono, i czytelną nazwę sprzedawcy. Komentarz dla biura księgowego wpisujesz na stronie faktury, a do pliku PDF trafia on jako osobna strona.
 
-**Płatność.** Przycisk „Dane do przelewu” podaje odbiorcę, numer konta, tytuł i kwotę przelewu, a każde pole kopiujesz jednym kliknięciem. Płacisz w swoim banku. Tydzień przed terminem płatności faktura pojawia się w Skrzynce z tymi samymi danymi. Gdy przelew pojawi się na podłączonym koncie, Firmowid dopasowuje go do faktury. Fakturę opłaconą gotówką oznaczasz przyciskiem „Pomiń”. Więcej: [Bank i dopasowanie przelewów](/funkcje/bank).
+**Płatność.** Przycisk „Dane do przelewu” podaje odbiorcę, numer konta, tytuł i kwotę przelewu, a każde pole kopiujesz jednym kliknięciem. Płacisz w swoim banku. Tydzień przed terminem płatności faktura pojawia się w Skrzynce z tymi samymi danymi. Gdy przelew pojawi się na podłączonym koncie, Firmowid dopasowuje go do faktury. Gdy płacisz w ratach, faktura czeka na resztę, a „Dane do przelewu” podają brakującą kwotę. Fakturę opłaconą gotówką oznaczasz przyciskiem „Pomiń”. Więcej: [Bank i dopasowanie przelewów](/funkcje/bank).
 
-**Biuro księgowe.** Dokumenty za miesiąc pobierasz w jednej paczce ZIP: pliki PDF, faktury z KSeF i zdjęcia, razem z komentarzami. Jak ją przygotować: [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
+**Biuro księgowe.** Dokumenty za miesiąc pobierasz w jednej paczce ZIP: pliki PDF, faktury z KSeF i zdjęcia, razem z komentarzami. Gdy biuro prosi o oryginalny plik XML faktury z KSeF, pobierzesz go na jej stronie przyciskiem „Pobierz”. Jak przygotować paczkę: [Paczka dokumentów dla biura księgowego](/pomoc/paczka-dla-biura-ksiegowego).
 
 ## Ile to kosztuje
 
