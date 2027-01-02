@@ -341,6 +341,7 @@ update password_reset_with_password | nobody
 update record_sign_in | nobody
 update set_guidance_emails | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
 update set_locale | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
+update set_news_emails | some: anonymous, no_company, employee, sales_invoicing, invoicing, accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key, admin_elsewhere, superuser
 
 === Firmowid.Core.UserIdentity
 create upsert | nobody
@@ -500,6 +501,16 @@ update withdraw | nobody
 === Firmowid.Guidance.Delivery
 create record | nobody
 read read | nobody
+
+=== Firmowid.Guidance.News.Approval
+create approve | all: superuser
+destroy withdraw | all: superuser
+read read | all: superuser
+
+=== Firmowid.Guidance.News.Delivery
+create claim | nobody
+read read | all: superuser
+update mark_sent | nobody
 
 === Firmowid.Invoicing.CostInvoice
 action add_from_file | all: accountant, admin, owner, owner_impersonated, admin_on_free_plan, admin_company_key

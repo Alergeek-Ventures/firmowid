@@ -176,6 +176,10 @@ defmodule FirmowidWeb.Admin.Utilities.Navigation do
     ~p"/admin/konta?#{params |> accounts_params() |> encode_params()}"
   end
 
+  @doc "Builds the path of the issues of the news email, where they are approved."
+  @spec news_path() :: String.t()
+  def news_path, do: ~p"/admin/nowosci"
+
   @doc """
   Builds the path that signs the superuser in as the organization's owner.
   """

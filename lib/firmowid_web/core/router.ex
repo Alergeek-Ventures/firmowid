@@ -174,6 +174,11 @@ defmodule FirmowidWeb.Core.Router do
     post "/webhooks/stripe/app", Settings.Controllers.StripeAppWebhook, :create
   end
 
+  # The unsubscribe button of a mail program sends neither; the token is the permission.
+  scope "/", FirmowidWeb do
+    post "/rezygnacja-z-nowosci/:token", Settings.Controllers.NewsOptOut, :create
+  end
+
   pipeline :agent_discovery_links do
     plug :put_agent_discovery_links
   end
@@ -332,6 +337,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/rozliczenia", FirmowidWeb.Admin.Views.Organizations, :index
       live "/rozliczenia/:org_id", FirmowidWeb.Admin.Views.Settlement, :show
       live "/konta", FirmowidWeb.Admin.Views.Accounts, :index
+      live "/nowosci", FirmowidWeb.Admin.Views.News, :index
     end
   end
 
@@ -637,6 +643,7 @@ defmodule FirmowidWeb.Core.Router do
       live "/abonament-wygasl", Auth.Views.ExpiredSubscription
       live "/konto-wylaczone", Auth.Views.DisabledAccount
       live "/potwierdz-email/:token", Auth.Views.ConfirmEmail, :edit
+      live "/rezygnacja-z-nowosci/:token", Settings.Views.NewsOptOut
       live "/cennik", Landing.Views.Index, :pricing
       live "/funkcje", Landing.Views.Index, :features
       live "/funkcje/:slug", Guides, :feature

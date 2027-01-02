@@ -717,28 +717,27 @@ defmodule FirmowidWeb.Settings.Views.Index do
     end
   end
 
-  # The notifications section of the account tab saves the guide emails at once.
+  # The notifications section of the account tab saves each choice of emails at once.
   def handle_event("set_guidance_emails", %{"guidance_emails" => %{"enabled" => enabled}}, socket) do
     %{current_user: user, ash_scope: scope} = socket.assigns
 
-    case Core.set_user_guidance_emails(user, enabled == "true", scope: scope) do
-      {:ok, updated} ->
-        LiveToast.send_toast(:success, gettext("Changes saved."))
+    {:noreply,
+     put_email_choice(
+       socket,
+       :guidance_emails_enabled,
+       Core.set_user_guidance_emails(user, enabled == "true", scope: scope)
+     )}
+  end
 
-        {:noreply,
-         assign(socket, :current_user, %{
-           user
-           | guidance_emails_enabled: updated.guidance_emails_enabled
-         })}
+  def handle_event("set_news_emails", %{"news_emails" => %{"enabled" => enabled}}, socket) do
+    %{current_user: user, ash_scope: scope} = socket.assigns
 
-      {:error, _error} ->
-        LiveToast.send_toast(
-          :error,
-          gettext("Could not save the changes. Refresh the page and try again.")
-        )
-
-        {:noreply, socket}
-    end
+    {:noreply,
+     put_email_choice(
+       socket,
+       :news_emails_enabled,
+       Core.set_user_news_emails(user, enabled == "true", scope: scope)
+     )}
   end
 
   # The invoices card saves the Firmowid branding choice at once.
@@ -1739,6 +1738,21 @@ defmodule FirmowidWeb.Settings.Views.Index do
 
   defp form_contract_form(contract, scope),
     do: contract |> AshPhoenix.Form.for_update(:update, domain: Payroll, scope: scope, as: "contract") |> to_form()
+
+  # The actor of the page keeps its member, so only the changed choice is taken over.
+  defp put_email_choice(socket, field, {:ok, updated}) do
+    LiveToast.send_toast(:success, gettext("Changes saved."))
+    update(socket, :current_user, &Map.replace!(&1, field, Map.fetch!(updated, field)))
+  end
+
+  defp put_email_choice(socket, _field, {:error, _error}) do
+    LiveToast.send_toast(
+      :error,
+      gettext("Could not save the changes. Refresh the page and try again.")
+    )
+
+    socket
+  end
 
   defp change_email(socket, user_params) do
     case AshPhoenix.Form.submit(socket.assigns.email_form, params: user_params) do

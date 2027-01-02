@@ -496,6 +496,8 @@ defmodule Firmowid.Core do
         action: :set_guidance_emails,
         args: [:guidance_emails_enabled]
 
+      define :set_user_news_emails, action: :set_news_emails, args: [:news_emails_enabled]
+
       define :record_user_sign_in, action: :record_sign_in
     end
 

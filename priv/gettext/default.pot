@@ -2798,6 +2798,12 @@ msgstr ""
 msgid "An assistant set to “Read only” still reads the same data, including transfers and salaries if you have access to them, but cannot add or change anything in Firmowid. The switch works at once, also in a conversation already under way, and only for the app in its row. Every new connection, also after you disconnect an app and connect it again, starts without this limit."
 msgstr ""
 
+#: lib/firmowid_web/settings/components/account_tab.ex
+#, elixir-autogen, elixir-format
+msgctxt "account settings"
+msgid "An email once a month about what has changed in Firmowid. Applies only to you."
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
 #, elixir-autogen, elixir-format
 msgid "An email reminding the counterparty to pay the overdue invoice was sent."
@@ -3078,6 +3084,11 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Approve for sending"
+msgstr ""
+
 #: lib/firmowid_web/organization/views/first_steps.ex
 #, elixir-autogen, elixir-format
 msgid "Approve the connection and return to %{client}"
@@ -3096,6 +3107,12 @@ msgstr ""
 #: lib/firmowid_web/invoicing/transactions/components/show_components.ex
 #, elixir-autogen, elixir-format
 msgid "Approve the split"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgctxt "news email issue"
+msgid "Approved"
 msgstr ""
 
 #: lib/firmowid_web/management/components/leaves_tab.ex
@@ -11014,6 +11031,11 @@ msgstr ""
 msgid "GoCardless SAS, Paris (Open Banking provider, supervised by ACPR)"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Goes out on working days at 10:00, starting on %{date}."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/stripe_section.ex
 #, elixir-autogen, elixir-format
 msgid "Goes to %{email} once KSeF accepts it"
@@ -12540,6 +12562,11 @@ msgctxt "toolbar short label"
 msgid "Issue"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Issue %{key}"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "Issue a similar invoice"
@@ -13491,6 +13518,11 @@ msgstr ""
 #: lib/firmowid_web/settings/components/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Language"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Language of the preview"
 msgstr ""
 
 #: lib/firmowid_web/admin/components/settlement_components.ex
@@ -14885,6 +14917,30 @@ msgstr ""
 msgid "Newest registrations first"
 msgstr ""
 
+#: lib/firmowid_web/settings/components/account_tab.ex
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgctxt "account settings"
+msgid "News"
+msgstr ""
+
+#: lib/firmowid_web/admin/components/admin_tabs.ex
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgctxt "superadmin tabs"
+msgid "News emails"
+msgstr ""
+
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "News emails are off"
+msgstr ""
+
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "News emails are on"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_parties.ex
 #: lib/firmowid_web/invoicing/sales_invoices/components/invoice_payment.ex
 #: lib/firmowid_web/invoicing/sales_invoices/views/creator_items.html.heex
@@ -15297,6 +15353,11 @@ msgstr ""
 #: lib/firmowid_web/management/views/counterparty.ex
 #, elixir-autogen, elixir-format
 msgid "No invoices for the selected filter."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "No issue of the news email is prepared. A new one appears here after a deploy."
 msgstr ""
 
 #: lib/firmowid/invoicing/digests/email.ex
@@ -16309,6 +16370,11 @@ msgstr ""
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Open a sales invoice"
+msgstr ""
+
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "Open account settings"
 msgstr ""
 
 #: lib/firmowid_web/management/components/delegations_tab.ex
@@ -17666,6 +17732,11 @@ msgstr ""
 #: lib/firmowid_web/management/components/project_report_html.ex
 #, elixir-autogen, elixir-format
 msgid "Preview of the client report"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Preview of the email"
 msgstr ""
 
 #: lib/firmowid_mcp/invoicing/views/issue.ex
@@ -19622,6 +19693,11 @@ msgstr ""
 msgid "See what the Free plan includes"
 msgstr ""
 
+#: lib/firmowid/guidance/news/email.ex
+#, elixir-autogen, elixir-format
+msgid "See what's new"
+msgstr ""
+
 #: lib/firmowid/analysis/introduction_email.ex
 #, elixir-autogen, elixir-format
 msgid "See where the costs go"
@@ -19915,6 +19991,11 @@ msgstr ""
 #: lib/firmowid/ksef/unsent_invoice_email.ex
 #, elixir-autogen, elixir-format
 msgid "Sent to KSeF. It keeps its number."
+msgstr ""
+
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Sent: %{sent}. Left to send: %{waiting}."
 msgstr ""
 
 #: lib/firmowid_web/landing/utilities/data_processing_terms.ex
@@ -20649,6 +20730,11 @@ msgstr ""
 msgid "Slack logo"
 msgstr ""
 
+#: lib/firmowid/guidance/news/email.ex
+#, elixir-autogen, elixir-format
+msgid "Smaller changes"
+msgstr ""
+
 #: lib/firmowid_web/inbox/utilities/queue/late_suppliers.ex
 #, elixir-autogen, elixir-format
 msgctxt "supplier's invoices"
@@ -21103,6 +21189,11 @@ msgstr ""
 #: lib/firmowid_web/analysis/components/period_details.ex
 #, elixir-autogen, elixir-format
 msgid "Subcontractors"
+msgstr ""
+
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Subject: %{subject}"
 msgstr ""
 
 #: lib/firmowid_web/invoicing/components/invoice_timeline.ex
@@ -23420,6 +23511,11 @@ msgstr ""
 msgid "The invoice will repeat: %{rhythm}."
 msgstr ""
 
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "The issue has changed since it was approved, so it needs a new approval."
+msgstr ""
+
 #: lib/firmowid_web/settings/components/api_keys_section.ex
 #, elixir-autogen, elixir-format
 msgid "The key has been revoked."
@@ -24893,6 +24989,11 @@ msgctxt "registration"
 msgid "This is your company's card - the data you enter will appear on it. Every step is another stamp. This way you prepare the company for issuing invoices."
 msgstr ""
 
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "This link does not work"
+msgstr ""
+
 #: lib/firmowid_web/invoicing/sales_invoices/components/shared_page/not_found.html.heex
 #, elixir-autogen, elixir-format
 msgid "This link is invalid or the invoice does not exist."
@@ -25902,6 +26003,12 @@ msgstr ""
 msgid "Turn off link"
 msgstr ""
 
+#: lib/firmowid/guidance/news/email.ex
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "Turn off news emails"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Turn off the client link"
@@ -25925,6 +26032,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/sales_invoices/views/edit_form.html.heex
 #, elixir-autogen, elixir-format
 msgid "Turn on when the sale was already rung up on a fiscal cash register and this invoice documents the receipt. The marker is carried over from the corrected invoice – change it only if it was set wrong there."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "Turn them back on"
 msgstr ""
 
 #: lib/firmowid_web/assistant/utilities/changes.ex
@@ -26775,6 +26887,12 @@ msgstr ""
 msgid "Waiting for a match"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgctxt "news email issue"
+msgid "Waiting for approval"
+msgstr ""
+
 #: lib/firmowid_web/delegations/components/settlement_page.ex
 #, elixir-autogen, elixir-format
 msgid "Waiting for save confirmation…"
@@ -27121,6 +27239,16 @@ msgstr ""
 msgid "We send the date and our application identifier. No data about your company goes there."
 msgstr ""
 
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "We send them once a month to %{email}."
+msgstr ""
+
+#: lib/firmowid/guidance/news/email.ex
+#, elixir-autogen, elixir-format
+msgid "We send this email once a month to everyone who uses Firmowid."
+msgstr ""
+
 #: lib/firmowid_web/landing/utilities/privacy_policy.ex
 #, elixir-autogen, elixir-format
 msgid "We send to the account address the messages needed to use the service: address confirmation, password reset, information about plan limits, payments and changes to the terms of service. Basis: performance of a contract (point b)."
@@ -27204,6 +27332,11 @@ msgstr ""
 #: lib/firmowid_web/invoicing/components/sales_invoice_details.ex
 #, elixir-autogen, elixir-format
 msgid "We will issue a correction that zeroes all the items."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "We will not send news to %{email} any more."
 msgstr ""
 
 #: lib/firmowid_web/support/components/form.ex
@@ -27821,6 +27954,11 @@ msgstr ""
 msgid "Withdraw and upload another file"
 msgstr ""
 
+#: lib/firmowid_web/admin/views/news.ex
+#, elixir-autogen, elixir-format
+msgid "Withdraw approval"
+msgstr ""
+
 #: lib/firmowid_web/assistant/utilities/presentation.ex
 #, elixir-autogen, elixir-format
 msgid "Withdraw the counterparty's confirmed category"
@@ -28244,6 +28382,11 @@ msgstr ""
 #: lib/firmowid/core/support_request/actions/send.ex
 #, elixir-autogen, elixir-format
 msgid "You can reply to it with more details, screenshots or files."
+msgstr ""
+
+#: lib/firmowid_web/settings/views/news_opt_out.ex
+#, elixir-autogen, elixir-format
+msgid "You can turn off news emails in your account settings."
 msgstr ""
 
 #: lib/firmowid_ui/components/upload_errors.ex

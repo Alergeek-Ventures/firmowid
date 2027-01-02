@@ -21,6 +21,9 @@ defmodule Firmowid.Guidance do
   is due on public holidays, nor in the days before the emails about closing the month go out
   (`Firmowid.Guidance.MonthClose`): those have one day a month, and an organization still
   resting after another email would miss it.
+
+  The monthly news email (`Firmowid.Guidance.News`) is not one of them, as it goes to people and
+  not to a company, but it shares their days of rest: nobody gets both within those days.
   """
   use Ash.Domain
 
@@ -28,6 +31,7 @@ defmodule Firmowid.Guidance do
   alias Firmowid.Guidance.Delivery
   alias Firmowid.Guidance.Emails
   alias Firmowid.Guidance.MonthClose
+  alias Firmowid.Guidance.News
   alias Firmowid.Guidance.Workers.EmailWorker
   alias Firmowid.LocalDate
 
@@ -49,6 +53,18 @@ defmodule Firmowid.Guidance do
     resource Delivery do
       define :record_delivery, action: :record
       define :list_deliveries, action: :read
+    end
+
+    resource News.Approval do
+      define :list_news_approvals, action: :read
+      define :approve_news, action: :approve
+      define :withdraw_news_approval, action: :withdraw
+    end
+
+    resource News.Delivery do
+      define :list_news_deliveries, action: :read
+      define :claim_news_delivery, action: :claim
+      define :mark_news_delivery_sent, action: :mark_sent
     end
   end
 
@@ -128,8 +144,9 @@ defmodule Firmowid.Guidance do
       else: []
   end
 
-  # Whether an email sent today would leave the organization resting on the next such day.
-  defp before_month_close?(today) do
+  @doc "Whether the rest after an email sent `today` would reach the day of the emails about closing the month."
+  @spec before_month_close?(Date.t()) :: boolean()
+  def before_month_close?(today) do
     Enum.any?(1..(@rest_days - 1), fn days ->
       day = Date.add(today, days)
       day == MonthClose.day(day)
@@ -144,7 +161,7 @@ defmodule Firmowid.Guidance do
 
     for organization <- organizations,
         delivered = Map.get(deliveries, organization.id, []),
-        rested?(delivered, today),
+        all_rested?(delivered, today),
         due =
           Enum.filter(
             dispatched,
@@ -155,11 +172,23 @@ defmodule Firmowid.Guidance do
     end
   end
 
-  defp rested?(delivered, today) do
+  defp all_rested?(delivered, today) do
     delivered
     |> Enum.filter(&(&1.outcome == :sent))
-    |> Enum.all?(&(Date.diff(today, LocalDate.of(&1.inserted_at)) >= @rest_days))
+    |> Enum.all?(&rested?(&1.inserted_at, today))
   end
+
+  @doc "Whether the days of rest after an email sent at `moment` are over on `today`."
+  @spec rested?(DateTime.t(), Date.t()) :: boolean()
+  def rested?(moment, today), do: Date.diff(today, LocalDate.of(moment)) >= @rest_days
+
+  @doc "The account, loaded with its member, as the templates take a recipient."
+  @spec recipient(Firmowid.Core.User.t()) :: Firmowid.Guidance.Email.recipient()
+  def recipient(user), do: %{email: to_string(user.email), first_name: first_name(user.member.name), locale: user.locale}
+
+  # A member who joined by invite may have no name on their membership.
+  defp first_name(nil), do: nil
+  defp first_name(name), do: name |> String.split() |> List.first()
 
   defp delivered?(delivered, email), do: Enum.any?(delivered, &(&1.email == email.key()))
 end

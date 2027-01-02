@@ -396,6 +396,51 @@ defmodule Firmowid.Mailer.Letter do
     """
   end
 
+  @doc "Stanisław's handwritten signature, light and dark, with his name and address."
+  def signature(assigns) do
+    assigns =
+      Map.merge(assigns, %{
+        signature_url: static_url("images/email/podpis-stanislaw.png"),
+        signature_dark_url: static_url("images/email/podpis-stanislaw-ciemny.png")
+      })
+
+    ~H"""
+    <%!-- Spacing sits on the wrapper: Apple Mail drops margins on images. --%>
+    <div style="padding:32px 0 8px; font-size:0; line-height:0;">
+      <img
+        class="light-only"
+        src={@signature_url}
+        width="115"
+        height="27"
+        alt="Stanisław"
+        style="display:inline-block; width:115px; height:27px; border:0;"
+      />
+      <img
+        class="dark-only"
+        src={@signature_dark_url}
+        width="115"
+        height="27"
+        alt="Stanisław"
+        style="width:115px; height:27px; border:0; mso-hide:all;"
+      />
+    </div>
+    <p
+      class="ink"
+      style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; font-weight:500; color:#{ink()};"}
+    >
+      Stanisław Madej
+    </p>
+    <p style={"margin:0; font-family:#{font()}; font-size:14px; line-height:21px; color:#{meta()};"}>
+      Firmowid ·
+      <.link
+        kind="unstyled"
+        mailto="stanislaw@firmowid.pl"
+        style={"color:#{meta()}; text-decoration:none;"}
+      >stanislaw@firmowid.pl</.link>
+    </p>
+    """
+  end
+
   attr :href, :string, required: true
   slot :inner_block, required: true
 

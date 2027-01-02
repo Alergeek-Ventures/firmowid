@@ -92,7 +92,7 @@ defmodule Firmowid.Guidance.Workers.EmailWorker do
            members
            |> Enum.map(
              &(&1
-               |> recipient()
+               |> Guidance.recipient()
                |> email.build(content)
                |> Guidance.tag_links(email.key(), content.variant))
            )
@@ -114,12 +114,4 @@ defmodule Firmowid.Guidance.Workers.EmailWorker do
       :ok
     end
   end
-
-  defp recipient(user) do
-    %{email: to_string(user.email), first_name: first_name(user.member.name), locale: user.locale}
-  end
-
-  # A member who joined by invite may have no name on their membership.
-  defp first_name(nil), do: nil
-  defp first_name(name), do: name |> String.split() |> List.first()
 end
