@@ -400,7 +400,8 @@ nowego skilla uruchom `ln -s ../../.agents/skills/<nazwa> .claude/skills/<nazwa>
 [Impeccable](https://github.com/pbakaus/impeccable) jest zainstalowany tak, jak
 zaleca jego instalator: osobny build na narzędzie w
 `.claude/skills/impeccable` (+ subagenty w `.claude/agents/impeccable-*.md`),
-`.agents/skills/impeccable` (Codex) i `.opencode/skills/impeccable`
+`.agents/skills/impeccable` (Codex, + subagenty w
+`.codex/agents/impeccable_*.toml`) i `.opencode/skills/impeccable`
 (+ `.opencode/commands/impeccable.md`). Buildy różnią się instrukcjami pod dane
 narzędzie, więc nie linkujemy ich między sobą. Wersję przypina paczka npm
 `impeccable` w `assets/`. Launcher skilla przy pierwszym użyciu pobiera
