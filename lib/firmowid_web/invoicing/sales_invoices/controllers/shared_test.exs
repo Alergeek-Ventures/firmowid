@@ -97,6 +97,37 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.SharedTest do
     assert html =~ "KZ/SYNTHETIC/1"
     assert html =~ "FV/POZA-KSEF/1"
     assert html =~ ~s(href="/faktura/#{token}/pdf")
+    assert html =~ "Razem do zapłaty"
+    assert html =~ ~s(id="due-date")
+  end
+
+  # Asking the client to pay a negative amount by a date would be wrong: the seller owes them.
+  test "a shared correction that lowers an invoice issued outside KSeF states a refund", %{
+    conn: conn,
+    user: user
+  } do
+    token = "standalone-refund-#{System.unique_integer([:positive])}"
+    organization_id = user.member.organization_id
+
+    invoice_fixture(organization_id, token, %{
+      invoice_type: :foreign,
+      invoice_number: "KZ/SYNTHETIC/3",
+      ksef_invoice_kind: :kor,
+      corrected_invoice_number: "FV/POZA-KSEF/1",
+      corrected_invoice_date: ~D[2025-12-20],
+      sales_invoice_items: [item(organization_id, %{unit_price: Decimal.new(-100)})]
+    })
+
+    for {language, refund, demand} <- [
+          {"polski", "Razem do zwrotu", "Razem do zapłaty"},
+          {"angielski", "Total to refund", "Total to pay"}
+        ] do
+      html = conn |> get(~p"/faktura/#{token}?jezyk=#{language}") |> html_response(200)
+
+      assert html =~ refund
+      refute html =~ demand
+      refute html =~ ~s(id="due-date")
+    end
   end
 
   test "serves a shared correction of several invoices issued outside KSeF on its own", %{
@@ -169,20 +200,25 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Controllers.SharedTest do
           organization_id: organization_id,
           locked_at: DateTime.utc_now(:second),
           share_token: token,
-          sales_invoice_items: [
-            %{
-              organization_id: organization_id,
-              index: 0,
-              name: "Synthetic service",
-              quantity: Decimal.new(1),
-              unit: "szt.",
-              unit_price: Decimal.new(100),
-              vat_rate: "23"
-            }
-          ]
+          sales_invoice_items: [item(organization_id)]
         },
         attrs
       )
+    )
+  end
+
+  defp item(organization_id, attrs \\ %{}) do
+    Map.merge(
+      %{
+        organization_id: organization_id,
+        index: 0,
+        name: "Synthetic service",
+        quantity: Decimal.new(1),
+        unit: "szt.",
+        unit_price: Decimal.new(100),
+        vat_rate: "23"
+      },
+      attrs
     )
   end
 

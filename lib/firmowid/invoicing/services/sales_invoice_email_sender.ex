@@ -51,7 +51,8 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
              :effective_due_date,
              :is_paid_on_issue,
              :is_correction,
-             :is_corrected
+             :is_corrected,
+             :given_correction_shares
            ])
          ) do
       {:ok, nil} ->
@@ -91,7 +92,7 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
   end
 
   defp send_invoice_email_to_valid_recipient(invoice, delivery_type, recipient_email, idempotency_key, scope, ash_opts) do
-    with {:ok, share_url} <- SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope),
+    with {:ok, share_url} <- share_url(invoice, scope),
          {:ok, organization} <-
            Core.get_organization(invoice.organization_id, Keyword.put(ash_opts, :load, [:owner])),
          {:ok, pdf_binary} <-
@@ -128,6 +129,13 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailSender do
            error_message: @generic_send_failure_message
          }, reason}
     end
+  end
+
+  # The public page does not open a collective correction, so its e-mail has no link.
+  defp share_url(invoice, scope) do
+    if SalesInvoice.collective_correction?(invoice),
+      do: {:ok, nil},
+      else: SalesInvoiceSharing.get_share_url_for_sales_invoice(invoice, scope)
   end
 
   # A reminder goes without the file: a client's program could book the same invoice again.

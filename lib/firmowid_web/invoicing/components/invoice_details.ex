@@ -105,9 +105,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     doc: "document language of the public share page; nil follows the interface locale"
 
   attr :paid, :boolean, default: false, doc: "paid when issued, so nothing is due"
+  attr :refund, :boolean, default: false, doc: "a sales correction that owes the buyer its amount"
 
   def invoice_amount(assigns) do
-    assigns = assign(assigns, :is_refund, refund?(assigns))
+    assigns = assign(assigns, :is_refund, assigns.refund or refund?(assigns))
 
     ~H"""
     <div class="flex flex-col items-end justify-between gap-2 pl-1">
@@ -251,6 +252,10 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
     paid? = SalesInvoice.states_payment?(assigns.invoice)
     # An advance invoice's sale date is its payment date; other paid documents show both.
     advance? = assigns.invoice.ksef_invoice_kind == :advance
+    # A correction standing on its own with a negative amount asks the buyer for no payment.
+    refund? =
+      SalesInvoice.standalone_correction?(assigns.invoice) and
+        Money.negative?(assigns.invoice.amount_due)
 
     labels =
       if assigns.lang == :en do
@@ -275,7 +280,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
         }
       end
 
-    assigns = assign(assigns, labels: labels, paid?: paid?, advance?: advance?)
+    assigns = assign(assigns, labels: labels, paid?: paid?, advance?: advance?, refund?: refund?)
 
     ~H"""
     <div class="flex flex-col gap-4">
@@ -308,7 +313,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
           piece_id="sale-date"
         />
         <.invoice_metadata_piece
-          :if={not @paid?}
+          :if={not @paid? and not @refund?}
           label={@labels.due_date}
           value={@invoice.due_date}
           piece_id="due-date"
@@ -325,6 +330,7 @@ defmodule FirmowidWeb.Invoicing.Components.InvoiceDetails do
         is_cost_invoice={false}
         lang={@lang}
         paid={@paid?}
+        refund={@refund?}
         amount={@invoice.amount_due}
       />
     </div>

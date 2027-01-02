@@ -1549,14 +1549,14 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
 
   defp preview_email(%{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, earlier, scope)
        when is_binary(requested) do
-    with {:ok, invoice} <- read(:sales, id, scope, [:email_deliveries]) do
+    with {:ok, invoice} <- read(:sales, id, scope, [:email_deliveries, :given_correction_shares]) do
       with {:ok, email} <- SendInvoiceEmail.recipient(invoice, requested, scope),
            :ok <- SendInvoiceEmail.limit(invoice, earlier, scope) do
         {:ok, [{:sales, id}],
          Enum.reject(
            [
              change(gettext("Recipient"), nil, email),
-             change(gettext("Message"), nil, gettext("The invoice in PDF and the client link")),
+             change(gettext("Message"), nil, email_content(invoice)),
              sent_before(invoice.email_deliveries)
            ],
            &is_nil/1
@@ -1575,6 +1575,12 @@ defmodule FirmowidWeb.Assistant.Utilities.Changes do
   end
 
   defp preview_email(_arguments, _earlier, _scope), do: :error
+
+  defp email_content(invoice) do
+    if SalesInvoice.collective_correction?(invoice),
+      do: gettext("The invoice in PDF"),
+      else: gettext("The invoice in PDF and the client link")
+  end
 
   defp preview_reminder(%{"input" => %{"invoice_id" => id, "recipient_email" => requested}}, earlier, scope)
        when is_binary(requested) do

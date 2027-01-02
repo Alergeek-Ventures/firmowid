@@ -187,6 +187,7 @@ defmodule FirmowidWeb.Invoicing.SalesInvoices.Views.ShowTest do
     assert has_element?(view, "#invoice-status-badge", "Korekta")
     assert html =~ "Razem do zwrotu"
     refute html =~ "Po terminie"
+    refute has_element?(view, "#due-date")
     refute has_element?(view, "#invoice-payment")
     refute has_element?(view, "#bank-transfer-modal")
   end

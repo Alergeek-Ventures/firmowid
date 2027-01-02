@@ -17,14 +17,15 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
   Builds localized email content for a sales invoice delivery type.
 
   The invoice must have `:effective_amount_due`, `:outstanding_amount`, `:effective_due_date`, `:is_paid_on_issue`,
-  `:is_correction`, `:is_corrected` and `:third_parties` loaded.
+  `:is_correction`, `:is_corrected` and `:third_parties` loaded, and a correction also
+  `:given_correction_shares`. Without a `share_url` the email has no link.
   Without `firmowid_branding` the email leaves out the note that the invoice was
   issued in Firmowid. With `e_invoice?` it says what the attached XML file is.
   """
   @spec build(
           SalesInvoice.t(),
           :basic | :reminder | :invoice_correction,
-          String.t(),
+          String.t() | nil,
           boolean(),
           boolean(),
           keyword()
@@ -98,9 +99,9 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
 
     # A correcting invoice's amount is the corrected total, not what is left to
     # pay, so emails about one (correction notices and their payment reminders)
-    # leave amounts to the PDF. An invoice paid on issue asks for nothing: no
-    # amount due, due date or transfer details.
-    paid? = invoice.is_paid_on_issue == true
+    # leave amounts to the PDF. A document that asks for no payment has no due
+    # date or transfer details either.
+    asks_payment? = asks_payment?(invoice)
 
     amount_due = amount_due(invoice, delivery_type)
 
@@ -111,14 +112,22 @@ defmodule Firmowid.Invoicing.Services.SalesInvoiceEmailContentBuilder do
       lead: lead(delivery_type, lang, seller, number, invoice.buyer_display_name),
       amount: amount_due && Money.to_string!(amount_due, locale: lang),
       paid_note: paid_note(invoice, amount_due, lang),
-      due_date: if(paid?, do: nil, else: format_date(invoice.effective_due_date, lang)),
-      transfer: if(paid?, do: nil, else: transfer(invoice, seller, lang)),
+      due_date: if(asks_payment?, do: format_date(invoice.effective_due_date, lang)),
+      transfer: if(asks_payment?, do: transfer(invoice, seller, lang)),
       invoice_number: number,
       share_url: if(share_url in [nil, ""], do: nil, else: share_url),
       signup_url: url(~p"/zarejestruj"),
       firmowid_branding: firmowid_branding
     }
   end
+
+  # Nothing is to be paid for an invoice paid on issue, a collective correction, which its
+  # invoices settle, and a correction standing on its own that owes the buyer.
+  defp asks_payment?(%{is_paid_on_issue: true}), do: false
+  defp asks_payment?(%{given_correction_shares: [_ | _]}), do: false
+
+  defp asks_payment?(invoice),
+    do: not (SalesInvoice.standalone_correction?(invoice) and Money.negative?(invoice.effective_amount_due))
 
   # A reminder asks for what is left to pay; the other e-mails ask for the whole amount.
   defp amount_due(%{is_paid_on_issue: true}, _delivery_type), do: nil
