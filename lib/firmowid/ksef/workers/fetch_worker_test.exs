@@ -1870,6 +1870,69 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     end
   end
 
+  # The document names only the exempt line, while the invoice keeps its line with VAT, which the
+  # foreign template would state as not applicable.
+  test "gives a correction of a mixed invoice's exempt line the template that shows VAT", %{
+    organization_id: organization_id
+  } do
+    suffix = System.unique_integer([:positive])
+
+    row = fn name, net, rate, before ->
+      "<FaWiersz><NrWierszaFa>1</NrWierszaFa><P_7>#{name}</P_7><P_8A>szt.</P_8A><P_8B>1</P_8B>" <>
+        "<P_9A>#{net}</P_9A><P_11>#{net}</P_11><P_12>#{rate}</P_12>#{before}</FaWiersz>"
+    end
+
+    exempt_before = row.("Szkolenie", "50.00", "zw", "<StanPrzed>1</StanPrzed>")
+
+    corrections = [
+      {"STATE", exempt_before <> row.("Szkolenie", "40.00", "zw", "")},
+      {"DIFFERENCE", row.("Szkolenie", "-10.00", "zw", "")}
+    ]
+
+    assert :ok =
+             corrections
+             |> Enum.flat_map(fn {name, rows} ->
+               ksef_number = "KSEF-MIXED-#{name}-#{suffix}"
+
+               [
+                 %{
+                   ksef_number: ksef_number,
+                   xml:
+                     sales_invoice_xml("FV-MIXED-#{name}/#{suffix}",
+                       buyer: @foreign_buyer_xml,
+                       rows:
+                         row.("Usługa", "100.00", "23", "") <>
+                           row.("Szkolenie", "50.00", "zw", ""),
+                       groups_xml: "<P_13_1>100.00</P_13_1><P_14_1>23.00</P_14_1><P_13_7>50.00</P_13_7>",
+                       gross_total: "173.00"
+                     ),
+                   permanent_storage_date: "2026-03-07T09:00:00Z"
+                 },
+                 %{
+                   ksef_number: "KSEF-KOR-MIXED-#{name}-#{suffix}",
+                   xml:
+                     sales_invoice_xml("KOR-MIXED-#{name}/#{suffix}",
+                       kind: "KOR",
+                       buyer: @foreign_buyer_xml,
+                       corrects: ksef_number,
+                       rows: rows,
+                       groups_xml: "<P_13_7>-10.00</P_13_7>",
+                       gross_total: "-10.00"
+                     ),
+                   permanent_storage_date: "2026-03-08T09:00:00Z"
+                 }
+               ]
+             end)
+             |> import_sales_package!(organization_id)
+
+    for {name, _rows} <- corrections do
+      correction = imported_invoice("KSEF-KOR-MIXED-#{name}-#{suffix}", organization_id)
+
+      assert {name, correction.invoice_type, lines(correction)} ==
+               {name, :poland, [{"Usługa", "100.00"}, {"Szkolenie", "40.00"}]}
+    end
+  end
+
   # The foreign template states VAT as not applicable, so a correction that states no line takes its
   # template from the rate groups it changes.
   test "imports a lineless correction of a foreign buyer's advance by the rates it changes", %{
@@ -3204,6 +3267,116 @@ defmodule Firmowid.Ksef.Workers.FetchWorkerTest do
     assert correction.given_correction_shares
            |> Enum.map(&Decimal.to_string(&1.gross, :normal))
            |> Enum.sort() == ["-0.30", "-0.60"]
+  end
+
+  # A collective correction has no one invoice to take lines or exchange rates from, so its amounts
+  # and its rate are the document's. NBP's rate is the test stub's 4.00.
+  test "imports a collective correction that lists lines or is in a foreign currency as it states",
+       %{
+         organization_id: organization_id
+       } do
+    suffix = System.unique_integer([:positive])
+
+    lines = [
+      {"A", "100.00", true},
+      {"A", "90.00", false},
+      {"B", "200.00", true},
+      {"B", "180.00", false}
+    ]
+
+    renamed = [{"A", "100.00", true}, {"A, poprawna nazwa", "100.00", false}]
+    reduced = [{"Korekta (stawka 23)", "1", "-30.00", "-30.00", "-6.90", "-36.90"}]
+    unchanged = [{"Korekta (stawka 23)", "1", "0.00", "0.00", "0.00", "0.00"}]
+
+    cases = [
+      {"LINES", "PLN", [lines: lines], nil, reduced},
+      {"NAMES", "PLN", [lines: renamed, groups_xml: "", gross_total: "0"], nil, unchanged},
+      # 6.90 EUR of VAT stated as 29.67 PLN converts at 4.30.
+      {"EUR", "EUR", [rows: "", vat_pln: "-29.67"], "4.3", reduced},
+      {"EUR-RATE", "EUR", [lines: lines, currency_rates: List.duplicate("4.25", 4)], "4.25", reduced},
+      # The lines of each invoice state its own rate, so 2.30 EUR at 4.25 and 4.60 EUR at 4.30.
+      {"EUR-RATES", "EUR", [lines: lines, currency_rates: ["4.25", "4.25", "4.30", "4.30"], vat_pln: "-29.56"], "4.2841",
+       reduced},
+      # So do they when one of them is listed only before the correction, which removes it.
+      {"EUR-REMOVED", "EUR",
+       [
+         lines: [{"A", "10.00", true}, {"B", "200.00", true}, {"B", "180.00", false}],
+         currency_rates: ["4.25", "4.30", "4.30"],
+         vat_pln: "-29.56"
+       ], "4.2841", reduced},
+      {"EUR-PARTIAL", "EUR", [lines: lines, currency_rates: ["4.25", "4.25", nil, nil]], "4.25", reduced},
+      # 6.90 EUR at the 4.25 the lines state is 29.33 PLN, which divided by 6.90 gives 4.2507.
+      {"EUR-AFTER", "EUR", [lines: lines, currency_rates: [nil, "4.25", nil, "4.25"], vat_pln: "-29.33"], "4.25",
+       reduced},
+      # The VAT of the net in PLN, 42.63, is 9.80, while 2.31 EUR at 4.25 is 9.82.
+      {"EUR-NET", "EUR",
+       [
+         lines: [{"A", "-10.03", false}],
+         currency_rates: ["4.25"],
+         totals: {"-10.03", "-2.31"},
+         vat_pln: "-9.80",
+         gross_total: "-12.34"
+       ], "4.25", [{"Korekta (stawka 23)", "1", "-10.03", "-10.03", "-2.31", "-12.34"}]},
+      {"EUR-BEFORE", "EUR", [lines: renamed, groups_xml: "", gross_total: "0", currency_rates: ["4.25", nil]], "4.25",
+       unchanged}
+    ]
+
+    assert :ok =
+             cases
+             |> Enum.flat_map(fn {name, currency, correction, _rate, _amounts} ->
+               first = "KSEF-COL-#{name}-1-#{suffix}"
+               second = "KSEF-COL-#{name}-2-#{suffix}"
+
+               [
+                 {first, sales_invoice_xml("FV-COL-#{name}-1/#{suffix}", currency: currency)},
+                 {second,
+                  sales_invoice_xml("FV-COL-#{name}-2/#{suffix}",
+                    currency: currency,
+                    lines: [{"B", "200.00", false}]
+                  )},
+                 {"KSEF-KOR-COL-#{name}-#{suffix}",
+                  sales_invoice_xml(
+                    "KOR-COL-#{name}/#{suffix}",
+                    Keyword.merge(
+                      [
+                        kind: "KOR",
+                        corrects: [first, second],
+                        currency: currency,
+                        totals: {"-30.00", "-6.90"},
+                        gross_total: "-36.90"
+                      ],
+                      correction
+                    )
+                  )}
+               ]
+             end)
+             |> Enum.with_index(10)
+             |> Enum.map(fn {{ksef_number, xml}, second} ->
+               %{
+                 ksef_number: ksef_number,
+                 xml: xml,
+                 permanent_storage_date: "2026-03-08T09:00:#{second}Z"
+               }
+             end)
+             |> import_sales_package!(organization_id)
+
+    for {name, _currency, _correction, rate, [{_, _, _, _, _, gross}] = amounts} <- cases do
+      correction =
+        "KSEF-KOR-COL-#{name}-#{suffix}"
+        |> imported_invoice(organization_id)
+        |> Ash.load!([:gross_value, :given_correction_shares],
+          scope: sales_invoice_scope(organization_id)
+        )
+
+      assert {name, line_amounts(correction, organization_id)} == {name, amounts}
+      assert Decimal.equal?(correction.gross_value, gross)
+      assert [%{currency_rate: currency_rate}] = correction.sales_invoice_items
+      assert {name, currency_rate && Decimal.to_string(currency_rate, :normal)} == {name, rate}
+
+      # The shares of both invoices add up to the correction.
+      assert [first, second] = correction.given_correction_shares
+      assert Decimal.equal?(Decimal.add(first.gross, second.gross), gross)
+    end
   end
 
   test "imports a correction of an invoice issued outside KSeF on its own", %{

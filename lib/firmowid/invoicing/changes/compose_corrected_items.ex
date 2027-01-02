@@ -36,7 +36,9 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
   value.
 
   A correction that leaves lines of the margin scheme without marking it itself keeps the scheme of the
-  state before, and one that changes no line keeps its template (`invoice_type`).
+  state before, and one that changes no line keeps its template (`invoice_type`). When either state has
+  a line with VAT, the correction takes the Polish template, as the foreign one states VAT as not
+  applicable.
   """
   use Ash.Resource.Change
   use Gettext, backend: Firmowid.Gettext
@@ -97,7 +99,7 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
          before = state_before(corrected, changeset),
          {:ok, items} <- items_after(before.sales_invoice_items, changeset) do
       changeset
-      |> keep_invoice_type(before)
+      |> set_invoice_type(before, items)
       |> Ash.Changeset.set_argument(:sales_invoice_items, items)
       |> keep_margin_scheme(before, items)
     else
@@ -121,13 +123,23 @@ defmodule Firmowid.Invoicing.Changes.ComposeCorrectedItems do
        else: changeset
   end
 
-  # The parser chooses the template by the VAT rates the document states. One that changes no line
-  # may state none, while the lines it keeps have them.
-  defp keep_invoice_type(changeset, before) do
-    if is_nil(Ash.Changeset.get_argument(changeset, :sales_invoice_items)) and
-         is_nil(Ash.Changeset.get_argument(changeset, :corrected_difference_lines)),
-       do: Ash.Changeset.force_change_attribute(changeset, :invoice_type, before.invoice_type),
-       else: changeset
+  # The parser chooses the template by the VAT rates the document states, which may leave out the
+  # lines with VAT it keeps. One that changes no line may state no rate at all.
+  defp set_invoice_type(changeset, before, items) do
+    cond do
+      Enum.any?(
+        before.sales_invoice_items ++ items,
+        &Decimal.gt?(VatRate.to_numeric(&1.vat_rate), 0)
+      ) ->
+        Ash.Changeset.force_change_attribute(changeset, :invoice_type, :poland)
+
+      is_nil(Ash.Changeset.get_argument(changeset, :sales_invoice_items)) and
+          is_nil(Ash.Changeset.get_argument(changeset, :corrected_difference_lines)) ->
+        Ash.Changeset.force_change_attribute(changeset, :invoice_type, before.invoice_type)
+
+      true ->
+        changeset
+    end
   end
 
   defp items_after(before, changeset) do
